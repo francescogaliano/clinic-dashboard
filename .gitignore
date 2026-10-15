@@ -1,2 +1,5 @@
 dati/
+node_modules/
+.wrangler/
 *.json.bak
+.dev.vars

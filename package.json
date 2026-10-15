@@ -1,0 +1,10 @@
+{
+  "name": "quadro-clinico",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prova:vincoli": "node scripts/prova-vincoli.mjs",
+    "prova:andata-ritorno": "node scripts/prova-andata-ritorno.mjs"
+  },
+  "engines": { "node": ">=22.5" }
+}
