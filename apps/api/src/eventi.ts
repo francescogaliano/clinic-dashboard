@@ -18,47 +18,16 @@ import {
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { nuovoId } from './cripto';
-import { puo, ruoloSullaPersona, type Capacita } from './permessi';
+import type { Capacita } from './permessi';
+import { NON_TROVATO, accessoPersona, accessoRiga, dellaPersona, leggiJson, limiteJson, primoErrore } from './comuni';
 import { registra, voceRegistro } from './registro';
-
-const NON_TROVATO = { errore: 'Non trovato' } as const;
-const MAX_JSON = 512 * 1024; // un referto lungo sta comodo in mezzo megabyte
-const limiteJson = bodyLimit({ maxSize: MAX_JSON, onError: (c) => c.json({ errore: 'Richiesta troppo grande' }, 413) });
-
-async function leggiJson(req: Request): Promise<unknown> {
-  try {
-    return await req.json();
-  } catch {
-    return null;
-  }
-}
-const primoErrore = (e: { issues: { message: string }[] }) => e.issues[0]?.message ?? 'Dati non validi';
 
 export const eventi = new Hono<Contesto>();
 for (const percorso of ['/persone/:id/eventi', '/eventi/*', '/allegati/*']) eventi.use(percorso, richiediUtente);
 
 /* ------------------------------------------------------------ accesso */
 
-type Accesso = { personaId: string; spazioId: string } | Response;
-
-/** Verifica che l'utente abbia la capacita' sulla persona; altrimenti la risposta d'errore. */
-async function accessoPersona(c: Context<Contesto>, personaId: string, serve: Capacita): Promise<Accesso> {
-  const acc = await ruoloSullaPersona(c.env.DB, personaId, c.get('utente').id);
-  if (!acc || !puo(acc.ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
-  if (!puo(acc.ruolo, serve)) return c.json({ errore: 'Il tuo ruolo permette solo di leggere' }, 403);
-  return { personaId, spazioId: acc.spazioId };
-}
-
-async function personaDellEvento(db: D1Database, eventoId: string): Promise<string | null> {
-  const r = await db.prepare('SELECT persona_id FROM eventi WHERE id = ?').bind(eventoId).first<{ persona_id: string }>();
-  return r?.persona_id ?? null;
-}
-
-async function accessoEvento(c: Context<Contesto>, eventoId: string, serve: Capacita): Promise<Accesso> {
-  const personaId = await personaDellEvento(c.env.DB, eventoId);
-  if (!personaId) return c.json(NON_TROVATO, 404);
-  return accessoPersona(c, personaId, serve);
-}
+const accessoEvento = (c: Context<Contesto>, id: string, serve: Capacita) => accessoRiga(c, 'eventi', id, serve);
 
 /**
  * I riferimenti di un evento (aree, evento d'origine, collegamenti) devono stare
@@ -71,9 +40,7 @@ async function areeValide(db: D1Database, personaId: string, aree: string[]): Pr
     .bind(personaId, ...aree).first<{ n: number }>();
   return r?.n === new Set(aree).size;
 }
-async function stessaPersona(db: D1Database, personaId: string, eventoId: string): Promise<boolean> {
-  return (await personaDellEvento(db, eventoId)) === personaId;
-}
+const stessaPersona = (db: D1Database, personaId: string, eventoId: string) => dellaPersona(db, 'eventi', eventoId, personaId);
 
 /* ------------------------------------------------------------ lettura */
 

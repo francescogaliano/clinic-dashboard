@@ -1,0 +1,35 @@
+/*
+ * Rete di sicurezza: OGNI rotta dell'API, tranne quelle dichiarate pubbliche,
+ * deve rispondere 401 a chi non e' entrato. Una rotta nuova montata senza il
+ * controllo d'accesso fa fallire questo test, e quindi la pipeline.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { app } from '../src/index';
+import { ORIGINE, nuovoBanco, type Banco } from './aiuti';
+
+const PUBBLICHE = new Set(['GET /api/salute', 'POST /api/auth/codice', 'POST /api/auth/verifica']);
+
+let b: Banco;
+beforeEach(() => { b = nuovoBanco(); });
+afterEach(() => vi.unstubAllGlobals());
+
+const rotte = [...new Set(
+  app.routes
+    .filter((r) => r.path.startsWith('/api/') && !r.path.endsWith('*') && r.method !== 'ALL')
+    .map((r) => `${r.method} ${r.path}`),
+)].filter((r) => !PUBBLICHE.has(r));
+
+describe('ogni rotta protetta richiede accesso', () => {
+  it('ci sono rotte da controllare', () => expect(rotte.length).toBeGreaterThan(30));
+
+  it.each(rotte)('%s senza accesso: 401', async (r) => {
+    const [metodo, percorso] = r.split(' ') as [string, string];
+    const url = percorso.replace(/:[a-z]+/g, 'x_inesistente');
+    const res = await app.request(url, {
+      method: metodo,
+      headers: { 'Content-Type': 'application/json', Origin: ORIGINE },
+      ...(metodo === 'GET' || metodo === 'DELETE' ? {} : { body: '{}' }),
+    }, b.env);
+    expect(res.status).toBe(401);
+  });
+});

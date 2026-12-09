@@ -14,7 +14,7 @@ const { spazio } = conSpazio(db);
 const PID = 'p_prova';
 const R = inRighe(orig, PID, { ora: '2026-10-15T00:00:00.000Z', spazioId: spazio });
 /* ordine di inserimento che rispetta le chiavi esterne */
-const ORDINE = ['persone','contatti_emergenza','aree','discipline_extra','medici','analiti','alias_analiti','pannelli','pannelli_righe',
+const ORDINE = ['persone','contatti_emergenza','aree','discipline_extra','medici','analiti','analiti_aree','alias_analiti','pannelli','pannelli_righe',
   'eventi','eventi_aree','eventi_collegati','misure','scadenze','scadenze_aree','allegati','farmaci','farmaci_aree','farmaci_fasi',
   'dosi_prese','problemi','presidi','monitoraggi'];
 /* gli eventi possono puntare ad altri eventi (origine_id) e le scadenze ad altre

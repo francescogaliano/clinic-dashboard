@@ -25,6 +25,14 @@ Si lavora in italiano: codice, commenti, messaggi di commit e comunicazione con 
   predefiniti (per le modifiche) dallo schema di creazione (vedi `CampiEvento` in `packages/shared`).
 - Riferimenti fra dati (origine, collegamenti, aree): il database controlla che esistano, l'API deve
   controllare che appartengano alla STESSA persona.
+- Dopo una scrittura l'API restituisce cio' che e' stato SALVATO (riletto dal database), mai l'oggetto
+  ricevuto: altrimenti un campo perso nel database non si vede nelle risposte ne' nei test.
+- Ogni rotta nuova sotto `/api` e' protetta per definizione: `test/rotte.test.ts` verifica che tutte,
+  tranne le pubbliche dichiarate, rispondano 401 senza accesso. Una rotta pubblica nuova va aggiunta
+  esplicitamente a `PUBBLICHE` in quel test, con un motivo.
+- Mappatura referto -> parametro: deterministica (LOINC, nome, sinonimo, a meno di maiuscole e spazi);
+  con piu' candidati non si sceglie. Fondere parametri e' sempre una decisione dell'utente. Nessuna
+  conversione di unita'.
 
 ## Regole non negoziabili
 1. **Mai dati sanitari reali fuori da produzione.** Niente export veri nel repo, nei test o in dev/staging:

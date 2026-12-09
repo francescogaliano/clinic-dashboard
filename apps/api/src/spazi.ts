@@ -164,7 +164,9 @@ spazi.post('/spazi/:id/persone', async (c) => {
         .bind(personaId, a.id, a.nome, a.colore, a.gruppo, i)),
     voceRegistro(c.env.DB, { utenteId: io.id, spazioId, personaId, azione: 'creazione', risorsa: 'persone/' + personaId, dettaglio: { base: p.base_giuridica } }),
   ]);
-  const persona: Persona = { id: personaId, spazio_id: spazioId, nome: p.nome, cognome: p.cognome, nato: p.nato, base_giuridica: p.base_giuridica };
+  // si restituisce cio' che e' stato salvato, riletto dal database
+  const persona = await c.env.DB.prepare('SELECT id, spazio_id, nome, cognome, nato, base_giuridica FROM persone WHERE id = ?')
+    .bind(personaId).first<Persona>();
   return c.json(persona, 201);
 });
 

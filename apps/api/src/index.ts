@@ -11,6 +11,7 @@ import type { Contesto } from './env';
 import { accesso } from './accesso';
 import { spazi } from './spazi';
 import { eventi } from './eventi';
+import { misure } from './misure';
 import { stessaOrigine } from './sicurezza';
 
 export const app = new Hono<Contesto>();
@@ -82,6 +83,7 @@ app.get('/api/salute', async (c) => {
 
 app.route('/api', spazi);
 app.route('/api', eventi);
+app.route('/api', misure);
 
 /* Qualunque altro /api/... non esiste: 404 in JSON, mai la pagina dell'app. */
 app.all('/api/*', (c) => c.json({ errore: 'non trovato' }, 404));

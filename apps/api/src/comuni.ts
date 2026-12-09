@@ -1,0 +1,48 @@
+/*
+ * Aiuti comuni alle rotte dei dati clinici: lettura del corpo JSON, primo
+ * errore di validazione, controllo d'accesso a una persona.
+ */
+import type { Context } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import type { Contesto } from './env';
+import { puo, ruoloSullaPersona, type Capacita } from './permessi';
+
+export const NON_TROVATO = { errore: 'Non trovato' } as const;
+export const MAX_JSON = 512 * 1024; // un referto lungo sta comodo in mezzo megabyte
+export const limiteJson = bodyLimit({ maxSize: MAX_JSON, onError: (c) => c.json({ errore: 'Richiesta troppo grande' }, 413) });
+
+export async function leggiJson(req: Request): Promise<unknown> {
+  try {
+    return await req.json();
+  } catch {
+    return null;
+  }
+}
+
+export const primoErrore = (e: { issues: { message: string }[] }) => e.issues[0]?.message ?? 'Dati non validi';
+
+export type Accesso = { personaId: string; spazioId: string } | Response;
+
+/** Verifica che l'utente abbia la capacita' sulla persona; altrimenti restituisce la risposta d'errore (404 ai non membri). */
+export async function accessoPersona(c: Context<Contesto>, personaId: string, serve: Capacita): Promise<Accesso> {
+  // fallisce in sicurezza: se una rotta e' stata montata senza richiediUtente, niente accesso
+  const utente = c.get('utente') as Contesto['Variables']['utente'] | undefined;
+  if (!utente) return c.json({ errore: 'Accesso richiesto' }, 401);
+  const acc = await ruoloSullaPersona(c.env.DB, personaId, utente.id);
+  if (!acc || !puo(acc.ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
+  if (!puo(acc.ruolo, serve)) return c.json({ errore: 'Il tuo ruolo permette solo di leggere' }, 403);
+  return { personaId, spazioId: acc.spazioId };
+}
+
+/** Accesso a una riga di una tabella clinica partendo dal suo id (la riga porta persona_id). */
+export async function accessoRiga(c: Context<Contesto>, tabella: 'eventi' | 'analiti' | 'misure', id: string, serve: Capacita): Promise<Accesso> {
+  const r = await c.env.DB.prepare(`SELECT persona_id FROM ${tabella} WHERE id = ?`).bind(id).first<{ persona_id: string }>();
+  if (!r) return c.json(NON_TROVATO, 404);
+  return accessoPersona(c, r.persona_id, serve);
+}
+
+/** La riga appartiene alla persona? (riferimenti fra dati: mai verso un'altra persona) */
+export async function dellaPersona(db: D1Database, tabella: 'eventi' | 'analiti', id: string, personaId: string): Promise<boolean> {
+  const r = await db.prepare(`SELECT persona_id FROM ${tabella} WHERE id = ?`).bind(id).first<{ persona_id: string }>();
+  return r?.persona_id === personaId;
+}

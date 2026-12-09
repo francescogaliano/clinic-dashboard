@@ -71,7 +71,7 @@ export function inRighe(db, personaId, ctx = {}) {
   if (!ctx.spazioId) throw new Error('inRighe: serve ctx.spazioId (lo spazio in cui importare la persona)');
   controllaCampi('radice', db, 'DB');
   const R = {
-    persone: [], contatti_emergenza: [], aree: [], discipline_extra: [], medici: [], analiti: [],
+    persone: [], contatti_emergenza: [], aree: [], discipline_extra: [], medici: [], analiti: [], analiti_aree: [],
     alias_analiti: [], pannelli: [], pannelli_righe: [], eventi: [], eventi_aree: [], eventi_collegati: [],
     misure: [], scadenze: [], scadenze_aree: [], allegati: [], farmaci: [], farmaci_aree: [],
     farmaci_fasi: [], dosi_prese: [], problemi: [], presidi: [], monitoraggi: [],
@@ -128,6 +128,8 @@ export function inRighe(db, personaId, ctx = {}) {
       cut: num(a.cut), dir: nul(a.dir), scala_json: a.scala ? JSON.stringify(a.scala) : null,
       max_scala: num(a.maxScala), norma: a.norma === undefined ? null : a.norma, lato_richiesto: bool(a.lato_richiesto),
     });
+    /* la vecchia app aveva un'area sola per parametro: diventa la prima (e unica) di analiti_aree */
+    R.analiti_aree.push({ analita_id: id, persona_id: personaId, area_id: a.area, ordine: 0 });
   });
   const analitaId = (nome, dove) => {
     if (!idDi[nome]) throw new Error(dove + ' punta a un parametro inesistente: ' + nome);

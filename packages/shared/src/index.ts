@@ -310,3 +310,131 @@ export const Evento = z.object({
   allegati: z.array(Allegato),
 });
 export type Evento = z.infer<typeof Evento>;
+
+/* ------------------------------------------------- parametri (analiti) e misure */
+
+/*
+ * Regola 5 (niente interpretazione): un parametro descrive COSA si misura
+ * (nome, unita', area), non se un valore e' buono o cattivo. Gli intervalli di
+ * riferimento esistono solo sulla singola misura, come li ha stampati il
+ * laboratorio su quel referto: sono un dato, non un giudizio del prodotto.
+ */
+export const TIPI_ANALITA = ['numero', 'punteggio', 'categoria', 'testo'] as const;
+
+const CampiAnalita = z.object({
+  nome: z.string().trim().min(1, 'Serve un nome').max(120),
+  comune: Testo(120),          // nome comune, es. «colesterolo cattivo»
+  spiega: Testo(1000),         // a cosa serve, in parole semplici
+  /** la prima e' l'area principale; un parametro puo' servire a piu' specialita' */
+  aree: z.array(z.string().max(40)).min(1, 'Serve almeno un\'area').max(14),
+  disciplina: Testo(100),
+  tipo: z.enum(TIPI_ANALITA),
+  um: Testo(40),
+  /** codice LOINC, es. «13457-7» (LDL calcolato) */
+  loinc: z.string().regex(/^\d{1,7}-\d$/, 'Codice LOINC nel formato 12345-6').nullable(),
+});
+export const NuovoAnalita = CampiAnalita.extend({
+  loinc: CampiAnalita.shape.loinc.default(null),
+  comune: CampiAnalita.shape.comune.default(''),
+  spiega: CampiAnalita.shape.spiega.default(''),
+  disciplina: CampiAnalita.shape.disciplina.default(''),
+  tipo: CampiAnalita.shape.tipo.default('numero'),
+  um: CampiAnalita.shape.um.default(''),
+});
+export type NuovoAnalita = z.input<typeof NuovoAnalita>;
+export const ModificaAnalita = CampiAnalita.partial().refine((m) => Object.keys(m).length > 0, 'Nessun campo da modificare');
+export type ModificaAnalita = z.input<typeof ModificaAnalita>;
+
+export const NuovoAlias = z.object({ alias: z.string().trim().min(1).max(120) });
+
+/** Fondere: le misure del parametro di origine passano a quello di destinazione; il vecchio nome diventa un sinonimo. */
+export const Fusione = z.object({ in: z.string().max(60) });
+
+export const Analita = z.object({
+  id: z.string(),
+  nome: z.string(),
+  comune: z.string(),
+  spiega: z.string(),
+  aree: z.array(z.string()),
+  disciplina: z.string(),
+  tipo: z.enum(TIPI_ANALITA),
+  um: z.string(),
+  loinc: z.string().nullable(),
+  misure: z.number().int().nonnegative(),
+  /** unita' effettivamente usate nelle misure: se sono piu' d'una, non vanno mescolate in una serie */
+  unita: z.array(z.string()),
+  /** altri nomi con cui il parametro compare sui referti */
+  alias: z.array(z.string()),
+});
+export type Analita = z.infer<typeof Analita>;
+
+const Numero = z.number().finite();
+const CampiMisura = z.object({
+  analita_id: z.string().max(60),
+  evento_id: z.string().max(60).nullable(),
+  data: DataIso,
+  spec: Testo(60),             // specificazione, es. «occhio destro», «a digiuno»
+  valore: Numero.nullable(),   // il numero, se c'e'
+  testo: Testo(200),           // esito qualitativo: «Negativo», «<0.1», «assente»
+  um: Testo(40),
+  min: Numero.nullable(),      // riferimento stampato sul referto, se c'e'
+  max: Numero.nullable(),
+  lab: Testo(200),
+  /** il nome del valore come stampato sul referto, prima della mappatura */
+  nome_referto: Testo(200),
+});
+const conValore = <T extends { valore?: number | null | undefined; testo?: string | undefined }>(m: T) =>
+  (m.valore !== null && m.valore !== undefined) || (m.testo ?? '') !== '';
+
+export const NuovaMisura = CampiMisura.extend({
+  evento_id: CampiMisura.shape.evento_id.default(null),
+  spec: CampiMisura.shape.spec.default(''),
+  valore: CampiMisura.shape.valore.default(null),
+  testo: CampiMisura.shape.testo.default(''),
+  um: CampiMisura.shape.um.default(''),
+  min: CampiMisura.shape.min.default(null),
+  max: CampiMisura.shape.max.default(null),
+  lab: CampiMisura.shape.lab.default(''),
+  nome_referto: CampiMisura.shape.nome_referto.default(''),
+}).refine(conValore, { message: 'Serve un valore o un esito', path: ['valore'] });
+export type NuovaMisura = z.input<typeof NuovaMisura>;
+
+/** Piu' misure in un colpo solo (i valori di un referto): tutte o nessuna. */
+export const NuoveMisure = z.object({ misure: z.array(NuovaMisura).min(1).max(300) });
+
+export const ModificaMisura = CampiMisura.partial().refine((m) => Object.keys(m).length > 0, 'Nessun campo da modificare');
+export type ModificaMisura = z.input<typeof ModificaMisura>;
+
+export const Misura = z.object({
+  id: z.string(),
+  analita_id: z.string(),
+  evento_id: z.string().nullable(),
+  data: z.string(),
+  spec: z.string(),
+  valore: z.number().nullable(),
+  testo: z.string(),
+  um: z.string(),
+  min: z.number().nullable(),
+  max: z.number().nullable(),
+  lab: z.string(),
+  nome_referto: z.string(),
+});
+export type Misura = z.infer<typeof Misura>;
+
+/**
+ * Normalizzazione per confrontare nomi di parametri: minuscole, spazi unici,
+ * senza punteggiatura ai bordi. «LDL  Colesterolo.» == «ldl colesterolo».
+ * Non tocca lettere e numeri interni: «HbA1c» e «Hb A1c» restano diversi,
+ * perche' fondere nomi e' una decisione dell'utente, non del sistema.
+ */
+export function normalizzaNome(n: string): string {
+  return n.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim().replace(/^[\s.,;:()\-]+|[\s.,;:()\-]+$/g, '');
+}
+
+/** Risposta del risolutore: il parametro trovato e come (nome o sinonimo), o nessuno. */
+export const Risoluzione = z.object({
+  analita_id: z.string().nullable(),
+  tramite: z.enum(['nome', 'sinonimo', 'loinc']).nullable(),
+});
+export type Risoluzione = z.infer<typeof Risoluzione>;
+
