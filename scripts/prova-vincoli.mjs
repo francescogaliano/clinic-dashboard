@@ -1,12 +1,10 @@
 /* Ogni caso qui sotto e' un errore realmente successo (docs/03-DECISIONI).
    Il database deve rifiutarli tutti. Uso: node scripts/prova-vincoli.mjs */
-import { readFileSync } from 'node:fs';
-import { DatabaseSync } from 'node:sqlite';
-const db = new DatabaseSync(':memory:');
-db.exec('PRAGMA foreign_keys = ON;');
-db.exec(readFileSync(new URL('../db/migrations/0001_schema.sql', import.meta.url), 'utf8'));
+import { databaseVuoto, conSpazio } from './schema.mjs';
+const db = databaseVuoto();
+conSpazio(db);
 const T = "'2026-10-15T00:00:00Z'";
-db.exec(`INSERT INTO persone(id,nome,creato,modificato) VALUES('p','Prova',${T},${T});
+db.exec(`INSERT INTO persone(id,spazio_id,nome,creato,modificato) VALUES('p','s_prova','Prova',${T},${T});
   INSERT INTO aree(persona_id,id,nome) VALUES('p','cardio','Cuore');
   INSERT INTO analiti(id,persona_id,nome,area_id,tipo) VALUES('a1','p','LDL','cardio','numero');
   INSERT INTO eventi(id,persona_id,data,tipo) VALUES('e1','p','2026-09-03','visita');
@@ -22,13 +20,28 @@ const casi = [
   ['area che non esiste', "INSERT INTO problemi(id,persona_id,nome,area_id) VALUES('pr','p','x','boh')"],
   ['allegato attaccato a due cose insieme', "INSERT INTO scadenze(id,persona_id,tit) VALUES('s2','p','x'); INSERT INTO allegati(id,persona_id,evento_id,scadenza_id) VALUES('al','p','e1','s2')"],
   ['cancellare un parametro che ha misure', "INSERT INTO misure(id,persona_id,data,analita_id,valore) VALUES('m3','p','2026-09-03','a1',112); DELETE FROM analiti WHERE id='a1'"],
+  ['persona senza spazio', `INSERT INTO persone(id,nome,creato,modificato) VALUES('p2','X',${T},${T})`],
+  ['persona in uno spazio inesistente', `INSERT INTO persone(id,spazio_id,nome,creato,modificato) VALUES('p3','boh','X',${T},${T})`],
+  ['base giuridica inventata', `INSERT INTO persone(id,spazio_id,nome,base_giuridica,creato,modificato) VALUES('p4','s_prova','X','perche_si',${T},${T})`],
+  ['email utente con maiuscole (doppioni nascosti)', `INSERT INTO utenti(id,email,creato) VALUES('u2','Mario@Esempio.it',${T})`],
+  ['due utenti con la stessa email', `INSERT INTO utenti(id,email,creato) VALUES('u3','u_prova@esempio.it',${T})`],
+  ['ruolo inventato in uno spazio', `INSERT INTO utenti(id,email,creato) VALUES('u4','x@esempio.it',${T}); INSERT INTO membri(spazio_id,utente_id,ruolo,aggiunto) VALUES('s_prova','u4','capo',${T})`],
+  ['invito come titolare', `INSERT INTO inviti(id,spazio_id,email,ruolo,token_hash,creato,creato_da,scade) VALUES('i1','s_prova','y@esempio.it','titolare','h1',${T},'u_prova',${T})`],
+  ['consenso di tipo inventato', `INSERT INTO consensi(id,utente_id,tipo,versione_documento,dato) VALUES('c1','u_prova','tutto','v1',${T})`],
+  ['chiamata AI senza consenso', `INSERT INTO chiamate_ai(id,quando,utente_id,spazio_id,consenso_id,fornitore,modello,scopo,byte_inviati,pseudonimizzato,esito) VALUES('a1',${T},'u_prova','s_prova','manca','x','y','estrazione_referto',10,1,'ok')`],
+  ['chiamata AI per interpretare', `INSERT INTO consensi(id,utente_id,tipo,versione_documento,dato) VALUES('c2','u_prova','ai_estrazione','v1',${T}); INSERT INTO chiamate_ai(id,quando,utente_id,spazio_id,consenso_id,fornitore,modello,scopo,byte_inviati,pseudonimizzato,esito) VALUES('a2',${T},'u_prova','s_prova','c2','x','y','diagnosi',10,1,'ok')`],
   ['tipo di parametro inventato', "INSERT INTO analiti(id,persona_id,nome,area_id,tipo) VALUES('a3','p','X','cardio','numerico')"],
 ];
 let ko = 0;
 for (const [nome, q] of casi) {
   db.exec('SAVEPOINT t');
   try { db.exec(q); console.log('  ✗ ACCETTATO:', nome); ko++; }
-  catch (e) { console.log('  ✓ rifiutato:', nome, '—', e.message.split('\n')[0]); }
+  catch (e) {
+    /* conta solo un rifiuto da VINCOLO: un errore di sintassi nella prova non e' una protezione */
+    const m = e.message.split('\n')[0];
+    if (/constraint failed/i.test(m)) console.log('  ✓ rifiutato:', nome, '—', m);
+    else { console.log('  ✗ ERRORE NELLA PROVA (non un vincolo):', nome, '—', m); ko++; }
+  }
   db.exec('ROLLBACK TO t; RELEASE t');
 }
 process.exit(ko ? 1 : 0);

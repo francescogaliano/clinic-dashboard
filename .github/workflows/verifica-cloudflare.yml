@@ -3,8 +3,6 @@
 name: Verifica Cloudflare
 on:
   workflow_dispatch:
-  push:
-    paths: ['.github/workflows/verifica-cloudflare.yml']
 permissions:
   contents: read
 jobs:

@@ -1,0 +1,73 @@
+/*
+ * Worker unico per ambiente: serve l'app (file statici) e l'API sotto /api.
+ *
+ * Stessa origine per app e API = cookie di sessione stretti (SameSite=Strict),
+ * nessuna configurazione CORS, meno superficie d'attacco.
+ */
+import { Hono } from 'hono';
+import { secureHeaders } from 'hono/secure-headers';
+import type { Salute } from '@quadro/shared';
+import type { Env } from './env';
+
+export const app = new Hono<{ Bindings: Env }>();
+
+/* Intestazioni di sicurezza su ogni risposta dell'API. */
+app.use(
+  '/api/*',
+  secureHeaders({
+    strictTransportSecurity: 'max-age=63072000; includeSubDomains; preload',
+    xFrameOptions: 'DENY',
+    referrerPolicy: 'no-referrer',
+    crossOriginResourcePolicy: 'same-origin',
+  }),
+);
+/* Le risposte dell'API non vanno mai in cache: contengono dati personali. */
+app.use('/api/*', async (c, next) => {
+  await next();
+  c.header('Cache-Control', 'no-store');
+});
+
+/**
+ * Stato del servizio. Non legge nessun dato personale: verifica solo che
+ * database e storage rispondano e quante migrazioni sono applicate.
+ */
+app.get('/api/salute', async (c) => {
+  const env = c.env;
+  let db: Salute['db'] = { ok: false, migrazioni: null };
+  try {
+    await env.DB.prepare('SELECT 1').first();
+    let migrazioni: number | null = null;
+    try {
+      const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM d1_migrations').first<{ n: number }>();
+      migrazioni = r?.n ?? 0;
+    } catch {
+      migrazioni = 0; // tabella delle migrazioni non ancora creata
+    }
+    db = { ok: true, migrazioni };
+  } catch {
+    /* db resta ko */
+  }
+  let file: Salute['file'] = { ok: false };
+  try {
+    await env.FILES.list({ limit: 1 });
+    file = { ok: true };
+  } catch {
+    /* file resta ko */
+  }
+  const corpo: Salute = {
+    ok: db.ok && file.ok,
+    ambiente: env.AMBIENTE,
+    versione: env.VERSIONE ?? 'sviluppo-locale',
+    db,
+    file,
+  };
+  return c.json(corpo, corpo.ok ? 200 : 503);
+});
+
+/* Qualunque altro /api/... non esiste: 404 in JSON, mai la pagina dell'app. */
+app.all('/api/*', (c) => c.json({ errore: 'non trovato' }, 404));
+
+/* Tutto il resto e' l'app: lo servono gli asset statici. */
+app.all('*', (c) => c.env.ASSETS.fetch(c.req.raw));
+
+export default app;

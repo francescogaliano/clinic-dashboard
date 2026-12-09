@@ -1,5 +1,5 @@
 -- =============================================================================
--- Quadro clinico — schema del database, versione 1
+-- Quadro — dati clinici (migrazione 0002). Identita' e spazi sono in 0001.
 -- =============================================================================
 -- Principi (vedi docs/03-DECISIONI-E-PERCHE.md):
 --
@@ -19,18 +19,24 @@
 -- 4. GLI ID ESISTENTI SI CONSERVANO. Le stringhe generate da uid() nell'app
 --    restano le chiavi: nessuna rinumerazione, i collegamenti restano validi.
 --
--- 5. TUTTO E' DI UNA PERSONA SEGUITA. Ogni tabella ha persona_id: e' cio' che
---    permette piu' pazienti, e domani piu' famiglie, senza cambiare struttura.
+-- 5. TUTTO E' DI UNA PERSONA SEGUITA, e ogni persona sta in uno SPAZIO (una
+--    famiglia). Chi puo' vedere cosa si decide sullo spazio (tabella membri).
 -- =============================================================================
 
 -- Le chiavi esterne sono attive di default su D1; in Postgres sempre.
 -- I timestamp li scrive l'API (ISO 8601 UTC): niente default dipendenti dal dialetto.
 
 -- -----------------------------------------------------------------------------
--- Persone seguite e chi puo' accedervi
+-- Persone seguite
 -- -----------------------------------------------------------------------------
+-- base_giuridica: a che titolo i dati di questa persona sono nel sistema.
+-- Finche' non e' registrata (NULL) l'API non deve permettere di caricare dati
+-- sanitari: e' il nodo del consenso per conto di un genitore.
 CREATE TABLE persone (
   id                  TEXT PRIMARY KEY,
+  spazio_id           TEXT NOT NULL REFERENCES spazi(id) ON DELETE CASCADE,
+  base_giuridica      TEXT CHECK (base_giuridica IS NULL OR base_giuridica IN ('se_stesso','consenso_interessato','rappresentante_legale')),
+  consenso_id         TEXT REFERENCES consensi(id),   -- il consenso che documenta la base giuridica
   nome                TEXT NOT NULL,
   cognome             TEXT NOT NULL DEFAULT '',
   nato                TEXT CHECK (nato IS NULL OR nato GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
@@ -52,14 +58,7 @@ CREATE TABLE persone (
   modificato          TEXT NOT NULL
 );
 
--- Chi puo' vedere/modificare una persona. L'email e' l'identita' che arriva
--- dal sistema di login (oggi Cloudflare Access, domani qualunque altro).
-CREATE TABLE accessi (
-  persona_id  TEXT NOT NULL REFERENCES persone(id) ON DELETE CASCADE,
-  email       TEXT NOT NULL,
-  ruolo       TEXT NOT NULL DEFAULT 'scrive' CHECK (ruolo IN ('legge','scrive','admin')),
-  PRIMARY KEY (persona_id, email)
-);
+CREATE INDEX persone_spazio ON persone(spazio_id);
 
 CREATE TABLE contatti_emergenza (
   id          TEXT PRIMARY KEY,
@@ -391,15 +390,4 @@ CREATE TABLE monitoraggi (
   attivo       INTEGER NOT NULL DEFAULT 1 CHECK (attivo IN (0,1))
 );
 
--- -----------------------------------------------------------------------------
--- Registro delle modifiche: chi ha cambiato cosa e quando.
--- Serve a ricostruire, non a ripristinare (per quello ci sono i backup).
--- -----------------------------------------------------------------------------
-CREATE TABLE registro (
-  id          TEXT PRIMARY KEY,
-  persona_id  TEXT NOT NULL,
-  quando      TEXT NOT NULL,
-  chi         TEXT NOT NULL,
-  azione      TEXT NOT NULL,          -- es. 'salva', 'fondi-eventi', 'import'
-  dettaglio   TEXT NOT NULL DEFAULT ''   -- JSON: quante righe toccate per tabella
-);
+-- Il registro di letture e modifiche sta in 0001 (registro_accessi).

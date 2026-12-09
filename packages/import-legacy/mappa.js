@@ -2,7 +2,7 @@
  * Traduzione fra l'oggetto DB dell'app (quadro-clinico, schema v17) e le
  * righe delle tabelle (db/migrations/0001_schema.sql).
  *
- *   inRighe(db, personaId, ctx)  -> { tabella: [righe] }
+ *   inRighe(db, personaId, ctx)  -> { tabella: [righe] }   (ctx.spazioId obbligatorio)
  *   daRighe(righe)               -> db
  *
  * Perche' esiste: l'app ragiona su un unico oggetto DB in memoria, e non va
@@ -43,6 +43,7 @@ export function chiaveAllegato(personaId, allegatoId, nomeFile) {
    Se compare un campo non elencato, inRighe si ferma: meglio un errore oggi
    che un dato perso in silenzio domani. */
 const NOTI = {
+  /* _demo: marcatore del profilo dimostrativo dell'app, non e' un dato */
   aree: ['id', 'n', 'colore', 'gruppo'],
   analiti: ['n', 'comune', 'spiega', 'area', 'disciplina', 'tipo', 'um', 'min', 'max', 'cut', 'dir', 'scala', 'maxScala', 'norma', 'lato_richiesto', 'id'],
   pannelli: ['id', 'n', 'umano', 'area', 'disciplina', 'righe'],
@@ -57,7 +58,7 @@ const NOTI = {
   monitoraggi: ['id', 'analita', 'spec', 'operatore', 'soglia', 'descrizione', 'attivo'],
   allegati: ['id', 'label', 'nomeFile', 'driveUrl', 'validoFino', 'chiave', 'mime', 'byte', 'sha256', 'caricato'],
   profilo: ['nome', 'cognome', 'nato', 'gruppo', 'allergie', 'contatti', 'riassunto', 'riassuntoPaziente', 'codiceFiscale', 'medicoDiBase', 'emergenza', 'indirizzo', 'telefono', 'medicoInfo'],
-  radice: ['v', 'lastModified', 'profilo', 'aree', 'analiti', 'pannelli', 'misure', 'eventi', 'scadenze', 'farmaci', 'problemi', 'presidi', 'medici', 'monitoraggi', 'log', 'alias', 'discipline'],
+  radice: ['_demo', 'v', 'lastModified', 'profilo', 'aree', 'analiti', 'pannelli', 'misure', 'eventi', 'scadenze', 'farmaci', 'problemi', 'presidi', 'medici', 'monitoraggi', 'log', 'alias', 'discipline'],
 };
 function controllaCampi(tipo, obj, dove) {
   for (const k of Object.keys(obj || {})) {
@@ -67,6 +68,7 @@ function controllaCampi(tipo, obj, dove) {
 
 export function inRighe(db, personaId, ctx = {}) {
   const ora = ctx.ora || new Date().toISOString();
+  if (!ctx.spazioId) throw new Error('inRighe: serve ctx.spazioId (lo spazio in cui importare la persona)');
   controllaCampi('radice', db, 'DB');
   const R = {
     persone: [], contatti_emergenza: [], aree: [], discipline_extra: [], medici: [], analiti: [],
@@ -78,7 +80,8 @@ export function inRighe(db, personaId, ctx = {}) {
   controllaCampi('profilo', P, 'profilo');
   const mi = P.medicoInfo || {};
   R.persone.push({
-    id: personaId, nome: vuoto(P.nome), cognome: vuoto(P.cognome), nato: nul(P.nato),
+    id: personaId, spazio_id: ctx.spazioId, base_giuridica: ctx.baseGiuridica || null, consenso_id: ctx.consensoId || null,
+    nome: vuoto(P.nome), cognome: vuoto(P.cognome), nato: nul(P.nato),
     codice_fiscale: vuoto(P.codiceFiscale), gruppo_sanguigno: vuoto(P.gruppo), allergie: vuoto(P.allergie),
     indirizzo: vuoto(P.indirizzo), telefono: vuoto(P.telefono), contatti: vuoto(P.contatti),
     riassunto: vuoto(P.riassunto), riassunto_paziente: vuoto(P.riassuntoPaziente),
@@ -165,7 +168,12 @@ export function inRighe(db, personaId, ctx = {}) {
       const [a, b] = e.id < x ? [e.id, x] : [x, e.id];
       if (a !== b && !coppie.has(a + '|' + b)) { coppie.add(a + '|' + b); R.eventi_collegati.push({ a, b }); }
     });
-    allegati(e.allegati, 'e', e.id);
+    /* formato vecchio: un solo file in e.file/e.driveUrl, senza lista allegati.
+       Senza questa conversione il riferimento al referto andrebbe perso. */
+    const lista = (e.allegati && e.allegati.length) ? e.allegati
+      : (e.file || e.driveUrl) ? [{ id: e.id + '_a0', label: '', nomeFile: vuoto(e.file), driveUrl: vuoto(e.driveUrl) }]
+      : [];
+    allegati(lista, 'e', e.id);
   });
 
   (db.misure || []).forEach((m) => {

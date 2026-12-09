@@ -1,0 +1,63 @@
+// Un Worker per ambiente: quadro-dev, quadro-staging, quadro-prod.
+// Serve l'app (apps/web/dist) e l'API (/api/*) sulla stessa origine.
+// Database e file sono in giurisdizione UE (vedi infra/README.md).
+// Nota: in wrangler i binding NON si ereditano fra ambienti, vanno ripetuti.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "quadro",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-25",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "../web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "env": {
+    "dev": {
+      "vars": { "AMBIENTE": "dev" },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "quadro-db-dev",
+          "database_id": "1b1b10b3-6f35-40aa-adf9-0165ab26c38c",
+          "migrations_dir": "../../db/migrations"
+        }
+      ],
+      "r2_buckets": [
+        { "binding": "FILES", "bucket_name": "quadro-files-dev", "jurisdiction": "eu" }
+      ]
+    },
+    "staging": {
+      "vars": { "AMBIENTE": "staging" },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "quadro-db-staging",
+          "database_id": "9c087362-9155-4964-bf65-b2d99892bd03",
+          "migrations_dir": "../../db/migrations"
+        }
+      ],
+      "r2_buckets": [
+        { "binding": "FILES", "bucket_name": "quadro-files-staging", "jurisdiction": "eu" }
+      ]
+    },
+    "prod": {
+      "vars": { "AMBIENTE": "prod" },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "quadro-db-prod",
+          "database_id": "737efa9b-e86b-4eb8-944b-616663f4126e",
+          "migrations_dir": "../../db/migrations"
+        }
+      ],
+      "r2_buckets": [
+        { "binding": "FILES", "bucket_name": "quadro-files-prod", "jurisdiction": "eu" }
+      ]
+    }
+  }
+}

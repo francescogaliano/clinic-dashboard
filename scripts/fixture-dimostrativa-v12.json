@@ -1,0 +1,3779 @@
+{
+ "v": 12,
+ "_demo": true,
+ "profilo": {
+  "nome": "Profilo dimostrativo",
+  "nato": "",
+  "gruppo": "0 Rh+",
+  "allergie": "Nessuna allergia nota ai farmaci",
+  "contatti": "Medico di base dott. Mauri · 06 000000",
+  "riassunto": "",
+  "riassuntoPaziente": ""
+ },
+ "aree": [
+  {
+   "id": "mente",
+   "n": "Mente, Memoria e Comportamento",
+   "colore": "#8b5cf6",
+   "gruppo": "corpo"
+  },
+  {
+   "id": "neuro",
+   "n": "Sistema Nervoso e Neurologia",
+   "colore": "#7c3aed",
+   "gruppo": "corpo"
+  },
+  {
+   "id": "cardio",
+   "n": "Cuore, Vasi e Circolazione",
+   "colore": "#ef4444",
+   "gruppo": "corpo"
+  },
+  {
+   "id": "polmoni",
+   "n": "Apparato Respiratorio",
+   "colore": "#60a5fa",
+   "gruppo": "corpo"
+  },
+  {
+   "id": "gastro",
+   "n": "Stomaco, Intestino e Fegato",
+   "colore": "#84cc16",
+   "gruppo": "corpo"
+  },
+  {
+   "id": "ureno",
+   "n": "Reni, Vie Urinarie e Prostata",
+   "colore": "#f59e0b",
+   "gruppo": "corpo"
+  },
+  {
+   "id": "metab",
+   "n": "Metabolismo, Endocrinologia e Nutrizione",
+   "colore": "#f97316",
+   "gruppo": "corpo"
+  },
+  {
+   "id": "sangue",
+   "n": "Sangue, Immunità e Infezioni",
+   "colore": "#e11d48",
+   "gruppo": "corpo"
+  },
+  {
+   "id": "udito",
+   "n": "Udito ed Equilibrio",
+   "colore": "#06b6d4",
+   "gruppo": "corpo"
+  },
+  {
+   "id": "vista",
+   "n": "Vista e Occhi",
+   "colore": "#10b981",
+   "gruppo": "corpo"
+  },
+  {
+   "id": "ossa",
+   "n": "Apparato Motorio, Ossa e Autonomia",
+   "colore": "#d97706",
+   "gruppo": "corpo"
+  },
+  {
+   "id": "cute",
+   "n": "Pelle, Annessi e Oncologia",
+   "colore": "#ec4899",
+   "gruppo": "corpo"
+  },
+  {
+   "id": "certif",
+   "n": "Idoneità e Certificazioni",
+   "colore": "#0ea5e9",
+   "gruppo": "trasversale"
+  },
+  {
+   "id": "generale",
+   "n": "Salute Generale e Prevenzione",
+   "colore": "#14b8a6",
+   "gruppo": "trasversale"
+  }
+ ],
+ "analiti": [
+  {
+   "n": "Pressione sistolica",
+   "tipo": "numero",
+   "um": "mmHg",
+   "min": 100,
+   "max": 135,
+   "dir": "dentro",
+   "comune": "Pressione, la massima",
+   "spiega": "La spinta del sangue quando il cuore batte. È il numero più grande dei due.",
+   "area": "cardio",
+   "disciplina": "Cardiologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Pressione diastolica",
+   "tipo": "numero",
+   "um": "mmHg",
+   "min": 60,
+   "max": 85,
+   "dir": "dentro",
+   "comune": "Pressione, la minima",
+   "spiega": "La pressione fra un battito e l'altro. È il numero più piccolo dei due.",
+   "area": "cardio",
+   "disciplina": "Cardiologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Frequenza cardiaca",
+   "tipo": "numero",
+   "um": "bpm",
+   "min": 50,
+   "max": 90,
+   "dir": "dentro",
+   "comune": "Battiti al minuto",
+   "spiega": "Quanto batte il cuore a riposo.",
+   "area": "cardio",
+   "disciplina": "Cardiologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "SpO2",
+   "tipo": "numero",
+   "um": "%",
+   "min": 95,
+   "max": 100,
+   "dir": "alto",
+   "comune": "Ossigeno nel sangue",
+   "spiega": "La percentuale di globuli rossi carichi di ossigeno. Sotto il 95% si parla di ipossia.",
+   "area": "cardio",
+   "disciplina": "Cardiologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "NT-proBNP",
+   "tipo": "numero",
+   "um": "pg/mL",
+   "min": 0,
+   "max": 125,
+   "dir": "dentro",
+   "comune": "Segnale di fatica del cuore",
+   "spiega": "Prodotto quando il cuore lavora sotto sforzo. Valori alti si associano all'insufficienza cardiaca.",
+   "area": "cardio",
+   "disciplina": "Cardiologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Omocisteina",
+   "tipo": "numero",
+   "um": "µmol/L",
+   "min": 0,
+   "max": 15,
+   "dir": "dentro",
+   "comune": "Rischio vascolare",
+   "spiega": "Un aminoacido che, a livelli elevati, danneggia le pareti dei vasi. Diminuisce con B12 e folato.",
+   "area": "cardio",
+   "disciplina": "Cardiologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Frazione di eiezione",
+   "tipo": "numero",
+   "um": "%",
+   "min": 55,
+   "max": 75,
+   "dir": "dentro",
+   "comune": "Funzione di pompa del cuore",
+   "spiega": "Percentuale di sangue che il ventricolo spinge a ogni battito. Normale ≥55%; sotto 40% è insufficienza cardiaca.",
+   "area": "cardio",
+   "disciplina": "Cardiologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Crisi emicraniche",
+   "tipo": "numero",
+   "um": "al mese",
+   "min": 0,
+   "max": 4,
+   "dir": "basso",
+   "comune": "Attacchi di mal di testa al mese",
+   "spiega": "Quante crisi ci sono state nel mese. Sopra una certa soglia si valuta una cura di prevenzione.",
+   "area": "neuro",
+   "disciplina": "Neurologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "FEV1",
+   "tipo": "numero",
+   "um": "%",
+   "min": 80,
+   "max": null,
+   "dir": "alto",
+   "comune": "Capacità polmonare (1° sec.)",
+   "spiega": "Quanta aria riesce a soffiare fuori in un secondo. Ridotta nell'asma e nella BPCO.",
+   "area": "polmoni",
+   "disciplina": "Pneumologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "FVC",
+   "tipo": "numero",
+   "um": "%",
+   "min": 80,
+   "max": null,
+   "dir": "alto",
+   "comune": "Capacità polmonare totale",
+   "spiega": "Tutta l'aria che riesce a soffiare fuori dopo un'inspirazione massima.",
+   "area": "polmoni",
+   "disciplina": "Pneumologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "AHI (Apnee Notturne)",
+   "tipo": "numero",
+   "um": "ev/h",
+   "min": 0,
+   "max": 5,
+   "dir": "basso",
+   "comune": "Apnee all'ora",
+   "spiega": "Quante volte il respiro si ferma durante il sonno in un'ora. Sopra 5 apnea notturna; sopra 30 è grave.",
+   "area": "polmoni",
+   "disciplina": "Pneumologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Flusso O2",
+   "tipo": "numero",
+   "um": "L/min",
+   "min": null,
+   "max": null,
+   "dir": "dentro",
+   "comune": "Ossigeno terapeutico",
+   "spiega": "Litri di ossigeno supplementare necessari al minuto.",
+   "area": "polmoni",
+   "disciplina": "Pneumologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "AST (GOT)",
+   "tipo": "numero",
+   "um": "U/L",
+   "min": 0,
+   "max": 40,
+   "dir": "dentro",
+   "comune": "Fegato",
+   "spiega": "Un enzima che aumenta quando le cellule del fegato sono sofferenti.",
+   "area": "gastro",
+   "disciplina": "Epatologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "ALT (GPT)",
+   "tipo": "numero",
+   "um": "U/L",
+   "min": 0,
+   "max": 41,
+   "dir": "dentro",
+   "comune": "Fegato",
+   "spiega": "Come il precedente, ma più specifico del fegato. Si controlla anche perché alcune terapie lo alzano.",
+   "area": "gastro",
+   "disciplina": "Epatologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Gamma GT",
+   "tipo": "numero",
+   "um": "U/L",
+   "min": 0,
+   "max": 60,
+   "dir": "dentro",
+   "comune": "Fegato e vie biliari",
+   "spiega": "Sale con l'alcol, con alcuni farmaci e quando la bile fa fatica a defluire.",
+   "area": "gastro",
+   "disciplina": "Epatologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Albumina",
+   "tipo": "numero",
+   "um": "g/dL",
+   "min": 3.5,
+   "max": 5,
+   "dir": "alto",
+   "comune": "Proteina del sangue",
+   "spiega": "Prodotta dal fegato: scende con la malnutrizione, le infiammazioni croniche e le malattie epatiche.",
+   "area": "gastro",
+   "disciplina": "Scienza della Nutrizione",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Bilirubina totale",
+   "tipo": "numero",
+   "um": "mg/dL",
+   "min": 0,
+   "max": 1.2,
+   "dir": "dentro",
+   "comune": "Bilirubina",
+   "spiega": "Pigmento prodotto dalla disgregazione dei globuli rossi, smaltito dal fegato. Alta causa ittero.",
+   "area": "gastro",
+   "disciplina": "Epatologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Calprotectina fecale",
+   "tipo": "numero",
+   "um": "µg/g",
+   "min": 0,
+   "max": 50,
+   "dir": "dentro",
+   "comune": "Infiammazione intestinale",
+   "spiega": "Proteina rilasciata dai globuli bianchi nell'intestino. Alta indica infiammazione, possibile IBD.",
+   "area": "gastro",
+   "disciplina": "Gastroenterologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Sangue occulto feci",
+   "tipo": "categoria",
+   "um": "",
+   "scala": [
+    "negativo",
+    "positivo"
+   ],
+   "norma": 0,
+   "comune": "Sangue nascosto nelle feci",
+   "spiega": "Test che rileva sangue invisibile a occhio nudo. Usato per lo screening del colon.",
+   "area": "gastro",
+   "disciplina": "Gastroenterologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Creatinina",
+   "tipo": "numero",
+   "um": "mg/dL",
+   "min": 0.7,
+   "max": 1.2,
+   "dir": "dentro",
+   "comune": "Come lavorano i reni",
+   "spiega": "Uno scarto che i reni devono eliminare: se si accumula nel sangue, vuol dire che stanno filtrando meno.",
+   "area": "ureno",
+   "disciplina": "Nefrologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "eGFR",
+   "tipo": "numero",
+   "um": "mL/min",
+   "min": 60,
+   "max": 120,
+   "dir": "alto",
+   "comune": "Capacità di filtro dei reni",
+   "spiega": "Stima quanto sangue i reni ripuliscono ogni minuto. Più è alto, meglio funzionano.",
+   "area": "ureno",
+   "disciplina": "Nefrologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Azotemia",
+   "tipo": "numero",
+   "um": "mg/dL",
+   "min": 15,
+   "max": 45,
+   "dir": "dentro",
+   "comune": "Azoto nel sangue",
+   "spiega": "Misura i prodotti di scarto proteici. Alta quando i reni non riescono a smaltirli.",
+   "area": "ureno",
+   "disciplina": "Nefrologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "PSA totale",
+   "tipo": "numero",
+   "um": "ng/mL",
+   "min": 0,
+   "max": 4,
+   "dir": "dentro",
+   "comune": "Prostata",
+   "spiega": "Un valore che si alza in diverse condizioni della prostata, non solo in quelle gravi.",
+   "area": "ureno",
+   "disciplina": "Urologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "PSA libero",
+   "tipo": "numero",
+   "um": "ng/mL",
+   "min": null,
+   "max": null,
+   "dir": "dentro",
+   "comune": "PSA libero",
+   "spiega": "Quota del PSA non legata a proteine. Il rapporto PSA libero/totale aiuta a distinguere tumore da ipertrofia benigna.",
+   "area": "ureno",
+   "disciplina": "Urologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Proteinuria",
+   "tipo": "numero",
+   "um": "mg/die",
+   "min": 0,
+   "max": 150,
+   "dir": "dentro",
+   "comune": "Proteine nelle urine",
+   "spiega": "Proteine che passano nelle urine quando il filtro renale è danneggiato.",
+   "area": "ureno",
+   "disciplina": "Nefrologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Emazie urine",
+   "tipo": "numero",
+   "um": "cell/µL",
+   "min": 0,
+   "max": 10,
+   "dir": "dentro",
+   "comune": "Globuli rossi nelle urine",
+   "spiega": "Possono indicare calcoli, infezioni o problemi renali.",
+   "area": "ureno",
+   "disciplina": "Nefrologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Glicemia a digiuno",
+   "tipo": "numero",
+   "um": "mg/dL",
+   "min": 70,
+   "max": 99,
+   "dir": "dentro",
+   "comune": "Zucchero nel sangue",
+   "spiega": "Quanto zucchero c'è nel sangue a digiuno. Se resta alto a lungo si entra nel territorio del diabete.",
+   "area": "metab",
+   "disciplina": "Diabetologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Emoglobina glicata",
+   "tipo": "numero",
+   "um": "%",
+   "min": 4,
+   "max": 5.6,
+   "dir": "dentro",
+   "comune": "Media dello zucchero di tre mesi",
+   "spiega": "Dice com'è andato lo zucchero negli ultimi due o tre mesi, non solo la mattina del prelievo. È il valore che i medici guardano davvero.",
+   "area": "metab",
+   "disciplina": "Diabetologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Colesterolo totale",
+   "tipo": "numero",
+   "um": "mg/dL",
+   "min": 0,
+   "max": 200,
+   "dir": "dentro",
+   "comune": "Colesterolo totale",
+   "spiega": "La somma di tutte le forme di colesterolo. Da solo dice poco: conta soprattutto quanto ne è del tipo cattivo.",
+   "area": "metab",
+   "disciplina": "Cardiologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Colesterolo LDL",
+   "tipo": "numero",
+   "um": "mg/dL",
+   "min": 0,
+   "max": 116,
+   "dir": "dentro",
+   "comune": "Colesterolo cattivo",
+   "spiega": "È il grasso che col tempo si deposita nelle arterie: più resta alto, più aumenta il rischio per il cuore. Si abbassa con l'alimentazione e con le statine.",
+   "area": "metab",
+   "disciplina": "Cardiologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Colesterolo HDL",
+   "tipo": "numero",
+   "um": "mg/dL",
+   "min": 40,
+   "max": 100,
+   "dir": "alto",
+   "comune": "Colesterolo buono",
+   "spiega": "Ripulisce le arterie dal colesterolo in eccesso. Qui più è alto, meglio è: il contrario degli altri grassi.",
+   "area": "metab",
+   "disciplina": "Cardiologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Trigliceridi",
+   "tipo": "numero",
+   "um": "mg/dL",
+   "min": 0,
+   "max": 150,
+   "dir": "dentro",
+   "comune": "Grassi nel sangue",
+   "spiega": "Altri grassi che circolano nel sangue, legati soprattutto a zuccheri, alcol e peso.",
+   "area": "metab",
+   "disciplina": "Cardiologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "TSH",
+   "tipo": "numero",
+   "um": "mUI/L",
+   "min": 0.4,
+   "max": 4,
+   "dir": "dentro",
+   "comune": "Tiroide",
+   "spiega": "L'ormone che comanda la tiroide: se è alto la tiroide sta lavorando poco, se è basso troppo.",
+   "area": "metab",
+   "disciplina": "Endocrinologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "FT3",
+   "tipo": "numero",
+   "um": "pg/mL",
+   "min": 2.3,
+   "max": 4.2,
+   "dir": "dentro",
+   "comune": "Triiodotironina libera (FT3)",
+   "spiega": "Forma attiva dell'ormone tiroideo. Regola metabolismo e temperatura corporea.",
+   "area": "metab",
+   "disciplina": "Endocrinologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "FT4",
+   "tipo": "numero",
+   "um": "ng/dL",
+   "min": 0.8,
+   "max": 1.8,
+   "dir": "dentro",
+   "comune": "Tiroxina libera (FT4)",
+   "spiega": "Forma inattiva dell'ormone tiroideo, convertita in FT3. Bassa nell'ipotiroidismo.",
+   "area": "metab",
+   "disciplina": "Endocrinologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Vitamina D",
+   "tipo": "numero",
+   "um": "ng/mL",
+   "min": 30,
+   "max": 100,
+   "dir": "alto",
+   "comune": "Vitamina D, per le ossa",
+   "spiega": "Serve a fissare il calcio nelle ossa e alla forza muscolare. In Italia è bassa in moltissime persone.",
+   "area": "metab",
+   "disciplina": "Endocrinologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "PTH",
+   "tipo": "numero",
+   "um": "pg/mL",
+   "min": 15,
+   "max": 65,
+   "dir": "dentro",
+   "comune": "Paratormone",
+   "spiega": "L'ormone che regola il calcio nel sangue e nelle ossa. Alterato nell'osteoporosi e nelle malattie renali.",
+   "area": "metab",
+   "disciplina": "Endocrinologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Peso",
+   "tipo": "numero",
+   "um": "kg",
+   "min": null,
+   "max": null,
+   "dir": "dentro",
+   "comune": "Peso",
+   "spiega": "Utile letto nel tempo più che nel singolo giorno.",
+   "area": "metab",
+   "disciplina": "Scienza della Nutrizione",
+   "lato_richiesto": false
+  },
+  {
+   "n": "BMI",
+   "tipo": "numero",
+   "um": "kg/m²",
+   "min": 18.5,
+   "max": 24.9,
+   "dir": "dentro",
+   "comune": "Indice di massa corporea (BMI)",
+   "spiega": "Rapporto peso/altezza². Normale 18.5–24.9; sopra 25 sovrappeso, sopra 30 obesità.",
+   "area": "metab",
+   "disciplina": "Scienza della Nutrizione",
+   "lato_richiesto": false
+  },
+  {
+   "n": "MNA",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 24,
+   "dir": "alto",
+   "maxScala": 30,
+   "comune": "Stato nutrizionale",
+   "spiega": "Mini Nutritional Assessment: valuta il rischio di malnutrizione. Sotto 24 si approfondisce, sotto 17 è malnutrizione conclamata.",
+   "area": "metab",
+   "disciplina": "Scienza della Nutrizione",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Emoglobina",
+   "tipo": "numero",
+   "um": "g/dL",
+   "min": 13,
+   "max": 17,
+   "dir": "dentro",
+   "comune": "Quanto ossigeno trasporta il sangue",
+   "spiega": "Se scende si parla di anemia: stanchezza, fiato corto, pallore.",
+   "area": "sangue",
+   "disciplina": "Ematologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Globuli bianchi",
+   "tipo": "numero",
+   "um": "10³/µL",
+   "min": 4,
+   "max": 10,
+   "dir": "dentro",
+   "comune": "Difese dell'organismo",
+   "spiega": "Salgono durante le infezioni, scendono con alcune terapie.",
+   "area": "sangue",
+   "disciplina": "Ematologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Piastrine",
+   "tipo": "numero",
+   "um": "10³/µL",
+   "min": 150,
+   "max": 400,
+   "dir": "dentro",
+   "comune": "Capacità di coagulare",
+   "spiega": "Servono a fermare le emorragie. Contano soprattutto se si prendono anticoagulanti.",
+   "area": "sangue",
+   "disciplina": "Ematologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Ferritina",
+   "tipo": "numero",
+   "um": "ng/mL",
+   "min": 30,
+   "max": 400,
+   "dir": "dentro",
+   "comune": "Scorte di ferro",
+   "spiega": "Il magazzino del ferro. Bassa vuol dire riserve esaurite, anche prima che compaia l'anemia.",
+   "area": "sangue",
+   "disciplina": "Ematologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Sideremia",
+   "tipo": "numero",
+   "um": "µg/dL",
+   "min": 60,
+   "max": 170,
+   "dir": "dentro",
+   "comune": "",
+   "spiega": "",
+   "area": "sangue",
+   "disciplina": "",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Vitamina B12",
+   "tipo": "numero",
+   "um": "pg/mL",
+   "min": 200,
+   "max": 900,
+   "dir": "dentro",
+   "comune": "Vitamina B12",
+   "spiega": "Serve al sangue e ai nervi. Cala con l'età, con la gastrite e con alcuni farmaci per lo stomaco.",
+   "area": "sangue",
+   "disciplina": "Ematologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Acido folico",
+   "tipo": "numero",
+   "um": "ng/mL",
+   "min": 3,
+   "max": 20,
+   "dir": "alto",
+   "comune": "Vitamina B9",
+   "spiega": "Fondamentale per i nervi e la produzione del sangue. Bassa può contribuire all'anemia e al calo cognitivo.",
+   "area": "sangue",
+   "disciplina": "Ematologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Sodio",
+   "tipo": "numero",
+   "um": "mmol/L",
+   "min": 136,
+   "max": 145,
+   "dir": "dentro",
+   "comune": "Sali nel sangue",
+   "spiega": "Si altera con la disidratazione, con alcuni diuretici e bevendo troppa o troppo poca acqua.",
+   "area": "sangue",
+   "disciplina": "Ematologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Potassio",
+   "tipo": "numero",
+   "um": "mmol/L",
+   "min": 3.5,
+   "max": 5.1,
+   "dir": "dentro",
+   "comune": "Sali nel sangue",
+   "spiega": "Importante per il cuore. Alcuni farmaci per la pressione lo fanno salire, i diuretici lo fanno scendere.",
+   "area": "sangue",
+   "disciplina": "Ematologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Calcio totale",
+   "tipo": "numero",
+   "um": "mg/dL",
+   "min": 8.5,
+   "max": 10.5,
+   "dir": "dentro",
+   "comune": "Calcio nel sangue",
+   "spiega": "Regolato da reni, intestino e paratiroidi. Alterazioni causano problemi muscolari, ossei e cardiaci.",
+   "area": "sangue",
+   "disciplina": "Endocrinologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Magnesio",
+   "tipo": "numero",
+   "um": "mg/dL",
+   "min": 1.7,
+   "max": 2.2,
+   "dir": "dentro",
+   "comune": "Magnesio nel sangue",
+   "spiega": "Importante per muscoli e cuore. Spesso basso con diuretici prolungati o diarrea cronica.",
+   "area": "sangue",
+   "disciplina": "Ematologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Fosforo",
+   "tipo": "numero",
+   "um": "mg/dL",
+   "min": 2.5,
+   "max": 4.5,
+   "dir": "dentro",
+   "comune": "Fosforo nel sangue",
+   "spiega": "Lavora in coppia con il calcio per la salute delle ossa. Si altera con i problemi renali.",
+   "area": "sangue",
+   "disciplina": "Endocrinologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Acido urico",
+   "tipo": "numero",
+   "um": "mg/dL",
+   "min": 3.4,
+   "max": 7,
+   "dir": "dentro",
+   "comune": "Acido urico",
+   "spiega": "Scarto del metabolismo; quando è alto si deposita nelle articolazioni (gotta) e nel rene.",
+   "area": "sangue",
+   "disciplina": "Reumatologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "PCR",
+   "tipo": "numero",
+   "um": "mg/L",
+   "min": 0,
+   "max": 5,
+   "dir": "dentro",
+   "comune": "Infiammazione in corso",
+   "spiega": "Sale in fretta quando c'è un'infiammazione o un'infezione, e scende altrettanto in fretta.",
+   "area": "sangue",
+   "disciplina": "Ematologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "VES",
+   "tipo": "numero",
+   "um": "mm/h",
+   "min": 0,
+   "max": 20,
+   "dir": "dentro",
+   "comune": "Infiammazione lenta",
+   "spiega": "Sale con le infiammazioni croniche, più lentamente della PCR. Utile per il follow-up.",
+   "area": "sangue",
+   "disciplina": "Ematologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "INR",
+   "tipo": "numero",
+   "um": "ratio",
+   "min": 0.8,
+   "max": 1.2,
+   "dir": "dentro",
+   "comune": "Fluidità del sangue",
+   "spiega": "Misura la coagulazione. Chi prende warfarin ha un INR target più alto (tipicamente 2–3).",
+   "area": "sangue",
+   "disciplina": "Ematologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "D-dimero",
+   "tipo": "numero",
+   "um": "ng/mL",
+   "min": 0,
+   "max": 500,
+   "dir": "dentro",
+   "comune": "Coaguli in circolo",
+   "spiega": "Sale quando si formano coaguli. Usato per escludere trombosi ed embolia polmonare.",
+   "area": "sangue",
+   "disciplina": "Ematologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "IgE Totali",
+   "tipo": "numero",
+   "um": "UI/mL",
+   "min": 0,
+   "max": 100,
+   "dir": "dentro",
+   "comune": "Anticorpi allergici (IgE)",
+   "spiega": "Immunoglobuline E: alte nelle allergie e in alcune parassitosi.",
+   "area": "sangue",
+   "disciplina": "Immuno-Allergologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "MMSE",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 24,
+   "dir": "alto",
+   "maxScala": 30,
+   "comune": "Test della memoria",
+   "spiega": "Trenta domande semplici su memoria, attenzione e orientamento. Il punteggio va da 0 a 30 e più è alto meglio è; sotto la soglia si approfondisce.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "MoCA",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 26,
+   "dir": "alto",
+   "maxScala": 30,
+   "comune": "Test della memoria, versione fine",
+   "spiega": "Simile al precedente ma più sensibile ai disturbi lievi. Anche qui più alto è meglio.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "MMSE corretto",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 24,
+   "dir": "alto",
+   "maxScala": 30,
+   "comune": "Test della memoria (corretto per età e scolarità)",
+   "spiega": "Versione del MMSE con soglia personalizzata in base all'età e agli anni di istruzione.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Trail Making A",
+   "tipo": "punteggio",
+   "um": "secondi",
+   "cut": 78,
+   "dir": "basso",
+   "maxScala": null,
+   "comune": "Velocità nel collegare i numeri",
+   "spiega": "Si misura in secondi: quanto ci mette a unire numeri in ordine. Qui più veloce è meglio.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Trail Making B",
+   "tipo": "punteggio",
+   "um": "secondi",
+   "cut": 273,
+   "dir": "basso",
+   "maxScala": null,
+   "comune": "Velocità nel cambiare compito",
+   "spiega": "Come il precedente ma alternando numeri e lettere. Misura la capacità di passare da una cosa all'altra.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Fluenza verbale fonemica",
+   "tipo": "punteggio",
+   "um": "parole",
+   "cut": 17,
+   "dir": "alto",
+   "maxScala": null,
+   "comune": "Quante parole in un minuto",
+   "spiega": "Quante parole con una certa lettera si riescono a dire in sessanta secondi.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Fluenza verbale semantica",
+   "tipo": "punteggio",
+   "um": "parole",
+   "cut": 22,
+   "dir": "alto",
+   "maxScala": null,
+   "comune": "Parole di una categoria in un minuto",
+   "spiega": "Quante parole di una categoria (es. animali) si riescono a dire in 60 secondi. Riflette la memoria semantica.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Clock Drawing Test",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 8,
+   "dir": "alto",
+   "maxScala": 10,
+   "comune": "Test dell'orologio",
+   "spiega": "Si chiede di disegnare un orologio con le lancette su un'ora. Valuta la capacità visuo-spaziale e il planning.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "GDS-15",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 5,
+   "dir": "basso",
+   "maxScala": 15,
+   "comune": "Test dell'umore — versione breve",
+   "spiega": "15 domande sull'umore dell'ultimo mese. Sopra 5 si sospetta una depressione, sopra 10 è probabile.",
+   "area": "mente",
+   "disciplina": "Geriatria",
+   "lato_richiesto": false
+  },
+  {
+   "n": "CDR",
+   "tipo": "categoria",
+   "um": "",
+   "scala": [
+    "0 – nessuna",
+    "0,5 – dubbia",
+    "1 – lieve",
+    "2 – moderata",
+    "3 – grave"
+   ],
+   "norma": 0,
+   "comune": "Stadio del declino cognitivo",
+   "spiega": "Valuta globalmente la demenza su sei aree: memoria, orientamento, giudizio, relazioni, lavoro, cura di sé.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "ADL",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 6,
+   "dir": "alto",
+   "maxScala": 6,
+   "comune": "Autonomia di base (ADL)",
+   "spiega": "Valuta 6 funzioni: lavarsi, vestirsi, igiene, spostarsi, continenza, mangiare. Punteggio 0–6: 6 è totale autonomia.",
+   "area": "mente",
+   "disciplina": "Geriatria",
+   "lato_richiesto": false
+  },
+  {
+   "n": "IADL",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 8,
+   "dir": "alto",
+   "maxScala": 8,
+   "comune": "Autonomia strumentale (IADL)",
+   "spiega": "Valuta 8 attività: telefonare, fare la spesa, cucinare, casa, mezzi, farmaci, denaro. Punteggio 0–8: più alto è meglio.",
+   "area": "mente",
+   "disciplina": "Geriatria",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Mini Mental State Examination (MMSE)",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 24,
+   "dir": "alto",
+   "maxScala": 30,
+   "comune": "Test cognitivo globale (MMSE)",
+   "spiega": "Trenta domande su memoria, attenzione e orientamento. Punteggio 0–30; più alto è meglio.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Digit Span Forward",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 5,
+   "dir": "alto",
+   "maxScala": 9,
+   "comune": "Span di cifre in avanti",
+   "spiega": "Quante cifre si riesce a ripetere nello stesso ordine. Misura la memoria a breve termine uditiva.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Digit Span Backward",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 4,
+   "dir": "alto",
+   "maxScala": 8,
+   "comune": "Span di cifre al contrario",
+   "spiega": "Come il precedente ma in ordine inverso. Valuta la memoria di lavoro.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Corsi Span Forward",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 4,
+   "dir": "alto",
+   "maxScala": 9,
+   "comune": "Span visuospaziale in avanti",
+   "spiega": "Quante posizioni su una tavola si riproducono in sequenza. Misura la memoria a breve termine visiva.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "FCSRT - Rievocazione immediata libera",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 17,
+   "dir": "alto",
+   "maxScala": null,
+   "comune": "FCSRT: richiamo libero immediato",
+   "spiega": "Quante parole si ricordano senza aiuti subito dopo l'apprendimento.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "FCSRT - Rievocazione immediata totale",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 37,
+   "dir": "alto",
+   "maxScala": null,
+   "comune": "FCSRT: richiamo totale immediato",
+   "spiega": "Parole recuperate liberamente più quelle con indizio categoriale — subito.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "FCSRT - Rievocazione differita libera",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 6,
+   "dir": "alto",
+   "maxScala": null,
+   "comune": "FCSRT: richiamo libero differito",
+   "spiega": "Parole ricordate senza aiuti dopo un intervallo di tempo.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "FCSRT - Rievocazione differita totale",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 13,
+   "dir": "alto",
+   "maxScala": null,
+   "comune": "FCSRT: richiamo totale differito",
+   "spiega": "Parole recuperate liberamente più quelle con indizio, dopo un intervallo.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "FCSRT - Indice di sensibilità alla facilitazione",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 2,
+   "dir": "basso",
+   "maxScala": null,
+   "comune": "FCSRT: beneficio dall'indizio",
+   "spiega": "Quanto l'indizio aiuta nel recupero. Valori bassi indicano una ridotta capacità di codifica del materiale verbale.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Figura di Rey recall",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 11,
+   "dir": "alto",
+   "maxScala": null,
+   "comune": "Rey: richiamo differito",
+   "spiega": "Dettagli della figura complessa ricordati dopo un intervallo. Valuta la memoria visiva a lungo termine.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Figura di Rey copia",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 32,
+   "dir": "alto",
+   "maxScala": null,
+   "comune": "Rey: copia immediata",
+   "spiega": "Qualità nel copiare la figura di Rey. Valuta le funzioni visuospaziali e costruttive.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Test Riconoscimento Volti - Denominazione",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": null,
+   "dir": "alto",
+   "maxScala": null,
+   "comune": "Riconoscimento volti: denominazione",
+   "spiega": "Quanti volti famosi si riconoscono correttamente. Valuta la memoria semantica per le persone.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Test Riconoscimento Volti - Punteggio semantico medio",
+   "tipo": "numero",
+   "um": "punti",
+   "min": null,
+   "max": null,
+   "dir": "dentro",
+   "comune": "Riconoscimento volti: semantica",
+   "spiega": "Punteggio medio delle informazioni semantiche associate ai volti riconosciuti.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Frontal Assessment Battery (FAB)",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 13,
+   "dir": "alto",
+   "maxScala": 18,
+   "comune": "Batteria frontale (FAB)",
+   "spiega": "Sei prove brevi per valutare le funzioni frontali: concettualizzazione, flessibilità, programmazione, controllo inibitorio e autonomia.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Matrici attentive",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 43,
+   "dir": "alto",
+   "maxScala": null,
+   "comune": "Matrici attentive",
+   "spiega": "Barrare figure bersaglio in una griglia. Valuta la velocità e l'accuratezza attentiva.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Matrici Colorate di Raven",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 18,
+   "dir": "alto",
+   "maxScala": 36,
+   "comune": "Matrici di Raven",
+   "spiega": "Completare pattern visivi. Indicatore del ragionamento non verbale e dell'intelligenza fluida.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Trail Making Test A",
+   "tipo": "punteggio",
+   "um": "secondi",
+   "cut": 78,
+   "dir": "basso",
+   "maxScala": null,
+   "comune": "Trail Making Test A (TMT-A)",
+   "spiega": "Collegare numeri in ordine. Come Trail Making A, misura velocità psicomotoria e attenzione.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Trail Making Test B",
+   "tipo": "punteggio",
+   "um": "secondi",
+   "cut": 273,
+   "dir": "basso",
+   "maxScala": null,
+   "comune": "Trail Making Test B (TMT-B)",
+   "spiega": "Alternare numeri e lettere in sequenza. Come Trail Making B, misura la flessibilità cognitiva.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Trail Making Test B-A",
+   "tipo": "punteggio",
+   "um": "secondi",
+   "cut": 195,
+   "dir": "basso",
+   "maxScala": null,
+   "comune": "Trail Making: differenza B-A",
+   "spiega": "Differenza di tempo tra TMT-B e TMT-A. Isola il contributo esecutivo dalla velocità psicomotoria.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Stroop Test - Tempo",
+   "tipo": "punteggio",
+   "um": "secondi",
+   "cut": 45,
+   "dir": "basso",
+   "maxScala": null,
+   "comune": "Stroop: tempo di esecuzione",
+   "spiega": "Secondi nel test di interferenza colore-parola. Valuta il controllo inibitorio.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Stroop Test - Errori",
+   "tipo": "numero",
+   "um": "n",
+   "min": 0,
+   "max": 2,
+   "dir": "basso",
+   "comune": "Stroop: errori",
+   "spiega": "Errori nel test Stroop. Indicatore di difficoltà nel controllo inibitorio.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Fluenza fonemica (FAS)",
+   "tipo": "punteggio",
+   "um": "parole",
+   "cut": 18,
+   "dir": "alto",
+   "maxScala": null,
+   "comune": "Fluenza fonemica FAS",
+   "spiega": "Parole con F, A e S in un minuto ciascuna. Valuta le funzioni esecutive e il recupero lessicale.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Fluenza semantica",
+   "tipo": "punteggio",
+   "um": "parole",
+   "cut": 22,
+   "dir": "alto",
+   "maxScala": null,
+   "comune": "Fluenza semantica",
+   "spiega": "Parole di una categoria in un minuto. Misura la memoria semantica.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Denominazione su stimoli visivi (CaGi)",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 25,
+   "dir": "alto",
+   "maxScala": null,
+   "comune": "Denominazione visiva (CaGi)",
+   "spiega": "Quanti oggetti disegnati si nominano correttamente. Valuta l'accesso lessicale e la memoria semantica.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Aprassia ideomotoria",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 64,
+   "dir": "alto",
+   "maxScala": 72,
+   "comune": "Aprassia ideomotoria",
+   "spiega": "Gesti su imitazione senza oggetto. Valuta la programmazione motoria e le prassie.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Denominazione 300 stimoli IPNP",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 225,
+   "dir": "alto",
+   "maxScala": 300,
+   "comune": "Denominazione estesa (300 stimoli)",
+   "spiega": "Test esteso di denominazione su 300 figure. Valuta in dettaglio il lessico e la memoria semantica.",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Soglia stenosi carotidea OD",
+   "tipo": "numero",
+   "um": "%",
+   "min": null,
+   "max": null,
+   "dir": "basso",
+   "comune": "",
+   "spiega": "",
+   "area": "sangue",
+   "disciplina": "",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Soglia stenosi carotidea OS",
+   "tipo": "numero",
+   "um": "%",
+   "min": null,
+   "max": null,
+   "dir": "basso",
+   "comune": "",
+   "spiega": "",
+   "area": "sangue",
+   "disciplina": "",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Velocità flusso PSV OD",
+   "tipo": "numero",
+   "um": "cm/s",
+   "min": null,
+   "max": 125,
+   "dir": "basso",
+   "comune": "",
+   "spiega": "",
+   "area": "sangue",
+   "disciplina": "",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Velocità flusso PSV OS",
+   "tipo": "numero",
+   "um": "cm/s",
+   "min": null,
+   "max": 125,
+   "dir": "basso",
+   "comune": "",
+   "spiega": "",
+   "area": "sangue",
+   "disciplina": "",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Spessore Intima-Media IMT",
+   "tipo": "numero",
+   "um": "mm",
+   "min": null,
+   "max": 0.9,
+   "dir": "basso",
+   "comune": "",
+   "spiega": "",
+   "area": "sangue",
+   "disciplina": "",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Grado Leucoaraiosi (Fazekas)",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 1,
+   "dir": "basso",
+   "maxScala": 3,
+   "comune": "",
+   "spiega": "",
+   "area": "sangue",
+   "disciplina": "",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Atrofia ippocampale (Scheltens)",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 1,
+   "dir": "basso",
+   "maxScala": 4,
+   "comune": "",
+   "spiega": "",
+   "area": "sangue",
+   "disciplina": "",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Soglia uditiva",
+   "tipo": "numero",
+   "um": "dB HL",
+   "min": 0,
+   "max": 25,
+   "dir": "basso",
+   "comune": "Volume minimo che si sente",
+   "spiega": "Il volume più basso percepito a una certa frequenza. Si misura in decibel: più il numero è basso, meglio si sente.",
+   "area": "udito",
+   "disciplina": "Audiologia e Foniatria",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Discriminazione vocale",
+   "tipo": "numero",
+   "um": "%",
+   "min": 80,
+   "max": 100,
+   "dir": "alto",
+   "comune": "Parole capite su cento",
+   "spiega": "Quante parole vengono riconosciute correttamente. Più è alta, meglio è.",
+   "area": "udito",
+   "disciplina": "Audiologia e Foniatria",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Grado di ipoacusia",
+   "tipo": "categoria",
+   "um": "",
+   "scala": [
+    "nessuna",
+    "lieve",
+    "media",
+    "grave",
+    "profonda"
+   ],
+   "norma": 0,
+   "comune": "Quanto si sente male",
+   "spiega": "La classificazione complessiva della perdita di udito.",
+   "area": "udito",
+   "disciplina": "Audiologia e Foniatria",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Soglia uditiva 250 Hz OD",
+   "tipo": "numero",
+   "um": "dB HL",
+   "min": 0,
+   "max": 25,
+   "dir": "basso",
+   "comune": "Soglia a 250 Hz (orecchio destro)",
+   "spiega": "Volume minimo percepito a 250 Hz (toni gravi) dall'orecchio destro. Normale: ≤25 dB HL.",
+   "area": "udito",
+   "disciplina": "Audiologia e Foniatria",
+   "lato_richiesto": true
+  },
+  {
+   "n": "Soglia uditiva 500 Hz OD",
+   "tipo": "numero",
+   "um": "dB HL",
+   "min": 0,
+   "max": 25,
+   "dir": "basso",
+   "comune": "Soglia a 500 Hz (orecchio destro)",
+   "spiega": "Volume minimo percepito a 500 Hz dall'orecchio destro. Normale: ≤25 dB HL.",
+   "area": "udito",
+   "disciplina": "Audiologia e Foniatria",
+   "lato_richiesto": true
+  },
+  {
+   "n": "Soglia uditiva 1000 Hz OD",
+   "tipo": "numero",
+   "um": "dB HL",
+   "min": 0,
+   "max": 25,
+   "dir": "basso",
+   "comune": "Soglia a 1 kHz (orecchio destro)",
+   "spiega": "Volume minimo percepito a 1000 Hz dall'orecchio destro. Normale: ≤25 dB HL.",
+   "area": "udito",
+   "disciplina": "Audiologia e Foniatria",
+   "lato_richiesto": true
+  },
+  {
+   "n": "Soglia uditiva 2000 Hz OD",
+   "tipo": "numero",
+   "um": "dB HL",
+   "min": 0,
+   "max": 25,
+   "dir": "basso",
+   "comune": "Soglia a 2 kHz (orecchio destro)",
+   "spiega": "Volume minimo percepito a 2000 Hz dall'orecchio destro. Normale: ≤25 dB HL.",
+   "area": "udito",
+   "disciplina": "Audiologia e Foniatria",
+   "lato_richiesto": true
+  },
+  {
+   "n": "Soglia uditiva 4000 Hz OD",
+   "tipo": "numero",
+   "um": "dB HL",
+   "min": 0,
+   "max": 25,
+   "dir": "basso",
+   "comune": "Soglia a 4 kHz (orecchio destro)",
+   "spiega": "Frequenza più colpita dall'ipoacusia da rumore e dall'invecchiamento. Normale: ≤25 dB HL.",
+   "area": "udito",
+   "disciplina": "Audiologia e Foniatria",
+   "lato_richiesto": true
+  },
+  {
+   "n": "Soglia uditiva 8000 Hz OD",
+   "tipo": "numero",
+   "um": "dB HL",
+   "min": 0,
+   "max": 40,
+   "dir": "basso",
+   "comune": "Soglia a 8 kHz (orecchio destro)",
+   "spiega": "Volume minimo percepito a 8000 Hz (acuti) dall'orecchio destro.",
+   "area": "udito",
+   "disciplina": "Audiologia e Foniatria",
+   "lato_richiesto": true
+  },
+  {
+   "n": "Soglia uditiva 250 Hz OS",
+   "tipo": "numero",
+   "um": "dB HL",
+   "min": 0,
+   "max": 25,
+   "dir": "basso",
+   "comune": "Soglia a 250 Hz (orecchio sinistro)",
+   "spiega": "Volume minimo percepito a 250 Hz dall'orecchio sinistro. Normale: ≤25 dB HL.",
+   "area": "udito",
+   "disciplina": "Audiologia e Foniatria",
+   "lato_richiesto": true
+  },
+  {
+   "n": "Soglia uditiva 500 Hz OS",
+   "tipo": "numero",
+   "um": "dB HL",
+   "min": 0,
+   "max": 25,
+   "dir": "basso",
+   "comune": "Soglia a 500 Hz (orecchio sinistro)",
+   "spiega": "Volume minimo percepito a 500 Hz dall'orecchio sinistro. Normale: ≤25 dB HL.",
+   "area": "udito",
+   "disciplina": "Audiologia e Foniatria",
+   "lato_richiesto": true
+  },
+  {
+   "n": "Soglia uditiva 1000 Hz OS",
+   "tipo": "numero",
+   "um": "dB HL",
+   "min": 0,
+   "max": 25,
+   "dir": "basso",
+   "comune": "Soglia a 1 kHz (orecchio sinistro)",
+   "spiega": "Volume minimo percepito a 1000 Hz dall'orecchio sinistro. Normale: ≤25 dB HL.",
+   "area": "udito",
+   "disciplina": "Audiologia e Foniatria",
+   "lato_richiesto": true
+  },
+  {
+   "n": "Soglia uditiva 2000 Hz OS",
+   "tipo": "numero",
+   "um": "dB HL",
+   "min": 0,
+   "max": 25,
+   "dir": "basso",
+   "comune": "Soglia a 2 kHz (orecchio sinistro)",
+   "spiega": "Volume minimo percepito a 2000 Hz dall'orecchio sinistro. Normale: ≤25 dB HL.",
+   "area": "udito",
+   "disciplina": "Audiologia e Foniatria",
+   "lato_richiesto": true
+  },
+  {
+   "n": "Soglia uditiva 4000 Hz OS",
+   "tipo": "numero",
+   "um": "dB HL",
+   "min": 0,
+   "max": 25,
+   "dir": "basso",
+   "comune": "Soglia a 4 kHz (orecchio sinistro)",
+   "spiega": "Frequenza più colpita dall'ipoacusia. Normale: ≤25 dB HL.",
+   "area": "udito",
+   "disciplina": "Audiologia e Foniatria",
+   "lato_richiesto": true
+  },
+  {
+   "n": "Soglia uditiva 8000 Hz OS",
+   "tipo": "numero",
+   "um": "dB HL",
+   "min": 0,
+   "max": 40,
+   "dir": "basso",
+   "comune": "Soglia a 8 kHz (orecchio sinistro)",
+   "spiega": "Volume minimo percepito a 8000 Hz dall'orecchio sinistro.",
+   "area": "udito",
+   "disciplina": "Audiologia e Foniatria",
+   "lato_richiesto": true
+  },
+  {
+   "n": "PTA destro",
+   "tipo": "numero",
+   "um": "dB HL",
+   "min": 0,
+   "max": 25,
+   "dir": "basso",
+   "comune": "Perdita uditiva media — orecchio destro",
+   "spiega": "Media della soglia a 500, 1000, 2000 e 4000 Hz per l'orecchio destro. Normale: ≤25 dB HL.",
+   "area": "udito",
+   "disciplina": "Audiologia e Foniatria",
+   "lato_richiesto": true
+  },
+  {
+   "n": "PTA sinistro",
+   "tipo": "numero",
+   "um": "dB HL",
+   "min": 0,
+   "max": 25,
+   "dir": "basso",
+   "comune": "Perdita uditiva media — orecchio sinistro",
+   "spiega": "Media della soglia a 500, 1000, 2000 e 4000 Hz per l'orecchio sinistro. Normale: ≤25 dB HL.",
+   "area": "udito",
+   "disciplina": "Audiologia e Foniatria",
+   "lato_richiesto": true
+  },
+  {
+   "n": "Soglia percezione vocale OD",
+   "tipo": "numero",
+   "um": "dB HL",
+   "min": 0,
+   "max": 40,
+   "dir": "basso",
+   "comune": "Soglia del parlato (orecchio destro)",
+   "spiega": "Volume minimo al quale si riconosce il 50% delle parole con l'orecchio destro.",
+   "area": "udito",
+   "disciplina": "Audiologia e Foniatria",
+   "lato_richiesto": true
+  },
+  {
+   "n": "Soglia percezione vocale OS",
+   "tipo": "numero",
+   "um": "dB HL",
+   "min": 0,
+   "max": 40,
+   "dir": "basso",
+   "comune": "Soglia del parlato (orecchio sinistro)",
+   "spiega": "Volume minimo al quale si riconosce il 50% delle parole con l'orecchio sinistro.",
+   "area": "udito",
+   "disciplina": "Audiologia e Foniatria",
+   "lato_richiesto": true
+  },
+  {
+   "n": "Discriminazione vocale OD",
+   "tipo": "numero",
+   "um": "%",
+   "min": 80,
+   "max": 100,
+   "dir": "alto",
+   "comune": "Parole capite (orecchio destro)",
+   "spiega": "Percentuale di parole riconosciute correttamente dall'orecchio destro a volume confortevole.",
+   "area": "udito",
+   "disciplina": "Audiologia e Foniatria",
+   "lato_richiesto": true
+  },
+  {
+   "n": "Discriminazione vocale OS",
+   "tipo": "numero",
+   "um": "%",
+   "min": 80,
+   "max": 100,
+   "dir": "alto",
+   "comune": "Parole capite (orecchio sinistro)",
+   "spiega": "Percentuale di parole riconosciute correttamente dall'orecchio sinistro a volume confortevole.",
+   "area": "udito",
+   "disciplina": "Audiologia e Foniatria",
+   "lato_richiesto": true
+  },
+  {
+   "n": "Fastidio acufeni (VAS)",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 4,
+   "dir": "basso",
+   "maxScala": 10,
+   "comune": "Fastidio da acufeni",
+   "spiega": "Scala 0–10: quanto i ronzii o fischi all'orecchio disturbano la vita quotidiana.",
+   "area": "udito",
+   "disciplina": "Otorinolaringoiatria (ORL)",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Guadagno protesico OD",
+   "tipo": "numero",
+   "um": "dB",
+   "min": null,
+   "max": null,
+   "dir": "dentro",
+   "comune": "Miglioramento con protesi (orecchio destro)",
+   "spiega": "Decibel guadagnati dall'orecchio destro con protesi acustica.",
+   "area": "udito",
+   "disciplina": "Acustica Protesica",
+   "lato_richiesto": true
+  },
+  {
+   "n": "Guadagno protesico OS",
+   "tipo": "numero",
+   "um": "dB",
+   "min": null,
+   "max": null,
+   "dir": "dentro",
+   "comune": "Miglioramento con protesi (orecchio sinistro)",
+   "spiega": "Decibel guadagnati dall'orecchio sinistro con protesi acustica.",
+   "area": "udito",
+   "disciplina": "Acustica Protesica",
+   "lato_richiesto": true
+  },
+  {
+   "n": "Ore utilizzo protesi/die",
+   "tipo": "numero",
+   "um": "ore/die",
+   "min": null,
+   "max": null,
+   "dir": "dentro",
+   "comune": "Ore al giorno con protesi acustiche",
+   "spiega": "Quante ore vengono indossate le protesi ogni giorno.",
+   "area": "udito",
+   "disciplina": "Acustica Protesica",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Pressione intraoculare OD",
+   "tipo": "numero",
+   "um": "mmHg",
+   "min": 10,
+   "max": 21,
+   "dir": "dentro",
+   "comune": "Pressione interna dell'occhio destro",
+   "spiega": "Aumentata nel glaucoma. Si misura in mmHg; sopra 21 si monitora con attenzione.",
+   "area": "vista",
+   "disciplina": "Oculistica",
+   "lato_richiesto": true
+  },
+  {
+   "n": "Pressione intraoculare OS",
+   "tipo": "numero",
+   "um": "mmHg",
+   "min": 10,
+   "max": 21,
+   "dir": "dentro",
+   "comune": "Pressione interna dell'occhio sinistro",
+   "spiega": "Come il destro, ma per l'occhio sinistro.",
+   "area": "vista",
+   "disciplina": "Oculistica",
+   "lato_richiesto": true
+  },
+  {
+   "n": "Acuità visiva OD",
+   "tipo": "categoria",
+   "um": "",
+   "scala": [
+    "10/10",
+    "9/10",
+    "8/10",
+    "7/10",
+    "6/10",
+    "5/10",
+    "4/10",
+    "3/10",
+    "2/10",
+    "<2/10"
+   ],
+   "norma": 0,
+   "comune": "Vista occhio destro",
+   "spiega": "Quanto ci si vede con l'occhio destro, con la correzione in uso.",
+   "area": "vista",
+   "disciplina": "Oculistica",
+   "lato_richiesto": true
+  },
+  {
+   "n": "Acuità visiva OS",
+   "tipo": "categoria",
+   "um": "",
+   "scala": [
+    "10/10",
+    "9/10",
+    "8/10",
+    "7/10",
+    "6/10",
+    "5/10",
+    "4/10",
+    "3/10",
+    "2/10",
+    "<2/10"
+   ],
+   "norma": 0,
+   "comune": "Vista occhio sinistro",
+   "spiega": "Come il precedente ma per l'occhio sinistro.",
+   "area": "vista",
+   "disciplina": "Oculistica",
+   "lato_richiesto": true
+  },
+  {
+   "n": "T-score femorale",
+   "tipo": "numero",
+   "um": "SD",
+   "min": -2.5,
+   "max": 1,
+   "dir": "alto",
+   "comune": "Densità ossea al femore",
+   "spiega": "Confronta la densità dell'osso con quella di un adulto sano. Sotto −1,0 è osteopenia, sotto −2,5 è osteoporosi.",
+   "area": "ossa",
+   "disciplina": "Ortopedia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "T-score lombare",
+   "tipo": "numero",
+   "um": "SD",
+   "min": -2.5,
+   "max": 1,
+   "dir": "alto",
+   "comune": "Densità ossea alla colonna",
+   "spiega": "Come il femorale, ma misurato sulle vertebre lombari.",
+   "area": "ossa",
+   "disciplina": "Ortopedia",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Handgrip",
+   "tipo": "numero",
+   "um": "kg",
+   "min": null,
+   "max": null,
+   "dir": "alto",
+   "comune": "Forza della presa della mano",
+   "spiega": "Forza muscolare misurata con dinamometro (kg). Valori bassi per l'età indicano sarcopenia.",
+   "area": "ossa",
+   "disciplina": "Fisiatria",
+   "lato_richiesto": false
+  },
+  {
+   "n": "TUG",
+   "tipo": "punteggio",
+   "um": "secondi",
+   "cut": 12,
+   "dir": "basso",
+   "maxScala": null,
+   "comune": "Test Alzarsi e Camminare",
+   "spiega": "Secondi per alzarsi da una sedia, fare tre metri, tornare e rimettersi a sedere. Sopra 12 secondi il rischio di cadute aumenta.",
+   "area": "ossa",
+   "disciplina": "Fisiatria",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Tinetti Score",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 19,
+   "dir": "alto",
+   "maxScala": 28,
+   "comune": "Test di equilibrio e andatura",
+   "spiega": "Valuta equilibrio e modo di camminare (max 28 punti). Sotto 19: alto rischio cadute; 19–24: rischio moderato.",
+   "area": "ossa",
+   "disciplina": "Fisiatria",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Barthel Index",
+   "tipo": "punteggio",
+   "um": "punti",
+   "cut": 80,
+   "dir": "alto",
+   "maxScala": 100,
+   "comune": "Autonomia nelle cure di sé",
+   "spiega": "Da 0 a 100: quanto la persona è indipendente nel vestirsi, lavarsi, spostarsi, mangiare.",
+   "area": "ossa",
+   "disciplina": "Fisiatria",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Autonomia nelle attività quotidiane",
+   "tipo": "categoria",
+   "um": "",
+   "scala": [
+    "conservata",
+    "lieve riduzione",
+    "moderata",
+    "dipendenza"
+   ],
+   "norma": 0,
+   "comune": "Autonomia di tutti i giorni",
+   "spiega": "Quanto la persona se la cava da sola con lavarsi, vestirsi, cucinare, uscire.",
+   "area": "ossa",
+   "disciplina": "Geriatria",
+   "lato_richiesto": false
+  },
+  {
+   "n": "Conclusione del referto",
+   "tipo": "testo",
+   "um": "",
+   "comune": "Conclusione scritta dal medico",
+   "spiega": "Il giudizio finale, riportato per intero.",
+   "area": "sangue",
+   "disciplina": "",
+   "lato_richiesto": false
+  }
+ ],
+ "pannelli": [
+  {
+   "id": "2tkbxlsaxek",
+   "n": "Batteria Neuropsicologica Estesa",
+   "umano": "Batteria Neuropsicologica Estesa",
+   "area": "mente",
+   "disciplina": "Neuropsicologia",
+   "righe": [
+    {
+     "analita": "MMSE",
+     "spec": ""
+    },
+    {
+     "analita": "MoCA",
+     "spec": ""
+    },
+    {
+     "analita": "CDR",
+     "spec": ""
+    },
+    {
+     "analita": "Digit Span Forward",
+     "spec": ""
+    },
+    {
+     "analita": "Digit Span Backward",
+     "spec": ""
+    },
+    {
+     "analita": "FCSRT - Rievocazione immediata libera",
+     "spec": ""
+    },
+    {
+     "analita": "FCSRT - Rievocazione immediata totale",
+     "spec": ""
+    },
+    {
+     "analita": "FCSRT - Rievocazione differita libera",
+     "spec": ""
+    },
+    {
+     "analita": "FCSRT - Rievocazione differita totale",
+     "spec": ""
+    },
+    {
+     "analita": "FCSRT - Indice di sensibilità alla facilitazione",
+     "spec": ""
+    },
+    {
+     "analita": "Corsi Span Forward",
+     "spec": ""
+    },
+    {
+     "analita": "Figura di Rey copia",
+     "spec": ""
+    },
+    {
+     "analita": "Figura di Rey recall",
+     "spec": ""
+    },
+    {
+     "analita": "Denominazione su stimoli visivi (CaGi)",
+     "spec": ""
+    },
+    {
+     "analita": "Denominazione 300 stimoli IPNP",
+     "spec": ""
+    },
+    {
+     "analita": "Fluenza semantica",
+     "spec": ""
+    },
+    {
+     "analita": "Test Riconoscimento Volti - Denominazione",
+     "spec": ""
+    },
+    {
+     "analita": "Test Riconoscimento Volti - Punteggio semantico medio",
+     "spec": ""
+    },
+    {
+     "analita": "Frontal Assessment Battery (FAB)",
+     "spec": ""
+    },
+    {
+     "analita": "Matrici Colorate di Raven",
+     "spec": ""
+    },
+    {
+     "analita": "Matrici attentive",
+     "spec": ""
+    },
+    {
+     "analita": "Fluenza fonemica (FAS)",
+     "spec": ""
+    },
+    {
+     "analita": "Trail Making Test A",
+     "spec": ""
+    },
+    {
+     "analita": "Trail Making Test B",
+     "spec": ""
+    },
+    {
+     "analita": "Trail Making Test B-A",
+     "spec": ""
+    },
+    {
+     "analita": "Stroop Test - Tempo",
+     "spec": ""
+    },
+    {
+     "analita": "Stroop Test - Errori",
+     "spec": ""
+    },
+    {
+     "analita": "Aprassia ideomotoria",
+     "spec": ""
+    },
+    {
+     "analita": "Conclusione del referto",
+     "spec": ""
+    }
+   ]
+  },
+  {
+   "id": "h1n8q98axek",
+   "n": "Valutazione Neurovascolare e Carotidea",
+   "umano": "Valutazione Neurovascolare e Carotidea",
+   "area": "neuro",
+   "disciplina": "Chirurgia Vascolare / Neurologia",
+   "righe": [
+    {
+     "analita": "Soglia stenosi carotidea OD",
+     "spec": ""
+    },
+    {
+     "analita": "Soglia stenosi carotidea OS",
+     "spec": ""
+    },
+    {
+     "analita": "Velocità flusso PSV OD",
+     "spec": ""
+    },
+    {
+     "analita": "Velocità flusso PSV OS",
+     "spec": ""
+    },
+    {
+     "analita": "Spessore Intima-Media IMT",
+     "spec": ""
+    },
+    {
+     "analita": "Grado Leucoaraiosi (Fazekas)",
+     "spec": ""
+    },
+    {
+     "analita": "Atrofia ippocampale (Scheltens)",
+     "spec": ""
+    },
+    {
+     "analita": "Conclusione del referto",
+     "spec": ""
+    }
+   ]
+  },
+  {
+   "id": "0zws7q1axek",
+   "n": "Esame Audiometrico Tonale e Vocale Completo",
+   "umano": "Esame Audiometrico Tonale e Vocale Completo",
+   "area": "udito",
+   "disciplina": "Audiologia e Foniatria",
+   "righe": [
+    {
+     "analita": "Soglia uditiva 250 Hz OD",
+     "spec": ""
+    },
+    {
+     "analita": "Soglia uditiva 500 Hz OD",
+     "spec": ""
+    },
+    {
+     "analita": "Soglia uditiva 1000 Hz OD",
+     "spec": ""
+    },
+    {
+     "analita": "Soglia uditiva 2000 Hz OD",
+     "spec": ""
+    },
+    {
+     "analita": "Soglia uditiva 4000 Hz OD",
+     "spec": ""
+    },
+    {
+     "analita": "Soglia uditiva 8000 Hz OD",
+     "spec": ""
+    },
+    {
+     "analita": "Soglia uditiva 250 Hz OS",
+     "spec": ""
+    },
+    {
+     "analita": "Soglia uditiva 500 Hz OS",
+     "spec": ""
+    },
+    {
+     "analita": "Soglia uditiva 1000 Hz OS",
+     "spec": ""
+    },
+    {
+     "analita": "Soglia uditiva 2000 Hz OS",
+     "spec": ""
+    },
+    {
+     "analita": "Soglia uditiva 4000 Hz OS",
+     "spec": ""
+    },
+    {
+     "analita": "Soglia uditiva 8000 Hz OS",
+     "spec": ""
+    },
+    {
+     "analita": "PTA destro",
+     "spec": ""
+    },
+    {
+     "analita": "PTA sinistro",
+     "spec": ""
+    },
+    {
+     "analita": "Soglia percezione vocale OD",
+     "spec": ""
+    },
+    {
+     "analita": "Soglia percezione vocale OS",
+     "spec": ""
+    },
+    {
+     "analita": "Discriminazione vocale OD",
+     "spec": ""
+    },
+    {
+     "analita": "Discriminazione vocale OS",
+     "spec": ""
+    },
+    {
+     "analita": "Grado di ipoacusia",
+     "spec": ""
+    },
+    {
+     "analita": "Conclusione del referto",
+     "spec": ""
+    }
+   ]
+  },
+  {
+   "id": "s95s5wlaxek",
+   "n": "Valutazione Protesica e Acufeni",
+   "umano": "Valutazione Protesica e Acufeni",
+   "area": "udito",
+   "disciplina": "Acustica Protesica",
+   "righe": [
+    {
+     "analita": "Discriminazione vocale OD",
+     "spec": ""
+    },
+    {
+     "analita": "Discriminazione vocale OS",
+     "spec": ""
+    },
+    {
+     "analita": "Guadagno protesico OD",
+     "spec": ""
+    },
+    {
+     "analita": "Guadagno protesico OS",
+     "spec": ""
+    },
+    {
+     "analita": "Ore utilizzo protesi/die",
+     "spec": ""
+    },
+    {
+     "analita": "Fastidio acufeni (VAS)",
+     "spec": ""
+    }
+   ]
+  },
+  {
+   "id": "c8jkx03axek",
+   "n": "Ecocardiogramma e Valutazione Cardiologica",
+   "umano": "Ecocardiogramma e Valutazione Cardiologica",
+   "area": "cardio",
+   "disciplina": "Cardiologia",
+   "righe": [
+    {
+     "analita": "Pressione sistolica",
+     "spec": ""
+    },
+    {
+     "analita": "Pressione diastolica",
+     "spec": ""
+    },
+    {
+     "analita": "Frequenza cardiaca",
+     "spec": ""
+    },
+    {
+     "analita": "Frazione di eiezione",
+     "spec": ""
+    },
+    {
+     "analita": "NT-proBNP",
+     "spec": ""
+    },
+    {
+     "analita": "Omocisteina",
+     "spec": ""
+    },
+    {
+     "analita": "Conclusione del referto",
+     "spec": ""
+    }
+   ]
+  },
+  {
+   "id": "baf0dnyaxek",
+   "n": "Valutazione Geriatrica Integrata (VGI)",
+   "umano": "Valutazione Geriatrica Integrata (VGI)",
+   "area": "ossa",
+   "disciplina": "Geriatria / Fisiatria",
+   "righe": [
+    {
+     "analita": "ADL",
+     "spec": ""
+    },
+    {
+     "analita": "IADL",
+     "spec": ""
+    },
+    {
+     "analita": "Barthel Index",
+     "spec": ""
+    },
+    {
+     "analita": "TUG",
+     "spec": ""
+    },
+    {
+     "analita": "Tinetti Score",
+     "spec": ""
+    },
+    {
+     "analita": "Handgrip",
+     "spec": ""
+    },
+    {
+     "analita": "GDS-15",
+     "spec": ""
+    },
+    {
+     "analita": "MNA",
+     "spec": ""
+    },
+    {
+     "analita": "Conclusione del referto",
+     "spec": ""
+    }
+   ]
+  },
+  {
+   "id": "1jmg7v7axek",
+   "n": "Profilo Lipidico e Metabolico Completo",
+   "umano": "Profilo Lipidico e Metabolico Completo",
+   "area": "metab",
+   "disciplina": "Diabetologia / Endocrinologia",
+   "righe": [
+    {
+     "analita": "Colesterolo totale",
+     "spec": ""
+    },
+    {
+     "analita": "Colesterolo LDL",
+     "spec": ""
+    },
+    {
+     "analita": "Colesterolo HDL",
+     "spec": ""
+    },
+    {
+     "analita": "Trigliceridi",
+     "spec": ""
+    },
+    {
+     "analita": "Glicemia a digiuno",
+     "spec": ""
+    },
+    {
+     "analita": "Emoglobina glicata",
+     "spec": ""
+    },
+    {
+     "analita": "Peso",
+     "spec": ""
+    },
+    {
+     "analita": "BMI",
+     "spec": ""
+    }
+   ]
+  },
+  {
+   "id": "4pafb28axek",
+   "n": "Funzione Renale ed Epatica Completa",
+   "umano": "Funzione Renale ed Epatica Completa",
+   "area": "ureno",
+   "disciplina": "Nefrologia / Epatologia",
+   "righe": [
+    {
+     "analita": "Creatinina",
+     "spec": ""
+    },
+    {
+     "analita": "eGFR",
+     "spec": ""
+    },
+    {
+     "analita": "Azotemia",
+     "spec": ""
+    },
+    {
+     "analita": "AST (GOT)",
+     "spec": ""
+    },
+    {
+     "analita": "ALT (GPT)",
+     "spec": ""
+    },
+    {
+     "analita": "Gamma GT",
+     "spec": ""
+    },
+    {
+     "analita": "Bilirubina totale",
+     "spec": ""
+    },
+    {
+     "analita": "Albumina",
+     "spec": ""
+    }
+   ]
+  },
+  {
+   "id": "9t39t5iaxek",
+   "n": "Emocromo, Assetto Marziale e Infiammazione",
+   "umano": "Emocromo, Assetto Marziale e Infiammazione",
+   "area": "sangue",
+   "disciplina": "Ematologia",
+   "righe": [
+    {
+     "analita": "Emoglobina",
+     "spec": ""
+    },
+    {
+     "analita": "Globuli bianchi",
+     "spec": ""
+    },
+    {
+     "analita": "Piastrine",
+     "spec": ""
+    },
+    {
+     "analita": "Ferritina",
+     "spec": ""
+    },
+    {
+     "analita": "Sideremia",
+     "spec": ""
+    },
+    {
+     "analita": "Vitamina B12",
+     "spec": ""
+    },
+    {
+     "analita": "Acido folico",
+     "spec": ""
+    },
+    {
+     "analita": "PCR",
+     "spec": ""
+    },
+    {
+     "analita": "VES",
+     "spec": ""
+    },
+    {
+     "analita": "INR",
+     "spec": ""
+    }
+   ]
+  },
+  {
+   "id": "flev1ojaxek",
+   "n": "Spirometria e Funzione Polmonare",
+   "umano": "Spirometria e Funzione Polmonare",
+   "area": "polmoni",
+   "disciplina": "Pneumologia",
+   "righe": [
+    {
+     "analita": "FEV1",
+     "spec": ""
+    },
+    {
+     "analita": "FVC",
+     "spec": ""
+    },
+    {
+     "analita": "SpO2",
+     "spec": ""
+    },
+    {
+     "analita": "AHI (Apnee Notturne)",
+     "spec": ""
+    },
+    {
+     "analita": "Conclusione del referto",
+     "spec": ""
+    }
+   ]
+  },
+  {
+   "id": "3evsdv7axek",
+   "n": "Visita Oculistica e Tonometria",
+   "umano": "Visita Oculistica e Tonometria",
+   "area": "vista",
+   "disciplina": "Oculistica",
+   "righe": [
+    {
+     "analita": "Pressione intraoculare OD",
+     "spec": ""
+    },
+    {
+     "analita": "Pressione intraoculare OS",
+     "spec": ""
+    },
+    {
+     "analita": "Acuità visiva OD",
+     "spec": ""
+    },
+    {
+     "analita": "Acuità visiva OS",
+     "spec": ""
+    },
+    {
+     "analita": "Conclusione del referto",
+     "spec": ""
+    }
+   ]
+  }
+ ],
+ "presidi": [],
+ "monitoraggi": [],
+ "problemi": [
+  {
+   "id": "p3co3n8axek",
+   "n": "Pressione alta",
+   "area": "cardio",
+   "dal": "2025-06-17",
+   "stato": "attivo",
+   "note": "In cura con ramipril, valori stabili."
+  },
+  {
+   "id": "xlda8d5axel",
+   "n": "Colesterolo alto",
+   "area": "cardio",
+   "dal": "2026-05-08",
+   "stato": "attivo",
+   "note": "Statina da marzo."
+  },
+  {
+   "id": "hx9acn3axel",
+   "n": "Emicrania con aura",
+   "area": "mente",
+   "dal": "2026-07-02",
+   "stato": "attivo",
+   "note": "Risonanza negativa, diario delle crisi in corso."
+  },
+  {
+   "id": "8qfm1hbaxel",
+   "n": "Vitamina D bassa",
+   "area": "metab",
+   "dal": "2026-02-12",
+   "stato": "attivo",
+   "note": "Integrazione settimanale da luglio."
+  }
+ ],
+ "farmaci": [
+  {
+   "id": "y45jzq4axel",
+   "n": "Ramipril",
+   "pa": "ramipril",
+   "aree": [
+    "cardio"
+   ],
+   "dose": "5 mg, 1 compressa",
+   "freq": "ogni mattina",
+   "nota": "a stomaco vuoto",
+   "orari": [
+    "08:00"
+   ],
+   "sett": "",
+   "dal": "2025-06-17",
+   "sospeso": null,
+   "conteggio": {
+    "data": "2026-11-25",
+    "q": 26
+   },
+   "unita": "compresse",
+   "perche": "per tenere giù la pressione"
+  },
+  {
+   "id": "ttghsn1axel",
+   "n": "Atorvastatina",
+   "pa": "atorvastatina",
+   "aree": [
+    "cardio"
+   ],
+   "dose": "10 mg, 1 compressa",
+   "freq": "ogni sera",
+   "nota": "dopo cena",
+   "orari": [
+    "21:00"
+   ],
+   "sett": "",
+   "dal": "2026-06-02",
+   "sospeso": null,
+   "conteggio": {
+    "data": "2026-11-25",
+    "q": 20
+   },
+   "unita": "compresse",
+   "perche": "per abbassare il colesterolo"
+  },
+  {
+   "id": "om9ktx3axel",
+   "n": "Colecalciferolo",
+   "pa": "vitamina D3",
+   "aree": [
+    "metab"
+   ],
+   "dose": "25.000 UI, 1 flacone",
+   "freq": "ogni lunedì",
+   "nota": "dopo pranzo",
+   "orari": [
+    "13:00"
+   ],
+   "sett": "lunedì",
+   "dal": "2026-10-30",
+   "sospeso": null,
+   "conteggio": {
+    "data": "2026-10-30",
+    "q": 12
+   },
+   "unita": "flaconi",
+   "perche": "per la vitamina D bassa"
+  },
+  {
+   "id": "eo8nqzlaxel",
+   "n": "Sumatriptan",
+   "pa": "sumatriptan",
+   "aree": [
+    "neuro"
+   ],
+   "dose": "50 mg, 1 compressa",
+   "freq": "al bisogno, max 2 a settimana",
+   "nota": "all'inizio della crisi",
+   "orari": [],
+   "sett": "",
+   "dal": "2026-07-02",
+   "sospeso": null,
+   "conteggio": {
+    "data": "2026-11-09",
+    "q": 6
+   },
+   "unita": "compresse",
+   "perche": "per fermare l'attacco di emicrania"
+  },
+  {
+   "id": "yx3bxu4axel",
+   "n": "Omeprazolo",
+   "pa": "omeprazolo",
+   "aree": [
+    "gastro"
+   ],
+   "dose": "20 mg, 1 capsula",
+   "freq": "al bisogno",
+   "nota": "in caso di bruciore",
+   "orari": [],
+   "sett": "",
+   "dal": "2026-08-11",
+   "sospeso": null,
+   "conteggio": {
+    "data": "2026-11-09",
+    "q": 24
+   },
+   "unita": "capsule",
+   "perche": "per il bruciore di stomaco"
+  }
+ ],
+ "eventi": [
+  {
+   "id": "nlcq1swaxel",
+   "data": "2026-12-06",
+   "tipo": "nota",
+   "aree": [
+    "neuro"
+   ],
+   "tit": "Quarto attacco di emicrania del mese",
+   "dove": "Diario personale",
+   "chi": "",
+   "testo": "Aura visiva di venti minuti, poi mal di testa per sei ore. Il sumatriptan ha funzionato.",
+   "file": "",
+   "driveUrl": "",
+   "categoria": "referto"
+  },
+  {
+   "id": "70t0my1axel",
+   "data": "2026-11-29",
+   "tipo": "esame",
+   "aree": [
+    "cardio",
+    "metab",
+    "sangue"
+   ],
+   "tit": "Prelievo — grassi, zucchero, tiroide, reni",
+   "dove": "Laboratorio Sant'Anna",
+   "chi": "dott. Mauri",
+   "testo": "Colesterolo cattivo sceso ma ancora alto. Vitamina D in ripresa. Zucchero al limite.",
+   "file": "referto-agosto.pdf",
+   "driveUrl": "",
+   "categoria": "referto"
+  },
+  {
+   "id": "hj47nz0axel",
+   "data": "2026-11-15",
+   "tipo": "imaging",
+   "aree": [
+    "gastro"
+   ],
+   "tit": "Ecografia della pancia",
+   "dove": "Poliambulatorio San Marco",
+   "chi": "dott.ssa Ferri",
+   "testo": "Fegato un po' grasso, di grado lieve. Tutto il resto regolare, controllo fra un anno.",
+   "file": "eco-addome.pdf",
+   "driveUrl": "",
+   "categoria": "referto"
+  },
+  {
+   "id": "qz7u34naxel",
+   "data": "2026-11-04",
+   "tipo": "nota",
+   "aree": [
+    "neuro"
+   ],
+   "tit": "Emicranie di luglio",
+   "dove": "Diario personale",
+   "chi": "",
+   "testo": "Tre attacchi, due con aura.",
+   "file": "",
+   "driveUrl": "",
+   "categoria": "referto"
+  },
+  {
+   "id": "78tbzpuaxel",
+   "data": "2026-10-30",
+   "tipo": "terapia",
+   "aree": [
+    "metab"
+   ],
+   "tit": "Iniziata la vitamina D settimanale",
+   "dove": "Ambulatorio di base",
+   "chi": "dott. Mauri",
+   "testo": "Un flacone a settimana per otto settimane, poi si ricontrolla.",
+   "file": "",
+   "driveUrl": "",
+   "categoria": "referto"
+  },
+  {
+   "id": "6k2jav5axel",
+   "data": "2026-10-08",
+   "tipo": "visita",
+   "aree": [
+    "cardio"
+   ],
+   "tit": "Controllo dal cardiologo",
+   "dove": "Centro cardiologico Verdi",
+   "chi": "dott. Rinaldi",
+   "testo": "Elettrocardiogramma regolare, cura confermata. Nuovo controllo fra sei mesi.",
+   "file": "visita-cardio.pdf",
+   "driveUrl": "",
+   "categoria": "referto"
+  },
+  {
+   "id": "l3z6339axel",
+   "data": "2026-10-05",
+   "tipo": "nota",
+   "aree": [
+    "neuro"
+   ],
+   "tit": "Emicranie di giugno",
+   "dove": "Diario personale",
+   "chi": "",
+   "testo": "Due attacchi.",
+   "file": "",
+   "driveUrl": "",
+   "categoria": "referto"
+  },
+  {
+   "id": "fr6g5y4axel",
+   "data": "2026-09-04",
+   "tipo": "imaging",
+   "aree": [
+    "neuro"
+   ],
+   "tit": "Risonanza magnetica della testa",
+   "dove": "Istituto di neuroradiologia",
+   "chi": "dott.ssa Bassi",
+   "testo": "Nessuna lesione, esame negativo.",
+   "file": "rmn-encefalo.pdf",
+   "driveUrl": "",
+   "categoria": "referto"
+  },
+  {
+   "id": "3nzvvo6axel",
+   "data": "2026-07-22",
+   "tipo": "esame",
+   "aree": [
+    "cardio",
+    "metab",
+    "sangue"
+   ],
+   "tit": "Prelievo di controllo",
+   "dove": "Laboratorio Sant'Anna",
+   "chi": "dott. Rinaldi",
+   "testo": "Colesterolo cattivo in salita: da qui la decisione di iniziare la statina.",
+   "file": "referto-aprile.pdf",
+   "driveUrl": "",
+   "categoria": "referto"
+  },
+  {
+   "id": "9o4k4qsaxem",
+   "data": "2026-07-02",
+   "tipo": "visita",
+   "aree": [
+    "neuro"
+   ],
+   "tit": "Prima visita dal neurologo",
+   "dove": "Centro cefalee",
+   "chi": "dott.ssa Bassi",
+   "testo": "Emicrania con aura. Sumatriptan al bisogno, diario delle crisi e risonanza di controllo.",
+   "file": "prima-visita-neuro.pdf",
+   "driveUrl": "",
+   "categoria": "referto"
+  },
+  {
+   "id": "cshd5ljaxem",
+   "data": "2026-06-02",
+   "tipo": "terapia",
+   "aree": [
+    "cardio"
+   ],
+   "tit": "Iniziata l'atorvastatina",
+   "dove": "Centro cardiologico Verdi",
+   "chi": "dott. Rinaldi",
+   "testo": "Una compressa la sera, controlli del fegato dopo tre mesi.",
+   "file": "",
+   "driveUrl": "",
+   "categoria": "referto"
+  },
+  {
+   "id": "nqymlvhaxem",
+   "data": "2026-05-08",
+   "tipo": "visita",
+   "aree": [
+    "cardio"
+   ],
+   "tit": "Prima visita dal cardiologo",
+   "dove": "Centro cardiologico Verdi",
+   "chi": "dott. Rinaldi",
+   "testo": "Pressione già in cura e colesterolo alto. Indicata la statina, meno sale, camminare di più.",
+   "file": "prima-visita-cardio.pdf",
+   "driveUrl": "",
+   "categoria": "referto"
+  },
+  {
+   "id": "9m69kg8axem",
+   "data": "2026-02-12",
+   "tipo": "esame",
+   "aree": [
+    "sangue",
+    "cardio",
+    "metab"
+   ],
+   "tit": "Esami del sangue completi",
+   "dove": "Laboratorio Sant'Anna",
+   "chi": "dott. Mauri",
+   "testo": "Sangue e fegato nella norma.",
+   "file": "referto-novembre.pdf",
+   "driveUrl": "",
+   "categoria": "referto"
+  }
+ ],
+ "misure": [
+  {
+   "id": "h24qtgeaxel",
+   "eventoId": "nlcq1swaxel",
+   "data": "2026-12-06",
+   "analita": "Crisi emicraniche",
+   "spec": "",
+   "valore": 4,
+   "testo": "",
+   "um": "al mese",
+   "min": 0,
+   "max": 4,
+   "lab": "Diario personale"
+  },
+  {
+   "id": "m5dqpncaxel",
+   "eventoId": "70t0my1axel",
+   "data": "2026-11-29",
+   "analita": "Colesterolo LDL",
+   "spec": "",
+   "valore": 142,
+   "testo": "",
+   "um": "mg/dL",
+   "min": 0,
+   "max": 116,
+   "lab": "Laboratorio Sant'Anna"
+  },
+  {
+   "id": "flmehjaaxel",
+   "eventoId": "70t0my1axel",
+   "data": "2026-11-29",
+   "analita": "Colesterolo totale",
+   "spec": "",
+   "valore": 214,
+   "testo": "",
+   "um": "mg/dL",
+   "min": 0,
+   "max": 200,
+   "lab": "Laboratorio Sant'Anna"
+  },
+  {
+   "id": "wxzt4guaxel",
+   "eventoId": "70t0my1axel",
+   "data": "2026-11-29",
+   "analita": "Colesterolo HDL",
+   "spec": "",
+   "valore": 46,
+   "testo": "",
+   "um": "mg/dL",
+   "min": 40,
+   "max": 100,
+   "lab": "Laboratorio Sant'Anna"
+  },
+  {
+   "id": "rxcfhqbaxel",
+   "eventoId": "70t0my1axel",
+   "data": "2026-11-29",
+   "analita": "Trigliceridi",
+   "spec": "",
+   "valore": 148,
+   "testo": "",
+   "um": "mg/dL",
+   "min": 0,
+   "max": 150,
+   "lab": "Laboratorio Sant'Anna"
+  },
+  {
+   "id": "6u0qo6xaxel",
+   "eventoId": "70t0my1axel",
+   "data": "2026-11-29",
+   "analita": "Glicemia a digiuno",
+   "spec": "",
+   "valore": 98,
+   "testo": "",
+   "um": "mg/dL",
+   "min": 70,
+   "max": 99,
+   "lab": "Laboratorio Sant'Anna"
+  },
+  {
+   "id": "5rlfkw3axel",
+   "eventoId": "70t0my1axel",
+   "data": "2026-11-29",
+   "analita": "Emoglobina glicata",
+   "spec": "",
+   "valore": 5.6,
+   "testo": "",
+   "um": "%",
+   "min": 4,
+   "max": 5.6,
+   "lab": "Laboratorio Sant'Anna"
+  },
+  {
+   "id": "8osctqyaxel",
+   "eventoId": "70t0my1axel",
+   "data": "2026-11-29",
+   "analita": "Vitamina D",
+   "spec": "",
+   "valore": 21,
+   "testo": "",
+   "um": "ng/mL",
+   "min": 30,
+   "max": 100,
+   "lab": "Laboratorio Sant'Anna"
+  },
+  {
+   "id": "fqeh8tkaxel",
+   "eventoId": "70t0my1axel",
+   "data": "2026-11-29",
+   "analita": "TSH",
+   "spec": "",
+   "valore": 2.1,
+   "testo": "",
+   "um": "mUI/L",
+   "min": 0.4,
+   "max": 4,
+   "lab": "Laboratorio Sant'Anna"
+  },
+  {
+   "id": "8qwl7z0axel",
+   "eventoId": "70t0my1axel",
+   "data": "2026-11-29",
+   "analita": "Creatinina",
+   "spec": "",
+   "valore": 0.95,
+   "testo": "",
+   "um": "mg/dL",
+   "min": 0.7,
+   "max": 1.2,
+   "lab": "Laboratorio Sant'Anna"
+  },
+  {
+   "id": "9vr2470axel",
+   "eventoId": "70t0my1axel",
+   "data": "2026-11-29",
+   "analita": "ALT (GPT)",
+   "spec": "",
+   "valore": 33,
+   "testo": "",
+   "um": "U/L",
+   "min": 0,
+   "max": 41,
+   "lab": "Laboratorio Sant'Anna"
+  },
+  {
+   "id": "1gm14l7axel",
+   "eventoId": "qz7u34naxel",
+   "data": "2026-11-04",
+   "analita": "Crisi emicraniche",
+   "spec": "",
+   "valore": 3,
+   "testo": "",
+   "um": "al mese",
+   "min": 0,
+   "max": 4,
+   "lab": "Diario personale"
+  },
+  {
+   "id": "8nsfnv2axel",
+   "eventoId": "6k2jav5axel",
+   "data": "2026-10-08",
+   "analita": "Pressione sistolica",
+   "spec": "",
+   "valore": 132,
+   "testo": "",
+   "um": "mmHg",
+   "min": 100,
+   "max": 135,
+   "lab": "Centro cardiologico Verdi"
+  },
+  {
+   "id": "ee59vchaxel",
+   "eventoId": "6k2jav5axel",
+   "data": "2026-10-08",
+   "analita": "Pressione diastolica",
+   "spec": "",
+   "valore": 84,
+   "testo": "",
+   "um": "mmHg",
+   "min": 60,
+   "max": 85,
+   "lab": "Centro cardiologico Verdi"
+  },
+  {
+   "id": "tvxc3nfaxel",
+   "eventoId": "6k2jav5axel",
+   "data": "2026-10-08",
+   "analita": "Frequenza cardiaca",
+   "spec": "",
+   "valore": 68,
+   "testo": "",
+   "um": "bpm",
+   "min": 50,
+   "max": 90,
+   "lab": "Centro cardiologico Verdi"
+  },
+  {
+   "id": "xjzfnfoaxel",
+   "eventoId": "l3z6339axel",
+   "data": "2026-10-05",
+   "analita": "Crisi emicraniche",
+   "spec": "",
+   "valore": 2,
+   "testo": "",
+   "um": "al mese",
+   "min": 0,
+   "max": 4,
+   "lab": "Diario personale"
+  },
+  {
+   "id": "5dgaeivaxel",
+   "eventoId": "3nzvvo6axel",
+   "data": "2026-07-22",
+   "analita": "Colesterolo LDL",
+   "spec": "",
+   "valore": 158,
+   "testo": "",
+   "um": "mg/dL",
+   "min": 0,
+   "max": 116,
+   "lab": "Laboratorio Sant'Anna"
+  },
+  {
+   "id": "86inz8haxel",
+   "eventoId": "3nzvvo6axel",
+   "data": "2026-07-22",
+   "analita": "Colesterolo totale",
+   "spec": "",
+   "valore": 232,
+   "testo": "",
+   "um": "mg/dL",
+   "min": 0,
+   "max": 200,
+   "lab": "Laboratorio Sant'Anna"
+  },
+  {
+   "id": "frn7fqfaxel",
+   "eventoId": "3nzvvo6axel",
+   "data": "2026-07-22",
+   "analita": "Colesterolo HDL",
+   "spec": "",
+   "valore": 44,
+   "testo": "",
+   "um": "mg/dL",
+   "min": 40,
+   "max": 100,
+   "lab": "Laboratorio Sant'Anna"
+  },
+  {
+   "id": "ui0x8ckaxem",
+   "eventoId": "3nzvvo6axel",
+   "data": "2026-07-22",
+   "analita": "Trigliceridi",
+   "spec": "",
+   "valore": 162,
+   "testo": "",
+   "um": "mg/dL",
+   "min": 0,
+   "max": 150,
+   "lab": "Laboratorio Sant'Anna"
+  },
+  {
+   "id": "xyc426raxem",
+   "eventoId": "3nzvvo6axel",
+   "data": "2026-07-22",
+   "analita": "Glicemia a digiuno",
+   "spec": "",
+   "valore": 94,
+   "testo": "",
+   "um": "mg/dL",
+   "min": 70,
+   "max": 99,
+   "lab": "Laboratorio Sant'Anna"
+  },
+  {
+   "id": "68qvcgjaxem",
+   "eventoId": "3nzvvo6axel",
+   "data": "2026-07-22",
+   "analita": "Emoglobina glicata",
+   "spec": "",
+   "valore": 5.4,
+   "testo": "",
+   "um": "%",
+   "min": 4,
+   "max": 5.6,
+   "lab": "Laboratorio Sant'Anna"
+  },
+  {
+   "id": "vxgzziwaxem",
+   "eventoId": "3nzvvo6axel",
+   "data": "2026-07-22",
+   "analita": "Vitamina D",
+   "spec": "",
+   "valore": 16,
+   "testo": "",
+   "um": "ng/mL",
+   "min": 30,
+   "max": 100,
+   "lab": "Laboratorio Sant'Anna"
+  },
+  {
+   "id": "us1sj40axem",
+   "eventoId": "3nzvvo6axel",
+   "data": "2026-07-22",
+   "analita": "TSH",
+   "spec": "",
+   "valore": 2.3,
+   "testo": "",
+   "um": "mUI/L",
+   "min": 0.4,
+   "max": 4,
+   "lab": "Laboratorio Sant'Anna"
+  },
+  {
+   "id": "tq9ts3aaxem",
+   "eventoId": "3nzvvo6axel",
+   "data": "2026-07-22",
+   "analita": "Creatinina",
+   "spec": "",
+   "valore": 0.92,
+   "testo": "",
+   "um": "mg/dL",
+   "min": 0.7,
+   "max": 1.2,
+   "lab": "Laboratorio Sant'Anna"
+  },
+  {
+   "id": "2ptqlh3axem",
+   "eventoId": "nqymlvhaxem",
+   "data": "2026-05-08",
+   "analita": "Pressione sistolica",
+   "spec": "",
+   "valore": 144,
+   "testo": "",
+   "um": "mmHg",
+   "min": 100,
+   "max": 135,
+   "lab": "Centro cardiologico Verdi"
+  },
+  {
+   "id": "c2zq8wvaxem",
+   "eventoId": "nqymlvhaxem",
+   "data": "2026-05-08",
+   "analita": "Pressione diastolica",
+   "spec": "",
+   "valore": 90,
+   "testo": "",
+   "um": "mmHg",
+   "min": 60,
+   "max": 85,
+   "lab": "Centro cardiologico Verdi"
+  },
+  {
+   "id": "w7qpa5saxem",
+   "eventoId": "9m69kg8axem",
+   "data": "2026-02-12",
+   "analita": "Colesterolo LDL",
+   "spec": "",
+   "valore": 151,
+   "testo": "",
+   "um": "mg/dL",
+   "min": 0,
+   "max": 116,
+   "lab": "Laboratorio Sant'Anna"
+  },
+  {
+   "id": "uao1hk5axem",
+   "eventoId": "9m69kg8axem",
+   "data": "2026-02-12",
+   "analita": "Colesterolo totale",
+   "spec": "",
+   "valore": 226,
+   "testo": "",
+   "um": "mg/dL",
+   "min": 0,
+   "max": 200,
+   "lab": "Laboratorio Sant'Anna"
+  },
+  {
+   "id": "qfz742eaxem",
+   "eventoId": "9m69kg8axem",
+   "data": "2026-02-12",
+   "analita": "Glicemia a digiuno",
+   "spec": "",
+   "valore": 92,
+   "testo": "",
+   "um": "mg/dL",
+   "min": 70,
+   "max": 99,
+   "lab": "Laboratorio Sant'Anna"
+  },
+  {
+   "id": "s4i6q97axem",
+   "eventoId": "9m69kg8axem",
+   "data": "2026-02-12",
+   "analita": "Emoglobina glicata",
+   "spec": "",
+   "valore": 5.3,
+   "testo": "",
+   "um": "%",
+   "min": 4,
+   "max": 5.6,
+   "lab": "Laboratorio Sant'Anna"
+  },
+  {
+   "id": "pigba4qaxem",
+   "eventoId": "9m69kg8axem",
+   "data": "2026-02-12",
+   "analita": "Vitamina D",
+   "spec": "",
+   "valore": 18,
+   "testo": "",
+   "um": "ng/mL",
+   "min": 30,
+   "max": 100,
+   "lab": "Laboratorio Sant'Anna"
+  },
+  {
+   "id": "jatsi70axem",
+   "eventoId": "9m69kg8axem",
+   "data": "2026-02-12",
+   "analita": "TSH",
+   "spec": "",
+   "valore": 2.2,
+   "testo": "",
+   "um": "mUI/L",
+   "min": 0.4,
+   "max": 4,
+   "lab": "Laboratorio Sant'Anna"
+  },
+  {
+   "id": "2pjjl4jaxem",
+   "eventoId": "9m69kg8axem",
+   "data": "2026-02-12",
+   "analita": "Creatinina",
+   "spec": "",
+   "valore": 0.9,
+   "testo": "",
+   "um": "mg/dL",
+   "min": 0.7,
+   "max": 1.2,
+   "lab": "Laboratorio Sant'Anna"
+  },
+  {
+   "id": "bj6e0e7axem",
+   "eventoId": "9m69kg8axem",
+   "data": "2026-02-12",
+   "analita": "Emoglobina",
+   "spec": "",
+   "valore": 14.6,
+   "testo": "",
+   "um": "g/dL",
+   "min": 13,
+   "max": 17,
+   "lab": "Laboratorio Sant'Anna"
+  },
+  {
+   "id": "a1qcx94axem",
+   "eventoId": "9m69kg8axem",
+   "data": "2026-02-12",
+   "analita": "Ferritina",
+   "spec": "",
+   "valore": 96,
+   "testo": "",
+   "um": "ng/mL",
+   "min": 30,
+   "max": 400,
+   "lab": "Laboratorio Sant'Anna"
+  }
+ ],
+ "scadenze": [
+  {
+   "id": "j9forleaxel",
+   "data": "2026-12-04",
+   "tipo": "imaging",
+   "aree": [
+    "gastro"
+   ],
+   "tit": "Referto dell'ecografia da ritirare",
+   "dove": "Poliambulatorio San Marco",
+   "note": "Pronto dal 2 settembre.",
+   "porta": "",
+   "fatto": false
+  },
+  {
+   "id": "4ooxk4saxel",
+   "data": "2026-12-11",
+   "tipo": "terapia",
+   "aree": [
+    "neuro"
+   ],
+   "tit": "Sumatriptan quasi finito",
+   "dove": "Farmacia",
+   "note": "",
+   "porta": "Ricetta del centro cefalee",
+   "fatto": false
+  },
+  {
+   "id": "cq26bojaxel",
+   "data": "2026-12-14",
+   "tipo": "terapia",
+   "aree": [
+    "cardio"
+   ],
+   "tit": "Rinnovare la ricetta dell'atorvastatina",
+   "dove": "Ambulatorio di base",
+   "note": "",
+   "porta": "Tessera sanitaria",
+   "fatto": false
+  },
+  {
+   "id": "jknwvplaxel",
+   "data": "2026-12-21",
+   "tipo": "terapia",
+   "aree": [
+    "cardio"
+   ],
+   "tit": "Rinnovare la ricetta del ramipril",
+   "dove": "Ambulatorio di base",
+   "note": "",
+   "porta": "Tessera sanitaria",
+   "fatto": false
+  },
+  {
+   "id": "7c759xuaxel",
+   "data": "2027-01-11",
+   "tipo": "esame",
+   "aree": [
+    "cardio",
+    "metab"
+   ],
+   "tit": "Prelievo di controllo",
+   "dove": "Laboratorio Sant'Anna",
+   "note": "A digiuno.",
+   "porta": "Impegnativa e tessera sanitaria",
+   "fatto": false
+  },
+  {
+   "id": "xf3hgfhaxel",
+   "data": "2027-02-07",
+   "tipo": "visita",
+   "aree": [
+    "cardio"
+   ],
+   "tit": "Controllo dal cardiologo",
+   "dove": "Centro cardiologico Verdi",
+   "note": "",
+   "porta": "Referto del prelievo, lista dei farmaci",
+   "fatto": false,
+   "domande": "Chiedere se aumentare la statina."
+  },
+  {
+   "id": "cyu9qghaxel",
+   "data": "2027-03-23",
+   "tipo": "visita",
+   "aree": [
+    "neuro"
+   ],
+   "tit": "Controllo dal neurologo",
+   "dove": "Centro cefalee",
+   "note": "",
+   "porta": "Diario delle crisi",
+   "fatto": false,
+   "domande": "Serve una cura di prevenzione?"
+  }
+ ],
+ "log": {
+  "2026-10-26|Ramipril|08:00": {
+   "ts": "2026-10-26T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-10-27|Ramipril|08:00": {
+   "ts": "2026-10-27T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-10-28|Ramipril|08:00": {
+   "ts": "2026-10-28T07:00:00.000Z",
+   "chi": "Anna"
+  },
+  "2026-10-29|Ramipril|08:00": {
+   "ts": "2026-10-29T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-10-30|Ramipril|08:00": {
+   "ts": "2026-10-30T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-10-31|Ramipril|08:00": {
+   "ts": "2026-10-31T07:00:00.000Z",
+   "chi": "Anna"
+  },
+  "2026-11-01|Ramipril|08:00": {
+   "ts": "2026-11-01T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-02|Ramipril|08:00": {
+   "ts": "2026-11-02T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-04|Ramipril|08:00": {
+   "ts": "2026-11-04T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-05|Ramipril|08:00": {
+   "ts": "2026-11-05T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-06|Ramipril|08:00": {
+   "ts": "2026-11-06T07:00:00.000Z",
+   "chi": "Anna"
+  },
+  "2026-11-07|Ramipril|08:00": {
+   "ts": "2026-11-07T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-08|Ramipril|08:00": {
+   "ts": "2026-11-08T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-09|Ramipril|08:00": {
+   "ts": "2026-11-09T07:00:00.000Z",
+   "chi": "Anna"
+  },
+  "2026-11-10|Ramipril|08:00": {
+   "ts": "2026-11-10T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-11|Ramipril|08:00": {
+   "ts": "2026-11-11T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-13|Ramipril|08:00": {
+   "ts": "2026-11-13T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-14|Ramipril|08:00": {
+   "ts": "2026-11-14T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-15|Ramipril|08:00": {
+   "ts": "2026-11-15T07:00:00.000Z",
+   "chi": "Anna"
+  },
+  "2026-11-16|Ramipril|08:00": {
+   "ts": "2026-11-16T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-17|Ramipril|08:00": {
+   "ts": "2026-11-17T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-18|Ramipril|08:00": {
+   "ts": "2026-11-18T07:00:00.000Z",
+   "chi": "Anna"
+  },
+  "2026-11-19|Ramipril|08:00": {
+   "ts": "2026-11-19T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-20|Ramipril|08:00": {
+   "ts": "2026-11-20T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-22|Ramipril|08:00": {
+   "ts": "2026-11-22T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-23|Ramipril|08:00": {
+   "ts": "2026-11-23T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-24|Ramipril|08:00": {
+   "ts": "2026-11-24T07:00:00.000Z",
+   "chi": "Anna"
+  },
+  "2026-11-25|Ramipril|08:00": {
+   "ts": "2026-11-25T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-26|Ramipril|08:00": {
+   "ts": "2026-11-26T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-27|Ramipril|08:00": {
+   "ts": "2026-11-27T07:00:00.000Z",
+   "chi": "Anna"
+  },
+  "2026-11-28|Ramipril|08:00": {
+   "ts": "2026-11-28T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-29|Ramipril|08:00": {
+   "ts": "2026-11-29T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-12-01|Ramipril|08:00": {
+   "ts": "2026-12-01T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-12-02|Ramipril|08:00": {
+   "ts": "2026-12-02T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-12-03|Ramipril|08:00": {
+   "ts": "2026-12-03T07:00:00.000Z",
+   "chi": "Anna"
+  },
+  "2026-12-04|Ramipril|08:00": {
+   "ts": "2026-12-04T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-12-05|Ramipril|08:00": {
+   "ts": "2026-12-05T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-12-06|Ramipril|08:00": {
+   "ts": "2026-12-06T07:00:00.000Z",
+   "chi": "Anna"
+  },
+  "2026-12-07|Ramipril|08:00": {
+   "ts": "2026-12-07T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-12-08|Ramipril|08:00": {
+   "ts": "2026-12-08T07:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-10-25|Atorvastatina|21:00": {
+   "ts": "2026-10-25T20:00:00.000Z",
+   "chi": "Anna"
+  },
+  "2026-10-26|Atorvastatina|21:00": {
+   "ts": "2026-10-26T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-10-27|Atorvastatina|21:00": {
+   "ts": "2026-10-27T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-10-29|Atorvastatina|21:00": {
+   "ts": "2026-10-29T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-10-30|Atorvastatina|21:00": {
+   "ts": "2026-10-30T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-10-31|Atorvastatina|21:00": {
+   "ts": "2026-10-31T20:00:00.000Z",
+   "chi": "Anna"
+  },
+  "2026-11-01|Atorvastatina|21:00": {
+   "ts": "2026-11-01T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-02|Atorvastatina|21:00": {
+   "ts": "2026-11-02T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-03|Atorvastatina|21:00": {
+   "ts": "2026-11-03T20:00:00.000Z",
+   "chi": "Anna"
+  },
+  "2026-11-04|Atorvastatina|21:00": {
+   "ts": "2026-11-04T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-05|Atorvastatina|21:00": {
+   "ts": "2026-11-05T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-07|Atorvastatina|21:00": {
+   "ts": "2026-11-07T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-08|Atorvastatina|21:00": {
+   "ts": "2026-11-08T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-09|Atorvastatina|21:00": {
+   "ts": "2026-11-09T20:00:00.000Z",
+   "chi": "Anna"
+  },
+  "2026-11-10|Atorvastatina|21:00": {
+   "ts": "2026-11-10T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-11|Atorvastatina|21:00": {
+   "ts": "2026-11-11T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-12|Atorvastatina|21:00": {
+   "ts": "2026-11-12T20:00:00.000Z",
+   "chi": "Anna"
+  },
+  "2026-11-13|Atorvastatina|21:00": {
+   "ts": "2026-11-13T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-14|Atorvastatina|21:00": {
+   "ts": "2026-11-14T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-16|Atorvastatina|21:00": {
+   "ts": "2026-11-16T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-17|Atorvastatina|21:00": {
+   "ts": "2026-11-17T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-18|Atorvastatina|21:00": {
+   "ts": "2026-11-18T20:00:00.000Z",
+   "chi": "Anna"
+  },
+  "2026-11-19|Atorvastatina|21:00": {
+   "ts": "2026-11-19T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-20|Atorvastatina|21:00": {
+   "ts": "2026-11-20T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-21|Atorvastatina|21:00": {
+   "ts": "2026-11-21T20:00:00.000Z",
+   "chi": "Anna"
+  },
+  "2026-11-22|Atorvastatina|21:00": {
+   "ts": "2026-11-22T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-23|Atorvastatina|21:00": {
+   "ts": "2026-11-23T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-25|Atorvastatina|21:00": {
+   "ts": "2026-11-25T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-26|Atorvastatina|21:00": {
+   "ts": "2026-11-26T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-27|Atorvastatina|21:00": {
+   "ts": "2026-11-27T20:00:00.000Z",
+   "chi": "Anna"
+  },
+  "2026-11-28|Atorvastatina|21:00": {
+   "ts": "2026-11-28T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-29|Atorvastatina|21:00": {
+   "ts": "2026-11-29T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-30|Atorvastatina|21:00": {
+   "ts": "2026-11-30T20:00:00.000Z",
+   "chi": "Anna"
+  },
+  "2026-12-01|Atorvastatina|21:00": {
+   "ts": "2026-12-01T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-12-02|Atorvastatina|21:00": {
+   "ts": "2026-12-02T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-12-04|Atorvastatina|21:00": {
+   "ts": "2026-12-04T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-12-05|Atorvastatina|21:00": {
+   "ts": "2026-12-05T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-12-06|Atorvastatina|21:00": {
+   "ts": "2026-12-06T20:00:00.000Z",
+   "chi": "Anna"
+  },
+  "2026-12-07|Atorvastatina|21:00": {
+   "ts": "2026-12-07T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-12-08|Atorvastatina|21:00": {
+   "ts": "2026-12-08T20:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-10-26|Colecalciferolo|13:00": {
+   "ts": "2026-10-26T12:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-02|Colecalciferolo|13:00": {
+   "ts": "2026-11-02T12:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-16|Colecalciferolo|13:00": {
+   "ts": "2026-11-16T12:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-23|Colecalciferolo|13:00": {
+   "ts": "2026-11-23T12:00:00.000Z",
+   "chi": "Assistito"
+  },
+  "2026-11-30|Colecalciferolo|13:00": {
+   "ts": "2026-11-30T12:00:00.000Z",
+   "chi": "Anna"
+  },
+  "2026-12-07|Colecalciferolo|13:00": {
+   "ts": "2026-12-07T12:00:00.000Z",
+   "chi": "Assistito"
+  }
+ }
+}

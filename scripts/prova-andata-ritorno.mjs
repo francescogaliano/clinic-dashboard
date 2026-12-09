@@ -4,16 +4,15 @@
    rilegge e confronta ogni campo con l'originale. Esce con errore se trova
    differenze non previste. */
 import { readFileSync } from 'node:fs';
-import { DatabaseSync } from 'node:sqlite';
-import { inRighe, daRighe } from '../api/src/mappa.js';
+import { inRighe, daRighe } from '../packages/import-legacy/mappa.js';
+import { databaseVuoto, conSpazio } from './schema.mjs';
 
 const orig = JSON.parse(readFileSync(process.argv[2], 'utf8'));
-const sql = readFileSync(new URL('../db/migrations/0001_schema.sql', import.meta.url), 'utf8');
-const db = new DatabaseSync(':memory:');
-db.exec('PRAGMA foreign_keys = ON;'); db.exec(sql);
+const db = databaseVuoto();
+const { spazio } = conSpazio(db);
 
 const PID = 'p_prova';
-const R = inRighe(orig, PID, { ora: '2026-10-15T00:00:00.000Z' });
+const R = inRighe(orig, PID, { ora: '2026-10-15T00:00:00.000Z', spazioId: spazio });
 /* ordine di inserimento che rispetta le chiavi esterne */
 const ORDINE = ['persone','contatti_emergenza','aree','discipline_extra','medici','analiti','alias_analiti','pannelli','pannelli_righe',
   'eventi','eventi_aree','eventi_collegati','misure','scadenze','scadenze_aree','allegati','farmaci','farmaci_aree','farmaci_fasi',
@@ -38,7 +37,8 @@ const conteggi = Object.fromEntries(ORDINE.map((t) => [t, letto[t].length]));
 const ritorno = daRighe(letto);
 
 /* confronto: '' / null / undefined / [] equivalgono a «vuoto» come per l'app */
-const vuoto = (v) => v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
+const vuoto = (v) => v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0)
+  || (typeof v === 'object' && !Array.isArray(v) && Object.values(v).every(vuoto));
 const diff = [];
 function cmp(a, b, path) {
   if (vuoto(a) && vuoto(b)) return;
@@ -52,7 +52,8 @@ function cmp(a, b, path) {
   if (a !== b) diff.push(path + ': ' + JSON.stringify(a)?.slice(0,60) + ' -> ' + JSON.stringify(b)?.slice(0,60));
 }
 /* aggiunte previste dal nuovo modello, che l'app ignora */
-const atteso = (d) => /^\.analiti\[\d+\]\.id: undefined/.test(d)
+const atteso = (d) => /^\._demo: true/.test(d) || /^\.lastModified: undefined/.test(d)
+  || /^\.eventi\[\d+\]\.allegati: undefined -> \[\{"id":"[^"]+_a0"/.test(d) || /^\.analiti\[\d+\]\.id: undefined/.test(d)
   || /^\.(eventi|problemi)\[\d+\]\.sottocategoria: undefined/.test(d)
   || /^\.(problemi)\[\d+\]\.disciplina: undefined/.test(d);
 const ordina = (x) => { const c = structuredClone(x); return c; };

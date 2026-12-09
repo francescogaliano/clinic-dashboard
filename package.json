@@ -1,10 +1,19 @@
 {
-  "name": "quadro-clinico",
+  "name": "quadro",
   "private": true,
   "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "prova:vincoli": "node scripts/prova-vincoli.mjs",
-    "prova:andata-ritorno": "node scripts/prova-andata-ritorno.mjs"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present && npm run prova:schema",
+    "build": "npm run build --workspace @quadro/web",
+    "prova:schema": "node scripts/prova-vincoli.mjs && node scripts/prova-andata-ritorno.mjs scripts/fixture-dimostrativa.json && node scripts/prova-andata-ritorno.mjs scripts/fixture-dimostrativa-v12.json",
+    "dev": "npm run build && npm run dev --workspace @quadro/api"
   },
-  "engines": { "node": ">=22.5" }
+  "engines": {
+    "node": ">=22.5"
+  }
 }

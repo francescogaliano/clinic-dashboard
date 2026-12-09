@@ -1,0 +1,41 @@
+# Quadro — regole del progetto
+
+Prodotto per chi segue la salute di un familiare: archivio di referti, esami, medicine,
+appuntamenti e storia clinica. Nome tecnico `quadro`; il nome commerciale non è ancora deciso.
+Si lavora in italiano: codice, commenti, messaggi di commit e comunicazione con Francesco.
+
+## Architettura
+- Monorepo npm: `apps/api` (Hono su Cloudflare Workers), `apps/web` (React + Vite), `packages/shared`
+  (contratti Zod condivisi), `packages/import-legacy` (ponte dal vecchio formato JSON dell'app).
+- Un Worker per ambiente (`quadro-dev`, `quadro-staging`, `quadro-prod`) serve app e `/api` sulla stessa origine.
+- Database D1 e file R2 in giurisdizione UE, uno per ambiente (vedi `infra/README.md`).
+- Migrazioni in `db/migrations`, applicate dalla pipeline. Mai modificare una migrazione già applicata
+  in dev/staging/prod: se ne aggiunge una nuova.
+- `legacy/` contiene la vecchia app (HTML + Apps Script): è la specifica funzionale, non codice da estendere.
+
+## Come si lavora
+- Il codice arriva su Cloudflare **solo dalla pipeline GitHub** (`.github/workflows/ci.yml`).
+  Push su `main` → test → migrazioni e deploy su dev → controllo `/api/salute`.
+- Con il connettore Cloudflare si può ispezionare e correggere configurazione e risorse.
+- Prima di ogni push: `npm run typecheck && npm test && npm run build`.
+- Una prova che passa per il motivo sbagliato è peggio di nessuna prova: le prove sui vincoli
+  contano solo errori di vincolo (`constraint failed`).
+
+## Regole non negoziabili
+1. **Mai dati sanitari reali fuori da produzione.** Niente export veri nel repo, nei test o in dev/staging:
+   si usano `scripts/fixture-dimostrativa*.json` (profilo inventato).
+2. **Claude non legge mai il contenuto di tabelle o file di `prod`.** Può vedere configurazione, log,
+   stato e conteggi; mai righe con dati di persone.
+3. **Portabilità.** SQL compatibile SQLite e Postgres; i file si puntano per chiave logica
+   (`persone/<id>/allegati/<id>.<ext>`) con impronta SHA-256, mai per URL del fornitore.
+4. **Le regole stanno nel database.** Ogni errore di modello noto diventa un vincolo (vedi `scripts/prova-vincoli.mjs`).
+5. **Niente interpretazione clinica.** Il prodotto archivia e organizza; non giudica valori, non fa diagnosi,
+   non allerta su soglie. È ciò che lo tiene fuori dal regolamento sui dispositivi medici (MDR).
+6. **AI solo per trascrivere**, con consenso `ai_estrazione`, dati pseudonimizzati, fornitore UE senza
+   conservazione né addestramento, conferma dell'utente prima di salvare, ogni chiamata in `chiamate_ai`.
+7. **Segreti mai in chiaro**: né nel repo né nel database (solo impronte di token e codici).
+8. **Si registrano anche le letture** (`registro_accessi`), mai contenuti clinici nei log.
+
+## Documenti
+- `docs/02-MANUALE-TECNICO.md`, `docs/03-DECISIONI-E-PERCHE.md`, `docs/04-COME-LAVORARE.md`: la vecchia app.
+- `docs/07-PIANO-UPGRADE.md`: il piano di ottobre (superato in parte dalla scelta di fare un prodotto).
