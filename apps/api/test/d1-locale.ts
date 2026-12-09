@@ -34,10 +34,10 @@ class Istruzione {
   }
 }
 
-export function d1Locale(): { d1: D1Database; sqlite: DatabaseSync } {
+export function d1Locale(cartella?: string): { d1: D1Database; sqlite: DatabaseSync } {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec('PRAGMA foreign_keys = ON;');
-  const dir = new URL('../../../db/migrations/', import.meta.url);
+  const dir = cartella ? new URL('file://' + cartella.replace(/\/?$/, '/')) : new URL('../../../db/migrations/', import.meta.url);
   for (const f of readdirSync(dir).filter((x) => x.endsWith('.sql')).sort()) {
     sqlite.exec(readFileSync(new URL(f, dir), 'utf8'));
   }

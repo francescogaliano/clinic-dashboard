@@ -1,0 +1,323 @@
+/*
+ * Consensi, spazi, persone seguite, membri e inviti.
+ *
+ * Tutte le rotte qui richiedono un utente collegato. Le operazioni che
+ * toccano piu' righe passano da un batch: o vanno a buon fine tutte, o nessuna.
+ */
+import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import {
+  AccettaInvito, CONSENSI_ACCOUNT, NuovaPersona, NuovoConsensoAccount, NuovoInvito, NuovoSpazio,
+  VERSIONI_DOCUMENTI, type Consenso, type Invito, type InvitoCreato, type Membro, type Persona, type Ruolo, type Spazio,
+} from '@quadro/shared';
+import type { Contesto } from './env';
+import { richiediUtente } from './accesso';
+import { casuale, nuovoId, sha256 } from './cripto';
+import { inviaEmail } from './email';
+import { puo, ruoloNelloSpazio, ruoloSullaPersona } from './permessi';
+import { registra, voceRegistro } from './registro';
+
+export const INVITO_GIORNI = 7;
+const GIORNO = 24 * 60 * 60 * 1000;
+const NON_TROVATO = { errore: 'Non trovato' } as const;
+
+async function leggiJson(req: Request): Promise<unknown> {
+  try {
+    return await req.json();
+  } catch {
+    return null;
+  }
+}
+function primoErrore(e: { issues: { message: string }[] }): string {
+  return e.issues[0]?.message ?? 'Dati non validi';
+}
+
+export const spazi = new Hono<Contesto>();
+/* Middleware solo sui percorsi di questo modulo: un use('*') su un router
+   montato in /api catturerebbe anche /api/salute e il login. */
+for (const percorso of ['/consensi', '/consensi/*', '/spazi', '/spazi/*', '/persone/*', '/inviti/*']) {
+  spazi.use(percorso, bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ errore: 'Richiesta troppo grande' }, 413) }));
+  spazi.use(percorso, richiediUtente);
+}
+
+/* ================================================================ consensi */
+
+/** I consensi validi (non revocati) dell'utente. */
+spazi.get('/consensi', async (c) => {
+  const io = c.get('utente');
+  const r = await c.env.DB.prepare(
+    `SELECT id, tipo, versione_documento, spazio_id, persona_id, dato, revocato
+     FROM consensi WHERE utente_id = ? AND revocato IS NULL ORDER BY dato`,
+  ).bind(io.id).all<Consenso>();
+  return c.json(r.results);
+});
+
+/** Accetta termini o informativa. Si accetta solo la versione corrente. */
+spazi.post('/consensi', async (c) => {
+  const io = c.get('utente');
+  const d = NuovoConsensoAccount.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  if (d.data.versione_documento !== VERSIONI_DOCUMENTI[d.data.tipo]) {
+    return c.json({ errore: 'Versione del documento non aggiornata: ricarica la pagina' }, 409);
+  }
+  const id = nuovoId('cons');
+  await c.env.DB.batch([
+    c.env.DB.prepare(
+      `INSERT INTO consensi (id, utente_id, tipo, versione_documento, dato, metodo) VALUES (?, ?, ?, ?, ?, 'web')`,
+    ).bind(id, io.id, d.data.tipo, d.data.versione_documento, new Date().toISOString()),
+    voceRegistro(c.env.DB, { utenteId: io.id, azione: 'consenso', risorsa: 'consensi/' + id, dettaglio: { tipo: d.data.tipo } }),
+  ]);
+  return c.json({ id }, 201);
+});
+
+/** Revoca: la riga resta, con la data di revoca. E' la prova di cosa valeva e quando. */
+spazi.post('/consensi/:id/revoca', async (c) => {
+  const io = c.get('utente');
+  const id = c.req.param('id');
+  const r = await c.env.DB.prepare('UPDATE consensi SET revocato = ? WHERE id = ? AND utente_id = ? AND revocato IS NULL')
+    .bind(new Date().toISOString(), id, io.id).run();
+  if (r.meta.changes !== 1) return c.json(NON_TROVATO, 404);
+  await registra(c.env.DB, { utenteId: io.id, azione: 'consenso', risorsa: 'consensi/' + id, dettaglio: { revoca: true } });
+  return c.json({ revocato: true });
+});
+
+async function consensiAccountValidi(db: D1Database, utenteId: string): Promise<boolean> {
+  const r = await db.prepare(
+    `SELECT tipo, versione_documento FROM consensi WHERE utente_id = ? AND revocato IS NULL AND spazio_id IS NULL AND persona_id IS NULL`,
+  ).bind(utenteId).all<{ tipo: string; versione_documento: string }>();
+  return CONSENSI_ACCOUNT.every((t) => r.results.some((x) => x.tipo === t && x.versione_documento === VERSIONI_DOCUMENTI[t]));
+}
+
+/* =================================================================== spazi */
+
+spazi.get('/spazi', async (c) => {
+  const io = c.get('utente');
+  const r = await c.env.DB.prepare(
+    `SELECT s.id, s.nome, m.ruolo, (SELECT COUNT(*) FROM persone p WHERE p.spazio_id = s.id) AS persone
+     FROM spazi s JOIN membri m ON m.spazio_id = s.id AND m.utente_id = ? ORDER BY s.creato`,
+  ).bind(io.id).all<Spazio>();
+  return c.json(r.results);
+});
+
+spazi.post('/spazi', async (c) => {
+  const io = c.get('utente');
+  const d = NuovoSpazio.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  if (!(await consensiAccountValidi(c.env.DB, io.id))) {
+    return c.json({ errore: "Prima vanno accettati i termini d'uso e l'informativa privacy" }, 403);
+  }
+  const id = nuovoId('sp');
+  const ora = new Date().toISOString();
+  await c.env.DB.batch([
+    c.env.DB.prepare('INSERT INTO spazi (id, nome, creato, creato_da) VALUES (?, ?, ?, ?)').bind(id, d.data.nome, ora, io.id),
+    c.env.DB.prepare("INSERT INTO membri (spazio_id, utente_id, ruolo, aggiunto) VALUES (?, ?, 'titolare', ?)").bind(id, io.id, ora),
+    voceRegistro(c.env.DB, { utenteId: io.id, spazioId: id, azione: 'creazione', risorsa: 'spazi/' + id }),
+  ]);
+  const spazio: Spazio = { id, nome: d.data.nome, ruolo: 'titolare', persone: 0 };
+  return c.json(spazio, 201);
+});
+
+/* ================================================================= persone */
+
+spazi.get('/spazi/:id/persone', async (c) => {
+  const io = c.get('utente');
+  const spazioId = c.req.param('id');
+  if (!puo(await ruoloNelloSpazio(c.env.DB, spazioId, io.id), 'leggere')) return c.json(NON_TROVATO, 404);
+  const r = await c.env.DB.prepare(
+    'SELECT id, spazio_id, nome, cognome, nato, base_giuridica FROM persone WHERE spazio_id = ? ORDER BY creato',
+  ).bind(spazioId).all<Persona>();
+  await registra(c.env.DB, { utenteId: io.id, spazioId, azione: 'lettura', risorsa: `spazi/${spazioId}/persone`, dettaglio: { righe: r.results.length } });
+  return c.json(r.results);
+});
+
+spazi.post('/spazi/:id/persone', async (c) => {
+  const io = c.get('utente');
+  const spazioId = c.req.param('id');
+  const ruolo = await ruoloNelloSpazio(c.env.DB, spazioId, io.id);
+  if (!puo(ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
+  if (!puo(ruolo, 'scrivere')) return c.json({ errore: 'Il tuo ruolo permette solo di leggere' }, 403);
+
+  const d = NuovaPersona.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  const p = d.data;
+  const tipo = p.base_giuridica === 'rappresentante_legale' ? 'rappresentanza' : 'dati_salute';
+  if (p.versione_documento !== VERSIONI_DOCUMENTI[tipo]) {
+    return c.json({ errore: 'Versione del documento non aggiornata: ricarica la pagina' }, 409);
+  }
+
+  const personaId = nuovoId('p');
+  const consensoId = nuovoId('cons');
+  const ora = new Date().toISOString();
+  // consenso e persona nella stessa transazione: non esiste una persona senza la sua base giuridica documentata
+  await c.env.DB.batch([
+    c.env.DB.prepare(
+      `INSERT INTO consensi (id, utente_id, spazio_id, persona_id, tipo, versione_documento, dato, metodo, note)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'web', ?)`,
+    ).bind(consensoId, io.id, spazioId, personaId, tipo, p.versione_documento, ora, p.estremi),
+    c.env.DB.prepare(
+      `INSERT INTO persone (id, spazio_id, base_giuridica, consenso_id, nome, cognome, nato, creato, modificato)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(personaId, spazioId, p.base_giuridica, consensoId, p.nome, p.cognome, p.nato, ora, ora),
+    voceRegistro(c.env.DB, { utenteId: io.id, spazioId, personaId, azione: 'creazione', risorsa: 'persone/' + personaId, dettaglio: { base: p.base_giuridica } }),
+  ]);
+  const persona: Persona = { id: personaId, spazio_id: spazioId, nome: p.nome, cognome: p.cognome, nato: p.nato, base_giuridica: p.base_giuridica };
+  return c.json(persona, 201);
+});
+
+spazi.get('/persone/:id', async (c) => {
+  const io = c.get('utente');
+  const personaId = c.req.param('id');
+  const acc = await ruoloSullaPersona(c.env.DB, personaId, io.id);
+  if (!acc || !puo(acc.ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
+  const p = await c.env.DB.prepare('SELECT id, spazio_id, nome, cognome, nato, base_giuridica FROM persone WHERE id = ?')
+    .bind(personaId).first<Persona>();
+  await registra(c.env.DB, { utenteId: io.id, spazioId: acc.spazioId, personaId, azione: 'lettura', risorsa: 'persone/' + personaId });
+  return c.json(p);
+});
+
+/* ================================================================== membri */
+
+spazi.get('/spazi/:id/membri', async (c) => {
+  const io = c.get('utente');
+  const spazioId = c.req.param('id');
+  if (!puo(await ruoloNelloSpazio(c.env.DB, spazioId, io.id), 'leggere')) return c.json(NON_TROVATO, 404);
+  const r = await c.env.DB.prepare(
+    `SELECT m.utente_id, u.email, u.nome, m.ruolo, m.aggiunto FROM membri m JOIN utenti u ON u.id = m.utente_id
+     WHERE m.spazio_id = ? ORDER BY m.aggiunto`,
+  ).bind(spazioId).all<Membro>();
+  return c.json(r.results);
+});
+
+spazi.delete('/spazi/:id/membri/:utente', async (c) => {
+  const io = c.get('utente');
+  const spazioId = c.req.param('id');
+  const altro = c.req.param('utente');
+  const ruolo = await ruoloNelloSpazio(c.env.DB, spazioId, io.id);
+  if (!puo(ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
+  // chiunque puo' uscire da solo; togliere altri spetta al titolare
+  if (altro !== io.id && !puo(ruolo, 'gestire')) return c.json({ errore: 'Solo il titolare gestisce i membri' }, 403);
+  // lo spazio non resta mai senza titolare: la condizione e' nella stessa istruzione, niente corse
+  const r = await c.env.DB.prepare(
+    `DELETE FROM membri WHERE spazio_id = ?1 AND utente_id = ?2
+     AND NOT (ruolo = 'titolare' AND (SELECT COUNT(*) FROM membri WHERE spazio_id = ?1 AND ruolo = 'titolare') <= 1)`,
+  ).bind(spazioId, altro).run();
+  if (r.meta.changes !== 1) {
+    const esiste = await ruoloNelloSpazio(c.env.DB, spazioId, altro);
+    if (esiste === 'titolare') return c.json({ errore: "Lo spazio non puo' restare senza titolare" }, 409);
+    return c.json(NON_TROVATO, 404);
+  }
+  await registra(c.env.DB, { utenteId: io.id, spazioId, azione: 'eliminazione', risorsa: `spazi/${spazioId}/membri/${altro}` });
+  return c.json({ rimosso: true });
+});
+
+/* ================================================================== inviti */
+
+spazi.get('/spazi/:id/inviti', async (c) => {
+  const io = c.get('utente');
+  const spazioId = c.req.param('id');
+  const ruolo = await ruoloNelloSpazio(c.env.DB, spazioId, io.id);
+  if (!puo(ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
+  if (!puo(ruolo, 'gestire')) return c.json({ errore: 'Solo il titolare gestisce gli inviti' }, 403);
+  const r = await c.env.DB.prepare(
+    `SELECT id, email, ruolo, creato, scade FROM inviti
+     WHERE spazio_id = ? AND accettato IS NULL AND revocato IS NULL AND scade > ? ORDER BY creato`,
+  ).bind(spazioId, new Date().toISOString()).all<Invito>();
+  return c.json(r.results);
+});
+
+spazi.post('/spazi/:id/inviti', async (c) => {
+  const io = c.get('utente');
+  const spazioId = c.req.param('id');
+  const ruolo = await ruoloNelloSpazio(c.env.DB, spazioId, io.id);
+  if (!puo(ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
+  if (!puo(ruolo, 'gestire')) return c.json({ errore: 'Solo il titolare puo\' invitare' }, 403);
+  const d = NuovoInvito.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+
+  const giaMembro = await c.env.DB.prepare(
+    'SELECT 1 AS si FROM membri m JOIN utenti u ON u.id = m.utente_id WHERE m.spazio_id = ? AND u.email = ?',
+  ).bind(spazioId, d.data.email).first();
+  if (giaMembro) return c.json({ errore: "Questa persona e' gia' nello spazio" }, 409);
+
+  const token = casuale(32);
+  const id = nuovoId('inv');
+  const adesso = Date.now();
+  const scade = new Date(adesso + INVITO_GIORNI * GIORNO).toISOString();
+  await c.env.DB.batch([
+    // un nuovo invito alla stessa email sostituisce i precedenti ancora aperti
+    c.env.DB.prepare('UPDATE inviti SET revocato = ? WHERE spazio_id = ? AND email = ? AND accettato IS NULL AND revocato IS NULL')
+      .bind(new Date(adesso).toISOString(), spazioId, d.data.email),
+    c.env.DB.prepare(
+      `INSERT INTO inviti (id, spazio_id, email, ruolo, token_hash, creato, creato_da, scade) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(id, spazioId, d.data.email, d.data.ruolo, await sha256(token), new Date(adesso).toISOString(), io.id, scade),
+    voceRegistro(c.env.DB, { utenteId: io.id, spazioId, azione: 'invito', risorsa: 'inviti/' + id, dettaglio: { ruolo: d.data.ruolo } }),
+  ]);
+
+  // il token sta dopo il #: non arriva ai server ne' compare nei log o nel Referer
+  const link = `${new URL(c.req.url).origin}/invito#${token}`;
+  if (c.env.RESEND_API_KEY) {
+    try {
+      await inviaEmail(c.env.RESEND_API_KEY, c.env.MITTENTE_EMAIL ?? 'Quadro <onboarding@resend.dev>', {
+        a: d.data.email,
+        oggetto: 'Sei stato invitato su Quadro',
+        testo:
+          `Ti hanno invitato a seguire insieme le informazioni di una persona su Quadro.\n\n` +
+          `Per accettare apri questo link entro ${INVITO_GIORNI} giorni ed entra con questo indirizzo email:\n${link}\n\n` +
+          `Se non ti aspettavi l'invito, ignora questa email.\n`,
+      });
+    } catch {
+      /* l'invito resta valido: il titolare ha comunque il link da condividere */
+    }
+  }
+  const creato: InvitoCreato = { id, link, scade };
+  return c.json(creato, 201);
+});
+
+spazi.post('/spazi/:id/inviti/:invito/revoca', async (c) => {
+  const io = c.get('utente');
+  const spazioId = c.req.param('id');
+  const ruolo = await ruoloNelloSpazio(c.env.DB, spazioId, io.id);
+  if (!puo(ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
+  if (!puo(ruolo, 'gestire')) return c.json({ errore: 'Solo il titolare gestisce gli inviti' }, 403);
+  const r = await c.env.DB.prepare('UPDATE inviti SET revocato = ? WHERE id = ? AND spazio_id = ? AND accettato IS NULL AND revocato IS NULL')
+    .bind(new Date().toISOString(), c.req.param('invito'), spazioId).run();
+  if (r.meta.changes !== 1) return c.json(NON_TROVATO, 404);
+  return c.json({ revocato: true });
+});
+
+/**
+ * Accettare un invito: il link da solo non basta, bisogna essere entrati con
+ * la stessa email a cui era destinato. Un link inoltrato o rubato non apre
+ * lo spazio a qualcun altro.
+ */
+spazi.post('/inviti/accetta', async (c) => {
+  const io = c.get('utente');
+  const d = AccettaInvito.safeParse(await leggiJson(c.req.raw));
+  const ERRORE = { errore: 'Invito non valido, scaduto o destinato a un altro indirizzo' };
+  if (!d.success) return c.json(ERRORE, 400);
+  if (!(await consensiAccountValidi(c.env.DB, io.id))) {
+    return c.json({ errore: "Prima vanno accettati i termini d'uso e l'informativa privacy" }, 403);
+  }
+  const adesso = new Date().toISOString();
+  const inv = await c.env.DB.prepare(
+    `SELECT id, spazio_id, email, ruolo FROM inviti
+     WHERE token_hash = ? AND accettato IS NULL AND revocato IS NULL AND scade > ?`,
+  ).bind(await sha256(d.data.token), adesso).first<{ id: string; spazio_id: string; email: string; ruolo: Ruolo }>();
+  if (!inv || inv.email !== io.email) {
+    await registra(c.env.DB, { utenteId: io.id, azione: 'invito', esito: 'negato', dettaglio: { fase: 'accettazione' } });
+    return c.json(ERRORE, 400);
+  }
+  const giaMembro = await ruoloNelloSpazio(c.env.DB, inv.spazio_id, io.id);
+  const istruzioni = [
+    c.env.DB.prepare('UPDATE inviti SET accettato = ? WHERE id = ? AND accettato IS NULL').bind(adesso, inv.id),
+    voceRegistro(c.env.DB, { utenteId: io.id, spazioId: inv.spazio_id, azione: 'invito', risorsa: 'inviti/' + inv.id, dettaglio: { fase: 'accettato' } }),
+  ];
+  if (!giaMembro) {
+    istruzioni.unshift(
+      c.env.DB.prepare('INSERT INTO membri (spazio_id, utente_id, ruolo, aggiunto, aggiunto_da) SELECT ?, ?, ?, ?, creato_da FROM inviti WHERE id = ?')
+        .bind(inv.spazio_id, io.id, inv.ruolo, adesso, inv.id),
+    );
+  }
+  await c.env.DB.batch(istruzioni);
+  return c.json({ spazio_id: inv.spazio_id });
+});

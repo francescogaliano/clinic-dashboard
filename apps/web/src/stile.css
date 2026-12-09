@@ -1,0 +1,118 @@
+/*
+ * Quadro — stile di base.
+ * Regole (guida stile-interfacce): righe piatte con divisori, niente riquadri
+ * ripetuti, niente pulsanti a pillola; gerarchia data dalla tipografia; il
+ * colore porta significato (bordo sinistro sottile), mai sfondi pieni.
+ * Palette propria del prodotto, neutra e calda: nessun riferimento ad altri brand.
+ */
+:root {
+  --sfondo: #fbfaf7;
+  --testo: #1d1f21;
+  --tenue: #5f6368;
+  --linea: #e4e1da;
+  --accento: #2f5d62;      /* verde-petrolio: azioni principali */
+  --accento-testo: #ffffff;
+  --errore: #a3261b;
+  --ok: #2e6b3a;
+  --ruolo-titolare: #2f5d62;
+  --ruolo-caregiver: #8a6a1f;
+  --ruolo-lettore: #7a7f86;
+  --campo: #ffffff;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --sfondo: #151719; --testo: #e8e6e1; --tenue: #a2a6ab; --linea: #2c3034;
+    --accento: #7fb3b8; --accento-testo: #0f1213; --errore: #ef8a7f; --ok: #8fc79a;
+    --ruolo-titolare: #7fb3b8; --ruolo-caregiver: #d9b45f; --ruolo-lettore: #9aa0a6; --campo: #1d2023;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --sfondo: #151719; --testo: #e8e6e1; --tenue: #a2a6ab; --linea: #2c3034;
+  --accento: #7fb3b8; --accento-testo: #0f1213; --errore: #ef8a7f; --ok: #8fc79a;
+  --ruolo-titolare: #7fb3b8; --ruolo-caregiver: #d9b45f; --ruolo-lettore: #9aa0a6; --campo: #1d2023;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--sfondo);
+  color: var(--testo);
+  font: 16px/1.5 var(--sans);
+  -webkit-text-size-adjust: 100%;
+}
+.pagina { max-width: 720px; margin: 0 auto; padding: 0 16px calc(48px + env(safe-area-inset-bottom)); }
+
+/* ---------------------------------------------------------------- testata */
+.testata { padding: 20px 0 8px; }
+.testata h1 { font: 600 26px/1.2 var(--serif); margin: 0; }
+.statusline, .etichetta { font: 500 11px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--tenue); }
+.statusline { margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+/* -------------------------------------------------------- barra delle viste */
+.viste { display: flex; gap: 24px; overflow-x: auto; border-bottom: 1px solid var(--linea); margin: 12px 0 0; scrollbar-width: none; }
+.viste button {
+  background: none; border: 0; border-bottom: 2px solid transparent; padding: 12px 0; min-height: 44px;
+  font: 500 15px var(--sans); color: var(--tenue); cursor: pointer; white-space: nowrap;
+}
+.viste button[aria-current="page"] { color: var(--testo); border-bottom-color: var(--accento); }
+
+/* ------------------------------------------------------------------ titoli */
+h2 { font: 600 21px/1.25 var(--serif); margin: 28px 0 4px; }
+.nota { color: var(--tenue); font-size: 15px; margin: 4px 0 12px; max-width: 68ch; }
+
+/* ------------------------------------------------------------------- righe */
+.righe { margin: 8px 0 0; padding: 0; list-style: none; }
+.riga { border-top: 1px solid var(--linea); padding: 14px 0 14px 12px; border-left: 3px solid transparent; }
+.righe > .riga:last-child { border-bottom: 1px solid var(--linea); }
+.riga .titolo { font-weight: 600; }
+.riga .sotto { color: var(--tenue); font-size: 14px; }
+.riga-azione { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.ruolo-titolare { border-left-color: var(--ruolo-titolare); }
+.ruolo-caregiver { border-left-color: var(--ruolo-caregiver); }
+.ruolo-lettore { border-left-color: var(--ruolo-lettore); }
+
+/* righe che si aprono */
+details.riga > summary { cursor: pointer; list-style: none; min-height: 28px; }
+details.riga > summary::-webkit-details-marker { display: none; }
+details.riga > summary::after { content: "+"; float: right; color: var(--tenue); font: 18px var(--mono); }
+details.riga[open] > summary::after { content: "−"; }
+details.riga[open] > summary { margin-bottom: 8px; }
+
+/* -------------------------------------------------- scelte come righe piene */
+.scelta { display: flex; gap: 12px; align-items: flex-start; border-top: 1px solid var(--linea); padding: 14px 0 14px 12px; cursor: pointer; min-height: 44px; border-left: 3px solid transparent; }
+.scelta:last-of-type { border-bottom: 1px solid var(--linea); }
+.scelta:has(input:checked) { border-left-color: var(--accento); }
+.scelta input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--accento); flex: none; }
+.scelta .sotto { color: var(--tenue); font-size: 14px; display: block; }
+
+/* ------------------------------------------------------------------- campi */
+label.campo { display: block; margin: 14px 0 0; font-size: 14px; color: var(--tenue); }
+label.campo input, label.campo textarea {
+  display: block; width: 100%; margin-top: 6px; padding: 12px; font: 16px var(--sans); color: var(--testo);
+  background: var(--campo); border: 1px solid var(--linea); border-radius: 6px; min-height: 44px;
+}
+label.campo input:focus, label.campo textarea:focus { outline: 2px solid var(--accento); outline-offset: 1px; }
+
+/* ---------------------------------------------------------------- pulsanti */
+.primario, .secondario, .testuale { font: 500 16px var(--sans); min-height: 48px; cursor: pointer; }
+.primario { width: 100%; margin-top: 18px; border: 0; border-radius: 6px; background: var(--accento); color: var(--accento-testo); }
+.primario:disabled { opacity: .6; cursor: default; }
+.secondario { width: 100%; margin-top: 12px; border: 1px solid var(--linea); border-radius: 6px; background: transparent; color: var(--testo); }
+.testuale { background: none; border: 0; padding: 0 4px; min-height: 44px; color: var(--accento); font-size: 15px; }
+.testuale.pericolo { color: var(--errore); }
+
+.errore { color: var(--errore); margin-top: 12px; }
+.conferma { color: var(--ok); margin-top: 12px; }
+.mono { font-family: var(--mono); font-size: 13px; word-break: break-all; }
+.bozza { border-left: 3px solid var(--ruolo-caregiver); padding: 4px 0 4px 12px; color: var(--tenue); font-size: 14px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .apparizione { animation: apparizione .18s ease-out; }
+  @keyframes apparizione { from { opacity: 0; } to { opacity: 1; } }
+}

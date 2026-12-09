@@ -9,9 +9,17 @@ import { secureHeaders } from 'hono/secure-headers';
 import type { Salute } from '@quadro/shared';
 import type { Contesto } from './env';
 import { accesso } from './accesso';
+import { spazi } from './spazi';
 import { stessaOrigine } from './sicurezza';
 
 export const app = new Hono<Contesto>();
+
+/* Errori imprevisti: risposta generica, nessun dettaglio verso l'esterno.
+   Nel log solo il tipo di errore, mai messaggi che potrebbero contenere dati. */
+app.onError((err, c) => {
+  console.error('errore non gestito:', err.name, c.req.method, new URL(c.req.url).pathname);
+  return c.json({ errore: 'Errore interno: riprova' }, 500);
+});
 
 /* Intestazioni di sicurezza su ogni risposta dell'API. */
 app.use(
@@ -70,6 +78,8 @@ app.get('/api/salute', async (c) => {
   };
   return c.json(corpo, corpo.ok ? 200 : 503);
 });
+
+app.route('/api', spazi);
 
 /* Qualunque altro /api/... non esiste: 404 in JSON, mai la pagina dell'app. */
 app.all('/api/*', (c) => c.json({ errore: 'non trovato' }, 404));

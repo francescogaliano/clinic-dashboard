@@ -8,3 +8,6 @@ dati/
 # mai dati reali nel repo
 export-*.json
 quadro-clinico-*.json
+
+# prove end-to-end locali
+.e2e/

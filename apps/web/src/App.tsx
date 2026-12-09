@@ -1,105 +1,153 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import type { Io } from '@quadro/shared';
-import { api, ErroreRichiesta } from './api';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { CONSENSI_ACCOUNT, VERSIONI_DOCUMENTI, type Io, type Spazio } from '@quadro/shared';
+import { api, messaggio } from './api';
+import { Accesso } from './Accesso';
+import { Consensi } from './Consensi';
+import { Famiglia } from './Famiglia';
+import { Persone } from './Persone';
 
-type Stato =
+type Vista = 'persone' | 'famiglia' | 'account';
+type Fase =
   | { tipo: 'carico' }
-  | { tipo: 'email'; errore?: string }
-  | { tipo: 'codice'; email: string; errore?: string }
+  | { tipo: 'fuori' }
+  | { tipo: 'consensi'; io: Io; mancanti: (typeof CONSENSI_ACCOUNT)[number][] }
   | { tipo: 'dentro'; io: Io };
 
-const stile = {
-  pagina: { fontFamily: 'system-ui, sans-serif', maxWidth: 420, margin: '64px auto', padding: '0 16px', color: '#1f2937' },
-  campo: { display: 'block', width: '100%', boxSizing: 'border-box', padding: '12px', fontSize: 16, border: '1px solid #d1d5db', borderRadius: 8, marginTop: 6 },
-  bottone: { width: '100%', padding: '12px', fontSize: 16, border: 0, borderRadius: 8, background: '#1f2937', color: '#fff', marginTop: 16, cursor: 'pointer' },
-  link: { background: 'none', border: 0, padding: 0, color: '#2563eb', cursor: 'pointer', fontSize: 14, marginTop: 16 },
-  errore: { color: '#b91c1c', marginTop: 12 },
-} as const;
+/* Un link d'invito ha la forma /invito#<token>: il token resta nel browser. */
+function tokenInvito(): string | null {
+  return location.pathname === '/invito' && location.hash.length > 20 ? location.hash.slice(1) : null;
+}
 
 export function App() {
-  const [stato, setStato] = useState<Stato>({ tipo: 'carico' });
-  const [invio, setInvio] = useState(false);
+  const [fase, setFase] = useState<Fase>({ tipo: 'carico' });
+  const [invito, setInvito] = useState<string | null>(tokenInvito);
+  const [avviso, setAvviso] = useState<string>();
 
-  useEffect(() => {
-    api.io()
-      .then((io) => setStato({ tipo: 'dentro', io }))
-      .catch(() => setStato({ tipo: 'email' }));
+  const dopoAccesso = useCallback(async (io: Io) => {
+    const validi = await api.consensi();
+    const mancanti = CONSENSI_ACCOUNT.filter(
+      (t) => !validi.some((c) => c.tipo === t && c.versione_documento === VERSIONI_DOCUMENTI[t] && !c.spazio_id && !c.persona_id),
+    );
+    setFase(mancanti.length ? { tipo: 'consensi', io, mancanti } : { tipo: 'dentro', io });
   }, []);
 
-  const messaggio = (e: unknown) => (e instanceof ErroreRichiesta ? e.message : 'Connessione non riuscita: riprova');
+  useEffect(() => {
+    api.io().then(dopoAccesso).catch(() => setFase({ tipo: 'fuori' }));
+  }, [dopoAccesso]);
 
-  async function chiediCodice(ev: FormEvent<HTMLFormElement>) {
-    ev.preventDefault();
-    const email = String(new FormData(ev.currentTarget).get('email') ?? '');
-    setInvio(true);
-    try {
-      await api.chiediCodice(email);
-      setStato({ tipo: 'codice', email: email.trim().toLowerCase() });
-    } catch (e) {
-      setStato({ tipo: 'email', errore: messaggio(e) });
-    } finally {
-      setInvio(false);
-    }
-  }
+  /* Appena dentro, se si arrivava da un link d'invito, lo si accetta. */
+  useEffect(() => {
+    if (fase.tipo !== 'dentro' || !invito) return;
+    const t = invito;
+    setInvito(null);
+    history.replaceState(null, '', '/');
+    api.accettaInvito(t)
+      .then(() => setAvviso('Invito accettato: ora fai parte dello spazio.'))
+      .catch((x) => setAvviso(messaggio(x)));
+  }, [fase, invito]);
 
-  async function verifica(ev: FormEvent<HTMLFormElement>, email: string) {
-    ev.preventDefault();
-    const codice = String(new FormData(ev.currentTarget).get('codice') ?? '');
-    setInvio(true);
-    try {
-      setStato({ tipo: 'dentro', io: await api.verifica(email, codice) });
-    } catch (e) {
-      setStato({ tipo: 'codice', email, errore: messaggio(e) });
-    } finally {
-      setInvio(false);
-    }
-  }
-
-  async function esci() {
-    await api.esci().catch(() => undefined);
-    setStato({ tipo: 'email' });
-  }
+  const email = fase.tipo === 'dentro' || fase.tipo === 'consensi' ? fase.io.email : null;
 
   return (
-    <main style={stile.pagina}>
-      <h1 style={{ fontSize: 26, marginBottom: 4 }}>Quadro</h1>
+    <div className="pagina">
+      <header className="testata">
+        <h1>Quadro</h1>
+        <div className="statusline">
+          sviluppo{email ? ` · ${email}` : ''} · {new Date().toLocaleDateString('it-IT', { day: '2-digit', month: 'short', year: 'numeric' })}
+        </div>
+      </header>
 
-      {stato.tipo === 'carico' && <p>Un momento…</p>}
+      {fase.tipo === 'carico' && <p className="nota">Un momento…</p>}
+      {fase.tipo === 'fuori' && (
+        <>
+          {invito && <p className="nota">Ti hanno invitato in uno spazio. Entra con l'indirizzo a cui è arrivato l'invito.</p>}
+          <Accesso onEntrato={(io) => void dopoAccesso(io)} />
+        </>
+      )}
+      {fase.tipo === 'consensi' && <Consensi mancanti={fase.mancanti} onFatto={() => setFase({ tipo: 'dentro', io: fase.io })} />}
+      {fase.tipo === 'dentro' && (
+        <Dentro io={fase.io} avviso={avviso} onEsci={async () => { await api.esci().catch(() => undefined); setFase({ tipo: 'fuori' }); }} />
+      )}
+    </div>
+  );
+}
 
-      {stato.tipo === 'email' && (
-        <form onSubmit={chiediCodice}>
-          <p style={{ color: '#4b5563' }}>Entra con la tua email: ti mandiamo un codice di accesso.</p>
-          <label>
-            Email
-            <input name="email" type="email" required autoComplete="email" inputMode="email" style={stile.campo} />
-          </label>
-          <button type="submit" disabled={invio} style={stile.bottone}>{invio ? 'Invio…' : 'Mandami il codice'}</button>
-          {stato.errore && <p role="alert" style={stile.errore}>{stato.errore}</p>}
-        </form>
+function Dentro({ io, avviso, onEsci }: { io: Io; avviso?: string | undefined; onEsci: () => void }) {
+  const [spazi, setSpazi] = useState<Spazio[] | null>(null);
+  const [scelto, setScelto] = useState<string | null>(null);
+  const [vista, setVista] = useState<Vista>('persone');
+  const [errore, setErrore] = useState<string>();
+
+  const ricarica = useCallback(async () => {
+    try {
+      const s = await api.spazi();
+      setSpazi(s);
+      setScelto((attuale) => (attuale && s.some((x) => x.id === attuale) ? attuale : s[0]?.id ?? null));
+    } catch (x) {
+      setErrore(messaggio(x));
+    }
+  }, []);
+  useEffect(() => { void ricarica(); }, [ricarica, avviso]);
+
+  async function crea(ev: FormEvent<HTMLFormElement>) {
+    ev.preventDefault();
+    try {
+      const s = await api.creaSpazio(String(new FormData(ev.currentTarget).get('nome') ?? ''));
+      setScelto(s.id);
+      await ricarica();
+    } catch (x) {
+      setErrore(messaggio(x));
+    }
+  }
+
+  const spazio = spazi?.find((s) => s.id === scelto) ?? null;
+
+  return (
+    <>
+      {avviso && <p className="conferma" role="status">{avviso}</p>}
+      {spazi && spazi.length > 1 && (
+        <label className="campo">
+          Spazio
+          <select value={scelto ?? ''} onChange={(e) => setScelto(e.target.value)}
+            style={{ display: 'block', width: '100%', marginTop: 6, padding: 12, minHeight: 44, font: '16px var(--sans)', background: 'var(--campo)', color: 'var(--testo)', border: '1px solid var(--linea)', borderRadius: 6 }}>
+            {spazi.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
+          </select>
+        </label>
       )}
 
-      {stato.tipo === 'codice' && (
-        <form onSubmit={(ev) => verifica(ev, stato.email)}>
-          <p style={{ color: '#4b5563' }}>
-            Se <strong>{stato.email}</strong> è corretto, ti è arrivato un codice di 6 cifre. Vale 10 minuti.
+      <nav className="viste" aria-label="Viste">
+        {([['persone', 'Persone'], ['famiglia', 'Famiglia'], ['account', 'Account']] as const).map(([v, nome]) => (
+          <button key={v} aria-current={vista === v ? 'page' : undefined} onClick={() => setVista(v)}>{nome}</button>
+        ))}
+      </nav>
+
+      {spazi === null && !errore && <p className="nota">Carico…</p>}
+
+      {spazi?.length === 0 && vista !== 'account' && (
+        <form onSubmit={crea} className="apparizione">
+          <h2>Crea il tuo spazio</h2>
+          <p className="nota">
+            Uno spazio raccoglie le persone che segui e chi ti aiuta: per esempio «Famiglia» o «Papà».
+            Potrai invitare altri familiari, ognuno con il suo ruolo.
           </p>
-          <label>
-            Codice
-            <input name="codice" required autoComplete="one-time-code" inputMode="numeric" pattern="\d{6}" maxLength={6} style={{ ...stile.campo, letterSpacing: 6, fontSize: 22 }} />
-          </label>
-          <button type="submit" disabled={invio} style={stile.bottone}>{invio ? 'Verifico…' : 'Entra'}</button>
-          {stato.errore && <p role="alert" style={stile.errore}>{stato.errore}</p>}
-          <button type="button" style={stile.link} onClick={() => setStato({ tipo: 'email' })}>Usa un'altra email o chiedi un nuovo codice</button>
+          <label className="campo">Nome dello spazio<input name="nome" required maxLength={80} /></label>
+          <button className="primario">Crea lo spazio</button>
         </form>
       )}
 
-      {stato.tipo === 'dentro' && (
-        <section>
-          <p>Sei dentro come <strong>{stato.io.email}</strong>.</p>
-          <p style={{ color: '#4b5563' }}>Qui arriveranno le persone che segui, la storia clinica e l'agenda.</p>
-          <button type="button" style={{ ...stile.bottone, background: '#6b7280' }} onClick={esci}>Esci</button>
+      {spazio && vista === 'persone' && <Persone key={spazio.id} spazio={spazio} />}
+      {spazio && vista === 'famiglia' && <Famiglia key={spazio.id} spazio={spazio} io={io} onUscito={() => { setScelto(null); void ricarica(); }} />}
+      {vista === 'account' && (
+        <section className="apparizione">
+          <h2>Il tuo account</h2>
+          <ul className="righe">
+            <li className="riga"><div className="etichetta">Email</div><div>{io.email}</div></li>
+            <li className="riga"><div className="etichetta">Spazi</div><div>{spazi?.map((s) => `${s.nome} (${s.ruolo})`).join(', ') || 'nessuno'}</div></li>
+          </ul>
+          <button className="secondario" onClick={onEsci}>Esci</button>
         </section>
       )}
-    </main>
+      {errore && <p role="alert" className="errore">{errore}</p>}
+    </>
   );
 }
