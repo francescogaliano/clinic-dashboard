@@ -1,0 +1,33 @@
+# Controlla che i segreti di Cloudflare siano presenti e validi.
+# Non stampa mai il token: solo l'esito della verifica e l'account raggiunto.
+name: Verifica Cloudflare
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/verifica-cloudflare.yml']
+permissions:
+  contents: read
+jobs:
+  verifica:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Segreti presenti
+        env:
+          T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          A: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          [ -n "$T" ] && echo "CLOUDFLARE_API_TOKEN: presente" || { echo "::error::Manca CLOUDFLARE_API_TOKEN"; exit 1; }
+          [ -n "$A" ] && echo "CLOUDFLARE_ACCOUNT_ID: presente" || { echo "::error::Manca CLOUDFLARE_ACCOUNT_ID"; exit 1; }
+      - name: Token valido
+        env:
+          T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          curl -sS -H "Authorization: Bearer $T" https://api.cloudflare.com/client/v4/user/tokens/verify \
+            | jq '{success, status: .result.status, scadenza: .result.expires_on, errori: .errors}'
+      - name: Account raggiungibile
+        env:
+          T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          A: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          curl -sS -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4/accounts/$A/d1/database" \
+            | jq '{success, database_esistenti: (.result | length), errori: .errors}'
