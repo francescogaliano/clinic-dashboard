@@ -7,7 +7,7 @@
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import {
-  AccettaInvito, CONSENSI_ACCOUNT, NuovaPersona, NuovoConsensoAccount, NuovoInvito, NuovoSpazio,
+  AREE_BASE, AccettaInvito, CONSENSI_ACCOUNT, NuovaPersona, NuovoConsensoAccount, NuovoInvito, NuovoSpazio,
   VERSIONI_DOCUMENTI, type Consenso, type Invito, type InvitoCreato, type Membro, type Persona, type Ruolo, type Spazio,
 } from '@quadro/shared';
 import type { Contesto } from './env';
@@ -35,7 +35,7 @@ function primoErrore(e: { issues: { message: string }[] }): string {
 export const spazi = new Hono<Contesto>();
 /* Middleware solo sui percorsi di questo modulo: un use('*') su un router
    montato in /api catturerebbe anche /api/salute e il login. */
-for (const percorso of ['/consensi', '/consensi/*', '/spazi', '/spazi/*', '/persone/*', '/inviti/*']) {
+for (const percorso of ['/consensi', '/consensi/*', '/spazi', '/spazi/*', '/persone/:id', '/inviti/*']) {
   spazi.use(percorso, bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ errore: 'Richiesta troppo grande' }, 413) }));
   spazi.use(percorso, richiediUtente);
 }
@@ -158,6 +158,10 @@ spazi.post('/spazi/:id/persone', async (c) => {
       `INSERT INTO persone (id, spazio_id, base_giuridica, consenso_id, nome, cognome, nato, creato, modificato)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(personaId, spazioId, p.base_giuridica, consensoId, p.nome, p.cognome, p.nato, ora, ora),
+    // le aree di partenza nascono con la persona
+    ...AREE_BASE.map((a, i) =>
+      c.env.DB.prepare('INSERT INTO aree (persona_id, id, nome, colore, gruppo, ordine) VALUES (?, ?, ?, ?, ?, ?)')
+        .bind(personaId, a.id, a.nome, a.colore, a.gruppo, i)),
     voceRegistro(c.env.DB, { utenteId: io.id, spazioId, personaId, azione: 'creazione', risorsa: 'persone/' + personaId, dettaglio: { base: p.base_giuridica } }),
   ]);
   const persona: Persona = { id: personaId, spazio_id: spazioId, nome: p.nome, cognome: p.cognome, nato: p.nato, base_giuridica: p.base_giuridica };

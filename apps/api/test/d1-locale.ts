@@ -46,7 +46,11 @@ export function d1Locale(cartella?: string): { d1: D1Database; sqlite: DatabaseS
     batch: async (istruzioni: Istruzione[]) => {
       sqlite.exec('BEGIN');
       try {
-        const esiti = istruzioni.map((i) => ({ success: true, meta: { changes: i.esegui() } }));
+        // come D1: le letture dentro un batch restituiscono le righe
+        const esiti = istruzioni.map((i) =>
+          /^\s*(SELECT|WITH)\b/i.test(i.sql)
+            ? { success: true, results: sqlite.prepare(i.sql).all(...i.valori).map((r) => ({ ...r })), meta: {} }
+            : { success: true, results: [], meta: { changes: i.esegui() } });
         sqlite.exec('COMMIT');
         return esiti;
       } catch (e) {

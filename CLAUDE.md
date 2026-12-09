@@ -20,6 +20,11 @@ Si lavora in italiano: codice, commenti, messaggi di commit e comunicazione con 
 - Prima di ogni push: `npm run typecheck && npm test && npm run build`.
 - Una prova che passa per il motivo sbagliato è peggio di nessuna prova: le prove sui vincoli
   contano solo errori di vincolo (`constraint failed`).
+- Modifiche parziali: mai `.partial()` su uno schema con `.default()`. Zod applica i predefiniti anche ai
+  campi non inviati e una modifica del solo titolo cancellerebbe il referto. Si separa una base senza
+  predefiniti (per le modifiche) dallo schema di creazione (vedi `CampiEvento` in `packages/shared`).
+- Riferimenti fra dati (origine, collegamenti, aree): il database controlla che esistano, l'API deve
+  controllare che appartengano alla STESSA persona.
 
 ## Regole non negoziabili
 1. **Mai dati sanitari reali fuori da produzione.** Niente export veri nel repo, nei test o in dev/staging:
