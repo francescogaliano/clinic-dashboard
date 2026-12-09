@@ -7,9 +7,11 @@
 import { Hono } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
 import type { Salute } from '@quadro/shared';
-import type { Env } from './env';
+import type { Contesto } from './env';
+import { accesso } from './accesso';
+import { stessaOrigine } from './sicurezza';
 
-export const app = new Hono<{ Bindings: Env }>();
+export const app = new Hono<Contesto>();
 
 /* Intestazioni di sicurezza su ogni risposta dell'API. */
 app.use(
@@ -26,6 +28,11 @@ app.use('/api/*', async (c, next) => {
   await next();
   c.header('Cache-Control', 'no-store');
 });
+
+/* Ogni richiesta che modifica qualcosa deve venire dalla nostra app. */
+app.use('/api/*', stessaOrigine);
+
+app.route('/api/auth', accesso);
 
 /**
  * Stato del servizio. Non legge nessun dato personale: verifica solo che

@@ -50,6 +50,17 @@ jobs:
       - name: Migrazioni database (dev)
         working-directory: apps/api
         run: npx wrangler d1 migrations apply DB --remote --env dev
+      - name: Segreti del Worker (dev)
+        working-directory: apps/api
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        run: |
+          # la chiave passa da GitHub a Cloudflare senza mai comparire nei log
+          if [ -n "$RESEND_API_KEY" ]; then
+            printf '%s' "$RESEND_API_KEY" | npx wrangler secret put RESEND_API_KEY --env dev
+          else
+            echo "::warning::Segreto RESEND_API_KEY assente: il login via email restera' disattivato"
+          fi
       - name: Pubblica il Worker (dev)
         working-directory: apps/api
         run: npx wrangler deploy --env dev --var "VERSIONE:${GITHUB_SHA::7}"

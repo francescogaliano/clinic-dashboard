@@ -1,0 +1,210 @@
+/*
+ * Accesso con codice via email, sessioni, uscita.
+ *
+ * Flusso: l'utente scrive l'email -> riceve un codice di 6 cifre -> lo inserisce
+ * -> riceve un cookie di sessione. Registrarsi ed entrare sono la stessa cosa:
+ * se l'email non esiste ancora, l'utente nasce alla prima verifica riuscita.
+ *
+ * Scelte di sicurezza (ognuna ha un perche'):
+ * - la risposta alla richiesta di codice e' sempre la stessa, che l'email sia
+ *   registrata o no: non si puo' scoprire chi usa il servizio;
+ * - il codice vale 10 minuti, una volta sola, con al massimo 5 tentativi; un
+ *   nuovo codice invalida i precedenti;
+ * - al massimo 5 codici l'ora per email e 20 per indirizzo IP;
+ * - nel database ci sono solo impronte: HMAC per codici e IP, SHA-256 per il
+ *   token di sessione (256 bit casuali, non indovinabile);
+ * - cookie __Host- (solo HTTPS, solo questo dominio), HttpOnly (JavaScript non
+ *   lo legge), SameSite=Strict (non parte da altri siti);
+ * - sessione di 30 giorni al massimo, che scade dopo 7 giorni senza uso.
+ */
+import { Hono, type MiddlewareHandler } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
+import { RichiestaCodice, VerificaCodice, type Io } from '@quadro/shared';
+import type { Contesto, Env } from './env';
+import { casuale, codiceSeiCifre, impronta, nuovoId, sha256, uguali } from './cripto';
+import { emailCodice, inviaEmail } from './email';
+import { registra, voceRegistro } from './registro';
+
+/** Nome del cookie: Hono aggiunge il prefisso __Host- (opzione prefix: 'host'). */
+export const COOKIE = 'quadro';
+export const CODICE_MINUTI = 10;
+export const MAX_TENTATIVI = 5;
+export const MAX_CODICI_EMAIL_ORA = 5;
+export const MAX_CODICI_IP_ORA = 20;
+export const SESSIONE_GIORNI = 30;
+export const INATTIVITA_GIORNI = 7;
+
+const MINUTO = 60_000;
+const GIORNO = 24 * 60 * MINUTO;
+const iso = (t: number) => new Date(t).toISOString();
+
+const ERRORE_CODICE = 'Codice non valido o scaduto';
+
+/** Le rotte di accesso funzionano solo se i segreti sono configurati. */
+function configurato(env: Env): env is Env & { AUTH_SEGRETO: string; RESEND_API_KEY: string } {
+  return Boolean(env.AUTH_SEGRETO && env.RESEND_API_KEY);
+}
+
+async function leggiJson(req: Request): Promise<unknown> {
+  try {
+    return await req.json();
+  } catch {
+    return null;
+  }
+}
+
+export const accesso = new Hono<Contesto>();
+
+accesso.use('*', bodyLimit({ maxSize: 4 * 1024, onError: (c) => c.json({ errore: 'Richiesta troppo grande' }, 413) }));
+
+/* ----------------------------------------------------- 1. chiedi un codice */
+accesso.post('/codice', async (c) => {
+  const env = c.env;
+  const dati = RichiestaCodice.safeParse(await leggiJson(c.req.raw));
+  if (!dati.success) return c.json({ errore: 'Indirizzo email non valido' }, 400);
+  if (!configurato(env)) return c.json({ errore: "L'invio dei codici non e' ancora configurato" }, 503);
+
+  const { email } = dati.data;
+  const adesso = Date.now();
+  const unOraFa = iso(adesso - 60 * MINUTO);
+  const ipHash = await impronta(env.AUTH_SEGRETO, 'ip:' + (c.req.header('CF-Connecting-IP') ?? ''));
+
+  const [perEmail, perIp] = await Promise.all([
+    env.DB.prepare('SELECT COUNT(*) AS n FROM codici_accesso WHERE email = ? AND creato > ?').bind(email, unOraFa).first<{ n: number }>(),
+    env.DB.prepare('SELECT COUNT(*) AS n FROM codici_accesso WHERE ip_hash = ? AND creato > ?').bind(ipHash, unOraFa).first<{ n: number }>(),
+  ]);
+  if ((perEmail?.n ?? 0) >= MAX_CODICI_EMAIL_ORA || (perIp?.n ?? 0) >= MAX_CODICI_IP_ORA) {
+    await registra(env.DB, { azione: 'accesso', esito: 'negato', dettaglio: { fase: 'troppi_codici' } });
+    return c.json({ errore: 'Troppe richieste: riprova fra un po\'' }, 429);
+  }
+
+  const codice = codiceSeiCifre();
+  const id = nuovoId('cod');
+  await env.DB.batch([
+    // un nuovo codice rende inutilizzabili quelli vecchi
+    env.DB.prepare('UPDATE codici_accesso SET usato = 1 WHERE email = ? AND usato = 0').bind(email),
+    env.DB.prepare(
+      `INSERT INTO codici_accesso (id, email, codice_hash, scopo, creato, scade, ip_hash)
+       VALUES (?, ?, ?, 'accesso', ?, ?, ?)`,
+    ).bind(id, email, await impronta(env.AUTH_SEGRETO, email + ':' + codice), iso(adesso), iso(adesso + CODICE_MINUTI * MINUTO), ipHash),
+  ]);
+
+  try {
+    await inviaEmail(env.RESEND_API_KEY, env.MITTENTE_EMAIL ?? 'Quadro <onboarding@resend.dev>', { a: email, ...emailCodice(codice, CODICE_MINUTI) });
+  } catch {
+    await env.DB.batch([
+      env.DB.prepare('UPDATE codici_accesso SET usato = 1 WHERE id = ?').bind(id),
+      voceRegistro(env.DB, { azione: 'accesso', esito: 'errore', risorsa: 'codici/' + id, dettaglio: { fase: 'invio_email' } }),
+    ]);
+    return c.json({ errore: "Non sono riuscito a inviare l'email: riprova" }, 502);
+  }
+  await registra(env.DB, { azione: 'accesso', risorsa: 'codici/' + id, dettaglio: { fase: 'codice_inviato' } });
+  // stessa risposta che l'email sia nota o no
+  return c.json({ inviato: true }, 202);
+});
+
+/* ------------------------------------------------------ 2. verifica codice */
+accesso.post('/verifica', async (c) => {
+  const env = c.env;
+  const dati = VerificaCodice.safeParse(await leggiJson(c.req.raw));
+  if (!dati.success) return c.json({ errore: ERRORE_CODICE }, 400);
+  if (!configurato(env)) return c.json({ errore: "L'accesso non e' ancora configurato" }, 503);
+
+  const { email, codice } = dati.data;
+  const adesso = Date.now();
+  const riga = await env.DB.prepare(
+    `SELECT id, codice_hash, tentativi FROM codici_accesso
+     WHERE email = ? AND usato = 0 AND scopo = 'accesso' AND scade > ?
+     ORDER BY creato DESC LIMIT 1`,
+  ).bind(email, iso(adesso)).first<{ id: string; codice_hash: string; tentativi: number }>();
+
+  if (!riga) return c.json({ errore: ERRORE_CODICE }, 400);
+
+  const atteso = await impronta(env.AUTH_SEGRETO, email + ':' + codice);
+  if (!uguali(atteso, riga.codice_hash)) {
+    const tentativi = riga.tentativi + 1;
+    await env.DB.batch([
+      env.DB.prepare('UPDATE codici_accesso SET tentativi = ?, usato = ? WHERE id = ?').bind(tentativi, tentativi >= MAX_TENTATIVI ? 1 : 0, riga.id),
+      voceRegistro(env.DB, { azione: 'accesso', esito: 'negato', risorsa: 'codici/' + riga.id, dettaglio: { fase: 'codice_errato', tentativi } }),
+    ]);
+    return c.json({ errore: ERRORE_CODICE }, 400);
+  }
+
+  // il codice si consuma una volta sola, anche con due richieste simultanee
+  const consumato = await env.DB.prepare('UPDATE codici_accesso SET usato = 1 WHERE id = ? AND usato = 0').bind(riga.id).run();
+  if (consumato.meta.changes !== 1) return c.json({ errore: ERRORE_CODICE }, 400);
+
+  await env.DB.prepare('INSERT INTO utenti (id, email, creato) VALUES (?, ?, ?) ON CONFLICT(email) DO NOTHING')
+    .bind(nuovoId('u'), email, iso(adesso)).run();
+  const utente = await env.DB.prepare('SELECT id, email, nome, stato FROM utenti WHERE email = ?')
+    .bind(email).first<{ id: string; email: string; nome: string; stato: string }>();
+  if (!utente || utente.stato !== 'attivo') {
+    await registra(env.DB, { utenteId: utente?.id ?? null, azione: 'accesso', esito: 'negato', dettaglio: { fase: 'utente_non_attivo' } });
+    return c.json({ errore: 'Account non attivo' }, 403);
+  }
+
+  const token = casuale(32);
+  const sessioneId = await sha256(token);
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO sessioni (id, utente_id, creata, scade, ultimo_uso, dispositivo) VALUES (?, ?, ?, ?, ?, ?)`,
+    ).bind(sessioneId, utente.id, iso(adesso), iso(adesso + SESSIONE_GIORNI * GIORNO), iso(adesso), (c.req.header('User-Agent') ?? '').slice(0, 160)),
+    env.DB.prepare('UPDATE utenti SET ultimo_accesso = ? WHERE id = ?').bind(iso(adesso), utente.id),
+    voceRegistro(env.DB, { utenteId: utente.id, azione: 'accesso', risorsa: 'sessioni', dettaglio: { fase: 'entrato' } }),
+  ]);
+
+  setCookie(c, COOKIE, token, {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'Strict',
+    path: '/',
+    maxAge: SESSIONE_GIORNI * 24 * 60 * 60,
+    prefix: 'host',
+  });
+  const io: Io = { id: utente.id, email: utente.email, nome: utente.nome };
+  return c.json(io);
+});
+
+/* ---------------------------------------------- sessione: chi sta chiamando */
+/**
+ * Middleware per tutte le rotte che richiedono un utente collegato.
+ * Rifiuta sessioni assenti, revocate, scadute o inattive da troppo tempo.
+ */
+export const richiediUtente: MiddlewareHandler<Contesto> = async (c, next) => {
+  const token = getCookie(c, COOKIE, 'host');
+  if (!token) return c.json({ errore: 'Accesso richiesto' }, 401);
+  const id = await sha256(token);
+  const s = await c.env.DB.prepare(
+    `SELECT s.id, s.scade, s.ultimo_uso, s.revocata, u.id AS utente_id, u.email, u.nome, u.stato
+     FROM sessioni s JOIN utenti u ON u.id = s.utente_id WHERE s.id = ?`,
+  ).bind(id).first<{ id: string; scade: string; ultimo_uso: string; revocata: number; utente_id: string; email: string; nome: string; stato: string }>();
+
+  const adesso = Date.now();
+  const valida = s && !s.revocata && s.stato === 'attivo' && Date.parse(s.scade) > adesso
+    && Date.parse(s.ultimo_uso) > adesso - INATTIVITA_GIORNI * GIORNO;
+  if (!valida) {
+    deleteCookie(c, COOKIE, { path: '/', secure: true, prefix: 'host' });
+    return c.json({ errore: 'Sessione scaduta: entra di nuovo' }, 401);
+  }
+  // aggiorna l'ultimo uso al massimo una volta l'ora, per non scrivere a ogni richiesta
+  if (Date.parse(s.ultimo_uso) < adesso - 60 * MINUTO) {
+    await c.env.DB.prepare('UPDATE sessioni SET ultimo_uso = ? WHERE id = ?').bind(iso(adesso), s.id).run();
+  }
+  c.set('utente', { id: s.utente_id, email: s.email, nome: s.nome });
+  c.set('sessioneId', s.id);
+  return next();
+};
+
+/* ------------------------------------------------------- 3. chi sono / esci */
+accesso.get('/io', richiediUtente, (c) => c.json(c.get('utente')));
+
+accesso.post('/esci', richiediUtente, async (c) => {
+  const utente = c.get('utente');
+  await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE sessioni SET revocata = 1 WHERE id = ?').bind(c.get('sessioneId')),
+    voceRegistro(c.env.DB, { utenteId: utente.id, azione: 'uscita', risorsa: 'sessioni' }),
+  ]);
+  deleteCookie(c, COOKIE, { path: '/', secure: true, prefix: 'host' });
+  return c.json({ uscito: true });
+});
