@@ -200,7 +200,7 @@ export function Corsie({ c, area, anno }: { c: Comuni; area: string; anno: boole
                 </div>
               ))}
               {cs.terapie.map((t, i) => (
-                <button key={t.id} className="banda" style={{ left: t.a, width: t.b - t.a, top: 16 + cs.righe * 30 + i * 16 }} onClick={() => vai('cure', t.id)} title={t.nome}>💊 {t.nome}</button>
+                <button key={t.id} className="corsia-terapia" style={{ left: t.a, width: t.b - t.a, top: 16 + cs.righe * 30 + i * 16 }} onClick={() => vai('cure', t.id)} title={t.nome}>💊 {t.nome}</button>
               ))}
             </div>
           );

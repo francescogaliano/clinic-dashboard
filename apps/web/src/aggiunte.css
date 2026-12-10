@@ -349,7 +349,7 @@ button.mossa-r .m small{display:block}
 .pill.fut{background:var(--panel); color:var(--p); border:1.5px dashed var(--p)}
 .pill.fut i{background:transparent; border:2px solid var(--p); width:7px; height:7px}
 .pill:hover{filter:brightness(1.08); box-shadow:0 2px 8px rgba(0,0,0,.15)}
-.banda{position:absolute; height:13px; border:0; border-radius:7px; background:rgba(176,122,18,.22); color:#8A5D0B; font:inherit; font-size:10px; text-align:left; padding:0 6px; white-space:nowrap; overflow:hidden; cursor:pointer; z-index:1}
+.corsia-terapia{position:absolute; height:13px; border:0; border-radius:7px; background:rgba(176,122,18,.22); color:#8A5D0B; font:inherit; font-size:10px; text-align:left; padding:0 6px; white-space:nowrap; overflow:hidden; cursor:pointer; z-index:1}
 .corsia-nome{width:128px; overflow:hidden}
 .corsia-nome b{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:12.5px}
 /* il nome della corsia resta fermo a sinistra mentre si scorre nel tempo */

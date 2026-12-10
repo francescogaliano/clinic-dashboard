@@ -116,7 +116,7 @@ main{max-width:960px; margin:0 auto; padding:24px 20px 100px}
 .hist{width:100%; font-size:13.5px; border-collapse:collapse; table-layout:fixed}
 .hist td{padding:7px 4px 7px 0; border-top:1px solid var(--line-soft); vertical-align:middle}
 .hist tr:first-child td{border-top:none}
-.hist td:first-child{width:72px; white-space:nowrap; color:var(--ink-3)}
+.hist td:first-child{width:92px; font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--ink-3)}
 .hist td:nth-child(2){width:110px; white-space:nowrap; font-weight:600}
 .hist td:last-child{width:58px; text-align:right; white-space:nowrap}
 .hist .o{color:var(--male)}
