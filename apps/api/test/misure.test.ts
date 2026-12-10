@@ -247,15 +247,16 @@ describe('mappatura dei valori ai parametri', () => {
     await c.patch(`/api/analiti/${ldl.id}`, { loinc: '13457-7' });
     await c.post(`/api/analiti/${ldl.id}/alias`, { alias: 'LDL calcolato' });
     const risolvi = async (q: string) => Risoluzione.parse(await (await c.get(`/api/persone/${persona.id}/analiti/risolvi?${q}`)).json());
-    expect(await risolvi('loinc=13457-7')).toEqual({ analita_id: ldl.id, tramite: 'loinc' });
-    expect(await risolvi(`nome=${encodeURIComponent('COLESTEROLO  LDL')}`)).toEqual({ analita_id: ldl.id, tramite: 'nome' });
-    expect(await risolvi(`nome=${encodeURIComponent('ldl calcolato.')}`)).toEqual({ analita_id: ldl.id, tramite: 'sinonimo' });
-    expect(await risolvi('nome=Glicemia')).toEqual({ analita_id: null, tramite: null });
+    expect(await risolvi('loinc=13457-7')).toEqual({ analita_id: ldl.id, tramite: 'loinc', proposta: null, ambiguo: false });
+    expect(await risolvi(`nome=${encodeURIComponent('COLESTEROLO  LDL')}`)).toEqual({ analita_id: ldl.id, tramite: 'nome', proposta: null, ambiguo: false });
+    expect(await risolvi(`nome=${encodeURIComponent('ldl calcolato.')}`)).toEqual({ analita_id: ldl.id, tramite: 'sinonimo', proposta: null, ambiguo: false });
+    expect(await risolvi('nome=Glicemia')).toEqual({ analita_id: null, tramite: null, proposta: 'glicemia', ambiguo: false });
+    expect(await risolvi('nome=Calprotectina')).toEqual({ analita_id: null, tramite: null, proposta: null, ambiguo: false });
     expect((await c.patch(`/api/analiti/${ldl.id}`, { loinc: 'abc' })).status).toBe(400);
     // due parametri con lo stesso LOINC: ambiguo, nessuna scelta automatica
     const altro = Analita.parse(await (await c.post(`/api/persone/${persona.id}/analiti`, { nome: 'LDL (altro lab)', aree: ['cardio'], loinc: '13457-7' })).json());
     expect(altro.loinc).toBe('13457-7');
-    expect(await risolvi('loinc=13457-7')).toEqual({ analita_id: null, tramite: null });
+    expect(await risolvi('loinc=13457-7')).toEqual({ analita_id: null, tramite: null, proposta: null, ambiguo: true });
   });
 
   it("fondere due parametri: le misure passano, unita' invariate, il vecchio nome diventa sinonimo", async () => {

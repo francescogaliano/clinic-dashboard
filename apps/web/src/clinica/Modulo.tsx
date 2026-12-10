@@ -5,7 +5,7 @@
  * nelle modifiche parziali). La risposta valida e' quella del server.
  */
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { STATI_CONDIZIONE, TIPI_DOCUMENTO, TIPI_ESITO, TIPI_IMPEGNO, normalizzaNome, type TipoDocumento, suggerisciTipoDoc, PRIORITA, NOMI_PRIORITA } from '@quadro/shared';
+import { STATI_CONDIZIONE, TIPI_DOCUMENTO, TIPI_ESITO, TIPI_IMPEGNO, normalizzaNome, risolviValore, type TipoDocumento, suggerisciTipoDoc, PRIORITA, NOMI_PRIORITA } from '@quadro/shared';
 import { z } from 'zod';
 import { chiama, messaggio, post } from '../api';
 import { TIPI_EVENTO, corto, oggiIso, type Aree } from './comuni';
@@ -302,21 +302,40 @@ function ValoriReferto({ d, righe, setRighe }: { d: Dati; righe: RigaValore[]; s
   );
 }
 
-/** Mappatura deterministica (CLAUDE.md): nome o sinonimo, a meno di maiuscole e spazi. Se non c'e', si crea. */
+/**
+ * Mappatura deterministica (CLAUDE.md): nome o sinonimo della persona, poi il
+ * catalogo (nome + grandezza dell'unita'), con lo stesso risolutore dell'API.
+ * Se il catalogo riconosce il valore, il parametro nasce dalla voce (nome,
+ * LOINC, unita') e il nome stampato diventa un sinonimo. Con piu' candidati
+ * non si sceglie: si chiede di precisare.
+ */
 async function salvaValori(d: Dati, personaId: string, eventoId: string, data: string, area: string, righe: RigaValore[]) {
-  const per = new Map<string, string>();
-  d.analiti.forEach((a) => [a.nome, ...a.alias].forEach((n) => per.set(normalizzaNome(n), a.id)));
+  const analiti = d.analiti.map((a) => ({ id: a.id, nome: a.nome, alias: [...a.alias], loinc: a.loinc, catalogo: a.catalogo, um: a.um }));
   const misure = [];
   for (const r of righe.filter((x) => x.nome.trim() && x.valore.trim())) {
-    let id = per.get(normalizzaNome(r.nome));
+    const nome = r.nome.trim(), um = r.um.trim();
     const n = num(r.valore);
-    if (!id) {
-      id = (await chiama(IdRisposta, `/api/persone/${personaId}/analiti`, post({ nome: r.nome.trim(), comune: '', spiega: '', aree: [area], disciplina: '',
-        tipo: n === null || Number.isNaN(n) ? 'testo' : 'numero', um: r.um.trim(), loinc: null }))).id;
-      per.set(normalizzaNome(r.nome), id);
+    const numerico = !(n === null || Number.isNaN(n));
+    const e = risolviValore(analiti, { nome, um });
+    if (e.tipo === 'ambiguo') throw new Error(`«${nome}» puo' essere piu' di un parametro: scrivi l'unita' o il nome esatto`);
+    let id: string;
+    if (e.tipo === 'trovato') id = e.analita_id;
+    else {
+      const voce = e.tipo === 'catalogo' ? e.voce : null;
+      /* un omonimo di un'altra grandezza esiste gia': il nuovo prende l'unita' nel nome */
+      const occupato = (x: string) => analiti.some((a) => [a.nome, ...a.alias].some((y) => normalizzaNome(y) === normalizzaNome(x)));
+      const nuovoNome = voce ? (occupato(voce.nome) ? `${voce.nome} (${um})` : voce.nome) : occupato(nome) ? `${nome} (${um || 'altro'})` : nome;
+      id = (await chiama(IdRisposta, `/api/persone/${personaId}/analiti`, post({ nome: nuovoNome, comune: '', spiega: '', aree: [area], disciplina: '',
+        tipo: numerico ? 'numero' : 'testo', um, loinc: null, catalogo: voce && !occupato(voce.nome) ? voce.id : null }))).id;
+      const alias: string[] = [];
+      if (normalizzaNome(nuovoNome) !== normalizzaNome(nome) && !occupato(nome)) {
+        await chiama(z.unknown(), `/api/analiti/${id}/alias`, post({ alias: nome }));
+        alias.push(nome);
+      }
+      analiti.push({ id, nome: nuovoNome, alias, loinc: voce?.loinc[0] ?? null, catalogo: voce && !occupato(voce.nome) ? voce.id : null, um: um || voce?.um || '' });
     }
-    misure.push({ analita_id: id, evento_id: eventoId, data, spec: '', valore: n === null || Number.isNaN(n) ? null : n, testo: n === null || Number.isNaN(n) ? r.valore.trim() : '',
-      um: r.um.trim(), min: num(r.min), max: num(r.max), lab: '', nome_referto: r.nome.trim() });
+    misure.push({ analita_id: id, evento_id: eventoId, data, spec: '', valore: numerico ? n : null, testo: numerico ? '' : r.valore.trim(),
+      um, min: num(r.min), max: num(r.max), lab: '', nome_referto: nome });
   }
   if (misure.length) await chiama(z.unknown(), `/api/persone/${personaId}/misure`, post({ misure }));
 }

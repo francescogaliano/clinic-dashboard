@@ -34,9 +34,14 @@ Si lavora in italiano: codice, commenti, messaggi di commit e comunicazione con 
 - Ogni rotta nuova sotto `/api` e' protetta per definizione: `test/rotte.test.ts` verifica che tutte,
   tranne le pubbliche dichiarate, rispondano 401 senza accesso. Una rotta pubblica nuova va aggiunta
   esplicitamente a `PUBBLICHE` in quel test, con un motivo.
-- Mappatura referto -> parametro: deterministica (LOINC, nome, sinonimo, a meno di maiuscole e spazi);
-  con piu' candidati non si sceglie. Fondere parametri e' sempre una decisione dell'utente. Nessuna
-  conversione di unita'.
+- Mappatura referto -> parametro: deterministica (LOINC, nome, sinonimo, a meno di maiuscole e spazi,
+  poi catalogo di riferimento `packages/shared/src/catalogo.ts`); identita' = nome + grandezza; con piu'
+  candidati non si sceglie. Fondere, separare e collegare al catalogo sono sempre decisioni dell'utente
+  (la coda «Da sistemare» propone, non applica).
+- Unita': conversione SOLO aritmetica fra unita' della stessa grandezza (`packages/shared/src/unita.ts`),
+  solo in lettura, mostrando sempre anche il valore originale. Nel database la misura resta come stampata.
+  Mai massa <-> moli, mEq <-> mmol, HbA1c % <-> mmol/mol: sono grandezze diverse.
+- Il catalogo non contiene intervalli, soglie o giudizi (regola 5): solo nomi, LOINC, grandezza e unita'.
 
 ## Regole non negoziabili
 1. **Mai dati sanitari reali fuori da produzione.** Niente export veri nel repo, nei test o in dev/staging:

@@ -11,8 +11,9 @@
  */
 import { Hono } from 'hono';
 import {
-  Fusione, ModificaAnalita, ModificaMisura, NuoveMisure, NuovoAlias, NuovoAnalita, normalizzaNome,
-  type Analita, type Misura, type NuovaMisura, type Risoluzione,
+  Collega, Fusione, ModificaAnalita, ModificaMisura, NuoveMisure, NuovoAlias, NuovoAnalita, Separa, VOCI,
+  grandezzaDi, normalizzaNome, risolviValore, vociPerNome,
+  type Analita, type DaSistemare, type Grandezza, type Misura, type NuovaMisura, type Risoluzione,
 } from '@quadro/shared';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
@@ -25,6 +26,8 @@ for (const p of ['/persone/:id/analiti', '/persone/:id/analiti/*', '/persone/:id
 
 const erroreVincolo = (e: unknown) => e instanceof Error && /constraint failed/i.test(e.message);
 const erroreUnico = (e: unknown) => e instanceof Error && /UNIQUE constraint failed/i.test(e.message);
+const erroreCatalogo = (e: unknown) => erroreUnico(e) && /catalogo/.test((e as Error).message);
+const DOPPIONE_CATALOGO = 'Un altro parametro e\' gia\' collegato a questa voce del catalogo: sono lo stesso, vanno fusi';
 
 
 /* ================================================================ parametri */
@@ -41,7 +44,7 @@ async function caricaAnaliti(db: D1Database, personaId: string, soloId?: string)
   const f = soloId ? ' AND a.id = ?' : '';
   const v = soloId ? [personaId, soloId] : [personaId];
   const [base, aree, unita, alias] = await db.batch([
-    db.prepare(`SELECT a.id, a.nome, a.comune, a.spiega, a.disciplina, a.tipo, a.um, a.loinc,
+    db.prepare(`SELECT a.id, a.nome, a.comune, a.spiega, a.disciplina, a.tipo, a.um, a.loinc, a.catalogo,
                 (SELECT COUNT(*) FROM misure m WHERE m.analita_id = a.id) AS misure
                 FROM analiti a WHERE a.persona_id = ?${f} ORDER BY a.nome`).bind(...v),
     db.prepare(`SELECT x.analita_id AS id, x.area_id AS v FROM analiti_aree x JOIN analiti a ON a.id = x.analita_id
@@ -86,15 +89,18 @@ misure.post('/persone/:id/analiti', limiteJson, async (c) => {
   const conflitto = await nomeInUso(c.env.DB, acc.personaId, a.nome);
   if (conflitto) return c.json({ errore: conflitto }, 409);
   const id = nuovoId('an');
+  /* dalla voce del catalogo: LOINC e unita' se non indicati */
+  const voce = a.catalogo ? VOCI.get(a.catalogo) : undefined;
   try {
     await c.env.DB.batch([
       c.env.DB.prepare(
-        `INSERT INTO analiti (id, persona_id, nome, comune, spiega, area_id, disciplina, tipo, um, loinc) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      ).bind(id, acc.personaId, a.nome, a.comune, a.spiega, a.aree[0], a.disciplina, a.tipo, a.um, a.loinc),
+        `INSERT INTO analiti (id, persona_id, nome, comune, spiega, area_id, disciplina, tipo, um, loinc, catalogo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).bind(id, acc.personaId, a.nome, a.comune, a.spiega, a.aree[0], a.disciplina, a.tipo, a.um || voce?.um || '', a.loinc ?? voce?.loinc[0] ?? null, a.catalogo),
       ...righeAree(c.env.DB, id, acc.personaId, a.aree),
       voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: 'analiti/' + id }),
     ]);
   } catch (e) {
+    if (erroreCatalogo(e)) return c.json({ errore: DOPPIONE_CATALOGO }, 409);
     if (erroreUnico(e)) return c.json({ errore: 'Esiste gia\' un parametro con questo nome' }, 409);
     throw e;
   }
@@ -102,7 +108,7 @@ misure.post('/persone/:id/analiti', limiteJson, async (c) => {
   return c.json(creato, 201);
 });
 
-const COLONNE_ANALITA = ['nome', 'comune', 'spiega', 'disciplina', 'tipo', 'um', 'loinc'] as const;
+const COLONNE_ANALITA = ['nome', 'comune', 'spiega', 'disciplina', 'tipo', 'um', 'loinc', 'catalogo'] as const;
 
 misure.patch('/analiti/:id', limiteJson, async (c) => {
   const id = c.req.param('id');
@@ -114,6 +120,10 @@ misure.patch('/analiti/:id', limiteJson, async (c) => {
   if (m.aree && !(await areeDellaPersona(c.env.DB, acc.personaId, m.aree))) return c.json({ errore: 'Area non valida' }, 400);
   const conflitto = m.nome ? await nomeInUso(c.env.DB, acc.personaId, m.nome, id) : null;
   if (conflitto) return c.json({ errore: conflitto }, 409);
+  if (m.catalogo) {
+    const fuori = await grandezzeEstranee(c.env.DB, id, m.catalogo);
+    if (fuori) return c.json({ errore: fuori }, 409);
+  }
   const campi = COLONNE_ANALITA.filter((k) => m[k] !== undefined);
   const istruzioni: D1PreparedStatement[] = [];
   if (campi.length) istruzioni.push(c.env.DB.prepare(`UPDATE analiti SET ${campi.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).bind(...campi.map((k) => m[k] ?? null), id));
@@ -125,12 +135,34 @@ misure.patch('/analiti/:id', limiteJson, async (c) => {
   try {
     await c.env.DB.batch(istruzioni);
   } catch (e) {
+    if (erroreCatalogo(e)) return c.json({ errore: DOPPIONE_CATALOGO }, 409);
     if (erroreUnico(e)) return c.json({ errore: 'Esiste gia\' un parametro con questo nome' }, 409);
     throw e;
   }
   const [agg] = await caricaAnaliti(c.env.DB, acc.personaId, id);
   return c.json(agg);
 });
+
+/** Unita' delle misure di un parametro, con quante misure per unita'. */
+async function unitaMisure(db: D1Database, personaId: string, analitaId?: string) {
+  const f = analitaId ? ' AND analita_id = ?' : '';
+  const r = await db.prepare(`SELECT analita_id, um, COUNT(*) AS n FROM misure WHERE persona_id = ?${f} GROUP BY analita_id, um`)
+    .bind(...(analitaId ? [personaId, analitaId] : [personaId])).all<{ analita_id: string; um: string; n: number }>();
+  const m = new Map<string, { um: string; n: number }[]>();
+  for (const x of r.results) m.set(x.analita_id, [...(m.get(x.analita_id) ?? []), { um: x.um, n: x.n }]);
+  return m;
+}
+
+/**
+ * Collegare un parametro a una voce di un'altra grandezza mescolerebbe misure
+ * che non si possono confrontare: prima si separano.
+ */
+async function grandezzeEstranee(db: D1Database, analitaId: string, catalogo: string): Promise<string | null> {
+  const voce = VOCI.get(catalogo)!;
+  const r = await db.prepare('SELECT DISTINCT um FROM misure WHERE analita_id = ?').bind(analitaId).all<{ um: string }>();
+  const altre = r.results.map((x) => x.um).filter((u) => { const g = grandezzaDi(u); return g && g !== voce.grandezza; });
+  return altre.length ? `Il parametro ha misure in ${altre.join(', ')}, che non sono ${voce.um || voce.nome}: prima vanno separate` : null;
+}
 
 /** Un parametro con misure non si elimina: si perderebbe la storia. Si fonde, oppure si eliminano prima le misure. */
 misure.delete('/analiti/:id', async (c) => {
@@ -149,36 +181,145 @@ misure.delete('/analiti/:id', async (c) => {
 /* ------------------------------------------------------------ risolutore */
 
 /**
- * Dato il nome di un valore come compare su un referto (e, se c'e', il codice
- * LOINC), trova il parametro della persona. Ordine: LOINC, nome, sinonimo.
- * Deterministico: nessuna somiglianza «approssimata». Se due parametri
- * rispondono allo stesso modo non sceglie: decide l'utente. E' il passo su cui
- * domani l'AI fara' solo proposte, sempre da confermare.
+ * Dato il nome di un valore come compare su un referto (e, se ci sono, unita' e
+ * codice LOINC), trova il parametro della persona: LOINC, nome, sinonimo,
+ * catalogo (nome + grandezza). Deterministico, la logica e' in
+ * packages/shared/src/risolvi.ts ed e' la stessa che usa l'app. Con piu'
+ * candidati non sceglie: decide l'utente.
  */
 misure.get('/persone/:id/analiti/risolvi', async (c) => {
   const acc = await accessoPersona(c, c.req.param('id'), 'leggere');
   if (acc instanceof Response) return acc;
-  const nome = normalizzaNome(c.req.query('nome') ?? '');
+  const nome = c.req.query('nome') ?? '';
   const loinc = c.req.query('loinc') ?? '';
-  const nessuno: Risoluzione = { analita_id: null, tramite: null };
-  if (!nome && !loinc) return c.json({ errore: 'Serve un nome o un codice LOINC' }, 400);
+  if (!normalizzaNome(nome) && !loinc) return c.json({ errore: 'Serve un nome o un codice LOINC' }, 400);
+  const e = risolviValore(await caricaAnaliti(c.env.DB, acc.personaId), { nome, um: c.req.query('um') ?? '', loinc: loinc || null });
+  const r: Risoluzione = e.tipo === 'trovato' ? { analita_id: e.analita_id, tramite: e.tramite, proposta: null, ambiguo: false }
+    : { analita_id: null, tramite: null, proposta: e.tipo === 'catalogo' ? e.voce.id : null, ambiguo: e.tipo === 'ambiguo' };
+  return c.json(r);
+});
+
+/* ------------------------------------------------------- da sistemare */
+
+/** La voce di catalogo dei nomi di un parametro in una grandezza, se e' UNA sola. */
+function voceUnica(nomi: string[], g: Grandezza | null): string | null {
+  const ids = new Set(nomi.flatMap((n) => vociPerNome(n)).filter((x) => !g || x.grandezza === g).map((x) => x.id));
+  return ids.size === 1 ? [...ids][0]! : null;
+}
+
+/**
+ * Le proposte del catalogo per i parametri della persona. Calcolate ogni volta
+ * (niente stato da tenere allineato), deterministiche, mai applicate da sole.
+ */
+misure.get('/persone/:id/analiti/da-sistemare', async (c) => {
+  const acc = await accessoPersona(c, c.req.param('id'), 'leggere');
+  if (acc instanceof Response) return acc;
+  const analiti = await caricaAnaliti(c.env.DB, acc.personaId);
+  const unita = await unitaMisure(c.env.DB, acc.personaId);
+  const collegati = new Map(analiti.filter((a) => a.catalogo).map((a) => [a.catalogo!, a.id]));
+  const proposte = new Map<string, string[]>();
+  const out: DaSistemare[] = [];
+  for (const a of analiti) {
+    const nomi = [a.nome, ...a.alias];
+    /* misure per grandezza; le unita' non riconosciute restano dove sono */
+    const gruppi = new Map<Grandezza, { unita: string[]; misure: number }>();
+    for (const u of unita.get(a.id) ?? []) {
+      const g = grandezzaDi(u.um);
+      if (!g) continue;
+      const x = gruppi.get(g) ?? { unita: [], misure: 0 };
+      x.unita.push(u.um); x.misure += u.n;
+      gruppi.set(g, x);
+    }
+    const propria = a.catalogo ? VOCI.get(a.catalogo)!.grandezza : null;
+    if (gruppi.size > 1 || (propria && gruppi.size === 1 && !gruppi.has(propria))) {
+      out.push({ tipo: 'separa', analita_id: a.id, gruppi: [...gruppi].map(([g, x]) => ({
+        grandezza: g, unita: x.unita, misure: x.misure, catalogo: g === propria ? a.catalogo : voceUnica(nomi, g),
+      })) });
+      continue;
+    }
+    if (a.catalogo) continue;
+    const voce = voceUnica(nomi, [...gruppi.keys()][0] ?? grandezzaDi(a.um));
+    if (voce) proposte.set(voce, [...(proposte.get(voce) ?? []), a.id]);
+  }
+  for (const [voce, ids] of proposte) {
+    const gia = collegati.get(voce);
+    if (gia || ids.length > 1) out.push({ tipo: 'fondi', analiti: [...(gia ? [gia] : []), ...ids], catalogo: voce });
+    else out.push({ tipo: 'collega', analita_id: ids[0]!, catalogo: voce });
+  }
+  return c.json(out);
+});
+
+/** Collega uno o piu' parametri alle voci del catalogo (la conferma della coda «Da sistemare»). Tutti o nessuno. */
+misure.post('/persone/:id/analiti/collega', limiteJson, async (c) => {
+  const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
+  if (acc instanceof Response) return acc;
+  const d = Collega.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const db = c.env.DB;
-  if (loinc) {
-    const r = (await db.prepare('SELECT id FROM analiti WHERE persona_id = ? AND loinc = ?').bind(acc.personaId, loinc).all<{ id: string }>()).results;
-    if (r.length === 1) return c.json({ analita_id: r[0]!.id, tramite: 'loinc' } satisfies Risoluzione);
-    if (r.length > 1) return c.json(nessuno);
+  for (const x of d.data.coppie) {
+    if (!(await dellaPersona(db, 'analiti', x.analita_id, acc.personaId))) return c.json({ errore: 'Parametro non valido' }, 400);
+    const fuori = await grandezzeEstranee(db, x.analita_id, x.catalogo);
+    if (fuori) return c.json({ errore: fuori }, 409);
   }
-  if (!nome) return c.json(nessuno);
-  const [nomi, alias] = await db.batch([
-    db.prepare('SELECT id, nome AS v FROM analiti WHERE persona_id = ?').bind(acc.personaId),
-    db.prepare('SELECT analita_id AS id, alias AS v FROM alias_analiti WHERE persona_id = ?').bind(acc.personaId),
-  ]);
-  for (const [r, tramite] of [[nomi, 'nome'], [alias, 'sinonimo']] as const) {
-    const trovati = new Set(((r?.results ?? []) as { id: string; v: string }[]).filter((x) => normalizzaNome(x.v) === nome).map((x) => x.id));
-    if (trovati.size === 1) return c.json({ analita_id: [...trovati][0]!, tramite } satisfies Risoluzione);
-    if (trovati.size > 1) return c.json(nessuno);
+  try {
+    await db.batch([
+      ...d.data.coppie.map((x) => {
+        const voce = VOCI.get(x.catalogo)!;
+        return db.prepare(`UPDATE analiti SET catalogo = ?, loinc = COALESCE(loinc, ?), um = CASE WHEN um = '' THEN ? ELSE um END
+                           WHERE id = ? AND persona_id = ?`).bind(x.catalogo, voce.loinc[0] ?? null, voce.um, x.analita_id, acc.personaId);
+      }),
+      voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: `persone/${acc.personaId}/analiti`, dettaglio: { collegati: d.data.coppie.length } }),
+    ]);
+  } catch (e) {
+    if (erroreCatalogo(e)) return c.json({ errore: DOPPIONE_CATALOGO }, 409);
+    throw e;
   }
-  return c.json(nessuno);
+  const ids = new Set(d.data.coppie.map((x) => x.analita_id));
+  return c.json((await caricaAnaliti(db, acc.personaId)).filter((a) => ids.has(a.id)));
+});
+
+/**
+ * Separare: le misure di una grandezza (es. i neutrofili in 10^3/µL finiti
+ * insieme a quelli in %) passano al parametro della voce di catalogo, che si
+ * crea se non c'e', o a un parametro nuovo con il nome indicato.
+ */
+misure.post('/analiti/:id/separa', limiteJson, async (c) => {
+  const id = c.req.param('id');
+  const acc = await accessoRiga(c, 'analiti', id, 'scrivere');
+  if (acc instanceof Response) return acc;
+  const d = Separa.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  const { grandezza, catalogo, nome } = d.data;
+  const db = c.env.DB;
+  const [sorgente] = await caricaAnaliti(db, acc.personaId, id);
+  const voce = catalogo ? VOCI.get(catalogo)! : null;
+  if (voce && voce.grandezza !== grandezza) return c.json({ errore: 'La voce del catalogo e\' di un\'altra grandezza' }, 400);
+  if (sorgente!.catalogo && VOCI.get(sorgente!.catalogo)!.grandezza === grandezza) return c.json({ errore: 'Queste misure sono gia\' nel parametro giusto' }, 400);
+  const tutte = (await db.prepare('SELECT id, um FROM misure WHERE analita_id = ?').bind(id).all<{ id: string; um: string }>()).results;
+  const da = tutte.filter((m) => grandezzaDi(m.um) === grandezza).map((m) => m.id);
+  if (!da.length) return c.json({ errore: 'Nessuna misura di questa grandezza' }, 400);
+
+  let verso = voce ? (await db.prepare('SELECT id FROM analiti WHERE persona_id = ? AND catalogo = ?').bind(acc.personaId, voce.id).first<{ id: string }>())?.id : undefined;
+  const istruzioni: D1PreparedStatement[] = [];
+  if (!verso) {
+    const nuovoNome = voce ? voce.nome : nome;
+    const conflitto = await nomeInUso(db, acc.personaId, nuovoNome);
+    if (conflitto) return c.json({ errore: conflitto }, 409);
+    verso = nuovoId('an');
+    istruzioni.push(
+      db.prepare(`INSERT INTO analiti (id, persona_id, nome, area_id, disciplina, tipo, um, loinc, catalogo) VALUES (?, ?, ?, ?, ?, 'numero', ?, ?, ?)`)
+        .bind(verso, acc.personaId, nuovoNome, sorgente!.aree[0], sorgente!.disciplina, voce?.um ?? tutte.find((m) => da.includes(m.id))!.um, voce?.loinc[0] ?? null, voce?.id ?? null),
+      ...righeAree(db, verso, acc.personaId, sorgente!.aree),
+    );
+  }
+  istruzioni.push(
+    db.prepare(`UPDATE misure SET analita_id = ? WHERE id IN (${da.map(() => '?').join(',')})`).bind(verso, ...da),
+    voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'analiti/' + id, dettaglio: { separate: da.length, verso } }),
+  );
+  await db.batch(istruzioni);
+  const [dopo] = await caricaAnaliti(db, acc.personaId, id);
+  const [nuovo] = await caricaAnaliti(db, acc.personaId, verso);
+  return c.json({ da: dopo, a: nuovo });
 });
 
 /* ------------------------------------------------------------- sinonimi */
@@ -235,7 +376,7 @@ misure.delete('/analiti/:id/alias/:alias', async (c) => {
  * Due parametri che si sono rivelati lo stesso (lo decide l'utente, mai il
  * sistema): misure, righe dei pannelli, monitoraggi e sinonimi passano alla
  * destinazione; il nome dell'origine diventa un sinonimo; l'origine sparisce.
- * Le unita' delle misure restano quelle originali: nessuna conversione.
+ * Le unita' delle misure restano quelle originali (la conversione e' solo in lettura).
  * Tutto in una transazione.
  */
 misure.post('/analiti/:id/fondi', limiteJson, async (c) => {
@@ -246,7 +387,7 @@ misure.post('/analiti/:id/fondi', limiteJson, async (c) => {
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const verso = d.data.in;
   if (verso === da || !(await dellaPersona(c.env.DB, 'analiti', verso, acc.personaId))) return c.json({ errore: 'Parametro di destinazione non valido' }, 400);
-  const origine = await c.env.DB.prepare('SELECT nome FROM analiti WHERE id = ?').bind(da).first<{ nome: string }>();
+  const origine = await c.env.DB.prepare('SELECT nome, catalogo, loinc FROM analiti WHERE id = ?').bind(da).first<{ nome: string; catalogo: string | null; loinc: string | null }>();
   const db = c.env.DB;
   await db.batch([
     db.prepare('UPDATE misure SET analita_id = ? WHERE analita_id = ?').bind(verso, da),
@@ -260,6 +401,8 @@ misure.post('/analiti/:id/fondi', limiteJson, async (c) => {
     db.prepare('DELETE FROM analiti WHERE id = ?').bind(da),
     db.prepare('INSERT INTO alias_analiti (persona_id, alias, analita_id) VALUES (?, ?, ?) ON CONFLICT (persona_id, alias) DO NOTHING')
       .bind(acc.personaId, origine!.nome, verso),
+    // il collegamento al catalogo e il LOINC passano alla destinazione se non ne ha (dopo aver tolto l'origine: la voce e' unica)
+    db.prepare('UPDATE analiti SET catalogo = COALESCE(catalogo, ?), loinc = COALESCE(loinc, ?) WHERE id = ?').bind(origine!.catalogo, origine!.loinc, verso),
     voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'analiti/' + verso, dettaglio: { fuso: da } }),
   ]);
   const [agg] = await caricaAnaliti(c.env.DB, acc.personaId, verso);

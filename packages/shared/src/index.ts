@@ -6,6 +6,12 @@
  * TypeScript derivano dagli stessi schemi. Una regola scritta qui vale ovunque.
  */
 import { z } from 'zod';
+import { VOCI } from './catalogo';
+import { GRANDEZZE, type Grandezza } from './unita';
+
+export * from './unita';
+export * from './catalogo';
+export * from './risolvi';
 
 export const AMBIENTI = ['dev', 'staging', 'prod'] as const;
 export const Ambiente = z.enum(AMBIENTI);
@@ -357,9 +363,12 @@ const CampiAnalita = z.object({
   um: Testo(40),
   /** codice LOINC, es. «13457-7» (LDL calcolato) */
   loinc: z.string().regex(/^\d{1,7}-\d$/, 'Codice LOINC nel formato 12345-6').nullable(),
+  /** voce del catalogo di riferimento (vedi catalogo.ts): identita' del parametro, unita' e conversioni */
+  catalogo: z.string().max(40).refine((x) => VOCI.has(x), 'Voce di catalogo sconosciuta').nullable(),
 });
 export const NuovoAnalita = CampiAnalita.extend({
   loinc: CampiAnalita.shape.loinc.default(null),
+  catalogo: CampiAnalita.shape.catalogo.default(null),
   comune: CampiAnalita.shape.comune.default(''),
   spiega: CampiAnalita.shape.spiega.default(''),
   disciplina: CampiAnalita.shape.disciplina.default(''),
@@ -385,6 +394,7 @@ export const Analita = z.object({
   tipo: z.enum(TIPI_ANALITA),
   um: z.string(),
   loinc: z.string().nullable(),
+  catalogo: z.string().nullable(),
   misure: z.number().int().nonnegative(),
   /** unita' effettivamente usate nelle misure: se sono piu' d'una, non vanno mescolate in una serie */
   unita: z.array(z.string()),
@@ -452,15 +462,44 @@ export type Misura = z.infer<typeof Misura>;
  * Non tocca lettere e numeri interni: «HbA1c» e «Hb A1c» restano diversi,
  * perche' fondere nomi e' una decisione dell'utente, non del sistema.
  */
-export function normalizzaNome(n: string): string {
-  return n.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim().replace(/^[\s.,;:()\-]+|[\s.,;:()\-]+$/g, '');
-}
+export { normalizzaNome } from './risolvi';
 
 /** Risposta del risolutore: il parametro trovato e come (nome o sinonimo), o nessuno. */
 export const Risoluzione = z.object({
   analita_id: z.string().nullable(),
-  tramite: z.enum(['nome', 'sinonimo', 'loinc']).nullable(),
+  tramite: z.enum(['nome', 'sinonimo', 'loinc', 'catalogo']).nullable(),
+  /** nessun parametro della persona ma una voce del catalogo: si puo' creare da li' */
+  proposta: z.string().nullable(),
+  /** piu' candidati: non si sceglie, decide l'utente */
+  ambiguo: z.boolean(),
 });
+
+/* ------------------------------------------------- catalogo: cose da sistemare */
+
+/**
+ * La coda «Da sistemare»: proposte calcolate in modo deterministico dal
+ * catalogo, che l'utente conferma o ignora. Il sistema non fonde e non separa
+ * mai da solo.
+ */
+export const DaSistemare = z.discriminatedUnion('tipo', [
+  /** il parametro e' riconosciuto dal catalogo: collegarlo da' LOINC, unita' e conversioni */
+  z.object({ tipo: z.literal('collega'), analita_id: z.string(), catalogo: z.string() }),
+  /** piu' parametri sono la stessa voce del catalogo: fonderli e' una scelta dell'utente */
+  z.object({ tipo: z.literal('fondi'), analiti: z.array(z.string()).min(2), catalogo: z.string() }),
+  /** misure di grandezze diverse nello stesso parametro (es. neutrofili in % e in 10^3/µL) */
+  z.object({ tipo: z.literal('separa'), analita_id: z.string(), gruppi: z.array(z.object({
+    grandezza: z.string(), unita: z.array(z.string()), misure: z.number().int(), catalogo: z.string().nullable(),
+  })).min(2) }),
+]);
+export type DaSistemare = z.infer<typeof DaSistemare>;
+
+export const Collega = z.object({ coppie: z.array(z.object({ analita_id: z.string().max(60), catalogo: z.string().max(40).refine((x) => VOCI.has(x), 'Voce di catalogo sconosciuta') })).min(1).max(500) });
+/** Separare: le misure di una grandezza passano al parametro della voce di catalogo, o a uno nuovo con quel nome. */
+export const Separa = z.object({
+  grandezza: z.enum(Object.keys(GRANDEZZE) as [Grandezza, ...Grandezza[]]),
+  catalogo: z.string().max(40).refine((x) => VOCI.has(x), 'Voce di catalogo sconosciuta').nullable().default(null),
+  nome: z.string().trim().max(120).default(''),
+}).refine((x) => x.catalogo || x.nome, 'Serve una voce di catalogo o un nome');
 export type Risoluzione = z.infer<typeof Risoluzione>;
 
 
