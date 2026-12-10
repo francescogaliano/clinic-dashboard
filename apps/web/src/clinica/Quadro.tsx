@@ -14,7 +14,7 @@ import { Panoramica } from './Panoramica';
 import { DettaglioEvento, Storia } from './Storia';
 import { Valori } from './Valori';
 import { Cure } from './Cure';
-import { Agenda, Carta } from './Agenda';
+import { Agenda, DettaglioImpegno } from './Agenda';
 import { Ricerca } from './Ricerca';
 import { Modulo, type Richiesta } from './Modulo';
 
@@ -141,11 +141,10 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
       {modulo && d && comuni && (modulo.cosa === 'evento' || modulo.cosa === 'impegno') && (
         <div className="ov" onClick={(e) => { if (e.target === e.currentTarget) chiudiModulo(); }} role="dialog" aria-modal="true">
           <div className="modal dettaglio" style={{ maxWidth: 680 }}>
-            {modulo.cosa === 'impegno' && <div className="mhead"><h2>Impegno</h2><button className="icon" onClick={chiudiModulo}>chiudi</button></div>}
             <div className="mbody">
               {modulo.cosa === 'evento'
                 ? (() => { const e = d.eventi.find((x) => x.id === modulo.id); return e ? <DettaglioEvento e={e} c={comuni} chiudi={chiudiModulo} /> : <p className="empty">Non c'e' piu'.</p>; })()
-                : (() => { const s = d.agenda.find((x) => x.id === modulo.id); return s ? <Carta s={s} cl="" c={comuni} /> : <p className="empty">Non c'e' piu'.</p>; })()}
+                : (() => { const s = d.agenda.find((x) => x.id === modulo.id); return s ? <DettaglioImpegno s={s} c={comuni} chiudiFoglio={chiudiModulo} /> : <p className="empty">Non c'e' piu'.</p>; })()}
             </div>
           </div>
         </div>

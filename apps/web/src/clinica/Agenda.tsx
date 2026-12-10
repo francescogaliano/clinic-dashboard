@@ -146,3 +146,99 @@ export function Carta({ s, cl, c, figlio = false }: { s: Impegno; cl: string; c:
     </div>
   );
 }
+
+/* ------------------------------------------------------------------ dettaglio
+   La scheda di un impegno nel foglio sopra la pagina, con la stessa impostazione di quella degli
+   eventi: testata (tipo, quando, titolo, dove e chi), poi sezioni con etichetta (passaggi e prossima
+   mossa, cosa serve, documenti, da dove viene e cosa prepara), le azioni in fondo. */
+export function DettaglioImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; chiudiFoglio: () => void }) {
+  const { d, aree, esegui, modifica, puoScrivere, vai } = c;
+  const [fissa, setFissa] = useState(false);
+  const [chiudi, setChiudi] = useState(false);
+  const t = TIPI_EVENTO[s.tipo] ?? TIPI_EVENTO.altro!;
+  const medico = s.medico_id ? d.medici.find((m) => m.id === s.medico_id)?.nome : s.chi;
+  const g = gg(s.data);
+  const quando = s.fatto ? `fatto${s.data ? ` · ${corto(s.data)}` : ''}`
+    : !s.data ? (s.entro ? `da fissare · verso ${mese(s.entro)} · ${fraQuanto(s.entro)}` : 'da fissare')
+    : `${corto(s.data)}${s.ora ? ` · ore ${s.ora}` : ''} · ${g < 0 ? `in ritardo di ${-g} gg` : fraQuanto(s.data)}`;
+  const origine = s.origine_id ? d.eventi.find((e) => e.id === s.origine_id) : null;
+  const prepara = s.per_id ? d.agenda.find((x) => x.id === s.per_id) : null;
+  const preparatoDa = d.agenda.filter((x) => x.per_id === s.id);
+  const chiusoCon = s.evento_id ? d.eventi.find((e) => e.id === s.evento_id) : null;
+  const candidati = d.eventi.filter((e) => gg(e.data) >= -60).sort((a, b) => (a.data < b.data ? 1 : -1)).slice(0, 12);
+  const Rimando = ({ ico, col, tit, sotto, onClick }: { ico: string; col?: string; tit: string; sotto?: string; onClick: () => void }) => (
+    <button className="dt-rim" onClick={onClick} style={{ ['--r' as string]: col ?? 'var(--ink-3)' }}>
+      <span className="dt-rim-ico">{ico}</span><span className="dt-rim-t"><b>{tit}</b>{sotto && <small>{sotto}</small>}</span><span className="dt-vai">›</span>
+    </button>
+  );
+  const cosaServe: [string, string][] = ([['Motivo', s.note], ['Da portare', s.porta], ['Domande per il medico', s.domande]] as [string, string][]).filter(([, v]) => v);
+  return (
+    <div className="dt" style={{ ['--t' as string]: t.colore }}>
+      <div className="dt-testa">
+        <span className="dt-ico" style={s.fatto ? undefined : { background: 'var(--panel)', border: `2.5px dashed ${t.colore}`, color: 'var(--ink)' }} aria-hidden="true">{t.icona}</span>
+        <div className="dt-tt">
+          <span className="dt-q"><b>{t.eti}</b> · <span style={!s.fatto && s.data && g < 0 ? { color: 'var(--male)', fontWeight: 600 } : undefined}>{quando}</span></span>
+          <h2>{s.tit}</h2>
+          {(s.dove || medico || s.disciplina) && <span className="dt-sotto">{[s.dove, medico, s.disciplina].filter(Boolean).join(' · ')}</span>}
+        </div>
+        <div className="dt-az">
+          {puoScrivere && <button className="mini" onClick={() => modifica('agenda', s.id)}>✎ modifica</button>}
+          <button className="icon" onClick={chiudiFoglio} aria-label="chiudi">✕</button>
+        </div>
+      </div>
+      {s.aree.length > 0 && <div className="dt-aree">{s.aree.map((a) => <span key={a} className="fchip a" style={{ ['--c' as string]: aree.colore(a) }}>{aree.icona(a)} {aree.nome(a)}</span>)}</div>}
+
+      {(s.passaggi.length > 0 || (!s.fatto && ['visita', 'esame', 'imaging'].includes(s.tipo))) && <section className="dt-sez"><h3>Passaggi</h3>
+        <Passaggi s={s} c={c} prenota={() => setFissa(true)} chiudi={() => setChiudi(true)} />
+      </section>}
+
+      {cosaServe.length > 0 && <section className="dt-sez"><h3>Cosa serve</h3>
+        {cosaServe.map(([l, v]) => <div key={l} className="dt-campo"><span>{l}</span><p>{v}</p></div>)}
+      </section>}
+
+      {s.allegati.length > 0 && <section className="dt-sez"><h3>Documenti</h3><div className="dt-lista">
+        {s.allegati.map((a) => <LinkDoc key={a.id} a={a} className="dt-doc" />)}
+      </div></section>}
+
+      {(origine || prepara || preparatoDa.length > 0 || chiusoCon) && <section className="dt-sez"><h3>Collegamenti</h3><div className="dt-lista">
+        {origine && <Rimando ico={TIPI_EVENTO[origine.tipo]?.icona ?? '•'} col={TIPI_EVENTO[origine.tipo]?.colore} tit={origine.tit} sotto={`l'ha prescritto · ${corto(origine.data)}`} onClick={() => vai('storia', origine.id)} />}
+        {chiusoCon && <Rimando ico="✅" col="var(--esame)" tit={chiusoCon.tit} sotto={`fatto · ${corto(chiusoCon.data)}`} onClick={() => vai('storia', chiusoCon.id)} />}
+        {prepara && <Rimando ico="➡️" tit={prepara.tit} sotto="questo impegno serve per" onClick={() => vai('agenda', prepara.id)} />}
+        {preparatoDa.map((x) => <Rimando key={x.id} ico="⬅️" tit={x.tit} sotto={`da fare prima${x.data ? ` · ${corto(x.data)}` : ''}`} onClick={() => vai('agenda', x.id)} />)}
+      </div></section>}
+
+      {puoScrivere && !s.fatto && fissa && (
+        <section className="dt-sez"><h3>Ho preso appuntamento</h3>
+          <form className="sc-az" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); void esegui(azioni.fissa(s.id, String(f.get('data')), String(f.get('ora') ?? ''))).then(() => setFissa(false)); }}>
+            <label style={{ fontSize: 12 }}>Giorno <input type="date" name="data" required style={{ width: 'auto', padding: '4px 8px' }} /></label>
+            <label style={{ fontSize: 12 }}>Ora <input type="time" name="ora" style={{ width: 'auto', padding: '4px 8px' }} /></label>
+            <button className="mini">conferma</button><button type="button" className="icon" onClick={() => setFissa(false)}>annulla</button>
+          </form>
+        </section>
+      )}
+      {puoScrivere && !s.fatto && chiudi && (
+        <section className="dt-sez"><h3>Fatto</h3>
+          <p style={{ fontSize: 13, color: 'var(--ink-2)', margin: '0 0 8px' }}>Collegalo alla visita o all'esame registrato, se c'e':</p>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {candidati.map((e) => <button key={e.id} className="mini" onClick={() => void esegui(azioni.fatto(s.id, e.id))}>{corto(e.data)} · {e.tit}</button>)}
+            <button className="mini" onClick={() => void esegui(azioni.fatto(s.id))}>senza collegamento</button>
+            <button className="icon" onClick={() => setChiudi(false)}>annulla</button>
+          </div>
+        </section>
+      )}
+      {puoScrivere && (
+        <section className="dt-sez dt-piede">
+          {s.fatto ? <button className="mini" onClick={() => void esegui(azioni.riapri(s.id))}>riapri</button> : <>
+            {!s.data ? <button className="mini" onClick={() => setFissa(true)}>📌 ho preso appuntamento</button> : <>
+              <button className="mini" onClick={() => ics(s)}>📅 aggiungi al calendario</button>
+              <button className="mini" onClick={() => void esegui(azioni.modifica('agenda', s.id, { data: null }))}>non e' ancora fissata</button>
+            </>}
+            {(s.tipo === 'visita' || s.tipo === 'esame' || s.tipo === 'imaging') && <button className="mini" onClick={() => c.nuovo(`foglio:${s.id}`)}>🖨 foglio da portare</button>}
+            <button className="mini" onClick={() => c.nuovo(`agenda:per:${s.id}`)}>＋ cosa serve prima</button>
+            <button className="mini" onClick={() => setChiudi(true)}>✓ fatto</button>
+          </>}
+        </section>
+      )}
+    </div>
+  );
+}

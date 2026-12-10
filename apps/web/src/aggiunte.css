@@ -402,3 +402,7 @@ button.mossa-r .m small{display:block}
   .dt-ico{width:40px; height:40px; font-size:19px}
   .dt-tt{flex-basis:calc(100% - 54px)}
 }
+.dt-campo{margin:0 0 10px}
+.dt-campo span{font-size:12px; color:var(--ink-3)}
+.dt-campo p{margin:2px 0 0; font-size:15px; line-height:1.5; white-space:pre-line}
+.dt .pas{margin-top:0}
