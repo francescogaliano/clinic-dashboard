@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { AnteprimaInvito, Io } from '@quadro/shared';
-import { api, messaggio } from './api';
+import { ErroreRichiesta, api, messaggio } from './api';
+import * as passkey from './accesso/passkey';
 import { Passi, Piede, SITO } from './accesso/Guscio';
 
 /* Il passo «inserisci il codice» sopravvive a un ricaricamento della pagina (sul telefono succede
@@ -40,12 +41,34 @@ export function Accesso({ onEntrato, invito, passi }: { onEntrato: (io: Io) => v
   const setEmail = (e: string | null) => { ricorda(e); setEmailStato(e); };
   return email
     ? <Codice email={email} cambia={() => setEmail(null)} onEntrato={onEntrato} passi={passi} />
-    : <Email invito={invito} passi={passi} inviato={(e) => setEmail(e)} />;
+    : <Email invito={invito} passi={passi} inviato={(e) => setEmail(e)} onEntrato={onEntrato} />;
 }
 
-function Email({ invito, passi, inviato }: { invito: AnteprimaInvito | null; passi: string[]; inviato: (email: string) => void }) {
+function Email({ invito, passi, inviato, onEntrato }: { invito: AnteprimaInvito | null; passi: string[]; inviato: (email: string) => void; onEntrato: (io: Io) => void }) {
   const [errore, setErrore] = useState<string>();
   const [invio, setInvio] = useState(false);
+  /* su questo dispositivo la passkey e' gia' attiva: in cima «Entra con Face ID» */
+  const qui = passkey.supportata() && Boolean(passkey.idQui());
+  const [sblocco, setSblocco] = useState(false);
+  /* e in ogni caso il browser la propone dentro il campo email, se la conosce */
+  const entrato = useRef(onEntrato);
+  entrato.current = onEntrato;
+  useEffect(() => {
+    let vivo = true;
+    passkey.entra(true).then((io) => { if (vivo) entrato.current(io); }).catch((x: unknown) => {
+      if (vivo && x instanceof ErroreRichiesta) setErrore(x.message);
+    });
+    return () => { vivo = false; passkey.annullaAttesa(); };
+  }, []);
+  async function conSblocco() {
+    setSblocco(true); setErrore(undefined);
+    try { onEntrato(await passkey.entra()); }
+    catch (x) {
+      if (x instanceof ErroreRichiesta) setErrore(x.message);
+      else if (!passkey.annullato(x)) setErrore(`${passkey.nomeSblocco()} non ha funzionato su questo dispositivo: entra con il codice via email.`);
+      setSblocco(false);
+    }
+  }
   async function chiedi(ev: FormEvent<HTMLFormElement>) {
     ev.preventDefault();
     const e = String(new FormData(ev.currentTarget).get('email') ?? '').trim().toLowerCase();
@@ -61,14 +84,22 @@ function Email({ invito, passi, inviato }: { invito: AnteprimaInvito | null; pas
             <small>Entra con l'email a cui e' arrivato l'invito ({invito.email}).</small></span>
         </div>
       )}
-      <Passi nomi={passi} ora={0} />
-      <h2 className="tit">Entra o crea il tuo account</h2>
-      <p className="acc-sub">Ti mandiamo un codice di 6 cifre. Niente password: se e' la prima volta, l'account nasce da solo.</p>
+      {qui && !invito ? <>
+        <h2 className="tit">Bentornato</h2>
+        <p className="acc-sub">Su questo dispositivo puoi entrare con {passkey.nomeSblocco()}: niente codice da aspettare.</p>
+        <button type="button" className="acc-cta" onClick={() => void conSblocco()} disabled={sblocco}>{sblocco ? 'Aspetto lo sblocco…' : `Entra con ${passkey.nomeSblocco()}`}</button>
+        <p className="acc-oppure">oppure con un codice via email</p>
+      </> : <>
+        <Passi nomi={passi} ora={0} />
+        <h2 className="tit">Entra o crea il tuo account</h2>
+        <p className="acc-sub">Ti mandiamo un codice di 6 cifre. Niente password: se e' la prima volta, l'account nasce da solo.</p>
+      </>}
       <label className="acc-lab" htmlFor="acc-email">La tua email</label>
-      <input id="acc-email" className="acc-campo" name="email" type="email" required autoComplete="email" inputMode="email" autoFocus
+      {/* «webauthn»: il browser propone qui la passkey, se ne ha una per Quadro */}
+      <input id="acc-email" className="acc-campo" name="email" type="email" required autoComplete="email webauthn" inputMode="email" autoFocus={!qui}
         aria-invalid={errore ? true : undefined} aria-describedby={errore ? 'acc-email-err' : undefined} />
       {errore && <p id="acc-email-err" role="alert" className="acc-err">{errore}</p>}
-      <button className="acc-cta" disabled={invio}>{invio ? 'Invio il codice…' : 'Continua'}</button>
+      <button className={qui && !invito ? 'acc-cta2' : 'acc-cta'} disabled={invio}>{invio ? 'Invio il codice…' : qui && !invito ? 'Mandami il codice' : 'Continua'}</button>
       <p className="acc-nota">Continuando accetti i <a href={`${SITO}/privacy`}>termini e l'informativa privacy</a>: te li mostriamo per intero al primo accesso.</p>
       <Piede />
     </form>

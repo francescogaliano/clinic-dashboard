@@ -20,6 +20,7 @@ import { profilo } from './profilo';
 import { documenti } from './documenti';
 import { importa } from './importa';
 import { passaggi } from './passaggi';
+import { passkey } from './passkey';
 import { stessaOrigine } from './sicurezza';
 
 export const app = new Hono<Contesto>();
@@ -50,6 +51,7 @@ app.use('/api/*', async (c, next) => {
 /* Ogni richiesta che modifica qualcosa deve venire dalla nostra app. */
 app.use('/api/*', stessaOrigine);
 
+app.route('/api/auth/passkey', passkey);
 app.route('/api/auth', accesso);
 
 /**

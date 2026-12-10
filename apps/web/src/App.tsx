@@ -6,6 +6,7 @@ import { Guscio, Passi, Piede } from './accesso/Guscio';
 import { ModuloPersona } from './accesso/Persona';
 import { DOCUMENTI } from './documenti';
 import { Quadro } from './clinica/Quadro';
+import * as passkey from './accesso/passkey';
 
 const ULTIMA = 'quadro-persona-aperta';
 
@@ -15,7 +16,9 @@ type Fase =
   | { tipo: 'fuori' }
   /* primo accesso (o documenti aggiornati, o nome mai detto): «Tu» */
   | { tipo: 'tu'; io: Io; mancanti: Mancante[] }
-  | { tipo: 'dentro'; io: Io };
+  | { tipo: 'dentro'; io: Io }
+  /* appena entrati con il codice, una volta: «La prossima volta entra con Face ID» */
+  | { tipo: 'passkey'; io: Io };
 
 /* Un link d'invito ha la forma /invito#<token>: il token resta nel browser. */
 function tokenInvito(): string | null {
@@ -32,13 +35,19 @@ export function App() {
   const [anteprima, setAnteprima] = useState<AnteprimaInvito | null>(null);
   const [avviso, setAvviso] = useState<string>();
 
-  const dopoAccesso = useCallback(async (io: Io) => {
+  const [proporre, setProporre] = useState(false);
+  /** dopo il codice (non riaprendo una sessione): proporre Face ID, se il dispositivo lo sa fare */
+  const entraOProponi = useCallback((io: Io, proponi: boolean) => setFase(proponi ? { tipo: 'passkey', io } : { tipo: 'dentro', io }), []);
+  const dopoAccesso = useCallback(async (io: Io, conCodice = false) => {
     const validi = await api.consensi();
     const mancanti = CONSENSI_ACCOUNT.filter(
       (t) => !validi.some((c) => c.tipo === t && c.versione_documento === VERSIONI_DOCUMENTI[t] && !c.spazio_id && !c.persona_id),
     );
-    setFase(mancanti.length || !io.nome ? { tipo: 'tu', io, mancanti } : { tipo: 'dentro', io });
-  }, []);
+    const proponi = conCodice && await passkey.daProporre();
+    setProporre(proponi);
+    if (mancanti.length || !io.nome) setFase({ tipo: 'tu', io, mancanti });
+    else entraOProponi(io, proponi);
+  }, [entraOProponi]);
 
   useEffect(() => {
     api.io().then(dopoAccesso).catch(() => setFase({ tipo: 'fuori' }));
@@ -69,9 +78,40 @@ export function App() {
   return (
     <Guscio>
       {fase.tipo === 'carico' && <p className="acc-sub" aria-live="polite">Un momento…</p>}
-      {fase.tipo === 'fuori' && <Accesso invito={anteprima} passi={passi} onEntrato={(io) => void dopoAccesso(io)} />}
-      {fase.tipo === 'tu' && <Tu io={fase.io} mancanti={fase.mancanti} passi={passi} onFatto={(io) => setFase({ tipo: 'dentro', io })} />}
+      {fase.tipo === 'fuori' && <Accesso invito={anteprima} passi={passi} onEntrato={(io) => void dopoAccesso(io, !passkey.idQui())} />}
+      {fase.tipo === 'tu' && <Tu io={fase.io} mancanti={fase.mancanti} passi={passi} onFatto={(io) => entraOProponi(io, proporre)} />}
+      {fase.tipo === 'passkey' && <ProponiPasskey avanti={() => setFase({ tipo: 'dentro', io: fase.io })} />}
     </Guscio>
+  );
+}
+
+/** Una volta, dopo il codice: attivare Face ID / impronta su questo dispositivo. */
+function ProponiPasskey({ avanti }: { avanti: () => void }) {
+  const sblocco = passkey.nomeSblocco();
+  const [invio, setInvio] = useState(false);
+  const [errore, setErrore] = useState<string>();
+  async function attiva() {
+    setInvio(true); setErrore(undefined);
+    try { await passkey.attiva(); avanti(); }
+    catch (x) {
+      if (!passkey.annullato(x)) setErrore(x instanceof Error && 'stato' in x ? (x as Error).message : `Non sono riuscito ad attivare ${sblocco}: puoi riprovare da «Il tuo account».`);
+      setInvio(false);
+    }
+  }
+  return (
+    <section>
+      <div className="acc-fid" aria-hidden="true">🙂</div>
+      <h2 className="tit">La prossima volta, entra con {sblocco}</h2>
+      <p className="acc-sub">Un tocco invece del codice via email. Vale per questo dispositivo{sblocco === 'Face ID' || sblocco === 'Touch ID' ? ' e per quelli Apple con il tuo stesso account' : ''}.</p>
+      <div className="acc-punti">
+        <div><i aria-hidden="true">🔒</i><span>Il tuo volto o l'impronta non escono dal dispositivo: a Quadro arriva solo una firma che dimostra che sei tu.</span></div>
+        <div><i aria-hidden="true">✉️</i><span>Il codice via email resta sempre: per un telefono nuovo o se cambi idea.</span></div>
+        <div><i aria-hidden="true">🗂</i><span>Puoi toglierlo quando vuoi da «Il tuo account».</span></div>
+      </div>
+      {errore && <p role="alert" className="acc-err">{errore}</p>}
+      <button type="button" className="acc-cta" onClick={() => void attiva()} disabled={invio}>{invio ? 'Aspetto lo sblocco…' : `Attiva ${sblocco}`}</button>
+      <button type="button" className="acc-link" style={{ display: 'block', margin: '18px auto 0', textDecoration: 'none' }} onClick={() => { passkey.nonOra(); avanti(); }}>Non ora</button>
+    </section>
   );
 }
 

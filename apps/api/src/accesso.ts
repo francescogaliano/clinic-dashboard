@@ -17,7 +17,7 @@
  *   lo legge), SameSite=Strict (non parte da altri siti);
  * - sessione di 30 giorni al massimo, che scade dopo 7 giorni senza uso.
  */
-import { Hono, type MiddlewareHandler } from 'hono';
+import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { ModificaIo, RichiestaCodice, VerificaCodice, type AnteprimaInvito, type Io } from '@quadro/shared';
@@ -56,7 +56,9 @@ async function leggiJson(req: Request): Promise<unknown> {
 
 export const accesso = new Hono<Contesto>();
 
-accesso.use('*', bodyLimit({ maxSize: 4 * 1024, onError: (c) => c.json({ errore: 'Richiesta troppo grande' }, 413) }));
+const limite4k = bodyLimit({ maxSize: 4 * 1024, onError: (c) => c.json({ errore: 'Richiesta troppo grande' }, 413) });
+// le passkey (sotto /api/auth/passkey) hanno il loro limite: le risposte dei dispositivi sono piu' grandi
+accesso.use('*', (c, next) => (new URL(c.req.url).pathname.startsWith('/api/auth/passkey') ? next() : limite4k(c, next)));
 
 /* ----------------------------------------------------- 1. chiedi un codice */
 accesso.post('/codice', async (c) => {
@@ -144,6 +146,16 @@ accesso.post('/verifica', async (c) => {
     return c.json({ errore: 'Account non attivo' }, 403);
   }
 
+  return c.json(await apriSessione(c, utente, 'codice'));
+});
+
+/**
+ * Apre una sessione per un utente gia' riconosciuto (codice via email o passkey):
+ * cookie HttpOnly con il token, nel database solo la sua impronta.
+ */
+export async function apriSessione(c: Context<Contesto>, utente: { id: string; email: string; nome: string }, come: 'codice' | 'passkey'): Promise<Io> {
+  const env = c.env;
+  const adesso = Date.now();
   const token = casuale(32);
   const sessioneId = await sha256(token);
   await env.DB.batch([
@@ -151,9 +163,8 @@ accesso.post('/verifica', async (c) => {
       `INSERT INTO sessioni (id, utente_id, creata, scade, ultimo_uso, dispositivo) VALUES (?, ?, ?, ?, ?, ?)`,
     ).bind(sessioneId, utente.id, iso(adesso), iso(adesso + SESSIONE_GIORNI * GIORNO), iso(adesso), (c.req.header('User-Agent') ?? '').slice(0, 160)),
     env.DB.prepare('UPDATE utenti SET ultimo_accesso = ? WHERE id = ?').bind(iso(adesso), utente.id),
-    voceRegistro(env.DB, { utenteId: utente.id, azione: 'accesso', risorsa: 'sessioni', dettaglio: { fase: 'entrato' } }),
+    voceRegistro(env.DB, { utenteId: utente.id, azione: 'accesso', risorsa: 'sessioni', dettaglio: { fase: 'entrato', come } }),
   ]);
-
   setCookie(c, COOKIE, token, {
     httpOnly: true,
     secure: true,
@@ -162,9 +173,9 @@ accesso.post('/verifica', async (c) => {
     maxAge: SESSIONE_GIORNI * 24 * 60 * 60,
     prefix: 'host',
   });
-  const io: Io = { id: utente.id, email: utente.email, nome: utente.nome };
-  return c.json(io);
-});
+  return { id: utente.id, email: utente.email, nome: utente.nome };
+}
+
 
 /* ---------------------------------------------- sessione: chi sta chiamando */
 /**

@@ -1061,3 +1061,24 @@ export const Famiglia = z.object({
   richieste: z.array(RichiestaAiuto),
 });
 export type Famiglia = z.infer<typeof Famiglia>;
+
+/* ------------------------------------------------------- passkey (Face ID) */
+
+/** Una passkey dell'utente, come si mostra in «Il tuo account». Mai la chiave. */
+export const PasskeyMia = z.object({
+  id: z.string(),
+  nome: z.string(),
+  creata: z.string(),
+  ultimo_uso: z.string().nullable(),
+  /** sincronizzata fra i dispositivi dell'utente (Portachiavi iCloud, gestore password di Google) */
+  sincronizzata: z.boolean(),
+});
+export type PasskeyMia = z.infer<typeof PasskeyMia>;
+export const RinominaPasskey = z.object({ nome: z.string().trim().min(1, 'Scrivi un nome').max(60) });
+/** Opzioni WebAuthn da passare al browser, con l'identificativo della sfida da rimandare indietro. */
+export const OpzioniPasskey = z.object({ sfida: z.string(), opzioni: z.record(z.string(), z.unknown()) });
+export const RispostaPasskey = z.object({
+  sfida: z.string().min(1).max(64),
+  risposta: z.object({ id: z.string().min(1).max(1024), rawId: z.string(), type: z.literal('public-key'), response: z.record(z.string(), z.unknown()) }).passthrough(),
+  nome: z.string().trim().max(60).optional(),
+});

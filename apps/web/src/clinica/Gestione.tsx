@@ -10,10 +10,11 @@
  */
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import {
-  SCELTE_INVITATO, scelteRelazione, tuo, type Consenso, type Famiglia, type Io, type PersonaSeguita, type Ruolo, type Sesso,
+  SCELTE_INVITATO, scelteRelazione, tuo, type Consenso, type PasskeyMia, type Famiglia, type Io, type PersonaSeguita, type Ruolo, type Sesso,
 } from '@quadro/shared';
 import { api, messaggio } from '../api';
 import { ModuloPersona } from '../accesso/Persona';
+import * as passkey from '../accesso/passkey';
 import '../accesso/accesso.css';
 import { Avatar } from './Chi';
 import { anni, corto } from './comuni';
@@ -447,8 +448,8 @@ function Account({ c }: { c: Comune }) {
     <p className="ges-sez">Come entri</p>
     <div className="ges-righe">
       <div className="ges-riga"><span className="ges-ico" aria-hidden="true">✉️</span><span className="ges-t"><b>Codice via email</b><span>ogni volta un codice nuovo, valido 10 minuti</span></span><span className="ges-stato on">attivo</span></div>
-      <div className="ges-riga"><span className="ges-ico" aria-hidden="true">🔑</span><span className="ges-t"><b>Face ID o impronta</b><span>per entrare senza codice dal tuo telefono</span></span><span className="ges-stato">in arrivo</span></div>
     </div>
+    <Dispositivi c={c} />
 
     <p className="ges-sez">I tuoi gruppi</p>
     <div className="ges-righe">
@@ -466,6 +467,65 @@ function Account({ c }: { c: Comune }) {
       <Bottone onClick={c.esci}>Esci</Bottone>
     </div>
     <p className="acc-nota">Per cancellare l'account e tutti i dati scrivi a supporto@quadroclinico.it: a breve si fara' da qui.</p>
+  </>;
+}
+
+/** Face ID, Touch ID, impronte: i dispositivi da cui si entra senza codice. */
+function Dispositivi({ c }: { c: Comune }) {
+  const [lista, setLista] = useState<PasskeyMia[] | null>(null);
+  const [rinomina, setRinomina] = useState<{ id: string; nome: string } | null>(null);
+  const [invio, setInvio] = useState(false);
+  const sblocco = passkey.nomeSblocco();
+  const qui = passkey.idQui();
+  const ricarica = useCallback(async () => { try { setLista(await api.passkey()); } catch (x) { c.setErrore(messaggio(x)); } }, [c]);
+  useEffect(() => { void ricarica(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const attivaQui = lista !== null && passkey.supportata() && !lista.some((p) => p.id === qui);
+  const ico = (n: string) => (/iPhone|Android|iPad/i.test(n) ? '📱' : /Mac|Windows|Linux|Chromebook/i.test(n) ? '💻' : '🔑');
+
+  async function attiva() {
+    setInvio(true); c.setErrore(undefined);
+    try { const p = await passkey.attiva(); await ricarica(); await c.fatto(`${sblocco} attivo su «${p.nome}»`); }
+    catch (x) { if (!passkey.annullato(x)) c.setErrore(x instanceof Error && 'stato' in x ? x.message : `Non sono riuscito ad attivare ${sblocco} su questo dispositivo.`); }
+    finally { setInvio(false); }
+  }
+  async function salvaNome(ev: FormEvent) {
+    ev.preventDefault();
+    if (!rinomina) return;
+    try { await api.rinominaPasskey(rinomina.id, rinomina.nome); setRinomina(null); await ricarica(); } catch (x) { c.setErrore(messaggio(x)); }
+  }
+  async function togli(p: PasskeyMia) {
+    if (!confirm(`Togliere «${p.nome}»? Da li' si entrera' di nuovo con il codice via email.`)) return;
+    try {
+      await api.togliPasskey(p.id);
+      if (p.id === qui) passkey.dimenticaQui();
+      await ricarica(); await c.fatto(`«${p.nome}» tolto`);
+    } catch (x) { c.setErrore(messaggio(x)); }
+  }
+  return <>
+    <p className="ges-sez">Face ID, Touch ID e impronte</p>
+    <div className="ges-righe">
+      {lista === null && <p className="ges-vuoto">Carico…</p>}
+      {lista?.length === 0 && <p className="ges-vuoto">Nessuno, per ora: entri con il codice via email.</p>}
+      {lista?.map((p) => rinomina?.id === p.id ? (
+        <form key={p.id} onSubmit={salvaNome} className="ges-rinomina" style={{ padding: '12px 0' }}>
+          <label className="acc-lab" htmlFor={`pk-${p.id}`}>Nome del dispositivo</label>
+          <input id={`pk-${p.id}`} className="acc-campo" value={rinomina.nome} onChange={(e) => setRinomina({ ...rinomina, nome: e.target.value })} maxLength={60} required autoFocus />
+          <div className="ges-azioni"><button className="ges-bt p">Salva</button><Bottone onClick={() => setRinomina(null)}>Annulla</Bottone></div>
+        </form>
+      ) : (
+        <div key={p.id} className="ges-riga">
+          <span className="ges-ico" aria-hidden="true">{ico(p.nome)}</span>
+          <span className="ges-t"><b>{p.nome}{p.id === qui && <span className="ges-questo"> · questo</span>}</b>
+            <span>{[`attivato il ${corto(p.creata.slice(0, 10))}`, p.ultimo_uso ? `usato il ${corto(p.ultimo_uso.slice(0, 10))}` : 'mai usato', p.sincronizzata ? 'anche sui tuoi altri dispositivi' : ''].filter(Boolean).join(' · ')}</span></span>
+          <span className="ges-azioni ges-dx">
+            <button type="button" className="ges-togli ges-neutro" onClick={() => setRinomina({ id: p.id, nome: p.nome })}>rinomina</button>
+            <button type="button" className="ges-togli" onClick={() => void togli(p)}>togli</button>
+          </span>
+        </div>
+      ))}
+    </div>
+    {attivaQui && <div className="ges-azioni" style={{ marginTop: 12 }}><Bottone onClick={() => void attiva()} disabled={invio}>{invio ? 'Aspetto lo sblocco…' : `＋ Attiva ${sblocco} su questo dispositivo`}</Bottone></div>}
+    <p className="acc-nota">Se li togli tutti, entri di nuovo con il codice via email. Ogni attivazione e ogni rimozione ti arriva anche per email, cosi' te ne accorgi se non sei stato tu.</p>
   </>;
 }
 

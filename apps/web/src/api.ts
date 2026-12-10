@@ -3,7 +3,7 @@
  * usato dal server: se le due parti divergono, l'errore emerge subito qui.
  */
 import {
-  AnteprimaInvito, CodiceInviato, Consenso, ErroreApi, Famiglia, Invito, InvitoCreato, Io, Membro, Persona, Spazio,
+  AnteprimaInvito, CodiceInviato, Consenso, ErroreApi, Famiglia, OpzioniPasskey, PasskeyMia, Invito, InvitoCreato, Io, Membro, Persona, Spazio,
   type NuovaPersona, type NuovoInvito, type TipoConsenso,
 } from '@quadro/shared';
 import { z } from 'zod';
@@ -52,6 +52,14 @@ export const api = {
   invita: (spazio: string, i: NuovoInvito) => chiama(InvitoCreato, `/api/spazi/${spazio}/inviti`, post(i)),
   revocaInvito: (spazio: string, id: string) => chiama(Qualsiasi, `/api/spazi/${spazio}/inviti/${id}/revoca`, post()),
   accettaInvito: (token: string) => chiama(z.object({ spazio_id: z.string() }), '/api/inviti/accetta', post({ token })),
+
+  passkey: () => chiama(PasskeyMia.array(), '/api/auth/passkey'),
+  opzioniAttiva: () => chiama(OpzioniPasskey, '/api/auth/passkey/registra/opzioni', post()),
+  attivaPasskey: (sfida: string, risposta: unknown) => chiama(PasskeyMia, '/api/auth/passkey/registra', post({ sfida, risposta })),
+  rinominaPasskey: (id: string, nome: string) => chiama(PasskeyMia, `/api/auth/passkey/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ nome }) }),
+  togliPasskey: (id: string) => chiama(Qualsiasi, `/api/auth/passkey/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  opzioniEntra: () => chiama(OpzioniPasskey, '/api/auth/passkey/accesso/opzioni', post()),
+  entraPasskey: (sfida: string, risposta: unknown) => chiama(Io, '/api/auth/passkey/accesso', post({ sfida, risposta })),
 
   famiglie: () => chiama(Famiglia.array(), '/api/famiglie'),
   rinominaGruppo: (spazio: string, nome: string) => chiama(Qualsiasi, `/api/spazi/${spazio}`, { method: 'PATCH', body: JSON.stringify({ nome }) }),

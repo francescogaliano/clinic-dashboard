@@ -618,3 +618,5 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 }
 @media (min-width:900px) and (prefers-color-scheme:dark){ :root:not([data-theme="light"]) .acc.ges{--ges-fondo:#0E1211} }
 @media (min-width:900px){ .ges-nav{border-right:0} }
+.ges-questo{font-weight:600; color:var(--a-ok); font-size:12.5px}
+.ges-togli.ges-neutro{color:var(--a-ink2) !important}

@@ -8,7 +8,9 @@ import { app } from '../src/index';
 import { ORIGINE, nuovoBanco, type Banco } from './aiuti';
 
 // POST /api/auth/invito: anteprima di un invito per chi ha il link (il token e' il segreto; solo nomi, mai dati clinici)
-const PUBBLICHE = new Set(['GET /api/salute', 'POST /api/auth/codice', 'POST /api/auth/verifica', 'POST /api/auth/invito']);
+const PUBBLICHE = new Set(['GET /api/salute', 'POST /api/auth/codice', 'POST /api/auth/verifica', 'POST /api/auth/invito',
+  // entrare con Face ID o impronta: si usano prima di essere entrati (sfida limitata per IP, poi firma verificata)
+  'POST /api/auth/passkey/accesso/opzioni', 'POST /api/auth/passkey/accesso']);
 
 let b: Banco;
 beforeEach(() => { b = nuovoBanco(); });

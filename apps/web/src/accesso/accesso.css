@@ -131,3 +131,13 @@
 .acc-altro{min-height:48px; padding:10px; font-size:14px; font-weight:600; border-width:1.5px; border-color:var(--a-line)}
 .acc-altro[data-scelto]{border-color:var(--a-accento); background:var(--a-tenue)}
 @media (max-width:360px){ .acc-scelte-3{grid-template-columns:1fr 1fr} }
+
+/* passkey: «oppure» fra Face ID e il codice, pulsante secondario */
+.acc-oppure{display:flex; align-items:center; gap:12px; color:var(--a-ink3); font-size:13px; margin:22px 0 16px}
+.acc-oppure:before, .acc-oppure:after{content:""; flex:1; height:1px; background:var(--a-line)}
+.acc-cta2{display:block; width:100%; border:1px solid var(--a-bordo) !important; border-radius:12px; padding:13px; min-height:50px; font:600 15.5px Inter, sans-serif; background:var(--a-campo) !important; color:var(--a-ink) !important; margin-top:14px; cursor:pointer}
+.acc-cta2:disabled{opacity:.55}
+.acc-fid{width:64px; height:64px; border-radius:18px; background:linear-gradient(135deg,#F08A5D,#E2709A); display:grid; place-items:center; font-size:30px; margin:6px 0 4px}
+.acc-punti{display:grid; gap:12px; margin:18px 0 22px}
+.acc-punti div{display:flex; gap:10px; align-items:flex-start; font-size:14px; line-height:1.45}
+.acc-punti i{font-style:normal; width:28px; height:28px; border-radius:8px; background:rgba(127,127,127,.12); display:grid; place-items:center; flex:none}
