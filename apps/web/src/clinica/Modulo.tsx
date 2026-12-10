@@ -5,7 +5,7 @@
  * nelle modifiche parziali). La risposta valida e' quella del server.
  */
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { STATI_CONDIZIONE, TIPI_DOCUMENTO, TIPI_ESITO, TIPI_IMPEGNO, normalizzaNome, type TipoDocumento } from '@quadro/shared';
+import { STATI_CONDIZIONE, TIPI_DOCUMENTO, TIPI_ESITO, TIPI_IMPEGNO, normalizzaNome, type TipoDocumento, suggerisciTipoDoc } from '@quadro/shared';
 import { z } from 'zod';
 import { chiama, messaggio, post } from '../api';
 import { TIPI_EVENTO, corto, oggiIso, type Aree } from './comuni';
@@ -354,7 +354,7 @@ function ModuloProfilo({ d, personaId, chiudi, salvato }: Props) {
   const [v, setV] = useState<Valori>({ ...p });
   const [errore, setErrore] = useState<string>();
   const campi: [string, string, boolean?][] = [['nome', 'Nome'], ['cognome', 'Cognome'], ['riassunto', 'Sintesi (scritta da te, compare in Panoramica)', true], ['allergie', 'Allergie'], ['gruppo_sanguigno', 'Gruppo sanguigno'],
-    ['codice_fiscale', 'Codice fiscale'], ['telefono', 'Telefono'], ['indirizzo', 'Indirizzo'], ['contatti', 'Altri contatti', true],
+    ['luogo_nascita', 'Luogo di nascita'], ['codice_fiscale', 'Codice fiscale'], ['telefono', 'Telefono'], ['indirizzo', 'Residenza'], ['domicilio', 'Domicilio (se diverso dalla residenza)'], ['contatti', 'Altri contatti', true],
     ['mdb_nome', 'Medico di base'], ['mdb_telefono', 'Telefono del medico di base'], ['mdb_cellulare', 'Cellulare del medico di base'], ['mdb_indirizzo', 'Indirizzo dello studio']];
   async function salva(ev: FormEvent) {
     ev.preventDefault();
@@ -414,6 +414,13 @@ function AzioniFarmaco({ f, salvato, setErrore }: { f: Dati['farmaci'][number]; 
 
 type CampiDoc = { tipo_doc: TipoDocumento; etichetta: string; data_doc: string; emesso_da: string; medico_id: string; valido_fino: string; note: string; collegato: string };
 
+const ESEMPI_TITOLO: Partial<Record<TipoDocumento, string>> = {
+  referto: 'es. Referto ecografia addome', lettera_dimissione: 'es. Dimissione cardiologia, ottobre', impegnativa: 'es. Impegnativa visita oculistica',
+  ricetta: 'es. Ricetta atorvastatina', certificato: 'es. Certificato idoneita\' sportiva', esenzione: 'es. Esenzione 031',
+  piano_terapeutico: 'es. Piano terapeutico insulina', invalidita: 'es. Verbale invalidita\' civile', documento_identita: 'es. Tessera sanitaria',
+  fattura: 'es. Fattura visita privata', consenso: 'es. Consenso intervento cataratta',
+};
+
 function ModuloDocumento({ richiesta, d, personaId, chiudi, salvato }: Props) {
   const esistente = richiesta.id ? d.documenti.find((x) => x.id === richiesta.id) ?? null : null;
   const prima: CampiDoc = {
@@ -426,10 +433,20 @@ function ModuloDocumento({ richiesta, d, personaId, chiudi, salvato }: Props) {
   const [errore, setErrore] = useState<string>();
   const [invio, setInvio] = useState(false);
   const strutture = [...new Set([...d.eventi.map((e) => e.dove), ...d.medici.map((m) => m.struttura), ...d.documenti.map((x) => x.emesso_da)].filter(Boolean))].sort();
-  const cambia = (k: keyof CampiDoc, x: string) => setV({ ...v, [k]: x });
+  const cambia = (k: keyof CampiDoc, x: string) => setV((w) => ({ ...w, [k]: x }));
+  /* categoria suggerita (dal nome del file o da dove lo si attacca): preselezionata e spiegata, mai imposta.
+     Appena l'utente sceglie da se', il suggerimento si ferma. */
+  const [tipoToccato, setTipoToccato] = useState(Boolean(esistente));
+  const [perche, setPerche] = useState('');
+  const contesto = (col: string) => col.startsWith('s:') ? 'agenda' : col.startsWith('e:') ? d.eventi.find((e) => e.id === col.slice(2))?.tipo ?? null : null;
+  const proponi = (nome: string, col: string) => {
+    const s = suggerisciTipoDoc(nome, contesto(col));
+    if (s) { setV((w) => ({ ...w, tipo_doc: s.tipo })); setPerche(s.perche); } else setPerche('');
+  };
 
   async function salva(ev: FormEvent) {
     ev.preventDefault();
+    if (!v.etichetta.trim()) { setErrore('Dai un titolo al documento: e\' quello che leggerai nell\'archivio'); return; }
     setInvio(true); setErrore(undefined);
     try {
       const descr = { tipo_doc: v.tipo_doc, etichetta: v.etichetta.trim(), data_doc: v.data_doc || null, emesso_da: v.emesso_da.trim(),
@@ -463,20 +480,23 @@ function ModuloDocumento({ richiesta, d, personaId, chiudi, salvato }: Props) {
       <Testa tit={esistente ? 'Modifica documento' : 'Carica un documento'} chiudi={chiudi} />
       <div className="mbody">
         {!esistente && (
-          <div className="f" style={{ marginBottom: 12 }}><label>File (PDF o foto) *</label>
+          <div className="f" style={{ marginBottom: 12 }}><label>File (PDF, foto o Word) *</label>
             <input type="file" required accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-              onChange={(e) => { const f = e.target.files?.[0] ?? null; setFile(f); if (f && !v.etichetta) cambia('etichetta', f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ')); }} />
+              onChange={(e) => { const f = e.target.files?.[0] ?? null; setFile(f); if (f && !tipoToccato) proponi(f.name, v.collegato); }} />
             <small style={{ display: 'block', fontSize: 11.5, color: 'var(--ink-3)', marginTop: 3 }}>Massimo 25 MB. Il nome originale resta salvato; scaricandolo avrà un nome leggibile: data, titolo e chi l'ha emesso.</small>
           </div>
         )}
         {esistente && <p style={{ fontSize: 12.5, color: 'var(--ink-3)', margin: '0 0 10px' }}>File: {esistente.nome_file} — caricato il {corto(esistente.caricato)}</p>}
         <div className="f2">
           <div className="f"><label>Tipo di documento *</label>
-            <select value={v.tipo_doc} onChange={(e) => cambia('tipo_doc', e.target.value)}>
-              {(Object.keys(TIPI_DOCUMENTO) as TipoDocumento[]).map((t) => <option key={t} value={t}>{TIPI_DOCUMENTO[t]}</option>)}</select></div>
+            <select value={v.tipo_doc} onChange={(e) => { setTipoToccato(true); setPerche(''); cambia('tipo_doc', e.target.value); }}>
+              {(Object.keys(TIPI_DOCUMENTO) as TipoDocumento[]).map((t) => <option key={t} value={t}>{TIPI_DOCUMENTO[t]}</option>)}</select>
+            {perche && !tipoToccato && <small style={{ display: 'block', fontSize: 11.5, color: 'var(--ink-3)', marginTop: 3 }}>suggerito: {perche} · cambialo se non va</small>}</div>
           <div className="f"><label>Data del documento</label><input type="date" value={v.data_doc} onChange={(e) => cambia('data_doc', e.target.value)} />
             <small style={{ display: 'block', fontSize: 11.5, color: 'var(--ink-3)', marginTop: 3 }}>quella scritta sul documento, non di oggi</small></div>
-          <div className="f" style={{ gridColumn: '1 / -1' }}><label>Titolo</label><input value={v.etichetta} maxLength={200} onChange={(e) => cambia('etichetta', e.target.value)} placeholder="es. Referto ecografia addome, Esenzione 031" /></div>
+          <div className="f" style={{ gridColumn: '1 / -1' }}><label>Titolo *</label><input required value={v.etichetta} maxLength={200} onChange={(e) => cambia('etichetta', e.target.value)}
+            placeholder={ESEMPI_TITOLO[v.tipo_doc] ?? 'es. Referto ecografia addome'} />
+            <small style={{ display: 'block', fontSize: 11.5, color: 'var(--ink-3)', marginTop: 3 }}>cosa e', in parole tue: il nome del file resta salvato a parte</small></div>
           <div className="f"><label>Emesso da</label><input list="strutture" value={v.emesso_da} onChange={(e) => cambia('emesso_da', e.target.value)} placeholder="struttura o professionista" />
             <datalist id="strutture">{strutture.map((x) => <option key={x} value={x} />)}</datalist></div>
           <div className="f"><label>Medico in rubrica</label>
@@ -485,7 +505,7 @@ function ModuloDocumento({ richiesta, d, personaId, chiudi, salvato }: Props) {
           <div className="f"><label>Valido fino al</label><input type="date" value={v.valido_fino} onChange={(e) => cambia('valido_fino', e.target.value)} />
             <small style={{ display: 'block', fontSize: 11.5, color: 'var(--ink-3)', marginTop: 3 }}>certificati, esenzioni, piani terapeutici</small></div>
           <div className="f"><label>Appartiene a</label>
-            <select value={v.collegato} onChange={(e) => cambia('collegato', e.target.value)}>
+            <select value={v.collegato} onChange={(e) => { cambia('collegato', e.target.value); if (!tipoToccato && !esistente) proponi(file?.name ?? '', e.target.value); }}>
               <option value="">nessuna visita (documento a sé)</option>
               <optgroup label="Visite, esami, note">{d.eventi.slice().sort((a, b) => (a.data < b.data ? 1 : -1)).map((e) => <option key={e.id} value={`e:${e.id}`}>{corto(e.data)} — {e.tit}</option>)}</optgroup>
               <optgroup label="Impegni in agenda">{d.agenda.filter((s) => !s.fatto).map((s) => <option key={s.id} value={`s:${s.id}`}>{s.tit}{s.data ? ` — ${corto(s.data)}` : ''}</option>)}</optgroup>

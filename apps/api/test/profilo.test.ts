@@ -32,6 +32,17 @@ describe('profilo della persona', () => {
     expect(b.sqlite.prepare("SELECT COUNT(*) AS n FROM registro_accessi WHERE azione = 'lettura' AND risorsa = ?").get(`persone/${persona.id}/profilo`)).toEqual({ n: 1 });
   });
 
+  it('anagrafica completa: luogo di nascita, residenza e domicilio si salvano e si rileggono', async () => {
+    const { c, persona } = await prepara();
+    const r = await c.patch(`/api/persone/${persona.id}/profilo`, { luogo_nascita: 'Comune di prova', indirizzo: 'Via Residenza 1', domicilio: 'Via Domicilio 2' });
+    expect(r.status).toBe(200);
+    const riletto = Profilo.parse(await (await c.get(`/api/persone/${persona.id}/profilo`)).json());
+    expect(riletto).toMatchObject({ luogo_nascita: 'Comune di prova', indirizzo: 'Via Residenza 1', domicilio: 'Via Domicilio 2' });
+    // modificare il domicilio non tocca la residenza
+    const p = Profilo.parse(await (await c.patch(`/api/persone/${persona.id}/profilo`, { domicilio: '' })).json());
+    expect(p).toMatchObject({ indirizzo: 'Via Residenza 1', domicilio: '' });
+  });
+
   it('le 14 aree di partenza, con colore', async () => {
     const { c, persona } = await prepara();
     const aree = Area.array().parse(await (await c.get(`/api/persone/${persona.id}/aree`)).json());

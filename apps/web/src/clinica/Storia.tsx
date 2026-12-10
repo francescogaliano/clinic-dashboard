@@ -9,7 +9,7 @@ import type { Comuni } from './Quadro';
 import { azioni, type Dati } from './dati';
 import { Percorsi } from './Percorsi';
 import { Esami } from './Esami';
-import { Documenti } from './Documenti';
+import { Documenti, LinkDoc } from './Documenti';
 
 const TIPI_STORIA = ['visita', 'esame', 'imaging', 'terapia', 'nota'] as const;
 type Voce = { data: string; tit: string; t: string; fut: boolean; ev?: Evento; sc?: Impegno; id: string };
@@ -180,7 +180,7 @@ export function CartaEvento({ e, aperta, apri, aree, d, vai, modifica, esegui, p
         {e.testo && <p className="txt" style={{ whiteSpace: 'pre-line' }}>{e.testo}</p>}
         <div className="bot">
           {e.aree.map((a) => <span key={a} className="tag">{aree.icona(a)} {aree.nome(a)}</span>)}
-          {e.allegati.map((a) => <a key={a.id} className="drlink" href={a.disponibile ? `/api/allegati/${a.id}?vedi=1` : undefined} target="_blank" rel="noopener">📎 {a.etichetta || a.nome_file}</a>)}
+          {e.allegati.map((a) => <LinkDoc key={a.id} a={a} className="drlink" />)}
           {mis.length > 0 && <button className="tag" style={{ cursor: 'pointer', fontWeight: 600 }} onClick={() => vai('valori', `evento:${e.id}`)}>📊 {mis.length} valor{mis.length === 1 ? 'e' : 'i'}</button>}
         </div>
         <Catena e={e} d={d} vai={vai} modifica={modifica} />

@@ -3,6 +3,7 @@
  * Regola 5: gli ultimi valori si riportano con la data e l'intervallo del
  * laboratorio, senza «fuori dai valori attesi».
  */
+import { titoloDoc } from './Documenti';
 import type { Impegno, Misura } from '@quadro/shared';
 import { corto, mese, numero } from './comuni';
 import type { Dati } from './dati';
@@ -43,7 +44,7 @@ export function FoglioVisita({ s, d }: { s: Impegno; d: Dati }) {
       {s.domande && <><h3>Domande da fare</h3><ul>{s.domande.split('\n').filter(Boolean).map((x, i) => <li key={i}>{x}</li>)}</ul></>}
       {s.porta && <><h3>Da portare</h3><ul><li>{s.porta}</li></ul></>}
       {s.note && <><h3>Motivo</h3><ul><li>{s.note}</li></ul></>}
-      {documenti.length > 0 && <><h3>Documenti allegati</h3><ul>{documenti.map((x) => <li key={x.id}>{x.etichetta || x.nome_file}{x.valido_fino && ` — valido fino al ${corto(x.valido_fino)}`}</li>)}</ul></>}
+      {documenti.length > 0 && <><h3>Documenti allegati</h3><ul>{documenti.map((x) => <li key={x.id}>{titoloDoc(x)}{x.valido_fino && ` — valido fino al ${corto(x.valido_fino)}`}</li>)}</ul></>}
     </div>
   );
 }

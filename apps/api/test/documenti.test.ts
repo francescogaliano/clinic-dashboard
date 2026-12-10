@@ -139,3 +139,34 @@ describe('documenti', () => {
     }
   });
 });
+
+describe('titolo e categoria dei documenti', () => {
+  it('un documento senza titolo non entra; sotto una visita eredita il suo', async () => {
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const { c, persona, visita } = await prepara(anna);
+    const r = await c.carica(`/api/persone/${persona.id}/documenti?${qs({ nome: 'scan_0034.pdf', tipo_doc: 'altro' })}`, PDF);
+    expect(r.status).toBe(400);
+    expect(await errore(r)).toContain('Serve un titolo');
+    expect(b.file.size).toBe(0);
+    const sotto = await c.carica(`/api/eventi/${visita.id}/allegati?${qs({ nome: 'scan_0035.pdf' })}`, PDF);
+    expect(sotto.status).toBe(201);
+    expect((await sotto.json() as { etichetta: string }).etichetta).toBe('Ecografia addome');
+  });
+
+  it('la categoria suggerita viene dal nome del file o dal posto, mai dal contenuto', async () => {
+    const { suggerisciTipoDoc, sembraNomeFile, formatoFile } = await import('@quadro/shared');
+    expect(suggerisciTipoDoc('Lettera_dimissione_ospedale.pdf')?.tipo).toBe('lettera_dimissione');
+    expect(suggerisciTipoDoc('Visita_Neuropsicologica_pre_trattamento.docx')?.tipo).toBe('referto');
+    expect(suggerisciTipoDoc('esenzione 031.jpg')?.tipo).toBe('esenzione');
+    expect(suggerisciTipoDoc('Tessera Sanitaria fronte.jpg')?.tipo).toBe('documento_identita');
+    expect(suggerisciTipoDoc('Certificato idoneità.pdf')?.tipo).toBe('certificato');
+    expect(suggerisciTipoDoc('IMG_2041.jpg')).toBeNull();
+    expect(suggerisciTipoDoc('IMG_2041.jpg', 'esame')).toEqual({ tipo: 'referto', perche: expect.any(String) });
+    expect(suggerisciTipoDoc('IMG_2041.jpg', 'agenda')?.tipo).toBe('impegnativa');
+    expect(sembraNomeFile('referto-agosto.pdf')).toBe(true);
+    expect(sembraNomeFile('IMG_2041')).toBe(true);
+    expect(sembraNomeFile('Referto ecografia addome')).toBe(false);
+    expect(formatoFile('x.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')).toBe('DOCX');
+    expect(formatoFile('foto.heic', '')).toBe('HEIC');
+  });
+});

@@ -335,6 +335,8 @@ export async function salvaAllegato(
   const etichetta = m.etichetta ?? padre?.titolo ?? '';
   const dataDoc = m.data_doc !== undefined ? m.data_doc : padre?.data ?? null;
   const emesso = m.emesso_da ?? padre?.da ?? '';
+  // il titolo e' quello che si legge nell'archivio: mai vuoto, e mai solo il nome del file
+  if (!etichetta.trim()) return c.json({ errore: 'Serve un titolo per il documento (per esempio «Referto ecografia addome»)' }, 400);
 
   await c.env.FILES.put(chiave, dati, {
     httpMetadata: { contentType: tipo.mime },

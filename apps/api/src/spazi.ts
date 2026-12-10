@@ -8,7 +8,7 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import {
   AREE_BASE, AccettaInvito, CONSENSI_ACCOUNT, NuovaPersona, NuovoConsensoAccount, NuovoInvito, NuovoSpazio,
-  VERSIONI_DOCUMENTI, type Consenso, type Invito, type InvitoCreato, type Membro, type Persona, type Ruolo, type Spazio,
+  VERSIONI_DOCUMENTI, type Consenso, type PersonaSeguita, type Invito, type InvitoCreato, type Membro, type Persona, type Ruolo, type Spazio,
 } from '@quadro/shared';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
@@ -35,7 +35,7 @@ function primoErrore(e: { issues: { message: string }[] }): string {
 export const spazi = new Hono<Contesto>();
 /* Middleware solo sui percorsi di questo modulo: un use('*') su un router
    montato in /api catturerebbe anche /api/salute e il login. */
-for (const percorso of ['/consensi', '/consensi/*', '/spazi', '/spazi/*', '/persone/:id', '/inviti/*']) {
+for (const percorso of ['/consensi', '/consensi/*', '/spazi', '/spazi/*', '/persone', '/persone/:id', '/inviti/*']) {
   spazi.use(percorso, bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ errore: 'Richiesta troppo grande' }, 413) }));
   spazi.use(percorso, richiediUtente);
 }
@@ -146,25 +146,86 @@ spazi.post('/spazi/:id/persone', async (c) => {
   }
 
   const personaId = nuovoId('p');
+  await c.env.DB.batch(istruzioniPersona(c.env.DB, io.id, spazioId, personaId, p, tipo, new Date().toISOString()));
+  // si restituisce cio' che e' stato salvato, riletto dal database
+  const persona = await c.env.DB.prepare('SELECT id, spazio_id, nome, cognome, nato, base_giuridica FROM persone WHERE id = ?')
+    .bind(personaId).first<Persona>();
+  return c.json(persona, 201);
+});
+
+
+/* consenso, persona e aree di partenza: sempre insieme, in una transazione */
+function istruzioniPersona(db: D1Database, utenteId: string, spazioId: string, personaId: string,
+  p: { nome: string; cognome: string; nato: string | null; base_giuridica: string; versione_documento: string; estremi: string },
+  tipo: 'rappresentanza' | 'dati_salute', ora: string): D1PreparedStatement[] {
   const consensoId = nuovoId('cons');
-  const ora = new Date().toISOString();
-  // consenso e persona nella stessa transazione: non esiste una persona senza la sua base giuridica documentata
-  await c.env.DB.batch([
-    c.env.DB.prepare(
+  return [
+    db.prepare(
       `INSERT INTO consensi (id, utente_id, spazio_id, persona_id, tipo, versione_documento, dato, metodo, note)
        VALUES (?, ?, ?, ?, ?, ?, ?, 'web', ?)`,
-    ).bind(consensoId, io.id, spazioId, personaId, tipo, p.versione_documento, ora, p.estremi),
-    c.env.DB.prepare(
+    ).bind(consensoId, utenteId, spazioId, personaId, tipo, p.versione_documento, ora, p.estremi),
+    db.prepare(
       `INSERT INTO persone (id, spazio_id, base_giuridica, consenso_id, nome, cognome, nato, creato, modificato)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(personaId, spazioId, p.base_giuridica, consensoId, p.nome, p.cognome, p.nato, ora, ora),
-    // le aree di partenza nascono con la persona
     ...AREE_BASE.map((a, i) =>
-      c.env.DB.prepare('INSERT INTO aree (persona_id, id, nome, colore, gruppo, ordine) VALUES (?, ?, ?, ?, ?, ?)')
+      db.prepare('INSERT INTO aree (persona_id, id, nome, colore, gruppo, ordine) VALUES (?, ?, ?, ?, ?, ?)')
         .bind(personaId, a.id, a.nome, a.colore, a.gruppo, i)),
-    voceRegistro(c.env.DB, { utenteId: io.id, spazioId, personaId, azione: 'creazione', risorsa: 'persone/' + personaId, dettaglio: { base: p.base_giuridica } }),
+    voceRegistro(db, { utenteId, spazioId, personaId, azione: 'creazione', risorsa: 'persone/' + personaId, dettaglio: { base: p.base_giuridica } }),
+  ];
+}
+
+/**
+ * Le persone che segui, in tutti i tuoi gruppi, con il tuo ruolo e chi altro aiuta.
+ * Nell'app ogni persona ha il suo gruppo: «chi aiuta con Carlo» sono gli altri membri del suo gruppo.
+ */
+spazi.get('/persone', async (c) => {
+  const io = c.get('utente');
+  const db = c.env.DB;
+  const [pers, altri] = await db.batch([
+    db.prepare(
+      `SELECT p.id, p.spazio_id, p.nome, p.cognome, p.nato, p.base_giuridica, m.ruolo
+       FROM persone p JOIN membri m ON m.spazio_id = p.spazio_id AND m.utente_id = ? ORDER BY p.creato`,
+    ).bind(io.id),
+    db.prepare(
+      `SELECT m.spazio_id, u.nome, u.email, m.ruolo FROM membri m JOIN utenti u ON u.id = m.utente_id
+       WHERE m.utente_id <> ? AND m.spazio_id IN (SELECT spazio_id FROM membri WHERE utente_id = ?) ORDER BY m.aggiunto`,
+    ).bind(io.id, io.id),
   ]);
-  // si restituisce cio' che e' stato salvato, riletto dal database
+  const perGruppo = new Map<string, { nome: string; email: string; ruolo: Ruolo }[]>();
+  for (const a of (altri!.results as { spazio_id: string; nome: string; email: string; ruolo: Ruolo }[])) {
+    perGruppo.set(a.spazio_id, [...(perGruppo.get(a.spazio_id) ?? []), { nome: a.nome, email: a.email, ruolo: a.ruolo }]);
+  }
+  const lista: PersonaSeguita[] = (pers!.results as (Persona & { ruolo: Ruolo })[]).map((p) => ({ ...p, aiutanti: perGruppo.get(p.spazio_id) ?? [] }));
+  await registra(db, { utenteId: io.id, azione: 'lettura', risorsa: 'persone', dettaglio: { righe: lista.length } });
+  return c.json(lista);
+});
+
+/**
+ * Aggiungere una persona da seguire: nasce con il suo gruppo, di cui sei responsabile.
+ * Gruppo, consenso, persona e aree in UNA transazione.
+ */
+spazi.post('/persone', async (c) => {
+  const io = c.get('utente');
+  const d = NuovaPersona.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  if (!(await consensiAccountValidi(c.env.DB, io.id))) {
+    return c.json({ errore: "Prima vanno accettati i termini d'uso e l'informativa privacy" }, 403);
+  }
+  const p = d.data;
+  const tipo = p.base_giuridica === 'rappresentante_legale' ? 'rappresentanza' : 'dati_salute';
+  if (p.versione_documento !== VERSIONI_DOCUMENTI[tipo]) {
+    return c.json({ errore: 'Versione del documento non aggiornata: ricarica la pagina' }, 409);
+  }
+  const spazioId = nuovoId('sp');
+  const personaId = nuovoId('p');
+  const ora = new Date().toISOString();
+  await c.env.DB.batch([
+    c.env.DB.prepare('INSERT INTO spazi (id, nome, creato, creato_da) VALUES (?, ?, ?, ?)').bind(spazioId, `${p.nome} ${p.cognome}`.trim(), ora, io.id),
+    c.env.DB.prepare("INSERT INTO membri (spazio_id, utente_id, ruolo, aggiunto) VALUES (?, ?, 'titolare', ?)").bind(spazioId, io.id, ora),
+    voceRegistro(c.env.DB, { utenteId: io.id, spazioId, azione: 'creazione', risorsa: 'spazi/' + spazioId }),
+    ...istruzioniPersona(c.env.DB, io.id, spazioId, personaId, p, tipo, ora),
+  ]);
   const persona = await c.env.DB.prepare('SELECT id, spazio_id, nome, cognome, nato, base_giuridica FROM persone WHERE id = ?')
     .bind(personaId).first<Persona>();
   return c.json(persona, 201);

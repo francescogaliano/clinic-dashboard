@@ -4,9 +4,10 @@
  */
 import { ImportaVecchiaApp } from './Importa';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { Persona, Spazio } from '@quadro/shared';
+import type { Io, PersonaSeguita } from '@quadro/shared';
+import { Avatar, Chi, COSE_CHI, type CosaChi } from './Chi';
 import { api, messaggio } from '../api';
-import { anni, mappaAree } from './comuni';
+import { mappaAree } from './comuni';
 import { azioni, caricaTutto, type Dati } from './dati';
 import { caricaDemo, demoDisponibile } from './demo';
 import { Panoramica } from './Panoramica';
@@ -22,9 +23,10 @@ import { Modulo, type Richiesta } from './Modulo';
 const SEZIONI = [['oggi', '🏠', 'Oggi'], ['agenda', '📅', 'Agenda'], ['storia', '📋', 'Storia'], ['valori', '📊', 'Valori'], ['cure', '💊', 'Cure']] as const;
 export type Sezione = (typeof SEZIONI)[number][0];
 
-type Props = { spazio: Spazio; persona: Persona; persone: Persona[]; scegliPersona: (id: string) => void; impostazioni: () => void };
+type Props = { io: Io; seguite: PersonaSeguita[]; persona: PersonaSeguita; scegliPersona: (id: string) => void; ricaricaSeguite: () => Promise<void>; esci: () => void };
 
-export function Quadro({ spazio, persona, persone, scegliPersona, impostazioni }: Props) {
+export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, esci }: Props) {
+  const spazio = { id: persona.spazio_id, ruolo: persona.ruolo };
   const [d, setD] = useState<Dati | null>(null);
   const [errore, setErrore] = useState<string>();
   const [tab, setTab] = useState<Sezione>('oggi');
@@ -32,7 +34,6 @@ export function Quadro({ spazio, persona, persone, scegliPersona, impostazioni }
   const [cerca, setCerca] = useState('');
   const [modulo, setModulo] = useState<Richiesta | null>(null);
   const [demo, setDemo] = useState<string | null>(null);
-  const [scelta, setScelta] = useState(false);
   const [nomi, setNomi] = useState<Map<string, string>>(new Map());
   useEffect(() => { api.membri(spazio.id).then((m) => setNomi(new Map(m.map((x) => [x.utente_id, x.nome || x.email])))).catch(() => undefined); }, [spazio.id]);
   const puoScrivere = spazio.ruolo !== 'lettore';
@@ -79,28 +80,20 @@ export function Quadro({ spazio, persona, persone, scegliPersona, impostazioni }
   const fatto = (id: string) => void esegui(azioni.fatto(id));
   const comuni = d ? { d, aree, vai, nuovo, modifica, esegui, fuoco, puoScrivere, nomi } : null;
 
-  const eta = anni(persona.nato);
   const nomeCompleto = [persona.nome, persona.cognome].filter(Boolean).join(' ');
+  const foglioChi = modulo && (COSE_CHI as readonly string[]).includes(modulo.cosa) ? (modulo.cosa as CosaChi) : null;
 
   return (
     <>
       <header>
         <div className="hrow hrow1">
-          <h1>🩺<span className="htxt"> Quadro</span></h1>
-          <div className="hpaz">
-            <button className="hpaz-nome" onClick={() => d && apri({ cosa: 'emergenza', id: null })} title="Scheda e foglio d'emergenza"
-              style={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
-              👤 {nomeCompleto}{eta !== null && <span style={{ color: 'var(--ink-3)', fontWeight: 400 }}> · {eta} anni</span>}</button>
-            {persone.length > 1 && <button className="tondo hcambia" title="Cambia persona" aria-label="Cambia persona" onClick={() => setScelta(!scelta)} style={{ fontSize: 15, padding: '2px 7px', color: 'var(--ink-3)' }}>⇄</button>}
-          </div>
-          <button className="tondo" title="Impostazioni: persone, famiglia, account" aria-label="Impostazioni" onClick={impostazioni}>⚙</button>
+          {/* il nome apre «chi segui» (cambiare persona, aggiungerne una, scheda, aiutanti); l'iniziale apre il tuo account */}
+          <button className="hchi" onClick={() => apri({ cosa: 'chi-segui', id: null })} aria-label={`${nomeCompleto}: cambia persona o apri la scheda`}>
+            <Avatar id={persona.id} nome={persona.nome} />
+            <span className="hchi-nome">{nomeCompleto}</span><span className="hchi-giu" aria-hidden="true">▾</span>
+          </button>
+          <button className="hme" onClick={() => apri({ cosa: 'tu', id: null })} aria-label="Il tuo account" title={io.email}>{(io.nome || io.email)[0]!.toUpperCase()}</button>
         </div>
-        {scelta && (
-          <div className="hrow" style={{ paddingBottom: 8, flexWrap: 'wrap', gap: 6 }}>
-            {persone.map((p) => <button key={p.id} className="tondo" aria-current={p.id === persona.id} onClick={() => { setScelta(false); scegliPersona(p.id); }}
-              style={p.id === persona.id ? { background: 'var(--ink)', color: 'var(--paper)' } : undefined}>{p.nome} {p.cognome}</button>)}
-          </div>
-        )}
         <div className="hrow hrow2">
           <span className="cerca"><input value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder="🔍 Cerca: colesterolo, visita, farmaci…" aria-label="Cerca" /></span>
           {puoScrivere && <button className="add" onClick={() => apri({ cosa: 'scegli', id: null })} title="Aggiungi referto, evento o farmaco">＋ Aggiungi</button>}
@@ -140,7 +133,9 @@ export function Quadro({ spazio, persona, persone, scegliPersona, impostazioni }
         ))}
       </nav>
       {puoScrivere && <button id="fab" aria-label="Aggiungi" onClick={() => apri({ cosa: 'scegli', id: null })}>＋</button>}
-      {modulo && d && <Modulo richiesta={modulo} d={d} aree={aree} personaId={persona.id} chiudi={chiudiModulo}
+      {foglioChi && <Chi cosa={foglioChi} io={io} seguite={seguite} seguita={persona} d={d} chiudi={chiudiModulo} vai={(c) => setModulo({ cosa: c, id: null })}
+        apriModulo={(c) => setModulo({ cosa: c, id: null })} scegli={scegliPersona} ricaricaSeguite={ricaricaSeguite} ricaricaQuadro={ricarica} esci={esci} />}
+      {modulo && d && !foglioChi && <Modulo richiesta={modulo} d={d} aree={aree} personaId={persona.id} chiudi={chiudiModulo}
         cambia={setModulo} salvato={async () => { chiudiModulo(); await ricarica(); }} />}
     </>
   );

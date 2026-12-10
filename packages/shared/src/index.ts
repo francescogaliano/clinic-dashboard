@@ -162,6 +162,11 @@ export const Persona = z.object({
 });
 export type Persona = z.infer<typeof Persona>;
 
+/** Una persona che segui, con il tuo ruolo e chi altro aiuta con lei (gli altri membri del suo gruppo). */
+export const Aiutante = z.object({ nome: z.string(), email: z.string(), ruolo: Ruolo });
+export const PersonaSeguita = Persona.extend({ ruolo: Ruolo, aiutanti: z.array(Aiutante) });
+export type PersonaSeguita = z.infer<typeof PersonaSeguita>;
+
 /* ---------------------------------------------------------- membri, inviti */
 
 export const Membro = z.object({
@@ -777,10 +782,12 @@ const CampiProfilo = z.object({
   nome: z.string().trim().min(1, 'Serve un nome').max(100),
   cognome: Testo(100),
   nato: DataIso.nullable(),
+  luogo_nascita: Testo(100),
   codice_fiscale: z.union([z.literal(''), z.string().trim().toUpperCase().regex(/^[A-Z0-9]{16}$/, 'Codice fiscale di 16 caratteri')]),
   gruppo_sanguigno: Testo(10),
   allergie: Testo(1000),
-  indirizzo: Testo(300),
+  indirizzo: Testo(300), // residenza
+  domicilio: Testo(300), // solo se diverso dalla residenza
   telefono: Testo(50),
   contatti: Testo(1000),
   riassunto: Testo(4000),
@@ -835,3 +842,39 @@ export const NuovaArea = CampiArea.extend({ gruppo: CampiArea.shape.gruppo.defau
 export const ModificaArea = CampiArea.partial().refine((m) => Object.keys(m).length > 0, 'Nessun campo da modificare');
 export const Disciplina = z.object({ area_id: z.string(), nome: z.string() });
 export const NuovaDisciplina = z.object({ area_id: z.string().max(40), nome: z.string().trim().min(1, 'Serve un nome').max(100) });
+
+/* ------------------------------------------------- categoria dei documenti */
+
+/**
+ * Suggerimento NON vincolante della categoria di un documento, da parole nel nome del file e dal posto
+ * in cui lo si carica. Deterministico, spiegabile, sempre modificabile dall'utente; nessuna lettura del contenuto.
+ * L'ordine conta: le categorie piu' specifiche prima del generico «referto».
+ */
+const PAROLE_DOC: [TipoDocumento, RegExp][] = [
+  ['lettera_dimissione', /dimission|\bldo\b/],
+  ['piano_terapeutico', /piano[ _-]?terapeutic|\bpt[ _-]/],
+  ['esenzione', /esenzion|ticket/],
+  ['invalidita', /invalidit|\b104\b|inps|accompagnament/],
+  ['certificato', /certificat/],
+  ['impegnativa', /impegnativ|prenotazion/],
+  ['ricetta', /ricett|prescrizion/],
+  ['consenso', /consens/],
+  ['fattura', /fattur|ricevut|scontrin|pagament/],
+  ['documento_identita', /carta[ _-]?d?[ _-]?identit|tessera[ _-]?sanitari|\bcie?\b|patente|passaport|codice[ _-]?fiscale/],
+  ['referto', /refert|esam[ei]|analisi|emocromo|\beco|ecograf|\brx\b|radiograf|\btac\b|\btc\b|risonanz|\brmn?\b|\becg\b|holter|spirometr|visita|laboratori|biops|istolog|mammograf|colonscop|gastroscop|endoscop|densitometr|moc\b/],
+];
+export function suggerisciTipoDoc(nomeFile: string, contesto?: string | null): { tipo: TipoDocumento; perche: string } | null {
+  const n = nomeFile.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\.[a-z0-9]{1,5}$/, '').replace(/[_.]+/g, ' ');
+  for (const [tipo, re] of PAROLE_DOC) if (re.test(n)) return { tipo, perche: 'dal nome del file' };
+  if (contesto === 'visita' || contesto === 'esame' || contesto === 'imaging') return { tipo: 'referto', perche: 'e\' attaccato a una visita o a un esame' };
+  if (contesto === 'agenda') return { tipo: 'impegnativa', perche: 'e\' attaccato a un appuntamento' };
+  return null;
+}
+/** Un titolo che in realta' e' il nome di un file («scan_0034.pdf»): non va mostrato come titolo. */
+export const sembraNomeFile = (s: string) => /\.(pdf|jpe?g|png|webp|heic|docx?|txt|tiff?)$/i.test(s.trim()) || /^(img|scan|dsc|whatsapp|documento?)[ _-]?\d/i.test(s.trim());
+/** Il formato del file in breve, per l'etichetta accanto al titolo. */
+export function formatoFile(nomeFile: string, mime: string): string {
+  const da: Record<string, string> = { 'application/pdf': 'PDF', 'image/jpeg': 'JPG', 'image/png': 'PNG', 'image/webp': 'WEBP', 'image/heic': 'HEIC', 'application/msword': 'DOC',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'DOCX' };
+  return da[mime] ?? (/\.([a-z0-9]{2,5})$/i.exec(nomeFile)?.[1] ?? '').toUpperCase();
+}

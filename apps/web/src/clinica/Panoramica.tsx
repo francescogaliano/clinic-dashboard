@@ -3,6 +3,7 @@
  * Stessa struttura della vecchia app (vistaOggi), senza i giudizi sui valori
  * (regola 5): niente «fuori norma», «in miglioramento», conteggi d'allarme.
  */
+import { titoloDoc } from './Documenti';
 import { useState, type ReactNode } from 'react';
 import type { Condizione, Farmaco, Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto, fraQuanto, gg, mese, oggiIso, type Aree } from './comuni';
@@ -38,7 +39,7 @@ export function Panoramica(props: Props) {
   scorteBasse.forEach((f) => avvisi.push(<><b>{f.nome}</b> quasi finita: restano {residuo(f, d.dosi)} {f.unita}, circa {autonomia(f, d.dosi)} giorni</>));
   inRitardo.forEach((s) => avvisi.push(<><b>In ritardo:</b> {s.tit}</>));
   d.documenti.filter((x) => x.valido_fino && gg(x.valido_fino) <= 30).forEach((x) => avvisi.push(
-    <><b>{x.etichetta || 'Documento'}</b> {gg(x.valido_fino) < 0 ? `scaduto il ${corto(x.valido_fino)}` : `scade il ${corto(x.valido_fino)}`}</>));
+    <><b>{titoloDoc(x)}</b> {gg(x.valido_fino) < 0 ? `scaduto il ${corto(x.valido_fino)}` : `scade il ${corto(x.valido_fino)}`}</>));
 
   // vicini (21 giorni) completati con i successivi fino ad almeno tre
   const vicini = ap.filter((s) => gg(quandoImpegno(s)) <= 21).slice(0, 5);
@@ -173,7 +174,7 @@ function VoceDaFare({ s, d, aree, aperto, apri, vai, modifica, fatto, nuovo }: {
             {s.note && riga('📝', s.note)}
             {s.porta && riga('🎒', `Da portare: ${s.porta}`)}
             {s.domande && riga('❓', <span style={{ whiteSpace: 'pre-line' }}>{s.domande}</span>)}
-            {s.allegati.length > 0 && riga('📎', s.allegati.map((a) => a.etichetta || a.nome_file).join(', '))}
+            {s.allegati.length > 0 && riga('📎', s.allegati.map((a) => titoloDoc(a)).join(', '))}
             {origine && riga('↑', <>Nasce da: <b>{origine.tit}</b> del {corto(origine.data)}</>)}
             {per && riga('→', <>Serve per: <b>{per.tit}</b></>)}
             {prima.length > 0 && riga('↳', <>Prima serve: {prima.map((x) => <b key={x.id}>{x.tit} </b>)}</>)}

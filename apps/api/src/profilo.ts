@@ -13,7 +13,7 @@ import { registra, voceRegistro } from './registro';
 export const profilo = new Hono<Contesto>();
 for (const p of ['/persone/:id/profilo', '/persone/:id/aree', '/persone/:id/aree/*', '/persone/:id/discipline', '/persone/:id/discipline/*']) profilo.use(p, richiediUtente);
 
-const CAMPI = ['nome', 'cognome', 'nato', 'codice_fiscale', 'gruppo_sanguigno', 'allergie', 'indirizzo', 'telefono', 'contatti',
+const CAMPI = ['nome', 'cognome', 'nato', 'luogo_nascita', 'codice_fiscale', 'gruppo_sanguigno', 'allergie', 'indirizzo', 'domicilio', 'telefono', 'contatti',
   'riassunto', 'riassunto_paziente', 'mdb_nome', 'mdb_indirizzo', 'mdb_telefono', 'mdb_cellulare'] as const;
 
 async function carica(db: D1Database, personaId: string): Promise<Profilo> {

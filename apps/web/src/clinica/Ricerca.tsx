@@ -2,6 +2,7 @@
  * Ricerca in tutto il quadro (vecchia app: ricerca): referti, impegni,
  * medicine, parametri, condizioni, medici. Si apre la voce nella sua sezione.
  */
+import { titoloDoc } from './Documenti';
 import { normalizzaNome } from '@quadro/shared';
 import { corto } from './comuni';
 import type { Comuni } from './Quadro';
@@ -15,7 +16,7 @@ export function Ricerca({ d, vai, testo }: Comuni & { testo: string }) {
     ['Medicine', d.farmaci.filter((f) => c(f.nome, f.principio, f.perche)).map((f) => ({ id: f.id, tit: f.nome, sotto: [f.dose, f.freq].filter(Boolean).join(' · '), dove: 'cure' }))],
     ['Valori', d.analiti.filter((a) => a.misure > 0 && c(a.nome, a.comune, ...a.alias)).map((a) => ({ id: a.aree[0] ?? '', tit: a.comune || a.nome, sotto: `${a.misure} misure`, dove: 'valori' }))],
     ['Condizioni', d.condizioni.filter((p) => c(p.nome, p.note)).map((p) => ({ id: p.id, tit: p.nome, sotto: p.stato, dove: 'oggi' }))],
-    ['Documenti', d.documenti.filter((x) => c(x.etichetta, x.emesso_da, x.note, x.nome_file)).map((x) => ({ id: x.id, tit: x.etichetta || x.nome_file, sotto: `${corto(x.data_doc)}${x.emesso_da ? ` · ${x.emesso_da}` : ''}`, dove: 'documenti' }))],
+    ['Documenti', d.documenti.filter((x) => c(x.etichetta, x.emesso_da, x.note, x.nome_file)).map((x) => ({ id: x.id, tit: titoloDoc(x), sotto: `${corto(x.data_doc)}${x.emesso_da ? ` · ${x.emesso_da}` : ''}`, dove: 'documenti' }))],
     ['Medici', d.medici.filter((m) => c(m.nome, m.specialita, m.struttura)).map((m) => ({ id: m.id, tit: m.nome, sotto: m.specialita, dove: 'esami' }))],
   ];
   const tot = gruppi.reduce((n, [, l]) => n + l.length, 0);

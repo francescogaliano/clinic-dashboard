@@ -74,3 +74,64 @@ a.mini{text-decoration:none; display:inline-block}
 .dose-oggi .spunta{width:32px; height:32px; border-radius:50%; border:1.5px solid var(--line); color:var(--ink-3); font-size:14px; flex:none}
 .dose-oggi .spunta[aria-pressed="true"]{background:var(--buono-bg); border-color:var(--buono); color:var(--buono)}
 .dose-oggi.presa .cosa b{color:var(--ink-3); text-decoration:line-through; text-decoration-color:var(--line)}
+
+/* ---------- Persone e aiutanti: testata con il nome (apre «chi segui») e l'iniziale (apre «tu») ---------- */
+.hrow1{justify-content:space-between}
+.hchi{display:flex; align-items:center; gap:9px; min-height:44px; min-width:0; flex:1; background:none; border:0; padding:0; font:inherit; color:var(--ink); text-align:left; cursor:pointer}
+.hchi-nome{font-weight:600; font-size:16.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.hchi-giu{color:var(--ink-3); font-size:13px}
+.hme{width:38px; height:38px; border-radius:50%; background:var(--ink); color:var(--paper); border:0; font:inherit; font-weight:700; flex:none; cursor:pointer}
+.av{width:34px; height:34px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; color:#fff; flex:none}
+.av-g, .me-g{width:52px; height:52px; font-size:20px}
+.me{border-radius:50%; background:var(--ink); color:var(--paper); display:inline-flex; align-items:center; justify-content:center; font-weight:700; flex:none}
+.modal.chi .mbody{padding-top:6px}
+.chi-lista{border-top:1px solid var(--line); margin:0 -4px}
+.chi-riga{display:flex; align-items:center; gap:12px; width:100%; padding:12px 4px; min-height:52px; border:0; border-bottom:1px solid var(--line); background:none; font:inherit; color:var(--ink); text-align:left}
+button.chi-riga{cursor:pointer}
+button.chi-riga:hover{background:var(--line-soft, rgba(0,0,0,.03))}
+.chi-t{flex:1; min-width:0; display:flex; flex-direction:column}
+.chi-t b{font-weight:600}
+.chi-t span{font-size:13px; color:var(--ink-3)}
+.chi-vai{color:var(--ink-3); font-size:20px}
+.chi-ok{color:#2E5FA3; font-weight:700}
+.chi-ico{font-size:20px; width:34px; text-align:center; flex:none}
+.chi-azione{display:block; width:100%; text-align:left; padding:14px 4px; border:0; border-bottom:1px solid var(--line); background:none; font:inherit; font-weight:600; color:#2E5FA3; cursor:pointer}
+.chi-sez{font-size:11.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-3); margin:22px 0 6px}
+.chi-nota{font-size:13px; color:var(--ink-3); margin:12px 0 0; line-height:1.45}
+.chi-ruolo{font-size:12px; font-weight:600; padding:3px 8px; border-radius:6px; white-space:nowrap; background:rgba(46,95,163,.12); color:#2E5FA3}
+.chi-ruolo.r-lettore{background:var(--line); color:var(--ink-3)}
+.chi-ruolo.r-titolare{background:var(--ink); color:var(--paper)}
+.chi-togli{border:0; background:none; font:inherit; font-size:13px; font-weight:600; color:#B42318; cursor:pointer; padding:8px 4px}
+.chi-input{width:100%; box-sizing:border-box; padding:12px; border:1px solid var(--line); border-radius:10px; font:inherit; font-size:16px; background:var(--panel); color:var(--ink)}
+.chi-scelta{cursor:pointer; align-items:flex-start}
+.chi-scelta input{margin-top:4px; width:18px; height:18px; flex:none}
+.chi-anche{display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin:14px 0 0; font-size:14px}
+.chi-anche span{color:var(--ink-3)}
+.chi-btn{display:block; width:100%; margin-top:16px; min-height:46px}
+.chi-link{margin-top:14px; font-size:13px; overflow-wrap:anywhere}
+.chi-link .mono{font-family:var(--mono, monospace); font-size:12px}
+.chi-errore{color:#B42318; font-size:13.5px; margin-top:10px}
+.chi-campo{display:flex; flex-direction:column; padding:10px 4px; border-bottom:1px solid var(--line)}
+.chi-campo span{font-size:12px; color:var(--ink-3)}
+.chi-campo b{font-weight:500}
+.chi-campo b.vuoto{color:var(--ink-3); font-weight:400}
+.chi-pericolo{margin-top:24px; padding:14px; border:1px solid rgba(180,35,24,.35); border-radius:12px; display:flex; flex-direction:column; gap:6px; color:#B42318}
+.chi-pericolo span{font-size:13px; color:var(--ink-3)}
+.chi-pericolo .mini{align-self:flex-start; color:#B42318}
+.chi-tu{display:flex; align-items:center; gap:14px; padding:4px 0 6px}
+.chi-tu b{display:block; font-size:20px}
+.chi-tu span{font-size:13.5px; color:var(--ink-3)}
+.chi-form label{display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--ink-3); margin-top:12px}
+.chi-form input:not([type=radio]):not([type=checkbox]){padding:12px; border:1px solid var(--line); border-radius:10px; font:inherit; font-size:16px; background:var(--panel); color:var(--ink)}
+.chi-form .chi-scelta{flex-direction:row; color:var(--ink); font-size:15px; margin-top:0}
+.chi-form .chi-dichiaro{flex-direction:row; gap:10px; color:var(--ink); font-size:14px; margin-top:16px; align-items:flex-start}
+
+/* formato del file accanto al titolo di un documento */
+.fmt{display:inline-block; vertical-align:middle; margin-left:6px; padding:1px 5px; border:1px solid var(--line); border-radius:4px; font-size:10px; font-weight:700; letter-spacing:.04em; color:var(--ink-3); line-height:1.4}
+
+/* riga di un documento sul telefono: le azioni vanno sotto il titolo, mai sopra (si cliccava il titolo invece di «apri») */
+@media (max-width:600px){
+  .riga-doc{flex-wrap:wrap}
+  .riga-doc .m{flex:1 1 60%}
+  .riga-doc .doc-az{flex-basis:100%; justify-content:flex-start !important; padding-left:30px}
+}
