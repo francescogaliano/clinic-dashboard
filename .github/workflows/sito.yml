@@ -39,7 +39,10 @@ jobs:
           fi
           "$wrangler" pages deploy sito --project-name quadro-sito --branch main --commit-dirty=true
       - name: Controllo dopo la pubblicazione
+        # un progetto Pages appena creato puo' rispondere 522 per qualche minuto: si riprova
         run: |
-          sleep 5
-          curl -sS -f -o /dev/null -w "%{http_code}\n" https://quadro-sito.pages.dev/
-          curl -sS -f https://quadro-sito.pages.dev/privacy | grep -q "Sono dati delicati"
+          for i in $(seq 1 12); do
+            if curl -sS -f https://quadro-sito.pages.dev/privacy | grep -q "Sono dati delicati"; then echo "sito online"; exit 0; fi
+            sleep 15
+          done
+          echo "::error::Il sito non risponde dopo 3 minuti"; exit 1
