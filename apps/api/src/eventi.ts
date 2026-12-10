@@ -229,51 +229,65 @@ async function sha256Byte(b: ArrayBuffer): Promise<string> {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 
+export const limiteAllegato = bodyLimit({ maxSize: MAX_BYTE_ALLEGATO, onError: (c) => c.json({ errore: `File troppo grande (massimo ${MAX_BYTE_ALLEGATO / 1024 / 1024} MB)` }, 413) });
+
+/**
+ * Salva un file come allegato di un evento o di un impegno dell'agenda.
+ * Unico punto che scrive allegati: stessi controlli (tipo dai primi byte,
+ * file non vuoto), stessa chiave logica, stessa impronta, per entrambi.
+ */
+export async function salvaAllegato(
+  c: Context<Contesto>,
+  acc: { personaId: string; spazioId: string },
+  padre: { colonna: 'evento_id' | 'scadenza_id'; id: string },
+): Promise<Response> {
+  const dati = await c.req.arrayBuffer();
+  if (dati.byteLength === 0) return c.json({ errore: 'File vuoto' }, 400);
+  const tipo = tipoDaiByte(new Uint8Array(dati, 0, Math.min(16, dati.byteLength)));
+  if (!tipo) return c.json({ errore: 'Tipo di file non ammesso: PDF, JPEG, PNG, WEBP o HEIC' }, 415);
+
+  const id = nuovoId('al');
+  const chiave = `persone/${acc.personaId}/allegati/${id}.${tipo.ext}`;
+  const impronta = await sha256Byte(dati);
+  const nome = nomePulito(c.req.query('nome') ?? '');
+  const etichetta = (c.req.query('etichetta') ?? '').slice(0, 200);
+  const ora = new Date().toISOString();
+
+  await c.env.FILES.put(chiave, dati, {
+    httpMetadata: { contentType: tipo.mime },
+    customMetadata: { sha256: impronta },
+    sha256: impronta, // R2 verifica l'integrita' all'arrivo
+  });
+  try {
+    await c.env.DB.batch([
+      c.env.DB.prepare(
+        `INSERT INTO allegati (id, persona_id, ${padre.colonna}, ordine, etichetta, nome_file, chiave, mime, byte, sha256, caricato)
+         VALUES (?, ?, ?, (SELECT COUNT(*) FROM allegati WHERE ${padre.colonna} = ?), ?, ?, ?, ?, ?, ?, ?)`,
+      ).bind(id, acc.personaId, padre.id, padre.id, etichetta, nome, chiave, tipo.mime, dati.byteLength, impronta, ora),
+      voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: 'allegati/' + id, dettaglio: { byte: dati.byteLength, mime: tipo.mime } }),
+    ]);
+  } catch (e) {
+    await c.env.FILES.delete(chiave); // niente file senza riga nel database
+    throw e;
+  }
+  // si restituisce cio' che e' stato salvato, riletto dal database
+  const r = await c.env.DB.prepare('SELECT id, etichetta, nome_file, mime, byte, sha256, caricato, chiave FROM allegati WHERE id = ?')
+    .bind(id).first<Omit<Allegato, 'disponibile'> & { chiave: string | null }>();
+  const { chiave: k, ...resto } = r!;
+  const a: Allegato = { ...resto, disponibile: k !== null };
+  return c.json(a, 201);
+}
+
 /**
  * Caricamento: il corpo della richiesta e' il file stesso (niente multipart),
- * nome ed etichetta nella query. Si rifiutano file troppo grandi e tipi non
- * ammessi prima di scrivere qualsiasi cosa.
+ * nome ed etichetta nella query.
  */
-eventi.post(
-  '/eventi/:id/allegati',
-  bodyLimit({ maxSize: MAX_BYTE_ALLEGATO, onError: (c) => c.json({ errore: `File troppo grande (massimo ${MAX_BYTE_ALLEGATO / 1024 / 1024} MB)` }, 413) }),
-  async (c) => {
-    const eventoId = c.req.param('id');
-    const acc = await accessoEvento(c, eventoId, 'scrivere');
-    if (acc instanceof Response) return acc;
-    const dati = await c.req.arrayBuffer();
-    if (dati.byteLength === 0) return c.json({ errore: 'File vuoto' }, 400);
-    const tipo = tipoDaiByte(new Uint8Array(dati, 0, Math.min(16, dati.byteLength)));
-    if (!tipo) return c.json({ errore: 'Tipo di file non ammesso: PDF, JPEG, PNG, WEBP o HEIC' }, 415);
-
-    const id = nuovoId('al');
-    const chiave = `persone/${acc.personaId}/allegati/${id}.${tipo.ext}`;
-    const impronta = await sha256Byte(dati);
-    const nome = nomePulito(c.req.query('nome') ?? '');
-    const etichetta = (c.req.query('etichetta') ?? '').slice(0, 200);
-    const ora = new Date().toISOString();
-
-    await c.env.FILES.put(chiave, dati, {
-      httpMetadata: { contentType: tipo.mime },
-      customMetadata: { sha256: impronta },
-      sha256: impronta, // R2 verifica l'integrita' all'arrivo
-    });
-    try {
-      await c.env.DB.batch([
-        c.env.DB.prepare(
-          `INSERT INTO allegati (id, persona_id, evento_id, ordine, etichetta, nome_file, chiave, mime, byte, sha256, caricato)
-           VALUES (?, ?, ?, (SELECT COUNT(*) FROM allegati WHERE evento_id = ?), ?, ?, ?, ?, ?, ?, ?)`,
-        ).bind(id, acc.personaId, eventoId, eventoId, etichetta, nome, chiave, tipo.mime, dati.byteLength, impronta, ora),
-        voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: 'allegati/' + id, dettaglio: { byte: dati.byteLength, mime: tipo.mime } }),
-      ]);
-    } catch (e) {
-      await c.env.FILES.delete(chiave); // niente file senza riga nel database
-      throw e;
-    }
-    const a: Allegato = { id, etichetta, nome_file: nome, mime: tipo.mime, byte: dati.byteLength, sha256: impronta, caricato: ora, disponibile: true };
-    return c.json(a, 201);
-  },
-);
+eventi.post('/eventi/:id/allegati', limiteAllegato, async (c) => {
+  const eventoId = c.req.param('id');
+  const acc = await accessoEvento(c, eventoId, 'scrivere');
+  if (acc instanceof Response) return acc;
+  return salvaAllegato(c, acc, { colonna: 'evento_id', id: eventoId });
+});
 
 async function allegatoConAccesso(c: Context<Contesto>, id: string, serve: Capacita) {
   const a = await c.env.DB.prepare('SELECT id, persona_id, nome_file, mime, chiave FROM allegati WHERE id = ?')

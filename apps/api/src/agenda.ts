@@ -1,0 +1,214 @@
+/*
+ * Agenda: impegni da fare o gia' fissati. Vedi il commento su NuovoImpegno in
+ * packages/shared per le regole (data contro entro, note contro porta, per_id).
+ */
+import { Hono } from 'hono';
+import { ChiudiImpegno, FissaImpegno, ModificaImpegno, NuovoImpegno, type Allegato, type Impegno } from '@quadro/shared';
+import type { Contesto } from './env';
+import { richiediUtente } from './accesso';
+import { nuovoId } from './cripto';
+import { accessoPersona, accessoRiga, dellaPersona, leggiJson, limiteJson, primoErrore } from './comuni';
+import { limiteAllegato, salvaAllegato } from './eventi';
+import { registra, voceRegistro } from './registro';
+
+export const agenda = new Hono<Contesto>();
+for (const p of ['/persone/:id/agenda', '/agenda/*']) agenda.use(p, richiediUtente);
+
+type Riga = Omit<Impegno, 'aree' | 'allegati' | 'fatto'> & { fatto: number };
+
+async function caricaImpegni(db: D1Database, personaId: string, opz: { soloId?: string; stato?: 'aperti' | 'fatti' | 'tutti' } = {}): Promise<Impegno[]> {
+  const cond = ['s.persona_id = ?'];
+  const val: string[] = [personaId];
+  if (opz.soloId) { cond.push('s.id = ?'); val.push(opz.soloId); }
+  if (opz.stato === 'aperti') cond.push('s.fatto = 0');
+  if (opz.stato === 'fatti') cond.push('s.fatto = 1');
+  const w = cond.join(' AND ');
+  const [base, aree, all] = await db.batch([
+    // aperti: prima i piu' vicini (data fissata o finestra), senza data in fondo; fatti: dal piu' recente
+    db.prepare(`SELECT s.id, s.tit, s.tipo, s.disciplina, s.data, s.entro, s.ora, s.dove, s.chi, s.note, s.porta, s.domande,
+                s.origine_id, s.per_id, s.fatto, s.evento_id FROM scadenze s WHERE ${w}
+                ORDER BY s.fatto, CASE WHEN s.fatto = 0 THEN COALESCE(s.data, s.entro) IS NULL END,
+                         CASE WHEN s.fatto = 0 THEN COALESCE(s.data, s.entro) END,
+                         CASE WHEN s.fatto = 1 THEN COALESCE(s.data, s.entro) END DESC, s.id`).bind(...val),
+    db.prepare(`SELECT x.scadenza_id AS id, x.area_id AS v FROM scadenze_aree x JOIN scadenze s ON s.id = x.scadenza_id WHERE ${w} ORDER BY x.ordine`).bind(...val),
+    db.prepare(`SELECT a.scadenza_id AS sid, a.id, a.etichetta, a.nome_file, a.mime, a.byte, a.sha256, a.caricato, a.chiave
+                FROM allegati a JOIN scadenze s ON s.id = a.scadenza_id WHERE ${w} ORDER BY a.ordine`).bind(...val),
+  ]);
+  const areeDi = new Map<string, string[]>();
+  for (const r of (aree?.results ?? []) as { id: string; v: string }[]) areeDi.set(r.id, [...(areeDi.get(r.id) ?? []), r.v]);
+  const allDi = new Map<string, Allegato[]>();
+  for (const r of (all?.results ?? []) as (Omit<Allegato, 'disponibile'> & { sid: string; chiave: string | null })[]) {
+    const { sid, chiave, ...a } = r;
+    allDi.set(sid, [...(allDi.get(sid) ?? []), { ...a, disponibile: chiave !== null }]);
+  }
+  return ((base?.results ?? []) as Riga[]).map((r) => ({ ...r, fatto: Boolean(r.fatto), aree: areeDi.get(r.id) ?? [], allegati: allDi.get(r.id) ?? [] }));
+}
+
+async function areeValide(db: D1Database, personaId: string, aree: string[]): Promise<boolean> {
+  const u = [...new Set(aree)];
+  if (!u.length) return true;
+  const r = await db.prepare(`SELECT COUNT(*) AS n FROM aree WHERE persona_id = ? AND id IN (${u.map(() => '?').join(',')})`).bind(personaId, ...u).first<{ n: number }>();
+  return r?.n === u.length;
+}
+
+/** per_id non deve creare un giro (A prepara B che prepara A). */
+async function creaCiclo(db: D1Database, id: string, perId: string): Promise<boolean> {
+  let cur: string | null = perId;
+  for (let i = 0; cur && i < 100; i++) {
+    if (cur === id) return true;
+    const r: { per_id: string | null } | null = await db.prepare('SELECT per_id FROM scadenze WHERE id = ?').bind(cur).first<{ per_id: string | null }>();
+    cur = r?.per_id ?? null;
+  }
+  return false;
+}
+
+/** Riferimenti: aree, visita d'origine, impegno preparato. Tutti della stessa persona. */
+async function riferimenti(db: D1Database, personaId: string, m: { aree?: string[] | undefined; origine_id?: string | null | undefined; per_id?: string | null | undefined }, id?: string): Promise<string | null> {
+  if (m.aree && !(await areeValide(db, personaId, m.aree))) return 'Area non valida';
+  if (m.origine_id && !(await dellaPersona(db, 'eventi', m.origine_id, personaId))) return "Visita d'origine non valida";
+  if (m.per_id) {
+    if (m.per_id === id) return 'Un impegno non puo\' preparare se stesso';
+    if (!(await dellaPersona(db, 'scadenze', m.per_id, personaId))) return 'Impegno collegato non valido';
+    if (id && (await creaCiclo(db, id, m.per_id))) return 'Collegamento circolare fra impegni';
+  }
+  return null;
+}
+
+function righeAree(db: D1Database, id: string, personaId: string, aree: string[]): D1PreparedStatement[] {
+  return [
+    db.prepare('DELETE FROM scadenze_aree WHERE scadenza_id = ?').bind(id),
+    ...[...new Set(aree)].map((a, i) => db.prepare('INSERT INTO scadenze_aree (scadenza_id, persona_id, area_id, ordine) VALUES (?, ?, ?, ?)').bind(id, personaId, a, i)),
+  ];
+}
+
+/* ------------------------------------------------------------ lettura */
+
+/** ?stato=aperti (predefinito) | fatti | tutti */
+agenda.get('/persone/:id/agenda', async (c) => {
+  const acc = await accessoPersona(c, c.req.param('id'), 'leggere');
+  if (acc instanceof Response) return acc;
+  const stato = c.req.query('stato') ?? 'aperti';
+  if (stato !== 'aperti' && stato !== 'fatti' && stato !== 'tutti') return c.json({ errore: 'Stato non valido' }, 400);
+  const lista = await caricaImpegni(c.env.DB, acc.personaId, { stato });
+  await registra(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'lettura', risorsa: `persone/${acc.personaId}/agenda`, dettaglio: { righe: lista.length } });
+  return c.json(lista);
+});
+
+/* ---------------------------------------------------------- scrittura */
+
+agenda.post('/persone/:id/agenda', limiteJson, async (c) => {
+  const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
+  if (acc instanceof Response) return acc;
+  const d = NuovoImpegno.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  const m = d.data;
+  const err = await riferimenti(c.env.DB, acc.personaId, m);
+  if (err) return c.json({ errore: err }, 400);
+  const id = nuovoId('ag');
+  await c.env.DB.batch([
+    c.env.DB.prepare(
+      `INSERT INTO scadenze (id, persona_id, tit, tipo, disciplina, data, entro, ora, dove, chi, note, porta, domande, origine_id, per_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(id, acc.personaId, m.tit, m.tipo, m.disciplina, m.data, m.entro, m.ora, m.dove, m.chi, m.note, m.porta, m.domande, m.origine_id, m.per_id),
+    ...righeAree(c.env.DB, id, acc.personaId, m.aree),
+    voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: 'agenda/' + id }),
+  ]);
+  const [creato] = await caricaImpegni(c.env.DB, acc.personaId, { soloId: id, stato: 'tutti' });
+  return c.json(creato, 201);
+});
+
+const COLONNE = ['tit', 'tipo', 'disciplina', 'data', 'entro', 'ora', 'dove', 'chi', 'note', 'porta', 'domande', 'origine_id', 'per_id'] as const;
+
+agenda.patch('/agenda/:id', limiteJson, async (c) => {
+  const id = c.req.param('id');
+  const acc = await accessoRiga(c, 'scadenze', id, 'scrivere');
+  if (acc instanceof Response) return acc;
+  const d = ModificaImpegno.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  const m = d.data;
+  const err = await riferimenti(c.env.DB, acc.personaId, m, id);
+  if (err) return c.json({ errore: err }, 400);
+  const campi = COLONNE.filter((k) => m[k] !== undefined);
+  const istruzioni: D1PreparedStatement[] = [];
+  if (campi.length) istruzioni.push(c.env.DB.prepare(`UPDATE scadenze SET ${campi.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).bind(...campi.map((k) => m[k] ?? null), id));
+  if (m.aree) istruzioni.push(...righeAree(c.env.DB, id, acc.personaId, m.aree));
+  istruzioni.push(voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'agenda/' + id }));
+  try {
+    await c.env.DB.batch(istruzioni);
+  } catch (e) {
+    // es. mettere una data a un impegno che ha ancora la finestra: lo rifiuta il database
+    if (e instanceof Error && /CHECK constraint failed/i.test(e.message)) {
+      return c.json({ errore: "Un impegno ha o una data fissata o una scadenza indicativa: per fissare l'appuntamento usa «fissa»" }, 400);
+    }
+    throw e;
+  }
+  const [agg] = await caricaImpegni(c.env.DB, acc.personaId, { soloId: id, stato: 'tutti' });
+  return c.json(agg);
+});
+
+/** «Ho preso l'appuntamento»: data fissata, finestra indicativa tolta, in un'unica istruzione. */
+agenda.post('/agenda/:id/fissa', limiteJson, async (c) => {
+  const id = c.req.param('id');
+  const acc = await accessoRiga(c, 'scadenze', id, 'scrivere');
+  if (acc instanceof Response) return acc;
+  const d = FissaImpegno.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  const f = d.data;
+  await c.env.DB.batch([
+    c.env.DB.prepare(`UPDATE scadenze SET data = ?, entro = NULL, ora = ?, dove = COALESCE(?, dove), chi = COALESCE(?, chi) WHERE id = ?`)
+      .bind(f.data, f.ora, f.dove ?? null, f.chi ?? null, id),
+    voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'agenda/' + id, dettaglio: { fissato: true } }),
+  ]);
+  const [agg] = await caricaImpegni(c.env.DB, acc.personaId, { soloId: id, stato: 'tutti' });
+  return c.json(agg);
+});
+
+/** Chiude l'impegno, facoltativamente con l'evento (della stessa persona) che l'ha soddisfatto. */
+agenda.post('/agenda/:id/fatto', limiteJson, async (c) => {
+  const id = c.req.param('id');
+  const acc = await accessoRiga(c, 'scadenze', id, 'scrivere');
+  if (acc instanceof Response) return acc;
+  const d = ChiudiImpegno.safeParse((await leggiJson(c.req.raw)) ?? {});
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  if (d.data.evento_id && !(await dellaPersona(c.env.DB, 'eventi', d.data.evento_id, acc.personaId))) return c.json({ errore: 'Evento non valido' }, 400);
+  await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE scadenze SET fatto = 1, evento_id = ? WHERE id = ?').bind(d.data.evento_id, id),
+    voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'agenda/' + id, dettaglio: { fatto: true } }),
+  ]);
+  const [agg] = await caricaImpegni(c.env.DB, acc.personaId, { soloId: id, stato: 'tutti' });
+  return c.json(agg);
+});
+
+agenda.post('/agenda/:id/riapri', async (c) => {
+  const id = c.req.param('id');
+  const acc = await accessoRiga(c, 'scadenze', id, 'scrivere');
+  if (acc instanceof Response) return acc;
+  await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE scadenze SET fatto = 0, evento_id = NULL WHERE id = ?').bind(id),
+    voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'agenda/' + id, dettaglio: { riaperto: true } }),
+  ]);
+  const [agg] = await caricaImpegni(c.env.DB, acc.personaId, { soloId: id, stato: 'tutti' });
+  return c.json(agg);
+});
+
+/** Eliminare un impegno elimina i suoi allegati (riga e file); chi lo «preparava» resta, senza collegamento. */
+agenda.delete('/agenda/:id', async (c) => {
+  const id = c.req.param('id');
+  const acc = await accessoRiga(c, 'scadenze', id, 'scrivere');
+  if (acc instanceof Response) return acc;
+  const chiavi = (await c.env.DB.prepare('SELECT chiave FROM allegati WHERE scadenza_id = ? AND chiave IS NOT NULL').bind(id).all<{ chiave: string }>()).results.map((r) => r.chiave);
+  await c.env.DB.batch([
+    c.env.DB.prepare('DELETE FROM scadenze WHERE id = ?').bind(id),
+    voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'eliminazione', risorsa: 'agenda/' + id, dettaglio: { file: chiavi.length } }),
+  ]);
+  if (chiavi.length) await c.env.FILES.delete(chiavi);
+  return c.json({ eliminato: true });
+});
+
+/** Allegati di un impegno: impegnativa, ricetta, preparazione all'esame. */
+agenda.post('/agenda/:id/allegati', limiteAllegato, async (c) => {
+  const id = c.req.param('id');
+  const acc = await accessoRiga(c, 'scadenze', id, 'scrivere');
+  if (acc instanceof Response) return acc;
+  return salvaAllegato(c, acc, { colonna: 'scadenza_id', id });
+});

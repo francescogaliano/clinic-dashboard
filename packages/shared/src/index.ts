@@ -573,3 +573,77 @@ export const Slot = z.string().regex(/^(([01]\d|2[0-3]):[0-5]\d|bisogno\d{1,15})
 export const NuovaDose = z.object({ giorno: DataIso, slot: Slot });
 export const Dose = z.object({ farmaco_id: z.string(), giorno: z.string(), slot: z.string(), quando: z.string(), chi: z.string() });
 export type Dose = z.infer<typeof Dose>;
+
+/* ----------------------------------------------------------------- agenda */
+
+/*
+ * Lezioni della vecchia app (docs/03), qui come regole:
+ * - `data` = appuntamento GIA' PRESO; `entro` = finestra indicativa («entro marzo»).
+ *   Mai entrambe (vincolo nel database). «Ho preso l'appuntamento» e' un'azione
+ *   apposta che fissa la data e toglie la finestra insieme.
+ * - `note` = il MOTIVO del controllo; `porta` = SOLO i documenti da portare.
+ * - `per_id` = l'impegno che questo prepara (l'esame prima della visita), senza cicli.
+ * - `evento_id` = l'evento che l'ha soddisfatto; `origine_id` = la visita che l'ha prescritto.
+ */
+export const TIPI_IMPEGNO = ['visita', 'esame', 'imaging', 'terapia', 'certificato', 'vaccino', 'altro'] as const;
+
+const CampiImpegno = z.object({
+  tit: z.string().trim().min(1, 'Serve un titolo').max(200),
+  tipo: z.enum(TIPI_IMPEGNO),
+  disciplina: Testo(100),
+  data: DataIso.nullable(),
+  entro: DataIso.nullable(),
+  ora: z.string().regex(/^(([01]\d|2[0-3]):[0-5]\d)?$/, 'Ora nel formato HH:MM'),
+  dove: Testo(200),
+  chi: Testo(200),
+  note: Testo(2000),
+  porta: Testo(1000),
+  domande: Testo(2000),
+  aree: z.array(z.string().max(40)).max(14),
+  origine_id: z.string().max(60).nullable(),
+  per_id: z.string().max(60).nullable(),
+});
+const unaSolaData = (m: { data?: string | null | undefined; entro?: string | null | undefined }) => !(m.data && m.entro);
+const MSG_DATE = { message: "Un impegno ha o una data fissata o una scadenza indicativa, non entrambe", path: ['entro'] };
+
+export const NuovoImpegno = CampiImpegno.extend({
+  tipo: CampiImpegno.shape.tipo.default('visita'),
+  disciplina: CampiImpegno.shape.disciplina.default(''),
+  data: CampiImpegno.shape.data.default(null),
+  entro: CampiImpegno.shape.entro.default(null),
+  ora: CampiImpegno.shape.ora.default(''),
+  dove: CampiImpegno.shape.dove.default(''),
+  chi: CampiImpegno.shape.chi.default(''),
+  note: CampiImpegno.shape.note.default(''),
+  porta: CampiImpegno.shape.porta.default(''),
+  domande: CampiImpegno.shape.domande.default(''),
+  aree: CampiImpegno.shape.aree.default([]),
+  origine_id: CampiImpegno.shape.origine_id.default(null),
+  per_id: CampiImpegno.shape.per_id.default(null),
+}).refine(unaSolaData, MSG_DATE);
+export type NuovoImpegno = z.input<typeof NuovoImpegno>;
+
+export const ModificaImpegno = CampiImpegno.partial()
+  .refine((m) => Object.keys(m).length > 0, 'Nessun campo da modificare')
+  .refine(unaSolaData, MSG_DATE);
+export type ModificaImpegno = z.input<typeof ModificaImpegno>;
+
+/** «Ho preso l'appuntamento»: fissa la data e toglie la finestra indicativa. */
+export const FissaImpegno = z.object({
+  data: DataIso,
+  ora: CampiImpegno.shape.ora.default(''),
+  dove: CampiImpegno.shape.dove.optional(),
+  chi: CampiImpegno.shape.chi.optional(),
+});
+/** Chiusura: facoltativamente con l'evento (visita, esame) che l'ha soddisfatto. */
+export const ChiudiImpegno = z.object({ evento_id: z.string().max(60).nullable().default(null) });
+
+export const Impegno = z.object({
+  id: z.string(), tit: z.string(), tipo: z.string(), disciplina: z.string(),
+  data: z.string().nullable(), entro: z.string().nullable(), ora: z.string(), dove: z.string(), chi: z.string(),
+  note: z.string(), porta: z.string(), domande: z.string(), aree: z.array(z.string()),
+  origine_id: z.string().nullable(), per_id: z.string().nullable(),
+  fatto: z.boolean(), evento_id: z.string().nullable(),
+  allegati: z.array(Allegato),
+});
+export type Impegno = z.infer<typeof Impegno>;
