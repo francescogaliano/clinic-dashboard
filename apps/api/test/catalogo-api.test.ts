@@ -2,7 +2,7 @@
  * Catalogo nell'API: parametri collegati, coda «Da sistemare», collega, separa, fondi.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Analita, DaSistemare, InvitoCreato, Persona, Risoluzione, Spazio, VERSIONI_DOCUMENTI } from '@quadro/shared';
+import { Analita, DaSistemare, FusioneFatta, InvitoCreato, Persona, Risoluzione, Spazio, VERSIONI_DOCUMENTI } from '@quadro/shared';
 import { client, entraConConsensi, nuovoBanco, type Banco, type Utente } from './aiuti';
 
 let b: Banco;
@@ -67,7 +67,7 @@ describe('da sistemare', () => {
 
     const q = await coda();
     expect(q).toContainEqual({ tipo: 'collega', analita_id: got.id, catalogo: 'ast' });
-    expect(q).toContainEqual({ tipo: 'fondi', analiti: [ldl.id, ldl2.id], catalogo: 'ldl' });
+    expect(q).toContainEqual({ tipo: 'fondi', analiti: [ldl.id, ldl2.id], catalogo: 'ldl', sicuro: true });
     expect(q).toContainEqual({ tipo: 'separa', analita_id: neu.id, gruppi: [
       { grandezza: 'frazione', unita: ['%'], misure: 2, catalogo: 'neutrofili_pct' },
       { grandezza: 'numero_volume', unita: ['x10^3/µL'], misure: 1, catalogo: 'neutrofili_n' },
@@ -86,7 +86,7 @@ describe('da sistemare', () => {
     expect(await coda()).toEqual([]);
 
     const sgot = await parametro('SGOT');
-    expect(await coda()).toEqual([{ tipo: 'fondi', analiti: [got.id, sgot.id], catalogo: 'ast' }]); // mai «collega» su una voce gia' presa
+    expect(await coda()).toEqual([{ tipo: 'fondi', analiti: [got.id, sgot.id], catalogo: 'ast', sicuro: true }]); // mai «collega» su una voce gia' presa
     const hb = await parametro('Hb');
     expect((await c.post(`${P}/analiti/collega`, { coppie: [{ analita_id: hb.id, catalogo: 'emoglobina' }, { analita_id: sgot.id, catalogo: 'ast' }] })).status).toBe(409);
     expect((await c.get(`${P}/analiti`)).ok).toBe(true);
@@ -148,4 +148,56 @@ describe('da sistemare', () => {
     expect((await cm.post(`${a.P}/analiti/collega`, { coppie: [{ analita_id: got.id, catalogo: 'ast' }] })).status).toBe(403);
     expect((await cm.post(`/api/analiti/${got.id}/separa`, { grandezza: 'frazione', nome: 'x' })).status).toBe(403);
   });
+
+  it('sicuro solo se al piu\' uno ha misure; mai se compaiono nello stesso referto', async () => {
+    const { c, P, parametro, coda } = await prepara(await entraConConsensi(b, 'anna@esempio.it'));
+    const referto = async () => ((await (await c.post(`${P}/eventi`, { tipo: 'esame', tit: 'Esami del sangue', data: '2026-03-01' })).json()) as { id: string }).id;
+    const mis = async (analita_id: string, evento_id: string | null, valore: number) =>
+      expect((await c.post(`${P}/misure`, { misure: [{ analita_id, evento_id, data: '2026-03-01', valore, um: 'U/L' }] })).status).toBe(201);
+    const got = await parametro('GOT'); const sgot = await parametro('SGOT');
+    await mis(got.id, null, 30); await mis(sgot.id, null, 31);
+    expect(await coda()).toEqual([{ tipo: 'fondi', analiti: [got.id, sgot.id], catalogo: 'ast', sicuro: false }]);
+    const ev = await referto();
+    await mis(got.id, ev, 29); await mis(sgot.id, ev, 28);   // stesso referto: sono per forza diversi
+    expect(await coda()).toEqual([]);
+  });
+
+  it('un\'unione si annulla entro 30 giorni e rimette tutto com\'era', async () => {
+    const { c, P, parametro, misure, elenco } = await prepara(await entraConConsensi(b, 'anna@esempio.it'));
+    const tieni = await parametro('Ferritina sierica', { aree: ['generale'] });
+    const togli = await parametro('Ferritina', { catalogo: 'ferritina', aree: ['generale', 'cardio'] });
+    await c.post(`/api/analiti/${togli.id}/alias`, { alias: 'FERR' });
+    await misure(togli.id, [120, 'ng/mL'], [98, 'µg/L']);
+    await misure(tieni.id, [101, 'ng/mL']);
+    expect((await c.post(`/api/analiti/${togli.id}/fondi`, { in: tieni.id })).status).toBe(200);
+    expect(await elenco()).toMatchObject([{ id: tieni.id, misure: 3, catalogo: 'ferritina', alias: ['FERR', 'Ferritina'] }]);
+    const fatte = FusioneFatta.array().parse(await (await c.get(`${P}/fusioni`)).json());
+    expect(fatte).toMatchObject([{ verso_id: tieni.id, origine_id: togli.id, nome: 'Ferritina', misure: 2 }]);
+
+    const r = await c.post(`/api/fusioni/${fatte[0]!.id}/annulla`, {});
+    expect(r.status).toBe(200);
+    const dopo = await elenco();
+    expect(dopo.find((a) => a.id === tieni.id)).toMatchObject({ misure: 1, catalogo: null, loinc: null, alias: [], aree: ['generale'] });
+    expect(dopo.find((a) => a.id === togli.id)).toMatchObject({ nome: 'Ferritina', misure: 2, catalogo: 'ferritina', loinc: '2276-4', alias: ['FERR'], aree: ['generale', 'cardio'] });
+    expect((await c.post(`/api/fusioni/${fatte[0]!.id}/annulla`, {})).status).toBe(409);
+    expect(FusioneFatta.array().parse(await (await c.get(`${P}/fusioni`)).json())).toEqual([]);
+  });
+
+  it('dopo 30 giorni non si annulla piu\'; il lettore non annulla', async () => {
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const { c, P, spazio, parametro } = await prepara(anna);
+    const a1 = await parametro('A1'); const a2 = await parametro('A2');
+    await c.post(`/api/analiti/${a2.id}/fondi`, { in: a1.id });
+    const [f] = FusioneFatta.array().parse(await (await c.get(`${P}/fusioni`)).json());
+    const { link } = InvitoCreato.parse(await (await c.post(`/api/spazi/${spazio.id}/inviti`, { email: 'medico@esempio.it', ruolo: 'lettore' })).json());
+    const medico = await entraConConsensi(b, 'medico@esempio.it');
+    const cm = client(b, medico.cookie);
+    await cm.post('/api/inviti/accetta', { token: link.split('#')[1] });
+    expect((await cm.post(`/api/fusioni/${f!.id}/annulla`, {})).status).toBe(403);
+    // un'unione di 31 giorni fa (la sessione resta quella di oggi)
+    await b.env.DB.prepare('UPDATE fusioni SET creato = ? WHERE id = ?').bind('2026-11-09T09:00:00.000Z', f!.id).run();
+    expect((await c.post(`/api/fusioni/${f!.id}/annulla`, {})).status).toBe(409);
+    expect(FusioneFatta.array().parse(await (await c.get(`${P}/fusioni`)).json())).toEqual([]);
+  });
 });
+

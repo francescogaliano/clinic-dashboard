@@ -4,10 +4,11 @@
  * l'utente conferma: niente si applica da solo (CLAUDE.md).
  * «Non sono lo stesso» / «lascia cosi'» si ricordano solo in questo browser.
  */
-import { useEffect, useMemo, useState } from 'react';
-import { DaSistemare, GRANDEZZE, VOCI, type Analita, type Grandezza } from '@quadro/shared';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Analita, DaSistemare, FusioneFatta, GIORNI_ANNULLA_FUSIONE, GRANDEZZE, VOCI, grandezzaDi, type Grandezza, type Misura } from '@quadro/shared';
 import { z } from 'zod';
 import { chiama, messaggio, post } from '../api';
+import { corto, numero } from './comuni';
 import type { Comuni } from './Quadro';
 
 const Ok = z.unknown();
@@ -50,34 +51,83 @@ const nomeVoce = (id: string | null) => (id ? VOCI.get(id)?.nome ?? id : '');
 const loincVoce = (id: string) => VOCI.get(id)?.loinc[0];
 const quante = (n: number) => (n === 1 ? '1 misura' : `${n} misure`);
 
+/* resta il parametro con piu' misure (poi quello gia' collegato): il nome che si vede e' quello che ha i valori */
+function ordinaPerResta(ids: string[], per: Map<string, Analita>): Analita[] {
+  return ids.map((id) => per.get(id)).filter((a): a is Analita => Boolean(a))
+    .sort((a, b) => b.misure - a.misure || Number(Boolean(b.catalogo)) - Number(Boolean(a.catalogo)));
+}
+
+/** Le misure di un parametro, dalla piu' recente. */
+function misureDi(c: Comuni, id: string): Misura[] {
+  return c.d.misure.filter((m) => m.analita_id === id).sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : 0));
+}
+
+function Colonna({ c, a }: { c: Comuni; a: Analita }) {
+  const ms = misureDi(c, a.id);
+  const anni = [...new Set(ms.map((m) => m.data.slice(0, 4)))].sort();
+  const lab = Object.entries(ms.reduce<Record<string, number>>((t, m) => (m.lab ? { ...t, [m.lab]: (t[m.lab] ?? 0) + 1 } : t), {})).sort((x, y) => y[1] - x[1])[0]?.[0];
+  const ultimi = ms.slice(0, 3).map((m) => (m.valore !== null ? numero(m.valore) : m.testo)).join(' · ');
+  return (
+    <div className="cf-col">
+      <b>{a.nome}</b>
+      <span><small>misure</small>{ms.length}{anni.length ? `, ${anni.length > 1 ? `dal ${anni[0]} al ${anni.at(-1)}` : `nel ${anni[0]}`}` : ''}</span>
+      {ultimi && <span><small>ultimi valori</small>{ultimi} {ms[0]?.um}</span>}
+      {lab && <span><small>laboratorio</small>{lab}</span>}
+    </div>
+  );
+}
+
 export function FoglioSistemare({ c, coda, ignora, chiudi }: { c: Comuni; coda: DaSistemare[]; ignora: (x: DaSistemare) => void; chiudi: () => void }) {
   const per = useMemo(() => new Map(c.d.analiti.map((a) => [a.id, a])), [c.d.analiti]);
-  const fondi = coda.filter((x): x is Extract<DaSistemare, { tipo: 'fondi' }> => x.tipo === 'fondi');
+  type Fondi = Extract<DaSistemare, { tipo: 'fondi' }>;
+  const fondi = coda.filter((x): x is Fondi => x.tipo === 'fondi');
+  const sicuri = fondi.filter((x) => x.sicuro);
+  const daGuardare = fondi.filter((x) => !x.sicuro);
   const separa = coda.filter((x): x is Extract<DaSistemare, { tipo: 'separa' }> => x.tipo === 'separa');
   const collega = coda.filter((x): x is Extract<DaSistemare, { tipo: 'collega' }> => x.tipo === 'collega');
   /* tutte selezionate per partire, anche quelle che compaiono dopo un'unione o una separazione */
   const [esclusi, setEsclusi] = useState<Set<string>>(new Set());
   const scelti = new Set(collega.map((x) => x.analita_id).filter((id) => !esclusi.has(id)));
-  const [tutti, setTutti] = useState(false);
+  const [elenco, setElenco] = useState(false);
   const [errore, setErrore] = useState<string>();
   const [lavoro, setLavoro] = useState(false);
+  /* l'ultima unione fatta qui, per poterla annullare subito */
+  const [appena, setAppena] = useState<{ testo: string; fusioni: string[] } | null>(null);
+  const personaId = c.d.profilo.id;
   const fai = async (p: () => Promise<unknown>) => {
     setErrore(undefined); setLavoro(true);
     try { await p(); } catch (x) { setErrore(messaggio(x)); }
     await c.esegui(Promise.resolve()); // ricarica i dati anche dopo un errore a meta'
     setLavoro(false);
   };
-  const personaId = c.d.profilo.id;
 
-  /* fondi: resta quello gia' collegato o quello con piu' misure */
-  const unisci = (x: (typeof fondi)[number]) => {
-    const [resta, ...altri] = x.analiti.map((id) => per.get(id)).filter((a): a is Analita => Boolean(a))
-      .sort((a, b) => Number(Boolean(b.catalogo)) - Number(Boolean(a.catalogo)) || b.misure - a.misure);
-    return fai(async () => {
-      for (const a of altri) await chiama(Ok, `/api/analiti/${a.id}/fondi`, post({ in: resta!.id }));
-      if (!resta!.catalogo) await chiama(Ok, `/api/persone/${personaId}/analiti/collega`, post({ coppie: [{ analita_id: resta!.id, catalogo: x.catalogo }] }));
-    });
+  const unisciUno = async (x: Fondi) => {
+    const [resta, ...altri] = ordinaPerResta(x.analiti, per);
+    for (const a of altri) await chiama(Ok, `/api/analiti/${a.id}/fondi`, post({ in: resta!.id }));
+    const dopo = await chiama(Analita.array(), `/api/persone/${personaId}/analiti`);
+    if (!dopo.find((a) => a.id === resta!.id)?.catalogo)
+      await chiama(Ok, `/api/persone/${personaId}/analiti/collega`, post({ coppie: [{ analita_id: resta!.id, catalogo: x.catalogo }] }));
+    return { resta: resta!, altri };
   };
+  const ricordaUnione = async (testo: string, coppie: { resta: Analita; altri: Analita[] }[]) => {
+    const fatte = await chiama(FusioneFatta.array(), `/api/persone/${personaId}/fusioni`);
+    const ids = coppie.flatMap((p) => p.altri.map((a) => fatte.find((f) => f.verso_id === p.resta.id && f.origine_id === a.id)?.id)).filter((x): x is string => Boolean(x));
+    setAppena({ testo, fusioni: ids });
+  };
+  const unisci = (x: Fondi) => fai(async () => {
+    const r = await unisciUno(x);
+    await ricordaUnione(`Uniti ${[r.resta, ...r.altri].map((a) => `«${a.nome}»`).join(' e ')}`, [r]);
+  });
+  const mettiInOrdine = () => fai(async () => {
+    const fatti = [];
+    for (const x of sicuri) fatti.push(await unisciUno(x));
+    await ricordaUnione(`Messi in ordine ${fatti.length === 1 ? '1 nome doppio' : `${fatti.length} nomi doppi`}`, fatti);
+  });
+  const annulla = () => fai(async () => {
+    for (const id of appena?.fusioni ?? []) await chiama(Ok, `/api/fusioni/${id}/annulla`, post({}));
+    setAppena(null);
+  });
+
   /* separa: resta la grandezza della voce gia' collegata, altrimenti quella con piu' misure; le altre si spostano */
   const restaDi = (x: (typeof separa)[number]) => {
     const a = per.get(x.analita_id);
@@ -95,25 +145,50 @@ export function FoglioSistemare({ c, coda, ignora, chiudi }: { c: Comuni; coda: 
   const collegaScelti = () => fai(() => chiama(Ok, `/api/persone/${personaId}/analiti/collega`,
     post({ coppie: collega.filter((x) => scelti.has(x.analita_id)).map((x) => ({ analita_id: x.analita_id, catalogo: x.catalogo })) })));
 
-  const visibili = tutti ? collega : collega.slice(0, 6);
+  const unitaUguali = (xs: Analita[]) => {
+    const us = [...new Set(xs.flatMap((a) => a.unita))];
+    if (us.length <= 1) return us[0] ? `Stessa unita' (${us[0]})` : null;
+    const gs = new Set(us.map((u) => grandezzaDi(u)));
+    return gs.size === 1 && !gs.has(null) ? `Unita' diverse ma convertibili (${us.join(', ')})` : null;
+  };
+
   return (
     <div className="ov" onClick={(e) => { if (e.target === e.currentTarget) chiudi(); }} role="dialog" aria-modal="true" aria-label="Da sistemare">
       <div className="modal sistemare" style={{ maxWidth: 640 }}>
         <div className="mhead"><h2>Da sistemare</h2><button className="icon" onClick={chiudi} aria-label="Chiudi">✕</button></div>
         <div className="mbody">
-          <p className="sis-nota">Quadro propone, tu confermi. Niente cambia da solo e niente si perde: il valore stampato sul referto resta sempre salvato.</p>
+          <p className="sis-nota">Quadro raccoglie in un tocco solo cio' che e' sicuro e ti chiede solo i casi veri, con le prove davanti. Nel dubbio lascia cosi': non succede niente di male.</p>
+          {appena && <div className="sis-toast" role="status"><span>{appena.testo}</span>{appena.fusioni.length > 0 && <button disabled={lavoro} onClick={annulla}>annulla</button>}</div>}
           {!coda.length && <p className="empty">Tutto in ordine.</p>}
           {errore && <p className="alrt" role="alert">{errore}</p>}
 
-          {fondi.length > 0 && <section className="dt-sez"><h3>Stesso esame, due nomi · {fondi.length}</h3>
-            {fondi.map((x) => (
-              <div key={chiave(x)} className="sis-blocco">
-                <b className="sis-tit">{nomeVoce(x.catalogo)}</b>
-                <div className="sis-q">Per il catalogo sono lo stesso esame <span className="lo">LOINC {loincVoce(x.catalogo)}</span></div>
-                <ul className="sis-nomi">{x.analiti.map((id) => { const a = per.get(id); return a && <li key={id}>«{a.nome}» <small>· {quante(a.misure)}{a.unita.length ? ` in ${a.unita.join(', ')}` : ''}</small></li>; })}</ul>
-                <div className="sis-az"><button className="primary" disabled={lavoro} onClick={() => unisci(x)}>Uniscili</button><button className="sis-no" onClick={() => ignora(x)}>non sono lo stesso</button></div>
-              </div>
-            ))}
+          {sicuri.length > 0 && <section className="dt-sez"><h3>Sicuro · basta un tocco</h3>
+            <div className="sis-sicuro">
+              <b className="sis-tit">{sicuri.length === 1 ? '1 nome doppio senza misure' : `${sicuri.length} nomi doppi senza misure`}</b>
+              <div className="sis-q">Erano contenitori vuoti con un altro nome. Nessuna misura si sposta: il nome vuoto diventa solo un altro modo di chiamare lo stesso esame.</div>
+              <ul className="sis-nomi">{sicuri.slice(0, elenco ? undefined : 6).map((x) => { const [resta, ...altri] = ordinaPerResta(x.analiti, per); return (
+                <li key={chiave(x)}>{altri.map((a) => <s key={a.id}>{a.nome}</s>).reduce<ReactNode[]>((t, n, i) => (i ? [...t, ', ', n] : [n]), [])} → {resta?.nome}</li>); })}
+                {!elenco && sicuri.length > 6 && <li><button className="sis-altri" onClick={() => setElenco(true)}>… e altri {sicuri.length - 6}</button></li>}</ul>
+              <div className="sis-az"><button className="primary" disabled={lavoro} onClick={mettiInOrdine}>{sicuri.length === 1 ? 'Mettilo in ordine' : `Metti in ordine i ${sicuri.length}`}</button></div>
+            </div>
+          </section>}
+
+          {daGuardare.length > 0 && <section className="dt-sez"><h3>Da guardare tu · {daGuardare.length}</h3>
+            {daGuardare.map((x) => {
+              const as = ordinaPerResta(x.analiti, per);
+              const u = unitaUguali(as);
+              return (
+                <div key={chiave(x)} className="sis-blocco">
+                  <b className="sis-tit">Sono lo stesso esame?</b>
+                  <div className="confronto">{as.map((a) => <Colonna key={a.id} c={c} a={a} />)}</div>
+                  <div className="prova">✓ <span>Non compaiono mai nello stesso referto</span></div>
+                  {u && <div className="prova">✓ <span>{u}</span></div>}
+                  <div className="prova">✓ <span>Per il catalogo sono lo stesso esame: {nomeVoce(x.catalogo)} {loincVoce(x.catalogo) && <span className="lo">LOINC {loincVoce(x.catalogo)}</span>}</span></div>
+                  <div className="sis-az"><button className="primary" disabled={lavoro} onClick={() => unisci(x)}>Si', uniscili</button><button className="sis-no" onClick={() => ignora(x)}>Lascia separati</button></div>
+                  <div className="sis-q">Se li unisci, per {GIORNI_ANNULLA_FUSIONE} giorni puoi separarli di nuovo com'erano.</div>
+                </div>
+              );
+            })}
           </section>}
 
           {separa.length > 0 && <section className="dt-sez"><h3>Due grandezze nello stesso posto · {separa.length}</h3>
@@ -129,15 +204,15 @@ export function FoglioSistemare({ c, coda, ignora, chiudi }: { c: Comuni; coda: 
                     <div key={g.grandezza} className="sis-gr"><span className="n">{quante(g.misure)}</span>
                       <span>in {g.unita.join(', ')} → {g === resta ? <>restano in <b>{a.nome}</b></> : <>vanno in <b>{g.catalogo ? nomeVoce(g.catalogo) : `${a.nome} (${g.unita[0]})`}</b></>}</span></div>
                   ))}
-                  <div className="sis-az"><button className="primary" disabled={lavoro} onClick={() => separale(x)}>Separale</button><button className="sis-no" onClick={() => ignora(x)}>lascia cosi'</button></div>
+                  <div className="sis-az"><button className="primary" disabled={lavoro} onClick={() => separale(x)}>Separale</button><button className="sis-no" onClick={() => ignora(x)}>Lascia cosi'</button></div>
                 </div>
               );
             })}
           </section>}
 
           {collega.length > 0 && <section className="dt-sez"><h3>Riconosciuti dal catalogo · {collega.length}</h3>
-            <p className="sis-q" style={{ margin: '0 0 6px' }}>Collegarli fa riconoscere da soli i nomi diversi dei prossimi referti e mette in fila le unita' convertibili.</p>
-            {visibili.map((x) => {
+            <p className="sis-q" style={{ margin: '0 0 6px' }}>Collegarli non sposta niente: serve solo a riconoscere da soli i nomi dei prossimi referti e a mettere in fila le unita' convertibili.</p>
+            {elenco && collega.map((x) => {
               const a = per.get(x.analita_id);
               if (!a) return null;
               return (
@@ -148,12 +223,35 @@ export function FoglioSistemare({ c, coda, ignora, chiudi }: { c: Comuni; coda: 
                 </label>
               );
             })}
-            {!tutti && collega.length > 6 && <button className="sis-altri" onClick={() => setTutti(true)}>… e altri {collega.length - 6}</button>}
             <div className="sis-az"><button className="primary" disabled={lavoro || !scelti.size} onClick={collegaScelti}>
-              {scelti.size === 1 ? 'Collega quello selezionato' : `Collega i ${scelti.size} selezionati`}</button></div>
+              {scelti.size === collega.length ? (collega.length === 1 ? 'Collegalo' : `Collega tutti e ${collega.length}`) : `Collega i ${scelti.size} selezionati`}</button>
+              <button className="sis-no" onClick={() => setElenco(!elenco)}>{elenco ? 'nascondi l\'elenco' : 'vedi l\'elenco'}</button></div>
           </section>}
         </div>
       </div>
     </div>
+  );
+}
+
+/** Le unioni recenti, per «separa di nuovo» nel dettaglio di un parametro. */
+export function useFusioni(c: Comuni) {
+  const personaId = c.d.profilo.id;
+  const [fatte, setFatte] = useState<FusioneFatta[]>([]);
+  useEffect(() => {
+    let vivo = true;
+    chiama(FusioneFatta.array(), `/api/persone/${personaId}/fusioni`).then((r) => { if (vivo) setFatte(r); }).catch(() => { if (vivo) setFatte([]); });
+    return () => { vivo = false; };
+  }, [personaId, c.d.analiti]);
+  return fatte;
+}
+
+export function SeparaDiNuovo({ c, f }: { c: Comuni; f: FusioneFatta }) {
+  const [errore, setErrore] = useState<string>();
+  const vai = async () => {
+    try { await chiama(Ok, `/api/fusioni/${f.id}/annulla`, post({})); await c.esegui(Promise.resolve()); } catch (x) { setErrore(messaggio(x)); }
+  };
+  return (
+    <p className="unito">Unito il {corto(f.creato.slice(0, 10))} con «{f.nome}», {quante(f.misure)} · <button onClick={vai}>separa di nuovo</button>
+      {errore && <span className="alrt" role="alert"> {errore}</span>}</p>
   );
 }

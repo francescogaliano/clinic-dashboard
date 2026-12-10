@@ -130,6 +130,12 @@ function iconaDi(p: Percorso, c: Comuni): string {
   const a = p.radice.aree[0];
   return a ? c.aree.icona(a) : TIPI_EVENTO[p.radice.tipo]?.icona ?? '•';
 }
+function iconaNodo(n: Nodo, c: Comuni): string {
+  const ar = n.tipo === 'evento' ? n.ev.aree[0] : n.tipo === 'impegno' ? n.s.aree[0] : undefined;
+  if (ar) return c.aree.icona(ar);
+  const t = n.tipo === 'evento' ? n.ev.tipo : n.tipo === 'impegno' ? n.s.tipo : '';
+  return TIPI_EVENTO[t as keyof typeof TIPI_EVENTO]?.icona ?? '•';
+}
 /* passi = eventi e impegni (fatti o da fare); il resto sono etichette */
 function passi(n: Nodo): Nodo[] { return n.figli.filter((f) => f.tipo === 'evento' || f.tipo === 'impegno'); }
 function tutti(n: Nodo): Nodo[] { return passi(n).flatMap((f) => [f, ...tutti(f)]); }
@@ -216,7 +222,7 @@ function Passo({ n, c, primo = false }: { n: Nodo; c: Comuni; primo?: boolean })
 
 /* ------------------------------------------------------------ metro (schermo largo) */
 type Fermata = { n: Nodo; x: number; y: number; da?: { x: number; y: number }; fut: boolean };
-const PX = 200, PY = 78, M0 = 90;
+const PX = 200, PY = 84, M0 = 90;
 function layout(radice: Nodo): { f: Fermata[]; w: number; h: number } {
   const f: Fermata[] = [];
   let traccia = 0;
@@ -263,10 +269,12 @@ function Metro({ p, c }: { p: Percorso; c: Comuni }) {
             const apri = () => (n.tipo === 'evento' ? c.vai('storia', n.ev.id) : n.tipo === 'impegno' ? c.vai('agenda', n.s.id) : undefined);
             return (
               <g key={x.n.k} className="metro-f" onClick={apri} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') apri(); }}>
-                <circle cx={x.x} cy={x.y} r={x.da ? 9 : 12} fill="var(--panel)" stroke={col} strokeWidth={x.da ? 4 : 5} strokeDasharray={x.fut ? '3 3' : undefined} />
-                <text x={x.x} y={x.y - 19} textAnchor="middle" className="metro-d">{dt}</text>
-                <text x={x.x} y={x.y + 27} textAnchor="middle" className="metro-n">{corto20(tit)}</text>
-                {et.length > 0 && <text x={x.x} y={x.y + 43} textAnchor="middle" className="metro-e">
+                <circle cx={x.x} cy={x.y} r={x.da ? 13 : 15} fill="var(--panel)" stroke={col} strokeWidth={x.da ? 3.5 : 4.5} strokeDasharray={x.fut ? '3 3' : undefined} />
+                {/* l'icona dell'area della tappa (o del tipo, se non ha area) */}
+                <text x={x.x} y={x.y + 0.5} textAnchor="middle" dominantBaseline="central" className="metro-ico" opacity={x.fut ? 0.75 : 1}>{iconaNodo(n, c)}</text>
+                <text x={x.x} y={x.y - 22} textAnchor="middle" className="metro-d">{dt}</text>
+                <text x={x.x} y={x.y + 30} textAnchor="middle" className="metro-n">{corto20(tit)}</text>
+                {et.length > 0 && <text x={x.x} y={x.y + 46} textAnchor="middle" className="metro-e">
                   {(() => { const t = et.map((y) => (y.tipo === 'terapia' ? `💊 ${y.f.nome}` : y.tipo === 'condizione' ? `⚕ ${y.c.nome}` : '')).join('  '); return t.length > 26 ? `${t.slice(0, 25)}…` : t; })()}</text>}
               </g>
             );

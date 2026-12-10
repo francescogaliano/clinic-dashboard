@@ -4,7 +4,7 @@
  * In modifica si inviano SOLO i campi cambiati (l'API non accetta predefiniti
  * nelle modifiche parziali). La risposta valida e' quella del server.
  */
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type MutableRefObject, type ReactNode } from 'react';
 import { STATI_CONDIZIONE, TIPI_DOCUMENTO, TIPI_ESITO, TIPI_IMPEGNO, normalizzaNome, risolviValore, type TipoDocumento, suggerisciTipoDoc, PRIORITA, NOMI_PRIORITA } from '@quadro/shared';
 import { z } from 'zod';
 import { chiama, messaggio, post } from '../api';
@@ -92,10 +92,19 @@ const PICKER: [string, string, string, string][] = [
   ['aree', '🗂 Aree e discipline', 'var(--ink-3)', 'nomi, colori, specialità'],
 ];
 
-type Props = { richiesta: Richiesta; d: Dati; aree: Aree; personaId: string; chiudi: () => void; cambia: (r: Richiesta) => void; salvato: () => Promise<void> };
+/** `uscita`: un modulo con dati non salvati la riempie, cosi' chiudere da fuori passa da lui e chiede cosa fare. */
+type Props = { richiesta: Richiesta; d: Dati; aree: Aree; personaId: string; chiudi: () => void; cambia: (r: Richiesta) => void; salvato: () => Promise<void>; uscita?: MutableRefObject<(() => void) | null> };
 
-export function Modulo(p: Props) {
-  const { richiesta, chiudi } = p;
+export function Modulo(p0: Props) {
+  const { richiesta, chiudi } = p0;
+  const uscita = useRef<(() => void) | null>(null);
+  const p = { ...p0, uscita };
+  const esci = () => (uscita.current ?? chiudi)();
+  useEffect(() => {
+    const tasto = (e: KeyboardEvent) => { if (e.key === 'Escape') esci(); };
+    window.addEventListener('keydown', tasto);
+    return () => window.removeEventListener('keydown', tasto);
+  });
   let corpo: ReactNode;
   if (richiesta.cosa === 'scegli') corpo = <Scegli {...p} />;
   else if (richiesta.cosa === 'profilo') corpo = <ModuloProfilo {...p} />;
@@ -106,7 +115,7 @@ export function Modulo(p: Props) {
   else if (richiesta.cosa.startsWith('foglio:') || richiesta.cosa === 'emergenza') corpo = <Foglio {...p} />;
   else corpo = <ModuloGenerico {...p} />;
   return (
-    <div className="ov" onClick={(e) => { if (e.target === e.currentTarget) chiudi(); }} role="dialog" aria-modal="true">
+    <div className="ov" onClick={(e) => { if (e.target === e.currentTarget) esci(); }} role="dialog" aria-modal="true">
       <div className="modal" style={{ maxWidth: 680 }}>{corpo}</div>
     </div>
   );
@@ -148,7 +157,7 @@ function iniziali(cosa: string, d: Dati): { tipo: string; v: Valori } {
   return { tipo: cosa, v: {} };
 }
 
-function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato }: Props) {
+function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato, uscita }: Props) {
   const nuova = richiesta.id === null;
   const { tipo, v: v0 } = useMemo(() => (nuova ? iniziali(richiesta.cosa, d) : { tipo: richiesta.cosa, v: {} }), [nuova, richiesta.cosa, d]);
   const spec = MODULI[tipo]!;
@@ -160,6 +169,12 @@ function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato }: Prop
   const [file, setFile] = useState<File | null>(null);
   const [righe, setRighe] = useState<RigaValore[]>(tipo === 'eventi' && nuova && v0.tipo === 'esame' ? [rigaVuota()] : []);
   const campi = spec.sez.flatMap((s) => s.campi);
+  /* uscire con dati non salvati: prima si chiede cosa fare */
+  const sporco = JSON.stringify(v) !== JSON.stringify(partenza) || file !== null || righe.some((r) => r.nome.trim() || r.valore.trim());
+  const [chiedi, setChiedi] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const esci = () => (sporco ? setChiedi(true) : chiudi());
+  useEffect(() => { if (uscita) uscita.current = esci; return () => { if (uscita) uscita.current = null; }; });
 
   async function salva(ev: FormEvent) {
     ev.preventDefault();
@@ -190,8 +205,8 @@ function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato }: Prop
   const farmaco = tipo === 'farmaci' && !nuova ? d.farmaci.find((f) => f.id === richiesta.id) : null;
 
   return (
-    <form onSubmit={salva}>
-      <Testa tit={`${nuova ? 'Nuovo' : 'Modifica'}: ${spec.tit}`} chiudi={chiudi} />
+    <form onSubmit={salva} ref={formRef}>
+      <Testa tit={`${nuova ? 'Nuovo' : 'Modifica'}: ${spec.tit}`} chiudi={esci} />
       <div className="mbody">
         {spec.sez.map((s, i) => (
           <Sez key={i} tit={s.tit}>
@@ -212,11 +227,20 @@ function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato }: Prop
         {farmaco && <AzioniFarmaco f={farmaco} salvato={salvato} setErrore={setErrore} />}
         {errore && <p className="alrt" role="alert" style={{ marginTop: 10 }}>{errore}</p>}
       </div>
-      <div className="mfoot">
-        <button className="primary" disabled={invio}>{invio ? 'Salvo…' : 'Salva'}</button>
-        <button type="button" className="ghost" onClick={chiudi}>Annulla</button>
-        {!nuova && <button type="button" className="danger" onClick={elimina}>elimina</button>}
-      </div>
+      {chiedi ? (
+        <div className="mfoot esci-chiedi" role="alertdialog" aria-label="Non hai salvato">
+          <p><b>{nuova ? 'Non e\' ancora salvato.' : 'Hai delle modifiche non salvate.'}</b> Cosa vuoi fare?</p>
+          <button type="button" className="primary" disabled={invio} onClick={() => { setChiedi(false); formRef.current?.requestSubmit(); }}>Salva</button>
+          <button type="button" className="ghost" onClick={() => setChiedi(false)}>Continua a scrivere</button>
+          <button type="button" className="danger" onClick={chiudi}>{nuova ? 'Esci senza salvare' : 'Lascia com\'era'}</button>
+        </div>
+      ) : (
+        <div className="mfoot">
+          <button className="primary" disabled={invio}>{invio ? 'Salvo…' : 'Salva'}</button>
+          <button type="button" className="ghost" onClick={esci}>Annulla</button>
+          {!nuova && <button type="button" className="danger" onClick={elimina}>elimina</button>}
+        </div>
+      )}
     </form>
   );
 }

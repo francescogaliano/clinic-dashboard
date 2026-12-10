@@ -16,7 +16,7 @@ import { useEffect, useState } from 'react';
 import { VOCI, converti, grandezzaDi, stessaUnita, type Analita, type Misura } from '@quadro/shared';
 import { corto, numero } from './comuni';
 import type { Comuni } from './Quadro';
-import { AvvisoSistemare, FoglioSistemare, useDaSistemare } from './Sistemare';
+import { AvvisoSistemare, FoglioSistemare, SeparaDiNuovo, useDaSistemare, useFusioni } from './Sistemare';
 
 /** Una misura nell'unita' della serie; `orig` c'e' solo se e' stata convertita. */
 type Punto = Misura & { orig: { valore: number | null; min: number | null; max: number | null; um: string } | null };
@@ -187,6 +187,7 @@ function Mini({ s }: { s: Serie }) {
 }
 
 function Dettaglio({ s, c }: { s: Serie; c: Comuni }) {
+  const unioni = useFusioni(c).filter((f) => f.verso_id === s.a.id);
   const u = s.misure.at(-1)!;
   const rif = intervallo(u);
   return (
@@ -200,6 +201,7 @@ function Dettaglio({ s, c }: { s: Serie; c: Comuni }) {
             {rif ? <>La fascia grigia è l'intervallo stampato dal laboratorio sull'ultimo referto: {rif} {s.um}. </> : 'Il laboratorio non ha indicato un intervallo. '}
             {c.puoScrivere && <button className="icon" onClick={() => c.modifica('analiti', s.a.id)}>modifica parametro</button>}
           </p>
+          {c.puoScrivere && unioni.map((f) => <SeparaDiNuovo key={f.id} c={c} f={f} />)}
           {s.misure.some((m) => m.orig) && <p className="nota-conv">Tutte in {s.um}. I punti vuoti erano in {[...new Set(s.misure.filter((m) => m.orig).map((m) => m.orig!.um))].join(', ')} e sono stati convertiti: stessa grandezza, solo una moltiplicazione.</p>}
           {(s.a.alias.length > 0 || s.a.loinc) && <p style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 4 }}>
             {s.a.alias.length > 0 && <>Compare anche come: {s.a.alias.join(', ')}</>}{s.a.alias.length > 0 && s.a.loinc && ' · '}{s.a.loinc && <span className="lo">LOINC {s.a.loinc}</span>}</p>}

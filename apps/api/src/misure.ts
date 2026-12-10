@@ -11,9 +11,9 @@
  */
 import { Hono } from 'hono';
 import {
-  Collega, Fusione, ModificaAnalita, ModificaMisura, NuoveMisure, NuovoAlias, NuovoAnalita, Separa, VOCI,
+  Collega, Fusione, GIORNI_ANNULLA_FUSIONE, ModificaAnalita, ModificaMisura, NuoveMisure, NuovoAlias, NuovoAnalita, Separa, VOCI,
   grandezzaDi, normalizzaNome, risolviValore, vociPerNome,
-  type Analita, type DaSistemare, type Grandezza, type Misura, type NuovaMisura, type Risoluzione,
+  type Analita, type DaSistemare, type FusioneFatta, type Grandezza, type Misura, type NuovaMisura, type Risoluzione,
 } from '@quadro/shared';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
@@ -22,7 +22,7 @@ import { accessoPersona, accessoRiga, dellaPersona, leggiJson, limiteJson, primo
 import { registra, voceRegistro } from './registro';
 
 export const misure = new Hono<Contesto>();
-for (const p of ['/persone/:id/analiti', '/persone/:id/analiti/*', '/persone/:id/misure', '/analiti/*', '/misure/*']) misure.use(p, richiediUtente);
+for (const p of ['/persone/:id/analiti', '/persone/:id/analiti/*', '/persone/:id/misure', '/analiti/*', '/misure/*', '/persone/:id/fusioni', '/fusioni/*']) misure.use(p, richiediUtente);
 
 const erroreVincolo = (e: unknown) => e instanceof Error && /constraint failed/i.test(e.message);
 const erroreUnico = (e: unknown) => e instanceof Error && /UNIQUE constraint failed/i.test(e.message);
@@ -241,9 +241,17 @@ misure.get('/persone/:id/analiti/da-sistemare', async (c) => {
     const voce = voceUnica(nomi, [...gruppi.keys()][0] ?? grandezzaDi(a.um));
     if (voce) proposte.set(voce, [...(proposte.get(voce) ?? []), a.id]);
   }
+  /* due nomi nello stesso referto sono per forza esami diversi: quella coppia non si propone mai */
+  const referti = new Map<string, Set<string>>();
+  for (const r of (await c.env.DB.prepare('SELECT DISTINCT analita_id, evento_id FROM misure WHERE persona_id = ? AND evento_id IS NOT NULL').bind(acc.personaId)
+    .all<{ analita_id: string; evento_id: string }>()).results) referti.set(r.analita_id, (referti.get(r.analita_id) ?? new Set()).add(r.evento_id));
+  const insieme = (ids: string[]) => ids.some((x, i) => ids.slice(i + 1).some((y) => [...(referti.get(x) ?? [])].some((e) => referti.get(y)?.has(e))));
+  const misureDi = new Map(analiti.map((a) => [a.id, a.misure]));
   for (const [voce, ids] of proposte) {
     const gia = collegati.get(voce);
-    if (gia || ids.length > 1) out.push({ tipo: 'fondi', analiti: [...(gia ? [gia] : []), ...ids], catalogo: voce });
+    const tutti = [...(gia ? [gia] : []), ...ids];
+    if (tutti.length > 1 && insieme(tutti)) continue;
+    if (gia || ids.length > 1) out.push({ tipo: 'fondi', analiti: tutti, catalogo: voce, sicuro: tutti.filter((x) => (misureDi.get(x) ?? 0) > 0).length <= 1 });
     else out.push({ tipo: 'collega', analita_id: ids[0]!, catalogo: voce });
   }
   return c.json(out);
@@ -387,8 +395,22 @@ misure.post('/analiti/:id/fondi', limiteJson, async (c) => {
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const verso = d.data.in;
   if (verso === da || !(await dellaPersona(c.env.DB, 'analiti', verso, acc.personaId))) return c.json({ errore: 'Parametro di destinazione non valido' }, 400);
-  const origine = await c.env.DB.prepare('SELECT nome, catalogo, loinc FROM analiti WHERE id = ?').bind(da).first<{ nome: string; catalogo: string | null; loinc: string | null }>();
   const db = c.env.DB;
+  const origine = await db.prepare('SELECT id, nome, comune, spiega, area_id, disciplina, tipo, um, loinc, catalogo FROM analiti WHERE id = ?').bind(da)
+    .first<{ id: string; nome: string; comune: string; spiega: string; area_id: string; disciplina: string; tipo: string; um: string; loinc: string | null; catalogo: string | null }>();
+  const destinazione = await db.prepare('SELECT loinc, catalogo FROM analiti WHERE id = ?').bind(verso).first<{ loinc: string | null; catalogo: string | null }>();
+  /* cosa si sposta, per poterlo rimettere a posto («separa di nuovo») */
+  const ids = async (sql: string) => (await db.prepare(sql).bind(da).all<{ k: string }>()).results.map((r) => r.k);
+  const istantanea = {
+    ...origine!,
+    aree: (await db.prepare('SELECT area_id, ordine FROM analiti_aree WHERE analita_id = ?').bind(da).all<{ area_id: string; ordine: number }>()).results,
+    aree_verso: await (async () => (await db.prepare('SELECT area_id AS k FROM analiti_aree WHERE analita_id = ?').bind(verso).all<{ k: string }>()).results.map((r) => r.k))(),
+    alias: await ids('SELECT alias AS k FROM alias_analiti WHERE analita_id = ?'),
+    misure: await ids('SELECT id AS k FROM misure WHERE analita_id = ?'),
+    monitoraggi: await ids('SELECT id AS k FROM monitoraggi WHERE analita_id = ?'),
+    pannelli: (await db.prepare('SELECT pannello_id, ordine FROM pannelli_righe WHERE analita_id = ?').bind(da).all<{ pannello_id: string; ordine: number }>()).results,
+    verso_prima: destinazione,
+  };
   await db.batch([
     db.prepare('UPDATE misure SET analita_id = ? WHERE analita_id = ?').bind(verso, da),
     db.prepare('UPDATE pannelli_righe SET analita_id = ? WHERE analita_id = ?').bind(verso, da),
@@ -403,10 +425,79 @@ misure.post('/analiti/:id/fondi', limiteJson, async (c) => {
       .bind(acc.personaId, origine!.nome, verso),
     // il collegamento al catalogo e il LOINC passano alla destinazione se non ne ha (dopo aver tolto l'origine: la voce e' unica)
     db.prepare('UPDATE analiti SET catalogo = COALESCE(catalogo, ?), loinc = COALESCE(loinc, ?) WHERE id = ?').bind(origine!.catalogo, origine!.loinc, verso),
+    db.prepare('INSERT INTO fusioni (id, persona_id, verso_id, origine_id, origine, creato) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(nuovoId('fu'), acc.personaId, verso, da, JSON.stringify(istantanea), new Date().toISOString()),
     voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'analiti/' + verso, dettaglio: { fuso: da } }),
   ]);
   const [agg] = await caricaAnaliti(c.env.DB, acc.personaId, verso);
   return c.json(agg);
+});
+
+/** Le unioni degli ultimi GIORNI_ANNULLA_FUSIONE giorni, non annullate: si possono ancora separare. */
+misure.get('/persone/:id/fusioni', async (c) => {
+  const acc = await accessoPersona(c, c.req.param('id'), 'leggere');
+  if (acc instanceof Response) return acc;
+  const da = new Date(Date.now() - GIORNI_ANNULLA_FUSIONE * 86400000).toISOString();
+  const r = await c.env.DB.prepare(`SELECT id, verso_id, origine_id, origine, creato FROM fusioni
+      WHERE persona_id = ? AND annullata IS NULL AND creato >= ? ORDER BY creato DESC`).bind(acc.personaId, da)
+    .all<{ id: string; verso_id: string; origine_id: string; origine: string; creato: string }>();
+  return c.json(r.results.map((x): FusioneFatta => {
+    const o = JSON.parse(x.origine) as { nome: string; misure: string[] };
+    return { id: x.id, verso_id: x.verso_id, origine_id: x.origine_id, nome: o.nome, misure: o.misure.length, creato: x.creato };
+  }));
+});
+
+/**
+ * «Separa di nuovo»: annulla un'unione recente. Il parametro tolto torna con il
+ * suo id, i suoi campi, le sue aree e i suoi sinonimi; le sue misure (solo
+ * quelle che sono ancora dove le aveva messe l'unione) tornano a lui.
+ */
+misure.post('/fusioni/:id/annulla', async (c) => {
+  const db = c.env.DB;
+  const f = await db.prepare('SELECT id, persona_id, verso_id, origine_id, origine, creato, annullata FROM fusioni WHERE id = ?').bind(c.req.param('id'))
+    .first<{ id: string; persona_id: string; verso_id: string; origine_id: string; origine: string; creato: string; annullata: string | null }>();
+  if (!f) return c.json({ errore: 'Non trovato' }, 404);
+  const acc = await accessoPersona(c, f.persona_id, 'scrivere');
+  if (acc instanceof Response) return acc;
+  if (f.annullata) return c.json({ errore: 'Questa unione e\' gia\' stata annullata' }, 409);
+  if (Date.parse(f.creato) < Date.now() - GIORNI_ANNULLA_FUSIONE * 86400000) return c.json({ errore: `Si puo' annullare solo entro ${GIORNI_ANNULLA_FUSIONE} giorni` }, 409);
+  const o = JSON.parse(f.origine) as {
+    id: string; nome: string; comune: string; spiega: string; area_id: string; disciplina: string; tipo: string; um: string; loinc: string | null; catalogo: string | null;
+    aree: { area_id: string; ordine: number }[]; aree_verso: string[]; alias: string[]; misure: string[]; monitoraggi: string[];
+    pannelli: { pannello_id: string; ordine: number }[]; verso_prima: { loinc: string | null; catalogo: string | null };
+  };
+  if (await db.prepare('SELECT 1 FROM analiti WHERE id = ?').bind(o.id).first()) return c.json({ errore: 'Il parametro esiste gia\'' }, 409);
+  const conflitto = await db.prepare(`SELECT nome FROM analiti WHERE persona_id = ? AND lower(trim(nome)) = lower(trim(?))`).bind(f.persona_id, o.nome).first();
+  if (conflitto) return c.json({ errore: `C'e' gia' un altro parametro chiamato «${o.nome}»: rinominalo e riprova` }, 409);
+  const v = f.verso_id;
+  const lista = (xs: string[]) => xs.map(() => '?').join(',');
+  const istruzioni: D1PreparedStatement[] = [
+    // la destinazione restituisce catalogo e LOINC solo se li aveva presi dall'unione
+    db.prepare(`UPDATE analiti SET catalogo = CASE WHEN catalogo = ? AND ? IS NULL THEN NULL ELSE catalogo END,
+                                   loinc = CASE WHEN loinc = ? AND ? IS NULL THEN NULL ELSE loinc END WHERE id = ?`)
+      .bind(o.catalogo, o.verso_prima.catalogo, o.loinc, o.verso_prima.loinc, v),
+    db.prepare('INSERT INTO analiti (id, persona_id, nome, comune, spiega, area_id, disciplina, tipo, um, loinc, catalogo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(o.id, f.persona_id, o.nome, o.comune, o.spiega, o.area_id, o.disciplina, o.tipo, o.um, o.loinc, o.catalogo),
+    ...o.aree.map((a) => db.prepare('INSERT INTO analiti_aree (analita_id, persona_id, area_id, ordine) VALUES (?, ?, ?, ?) ON CONFLICT (analita_id, area_id) DO NOTHING').bind(o.id, f.persona_id, a.area_id, a.ordine)),
+    // le aree aggiunte alla destinazione dall'unione se ne vanno
+    db.prepare(`DELETE FROM analiti_aree WHERE analita_id = ? AND area_id NOT IN (${o.aree_verso.length ? lista(o.aree_verso) : "''"})`).bind(v, ...o.aree_verso),
+    db.prepare('DELETE FROM alias_analiti WHERE persona_id = ? AND analita_id = ? AND lower(alias) = lower(?)').bind(f.persona_id, v, o.nome),
+  ];
+  if (o.alias.length) istruzioni.push(db.prepare(`UPDATE alias_analiti SET analita_id = ? WHERE persona_id = ? AND analita_id = ? AND alias IN (${lista(o.alias)})`).bind(o.id, f.persona_id, v, ...o.alias));
+  if (o.misure.length) istruzioni.push(db.prepare(`UPDATE misure SET analita_id = ? WHERE analita_id = ? AND id IN (${lista(o.misure)})`).bind(o.id, v, ...o.misure));
+  if (o.monitoraggi.length) istruzioni.push(db.prepare(`UPDATE monitoraggi SET analita_id = ? WHERE analita_id = ? AND id IN (${lista(o.monitoraggi)})`).bind(o.id, v, ...o.monitoraggi));
+  for (const p of o.pannelli) istruzioni.push(db.prepare('UPDATE pannelli_righe SET analita_id = ? WHERE pannello_id = ? AND ordine = ? AND analita_id = ?').bind(o.id, p.pannello_id, p.ordine, v));
+  istruzioni.push(
+    db.prepare('UPDATE fusioni SET annullata = ? WHERE id = ?').bind(new Date().toISOString(), f.id),
+    voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'analiti/' + o.id, dettaglio: { separato_da: v } }),
+  );
+  try { await db.batch(istruzioni); } catch (e) {
+    if (erroreCatalogo(e)) return c.json({ errore: 'La voce del catalogo ora e\' di un altro parametro: scollegalo e riprova' }, 409);
+    throw e;
+  }
+  const [riavuto] = await caricaAnaliti(db, f.persona_id, o.id);
+  const [destinazione] = await caricaAnaliti(db, f.persona_id, v);
+  return c.json({ riavuto, destinazione });
 });
 
 /* =================================================================== misure */

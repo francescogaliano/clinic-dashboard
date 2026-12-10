@@ -383,6 +383,10 @@ export const NuovoAlias = z.object({ alias: z.string().trim().min(1).max(120) })
 
 /** Fondere: le misure del parametro di origine passano a quello di destinazione; il vecchio nome diventa un sinonimo. */
 export const Fusione = z.object({ in: z.string().max(60) });
+/** Un'unione recente, annullabile per GIORNI_ANNULLA_FUSIONE giorni («separa di nuovo»). */
+export const FusioneFatta = z.object({ id: z.string(), verso_id: z.string(), origine_id: z.string(), nome: z.string(), misure: z.number().int(), creato: z.string() });
+export type FusioneFatta = z.infer<typeof FusioneFatta>;
+export const GIORNI_ANNULLA_FUSIONE = 30;
 
 export const Analita = z.object({
   id: z.string(),
@@ -485,7 +489,8 @@ export const DaSistemare = z.discriminatedUnion('tipo', [
   /** il parametro e' riconosciuto dal catalogo: collegarlo da' LOINC, unita' e conversioni */
   z.object({ tipo: z.literal('collega'), analita_id: z.string(), catalogo: z.string() }),
   /** piu' parametri sono la stessa voce del catalogo: fonderli e' una scelta dell'utente */
-  z.object({ tipo: z.literal('fondi'), analiti: z.array(z.string()).min(2), catalogo: z.string() }),
+  /** `sicuro`: al piu' uno ha misure, unirli non sposta niente. Mai proposti se compaiono nello stesso referto. */
+  z.object({ tipo: z.literal('fondi'), analiti: z.array(z.string()).min(2), catalogo: z.string(), sicuro: z.boolean() }),
   /** misure di grandezze diverse nello stesso parametro (es. neutrofili in % e in 10^3/µL) */
   z.object({ tipo: z.literal('separa'), analita_id: z.string(), gruppi: z.array(z.object({
     grandezza: z.string(), unita: z.array(z.string()), misure: z.number().int(), catalogo: z.string().nullable(),
