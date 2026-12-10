@@ -306,7 +306,7 @@ importa.post('/persone/:id/importa', limiteImport, async (c) => {
       `UPDATE persone SET nome = COALESCE(NULLIF(?, ''), nome), cognome = COALESCE(NULLIF(?, ''), cognome), nato = COALESCE(?, nato),
          codice_fiscale = ?, gruppo_sanguigno = ?, allergie = ?, indirizzo = ?, telefono = ?, contatti = ?, riassunto = ?, riassunto_paziente = ?,
          mdb_nome = ?, mdb_indirizzo = ?, mdb_telefono = ?, mdb_cellulare = ?, schema_app = ?, modificato = ? WHERE id = ?`,
-    ).bind(profilo.nome ?? '', profilo.cognome ?? '', profilo.nato ?? null, profilo.codice_fiscale ?? '', profilo.gruppo_sanguigno ?? '', profilo.allergie ?? '',
+    ).bind(profilo.nome ?? '', profilo.cognome ?? '', profilo.nato ?? null, String(profilo.codice_fiscale ?? '').toUpperCase().replace(/\s+/g, ''), profilo.gruppo_sanguigno ?? '', profilo.allergie ?? '',
       profilo.indirizzo ?? '', profilo.telefono ?? '', profilo.contatti ?? '', profilo.riassunto ?? '', profilo.riassunto_paziente ?? '',
       profilo.mdb_nome ?? '', profilo.mdb_indirizzo ?? '', profilo.mdb_telefono ?? '', profilo.mdb_cellulare ?? '', profilo.schema_app ?? null, ora, personaId),
   ];

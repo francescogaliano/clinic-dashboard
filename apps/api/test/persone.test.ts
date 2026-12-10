@@ -9,7 +9,9 @@ let b: Banco;
 beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-10T09:00:00Z')); b = nuovoBanco(); });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
-const nuova = (nome: string, cognome = 'Bianchi') => ({ nome, cognome, base_giuridica: 'consenso_interessato', versione_documento: VERSIONI_DOCUMENTI.dati_salute });
+/* codici fiscali inventati ma validi (carattere di controllo giusto) */
+const CF: Record<string, string> = { Giulio: 'BNCGLI40T10F205G', Maria: 'BNCNNA85M52F205W' };
+const nuova = (nome: string, cognome = 'Bianchi') => ({ nome, cognome, base_giuridica: 'consenso_interessato', versione_documento: VERSIONI_DOCUMENTI.dati_salute, codice_fiscale: CF[nome] ?? '' });
 const elenco = async (c: ReturnType<typeof client>) => PersonaSeguita.array().parse(await (await c.get('/api/persone')).json());
 
 describe('persone seguite', () => {
@@ -60,4 +62,72 @@ describe('persone seguite', () => {
     await client(b, anna.cookie).get('/api/persone');
     expect((b.sqlite.prepare("SELECT COUNT(*) AS n FROM registro_accessi WHERE azione = 'lettura' AND risorsa = 'persone'").get() as { n: number }).n).toBe(1);
   });
+
+  it('il codice fiscale e\' obbligatorio e valido; la data di nascita viene da li\'', async () => {
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const c = client(b, anna.cookie);
+    expect((await c.post('/api/persone', { ...nuova('Giulio'), codice_fiscale: '' })).status).toBe(400);
+    expect((await c.post('/api/persone', { ...nuova('Giulio'), codice_fiscale: 'BNCGLI40T10F205A' })).status).toBe(400);   // controllo sbagliato
+    expect((await c.post('/api/persone', { ...nuova('Giulio'), nato: '1941-01-01' })).status).toBe(400);                  // non coincide
+    const r = await c.post('/api/persone', { ...nuova('Giulio'), codice_fiscale: 'bncgli 40t10 f205g' });
+    expect(r.status).toBe(201);
+    expect(Persona.parse(await r.json()).nato).toBe('1940-12-10');
+    // senza codice fiscale: servono cognome e data di nascita
+    expect((await c.post('/api/persone', { nome: 'Ahmed', cognome: '', base_giuridica: 'consenso_interessato', versione_documento: VERSIONI_DOCUMENTI.dati_salute, senza_cf: true })).status).toBe(400);
+    expect((await c.post('/api/persone', { nome: 'Ahmed', cognome: 'Saleh', nato: '1950-03-02', base_giuridica: 'consenso_interessato', versione_documento: VERSIONI_DOCUMENTI.dati_salute, senza_cf: true })).status).toBe(201);
+  });
+
+  it('nel proprio elenco mai un doppione, anche senza codice fiscale', async () => {
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const c = client(b, anna.cookie);
+    expect((await c.post('/api/persone', nuova('Giulio'))).status).toBe(201);
+    const r = await c.post('/api/persone', { ...nuova('Giulio'), nome: 'Giulio Maria' });
+    expect(r.status).toBe(409);
+    expect(((await r.json()) as { errore: string }).errore).toMatch(/Giulio Bianchi/);
+    const senza = { nome: 'Ahmed', cognome: 'Saleh', nato: '1950-03-02', base_giuridica: 'consenso_interessato', versione_documento: VERSIONI_DOCUMENTI.dati_salute, senza_cf: true };
+    expect((await c.post('/api/persone', senza)).status).toBe(201);
+    expect((await c.post('/api/persone', { ...senza, nome: ' ahmed ' })).status).toBe(409);
+  });
+
+  it('seguita da un\'altra famiglia: risposta identica, il responsabile riceve una richiesta (una sola ogni 30 giorni)', async () => {
+    const marco = await entraConConsensi(b, 'marco@esempio.it');
+    expect((await client(b, marco.cookie).post('/api/persone', nuova('Giulio'))).status).toBe(201);
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const c = client(b, anna.cookie);
+    await c.patch('/api/auth/io', { nome: 'Anna' });
+    const prima = b.posta.length;
+    const r = await c.post('/api/persone', nuova('Giulio'));
+    expect(r.status).toBe(201);                                         // come per una persona mai vista
+    const giulioAnna = Persona.parse(await r.json());
+    expect(Object.keys(giulioAnna).sort()).toEqual(['base_giuridica', 'cognome', 'id', 'nato', 'nome', 'spazio_id']);
+    const nuove = b.posta.slice(prima);
+    expect(nuove.map((m) => m.a)).toEqual(['marco@esempio.it']);
+    expect(nuove[0]!.testo).toMatch(/Anna \(anna@esempio\.it\)/);
+    expect(nuove[0]!.testo).not.toMatch(/Ramipril|referto|esame/i);     // niente dati clinici
+    // anna non vede il quadro di marco
+    expect((await elenco(c)).map((p) => p.id)).toEqual([giulioAnna.id]);
+    // rifarlo non manda un'altra email
+    await c.del(`/api/persone/${giulioAnna.id}?conferma=Giulio`);
+    expect((await c.post('/api/persone', nuova('Giulio'))).status).toBe(201);
+    expect(b.posta.length).toBe(prima + 1);
+  });
+
+  it('il proprio nome si imposta; l\'anteprima di un invito mostra solo nomi, a chi ha il link', async () => {
+    const marco = await entraConConsensi(b, 'marco@esempio.it');
+    const c = client(b, marco.cookie);
+    expect((await c.patch('/api/auth/io', { nome: '  ' })).status).toBe(400);
+    expect(await (await c.patch('/api/auth/io', { nome: 'Marco Bianchi' })).json()).toMatchObject({ nome: 'Marco Bianchi', email: 'marco@esempio.it' });
+    const giulio = Persona.parse(await (await c.post('/api/persone', nuova('Giulio'))).json());
+    const { link } = InvitoCreato.parse(await (await c.post(`/api/spazi/${giulio.spazio_id}/inviti`, { email: 'anna@esempio.it', ruolo: 'caregiver' })).json());
+    const token = link.split('#')[1]!;
+    const fuori = client(b);                                             // senza accesso
+    const r = await fuori.post('/api/auth/invito', { token });
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ da: 'Marco Bianchi', persona: 'Giulio Bianchi', ruolo: 'caregiver', email: 'a***@esempio.it' });
+    expect((await fuori.post('/api/auth/invito', { token: token.slice(0, -2) + 'xx' })).status).toBe(404);
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    await client(b, anna.cookie).post('/api/inviti/accetta', { token });
+    expect((await fuori.post('/api/auth/invito', { token })).status).toBe(404);   // gia' accettato
+  });
 });
+

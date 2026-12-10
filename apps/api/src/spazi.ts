@@ -8,7 +8,7 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import {
   AREE_BASE, AccettaInvito, CONSENSI_ACCOUNT, NuovaPersona, NuovoConsensoAccount, NuovoInvito, NuovoSpazio,
-  VERSIONI_DOCUMENTI, type Consenso, type PersonaSeguita, type Invito, type InvitoCreato, type Membro, type Persona, type Ruolo, type Spazio,
+  VERSIONI_DOCUMENTI, leggiCodiceFiscale, normalizzaCodiceFiscale, type Consenso, type PersonaSeguita, type Invito, type InvitoCreato, type Membro, type Persona, type Ruolo, type Spazio,
 } from '@quadro/shared';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
@@ -156,7 +156,7 @@ spazi.post('/spazi/:id/persone', async (c) => {
 
 /* consenso, persona e aree di partenza: sempre insieme, in una transazione */
 function istruzioniPersona(db: D1Database, utenteId: string, spazioId: string, personaId: string,
-  p: { nome: string; cognome: string; nato: string | null; base_giuridica: string; versione_documento: string; estremi: string },
+  p: { nome: string; cognome: string; nato: string | null; base_giuridica: string; versione_documento: string; estremi: string; codice_fiscale?: string },
   tipo: 'rappresentanza' | 'dati_salute', ora: string): D1PreparedStatement[] {
   const consensoId = nuovoId('cons');
   return [
@@ -165,9 +165,9 @@ function istruzioniPersona(db: D1Database, utenteId: string, spazioId: string, p
        VALUES (?, ?, ?, ?, ?, ?, ?, 'web', ?)`,
     ).bind(consensoId, utenteId, spazioId, personaId, tipo, p.versione_documento, ora, p.estremi),
     db.prepare(
-      `INSERT INTO persone (id, spazio_id, base_giuridica, consenso_id, nome, cognome, nato, creato, modificato)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).bind(personaId, spazioId, p.base_giuridica, consensoId, p.nome, p.cognome, p.nato, ora, ora),
+      `INSERT INTO persone (id, spazio_id, base_giuridica, consenso_id, nome, cognome, nato, codice_fiscale, creato, modificato)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(personaId, spazioId, p.base_giuridica, consensoId, p.nome, p.cognome, p.nato, p.codice_fiscale ?? '', ora, ora),
     ...AREE_BASE.map((a, i) =>
       db.prepare('INSERT INTO aree (persona_id, id, nome, colore, gruppo, ordine) VALUES (?, ?, ?, ?, ?, ?)')
         .bind(personaId, a.id, a.nome, a.colore, a.gruppo, i)),
@@ -217,6 +217,24 @@ spazi.post('/persone', async (c) => {
   if (p.versione_documento !== VERSIONI_DOCUMENTI[tipo]) {
     return c.json({ errore: 'Versione del documento non aggiornata: ricarica la pagina' }, 409);
   }
+  /* riconoscere la persona: codice fiscale, oppure (senza) cognome e data di nascita */
+  let cf = '';
+  if (!p.senza_cf) {
+    const letto = leggiCodiceFiscale(p.codice_fiscale);
+    if (!letto) return c.json({ errore: 'Codice fiscale non valido: controlla lettere e cifre (sono 16)' }, 400);
+    if (p.nato && p.nato !== letto.nato) return c.json({ errore: 'La data di nascita non coincide con il codice fiscale' }, 400);
+    cf = letto.cf;
+    p.nato = letto.nato;
+  } else if (!p.cognome || !p.nato) {
+    return c.json({ errore: 'Senza codice fiscale servono cognome e data di nascita' }, 400);
+  }
+  /* nel proprio elenco: mai un doppione */
+  const mia = await c.env.DB.prepare(
+    `SELECT p.nome, p.cognome FROM persone p JOIN membri m ON m.spazio_id = p.spazio_id
+     WHERE m.utente_id = ? AND (${cf ? 'p.codice_fiscale = ?' : "lower(trim(p.nome)) = lower(?) AND lower(trim(p.cognome)) = lower(?) AND p.nato = ?"}) LIMIT 1`,
+  ).bind(io.id, ...(cf ? [cf] : [p.nome, p.cognome, p.nato])).first<{ nome: string; cognome: string }>();
+  if (mia) return c.json({ errore: `Segui gia' questa persona: e' «${`${mia.nome} ${mia.cognome}`.trim()}» nel tuo elenco` }, 409);
+  p.codice_fiscale = cf;
   const spazioId = nuovoId('sp');
   const personaId = nuovoId('p');
   const ora = new Date().toISOString();
@@ -228,8 +246,49 @@ spazi.post('/persone', async (c) => {
   ]);
   const persona = await c.env.DB.prepare('SELECT id, spazio_id, nome, cognome, nato, base_giuridica FROM persone WHERE id = ?')
     .bind(personaId).first<Persona>();
+  if (cf) await chiediAiResponsabili(c.env, io, cf, personaId);
+  // risposta identica sia che la persona fosse gia' seguita da altri sia che no: nessun dato rivelato
   return c.json(persona, 201);
 });
+
+const RICHIESTA_GIORNI = 30;
+/**
+ * La stessa persona (stesso codice fiscale) e' seguita in altri quadri: chi la
+ * aggiunge non lo sa; i responsabili di quei quadri ricevono una richiesta e
+ * decidono se invitarlo. Al massimo una email per persona e richiedente ogni
+ * RICHIESTA_GIORNI giorni. Un errore d'invio non cambia la risposta.
+ */
+async function chiediAiResponsabili(env: Contesto['Bindings'], io: { id: string; email: string; nome: string }, cf: string, nuovaId: string) {
+  const db = env.DB;
+  const altre = (await db.prepare(
+    `SELECT p.id, p.nome, p.spazio_id FROM persone p
+     WHERE p.codice_fiscale = ? AND p.id <> ? AND NOT EXISTS (SELECT 1 FROM membri m WHERE m.spazio_id = p.spazio_id AND m.utente_id = ?)`,
+  ).bind(cf, nuovaId, io.id).all<{ id: string; nome: string; spazio_id: string }>()).results;
+  const da = new Date(Date.now() - RICHIESTA_GIORNI * 86400000).toISOString();
+  for (const a of altre) {
+    if (await db.prepare('SELECT 1 FROM richieste_accesso WHERE persona_id = ? AND utente_id = ? AND creato >= ?').bind(a.id, io.id, da).first()) continue;
+    await db.batch([
+      db.prepare('INSERT INTO richieste_accesso (id, persona_id, utente_id, creato) VALUES (?, ?, ?, ?)').bind(nuovoId('ri'), a.id, io.id, new Date().toISOString()),
+      voceRegistro(db, { utenteId: io.id, spazioId: a.spazio_id, personaId: a.id, azione: 'invito', risorsa: 'persone/' + a.id, dettaglio: { fase: 'richiesta' } }),
+    ]);
+    if (!env.RESEND_API_KEY) continue;
+    const titolari = (await db.prepare(`SELECT u.email FROM membri m JOIN utenti u ON u.id = m.utente_id WHERE m.spazio_id = ? AND m.ruolo = 'titolare' AND u.stato = 'attivo'`)
+      .bind(a.spazio_id).all<{ email: string }>()).results;
+    const chi = io.nome ? `${io.nome} (${io.email})` : io.email;
+    for (const t of titolari) {
+      try {
+        await inviaEmail(env.RESEND_API_KEY, env.MITTENTE_EMAIL ?? 'Quadro <onboarding@resend.dev>', {
+          a: t.email,
+          oggetto: `Qualcuno vorrebbe aiutarti a seguire ${a.nome}`,
+          testo:
+            `${chi} ha aggiunto su Quadro Clinico una persona con lo stesso codice fiscale di ${a.nome}, che segui tu.\n\n` +
+            `Non gli abbiamo detto che ${a.nome} e' gia' su Quadro, ne' gli abbiamo mostrato niente.\n` +
+            `Se vi conoscete e vuoi che veda lo stesso quadro, invitalo da «Chi ti aiuta». Altrimenti ignora questa email.\n`,
+        }, env.RISPONDI_A_EMAIL);
+      } catch { /* la richiesta resta registrata */ }
+    }
+  }
+}
 
 spazi.get('/persone/:id', async (c) => {
   const io = c.get('utente');

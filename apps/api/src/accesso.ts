@@ -20,7 +20,7 @@
 import { Hono, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
-import { RichiestaCodice, VerificaCodice, type Io } from '@quadro/shared';
+import { ModificaIo, RichiestaCodice, VerificaCodice, type AnteprimaInvito, type Io } from '@quadro/shared';
 import type { Contesto, Env } from './env';
 import { casuale, codiceSeiCifre, impronta, nuovoId, sha256, uguali } from './cripto';
 import { emailCodice, inviaEmail } from './email';
@@ -198,6 +198,49 @@ export const richiediUtente: MiddlewareHandler<Contesto> = async (c, next) => {
 
 /* ------------------------------------------------------- 3. chi sono / esci */
 accesso.get('/io', richiediUtente, (c) => c.json(c.get('utente')));
+
+/** Il proprio nome (al primo accesso, o per cambiarlo). Restituisce cio' che e' salvato. */
+accesso.patch('/io', richiediUtente, async (c) => {
+  const d = ModificaIo.safeParse(await c.req.json().catch(() => null));
+  if (!d.success) return c.json({ errore: d.error.issues[0]?.message ?? 'Nome non valido' }, 400);
+  const io = c.get('utente');
+  await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE utenti SET nome = ? WHERE id = ?').bind(d.data.nome, io.id),
+    voceRegistro(c.env.DB, { utenteId: io.id, azione: 'modifica', risorsa: 'utenti/' + io.id, dettaglio: { campi: 'nome' } }),
+  ]);
+  const r = await c.env.DB.prepare('SELECT id, email, nome FROM utenti WHERE id = ?').bind(io.id).first<Io>();
+  return c.json(r);
+});
+
+/* ------------------------------------------------------- 4. anteprima di un invito */
+
+/** a***@esempio.it: abbastanza per riconoscere il proprio indirizzo, non per leggerlo. */
+export function mascheraEmail(e: string): string {
+  const [u = '', d = ''] = e.split('@');
+  return `${u.slice(0, 1)}***@${d}`;
+}
+
+/**
+ * PUBBLICA: chi apre il link d'invito vede, prima di entrare, chi lo invita e
+ * per seguire chi. Il token e' il segreto (lungo e casuale, nel database solo
+ * l'impronta); la risposta ha solo nomi e ruolo, mai dati clinici, e l'email
+ * destinataria mascherata. Invito scaduto, revocato o gia' accettato: 404.
+ */
+accesso.post('/invito', async (c) => {
+  const corpo = (await c.req.json().catch(() => null)) as { token?: unknown } | null;
+  const token = typeof corpo?.token === 'string' && corpo.token.length >= 20 && corpo.token.length <= 200 ? corpo.token : null;
+  const NO = { errore: 'Invito non valido o scaduto' };
+  if (!token) return c.json(NO, 404);
+  const r = await c.env.DB.prepare(
+    `SELECT i.email, i.ruolo, u.nome AS da_nome, u.email AS da_email,
+            (SELECT trim(p.nome || ' ' || p.cognome) FROM persone p WHERE p.spazio_id = i.spazio_id ORDER BY p.id LIMIT 1) AS persona
+     FROM inviti i JOIN utenti u ON u.id = i.creato_da
+     WHERE i.token_hash = ? AND i.accettato IS NULL AND i.revocato IS NULL AND i.scade > ?`,
+  ).bind(await sha256(token), iso(Date.now())).first<{ email: string; ruolo: 'caregiver' | 'lettore'; da_nome: string; da_email: string; persona: string | null }>();
+  if (!r) return c.json(NO, 404);
+  const a: AnteprimaInvito = { da: r.da_nome || mascheraEmail(r.da_email), persona: r.persona ?? '', ruolo: r.ruolo, email: mascheraEmail(r.email) };
+  return c.json(a);
+});
 
 accesso.post('/esci', richiediUtente, async (c) => {
   const utente = c.get('utente');

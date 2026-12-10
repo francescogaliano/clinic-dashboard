@@ -8,10 +8,12 @@
 import { z } from 'zod';
 import { VOCI } from './catalogo';
 import { GRANDEZZE, type Grandezza } from './unita';
+import { leggiCodiceFiscale } from './codiceFiscale';
 
 export * from './unita';
 export * from './catalogo';
 export * from './risolvi';
+export * from './codiceFiscale';
 
 export const AMBIENTI = ['dev', 'staging', 'prod'] as const;
 export const Ambiente = z.enum(AMBIENTI);
@@ -72,6 +74,14 @@ export const Io = z.object({
   nome: z.string(),
 });
 export type Io = z.infer<typeof Io>;
+/** Il proprio nome, chiesto al primo accesso: chi ti aiuta vede chi ha aggiunto cosa. */
+export const ModificaIo = z.object({ nome: z.string().trim().min(1, 'Scrivi il tuo nome').max(80) });
+/**
+ * Anteprima di un invito per chi ha il link, prima di entrare: solo nomi e ruolo,
+ * mai dati clinici; l'email destinataria e' mascherata.
+ */
+export const AnteprimaInvito = z.object({ da: z.string(), persona: z.string(), ruolo: z.enum(['caregiver', 'lettore']), email: z.string() });
+export type AnteprimaInvito = z.infer<typeof AnteprimaInvito>;
 
 /** Forma unica degli errori dell'API. */
 export const ErroreApi = z.object({ errore: z.string() });
@@ -151,6 +161,10 @@ export const NuovaPersona = z
     base_giuridica: BaseGiuridica,
     versione_documento: z.string().min(1).max(64),
     estremi: z.string().trim().max(500).default(''),
+    /** per riconoscere la persona ed evitare doppioni; obbligatorio salvo `senza_cf` (vedi POST /persone) */
+    codice_fiscale: z.string().trim().max(20).default(''),
+    /** la persona non ha un codice fiscale italiano: servono allora cognome e data di nascita */
+    senza_cf: z.boolean().default(false),
   })
   .refine((p) => p.base_giuridica !== 'rappresentante_legale' || p.estremi.length >= 5, {
     message: 'Per un rappresentante legale servono gli estremi della nomina',
@@ -904,7 +918,8 @@ const CampiProfilo = z.object({
   cognome: Testo(100),
   nato: DataIso.nullable(),
   luogo_nascita: Testo(100),
-  codice_fiscale: z.union([z.literal(''), z.string().trim().toUpperCase().regex(/^[A-Z0-9]{16}$/, 'Codice fiscale di 16 caratteri')]),
+  codice_fiscale: z.union([z.literal(''), z.string().trim().toUpperCase().regex(/^[A-Z0-9]{16}$/, 'Codice fiscale di 16 caratteri')
+    .refine((x) => leggiCodiceFiscale(x) !== null, 'Codice fiscale non valido: controlla lettere e cifre')]),
   gruppo_sanguigno: Testo(10),
   allergie: Testo(1000),
   indirizzo: Testo(300), // residenza

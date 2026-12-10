@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { CONSENSI_ACCOUNT, PersonaSeguita, VERSIONI_DOCUMENTI, type Io } from '@quadro/shared';
+import { CONSENSI_ACCOUNT, PersonaSeguita, VERSIONI_DOCUMENTI, type AnteprimaInvito, type Io } from '@quadro/shared';
 import { api, chiama, messaggio } from './api';
 import { Accesso } from './Accesso';
-import { Consensi } from './Consensi';
+import { Guscio, Passi, Piede } from './accesso/Guscio';
+import { ModuloPersona } from './accesso/Persona';
+import { DOCUMENTI } from './documenti';
 import { Quadro } from './clinica/Quadro';
-import { NuovaPersona } from './clinica/Chi';
 
 const ULTIMA = 'quadro-persona-aperta';
 
+type Mancante = (typeof CONSENSI_ACCOUNT)[number];
 type Fase =
   | { tipo: 'carico' }
   | { tipo: 'fuori' }
-  | { tipo: 'consensi'; io: Io; mancanti: (typeof CONSENSI_ACCOUNT)[number][] }
+  /* primo accesso (o documenti aggiornati, o nome mai detto): «Tu» */
+  | { tipo: 'tu'; io: Io; mancanti: Mancante[] }
   | { tipo: 'dentro'; io: Io };
 
 /* Un link d'invito ha la forma /invito#<token>: il token resta nel browser. */
@@ -19,9 +22,14 @@ function tokenInvito(): string | null {
   return location.pathname === '/invito' && location.hash.length > 20 ? location.hash.slice(1) : null;
 }
 
+/* i passi del primo accesso; chi arriva da un invito non deve scegliere chi seguire */
+const PASSI = ['Email', 'Codice', 'Tu', 'Chi segui'];
+const PASSI_INVITO = ['Email', 'Codice', 'Tu'];
+
 export function App() {
   const [fase, setFase] = useState<Fase>({ tipo: 'carico' });
   const [invito, setInvito] = useState<string | null>(tokenInvito);
+  const [anteprima, setAnteprima] = useState<AnteprimaInvito | null>(null);
   const [avviso, setAvviso] = useState<string>();
 
   const dopoAccesso = useCallback(async (io: Io) => {
@@ -29,12 +37,18 @@ export function App() {
     const mancanti = CONSENSI_ACCOUNT.filter(
       (t) => !validi.some((c) => c.tipo === t && c.versione_documento === VERSIONI_DOCUMENTI[t] && !c.spazio_id && !c.persona_id),
     );
-    setFase(mancanti.length ? { tipo: 'consensi', io, mancanti } : { tipo: 'dentro', io });
+    setFase(mancanti.length || !io.nome ? { tipo: 'tu', io, mancanti } : { tipo: 'dentro', io });
   }, []);
 
   useEffect(() => {
     api.io().then(dopoAccesso).catch(() => setFase({ tipo: 'fuori' }));
   }, [dopoAccesso]);
+
+  /* chi apre un link d'invito vede subito chi lo invita (solo nomi) */
+  useEffect(() => {
+    if (!invito) return;
+    api.anteprimaInvito(invito).then(setAnteprima).catch(() => setAnteprima(null));
+  }, [invito]);
 
   /* Appena dentro, se si arrivava da un link d'invito, lo si accetta. */
   useEffect(() => {
@@ -43,38 +57,71 @@ export function App() {
     setInvito(null);
     history.replaceState(null, '', '/');
     api.accettaInvito(t)
-      .then(() => setAvviso('Invito accettato: ora segui anche questa persona.'))
+      .then(() => setAvviso(anteprima?.persona ? `Invito accettato: ora segui anche ${anteprima.persona}.` : 'Invito accettato: ora segui anche questa persona.'))
       .catch((x) => setAvviso(messaggio(x)));
-  }, [fase, invito]);
-
-  const email = fase.tipo === 'dentro' || fase.tipo === 'consensi' ? fase.io.email : null;
+  }, [fase, invito, anteprima]);
 
   if (fase.tipo === 'dentro') {
-    return <Dentro io={fase.io} avviso={avviso} onEsci={async () => { await api.esci().catch(() => undefined); setFase({ tipo: 'fuori' }); }} />;
+    return <Dentro io={fase.io} avviso={avviso} invitato={Boolean(invito)} onEsci={async () => { await api.esci().catch(() => undefined); setFase({ tipo: 'fuori' }); }} />;
   }
-
+  const passi = invito ? PASSI_INVITO : PASSI;
   return (
-    <div className="pagina">
-      <header className="testata">
-        <h1>Quadro</h1>
-        <div className="statusline">
-          {email ? `${email} · ` : ''}{new Date().toLocaleDateString('it-IT', { day: '2-digit', month: 'short', year: 'numeric' })}
-        </div>
-      </header>
-
-      {fase.tipo === 'carico' && <p className="nota">Un momento…</p>}
-      {fase.tipo === 'fuori' && (
-        <>
-          {invito && <p className="nota">Ti hanno invitato in uno spazio. Entra con l'indirizzo a cui è arrivato l'invito.</p>}
-          <Accesso onEntrato={(io) => void dopoAccesso(io)} />
-        </>
-      )}
-      {fase.tipo === 'consensi' && <Consensi mancanti={fase.mancanti} onFatto={() => setFase({ tipo: 'dentro', io: fase.io })} />}
-    </div>
+    <Guscio>
+      {fase.tipo === 'carico' && <p className="acc-sub" aria-live="polite">Un momento…</p>}
+      {fase.tipo === 'fuori' && <Accesso invito={anteprima} passi={passi} onEntrato={(io) => void dopoAccesso(io)} />}
+      {fase.tipo === 'tu' && <Tu io={fase.io} mancanti={fase.mancanti} passi={passi} onFatto={(io) => setFase({ tipo: 'dentro', io })} />}
+    </Guscio>
   );
 }
 
-function Dentro({ io, avviso, onEsci }: { io: Io; avviso?: string | undefined; onEsci: () => void }) {
+/**
+ * «Tu»: solo la prima volta (o quando i documenti cambiano versione): il proprio
+ * nome, cosi' chi aiuta sa chi ha aggiunto cosa, e i documenti da accettare.
+ */
+function Tu({ io, mancanti, passi, onFatto }: { io: Io; mancanti: Mancante[]; passi: string[]; onFatto: (io: Io) => void }) {
+  const [nome, setNome] = useState(io.nome);
+  const [errore, setErrore] = useState<string>();
+  const [invio, setInvio] = useState(false);
+  const nuovo = !io.nome;
+  async function avanti(ev: FormEvent<HTMLFormElement>) {
+    ev.preventDefault();
+    setInvio(true); setErrore(undefined);
+    try {
+      const aggiornato = nome.trim() !== io.nome ? await api.mioNome(nome.trim()) : io;
+      for (const t of mancanti) await api.accetta(t, VERSIONI_DOCUMENTI[t]);
+      onFatto(aggiornato);
+    } catch (x) { setErrore(messaggio(x)); setInvio(false); }
+  }
+  return (
+    <form onSubmit={avanti}>
+      <Passi nomi={passi} ora={2} />
+      <h2 className="tit">{nuovo ? 'Benvenuto in Quadro' : 'Prima di continuare'}</h2>
+      <p className="acc-sub">{nuovo ? 'Solo la prima volta: il tuo nome, cosi\' chi ti aiuta sa chi ha aggiunto cosa.' : 'Abbiamo aggiornato alcuni documenti: leggili e accettali per continuare.'}</p>
+      <label className="acc-lab" htmlFor="tu-nome">Come ti chiami</label>
+      <input id="tu-nome" className="acc-campo" value={nome} onChange={(e) => setNome(e.target.value)} required maxLength={80} autoComplete="name" autoFocus={nuovo} />
+      {mancanti.length > 0 && <>
+        <span className="acc-lab" style={{ marginTop: 20 }}>Prima di cominciare</span>
+        <div className="acc-box" style={{ marginTop: 0, padding: '0 16px' }}>
+          {mancanti.map((t) => (
+            <details key={t} className="acc-doc">
+              <summary><span>{t === 'termini' ? '📄' : '🔒'} {DOCUMENTI[t].titolo}</span><span>leggi</span></summary>
+              {DOCUMENTI[t].testo.map((p) => <p key={p}>{p}</p>)}
+              <p style={{ fontSize: 12, color: 'var(--a-ink3)' }}>Versione {VERSIONI_DOCUMENTI[t]} · testo provvisorio, in attesa della versione scritta con un legale.</p>
+            </details>
+          ))}
+        </div>
+        <p className="acc-nota">In breve: i dati sono tuoi, restano in Europa e li vede solo chi inviti. Quadro non da' pareri medici. Puoi cancellare tutto quando vuoi.</p>
+        <label className="acc-spunta"><input type="checkbox" required />
+          <span>Ho letto e accetto {mancanti.map((t) => DOCUMENTI[t].titolo.toLowerCase()).join(' e ')}.</span></label>
+      </>}
+      {errore && <p role="alert" className="acc-err">{errore}</p>}
+      <button className="acc-cta" disabled={invio}>{invio ? 'Salvo…' : nuovo && mancanti.length ? 'Crea il mio account' : 'Continua'}</button>
+      <Piede />
+    </form>
+  );
+}
+
+function Dentro({ io, avviso, invitato, onEsci }: { io: Io; avviso?: string | undefined; invitato: boolean; onEsci: () => void }) {
   const [seguite, setSeguite] = useState<PersonaSeguita[] | null>(null);
   const [personaId, setPersonaId] = useState<string | null>(() => { try { return localStorage.getItem(ULTIMA); } catch { return null; } });
   const [errore, setErrore] = useState<string>();
@@ -93,24 +140,23 @@ function Dentro({ io, avviso, onEsci }: { io: Io; avviso?: string | undefined; o
     </>;
   }
 
+  /* nessuna persona ancora: «Di chi ti occupi?» (con un invito in arrivo si aspetta che venga accettato) */
   return (
-    <div className="pagina">
-      <header className="testata">
-        <h1>Quadro</h1>
-        <div className="statusline">{io.email}</div>
-      </header>
-      {avviso && <p className="conferma" role="status">{avviso}</p>}
-      {seguite === null && !errore && <p className="nota">Carico…</p>}
-      {seguite?.length === 0 && (
-        <section className="apparizione">
-          <h2>Chi vuoi seguire?</h2>
-          <p className="nota">Aggiungi la persona di cui vuoi tenere in ordine la storia clinica: tu stesso, un genitore, un figlio.
-            Dopo potrai invitare chi ti aiuta. Se qualcuno ti ha mandato un invito, apri il suo link.</p>
-          <NuovaPersona dopo={async (p) => { await ricarica(); scegli(p.id); }} />
-          <button className="testuale" onClick={onEsci} style={{ marginTop: 18 }}>Esci</button>
+    <Guscio>
+      {(seguite === null || invitato) && !errore && <p className="acc-sub" aria-live="polite">Un momento…</p>}
+      {seguite?.length === 0 && !invitato && (
+        <section>
+          <Passi nomi={PASSI} ora={3} />
+          <h2 className="tit">Di chi ti occupi?</h2>
+          <p className="acc-sub">La persona di cui vuoi tenere in ordine la storia clinica. Potrai aggiungerne altre e invitare chi ti aiuta.
+            Se qualcuno ti ha mandato un invito, apri il suo link.</p>
+          {avviso && <p className="acc-err" role="status">{avviso}</p>}
+          <ModuloPersona dopo={async (p) => { await ricarica(); scegli(p.id); }} />
+          <p className="acc-nota" style={{ textAlign: 'center', marginTop: 14 }}>Hai gia' la sua storia nella vecchia app? Potrai importarla subito dopo.</p>
+          <p className="acc-piede"><span>{io.email}</span><button className="acc-link" onClick={onEsci}>Esci</button></p>
         </section>
       )}
-      {errore && <p role="alert" className="errore">{errore}</p>}
-    </div>
+      {errore && <p role="alert" className="acc-err">{errore}</p>}
+    </Guscio>
   );
 }

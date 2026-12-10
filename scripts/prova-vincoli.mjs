@@ -47,6 +47,7 @@ const casi = [
   ['evento che nasce da se stesso', "INSERT INTO provenienze(persona_id,da_id,evento_id) VALUES('p','e1','e1')"],
   ['stessa provenienza due volte', "INSERT INTO scadenze(id,persona_id,tit) VALUES('s10','p','x'); INSERT INTO provenienze(persona_id,da_id,scadenza_id) VALUES('p','e1','s10'); INSERT INTO provenienze(persona_id,da_id,scadenza_id) VALUES('p','e1','s10')"],
   ['modalita inventata', "UPDATE eventi SET modalita='piccione' WHERE id='e1'"],
+  ['richiesta di accesso con data scritta male', "INSERT INTO utenti(id,email,creato) VALUES('u9','x@y.it','2026-12-10T10:00:00Z'); INSERT INTO richieste_accesso(id,persona_id,utente_id,creato) VALUES('r1','p','u9','10/12/2026')"],
   ['tipo di parametro inventato', "INSERT INTO analiti(id,persona_id,nome,area_id,tipo) VALUES('a3','p','X','cardio','numerico')"],
   ['condizione con stato scritto male (sparisce dalla sintesi)', "INSERT INTO problemi(id,persona_id,nome,area_id,stato) VALUES('pr2','p','x','cardio','Attivo')"],
   ['condizione con tipo di esito inventato', "INSERT INTO problemi(id,persona_id,nome,area_id,stato,tipo_esito) VALUES('pr3','p','x','cardio','esito','grave')"],

@@ -132,3 +132,16 @@ describe('risolutore', () => {
     expect(risolviValore([], { nome: 'Calprotectina fecale' })).toEqual({ tipo: 'nuovo' });
   });
 });
+
+describe('codice fiscale', () => {
+  it('carattere di controllo, data e sesso, omocodia', async () => {
+    const { leggiCodiceFiscale, cfTornaConNome } = await import('@quadro/shared');
+    expect(leggiCodiceFiscale('RSSMRA80A01H501U')).toEqual({ cf: 'RSSMRA80A01H501U', nato: '1980-01-01', sesso: 'M' });
+    expect(leggiCodiceFiscale('RSSMRA80A01H501A')).toBeNull();
+    expect(leggiCodiceFiscale('BNCNNA85M52F205W')).toMatchObject({ nato: '1985-08-12', sesso: 'F' });
+    expect(leggiCodiceFiscale('BNCGLI40T1MF205X')?.nato).toBe('1940-12-11');            // omocodia: M = 1
+    expect(leggiCodiceFiscale('RSSMRA80B31H501')).toBeNull();                           // corto
+    expect(cfTornaConNome('RSSMRA80A01H501U', 'Mario', 'Rossi')).toBe(true);
+    expect(cfTornaConNome('RSSMRA80A01H501U', 'Luigi', 'Verdi')).toBe(false);
+  });
+});

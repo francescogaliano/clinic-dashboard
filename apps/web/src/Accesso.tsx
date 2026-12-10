@@ -1,12 +1,15 @@
-import { useState, type FormEvent } from 'react';
-import type { Io } from '@quadro/shared';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import type { AnteprimaInvito, Io } from '@quadro/shared';
 import { api, messaggio } from './api';
+import { Passi, Piede, SITO } from './accesso/Guscio';
 
 /* Il passo «inserisci il codice» sopravvive a un ricaricamento della pagina (sul telefono succede
    passando all'app della posta e tornando): senza, si richiedeva un codice nuovo e quello appena
    arrivato smetteva di valere. Si ricorda solo l'email, per la durata del codice. */
 const CHIAVE = 'quadro-accesso-in-corso';
 const DURATA = 10 * 60 * 1000;
+/* attesa prima di poter chiedere un altro codice: evita doppi invii, l'API ha i suoi limiti */
+const ATTESA = 30;
 function inCorso(): string | null {
   try {
     const v = JSON.parse(localStorage.getItem(CHIAVE) ?? 'null') as { email: string; fino: number } | null;
@@ -20,82 +23,119 @@ function ricorda(email: string | null) {
   } catch { /* senza memoria del browser si resta nella pagina */ }
 }
 
-/** Ingresso con codice via email. Due passi: email, poi codice. */
-export function Accesso({ onEntrato }: { onEntrato: (io: Io) => void }) {
+/** La posta web del dominio dell'email, se e' una di quelle note: un tocco per andare a leggere il codice. */
+function postaDi(email: string): [string, string] | null {
+  const d = email.split('@')[1] ?? '';
+  if (/^(gmail|googlemail)\.com$/.test(d)) return ['Apri Gmail', 'https://mail.google.com/mail/u/0/#search/from%3Aquadroclinico.it'];
+  if (/^(outlook|hotmail|live|msn)\.[a-z.]+$/.test(d)) return ['Apri Outlook', 'https://outlook.live.com/mail/0/'];
+  if (/^(icloud|me|mac)\.com$/.test(d)) return ['Apri iCloud Mail', 'https://www.icloud.com/mail'];
+  if (/^yahoo\.[a-z.]+$/.test(d)) return ['Apri Yahoo Mail', 'https://mail.yahoo.com'];
+  if (/^(libero|inwind|iol|blu)\.it$/.test(d)) return ['Apri Libero Mail', 'https://login.libero.it'];
+  return null;
+}
+
+/** Ingresso con codice via email: email, poi codice. Registrarsi e' entrare la prima volta. */
+export function Accesso({ onEntrato, invito, passi }: { onEntrato: (io: Io) => void; invito: AnteprimaInvito | null; passi: string[] }) {
   const [email, setEmailStato] = useState<string | null>(inCorso);
   const setEmail = (e: string | null) => { ricorda(e); setEmailStato(e); };
-  const [rimandato, setRimandato] = useState(false);
+  return email
+    ? <Codice email={email} cambia={() => setEmail(null)} onEntrato={onEntrato} passi={passi} />
+    : <Email invito={invito} passi={passi} inviato={(e) => setEmail(e)} />;
+}
+
+function Email({ invito, passi, inviato }: { invito: AnteprimaInvito | null; passi: string[]; inviato: (email: string) => void }) {
   const [errore, setErrore] = useState<string>();
   const [invio, setInvio] = useState(false);
-
   async function chiedi(ev: FormEvent<HTMLFormElement>) {
     ev.preventDefault();
-    const e = String(new FormData(ev.currentTarget).get('email') ?? '');
-    setInvio(true);
-    setErrore(undefined);
-    try {
-      await api.chiediCodice(e);
-      setEmail(e.trim().toLowerCase());
-    } catch (x) {
-      setErrore(messaggio(x));
-    } finally {
-      setInvio(false);
-    }
+    const e = String(new FormData(ev.currentTarget).get('email') ?? '').trim().toLowerCase();
+    setInvio(true); setErrore(undefined);
+    try { await api.chiediCodice(e); inviato(e); } catch (x) { setErrore(messaggio(x)); } finally { setInvio(false); }
   }
+  return (
+    <form onSubmit={chiedi} noValidate={false}>
+      {invito && (
+        <div className="acc-invito" role="note">
+          <span className="av" aria-hidden="true">{invito.da.slice(0, 1).toUpperCase()}</span>
+          <span><b>{invito.da} ti ha invitato</b> {invito.ruolo === 'lettore' ? 'a vedere' : 'ad aiutarlo a seguire'} {invito.persona ? <b>{invito.persona}</b> : 'una persona'}.
+            <small>Entra con l'email a cui e' arrivato l'invito ({invito.email}).</small></span>
+        </div>
+      )}
+      <Passi nomi={passi} ora={0} />
+      <h2 className="tit">Entra o crea il tuo account</h2>
+      <p className="acc-sub">Ti mandiamo un codice di 6 cifre. Niente password: se e' la prima volta, l'account nasce da solo.</p>
+      <label className="acc-lab" htmlFor="acc-email">La tua email</label>
+      <input id="acc-email" className="acc-campo" name="email" type="email" required autoComplete="email" inputMode="email" autoFocus
+        aria-invalid={errore ? true : undefined} aria-describedby={errore ? 'acc-email-err' : undefined} />
+      {errore && <p id="acc-email-err" role="alert" className="acc-err">{errore}</p>}
+      <button className="acc-cta" disabled={invio}>{invio ? 'Invio il codice…' : 'Continua'}</button>
+      <p className="acc-nota">Continuando accetti i <a href={`${SITO}/privacy`}>termini e l'informativa privacy</a>: te li mostriamo per intero al primo accesso.</p>
+      <Piede />
+    </form>
+  );
+}
 
-  async function verifica(ev: FormEvent<HTMLFormElement>) {
-    ev.preventDefault();
-    if (!email) return;
-    const codice = String(new FormData(ev.currentTarget).get('codice') ?? '');
-    setInvio(true);
-    setErrore(undefined);
+function Codice({ email, cambia, onEntrato, passi }: { email: string; cambia: () => void; onEntrato: (io: Io) => void; passi: string[] }) {
+  const [codice, setCodice] = useState('');
+  const [errore, setErrore] = useState<string>();
+  const [invio, setInvio] = useState(false);
+  const [rimandato, setRimandato] = useState(false);
+  const [attesa, setAttesa] = useState(ATTESA);
+  const campo = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (attesa <= 0) return;
+    const t = setTimeout(() => setAttesa(attesa - 1), 1000);
+    return () => clearTimeout(t);
+  }, [attesa]);
+
+  async function verifica(c: string) {
+    if (invio || c.length !== 6) return;
+    setInvio(true); setErrore(undefined);
     try {
-      const io = await api.verifica(email, codice);
+      const io = await api.verifica(email, c);
       ricorda(null);
       onEntrato(io);
     } catch (x) {
-      setErrore(messaggio(x));
-    } finally {
+      setErrore(`${messaggio(x)}. Dopo 5 tentativi sbagliati serve un codice nuovo.`);
+      setCodice('');
+      campo.current?.focus();
       setInvio(false);
     }
   }
-
-  if (!email) {
-    return (
-      <form onSubmit={chiedi} className="apparizione">
-        <h2>Entra</h2>
-        <p className="nota">Scrivi la tua email: ti mandiamo un codice di accesso. Se è la prima volta, l'account si crea da solo.</p>
-        <label className="campo">
-          Email
-          <input name="email" type="email" required autoComplete="email" inputMode="email" />
-        </label>
-        <button className="primario" disabled={invio}>{invio ? 'Invio…' : 'Mandami il codice'}</button>
-        {errore && <p role="alert" className="errore">{errore}</p>}
-      </form>
-    );
+  const scrivi = (v: string) => {
+    const c = v.replace(/\D/g, '').slice(0, 6);
+    setCodice(c);
+    if (errore && c) setErrore(undefined);
+    if (c.length === 6) void verifica(c);   // entra da solo appena e' completo (anche incollato)
+  };
+  async function altro() {
+    setInvio(true); setErrore(undefined); setRimandato(false);
+    try { await api.chiediCodice(email); setRimandato(true); setAttesa(ATTESA); ricorda(email); setCodice(''); }
+    catch (x) { setErrore(messaggio(x)); } finally { setInvio(false); }
   }
+  const posta = postaDi(email);
   return (
-    <form onSubmit={verifica} className="apparizione">
-      <h2>Inserisci il codice</h2>
-      <p className="nota">
-        Se <strong>{email}</strong> è corretto, ti è arrivato un codice di 6 cifre. Vale 10 minuti. Controlla anche lo spam.
-      </p>
-      <label className="campo">
-        Codice
-        <input name="codice" required autoComplete="one-time-code" inputMode="numeric" pattern="\d{6}" maxLength={6}
-          style={{ letterSpacing: 6, fontSize: 22, fontFamily: 'var(--mono)' }} />
-      </label>
-      <button className="primario" disabled={invio}>{invio ? 'Verifico…' : 'Entra'}</button>
-      {errore && <p role="alert" className="errore">{errore}</p>}
-      <p className="nota" style={{ marginTop: 12 }}>
-        Vale solo l'ultimo codice ricevuto.{' '}
-        <button type="button" className="testuale" disabled={invio} onClick={async () => {
-          setInvio(true); setErrore(undefined); setRimandato(false);
-          try { await api.chiediCodice(email); setRimandato(true); ricorda(email); } catch (x) { setErrore(messaggio(x)); } finally { setInvio(false); }
-        }}>Mandamene un altro</button>
-        {rimandato && ' — inviato: usa quello nuovo.'}
-      </p>
-      <button type="button" className="testuale" onClick={() => setEmail(null)}>Usa un'altra email</button>
+    <form onSubmit={(e) => { e.preventDefault(); void verifica(codice); }}>
+      <Passi nomi={passi} ora={1} />
+      <h2 className="tit">Controlla la posta</h2>
+      <p className="acc-sub">Abbiamo scritto a <b style={{ color: 'var(--a-ink)' }}>{email}</b> · <button type="button" className="acc-link" onClick={cambia}>cambia</button><br />Il codice vale 10 minuti.</p>
+      <label className="acc-lab" htmlFor="acc-codice">Codice di 6 cifre</label>
+      <div className={`acc-cifre${errore ? ' errato' : ''}`}>
+        {Array.from({ length: 6 }, (_, i) => <span key={i} className={i === codice.length && !invio ? 'ora' : ''} aria-hidden="true">{codice[i] ?? ''}</span>)}
+        <input id="acc-codice" ref={campo} name="codice" value={codice} onChange={(e) => scrivi(e.target.value)} autoComplete="one-time-code"
+          inputMode="numeric" pattern="\d{6}" maxLength={6} autoFocus aria-invalid={errore ? true : undefined} aria-describedby="acc-codice-nota" />
+      </div>
+      <p id="acc-codice-nota" className="acc-nota">{invio ? 'Verifico…' : 'Puoi anche incollarlo: entra da solo appena e\' completo.'}</p>
+      {errore && <p role="alert" className="acc-err">{errore}</p>}
+      {posta && <p style={{ margin: '14px 0 0' }}><a className="acc-sec" href={posta[1]} target="_blank" rel="noopener noreferrer">{posta[0]}</a></p>}
+      <div className="acc-box">
+        <b>Non e' arrivato?</b>
+        <p>Guarda nello spam o nelle «Promozioni». {attesa > 0
+          ? <>Puoi chiederne un altro tra <b style={{ display: 'inline', color: 'var(--a-ink)' }}>0:{String(attesa).padStart(2, '0')}</b>: vale solo l'ultimo.</>
+          : <>Vale solo l'ultimo codice ricevuto. <button type="button" className="acc-link" disabled={invio} onClick={altro}>Mandamene un altro</button></>}</p>
+        {rimandato && <p className="acc-ok" role="status">Inviato: usa il codice nuovo.</p>}
+      </div>
+      <Piede />
     </form>
   );
 }

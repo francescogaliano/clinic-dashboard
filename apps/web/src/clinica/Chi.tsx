@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { BASI_GIURIDICHE, VERSIONI_DOCUMENTI, type BaseGiuridica, type Consenso, type Invito, type Io, type Membro, type Persona, type PersonaSeguita, type Ruolo } from '@quadro/shared';
 import { z } from 'zod';
 import { api, chiama, messaggio, post } from '../api';
-import { DICHIARAZIONI } from '../documenti';
+import { ModuloPersona } from '../accesso/Persona';
 import { anni, corto } from './comuni';
 import type { Dati } from './dati';
 import { ImportaVecchiaApp } from './Importa';
@@ -282,44 +282,5 @@ function Tu({ io, seguite, esci, ricaricaSeguite }: Props) {
 
 /* --------------------------------------------------------- nuova persona */
 export function NuovaPersona({ dopo }: { dopo: (p: Persona) => Promise<void> }) {
-  const [base, setBase] = useState<BaseGiuridica | null>(null);
-  const [errore, setErrore] = useState<string>();
-  const [invio, setInvio] = useState(false);
-  async function aggiungi(ev: FormEvent<HTMLFormElement>) {
-    ev.preventDefault();
-    if (!base) return;
-    const f = new FormData(ev.currentTarget);
-    const tipo = base === 'rappresentante_legale' ? 'rappresentanza' : 'dati_salute';
-    setInvio(true); setErrore(undefined);
-    try {
-      const nuova = await chiama(z.object({ id: z.string(), spazio_id: z.string(), nome: z.string(), cognome: z.string(), nato: z.string().nullable(), base_giuridica: z.any() }),
-        '/api/persone', post({
-          nome: String(f.get('nome') ?? ''), cognome: String(f.get('cognome') ?? ''), nato: String(f.get('nato') ?? '') || null,
-          base_giuridica: base, versione_documento: VERSIONI_DOCUMENTI[tipo], estremi: String(f.get('estremi') ?? ''),
-        }));
-      await dopo(nuova as Persona);
-    } catch (x) { setErrore(messaggio(x)); setInvio(false); }
-  }
-  return (
-    <form onSubmit={aggiungi} className="chi-form">
-      <label>Nome<input name="nome" required maxLength={80} autoComplete="off" /></label>
-      <label>Cognome<input name="cognome" maxLength={80} autoComplete="off" /></label>
-      <label>Data di nascita<input name="nato" type="date" /></label>
-      <p className="chi-sez">Chi è per te</p>
-      <div className="chi-lista" role="radiogroup">
-        {BASI_GIURIDICHE.map((b) => (
-          <label key={b} className="chi-riga chi-scelta">
-            <input type="radio" name="base" value={b} required checked={base === b} onChange={() => setBase(b)} />
-            <span className="chi-t"><b>{DICHIARAZIONI[b].titolo}</b><span>{DICHIARAZIONI[b].sotto}</span></span>
-          </label>
-        ))}
-      </div>
-      {base === 'rappresentante_legale' && (
-        <label>Estremi della nomina<input name="estremi" required minLength={5} maxLength={500} placeholder="Es. decreto del giudice tutelare, tribunale, numero e data" /></label>
-      )}
-      {base && <label className="chi-dichiaro"><input type="checkbox" required /> <span>{DICHIARAZIONI[base].dichiarazione}</span></label>}
-      <button className="primary chi-btn" disabled={invio || !base}>{invio ? 'Salvo…' : 'Aggiungi'}</button>
-      {errore && <p role="alert" className="chi-errore">{errore}</p>}
-    </form>
-  );
+  return <ModuloPersona dopo={dopo} etichetta={(n) => `Aggiungi ${n}`} />;
 }

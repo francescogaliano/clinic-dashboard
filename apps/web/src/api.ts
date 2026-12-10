@@ -3,7 +3,7 @@
  * usato dal server: se le due parti divergono, l'errore emerge subito qui.
  */
 import {
-  CodiceInviato, Consenso, ErroreApi, Invito, InvitoCreato, Io, Membro, Persona, Spazio,
+  AnteprimaInvito, CodiceInviato, Consenso, ErroreApi, Invito, InvitoCreato, Io, Membro, Persona, Spazio,
   type NuovaPersona, type NuovoInvito, type TipoConsenso,
 } from '@quadro/shared';
 import { z } from 'zod';
@@ -35,6 +35,8 @@ export const api = {
   chiediCodice: (email: string) => chiama(CodiceInviato, '/api/auth/codice', post({ email })),
   verifica: (email: string, codice: string) => chiama(Io, '/api/auth/verifica', post({ email, codice })),
   esci: () => chiama(Qualsiasi, '/api/auth/esci', post()),
+  mioNome: (nome: string) => chiama(Io, '/api/auth/io', { method: 'PATCH', body: JSON.stringify({ nome }) }),
+  anteprimaInvito: (token: string) => chiama(AnteprimaInvito, '/api/auth/invito', post({ token })),
 
   consensi: () => chiama(Consenso.array(), '/api/consensi'),
   accetta: (tipo: TipoConsenso, versione_documento: string) => chiama(Qualsiasi, '/api/consensi', post({ tipo, versione_documento })),

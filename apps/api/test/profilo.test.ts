@@ -21,13 +21,14 @@ describe('profilo della persona', () => {
     const { c, persona } = await prepara();
     const p0 = Profilo.parse(await (await c.get(`/api/persone/${persona.id}/profilo`)).json());
     expect(p0).toMatchObject({ nome: 'Giulio', cognome: 'Bianchi', nato: '1950-03-12', riassunto: '', emergenza: [] });
-    const r = await c.patch(`/api/persone/${persona.id}/profilo`, { riassunto: 'Pressione in cura.', codice_fiscale: 'bncglu50c12f205x', emergenza: [{ nome: 'Anna', tel: '000' }] });
+    const r = await c.patch(`/api/persone/${persona.id}/profilo`, { riassunto: 'Pressione in cura.', codice_fiscale: 'bncglu50c12f205r', emergenza: [{ nome: 'Anna', tel: '000' }] });
     expect(r.status).toBe(200);
     const p1 = Profilo.parse(await r.json());
-    expect(p1).toEqual({ ...p0, riassunto: 'Pressione in cura.', codice_fiscale: 'BNCGLU50C12F205X', emergenza: [{ nome: 'Anna', tel: '000' }], modificato: p1.modificato });
+    expect(p1).toEqual({ ...p0, riassunto: 'Pressione in cura.', codice_fiscale: 'BNCGLU50C12F205R', emergenza: [{ nome: 'Anna', tel: '000' }], modificato: p1.modificato });
     const p2 = Profilo.parse(await (await c.patch(`/api/persone/${persona.id}/profilo`, { allergie: 'nessuna nota' })).json());
     expect(p2).toEqual({ ...p1, allergie: 'nessuna nota' });
     expect((await c.patch(`/api/persone/${persona.id}/profilo`, { codice_fiscale: 'corto' })).status).toBe(400);
+    expect((await c.patch(`/api/persone/${persona.id}/profilo`, { codice_fiscale: 'BNCGLU50C12F205A' })).status).toBe(400);   // controllo sbagliato
     expect((await c.patch(`/api/persone/${persona.id}/profilo`, {})).status).toBe(400);
     expect(b.sqlite.prepare("SELECT COUNT(*) AS n FROM registro_accessi WHERE azione = 'lettura' AND risorsa = ?").get(`persone/${persona.id}/profilo`)).toEqual({ n: 1 });
   });

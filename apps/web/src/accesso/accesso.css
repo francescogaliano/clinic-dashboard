@@ -1,0 +1,126 @@
+/* =============================================================================
+   Accesso e registrazione: stessa identita' del sito (Fraunces, Inter, pulsante
+   corallo-rosa). Tutto sotto .acc, con i suoi colori chiaro/scuro.
+   ============================================================================= */
+.acc{
+  --a-bg:#FFFFFF; --a-ink:#0F1413; --a-ink2:#5F6865; --a-ink3:#8E9894; --a-line:#E2E6E4; --a-campo:#FFFFFF; --a-bordo:#D3DAD7;
+  --a-accento:#E2709A; --a-vino:#8C2F5C; --a-tenue:#FBF1F5; --a-tenue-bordo:#F3D3E1; --a-ok:#2F7D5B; --a-err:#B3261E; --a-err-tenue:#FDF0EF;
+  min-height:100vh; min-height:100dvh; background:var(--a-bg); color:var(--a-ink);
+  font-family:Inter, system-ui, sans-serif; font-size:16px; line-height:1.5;
+  display:grid; grid-template-columns:1fr;
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) .acc, :root:not([data-theme="light"]) .acc-modulo{
+  --a-bg:#121716; --a-ink:#E9EEEC; --a-ink2:#B9C2BF; --a-ink3:#8E9894; --a-line:#2B3230; --a-campo:#1B2120; --a-bordo:#3A4542;
+  --a-vino:#F0A3C3; --a-tenue:#2A1D23; --a-tenue-bordo:#4A2F3B; --a-ok:#7FD1AE; --a-err:#FF9C94; --a-err-tenue:#2B1917; } }
+:root[data-theme="dark"] .acc, :root[data-theme="dark"] .acc-modulo{
+  --a-bg:#121716; --a-ink:#E9EEEC; --a-ink2:#B9C2BF; --a-ink3:#8E9894; --a-line:#2B3230; --a-campo:#1B2120; --a-bordo:#3A4542;
+  --a-vino:#F0A3C3; --a-tenue:#2A1D23; --a-tenue-bordo:#4A2F3B; --a-ok:#7FD1AE; --a-err:#FF9C94; --a-err-tenue:#2B1917; }
+.acc *, .acc-modulo *{box-sizing:border-box}
+/* il modulo «di chi ti occupi» si usa anche dentro l'app (foglio «Chi segui»): stessi colori */
+.acc-modulo{--a-bg:#FFFFFF; --a-ink:#0F1413; --a-ink2:#5F6865; --a-ink3:#8E9894; --a-line:#E2E6E4; --a-campo:#FFFFFF; --a-bordo:#D3DAD7;
+  --a-accento:#E2709A; --a-vino:#8C2F5C; --a-tenue:#FBF1F5; --a-tenue-bordo:#F3D3E1; --a-ok:#2F7D5B; --a-err:#B3261E; --a-err-tenue:#FDF0EF; font-family:Inter, system-ui, sans-serif}
+.acc-modulo button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
+.acc .tit{font-family:Fraunces, Georgia, serif; font-weight:600; letter-spacing:-.01em}
+.acc button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
+.acc a{color:var(--a-vino)}
+
+/* pannello del marchio: solo su schermo largo, sempre scuro */
+.acc-marchio{display:none}
+@media (min-width:900px){
+  .acc{grid-template-columns:minmax(420px,1.05fr) 1fr}
+  .acc-marchio{display:flex; flex-direction:column; padding:44px 56px; color:#E9EEEC; border-right:1px solid #2B3230;
+    background:radial-gradient(1200px 600px at -10% 110%,rgba(240,138,93,.16),transparent 60%),radial-gradient(800px 500px at 110% -10%,rgba(169,139,224,.14),transparent 60%),#121716}
+  .acc-marchio h1{font-size:clamp(34px,3.6vw,46px); line-height:1.08; margin:56px 0 16px}
+  .acc-marchio .lead{color:#B9C2BF; font-size:17px; max-width:460px; margin:0}
+  .acc-marchio .rassic{display:grid; gap:14px; margin-top:32px; max-width:460px}
+  .acc-marchio .rassic div{display:flex; gap:10px; font-size:14px; line-height:1.45}
+  .acc-marchio .rassic i{font-style:normal; width:28px; height:28px; border-radius:8px; background:#1F2726; display:grid; place-items:center; flex:none}
+  .acc-marchio .rassic small{display:block; color:#8E9894; font-size:13.5px}
+  .acc-anteprima{margin-top:auto; background:#1B2120; border:1px solid #2C3634; border-radius:16px; padding:14px 18px; max-width:420px}
+  .acc-anteprima .k{font:500 11px 'IBM Plex Mono', ui-monospace, monospace; color:#8E9894; text-transform:uppercase; letter-spacing:.06em}
+  .acc-anteprima .r{display:flex; justify-content:space-between; gap:12px; font-size:14px; padding:7px 0; border-top:1px solid #2C3634}
+  .acc-anteprima .r:first-of-type{border-top:0}
+}
+.acc-logo{display:flex; align-items:center; gap:10px; text-decoration:none; color:inherit}
+.acc-logo i{width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg,#F08A5D,#E2709A); display:grid; place-items:center; color:#1A0E12; font:700 19px Fraunces, serif; font-style:normal}
+.acc-logo b{font:600 19px Fraunces, serif}
+
+/* colonna del passo */
+.acc-lato{display:flex; flex-direction:column; min-width:0}
+.acc-sopra{display:flex; justify-content:space-between; align-items:center; padding:14px 20px; border-bottom:1px solid var(--a-line)}
+.acc-sopra a{font-size:13.5px; color:var(--a-ink2); text-decoration:none}
+.acc-passo{flex:1; display:flex; justify-content:center; align-items:flex-start; padding:22px 20px 40px}
+@media (min-width:900px){ .acc-passo{align-items:center; padding:40px} }
+.acc-carta{width:100%; max-width:440px; animation:acc-entra .25s ease-out}
+@keyframes acc-entra{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+@media (prefers-reduced-motion:reduce){ .acc-carta{animation:none} }
+.acc-carta h2{font-size:30px; line-height:1.12; margin:12px 0 8px}
+@media (min-width:900px){ .acc-carta h2{font-size:34px} }
+.acc-sub{color:var(--a-ink2); font-size:15.5px; margin:0 0 22px}
+.acc-piede{display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:24px; font-size:12.5px; color:var(--a-ink3)}
+.acc-piede a{color:inherit}
+
+/* indicatore dei passi */
+.acc-passi{display:flex; flex-wrap:wrap; gap:6px 10px; font:500 11.5px 'IBM Plex Mono', ui-monospace, monospace; letter-spacing:.04em; text-transform:uppercase; color:var(--a-ink3); margin:0; padding:0; list-style:none}
+.acc-passi li{display:flex; align-items:center; gap:6px}
+.acc-passi li::before{content:""; width:18px; height:3px; border-radius:2px; background:currentColor; opacity:.3}
+.acc-passi li.fatto::before, .acc-passi li.ora::before{background:var(--a-accento); opacity:1}
+.acc-passi li.ora{color:var(--a-ink)}
+
+/* campi e pulsanti */
+.acc-lab{display:block; font-size:13.5px; font-weight:600; margin:0 0 6px}
+.acc-campo{width:100%; border:1px solid var(--a-bordo); background:var(--a-campo); color:var(--a-ink); border-radius:12px; padding:13px 15px; font:500 16px Inter, sans-serif; min-height:48px}
+.acc-campo:focus{outline:none; border-color:var(--a-accento); box-shadow:0 0 0 4px rgba(226,112,154,.18)}
+.acc-campo[aria-invalid="true"]{border-color:var(--a-err)}
+.acc-cta{display:block; width:100%; border:0; border-radius:12px; padding:14px; min-height:50px; font:700 16px Inter, sans-serif; color:#1A0E12 !important;
+  background:linear-gradient(90deg,#F08A5D,#E2709A) !important; box-shadow:0 8px 24px rgba(226,112,154,.28); margin-top:16px}
+.acc-cta:disabled{opacity:.55; box-shadow:none; cursor:default}
+.acc-cta:focus-visible{outline:3px solid var(--a-ink); outline-offset:2px}
+.acc-sec{display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 14px; border:1px solid var(--a-line) !important; border-radius:10px; font-size:14px; font-weight:600}
+.acc-link{color:var(--a-vino) !important; font-weight:600; padding:0 !important; text-decoration:underline; text-underline-offset:3px}
+.acc-err{display:flex; gap:8px; margin:12px 0 0; padding:10px 12px; border-radius:10px; background:var(--a-err-tenue); color:var(--a-err); font-size:14px}
+.acc-ok{color:var(--a-ok); font-size:13.5px; margin:8px 0 0}
+.acc-nota{font-size:13px; color:var(--a-ink2); margin:10px 0 0}
+.acc-box{border:1px solid var(--a-line); border-radius:14px; padding:14px 16px; margin-top:14px}
+.acc-box b{display:block; font-size:14px}
+.acc-box p{margin:4px 0 0; font-size:13.5px; color:var(--a-ink2)}
+
+/* invito */
+.acc-invito{display:flex; gap:12px; align-items:center; background:var(--a-tenue); border:1px solid var(--a-tenue-bordo); border-radius:14px; padding:12px 14px; margin:0 0 20px; font-size:14px; line-height:1.4}
+.acc-invito .av{width:38px; height:38px; border-radius:50%; background:#2E5FA3; color:#fff; display:grid; place-items:center; font-weight:700; flex:none}
+.acc-invito small{display:block; color:var(--a-ink2); font-size:13px}
+
+/* le sei caselle del codice: un solo campo vero (incolla, completamento automatico), sei caselle disegnate */
+.acc-cifre{position:relative; display:grid; grid-template-columns:repeat(6,1fr); gap:8px}
+.acc-cifre span{height:58px; border:1.5px solid var(--a-bordo); border-radius:12px; display:grid; place-items:center; font:600 26px 'IBM Plex Mono', ui-monospace, monospace; background:var(--a-campo)}
+.acc-cifre span.ora{border-color:var(--a-accento); box-shadow:0 0 0 4px rgba(226,112,154,.15)}
+.acc-cifre.errato span{border-color:var(--a-err); animation:acc-scuoti .3s}
+@keyframes acc-scuoti{25%{transform:translateX(-3px)} 75%{transform:translateX(3px)}}
+@media (prefers-reduced-motion:reduce){ .acc-cifre.errato span{animation:none} }
+.acc-cifre input{position:absolute; inset:0; width:100%; height:100%; opacity:0; font-size:16px; cursor:text}
+@media (max-width:360px){ .acc-cifre{gap:5px} .acc-cifre span{height:50px; font-size:22px} }
+
+/* scelte a riquadri (di chi ti occupi) */
+.acc-scelte{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.acc-scelte button{border:1.5px solid var(--a-line); border-radius:14px; padding:13px 12px; text-align:left; font-size:14.5px; font-weight:600; min-height:64px}
+.acc-scelte button small{display:block; font-weight:500; color:var(--a-ink2); font-size:12px; margin-top:3px}
+.acc-scelte button[aria-pressed="true"]{border-color:var(--a-accento); background:var(--a-tenue)}
+.acc-radio{display:flex; gap:10px; align-items:flex-start; padding:11px 0; border-top:1px solid var(--a-line); font-size:14.5px; cursor:pointer}
+.acc-radio:first-child{border-top:0}
+.acc-radio input, .acc-spunta input{width:20px; height:20px; margin:2px 0 0; flex:none; accent-color:var(--a-accento)}
+.acc-radio small{display:block; color:var(--a-ink2); font-size:12.5px}
+.acc-spunta{display:flex; gap:10px; align-items:flex-start; font-size:14px; line-height:1.45; margin:16px 0 0; cursor:pointer}
+.acc-doc{border-top:1px solid var(--a-line)}
+.acc-doc:first-child{border-top:0}
+.acc-doc summary{display:flex; justify-content:space-between; align-items:center; padding:12px 0; cursor:pointer; list-style:none; font-size:14.5px; min-height:44px}
+.acc-doc summary::-webkit-details-marker{display:none}
+.acc-doc summary span:last-child{color:var(--a-vino); font-size:13px; font-weight:600}
+.acc-doc p{font-size:13.5px; color:var(--a-ink2); margin:0 0 8px}
+.acc-griglia{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.acc-griglia > div{min-width:0}
+.acc-letto{font-size:13.5px; color:var(--a-ok); margin:6px 0 0}
+.acc-avviso{font-size:13px; color:#8A5D0B; margin:6px 0 0}
+
+/* in fondo, per vincere sulle regole generali: su schermo largo il marchio sta nel pannello, non in alto */
+@media (min-width:900px){ .acc .acc-sopra{display:none} }
+.acc .acc-logo{color:inherit; text-decoration:none}
