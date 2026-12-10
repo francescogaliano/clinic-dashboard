@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import type { Evento, Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto, gg, giorno, type Aree } from './comuni';
 import type { Comuni } from './Quadro';
-import type { Dati } from './dati';
+import { azioni, type Dati } from './dati';
 import { Percorsi } from './Percorsi';
 
 const TIPI_STORIA = ['visita', 'esame', 'imaging', 'terapia', 'nota'] as const;
@@ -64,7 +64,7 @@ export function Storia(c: Comuni) {
       <div className="evlist">
         {lista.slice().reverse().map((x) => x.fut
           ? <CartaImpegno key={x.id} s={x.sc!} aperta={sel === x.id} apri={() => setSel(sel === x.id ? null : x.id)} aree={aree} d={d} vai={vai} modifica={modifica} />
-          : <CartaEvento key={x.id} e={x.ev!} aperta={sel === x.id} apri={() => setSel(sel === x.id ? null : x.id)} aree={aree} d={d} vai={vai} modifica={modifica} />)}
+          : <CartaEvento key={x.id} e={x.ev!} aperta={sel === x.id} apri={() => setSel(sel === x.id ? null : x.id)} aree={aree} d={d} vai={vai} modifica={modifica} esegui={c.esegui} puoScrivere={c.puoScrivere} />)}
       </div>
     </>
   );
@@ -140,9 +140,9 @@ function Asse({ lista, d, sel, scegli }: { lista: Voce[]; d: Dati; sel: string |
   );
 }
 
-type PropsCarta = { aperta: boolean; apri: () => void; aree: Aree; d: Dati } & Pick<Comuni, 'vai' | 'modifica'>;
+type PropsCarta = { aperta: boolean; apri: () => void; aree: Aree; d: Dati } & Pick<Comuni, 'vai' | 'modifica'> & Partial<Pick<Comuni, 'esegui' | 'puoScrivere'>>;
 
-export function CartaEvento({ e, aperta, apri, aree, d, vai, modifica }: PropsCarta & { e: Evento }) {
+export function CartaEvento({ e, aperta, apri, aree, d, vai, modifica, esegui, puoScrivere }: PropsCarta & { e: Evento }) {
   const tipo = TIPI_EVENTO[e.tipo]!;
   const mis = d.misure.filter((m) => m.evento_id === e.id);
   const medico = e.medico_id ? d.medici.find((m) => m.id === e.medico_id) : null;
@@ -176,6 +176,7 @@ export function CartaEvento({ e, aperta, apri, aree, d, vai, modifica }: PropsCa
           {mis.length > 0 && <button className="tag" style={{ cursor: 'pointer', fontWeight: 600 }} onClick={() => vai('valori', `evento:${e.id}`)}>📊 {mis.length} valor{mis.length === 1 ? 'e' : 'i'}</button>}
         </div>
         <Catena e={e} d={d} vai={vai} modifica={modifica} />
+        {puoScrivere && esegui && <Legami e={e} d={d} esegui={esegui} />}
       </div>
     </article>
   );
@@ -187,8 +188,7 @@ function Catena({ e, d, vai, modifica }: { e: Evento; d: Dati } & Pick<Comuni, '
   const prescritti = d.agenda.filter((s) => s.origine_id === e.id && !s.evento_id);
   const terapie = d.farmaci.filter((f) => f.origine_id === e.id);
   const condizioni = d.condizioni.filter((p) => p.origine_id === e.id);
-  const collegati = e.collegati.map((id) => d.eventi.find((x) => x.id === id)).filter((x): x is Evento => Boolean(x));
-  if (!padre && !figli.length && !prescritti.length && !terapie.length && !condizioni.length && !collegati.length) return null;
+  if (!padre && !figli.length && !prescritti.length && !terapie.length && !condizioni.length) return null;
   const eti = (t: string) => <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-3)', textTransform: 'uppercase', letterSpacing: '.05em' }}>{t}</span>;
   const pill = (x: Evento) => (
     <button key={x.id} className="icon" onClick={() => vai('storia', x.id)} style={{ fontSize: 12, color: TIPI_EVENTO[x.tipo]?.colore, background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 20, padding: '2px 9px' }}>
@@ -206,7 +206,6 @@ function Catena({ e, d, vai, modifica }: { e: Evento; d: Dati } & Pick<Comuni, '
         <button key={f.id} className="icon" onClick={() => vai('cure', f.id)} style={{ fontSize: 12, color: 'var(--terapia)', background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 20, padding: '2px 9px' }}>
           {f.nome} <span style={{ color: 'var(--ink-3)', fontWeight: 400 }}>{[f.dose, f.freq].filter(Boolean).join(' ')}</span></button>))}</div>}
       {condizioni.length > 0 && <div style={fila}>{eti('⚕ condizioni')}{condizioni.map((p) => <button key={p.id} className="tag" style={{ cursor: 'pointer' }} onClick={() => modifica('condizioni', p.id)}>⚕ {p.nome}</button>)}</div>}
-      {collegati.length > 0 && <div style={fila}>{eti('🔗 collegati')}{collegati.map(pill)}</div>}
     </div>
   );
 }
@@ -241,5 +240,39 @@ function CartaImpegno({ s, aperta, apri, aree, modifica }: PropsCarta & { s: Imp
         </div>
       </div>
     </article>
+  );
+}
+
+/** Collegare a mano due eventi e unire due fogli dello stesso esame (decisione dell'utente). */
+function Legami({ e, d, esegui }: { e: Evento; d: Dati; esegui: Comuni['esegui'] }) {
+  const [modo, setModo] = useState<'' | 'collega' | 'unisci'>('');
+  const altri = d.eventi.filter((x) => x.id !== e.id).sort((a, b) => Math.abs(Date.parse(a.data) - Date.parse(e.data)) - Math.abs(Date.parse(b.data) - Date.parse(e.data)));
+  const collegati = e.collegati.map((id) => d.eventi.find((x) => x.id === id)).filter((x): x is Evento => Boolean(x));
+  return (
+    <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--line-soft)', display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+      {collegati.map((x) => (
+        <span key={x.id} className="tag" style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>🔗 {x.tit} <small style={{ color: 'var(--ink-3)' }}>{corto(x.data)}</small>
+          <button className="icon" title="Togli il collegamento" aria-label={`Scollega ${x.tit}`} onClick={() => void esegui(azioni.scollega(e.id, x.id))}>×</button></span>
+      ))}
+      {!modo && <>
+        <button className="ghost" style={{ fontSize: 12, padding: '3px 10px' }} onClick={() => setModo('collega')}>+ collega a un altro evento</button>
+        <button className="ghost" style={{ fontSize: 12, padding: '3px 10px' }} onClick={() => setModo('unisci')}>⊕ unisci con…</button>
+      </>}
+      {modo && (
+        <span style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', width: '100%' }}>
+          <small style={{ color: 'var(--ink-2)' }}>{modo === 'collega' ? 'Collega a:' : `Unisci in «${e.tit}» (l'altro sparisce, i suoi valori e documenti passano qui):`}</small>
+          <select defaultValue="" aria-label="Evento" style={{ width: 'auto', maxWidth: '100%', fontSize: 13 }} onChange={(ev) => {
+            const id = ev.target.value; if (!id) return;
+            const altro = d.eventi.find((x) => x.id === id)!;
+            if (modo === 'unisci' && !confirm(`Unire «${altro.tit}» del ${corto(altro.data)} in «${e.tit}»? Non si può annullare.`)) { ev.target.value = ''; return; }
+            void esegui(modo === 'collega' ? azioni.collega(e.id, id) : azioni.fondi(e.id, id)).then(() => setModo(''));
+          }}>
+            <option value="">scegli…</option>
+            {altri.slice(0, 40).map((x) => <option key={x.id} value={x.id}>{corto(x.data)} — {x.tit}</option>)}
+          </select>
+          <button className="icon" onClick={() => setModo('')}>annulla</button>
+        </span>
+      )}
+    </div>
   );
 }

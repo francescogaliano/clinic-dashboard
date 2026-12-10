@@ -3,7 +3,7 @@
  * d'emergenza) e le sue aree. Stesse regole delle altre rotte cliniche.
  */
 import { Hono } from 'hono';
-import { ModificaProfilo, type Area, type Profilo } from '@quadro/shared';
+import { ModificaArea, ModificaProfilo, NuovaArea, NuovaDisciplina, normalizzaNome, type Area, type Profilo } from '@quadro/shared';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { nuovoId } from './cripto';
@@ -11,7 +11,7 @@ import { accessoPersona, leggiJson, limiteJson, primoErrore } from './comuni';
 import { registra, voceRegistro } from './registro';
 
 export const profilo = new Hono<Contesto>();
-for (const p of ['/persone/:id/profilo', '/persone/:id/aree']) profilo.use(p, richiediUtente);
+for (const p of ['/persone/:id/profilo', '/persone/:id/aree', '/persone/:id/aree/*', '/persone/:id/discipline', '/persone/:id/discipline/*']) profilo.use(p, richiediUtente);
 
 const CAMPI = ['nome', 'cognome', 'nato', 'codice_fiscale', 'gruppo_sanguigno', 'allergie', 'indirizzo', 'telefono', 'contatti',
   'riassunto', 'riassunto_paziente', 'mdb_nome', 'mdb_indirizzo', 'mdb_telefono', 'mdb_cellulare'] as const;
@@ -60,4 +60,72 @@ profilo.get('/persone/:id/aree', async (c) => {
   if (acc instanceof Response) return acc;
   const r = await c.env.DB.prepare('SELECT id, nome, colore, gruppo FROM aree WHERE persona_id = ? ORDER BY ordine, nome').bind(acc.personaId).all<Area>();
   return c.json(r.results);
+});
+
+const leggiArea = (db: D1Database, personaId: string, id: string) =>
+  db.prepare('SELECT id, nome, colore, gruppo FROM aree WHERE persona_id = ? AND id = ?').bind(personaId, id).first<Area>();
+
+/** Un'area in piu'. L'identificativo nasce dal nome (minuscole, senza accenti) e non cambia piu'. */
+profilo.post('/persone/:id/aree', limiteJson, async (c) => {
+  const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
+  if (acc instanceof Response) return acc;
+  const d = NuovaArea.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  const db = c.env.DB;
+  const esistenti = (await db.prepare('SELECT id, nome FROM aree WHERE persona_id = ?').bind(acc.personaId).all<{ id: string; nome: string }>()).results;
+  if (esistenti.some((a) => normalizzaNome(a.nome) === normalizzaNome(d.data.nome))) return c.json({ errore: "Esiste gia' un'area con questo nome" }, 409);
+  const base = normalizzaNome(d.data.nome).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 30) || 'area';
+  let id = base;
+  for (let i = 2; esistenti.some((a) => a.id === id); i++) id = `${base}_${i}`;
+  await db.batch([
+    db.prepare('INSERT INTO aree (persona_id, id, nome, colore, gruppo, ordine) VALUES (?, ?, ?, ?, ?, (SELECT COALESCE(MAX(ordine), 0) + 1 FROM aree WHERE persona_id = ?))')
+      .bind(acc.personaId, id, d.data.nome, d.data.colore.toLowerCase(), d.data.gruppo, acc.personaId),
+    voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: `persone/${acc.personaId}/aree/${id}` }),
+  ]);
+  return c.json(await leggiArea(db, acc.personaId, id), 201);
+});
+
+profilo.patch('/persone/:id/aree/:area', limiteJson, async (c) => {
+  const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
+  if (acc instanceof Response) return acc;
+  const area = c.req.param('area');
+  const db = c.env.DB;
+  if (!(await leggiArea(db, acc.personaId, area))) return c.json({ errore: 'Non trovato' }, 404);
+  const d = ModificaArea.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  if (d.data.nome) {
+    const altre = (await db.prepare('SELECT id, nome FROM aree WHERE persona_id = ? AND id <> ?').bind(acc.personaId, area).all<{ id: string; nome: string }>()).results;
+    if (altre.some((a) => normalizzaNome(a.nome) === normalizzaNome(d.data.nome!))) return c.json({ errore: "Esiste gia' un'area con questo nome" }, 409);
+  }
+  const campi = (['nome', 'colore', 'gruppo'] as const).filter((k) => d.data[k] !== undefined);
+  await db.batch([
+    db.prepare(`UPDATE aree SET ${campi.map((k) => `${k} = ?`).join(', ')} WHERE persona_id = ? AND id = ?`).bind(...campi.map((k) => (k === 'colore' ? d.data[k]!.toLowerCase() : d.data[k]!)), acc.personaId, area),
+    voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: `persone/${acc.personaId}/aree/${area}` }),
+  ]);
+  return c.json(await leggiArea(db, acc.personaId, area));
+});
+
+/** Discipline aggiunte a mano, per area. */
+profilo.get('/persone/:id/discipline', async (c) => {
+  const acc = await accessoPersona(c, c.req.param('id'), 'leggere');
+  if (acc instanceof Response) return acc;
+  const r = await c.env.DB.prepare('SELECT area_id, nome FROM discipline_extra WHERE persona_id = ? ORDER BY area_id, nome').bind(acc.personaId).all();
+  return c.json(r.results);
+});
+
+profilo.post('/persone/:id/discipline', limiteJson, async (c) => {
+  const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
+  if (acc instanceof Response) return acc;
+  const d = NuovaDisciplina.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  if (!(await leggiArea(c.env.DB, acc.personaId, d.data.area_id))) return c.json({ errore: 'Area non valida' }, 400);
+  await c.env.DB.prepare('INSERT INTO discipline_extra (persona_id, area_id, nome) VALUES (?, ?, ?) ON CONFLICT DO NOTHING').bind(acc.personaId, d.data.area_id, d.data.nome).run();
+  return c.json(d.data, 201);
+});
+
+profilo.delete('/persone/:id/discipline/:area/:nome', async (c) => {
+  const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
+  if (acc instanceof Response) return acc;
+  await c.env.DB.prepare('DELETE FROM discipline_extra WHERE persona_id = ? AND area_id = ? AND nome = ?').bind(acc.personaId, c.req.param('area'), c.req.param('nome')).run();
+  return c.json({ eliminato: true });
 });

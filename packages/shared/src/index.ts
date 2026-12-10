@@ -822,3 +822,16 @@ export type ModificaDocumento = z.input<typeof ModificaDocumento>;
 
 export const Documento = Allegato.extend({ evento_id: z.string().nullable(), scadenza_id: z.string().nullable() });
 export type Documento = z.infer<typeof Documento>;
+
+/* --------------------------------------------------- aree e discipline */
+
+/** Un'area in piu' (oltre alle 14 di partenza) o il cambio di nome, colore, gruppo. */
+const CampiArea = z.object({
+  nome: z.string().trim().min(1, 'Serve un nome').max(80),
+  colore: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Colore nel formato #rrggbb'),
+  gruppo: z.enum(['corpo', 'trasversale']),
+});
+export const NuovaArea = CampiArea.extend({ gruppo: CampiArea.shape.gruppo.default('corpo') });
+export const ModificaArea = CampiArea.partial().refine((m) => Object.keys(m).length > 0, 'Nessun campo da modificare');
+export const Disciplina = z.object({ area_id: z.string(), nome: z.string() });
+export const NuovaDisciplina = z.object({ area_id: z.string().max(40), nome: z.string().trim().min(1, 'Serve un nome').max(100) });

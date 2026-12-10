@@ -70,7 +70,7 @@ export function Panoramica(props: Props) {
       <DoseOggi c={props} compatta />
 
       {areeRilevanti.length > 0 && <>
-        <p className="lead" style={{ marginTop: 28 }}>🗂 Quadro per area</p>
+        <p className="lead" style={{ marginTop: 28 }}>🗂 Quadro per area{props.puoScrivere && <button className="act" onClick={() => nuovo('aree')}>gestisci aree</button>}</p>
         {areeRilevanti.map((a) => {
           const prob = perArea.get(a.id)!;
           const aperto = apArea === a.id;

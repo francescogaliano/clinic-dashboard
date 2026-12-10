@@ -4,7 +4,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Persona, Spazio } from '@quadro/shared';
-import { messaggio } from '../api';
+import { api, messaggio } from '../api';
 import { anni, mappaAree } from './comuni';
 import { azioni, caricaTutto, type Dati } from './dati';
 import { caricaDemo, demoDisponibile } from './demo';
@@ -32,6 +32,8 @@ export function Quadro({ spazio, persona, persone, scegliPersona, impostazioni }
   const [modulo, setModulo] = useState<Richiesta | null>(null);
   const [demo, setDemo] = useState<string | null>(null);
   const [scelta, setScelta] = useState(false);
+  const [nomi, setNomi] = useState<Map<string, string>>(new Map());
+  useEffect(() => { api.membri(spazio.id).then((m) => setNomi(new Map(m.map((x) => [x.utente_id, x.nome || x.email])))).catch(() => undefined); }, [spazio.id]);
   const puoScrivere = spazio.ruolo !== 'lettore';
 
   const ricarica = useCallback(async () => {
@@ -48,7 +50,7 @@ export function Quadro({ spazio, persona, persone, scegliPersona, impostazioni }
   const nuovo = (cosa: string) => setModulo({ cosa, id: null });
   const modifica = (cosa: string, id: string) => setModulo({ cosa, id });
   const fatto = (id: string) => void esegui(azioni.fatto(id));
-  const comuni = d ? { d, aree, vai, nuovo, modifica, esegui, fuoco, puoScrivere } : null;
+  const comuni = d ? { d, aree, vai, nuovo, modifica, esegui, fuoco, puoScrivere, nomi } : null;
 
   const eta = anni(persona.nato);
   const nomeCompleto = [persona.nome, persona.cognome].filter(Boolean).join(' ');
@@ -118,4 +120,6 @@ const vuoto = (d: Dati) => !d.eventi.length && !d.agenda.length && !d.farmaci.le
 export type Comuni = {
   d: Dati; aree: ReturnType<typeof mappaAree>; vai: (tab: string, id?: string) => void; nuovo: (cosa: string) => void;
   modifica: (cosa: string, id: string) => void; esegui: (p: Promise<unknown>) => Promise<void>; fuoco: string | undefined; puoScrivere: boolean;
+  /** utente -> nome o email, per «chi ha segnato cosa» */
+  nomi: Map<string, string>;
 };

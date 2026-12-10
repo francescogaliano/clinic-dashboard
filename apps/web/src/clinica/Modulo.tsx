@@ -89,6 +89,7 @@ const PICKER: [string, string, string, string][] = [
   ['medici', '👨‍⚕️ Medico', 'var(--visita)', 'nella rubrica'],
   ['presidi', '🦻 Apparecchio o ausilio', 'var(--nota)', 'occhiali, apparecchio acustico'],
   ['profilo', '👤 Profilo e sintesi', 'var(--ink-3)', 'allergie, gruppo, medico di base'],
+  ['aree', '🗂 Aree e discipline', 'var(--ink-3)', 'nomi, colori, specialità'],
 ];
 
 type Props = { richiesta: Richiesta; d: Dati; aree: Aree; personaId: string; chiudi: () => void; cambia: (r: Richiesta) => void; salvato: () => Promise<void> };
@@ -100,6 +101,7 @@ export function Modulo(p: Props) {
   else if (richiesta.cosa === 'profilo') corpo = <ModuloProfilo {...p} />;
   else if (richiesta.cosa === 'valore') corpo = <ModuloValore {...p} />;
   else if (richiesta.cosa === 'documento') corpo = <ModuloDocumento {...p} />;
+  else if (richiesta.cosa === 'aree') corpo = <ModuloAree {...p} />;
   else if (richiesta.cosa.startsWith('foglio:') || richiesta.cosa === 'emergenza') corpo = <Foglio {...p} />;
   else corpo = <ModuloGenerico {...p} />;
   return (
@@ -252,7 +254,10 @@ function CampoInput({ c, v, setV, d, aree, escludi }: { c: Campo; v: Valori; set
       {d.eventi.filter((e) => e.id !== escludi).sort((a, b) => (a.data < b.data ? 1 : -1)).map((e) => <option key={e.id} value={e.id}>{corto(e.data)} — {e.tit}</option>)}</select>; break;
     case 'impegno': input = <select value={s(val)} onChange={(e) => imposta(e.target.value || null)}><option value="">(nessuno)</option>
       {d.agenda.filter((x) => !x.fatto && x.id !== escludi).map((x) => <option key={x.id} value={x.id}>{x.tit}{x.data ? ` — ${corto(x.data)}` : ''}</option>)}</select>; break;
-    default: input = <input value={s(val)} required={c.obbl} onChange={(e) => imposta(e.target.value)} />;
+    default: input = c.k === 'disciplina'
+      ? <><input list="discipline" value={s(val)} onChange={(e) => imposta(e.target.value)} />
+          <datalist id="discipline">{[...new Set([...d.discipline.map((x) => x.nome), ...d.eventi.map((e) => e.disciplina), ...d.condizioni.map((x) => x.disciplina)].filter(Boolean))].sort().map((x) => <option key={x} value={x} />)}</datalist></>
+      : <input value={s(val)} required={c.obbl} onChange={(e) => imposta(e.target.value)} />;
   }
   return (
     <div className="f" style={c.largo || c.tipo === 'aree' || c.tipo === 'lungo' ? { gridColumn: '1 / -1' } : undefined}>
@@ -509,6 +514,68 @@ function Foglio({ richiesta, d, chiudi, cambia }: Props) {
         {s ? <button className="ghost" onClick={() => cambia({ cosa: 'agenda', id: s.id })}>aggiungi domande</button>
           : <button className="ghost" onClick={() => cambia({ cosa: 'profilo', id: null })}>modifica profilo</button>}
       </div>
+    </>
+  );
+}
+
+/* ------------------------------------------------- aree e discipline */
+
+function ModuloAree({ d, personaId, chiudi, salvato }: Props) {
+  const [aree, setAree] = useState(d.aree.map((a) => ({ ...a })));
+  const [disc, setDisc] = useState(d.discipline);
+  const [nuova, setNuova] = useState({ nome: '', colore: '#64748b' });
+  const [nuovaDisc, setNuovaDisc] = useState<Record<string, string>>({});
+  const [errore, setErrore] = useState<string>();
+  const [cambiato, setCambiato] = useState(false);
+  const P = `/api/persone/${personaId}`;
+  const prova = async (f: () => Promise<void>) => { setErrore(undefined); try { await f(); setCambiato(true); } catch (x) { setErrore(messaggio(x)); } };
+  const salvaArea = (id: string) => prova(async () => {
+    const a = aree.find((x) => x.id === id)!, o = d.aree.find((x) => x.id === id)!;
+    const m: Record<string, string> = {};
+    (['nome', 'colore', 'gruppo'] as const).forEach((k) => { if (a[k] !== o[k]) m[k] = a[k]; });
+    if (Object.keys(m).length) await chiama(z.unknown(), `${P}/aree/${id}`, { method: 'PATCH', body: JSON.stringify(m) });
+  });
+  const uso = (id: string) => d.eventi.filter((e) => e.aree.includes(id)).length + d.condizioni.filter((c) => c.area === id).length + d.analiti.filter((a) => a.aree.includes(id)).length;
+  return (
+    <>
+      <Testa tit="Aree e discipline" chiudi={() => (cambiato ? void salvato() : chiudi())} />
+      <div className="mbody">
+        <p style={{ fontSize: 12.5, color: 'var(--ink-3)', margin: '0 0 12px' }}>Le aree raggruppano visite, valori, condizioni e medicine; il colore è quello delle fasce. Rinominarle non scollega nulla.</p>
+        {aree.map((a) => (
+          <div key={a.id} style={{ borderTop: '1px solid var(--line-soft)', padding: '10px 0' }}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <input type="color" value={a.colore} aria-label={`Colore di ${a.nome}`} onChange={(e) => setAree(aree.map((x) => (x.id === a.id ? { ...x, colore: e.target.value } : x)))} style={{ width: 44, height: 36, padding: 2, flex: 'none' }} />
+              <input value={a.nome} aria-label="Nome dell'area" onChange={(e) => setAree(aree.map((x) => (x.id === a.id ? { ...x, nome: e.target.value } : x)))} style={{ flex: 1, minWidth: 160 }} />
+              <select value={a.gruppo} aria-label="Gruppo" onChange={(e) => setAree(aree.map((x) => (x.id === a.id ? { ...x, gruppo: e.target.value as 'corpo' | 'trasversale' } : x)))} style={{ width: 'auto' }}>
+                <option value="corpo">parte del corpo</option><option value="trasversale">trasversale</option></select>
+              <button type="button" className="mini" onClick={() => void salvaArea(a.id)}>salva</button>
+              <small style={{ color: 'var(--ink-3)', width: '100%' }}>{uso(a.id)} voci collegate</small>
+            </div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginTop: 6 }}>
+              {disc.filter((x) => x.area_id === a.id).map((x) => (
+                <span key={x.nome} className="tag">{x.nome} <button type="button" className="icon" aria-label={`Togli ${x.nome}`}
+                  onClick={() => void prova(async () => { await chiama(z.unknown(), `${P}/discipline/${a.id}/${encodeURIComponent(x.nome)}`, { method: 'DELETE' }); setDisc(disc.filter((y) => y !== x)); })}>×</button></span>
+              ))}
+              <input placeholder="+ disciplina" aria-label={`Nuova disciplina per ${a.nome}`} value={nuovaDisc[a.id] ?? ''} onChange={(e) => setNuovaDisc({ ...nuovaDisc, [a.id]: e.target.value })}
+                onKeyDown={(e) => { if (e.key !== 'Enter') return; e.preventDefault(); const nome = (nuovaDisc[a.id] ?? '').trim(); if (!nome) return;
+                  void prova(async () => { await chiama(z.unknown(), `${P}/discipline`, post({ area_id: a.id, nome })); setDisc([...disc, { area_id: a.id, nome }]); setNuovaDisc({ ...nuovaDisc, [a.id]: '' }); }); }}
+                style={{ width: 160, padding: '4px 10px', fontSize: 12.5 }} />
+            </div>
+          </div>
+        ))}
+        <div className="fsez" style={{ marginTop: 12 }}><div className="fsez-h"><b>Nuova area</b></div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <input type="color" value={nuova.colore} aria-label="Colore" onChange={(e) => setNuova({ ...nuova, colore: e.target.value })} style={{ width: 44, height: 36, padding: 2 }} />
+            <input placeholder="es. Odontoiatria e Bocca" value={nuova.nome} onChange={(e) => setNuova({ ...nuova, nome: e.target.value })} style={{ flex: 1, minWidth: 160 }} />
+            <button type="button" className="mini" onClick={() => void prova(async () => {
+              const a = (await chiama(z.object({ id: z.string(), nome: z.string(), colore: z.string(), gruppo: z.enum(['corpo', 'trasversale']) }), `${P}/aree`, post(nuova)));
+              setAree([...aree, a]); setNuova({ nome: '', colore: '#64748b' });
+            })}>aggiungi</button>
+          </div>
+        </div>
+        {errore && <p className="alrt" role="alert" style={{ marginTop: 10 }}>{errore}</p>}
+      </div>
+      <div className="mfoot"><button className="primary" onClick={() => void salvato()}>Fatto</button></div>
     </>
   );
 }

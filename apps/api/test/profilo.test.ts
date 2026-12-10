@@ -50,3 +50,43 @@ describe('profilo della persona', () => {
     for (const r of [await e.get(`/api/persone/${persona.id}/profilo`), await e.get(`/api/persone/${persona.id}/aree`), await e.patch(`/api/persone/${persona.id}/profilo`, { riassunto: 'x' })]) expect(r.status).toBe(404);
   });
 });
+
+describe('aree e discipline', () => {
+  it('si aggiunge un\'area con un identificativo dal nome; nome unico; colore e gruppo controllati', async () => {
+    const { c, persona } = await prepara();
+    const r = await c.post(`/api/persone/${persona.id}/aree`, { nome: 'Odontoiatria e Bocca', colore: '#AA3366' });
+    expect(r.status).toBe(201);
+    expect(Area.parse(await r.json())).toEqual({ id: 'odontoiatria_e_bocca', nome: 'Odontoiatria e Bocca', colore: '#aa3366', gruppo: 'corpo' });
+    expect((await c.post(`/api/persone/${persona.id}/aree`, { nome: ' odontoiatria  e bocca ', colore: '#000000' })).status).toBe(409);
+    expect((await c.post(`/api/persone/${persona.id}/aree`, { nome: 'X', colore: 'rosso' })).status).toBe(400);
+    const tutte = Area.array().parse(await (await c.get(`/api/persone/${persona.id}/aree`)).json());
+    expect(tutte.at(-1)!.id).toBe('odontoiatria_e_bocca');
+  });
+
+  it('si rinomina e ricolora un\'area; l\'identificativo resta, quindi i dati restano agganciati', async () => {
+    const { c, persona } = await prepara();
+    const r = await c.patch(`/api/persone/${persona.id}/aree/cardio`, { nome: 'Cuore', colore: '#112233' });
+    expect(Area.parse(await r.json())).toEqual({ id: 'cardio', nome: 'Cuore', colore: '#112233', gruppo: 'corpo' });
+    expect((await c.patch(`/api/persone/${persona.id}/aree/cardio`, { nome: 'Vista e Occhi' })).status).toBe(409);
+    expect((await c.patch(`/api/persone/${persona.id}/aree/inventata`, { nome: 'Y' })).status).toBe(404);
+    expect((await c.patch(`/api/persone/${persona.id}/aree/cardio`, {})).status).toBe(400);
+  });
+
+  it('discipline aggiunte per area, solo su aree della persona', async () => {
+    const { c, persona } = await prepara();
+    expect((await c.post(`/api/persone/${persona.id}/discipline`, { area_id: 'cardio', nome: 'Aritmologia' })).status).toBe(201);
+    expect((await c.post(`/api/persone/${persona.id}/discipline`, { area_id: 'inventata', nome: 'X' })).status).toBe(400);
+    expect(await (await c.get(`/api/persone/${persona.id}/discipline`)).json()).toEqual([{ area_id: 'cardio', nome: 'Aritmologia' }]);
+    await c.del(`/api/persone/${persona.id}/discipline/cardio/Aritmologia`);
+    expect(await (await c.get(`/api/persone/${persona.id}/discipline`)).json()).toEqual([]);
+  });
+
+  it('un lettore non tocca aree e discipline', async () => {
+    const { c, spazio, persona } = await prepara();
+    const { link } = InvitoCreato.parse(await (await c.post(`/api/spazi/${spazio.id}/inviti`, { email: 'lettore@esempio.it', ruolo: 'lettore' })).json());
+    const l = client(b, (await entraConConsensi(b, 'lettore@esempio.it')).cookie);
+    await l.post('/api/inviti/accetta', { token: link.split('#')[1] });
+    for (const r of [await l.post(`/api/persone/${persona.id}/aree`, { nome: 'X', colore: '#000000' }), await l.patch(`/api/persone/${persona.id}/aree/cardio`, { nome: 'X' }),
+      await l.post(`/api/persone/${persona.id}/discipline`, { area_id: 'cardio', nome: 'X' }), await l.del(`/api/persone/${persona.id}/discipline/cardio/X`)]) expect(r.status).toBe(403);
+  });
+});

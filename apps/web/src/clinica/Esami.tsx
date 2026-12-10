@@ -20,7 +20,7 @@ export function RigaEvento({ e, c, aperta, apri }: { e: Evento; c: Comuni; apert
   const area = e.aree[0];
   const medico = e.medico_id ? d.medici.find((m) => m.id === e.medico_id)?.nome : e.chi;
   const sotto = [medico && !(e.tit || '').includes(medico) ? medico : '', e.dove].filter(Boolean).join(' · ');
-  if (aperta) return <div style={{ marginBottom: 6 }}><CartaEvento e={e} aperta apri={apri} aree={aree} d={d} vai={c.vai} modifica={c.modifica} /></div>;
+  if (aperta) return <div style={{ marginBottom: 6 }}><CartaEvento e={e} aperta apri={apri} aree={aree} d={d} vai={c.vai} modifica={c.modifica} esegui={c.esegui} puoScrivere={c.puoScrivere} /></div>;
   return (
     <div className="evbox" style={{ marginBottom: 6 }}>
       <span className="evbox-band" style={{ background: aree.colore(area) }} title={aree.nome(area)} />

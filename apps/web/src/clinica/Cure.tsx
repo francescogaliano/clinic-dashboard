@@ -72,6 +72,8 @@ export function Cure(c: Comuni) {
       ))}
       {sospese.length > 0 && <><p className="lead">Non le prende più</p>{sospese.map(scheda)}</>}
 
+      <RegistroDosi c={c} />
+
       <p className="lead">Apparecchi e ausili{puoScrivere && <button className="act" onClick={() => nuovo('presidi')}>+ aggiungi</button>}</p>
       {d.presidi.length ? d.presidi.map((p) => (
         <div key={p.id} className="med"><div className="r1">
@@ -146,5 +148,27 @@ function Scheda({ f, c, aperta, apri }: { f: Farmaco; c: Comuni; aperta: boolean
         </div>
       )}
     </div>
+  );
+}
+
+/** Chi ha segnato cosa: le ultime dosi registrate, con chi e quando (vecchia app: registro in Cure). */
+function RegistroDosi({ c }: { c: Comuni }) {
+  const { d, nomi } = c;
+  const nome = new Map(d.farmaci.map((f) => [f.id, f.nome]));
+  const ultime = [...d.dosi].sort((a, b) => (a.quando < b.quando ? 1 : -1)).slice(0, 12);
+  if (!ultime.length) return null;
+  return (
+    <>
+      <p className="lead">Chi ha segnato cosa</p>
+      <div className="log">
+        {ultime.map((x) => (
+          <div key={`${x.farmaco_id}|${x.giorno}|${x.slot}`}>
+            <span className="dd">{corto(x.giorno)} · {new Date(x.quando).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}</span>
+            <span className="ff">{nome.get(x.farmaco_id) ?? 'medicina eliminata'} <span className="tag">{x.slot.startsWith('bisogno') ? 'al bisogno' : x.slot}</span></span>
+            <span className="cc">{nomi.get(x.chi) ?? 'un familiare'}</span>
+          </div>
+        ))}
+      </div>
+    </>
   );
 }

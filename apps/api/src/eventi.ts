@@ -233,6 +233,53 @@ async function sha256Byte(b: ArrayBuffer): Promise<string> {
 
 export const limiteAllegato = bodyLimit({ maxSize: MAX_BYTE_ALLEGATO, onError: (c) => c.json({ errore: `File troppo grande (massimo ${MAX_BYTE_ALLEGATO / 1024 / 1024} MB)` }, 413) });
 
+/**
+ * Unione: lo stesso esame arrivato in due fogli diventa un evento solo.
+ * L'evento :id resta; `da` sparisce dopo aver passato TUTTO cio' che lo
+ * riguarda: valori, documenti, aree, collegamenti, eventi e impegni che ne
+ * nascono, terapie, fasi e condizioni che lo citano. Il testo si accoda, i
+ * campi vuoti si riempiono. Una sola transazione: o tutto o niente.
+ */
+eventi.post('/eventi/:id/fondi', limiteJson, async (c) => {
+  const id = c.req.param('id');
+  const acc = await accessoEvento(c, id, 'scrivere');
+  if (acc instanceof Response) return acc;
+  const corpo = (await leggiJson(c.req.raw)) as { da?: unknown } | null;
+  const da = typeof corpo?.da === 'string' ? corpo.da : '';
+  if (!da || da === id || !(await stessaPersona(c.env.DB, acc.personaId, da))) return c.json({ errore: 'Evento da unire non valido' }, 400);
+  const db = c.env.DB;
+  await db.batch([
+    db.prepare(`UPDATE eventi SET
+        testo = CASE WHEN (SELECT testo FROM eventi WHERE id = ?2) = '' THEN testo
+                     WHEN testo = '' THEN (SELECT testo FROM eventi WHERE id = ?2)
+                     ELSE testo || char(10) || char(10) || (SELECT testo FROM eventi WHERE id = ?2) END,
+        ora = CASE WHEN ora = '' THEN (SELECT ora FROM eventi WHERE id = ?2) ELSE ora END,
+        dove = CASE WHEN dove = '' THEN (SELECT dove FROM eventi WHERE id = ?2) ELSE dove END,
+        chi = CASE WHEN chi = '' THEN (SELECT chi FROM eventi WHERE id = ?2) ELSE chi END,
+        medico_id = COALESCE(medico_id, (SELECT medico_id FROM eventi WHERE id = ?2)),
+        origine_id = CASE WHEN origine_id = ?2 THEN (SELECT origine_id FROM eventi WHERE id = ?2 AND origine_id <> ?1) ELSE COALESCE(origine_id, (SELECT origine_id FROM eventi WHERE id = ?2 AND origine_id <> ?1)) END
+      WHERE id = ?1`).bind(id, da),
+    db.prepare('UPDATE misure SET evento_id = ?1 WHERE evento_id = ?2').bind(id, da),
+    db.prepare('UPDATE allegati SET evento_id = ?1 WHERE evento_id = ?2').bind(id, da),
+    db.prepare(`INSERT INTO eventi_aree (evento_id, persona_id, area_id, ordine)
+      SELECT ?1, persona_id, area_id, ordine + 100 FROM eventi_aree WHERE evento_id = ?2 ON CONFLICT DO NOTHING`).bind(id, da),
+    db.prepare(`INSERT INTO eventi_collegati (a, b)
+      SELECT CASE WHEN altro < ?1 THEN altro ELSE ?1 END, CASE WHEN altro < ?1 THEN ?1 ELSE altro END FROM
+        (SELECT CASE WHEN a = ?2 THEN b ELSE a END AS altro FROM eventi_collegati WHERE a = ?2 OR b = ?2)
+      WHERE altro <> ?1 ON CONFLICT DO NOTHING`).bind(id, da),
+    db.prepare('UPDATE eventi SET origine_id = ?1 WHERE origine_id = ?2 AND id <> ?1').bind(id, da),
+    db.prepare('UPDATE scadenze SET evento_id = ?1 WHERE evento_id = ?2').bind(id, da),
+    db.prepare('UPDATE scadenze SET origine_id = ?1 WHERE origine_id = ?2').bind(id, da),
+    db.prepare('UPDATE farmaci SET font_id = ?1 WHERE font_id = ?2').bind(id, da),
+    db.prepare('UPDATE farmaci_fasi SET font_id = ?1 WHERE font_id = ?2').bind(id, da),
+    db.prepare('UPDATE problemi SET font_id = ?1 WHERE font_id = ?2').bind(id, da),
+    db.prepare('DELETE FROM eventi WHERE id = ?').bind(da),
+    voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'eventi/' + id, dettaglio: { unito: da } }),
+  ]);
+  const [ev] = await caricaEventi(db, acc.personaId, id);
+  return c.json(ev);
+});
+
 /** Colonne di un allegato, le stesse ovunque si leggano (eventi, agenda, documenti). */
 export const COLONNE_ALLEGATO = 'a.id, a.tipo_doc, a.etichetta, a.data_doc, a.emesso_da, a.medico_id, a.valido_fino, a.note, a.nome_file, a.mime, a.byte, a.sha256, a.caricato, a.chiave';
 export const comeAllegato = <T extends { chiave: string | null }>(r: T) => {
