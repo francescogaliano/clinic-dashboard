@@ -5,11 +5,11 @@
  */
 import { useState, type ReactNode } from 'react';
 import type { Condizione, Farmaco, Impegno } from '@quadro/shared';
-import { TIPI_EVENTO, corto, fraQuanto, gg, mese, type Aree } from './comuni';
+import { TIPI_EVENTO, corto, fraQuanto, gg, mese, oggiIso, type Aree } from './comuni';
 import type { Dati } from './dati';
-import { autonomia, dosiPreviste, giorniIndietro, residuo } from './scorte';
+import { autonomia, dosiPreviste, giorniIndietro, previsteIl, residuo } from './scorte';
 import type { Comuni } from './Quadro';
-import { DoseOggi } from './Cure';
+import { azioni } from './dati';
 
 type Props = Comuni & { fatto: (id: string) => void };
 
@@ -51,8 +51,26 @@ export function Panoramica(props: Props) {
 
   const prossimi = ap.filter((s) => s.data && gg(s.data) >= 0);
 
+  const oggi = oggiIso();
+  const dosi = d.farmaci.flatMap((f) => previsteIl(f, oggi).map((ora) => ({ f, ora, presa: d.dosi.some((x) => x.farmaco_id === f.id && x.giorno === oggi && x.slot === ora) })));
+  const restano = dosi.filter((x) => !x.presa).length;
+  const oggiDaFare = ap.filter((s) => s.data === oggi).length;
+  const prossimo = ap.find((s) => s.data && gg(s.data) >= 0);
+  const frase = [oggiDaFare ? `${oggiDaFare} ${oggiDaFare === 1 ? 'impegno' : 'impegni'} oggi` : '', restano ? `${restano} ${restano === 1 ? 'medicina' : 'medicine'} da prendere` : '',
+    inRitardo.length ? (inRitardo.length === 1 ? "1 cosa in ritardo" : `${inRitardo.length} cose in ritardo`) : ''].filter(Boolean).join(', ') || 'Niente da fare oggi';
+
   return (
     <>
+      <section className="oggi-hero">
+        <div className="q">Oggi, {new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+        <div className="t">{frase.charAt(0).toUpperCase() + frase.slice(1)}</div>
+        <div className="n">
+          <button onClick={() => vai('cure')}><b>{dosi.length ? `${dosi.length} ${dosi.length === 1 ? 'dose' : 'dosi'}` : '—'}</b><span>medicine di oggi</span></button>
+          <button onClick={() => (prossimo ? vai('agenda', prossimo.id) : vai('agenda'))}>
+            <b>{prossimo ? new Date(prossimo.data + 'T00:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) : '—'}</b>
+            <span>{prossimo ? `prossimo: ${prossimo.tit.length > 26 ? `${prossimo.tit.slice(0, 24)}…` : prossimo.tit}` : 'nessun impegno'}</span></button>
+        </div>
+      </section>
       {avvisi.length > 0 && <div className="alrt">{avvisi.map((a, i) => <div key={i}>{a}</div>)}</div>}
 
       <p className="lead" style={{ marginTop: 0 }}>📋 Da fare
@@ -67,7 +85,7 @@ export function Panoramica(props: Props) {
         : <div>{vicini.map((s) => <VoceDaFare key={s.id} s={s} d={d} aree={aree} aperto={apTodo === s.id}
             apri={() => setApTodo(apTodo === s.id ? null : s.id)} vai={vai} modifica={modifica} fatto={fatto} nuovo={nuovo} />)}</div>}
 
-      <DoseOggi c={props} compatta />
+      <MedicineOggi {...props} />
 
       {areeRilevanti.length > 0 && <>
         <p className="lead" style={{ marginTop: 28 }}>🗂 Quadro per area{props.puoScrivere && <button className="act" onClick={() => nuovo('aree')}>gestisci aree</button>}</p>
@@ -105,43 +123,13 @@ export function Panoramica(props: Props) {
         })}
       </>}
 
-      <p className="lead" style={{ marginTop: 28 }}>📋 Come sta andando</p>
-      <div className="box">
+      <details className="box" style={{ marginTop: 28 }}>
+        <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 14, color: 'var(--ink-2)' }}>📋 Riepilogo da leggere al medico</summary>
         {comeStaAndando(d).map((x, i) => (
-          <p key={i} style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--ink-2)', margin: 0, ...(i ? { borderTop: '1px solid var(--line-soft)', paddingTop: 10, marginTop: 10 } : {}) }}>{x}</p>
+          <p key={i} style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--ink-2)', margin: 0, borderTop: '1px solid var(--line-soft)', paddingTop: 10, marginTop: 10 }}>{x}</p>
         ))}
-      </div>
+      </details>
 
-      <p className="dom">Prossimi appuntamenti</p>
-      {prossimi.length === 0 ? <div className="box"><p className="empty">Nessun appuntamento in programma.</p></div> : (() => {
-        const p0 = prossimi[0]!;
-        const d0 = new Date(p0.data! + 'T00:00:00');
-        return (
-          <div className="box">
-            <div className="dopo">
-              <div className="dd"><b>{d0.getDate()}</b><span>{d0.toLocaleDateString('it-IT', { month: 'short' })}</span></div>
-              <div className="c">
-                <h3>{p0.tit}</h3>
-                <p>{[p0.dove, fraQuanto(p0.data)].filter(Boolean).join(' · ')}</p>
-                {p0.porta && <p style={{ color: 'var(--ink-3)', marginTop: 5 }}>Da portare: {p0.porta}</p>}
-                <div className="wrap" style={{ marginTop: 11 }}>
-                  {(p0.tipo === 'visita' || p0.tipo === 'esame') && <button className="mini" onClick={() => nuovo(`foglio:${p0.id}`)}>foglio da portare</button>}
-                  <button className="mini" onClick={() => vai('agenda', p0.id)}>apri in agenda</button>
-                  <button className="mini" onClick={() => modifica('agenda', p0.id)}>modifica</button>
-                </div>
-              </div>
-            </div>
-            {prossimi.length > 1 && (
-              <div className="righe" style={{ marginTop: 14 }}>
-                {prossimi.slice(1, 4).map((s) => (
-                  <div key={s.id} className="r"><span className="w">{corto(s.data)}</span>
-                    <span className="m">{s.tit}<small>{s.dove}</small></span><span className="z">{fraQuanto(s.data)}</span></div>
-                ))}
-              </div>
-            )}
-          </div>
-        );
-      })()}
 
       <p className="lead">⚕ Quadro clinico<button className="act" onClick={() => nuovo('condizioni')}>+ aggiungi</button></p>
       <ElencoCondizioni d={d} aree={aree} vai={vai} modifica={modifica} />
@@ -266,4 +254,35 @@ function comeStaAndando(d: Dati): string[] {
   const pross = ap.filter((s) => s.data && gg(s.data) >= 0 && gg(s.data) <= 30);
   if (pross.length) out.push(`Prossimi impegni: ${pross.slice(0, 4).map((s) => `${s.tit} il ${corto(s.data)}`).join(', ')}.`);
   return out;
+}
+
+/** Cosa prendere oggi e a che ora. La spunta «presa» c'e', ma e' secondaria: serve sapere cosa prendere. */
+function MedicineOggi({ d, vai, esegui, puoScrivere }: Props) {
+  const oggi = oggiIso();
+  const dosi = d.farmaci.flatMap((f) => previsteIl(f, oggi).map((ora) => ({ f, ora, presa: d.dosi.some((x) => x.farmaco_id === f.id && x.giorno === oggi && x.slot === ora) })))
+    .sort((a, b) => (a.ora < b.ora ? -1 : 1));
+  const bisogno = d.farmaci.filter((f) => !f.sospeso && !f.orari.length);
+  if (!dosi.length && !bisogno.length) return null;
+  return (
+    <>
+      <p className="lead" style={{ marginTop: 28 }}>💊 Medicine di oggi<button className="act" onClick={() => vai('cure')}>tutte le cure</button></p>
+      <div className="box" style={{ padding: 0, overflow: 'hidden' }}>
+        {dosi.map(({ f, ora, presa }) => (
+          <div key={`${f.id}|${ora}`} className={`dose-oggi${presa ? ' presa' : ''}`}>
+            <span className="ora">{ora}</span>
+            <span className="cosa"><b>{f.nome}{f.dose && ` · ${f.dose}`}</b><small>{[f.nota, f.perche].filter(Boolean).join(' — ') || f.freq}</small></span>
+            {puoScrivere && <button className="spunta" aria-pressed={presa} title={presa ? 'Segnata come presa: tocca per annullare' : 'Segna come presa'}
+              aria-label={`${f.nome} delle ${ora}: ${presa ? 'presa' : 'segna come presa'}`}
+              onClick={() => void esegui(presa ? azioni.togliPresa(f.id, oggi, ora) : azioni.presa(f.id, oggi, ora))}>✓</button>}
+          </div>
+        ))}
+        {bisogno.length > 0 && (
+          <div className="dose-oggi">
+            <span className="ora" style={{ fontSize: 12, color: 'var(--ink-3)' }}>se serve</span>
+            <span className="cosa"><small>{bisogno.map((f) => `${f.nome}${f.freq ? ` (${f.freq})` : ''}`).join(' · ')}</small></span>
+          </div>
+        )}
+      </div>
+    </>
+  );
 }

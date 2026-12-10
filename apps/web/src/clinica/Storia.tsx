@@ -8,6 +8,8 @@ import { TIPI_EVENTO, corto, gg, giorno, type Aree } from './comuni';
 import type { Comuni } from './Quadro';
 import { azioni, type Dati } from './dati';
 import { Percorsi } from './Percorsi';
+import { Esami } from './Esami';
+import { Documenti } from './Documenti';
 
 const TIPI_STORIA = ['visita', 'esame', 'imaging', 'terapia', 'nota'] as const;
 type Voce = { data: string; tit: string; t: string; fut: boolean; ev?: Evento; sc?: Impegno; id: string };
@@ -15,12 +17,15 @@ const tipoStoria = (t: string) => ((TIPI_STORIA as readonly string[]).includes(t
 
 export function Storia(c: Comuni) {
   const { d, aree, vai, modifica, fuoco } = c;
-  const [vista, setVista] = useState<'cronologia' | 'percorsi'>('cronologia');
+  type Vista = 'cronologia' | 'esami' | 'percorsi' | 'documenti';
+  const vistaDa = (f?: string): Vista => (f?.startsWith('vista:') ? (f.slice(6) as Vista) : f?.startsWith('doc:') ? 'documenti' : 'cronologia');
+  const [vista, setVista] = useState<Vista>(vistaDa(fuoco));
+  useEffect(() => { if (fuoco) setVista(vistaDa(fuoco)); }, [fuoco]);
   const [tipi, setTipi] = useState<Record<string, boolean>>({ visita: true, esame: true, imaging: true, terapia: true, nota: true });
   const [area, setArea] = useState('tutte');
   const [zoom, setZoom] = useState<'anno' | 'tutto'>('anno');
   const [sel, setSel] = useState<string | null>(fuoco ?? null);
-  useEffect(() => { if (fuoco) { setSel(fuoco); setZoom('tutto'); } }, [fuoco]);
+  useEffect(() => { if (fuoco && !fuoco.includes(':')) { setSel(fuoco); setZoom('tutto'); } }, [fuoco]);
 
   const usate = new Set([...d.eventi, ...d.agenda].flatMap((e) => e.aree));
   let lista: Voce[] = ([
@@ -31,12 +36,15 @@ export function Storia(c: Comuni) {
   lista.sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : 0));
 
   const scambio = (
-    <div className="filters" style={{ marginBottom: 10 }}>
-      <button className="chip" aria-pressed={vista === 'cronologia'} onClick={() => setVista('cronologia')}>📈 Cronologia</button>
-      <button className="chip" aria-pressed={vista === 'percorsi'} onClick={() => setVista('percorsi')}>🔗 Percorsi di cura</button>
+    <div className="viste-storia" role="tablist" aria-label="Viste della storia">
+      {([['cronologia', '📈 Cronologia'], ['esami', '🩻 Visite ed esami'], ['percorsi', '🔗 Percorsi'], ['documenti', '📄 Documenti']] as const).map(([v, eti]) => (
+        <button key={v} role="tab" aria-selected={vista === v} onClick={() => setVista(v)}>{eti}</button>
+      ))}
     </div>
   );
   if (vista === 'percorsi') return <>{scambio}<Percorsi {...c} /></>;
+  if (vista === 'esami') return <>{scambio}<Esami {...c} /></>;
+  if (vista === 'documenti') return <>{scambio}<Documenti {...c} fuoco={fuoco?.startsWith('doc:') ? fuoco.slice(4) : undefined} /></>;
   const filtri = (
     <div className="filters">
       {TIPI_STORIA.map((k) => (

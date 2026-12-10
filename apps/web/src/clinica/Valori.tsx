@@ -38,6 +38,7 @@ export function Valori(c: Comuni) {
   const [area, setArea] = useState('tutte');
   const [aperta, setAperta] = useState<string | null>(null);
   const [evento, setEvento] = useState<string | null>(null);
+  const [aperte, setAperte] = useState<Set<string>>(new Set());
   useEffect(() => {
     if (fuoco?.startsWith('evento:')) { setEvento(fuoco.slice(7)); setArea('tutte'); }
     else if (fuoco) { setArea(fuoco); setEvento(null); }
@@ -48,6 +49,8 @@ export function Valori(c: Comuni) {
   const trovate = tutte.filter((s) => !q || [s.a.nome, s.a.comune, s.a.disciplina, s.um, ...s.a.alias].join(' ').toLowerCase().includes(q));
   const conDati = new Set(trovate.map((s) => s.a.aree[0]));
   const eventoSel = evento ? d.eventi.find((e) => e.id === evento) : null;
+  /* aree chiuse di partenza (pagina corta); aperte se scelte, cercate o filtrate per referto */
+  const areaAperta = (id: string) => aperte.has(id) || area !== 'tutte' || Boolean(q) || Boolean(evento);
 
   const testa = (
     <>
@@ -92,13 +95,19 @@ export function Valori(c: Comuni) {
         if (resto.length) gruppi.push({ titolo: gruppi.length ? 'altri valori' : '', serie: resto });
         return (
           <div key={a.id}>
-            <div style={{ marginTop: 28, padding: '10px 14px', background: 'var(--panel)', borderRadius: '10px 10px 0 0', border: '1px solid var(--line)', borderBottom: '2px solid var(--line)', display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span style={{ width: 11, height: 11, borderRadius: '50%', background: a.colore, flexShrink: 0 }} />
-              <h3 style={{ fontSize: 15, fontWeight: 600, margin: 0 }}>{a.nome}</h3>
-              <span style={{ fontSize: 12, color: 'var(--ink-3)' }}>{suoi.length} {suoi.length === 1 ? 'parametro' : 'parametri'}</span>
+            <div style={{ marginTop: 12, padding: '12px 14px', background: 'var(--panel)', borderRadius: areaAperta(a.id) ? '10px 10px 0 0' : 10, border: '1px solid var(--line)', borderLeft: `4px solid ${a.colore}`, display: 'flex', alignItems: 'center', gap: 10 }}>
+              <button onClick={() => { const n = new Set(aperte); if (n.has(a.id)) n.delete(a.id); else n.add(a.id); setAperte(n); }} aria-expanded={areaAperta(a.id)}
+                style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 0, textAlign: 'left' }}>
+              <span style={{ fontSize: 17, flexShrink: 0 }}>{aree.icona(a.id)}</span>
+              <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                <h3 style={{ fontSize: 15, fontWeight: 600, margin: 0, fontFamily: 'inherit', lineHeight: 1.3 }}>{a.nome}</h3>
+                <span style={{ fontSize: 12, color: 'var(--ink-3)' }}>{suoi.length} {suoi.length === 1 ? 'parametro' : 'parametri'} · ultimo {corto(suoi.map((x) => x.misure.at(-1)!.data).sort().at(-1))}</span>
+              </span>
+              <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--ink-3)', transform: areaAperta(a.id) ? 'rotate(180deg)' : undefined }}>▼</span>
+              </button>
               {puoScrivere && <button className="act" style={{ marginLeft: 'auto', fontSize: 11 }} onClick={() => nuovo('esame')}>+ referto</button>}
             </div>
-            <div style={{ border: '1px solid var(--line)', borderTop: 'none', borderRadius: '0 0 10px 10px', padding: '10px 14px 14px', marginBottom: 4 }}>
+            {areaAperta(a.id) && <div style={{ border: '1px solid var(--line)', borderTop: 'none', borderRadius: '0 0 10px 10px', padding: '10px 14px 14px', marginBottom: 4 }}>
               {gruppi.map((g, i) => (
                 <div key={i}>
                   {g.titolo && <p style={{ fontSize: 12, fontWeight: 600, color: g.id ? 'var(--ink-2)' : 'var(--ink-3)', textTransform: 'uppercase', letterSpacing: '.05em', margin: '14px 0 4px', display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -108,7 +117,7 @@ export function Valori(c: Comuni) {
                   </div>
                 </div>
               ))}
-            </div>
+            </div>}
           </div>
         );
       })}

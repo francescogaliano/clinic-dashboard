@@ -10,15 +10,15 @@ import { azioni, caricaTutto, type Dati } from './dati';
 import { caricaDemo, demoDisponibile } from './demo';
 import { Panoramica } from './Panoramica';
 import { Storia } from './Storia';
-import { Esami } from './Esami';
 import { Valori } from './Valori';
 import { Cure } from './Cure';
 import { Agenda } from './Agenda';
-import { Documenti } from './Documenti';
 import { Ricerca } from './Ricerca';
 import { Modulo, type Richiesta } from './Modulo';
 
-const SEZIONI = [['oggi', '🏠 Panoramica'], ['storia', '📋 Storia'], ['esami', '🩻 Esami e visite'], ['valori', '📊 Valori'], ['cure', '💊 Cure'], ['agenda', '📅 Agenda'], ['documenti', '📄 Documenti']] as const;
+/* Cinque sezioni, sempre visibili (sul telefono in una barra in basso). Visite, esami e documenti
+   stanno dentro la Storia: una cosa, un posto solo. */
+const SEZIONI = [['oggi', '🏠', 'Oggi'], ['agenda', '📅', 'Agenda'], ['storia', '📋', 'Storia'], ['valori', '📊', 'Valori'], ['cure', '💊', 'Cure']] as const;
 export type Sezione = (typeof SEZIONI)[number][0];
 
 type Props = { spazio: Spazio; persona: Persona; persone: Persona[]; scegliPersona: (id: string) => void; impostazioni: () => void };
@@ -46,9 +46,35 @@ export function Quadro({ spazio, persona, persone, scegliPersona, impostazioni }
     try { await p; await ricarica(); } catch (x) { setErrore(messaggio(x)); }
   }, [ricarica]);
 
-  const vai = (t: string, id?: string) => { setCerca(''); setTab(t as Sezione); setFuoco(id); window.scrollTo({ top: 0 }); };
-  const nuovo = (cosa: string) => setModulo({ cosa, id: null });
-  const modifica = (cosa: string, id: string) => setModulo({ cosa, id });
+  /* Tasto indietro del telefono e del browser: ogni sezione e ogni finestra aperta sono un passo
+     nella cronologia, cosi' «indietro» chiude la finestra o torna alla sezione di prima. */
+  useEffect(() => {
+    const iniziale = (location.hash.slice(1) || 'oggi') as Sezione;
+    if (SEZIONI.some(([id]) => id === iniziale)) setTab(iniziale);
+    history.replaceState({ tab: iniziale }, '', `#${iniziale}`);
+    const indietro = (e: PopStateEvent) => {
+      const st = (e.state ?? {}) as { tab?: Sezione; modulo?: boolean };
+      setModulo(null);
+      if (!st.modulo) { setTab(st.tab ?? 'oggi'); setFuoco(undefined); }
+    };
+    window.addEventListener('popstate', indietro);
+    return () => window.removeEventListener('popstate', indietro);
+  }, []);
+  const vai = (t: string, id?: string) => {
+    // le vecchie sezioni vivono ora dentro la Storia
+    let sez = t as Sezione, f = id;
+    if (t === 'esami') { sez = 'storia'; f = id ?? 'vista:esami'; }
+    if (t === 'documenti') { sez = 'storia'; f = id ? `doc:${id}` : 'vista:documenti'; }
+    setCerca(''); setTab(sez); setFuoco(f); window.scrollTo({ top: 0 });
+    history.pushState({ tab: sez }, '', `#${sez}`);
+  };
+  const apri = (r: Richiesta) => {
+    if (!(history.state as { modulo?: boolean } | null)?.modulo) history.pushState({ tab, modulo: true }, '', location.hash);
+    setModulo(r);
+  };
+  const chiudiModulo = () => { if ((history.state as { modulo?: boolean } | null)?.modulo) history.back(); else setModulo(null); };
+  const nuovo = (cosa: string) => apri({ cosa, id: null });
+  const modifica = (cosa: string, id: string) => apri({ cosa, id });
   const fatto = (id: string) => void esegui(azioni.fatto(id));
   const comuni = d ? { d, aree, vai, nuovo, modifica, esegui, fuoco, puoScrivere, nomi } : null;
 
@@ -61,7 +87,7 @@ export function Quadro({ spazio, persona, persone, scegliPersona, impostazioni }
         <div className="hrow hrow1">
           <h1>🩺<span className="htxt"> Quadro</span></h1>
           <div className="hpaz">
-            <button className="hpaz-nome" onClick={() => d && setModulo({ cosa: 'emergenza', id: null })} title="Scheda e foglio d'emergenza"
+            <button className="hpaz-nome" onClick={() => d && apri({ cosa: 'emergenza', id: null })} title="Scheda e foglio d'emergenza"
               style={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
               👤 {nomeCompleto}{eta !== null && <span style={{ color: 'var(--ink-3)', fontWeight: 400 }}> · {eta} anni</span>}</button>
             {persone.length > 1 && <button className="tondo hcambia" title="Cambia persona" aria-label="Cambia persona" onClick={() => setScelta(!scelta)} style={{ fontSize: 15, padding: '2px 7px', color: 'var(--ink-3)' }}>⇄</button>}
@@ -76,10 +102,10 @@ export function Quadro({ spazio, persona, persone, scegliPersona, impostazioni }
         )}
         <div className="hrow hrow2">
           <span className="cerca"><input value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder="🔍 Cerca: colesterolo, visita, farmaci…" aria-label="Cerca" /></span>
-          {puoScrivere && <button className="add" onClick={() => setModulo({ cosa: 'scegli', id: null })} title="Aggiungi referto, evento o farmaco">＋ Aggiungi</button>}
+          {puoScrivere && <button className="add" onClick={() => apri({ cosa: 'scegli', id: null })} title="Aggiungi referto, evento o farmaco">＋ Aggiungi</button>}
         </div>
-        <nav role="tablist">
-          {SEZIONI.map(([id, eti]) => <button key={id} role="tab" aria-selected={tab === id && !cerca} onClick={() => vai(id)}>{eti}</button>)}
+        <nav role="tablist" className="sezioni-alto">
+          {SEZIONI.map(([id, ico, eti]) => <button key={id} role="tab" aria-selected={tab === id && !cerca} onClick={() => vai(id)}>{ico} {eti}</button>)}
         </nav>
       </header>
       <main>
@@ -101,16 +127,19 @@ export function Quadro({ spazio, persona, persone, scegliPersona, impostazioni }
           )}
           {tab === 'oggi' && <Panoramica {...comuni} fatto={fatto} />}
           {tab === 'storia' && <Storia {...comuni} />}
-          {tab === 'esami' && <Esami {...comuni} />}
           {tab === 'valori' && <Valori {...comuni} />}
           {tab === 'cure' && <Cure {...comuni} />}
           {tab === 'agenda' && <Agenda {...comuni} />}
-          {tab === 'documenti' && <Documenti {...comuni} />}
         </>}
       </main>
-      {puoScrivere && <button id="fab" aria-label="Aggiungi" onClick={() => setModulo({ cosa: 'scegli', id: null })}>＋</button>}
-      {modulo && d && <Modulo richiesta={modulo} d={d} aree={aree} personaId={persona.id} chiudi={() => setModulo(null)}
-        cambia={setModulo} salvato={async () => { setModulo(null); await ricarica(); }} />}
+      <nav className="barra-sotto" aria-label="Sezioni">
+        {SEZIONI.map(([id, ico, eti]) => (
+          <button key={id} aria-current={tab === id && !cerca ? 'page' : undefined} onClick={() => vai(id)}><span aria-hidden="true">{ico}</span>{eti}</button>
+        ))}
+      </nav>
+      {puoScrivere && <button id="fab" aria-label="Aggiungi" onClick={() => apri({ cosa: 'scegli', id: null })}>＋</button>}
+      {modulo && d && <Modulo richiesta={modulo} d={d} aree={aree} personaId={persona.id} chiudi={chiudiModulo}
+        cambia={setModulo} salvato={async () => { chiudiModulo(); await ricarica(); }} />}
     </>
   );
 }
