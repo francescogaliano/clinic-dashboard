@@ -5,10 +5,11 @@
  */
 import { useState, type ReactNode } from 'react';
 import type { Condizione, Farmaco, Impegno } from '@quadro/shared';
-import { TIPI_EVENTO, corto, fraQuanto, gg, mese, oggiIso, type Aree } from './comuni';
-import { azioni, type Dati } from './dati';
-import { autonomia, dosiPreviste, giorniIndietro, previsteIl, residuo } from './scorte';
+import { TIPI_EVENTO, corto, fraQuanto, gg, mese, type Aree } from './comuni';
+import type { Dati } from './dati';
+import { autonomia, dosiPreviste, giorniIndietro, residuo } from './scorte';
 import type { Comuni } from './Quadro';
+import { DoseOggi } from './Cure';
 
 type Props = Comuni & { fatto: (id: string) => void };
 
@@ -24,17 +25,17 @@ export function impegniAperti(agenda: Impegno[]) {
 }
 
 export function Panoramica(props: Props) {
-  const { d, aree, vai, nuovo, modifica, fatto, esegui, puoScrivere, nomi } = props;
+  const { d, aree, vai, nuovo, modifica, fatto } = props;
   const [apTodo, setApTodo] = useState<string | null>(null);
+  const [apArea, setApArea] = useState<string | null>(null);
   const ap = impegniAperti(d.agenda);
   const attivi = d.farmaci.filter((f) => !f.sospeso);
   const scorteBasse = attivi.filter((f) => { const a = autonomia(f, d.dosi); return a !== null && a <= 7; });
   const inRitardo = ap.filter((s) => s.data && gg(s.data) < 0);
-  const oggi = oggiIso();
 
   const avvisi: ReactNode[] = [];
   if (d.profilo.allergie && !/nessun/i.test(d.profilo.allergie)) avvisi.push(<><b>Allergie:</b> {d.profilo.allergie}</>);
-  scorteBasse.forEach((f) => avvisi.push(<><b>{f.nome}</b> quasi finita: circa {autonomia(f, d.dosi)} giorni ({residuo(f, d.dosi)} {f.unita})</>));
+  scorteBasse.forEach((f) => avvisi.push(<><b>{f.nome}</b> quasi finita: restano {residuo(f, d.dosi)} {f.unita}, circa {autonomia(f, d.dosi)} giorni</>));
   inRitardo.forEach((s) => avvisi.push(<><b>In ritardo:</b> {s.tit}</>));
   d.documenti.filter((x) => x.valido_fino && gg(x.valido_fino) <= 30).forEach((x) => avvisi.push(
     <><b>{x.etichetta || 'Documento'}</b> {gg(x.valido_fino) < 0 ? `scaduto il ${corto(x.valido_fino)}` : `scade il ${corto(x.valido_fino)}`}</>));
@@ -43,140 +44,160 @@ export function Panoramica(props: Props) {
   const vicini = ap.filter((s) => gg(quandoImpegno(s)) <= 21).slice(0, 5);
   for (const s of ap) { if (vicini.length >= 3) break; if (!vicini.includes(s)) vicini.push(s); }
 
-  const dosi = d.farmaci.flatMap((f) => previsteIl(f, oggi).map((ora) => ({ f, ora, presa: d.dosi.find((x) => x.farmaco_id === f.id && x.giorno === oggi && x.slot === ora) })))
-    .sort((x, y) => (x.ora < y.ora ? -1 : 1));
-  const daPrendere = dosi.filter((x) => !x.presa).length;
-  const oggiDaFare = ap.filter((s) => s.data === oggi).length + daPrendere;
-  const prossimo = ap.find((s) => s.data && gg(s.data) >= 0);
-  const titoloOggi = oggiDaFare + inRitardo.length === 0 ? 'Niente da fare oggi'
-    : [oggiDaFare ? `${oggiDaFare} ${oggiDaFare === 1 ? 'cosa' : 'cose'} da fare` : '', inRitardo.length ? `${inRitardo.length} in ritardo` : ''].filter(Boolean).join(', ');
-
   const inCorso = d.condizioni.filter((p) => p.stato !== 'risolto');
   const perArea = new Map<string, Condizione[]>();
   inCorso.forEach((p) => perArea.set(p.area, [...(perArea.get(p.area) ?? []), p]));
   const areeRilevanti = aree.tutte.filter((a) => perArea.has(a.id));
-  const ultimo = [...d.eventi].filter((e) => e.tipo !== 'nota').sort((x, y) => (x.data < y.data ? 1 : -1))[0];
+
+  const prossimi = ap.filter((s) => s.data && gg(s.data) >= 0);
 
   return (
-    <div className="a">
-      <section className="a-hero">
-        <div className="a-hero-q">Oggi, {new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
-        <div className="a-hero-t">{titoloOggi}</div>
-        <div className="a-hero-n">
-          <button onClick={() => vai('cure')}><b>{dosi.length ? `${dosi.length - daPrendere}/${dosi.length}` : '—'}</b><span>medicine prese</span></button>
-          <button onClick={() => (prossimo ? vai('agenda', prossimo.id) : vai('agenda'))}><b>{prossimo ? new Date(prossimo.data + 'T00:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) : '—'}</b><span>{prossimo ? 'prossimo impegno' : 'nessun impegno'}</span></button>
-        </div>
-      </section>
+    <>
+      {avvisi.length > 0 && <div className="alrt">{avvisi.map((a, i) => <div key={i}>{a}</div>)}</div>}
 
-      {avvisi.length > 0 && <section className="a-avviso" role="status"><span aria-hidden="true">⚠️</span><div>{avvisi.map((x, i) => <div key={i}>{x}</div>)}</div></section>}
-
-      <div className="a-sez"><h2>Da fare</h2><span>{puoScrivere && <button onClick={() => nuovo('agenda')}>+ aggiungi</button>}<button onClick={() => vai('agenda')}>Agenda ›</button></span></div>
+      <p className="lead" style={{ marginTop: 0 }}>📋 Da fare
+        <span style={{ fontWeight: 400, fontSize: 12.5, color: 'var(--ink-3)', marginLeft: 8 }}>
+          {ap.length === 0 ? '' : vicini.length < ap.length ? `${vicini.length} di ${ap.length}` : `${ap.length} ${ap.length === 1 ? 'impegno' : 'impegni'}`}
+        </span>
+        {ap.length > 0 && <button className="act" onClick={() => vai('agenda')}>vedi tutto</button>}
+        <button className="act" onClick={() => nuovo('agenda')}>+ aggiungi</button>
+      </p>
       {ap.length === 0
-        ? <section className="a-card a-vuoto">Nessun impegno in programma. Aggiungi visite, esami o promemoria.</section>
-        : <section className="a-card">{vicini.map((s) => <VoceDaFare key={s.id} s={s} d={d} aree={aree} aperto={apTodo === s.id}
-            apri={() => setApTodo(apTodo === s.id ? null : s.id)} vai={vai} modifica={modifica} fatto={fatto} nuovo={nuovo} />)}</section>}
+        ? <div className="box"><p className="empty">Nessun impegno in programma. Aggiungi visite, esami o promemoria.</p></div>
+        : <div>{vicini.map((s) => <VoceDaFare key={s.id} s={s} d={d} aree={aree} aperto={apTodo === s.id}
+            apri={() => setApTodo(apTodo === s.id ? null : s.id)} vai={vai} modifica={modifica} fatto={fatto} nuovo={nuovo} />)}</div>}
 
-      {dosi.length > 0 && <>
-        <div className="a-sez"><h2>Medicine di oggi</h2><span><button onClick={() => vai('cure')}>Cure ›</button></span></div>
-        <section className="a-card">
-          {dosi.map(({ f, ora, presa }) => {
-            const area = f.aree[0];
-            return (
-              <div key={`${f.id}|${ora}`} className="a-riga">
-                <span className="a-ico" style={presa ? { background: 'var(--buono-bg)', color: 'var(--buono)' } : { background: tinta(area ? aree.colore(area) : '#B07A12') }}>{presa ? '✓' : area ? aree.icona(area) : '💊'}</span>
-                <div className="a-testo"><b>{f.nome}{f.dose && ` ${f.dose.split(',')[0]}`}</b>
-                  <small>{ora} · {presa ? `presa alle ${new Date(presa.quando).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}${nomi.get(presa.chi) ? ` da ${nomi.get(presa.chi)}` : ''}` : f.nota || f.freq}</small></div>
-                {puoScrivere && (presa
-                  ? <button className="a-pill a-pill-chiaro" onClick={() => void esegui(azioni.togliPresa(f.id, oggi, ora))}>annulla</button>
-                  : <button className="a-pill" onClick={() => void esegui(azioni.presa(f.id, oggi, ora))}>Presa</button>)}
+      <DoseOggi c={props} compatta />
+
+      {areeRilevanti.length > 0 && <>
+        <p className="lead" style={{ marginTop: 28 }}>🗂 Quadro per area{props.puoScrivere && <button className="act" onClick={() => nuovo('aree')}>gestisci aree</button>}</p>
+        {areeRilevanti.map((a) => {
+          const prob = perArea.get(a.id)!;
+          const aperto = apArea === a.id;
+          return (
+            <div key={a.id} className="evbox" style={{ marginBottom: 6 }}>
+              <span className="evbox-band" style={{ background: a.colore }} title={a.nome} />
+              <div className="evbox-body">
+                <button style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', width: '100%', textAlign: 'left' }}
+                  aria-expanded={aperto} onClick={() => setApArea(aperto ? null : a.id)}>
+                  <span style={{ fontSize: 16, flexShrink: 0 }}>{aree.icona(a.id)}</span>
+                  <span style={{ fontWeight: 600, fontSize: 13.5, flex: 1 }}>{a.nome}</span>
+                  <span style={{ fontSize: 11, fontWeight: 600, flexShrink: 0, color: prob.some((p) => p.stato === 'attivo') ? 'var(--male)' : 'var(--ink-3)' }}>
+                    {prob.length} {prob.length === 1 ? 'condizione' : 'condizioni'}</span>
+                  <span style={{ fontSize: 12, color: 'var(--ink-3)', transition: 'transform .15s', transform: aperto ? 'rotate(180deg)' : undefined }}>▼</span>
+                </button>
+                {aperto && (
+                  <div style={{ borderTop: '1px solid var(--line-soft)', padding: '10px 14px 12px', display: 'flex', flexDirection: 'column', gap: 5 }}>
+                    {prob.map((p) => (
+                      <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 0', borderBottom: '1px solid var(--line-soft)' }}>
+                        <span style={{ fontSize: 11, color: 'var(--ink-3)' }}>⚕</span>
+                        <span style={{ flex: 1, fontSize: 13, color: 'var(--ink-2)' }}>{p.nome}</span>
+                        <span style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em', color: p.stato === 'attivo' ? 'var(--male)' : 'var(--ink-3)' }}>{ETI_STATO[p.stato]}</span>
+                        <button className="icon" style={{ fontSize: 11, color: 'var(--ink-3)' }} onClick={() => modifica('condizioni', p.id)} title="modifica">✏</button>
+                      </div>
+                    ))}
+                    <div style={{ marginTop: 6 }}><button className="ghost" style={{ fontSize: 12, padding: '4px 10px' }} onClick={() => vai('valori', a.id)}>Vai ai valori di {a.nome} ›</button></div>
+                  </div>
+                )}
               </div>
-            );
-          })}
-        </section>
+            </div>
+          );
+        })}
       </>}
 
-      <div className="a-sez"><h2>Il quadro</h2><span>{puoScrivere && <button onClick={() => nuovo('aree')}>aree</button>}<button onClick={() => vai('valori')}>Valori ›</button></span></div>
-      <section className="a-griglia">
-        {areeRilevanti.map((a) => (
-          <button key={a.id} className="a-card a-tessera" onClick={() => vai('valori', a.id)}>
-            <span className="a-ico" style={{ background: tinta(a.colore) }}>{aree.icona(a.id)}</span>
-            <b>{a.nome}</b>
-            <small>{perArea.get(a.id)!.map((p) => p.nome).join(' · ')}</small>
-          </button>
+      <p className="lead" style={{ marginTop: 28 }}>📋 Come sta andando</p>
+      <div className="box">
+        {comeStaAndando(d).map((x, i) => (
+          <p key={i} style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--ink-2)', margin: 0, ...(i ? { borderTop: '1px solid var(--line-soft)', paddingTop: 10, marginTop: 10 } : {}) }}>{x}</p>
         ))}
-        {ultimo && (
-          <button className="a-card a-tessera" onClick={() => vai('storia', ultimo.id)}>
-            <span className="a-ico" style={{ background: '#EFF2F1' }}>📄</span>
-            <b>Ultimo referto</b>
-            <small>{ultimo.tit} · {corto(ultimo.data)}{d.misure.some((m) => m.evento_id === ultimo.id) && ` · ${d.misure.filter((m) => m.evento_id === ultimo.id).length} valori`}</small>
-          </button>
-        )}
-        {!areeRilevanti.length && !ultimo && <div className="a-card a-vuoto" style={{ gridColumn: '1 / -1' }}>Ancora niente: aggiungi una condizione o un referto.</div>}
-      </section>
+      </div>
 
-      <div className="a-sez"><h2>Condizioni</h2><span>{puoScrivere && <button onClick={() => nuovo('condizioni')}>+ aggiungi</button>}</span></div>
+      <p className="dom">Prossimi appuntamenti</p>
+      {prossimi.length === 0 ? <div className="box"><p className="empty">Nessun appuntamento in programma.</p></div> : (() => {
+        const p0 = prossimi[0]!;
+        const d0 = new Date(p0.data! + 'T00:00:00');
+        return (
+          <div className="box">
+            <div className="dopo">
+              <div className="dd"><b>{d0.getDate()}</b><span>{d0.toLocaleDateString('it-IT', { month: 'short' })}</span></div>
+              <div className="c">
+                <h3>{p0.tit}</h3>
+                <p>{[p0.dove, fraQuanto(p0.data)].filter(Boolean).join(' · ')}</p>
+                {p0.porta && <p style={{ color: 'var(--ink-3)', marginTop: 5 }}>Da portare: {p0.porta}</p>}
+                <div className="wrap" style={{ marginTop: 11 }}>
+                  {(p0.tipo === 'visita' || p0.tipo === 'esame') && <button className="mini" onClick={() => nuovo(`foglio:${p0.id}`)}>foglio da portare</button>}
+                  <button className="mini" onClick={() => vai('agenda', p0.id)}>apri in agenda</button>
+                  <button className="mini" onClick={() => modifica('agenda', p0.id)}>modifica</button>
+                </div>
+              </div>
+            </div>
+            {prossimi.length > 1 && (
+              <div className="righe" style={{ marginTop: 14 }}>
+                {prossimi.slice(1, 4).map((s) => (
+                  <div key={s.id} className="r"><span className="w">{corto(s.data)}</span>
+                    <span className="m">{s.tit}<small>{s.dove}</small></span><span className="z">{fraQuanto(s.data)}</span></div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
+      <p className="lead">⚕ Quadro clinico<button className="act" onClick={() => nuovo('condizioni')}>+ aggiungi</button></p>
       <ElencoCondizioni d={d} aree={aree} vai={vai} modifica={modifica} />
-
-      <details className="a-card a-riassunto">
-        <summary>Riepilogo da copiare o leggere al medico</summary>
-        {comeStaAndando(d).map((x, i) => <p key={i}>{x}</p>)}
-      </details>
-    </div>
+    </>
   );
 }
 
-/** Colore dell'area schiarito per lo sfondo delle icone (come nella bozza A). */
-export function tinta(colore: string): string {
-  const m = /^#([0-9a-f]{6})$/i.exec(colore);
-  if (!m) return 'var(--line-soft)';
-  const n = parseInt(m[1]!, 16);
-  const mix = (c: number) => Math.round(c + (255 - c) * 0.86);
-  return `rgb(${mix(n >> 16)}, ${mix((n >> 8) & 255)}, ${mix(n & 255)})`;
-}
+const ETI_STATO: Record<Condizione['stato'], string> = { attivo: 'in corso', cronico: 'cronico', esito: 'esito', risolto: 'risolto' };
 
 function VoceDaFare({ s, d, aree, aperto, apri, vai, modifica, fatto, nuovo }: { s: Impegno; d: Dati; aree: Aree; aperto: boolean; apri: () => void } & Pick<Props, 'vai' | 'modifica' | 'fatto' | 'nuovo'>) {
   const daFissare = !s.data;
   const giorni = gg(quandoImpegno(s));
-  const colData = !daFissare && giorni < 0 ? 'var(--male)' : !daFissare && giorni <= 3 ? 'var(--terapia)' : daFissare ? 'var(--ink-3)' : 'var(--ink)';
-  const relativo = daFissare ? (s.entro ? `verso ${mese(s.entro)}` : 'da fissare') : giorni < 0 ? `${-giorni} gg fa` : giorni === 0 ? 'oggi' : `fra ${giorni} gg`;
+  const stileData = !daFissare && giorni < 0 ? { color: 'var(--male)', fontWeight: 600 } : !daFissare && giorni <= 3 ? { color: 'var(--terapia)', fontWeight: 600 } : daFissare ? { color: 'var(--ink-3)' } : {};
+  const relativo = daFissare ? (s.entro ? `da fissare · verso ${mese(s.entro)}` : 'da fissare') : giorni < 0 ? `⚠ ${-giorni}gg fa` : giorni === 0 ? 'oggi' : `fra ${giorni}gg`;
   const area = s.aree[0];
   const tipo = TIPI_EVENTO[s.tipo];
   const per = s.per_id ? d.agenda.find((x) => x.id === s.per_id) : null;
   const prima = d.agenda.filter((x) => x.per_id === s.id && !x.fatto);
   const origine = s.origine_id ? d.eventi.find((e) => e.id === s.origine_id) : null;
   const medico = s.medico_id ? d.medici.find((m) => m.id === s.medico_id) : null;
-  const riga = (ico: string, testo: ReactNode) => <span>{ico} {testo}</span>;
-  const quando = daFissare ? (s.entro ? `entro ${new Date(s.entro + 'T00:00:00').toLocaleDateString('it-IT', { month: 'short' })}` : 'da fissare')
-    : new Date(s.data + 'T00:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+  const riga = (ico: string, testo: ReactNode) => <span style={{ fontSize: 12.5, color: 'var(--ink-2)' }}>{ico} {testo}</span>;
   return (
-    <div className="a-voce">
-      <button className="a-riga" aria-expanded={aperto} onClick={apri}>
-        <span className="a-ico" style={{ background: tinta(area ? aree.colore(area) : '#8B9490') }}>{area ? aree.icona(area) : tipo?.icona ?? '📌'}</span>
-        <span className="a-testo"><b>{s.tit}</b><small>{[s.dove, daFissare ? 'da prenotare' : ''].filter(Boolean).join(' · ') || tipo?.eti}</small></span>
-        <span className="a-quando"><b style={{ color: colData }}>{quando}</b><small>{relativo}</small></span>
-      </button>
-      {aperto && (
-        <div className="a-dettaglio">
-          {riga('📅', daFissare
-            ? <><b>Da fissare</b>{s.entro ? ` — verso ${mese(s.entro)} (${fraQuanto(s.entro)})` : ' — quando non indicato'}</>
-            : <><b>{corto(s.data)}</b>{s.ora && ` alle ${s.ora}`}{tipo && ` · ${tipo.eti}`}</>)}
-          {area && riga(aree.icona(area), <>{aree.nome(area)}{s.disciplina && ` · ${s.disciplina}`}</>)}
-          {(s.chi || medico) && riga('👨‍⚕️', medico?.nome ?? s.chi)}
-          {s.note && riga('📝', s.note)}
-          {s.porta && riga('🎒', `Da portare: ${s.porta}`)}
-          {s.domande && riga('❓', <span style={{ whiteSpace: 'pre-line' }}>{s.domande}</span>)}
-          {s.allegati.length > 0 && riga('📎', s.allegati.map((a) => a.etichetta || a.nome_file).join(', '))}
-          {origine && riga('↑', <>Nasce da: <b>{origine.tit}</b> del {corto(origine.data)}</>)}
-          {per && riga('→', <>Serve per: <b>{per.tit}</b></>)}
-          {prima.length > 0 && riga('↳', <>Prima serve: {prima.map((x) => <b key={x.id}>{x.tit} </b>)}</>)}
-          <div className="a-azioni">
-            <button className="a-pill" onClick={() => fatto(s.id)}>✓ Fatto</button>
-            {(s.tipo === 'visita' || s.tipo === 'esame') && <button className="a-pill a-pill-chiaro" onClick={() => nuovo(`foglio:${s.id}`)}>📄 Foglio</button>}
-            <button className="a-pill a-pill-chiaro" onClick={() => vai('agenda', s.id)}>In agenda</button>
-            <button className="a-pill a-pill-chiaro" onClick={() => modifica('agenda', s.id)}>Modifica</button>
+    <div className="evbox todo-card" style={{ marginBottom: 6 }}>
+      <span className="evbox-band" style={{ background: area ? aree.colore(area) : tipo?.colore ?? 'var(--ink-3)' }} title={aree.nome(area) || tipo?.eti} />
+      <div className="evbox-body r" style={{ flexDirection: 'column', alignItems: 'stretch', padding: '10px 14px' }}>
+        <button style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left' }} aria-expanded={aperto} onClick={apri}>
+          <span style={{ fontSize: 16, flexShrink: 0, lineHeight: 1 }}>{area ? aree.icona(area) : tipo?.icona ?? '📌'}</span>
+          <span className="w" style={stileData}>{daFissare ? (s.entro ? `~${corto(s.entro)}` : '🗓') : corto(s.data)}
+            <small style={{ display: 'block', fontSize: 10.5, fontWeight: 'normal', color: 'var(--ink-3)', marginTop: 1 }}>{relativo}</small></span>
+          <span className="m">{s.tit}{s.dove && !aperto && <small>{s.dove}</small>}</span>
+          <span style={{ fontSize: 12, color: 'var(--ink-3)', flexShrink: 0 }}>{aperto ? '▲' : '▼'}</span>
+        </button>
+        {aperto && (
+          <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--line-soft)', display: 'flex', flexDirection: 'column', gap: 4 }}>
+            {riga('📅', daFissare
+              ? <><b>Da fissare</b>{s.entro ? ` — verso ${mese(s.entro)} (${fraQuanto(s.entro)})` : ' — quando non indicato'}</>
+              : <><b>{corto(s.data)}</b>{s.ora && ` alle ${s.ora}`} — {relativo}{tipo && ` · ${tipo.eti}`}</>)}
+            {area && riga(aree.icona(area), <>{aree.nome(area)}{s.disciplina && ` · ${s.disciplina}`}</>)}
+            {s.dove && riga('📍', s.dove)}
+            {(s.chi || medico) && riga('👨‍⚕️', medico?.nome ?? s.chi)}
+            {s.note && riga('📝', s.note)}
+            {s.porta && riga('🎒', `Da portare: ${s.porta}`)}
+            {s.domande && riga('❓', <span style={{ whiteSpace: 'pre-line' }}>{s.domande}</span>)}
+            {s.allegati.length > 0 && riga('📎', s.allegati.map((a) => a.etichetta || a.nome_file).join(', '))}
+            {origine && riga('↑', <>Nasce da: <b>{origine.tit}</b> del {corto(origine.data)}</>)}
+            {per && riga('→', <>Serve per: <b>{per.tit}</b></>)}
+            {prima.length > 0 && riga('↳', <>Prima serve: {prima.map((x) => <b key={x.id}>{x.tit} </b>)}</>)}
+            <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
+              <button className="mini" onClick={() => vai('agenda', s.id)}>📅 apri in agenda</button>
+              <button className="mini" onClick={() => modifica('agenda', s.id)}>✏ modifica</button>
+              <button className="mini" onClick={() => fatto(s.id)}>✓ fatto</button>
+              <button className="mini" onClick={() => nuovo(`foglio:${s.id}`)}>📄 foglio</button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

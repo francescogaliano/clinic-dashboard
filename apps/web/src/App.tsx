@@ -118,7 +118,7 @@ function Dentro({ io, avviso, onEsci }: { io: Io; avviso?: string | undefined; o
 
   const persona = persone?.find((p) => p.id === personaId) ?? null;
   if (spazio && persone && persona && !impostazioni) {
-    return <Quadro key={persona.id} utente={io.nome || io.email.split('@')[0]!} spazio={spazio} persona={persona} persone={persone} scegliPersona={setPersonaId} impostazioni={() => setImpostazioni(true)} />;
+    return <Quadro key={persona.id} spazio={spazio} persona={persona} persone={persone} scegliPersona={setPersonaId} impostazioni={() => setImpostazioni(true)} />;
   }
 
   return (
@@ -159,7 +159,7 @@ function Dentro({ io, avviso, onEsci }: { io: Io; avviso?: string | undefined; o
         </form>
       )}
 
-      {spazio && vista === 'persone' && <Persone key={spazio.id} spazio={spazio} onAggiunta={(id) => { setPersonaId(id); setGiro((n) => n + 1); setImpostazioni(false); }} />}
+      {spazio && vista === 'persone' && <Persone key={spazio.id} spazio={spazio} onAggiunta={(id) => { setPersonaId(id); setGiro((n) => n + 1); setImpostazioni(false); }} onEliminata={() => { setPersonaId(null); setGiro((n) => n + 1); }} />}
       {spazio && vista === 'famiglia' && <Famiglia key={spazio.id} spazio={spazio} io={io} onUscito={() => { setScelto(null); void ricarica(); }} />}
       {vista === 'account' && (
         <section className="apparizione">

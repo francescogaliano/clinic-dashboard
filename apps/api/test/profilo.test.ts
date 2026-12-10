@@ -90,3 +90,27 @@ describe('aree e discipline', () => {
       await l.post(`/api/persone/${persona.id}/discipline`, { area_id: 'cardio', nome: 'X' }), await l.del(`/api/persone/${persona.id}/discipline/cardio/X`)]) expect(r.status).toBe(403);
   });
 });
+
+describe('eliminare una persona', () => {
+  it('solo il titolare, riscrivendo il nome: spariscono dati e file, il registro resta', async () => {
+    const { c, spazio, persona } = await prepara();
+    const ev = (await (await c.post(`/api/persone/${persona.id}/eventi`, { data: '2026-11-01', tipo: 'esame', tit: 'Prelievo' })).json()) as { id: string };
+    await c.carica(`/api/eventi/${ev.id}/allegati?nome=a.pdf`, new TextEncoder().encode('%PDF-1.7\n%%EOF\n'));
+    await c.post(`/api/persone/${persona.id}/condizioni`, { nome: 'Pressione alta', area: 'cardio' });
+    const { link } = InvitoCreato.parse(await (await c.post(`/api/spazi/${spazio.id}/inviti`, { email: 'caregiver@esempio.it', ruolo: 'caregiver' })).json());
+    const cg = client(b, (await entraConConsensi(b, 'caregiver@esempio.it')).cookie);
+    await cg.post('/api/inviti/accetta', { token: link.split('#')[1] });
+    expect((await cg.del(`/api/persone/${persona.id}?conferma=Giulio`)).status).toBe(403);
+    expect((await c.del(`/api/persone/${persona.id}?conferma=Mario`)).status).toBe(400);
+    expect((await c.del(`/api/persone/${persona.id}`)).status).toBe(400);
+    expect(b.file.size).toBe(1);
+    const r = await c.del(`/api/persone/${persona.id}?conferma=giulio`);
+    expect(await r.json()).toEqual({ eliminata: true, file: 1 });
+    expect(b.file.size).toBe(0);
+    for (const t of ['persone', 'eventi', 'allegati', 'problemi', 'aree']) {
+      expect(b.sqlite.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get()).toEqual({ n: 0 });
+    }
+    expect((b.sqlite.prepare("SELECT COUNT(*) AS n FROM registro_accessi WHERE azione = 'eliminazione' AND risorsa = ?").get(`persone/${persona.id}`) as { n: number }).n).toBe(1);
+    expect((await c.get(`/api/persone/${persona.id}/profilo`)).status).toBe(404);
+  });
+});

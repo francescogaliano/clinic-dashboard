@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { BASI_GIURIDICHE, VERSIONI_DOCUMENTI, type BaseGiuridica, type Persona, type Spazio } from '@quadro/shared';
-import { api, messaggio } from './api';
+import { z } from 'zod';
+import { api, chiama, messaggio } from './api';
 import { DICHIARAZIONI } from './documenti';
 
 const ETICHETTA_BASE: Record<BaseGiuridica, string> = {
@@ -10,7 +11,7 @@ const ETICHETTA_BASE: Record<BaseGiuridica, string> = {
 };
 
 /** Le persone seguite nello spazio, e il modulo per aggiungerne una. */
-export function Persone({ spazio, onAggiunta }: { spazio: Spazio; onAggiunta?: (id: string) => void }) {
+export function Persone({ spazio, onAggiunta, onEliminata }: { spazio: Spazio; onAggiunta?: (id: string) => void; onEliminata?: (id: string) => void }) {
   const [persone, setPersone] = useState<Persona[] | null>(null);
   const [errore, setErrore] = useState<string>();
   const [base, setBase] = useState<BaseGiuridica | null>(null);
@@ -49,6 +50,16 @@ export function Persone({ spazio, onAggiunta }: { spazio: Spazio; onAggiunta?: (
     }
   }
 
+  async function elimina(p: Persona) {
+    const scritto = window.prompt(`Eliminare ${p.nome} ${p.cognome}? Spariscono per sempre visite, valori, medicine, agenda e documenti.\n\nPer confermare scrivi il nome: ${p.nome}`);
+    if (scritto === null) return;
+    try {
+      await chiama(z.unknown(), `/api/persone/${p.id}?conferma=${encodeURIComponent(scritto)}`, { method: 'DELETE' });
+      setPersone((l) => (l ?? []).filter((x) => x.id !== p.id));
+      onEliminata?.(p.id);
+    } catch (x) { setErrore(messaggio(x)); }
+  }
+
   return (
     <section className="apparizione">
       <h2>Persone seguite</h2>
@@ -65,6 +76,9 @@ export function Persone({ spazio, onAggiunta }: { spazio: Spazio; onAggiunta?: (
                 {p.nato ? `nata/o il ${p.nato.split('-').reverse().join('/')}` : 'data di nascita non indicata'}
                 {p.base_giuridica && <span className="etichetta" style={{ marginLeft: 10 }}>{ETICHETTA_BASE[p.base_giuridica]}</span>}
               </div>
+              {spazio.ruolo === 'titolare' && (
+                <button className="secondario" style={{ marginTop: 8, color: 'var(--errore, #B24A30)' }} onClick={() => void elimina(p)}>Elimina {p.nome} e tutti i suoi dati</button>
+              )}
             </li>
           ))}
         </ul>

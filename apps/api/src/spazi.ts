@@ -181,6 +181,30 @@ spazi.get('/persone/:id', async (c) => {
   return c.json(p);
 });
 
+/**
+ * Eliminazione di una persona seguita (diritto alla cancellazione): tutti i
+ * suoi dati clinici spariscono a cascata e i suoi file vengono tolti da R2.
+ * Solo il titolare, e solo riscrivendo il nome della persona (niente incidenti).
+ * Restano il registro degli accessi e lo storico dei consensi, senza contenuti clinici.
+ */
+spazi.delete('/persone/:id', async (c) => {
+  const io = c.get('utente');
+  const personaId = c.req.param('id');
+  const acc = await ruoloSullaPersona(c.env.DB, personaId, io.id);
+  if (!acc || !puo(acc.ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
+  if (!puo(acc.ruolo, 'gestire')) return c.json({ errore: 'Solo il titolare puo\' eliminare una persona' }, 403);
+  const p = await c.env.DB.prepare('SELECT nome FROM persone WHERE id = ?').bind(personaId).first<{ nome: string }>();
+  const conferma = c.req.query('conferma') ?? '';
+  if (!p || conferma.trim().toLowerCase() !== p.nome.trim().toLowerCase()) return c.json({ errore: 'Per confermare scrivi il nome della persona' }, 400);
+  const chiavi = (await c.env.DB.prepare('SELECT chiave FROM allegati WHERE persona_id = ? AND chiave IS NOT NULL').bind(personaId).all<{ chiave: string }>()).results.map((r) => r.chiave);
+  await c.env.DB.batch([
+    c.env.DB.prepare('DELETE FROM persone WHERE id = ?').bind(personaId),
+    voceRegistro(c.env.DB, { utenteId: io.id, spazioId: acc.spazioId, personaId, azione: 'eliminazione', risorsa: 'persone/' + personaId, dettaglio: { file: chiavi.length } }),
+  ]);
+  for (let i = 0; i < chiavi.length; i += 1000) await c.env.FILES.delete(chiavi.slice(i, i + 1000));
+  return c.json({ eliminata: true, file: chiavi.length });
+});
+
 /* ================================================================== membri */
 
 spazi.get('/spazi/:id/membri', async (c) => {
