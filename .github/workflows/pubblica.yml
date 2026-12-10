@@ -73,9 +73,12 @@ jobs:
           [ -d "apps/ponte/$AMBIENTE" ] || { echo "Nessun ponte per $AMBIENTE"; exit 0; }
           cd "apps/ponte/$AMBIENTE"
           progetto="quadro-ponte-$AMBIENTE"
-          if ! npx wrangler pages project list | grep -q "$progetto"; then
-            npx wrangler pages project create "$progetto" --production-branch main \
+          # wrangler chiamato direttamente: `npx` dentro un workspace npm si sposta nella cartella del
+          # package.json (apps/ponte) e non troverebbe il wrangler.jsonc di questo ambiente
+          wrangler="$GITHUB_WORKSPACE/node_modules/.bin/wrangler"
+          if ! "$wrangler" pages project list | grep -q "$progetto"; then
+            "$wrangler" pages project create "$progetto" --production-branch main \
               || { echo "::warning::Ponte $progetto non creato: il token ha il permesso «Cloudflare Pages: Edit»?"; exit 1; }
           fi
-          npx wrangler pages deploy --project-name "$progetto" --branch main --commit-dirty=true \
+          "$wrangler" pages deploy --project-name "$progetto" --branch main --commit-dirty=true \
             || { echo "::warning::Ponte $progetto non pubblicato"; exit 1; }
