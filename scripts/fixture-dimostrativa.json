@@ -2567,7 +2567,7 @@
    "dal": "2026-07-02",
    "stato": "attivo",
    "note": "Risonanza negativa, diario delle crisi in corso.",
-   "fontId": "",
+   "fontId": "9o4k4qsaxem",
    "tipoEsito": ""
   },
   {
@@ -2630,7 +2630,7 @@
    },
    "unita": "compresse",
    "perche": "per abbassare il colesterolo",
-   "fontId": "",
+   "fontId": "nqymlvhaxem",
    "trattamento": "",
    "fine": ""
   },
@@ -2680,7 +2680,7 @@
    },
    "unita": "compresse",
    "perche": "per fermare l'attacco di emicrania",
-   "fontId": "",
+   "fontId": "9o4k4qsaxem",
    "trattamento": "",
    "fine": ""
   },
@@ -2859,7 +2859,7 @@
    ],
    "tipoPrestazione": "",
    "ora": "",
-   "origineId": "",
+   "origineId": "3nzvvo6axel",
    "medicoId": "med_demo1"
   },
   {
@@ -2909,7 +2909,7 @@
    ],
    "tipoPrestazione": "",
    "ora": "",
-   "origineId": "",
+   "origineId": "9o4k4qsaxem",
    "medicoId": ""
   },
   {
@@ -2940,7 +2940,7 @@
    ],
    "tipoPrestazione": "",
    "ora": "",
-   "origineId": "",
+   "origineId": "nqymlvhaxem",
    "medicoId": ""
   },
   {
@@ -3652,7 +3652,7 @@
    "ora": "",
    "chi": "",
    "eventoId": "",
-   "origineId": "",
+   "origineId": "6k2jav5axel",
    "disciplina": "",
    "perId": "",
    "entro": "",
@@ -3675,7 +3675,7 @@
    "ora": "",
    "chi": "",
    "eventoId": "",
-   "origineId": "",
+   "origineId": "9o4k4qsaxem",
    "disciplina": "",
    "perId": "",
    "entro": "",

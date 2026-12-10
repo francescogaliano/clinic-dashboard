@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { chiama, messaggio, post } from '../api';
 import { TIPI_EVENTO, corto, oggiIso, type Aree } from './comuni';
 import type { Dati } from './dati';
+import { FoglioEmergenza, FoglioVisita } from './Fogli';
 
 export type Richiesta = { cosa: string; id: string | null };
 type Valori = Record<string, unknown>;
@@ -99,6 +100,7 @@ export function Modulo(p: Props) {
   else if (richiesta.cosa === 'profilo') corpo = <ModuloProfilo {...p} />;
   else if (richiesta.cosa === 'valore') corpo = <ModuloValore {...p} />;
   else if (richiesta.cosa === 'documento') corpo = <ModuloDocumento {...p} />;
+  else if (richiesta.cosa.startsWith('foglio:') || richiesta.cosa === 'emergenza') corpo = <Foglio {...p} />;
   else corpo = <ModuloGenerico {...p} />;
   return (
     <div className="ov" onClick={(e) => { if (e.target === e.currentTarget) chiudi(); }} role="dialog" aria-modal="true">
@@ -132,6 +134,10 @@ function iniziali(cosa: string, d: Dati): { tipo: string; v: Valori } {
   if (cosa.startsWith('agenda:per:')) {
     const padre = d.agenda.find((s) => s.id === cosa.slice(11));
     return { tipo: 'agenda', v: { tipo: 'esame', per_id: padre?.id ?? null, aree: padre?.aree ?? [], tit: '' } };
+  }
+  if (cosa.startsWith('agenda:da:')) {
+    const ev = d.eventi.find((e) => e.id === cosa.slice(10));
+    return { tipo: 'agenda', v: { tipo: 'visita', origine_id: ev?.id ?? null, aree: ev?.aree ?? [], tit: '' } };
   }
   if (cosa === 'agenda') return { tipo: 'agenda', v: { tipo: 'visita', aree: [] } };
   if (cosa === 'condizioni') return { tipo: cosa, v: { stato: 'attivo', dal: oggi, area: 'generale' } };
@@ -342,13 +348,16 @@ function ModuloProfilo({ d, personaId, chiudi, salvato }: Props) {
   const p = d.profilo;
   const [v, setV] = useState<Valori>({ ...p });
   const [errore, setErrore] = useState<string>();
-  const campi: [string, string, boolean?][] = [['riassunto', 'Sintesi (scritta da te, compare in Panoramica)', true], ['allergie', 'Allergie'], ['gruppo_sanguigno', 'Gruppo sanguigno'],
+  const campi: [string, string, boolean?][] = [['nome', 'Nome'], ['cognome', 'Cognome'], ['riassunto', 'Sintesi (scritta da te, compare in Panoramica)', true], ['allergie', 'Allergie'], ['gruppo_sanguigno', 'Gruppo sanguigno'],
     ['codice_fiscale', 'Codice fiscale'], ['telefono', 'Telefono'], ['indirizzo', 'Indirizzo'], ['contatti', 'Altri contatti', true],
     ['mdb_nome', 'Medico di base'], ['mdb_telefono', 'Telefono del medico di base'], ['mdb_cellulare', 'Cellulare del medico di base'], ['mdb_indirizzo', 'Indirizzo dello studio']];
   async function salva(ev: FormEvent) {
     ev.preventDefault();
     const m: Valori = {};
     for (const [k] of campi) if (v[k] !== (p as Valori)[k]) m[k] = v[k];
+    if ((v.nato ?? '') !== (p.nato ?? '')) m.nato = v.nato || null;
+    const em = (v.emergenza as { nome: string; tel: string }[]).filter((x) => x.nome.trim() || x.tel.trim());
+    if (JSON.stringify(em) !== JSON.stringify(p.emergenza)) m.emergenza = em;
     try { if (Object.keys(m).length) await chiama(z.unknown(), `/api/persone/${personaId}/profilo`, { method: 'PATCH', body: JSON.stringify(m) }); await salvato(); } catch (x) { setErrore(messaggio(x)); }
   }
   return (
@@ -359,7 +368,18 @@ function ModuloProfilo({ d, personaId, chiudi, salvato }: Props) {
           <div key={k} className="f" style={largo ? { gridColumn: '1 / -1' } : undefined}><label>{eti}</label>
             {largo ? <textarea value={String(v[k] ?? '')} onChange={(e) => setV({ ...v, [k]: e.target.value })} /> : <input value={String(v[k] ?? '')} onChange={(e) => setV({ ...v, [k]: e.target.value })} />}</div>
         ))}
-      </div>{errore && <p className="alrt" role="alert" style={{ marginTop: 10 }}>{errore}</p>}</div>
+        <div className="f"><label>Nato il</label><input type="date" value={String(v.nato ?? '')} onChange={(e) => setV({ ...v, nato: e.target.value })} /></div>
+      </div>
+      <Sez tit="Contatti di emergenza">
+        {(v.emergenza as { nome: string; tel: string }[]).map((x, i) => (
+          <div key={i} className="f2" style={{ marginBottom: 6 }}>
+            <input placeholder="Nome" aria-label="Nome del contatto" value={x.nome} onChange={(e) => setV({ ...v, emergenza: (v.emergenza as { nome: string; tel: string }[]).map((y, j) => (j === i ? { ...y, nome: e.target.value } : y)) })} />
+            <input placeholder="Telefono" aria-label="Telefono del contatto" value={x.tel} onChange={(e) => setV({ ...v, emergenza: (v.emergenza as { nome: string; tel: string }[]).map((y, j) => (j === i ? { ...y, tel: e.target.value } : y)) })} />
+          </div>
+        ))}
+        <button type="button" className="mini" onClick={() => setV({ ...v, emergenza: [...(v.emergenza as unknown[]), { nome: '', tel: '' }] })}>+ un contatto</button>
+      </Sez>
+      {errore && <p className="alrt" role="alert" style={{ marginTop: 10 }}>{errore}</p>}</div>
       <div className="mfoot"><button className="primary">Salva</button><button type="button" className="ghost" onClick={chiudi}>Annulla</button></div>
     </form>
   );
@@ -475,5 +495,20 @@ function ModuloDocumento({ richiesta, d, personaId, chiudi, salvato }: Props) {
         {esistente && <button type="button" className="danger" onClick={elimina}>elimina</button>}
       </div>
     </form>
+  );
+}
+
+function Foglio({ richiesta, d, chiudi, cambia }: Props) {
+  const s = richiesta.cosa.startsWith('foglio:') ? d.agenda.find((x) => x.id === richiesta.cosa.slice(7)) : null;
+  return (
+    <>
+      <Testa tit={s ? 'Foglio da portare in visita' : "Foglio d'emergenza"} chiudi={chiudi} />
+      <div className="mbody">{s ? <FoglioVisita s={s} d={d} /> : <FoglioEmergenza d={d} />}</div>
+      <div className="mfoot">
+        <button className="primary" onClick={() => window.print()}>Stampa</button>
+        {s ? <button className="ghost" onClick={() => cambia({ cosa: 'agenda', id: s.id })}>aggiungi domande</button>
+          : <button className="ghost" onClick={() => cambia({ cosa: 'profilo', id: null })}>modifica profilo</button>}
+      </div>
+    </>
   );
 }

@@ -59,8 +59,9 @@ export function Quadro({ spazio, persona, persone, scegliPersona, impostazioni }
         <div className="hrow hrow1">
           <h1>🩺<span className="htxt"> Quadro</span></h1>
           <div className="hpaz">
-            <span className="hpaz-nome" style={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
-              👤 {nomeCompleto}{eta !== null && <span style={{ color: 'var(--ink-3)', fontWeight: 400 }}> · {eta} anni</span>}</span>
+            <button className="hpaz-nome" onClick={() => d && setModulo({ cosa: 'emergenza', id: null })} title="Scheda e foglio d'emergenza"
+              style={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
+              👤 {nomeCompleto}{eta !== null && <span style={{ color: 'var(--ink-3)', fontWeight: 400 }}> · {eta} anni</span>}</button>
             {persone.length > 1 && <button className="tondo hcambia" title="Cambia persona" aria-label="Cambia persona" onClick={() => setScelta(!scelta)} style={{ fontSize: 15, padding: '2px 7px', color: 'var(--ink-3)' }}>⇄</button>}
           </div>
           <button className="tondo" title="Impostazioni: persone, famiglia, account" aria-label="Impostazioni" onClick={impostazioni}>⚙</button>

@@ -7,3 +7,10 @@
   .cc .crow .tag{display:none}
 }
 a.mini{text-decoration:none; display:inline-block}
+/* stampa: solo il foglio aperto */
+@media print{
+  body *{visibility:hidden}
+  .sheet, .sheet *{visibility:visible}
+  .sheet{position:absolute; left:0; top:0; width:100%}
+  .ov{position:static; background:none}
+}

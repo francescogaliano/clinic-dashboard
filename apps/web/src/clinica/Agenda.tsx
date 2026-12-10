@@ -133,6 +133,7 @@ function Carta({ s, cl, c, figlio = false }: { s: Impegno; cl: string; c: Comuni
               <button className="mini" onClick={() => ics(s)}>+ cal</button>
               <button className="mini" onClick={() => void esegui(azioni.modifica('agenda', s.id, { data: null }))}>non è ancora fissata</button>
             </>}
+            {(s.tipo === 'visita' || s.tipo === 'esame') && <button className="mini" onClick={() => c.nuovo(`foglio:${s.id}`)}>foglio da portare</button>}
             <button className="mini" onClick={() => c.nuovo(`agenda:per:${s.id}`)}>+ esame da portare</button>
             <button className="mini" onClick={() => setChiudi(true)}>fatto</button>
             <button className="icon" onClick={() => modifica('agenda', s.id)}>modifica</button>

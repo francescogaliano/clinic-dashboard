@@ -65,7 +65,7 @@ export function Panoramica(props: Props) {
       {ap.length === 0
         ? <div className="box"><p className="empty">Nessun impegno in programma. Aggiungi visite, esami o promemoria.</p></div>
         : <div>{vicini.map((s) => <VoceDaFare key={s.id} s={s} d={d} aree={aree} aperto={apTodo === s.id}
-            apri={() => setApTodo(apTodo === s.id ? null : s.id)} vai={vai} modifica={modifica} fatto={fatto} />)}</div>}
+            apri={() => setApTodo(apTodo === s.id ? null : s.id)} vai={vai} modifica={modifica} fatto={fatto} nuovo={nuovo} />)}</div>}
 
       <DoseOggi c={props} compatta />
 
@@ -125,6 +125,7 @@ export function Panoramica(props: Props) {
                 <p>{[p0.dove, fraQuanto(p0.data)].filter(Boolean).join(' · ')}</p>
                 {p0.porta && <p style={{ color: 'var(--ink-3)', marginTop: 5 }}>Da portare: {p0.porta}</p>}
                 <div className="wrap" style={{ marginTop: 11 }}>
+                  {(p0.tipo === 'visita' || p0.tipo === 'esame') && <button className="mini" onClick={() => nuovo(`foglio:${p0.id}`)}>foglio da portare</button>}
                   <button className="mini" onClick={() => vai('agenda', p0.id)}>apri in agenda</button>
                   <button className="mini" onClick={() => modifica('agenda', p0.id)}>modifica</button>
                 </div>
@@ -150,7 +151,7 @@ export function Panoramica(props: Props) {
 
 const ETI_STATO: Record<Condizione['stato'], string> = { attivo: 'in corso', cronico: 'cronico', esito: 'esito', risolto: 'risolto' };
 
-function VoceDaFare({ s, d, aree, aperto, apri, vai, modifica, fatto }: { s: Impegno; d: Dati; aree: Aree; aperto: boolean; apri: () => void } & Pick<Props, 'vai' | 'modifica' | 'fatto'>) {
+function VoceDaFare({ s, d, aree, aperto, apri, vai, modifica, fatto, nuovo }: { s: Impegno; d: Dati; aree: Aree; aperto: boolean; apri: () => void } & Pick<Props, 'vai' | 'modifica' | 'fatto' | 'nuovo'>) {
   const daFissare = !s.data;
   const giorni = gg(quandoImpegno(s));
   const stileData = !daFissare && giorni < 0 ? { color: 'var(--male)', fontWeight: 600 } : !daFissare && giorni <= 3 ? { color: 'var(--terapia)', fontWeight: 600 } : daFissare ? { color: 'var(--ink-3)' } : {};
@@ -192,6 +193,7 @@ function VoceDaFare({ s, d, aree, aperto, apri, vai, modifica, fatto }: { s: Imp
               <button className="mini" onClick={() => vai('agenda', s.id)}>📅 apri in agenda</button>
               <button className="mini" onClick={() => modifica('agenda', s.id)}>✏ modifica</button>
               <button className="mini" onClick={() => fatto(s.id)}>✓ fatto</button>
+              <button className="mini" onClick={() => nuovo(`foglio:${s.id}`)}>📄 foglio</button>
             </div>
           </div>
         )}

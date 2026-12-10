@@ -7,12 +7,15 @@ import type { Evento, Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto, gg, giorno, type Aree } from './comuni';
 import type { Comuni } from './Quadro';
 import type { Dati } from './dati';
+import { Percorsi } from './Percorsi';
 
 const TIPI_STORIA = ['visita', 'esame', 'imaging', 'terapia', 'nota'] as const;
 type Voce = { data: string; tit: string; t: string; fut: boolean; ev?: Evento; sc?: Impegno; id: string };
 const tipoStoria = (t: string) => ((TIPI_STORIA as readonly string[]).includes(t) ? t : 'nota');
 
-export function Storia({ d, aree, vai, modifica, fuoco }: Comuni) {
+export function Storia(c: Comuni) {
+  const { d, aree, vai, modifica, fuoco } = c;
+  const [vista, setVista] = useState<'cronologia' | 'percorsi'>('cronologia');
   const [tipi, setTipi] = useState<Record<string, boolean>>({ visita: true, esame: true, imaging: true, terapia: true, nota: true });
   const [area, setArea] = useState('tutte');
   const [zoom, setZoom] = useState<'anno' | 'tutto'>('anno');
@@ -27,6 +30,13 @@ export function Storia({ d, aree, vai, modifica, fuoco }: Comuni) {
   if (zoom === 'anno') lista = lista.filter((x) => gg(x.data) >= -365 || x.id === sel);
   lista.sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : 0));
 
+  const scambio = (
+    <div className="filters" style={{ marginBottom: 10 }}>
+      <button className="chip" aria-pressed={vista === 'cronologia'} onClick={() => setVista('cronologia')}>📈 Cronologia</button>
+      <button className="chip" aria-pressed={vista === 'percorsi'} onClick={() => setVista('percorsi')}>🔗 Percorsi di cura</button>
+    </div>
+  );
+  if (vista === 'percorsi') return <>{scambio}<Percorsi {...c} /></>;
   const filtri = (
     <div className="filters">
       {TIPI_STORIA.map((k) => (
@@ -44,10 +54,11 @@ export function Storia({ d, aree, vai, modifica, fuoco }: Comuni) {
       </span>
     </div>
   );
-  if (!lista.length) return <>{filtri}<div className="axisbox"><p className="empty">Niente con questi filtri.</p></div></>;
+  if (!lista.length) return <>{scambio}{filtri}<div className="axisbox"><p className="empty">Niente con questi filtri.</p></div></>;
 
   return (
     <>
+      {scambio}
       {filtri}
       <Asse lista={lista} d={d} sel={sel} scegli={(id) => setSel(sel === id ? null : id)} />
       <div className="evlist">
