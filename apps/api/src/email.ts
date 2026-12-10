@@ -11,11 +11,17 @@ export interface Messaggio {
   testo: string;
 }
 
-export async function inviaEmail(apiKey: string, mittente: string, m: Messaggio): Promise<void> {
+/**
+ * `rispondiA`: la casella vera a cui arrivano le risposte. Il mittente delle email
+ * automatiche non e' una casella: senza questo campo una risposta andrebbe persa.
+ */
+export async function inviaEmail(apiKey: string, mittente: string, m: Messaggio, rispondiA?: string): Promise<void> {
+  const corpo: Record<string, unknown> = { from: mittente, to: [m.a], subject: m.oggetto, text: m.testo };
+  if (rispondiA) corpo.reply_to = rispondiA;
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: mittente, to: [m.a], subject: m.oggetto, text: m.testo }),
+    body: JSON.stringify(corpo),
   });
   if (!r.ok) {
     // il corpo della risposta non si propaga: potrebbe contenere l'indirizzo

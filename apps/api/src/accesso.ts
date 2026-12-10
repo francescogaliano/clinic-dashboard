@@ -91,7 +91,7 @@ accesso.post('/codice', async (c) => {
   ]);
 
   try {
-    await inviaEmail(env.RESEND_API_KEY, env.MITTENTE_EMAIL ?? 'Quadro <onboarding@resend.dev>', { a: email, ...emailCodice(codice, CODICE_MINUTI) });
+    await inviaEmail(env.RESEND_API_KEY, env.MITTENTE_EMAIL ?? 'Quadro <onboarding@resend.dev>', { a: email, ...emailCodice(codice, CODICE_MINUTI) }, env.RISPONDI_A_EMAIL);
   } catch {
     await env.DB.batch([
       env.DB.prepare('UPDATE codici_accesso SET usato = 1 WHERE id = ?').bind(id),

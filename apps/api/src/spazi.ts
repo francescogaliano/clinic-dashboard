@@ -355,7 +355,7 @@ spazi.post('/spazi/:id/inviti', async (c) => {
           `Ti hanno invitato a seguire insieme le informazioni di una persona su Quadro.\n\n` +
           `Per accettare apri questo link entro ${INVITO_GIORNI} giorni ed entra con questo indirizzo email:\n${link}\n\n` +
           `Se non ti aspettavi l'invito, ignora questa email.\n`,
-      });
+      }, c.env.RISPONDI_A_EMAIL);
     } catch {
       /* l'invito resta valido: il titolare ha comunque il link da condividere */
     }
