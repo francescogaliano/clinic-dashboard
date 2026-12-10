@@ -2,9 +2,29 @@ import { useState, type FormEvent } from 'react';
 import type { Io } from '@quadro/shared';
 import { api, messaggio } from './api';
 
+/* Il passo «inserisci il codice» sopravvive a un ricaricamento della pagina (sul telefono succede
+   passando all'app della posta e tornando): senza, si richiedeva un codice nuovo e quello appena
+   arrivato smetteva di valere. Si ricorda solo l'email, per la durata del codice. */
+const CHIAVE = 'quadro-accesso-in-corso';
+const DURATA = 10 * 60 * 1000;
+function inCorso(): string | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(CHIAVE) ?? 'null') as { email: string; fino: number } | null;
+    return v && v.fino > Date.now() ? v.email : null;
+  } catch { return null; }
+}
+function ricorda(email: string | null) {
+  try {
+    if (email) localStorage.setItem(CHIAVE, JSON.stringify({ email, fino: Date.now() + DURATA }));
+    else localStorage.removeItem(CHIAVE);
+  } catch { /* senza memoria del browser si resta nella pagina */ }
+}
+
 /** Ingresso con codice via email. Due passi: email, poi codice. */
 export function Accesso({ onEntrato }: { onEntrato: (io: Io) => void }) {
-  const [email, setEmail] = useState<string | null>(null);
+  const [email, setEmailStato] = useState<string | null>(inCorso);
+  const setEmail = (e: string | null) => { ricorda(e); setEmailStato(e); };
+  const [rimandato, setRimandato] = useState(false);
   const [errore, setErrore] = useState<string>();
   const [invio, setInvio] = useState(false);
 
@@ -30,7 +50,9 @@ export function Accesso({ onEntrato }: { onEntrato: (io: Io) => void }) {
     setInvio(true);
     setErrore(undefined);
     try {
-      onEntrato(await api.verifica(email, codice));
+      const io = await api.verifica(email, codice);
+      ricorda(null);
+      onEntrato(io);
     } catch (x) {
       setErrore(messaggio(x));
     } finally {
@@ -65,7 +87,15 @@ export function Accesso({ onEntrato }: { onEntrato: (io: Io) => void }) {
       </label>
       <button className="primario" disabled={invio}>{invio ? 'Verifico…' : 'Entra'}</button>
       {errore && <p role="alert" className="errore">{errore}</p>}
-      <button type="button" className="testuale" onClick={() => setEmail(null)}>Usa un'altra email o chiedi un nuovo codice</button>
+      <p className="nota" style={{ marginTop: 12 }}>
+        Vale solo l'ultimo codice ricevuto.{' '}
+        <button type="button" className="testuale" disabled={invio} onClick={async () => {
+          setInvio(true); setErrore(undefined); setRimandato(false);
+          try { await api.chiediCodice(email); setRimandato(true); ricorda(email); } catch (x) { setErrore(messaggio(x)); } finally { setInvio(false); }
+        }}>Mandamene un altro</button>
+        {rimandato && ' — inviato: usa quello nuovo.'}
+      </p>
+      <button type="button" className="testuale" onClick={() => setEmail(null)}>Usa un'altra email</button>
     </form>
   );
 }

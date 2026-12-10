@@ -60,6 +60,8 @@ const NOTI = {
   profilo: ['nome', 'cognome', 'nato', 'gruppo', 'allergie', 'contatti', 'riassunto', 'riassuntoPaziente', 'codiceFiscale', 'medicoDiBase', 'emergenza', 'indirizzo', 'telefono', 'medicoInfo'],
   radice: ['_demo', 'v', 'lastModified', 'profilo', 'aree', 'analiti', 'pannelli', 'misure', 'eventi', 'scadenze', 'farmaci', 'problemi', 'presidi', 'medici', 'monitoraggi', 'log', 'alias', 'discipline'],
 };
+/* per chi importa: controllare tutto il file prima e dire tutti i campi sconosciuti in una volta */
+export const CAMPI_NOTI = NOTI;
 function controllaCampi(tipo, obj, dove) {
   for (const k of Object.keys(obj || {})) {
     if (!NOTI[tipo].includes(k)) throw new Error('Campo non previsto «' + k + '» in ' + dove + ': aggiungerlo allo schema prima di salvare');

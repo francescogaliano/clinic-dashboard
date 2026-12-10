@@ -12,3 +12,4 @@ export function inRighe(db: unknown, personaId: string, ctx: Contesto): Righe;
 export function daRighe(righe: Righe): Record<string, unknown>;
 export function idAnalita(personaId: string, nome: string): string;
 export function chiaveAllegato(personaId: string, allegatoId: string, nomeFile: string): string;
+export const CAMPI_NOTI: Record<string, string[]>;

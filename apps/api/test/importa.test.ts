@@ -164,10 +164,40 @@ describe('import dalla vecchia app', () => {
     expect((await c.post(`/api/persone/${persona.id}/importa`, { ciao: 1 })).status).toBe(400);
     const f = copia();
     f.eventi[0].campoNuovo = 'x';
+    f.eventi[1].campoNuovo = 'y';
+    f.farmaci[0].altroCampo = 1;
     const r = await c.post(`/api/persone/${persona.id}/importa`, f);
     expect(r.status).toBe(400);
-    expect(await errore(r)).toContain('Campo non previsto');
+    // tutti i campi sconosciuti in una volta, con quante volte compaiono
+    expect(await errore(r)).toMatch(/eventi\.campoNuovo \(2\).*farmaci\.altroCampo \(1\)/);
     expect(conta('eventi', persona.id)).toBe(0);
+  });
+
+  it('nomi che non tornano: si agganciano a meno di maiuscole, i valori non si perdono, il resto si toglie e si dice', async () => {
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const { c, persona } = await prepara(anna);
+    const f = copia();
+    const primo = f.analiti[0].n as string;
+    f.alias = { ...(f.alias ?? {}), 'eritroblasti %': 'Eritroblasti', 'sinonimo maiuscolo': primo.toUpperCase() + '  ' };
+    f.misure.push({ id: 'm-orfana', data: '2026-10-01', analita: 'Parametro rinominato', valore: 4.2, um: 'mg/dL' });
+    f.misure.push({ id: 'm-maiuscole', data: '2026-10-02', analita: ' ' + primo.toLowerCase(), valore: 1 });
+    f.log = { ...f.log, '2026-10-01|Medicina tolta|08:00': { ts: '2026-10-01T08:00:00Z' } };
+    f.analiti.push({ ...f.analiti[1] }); // definito due volte
+    const r = await c.post(`/api/persone/${persona.id}/importa`, f);
+    expect(r.status).toBe(201);
+    const esito = (await r.json()) as Esito;
+    const testo = esito.avvisi.join(' | ');
+    expect(testo).toMatch(/1 sinonimi puntava .* tolto/);
+    expect(testo).toMatch(/parametro creato .*Parametro rinominato/);
+    expect(testo).toMatch(/1 dosi segnate di medicine non piu' presenti/);
+    expect(testo).toMatch(/definito due volte/);
+    // i valori ci sono tutti
+    expect(conta('misure', persona.id)).toBe(FIXTURE.misure.length + 2);
+    const v = b.sqlite.prepare("SELECT a.nome FROM misure m JOIN analiti a ON a.id = m.analita_id WHERE m.persona_id = ? AND m.data = '2026-10-02'").get(persona.id) as { nome: string };
+    expect(v.nome).toBe(primo);
+    // il sinonimo con maiuscole diverse resta, agganciato al parametro giusto
+    const al = b.sqlite.prepare("SELECT a.nome FROM alias_analiti s JOIN analiti a ON a.id = s.analita_id WHERE s.persona_id = ? AND s.alias = 'sinonimo maiuscolo'").get(persona.id) as { nome: string };
+    expect(al.nome).toBe(primo);
   });
 });
 

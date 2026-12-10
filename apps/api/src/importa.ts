@@ -16,7 +16,7 @@
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { AREE_BASE, MAX_BYTE_ALLEGATO } from '@quadro/shared';
-import { inRighe, type Riga, type Righe } from '../../../packages/import-legacy/mappa.js';
+import { CAMPI_NOTI, inRighe, type Riga, type Righe } from '../../../packages/import-legacy/mappa.js';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { NON_TROVATO, accessoPersona } from './comuni';
@@ -77,6 +77,105 @@ const NOMI: Record<string, string> = {
   eventi: 'evento', scadenze: 'impegno', farmaci: 'medicina', analiti: 'parametro', medici: 'medico', pannelli: 'pannello',
 };
 
+
+type Leg = Record<string, unknown>;
+const norm = (s: unknown) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
+const lista = (v: unknown): Leg[] => (Array.isArray(v) ? (v as Leg[]) : []);
+
+/**
+ * Prima della traduzione: il file della vecchia app puo' avere nomi che non tornano (un sinonimo o una
+ * misura che punta a un parametro rinominato, una dose di una medicina tolta). La vecchia app li tollerava;
+ * mappa.js invece si ferma. Qui si sistemano senza perdere dati e si dice cosa e' stato fatto:
+ * - stesso nome a meno di maiuscole e spazi (e un solo candidato): si aggancia;
+ * - misura senza parametro: il parametro si crea (un valore non si butta mai);
+ * - sinonimo, riga di modello d'esame, monitoraggio o dose senza destinatario: si tolgono e si contano.
+ * I campi che Quadro non conosce bloccano l'import, ma si elencano TUTTI in una volta.
+ */
+export function ripulisci(f: Leg): string[] {
+  const avvisi: string[] = [];
+  // campi sconosciuti, tutti insieme
+  const ignoti = new Map<string, number>();
+  const guarda = (tipo: string, o: unknown, dove: string) => {
+    if (!o || typeof o !== 'object') return;
+    for (const k of Object.keys(o)) if (!CAMPI_NOTI[tipo]!.includes(k)) ignoti.set(`${dove}.${k}`, (ignoti.get(`${dove}.${k}`) ?? 0) + 1);
+  };
+  guarda('radice', f, 'file'); guarda('profilo', f.profilo, 'profilo');
+  for (const [k, tipo] of [['aree', 'aree'], ['medici', 'medici'], ['analiti', 'analiti'], ['pannelli', 'pannelli'], ['eventi', 'eventi'], ['misure', 'misure'],
+    ['scadenze', 'scadenze'], ['farmaci', 'farmaci'], ['problemi', 'problemi'], ['presidi', 'presidi'], ['monitoraggi', 'monitoraggi']] as const) {
+    for (const o of lista(f[k])) {
+      guarda(tipo, o, k);
+      if (k === 'eventi' || k === 'scadenze') for (const a of lista(o.allegati)) guarda('allegati', a, k + '.allegati');
+      if (k === 'farmaci') for (const fa of lista(o.fasi)) guarda('fasi', fa, 'farmaci.fasi');
+    }
+  }
+  if (ignoti.size) {
+    throw new Error('Nel file ci sono campi che Quadro non conosce ancora: ' + [...ignoti].map(([k, n]) => `${k} (${n})`).join(', ')
+      + ". Niente e' stato scritto: vanno aggiunti prima di importare");
+  }
+
+  // parametri: nomi duplicati (la vecchia app usava il primo)
+  const analiti = lista(f.analiti);
+  const visti = new Set<string>();
+  const doppi = analiti.filter((a) => { const n = String(a.n); if (visti.has(n)) return true; visti.add(n); return false; });
+  if (doppi.length) {
+    f.analiti = analiti.filter((a) => !doppi.includes(a));
+    avvisi.push(`${doppi.length} ${doppi.length === 1 ? 'parametro definito due volte' : 'parametri definiti due volte'}: tenuta la prima definizione (${doppi.map((a) => a.n).join(', ')})`);
+  }
+  const risolutore = (nomi: string[]) => {
+    const esatti = new Set(nomi);
+    const perNorm = new Map<string, string[]>();
+    for (const n of nomi) perNorm.set(norm(n), [...(perNorm.get(norm(n)) ?? []), n]);
+    return (n: unknown): string | null => {
+      if (esatti.has(String(n))) return String(n);
+      const c = perNorm.get(norm(n));
+      return c && c.length === 1 ? c[0]! : null;
+    };
+  };
+  let trova = risolutore(lista(f.analiti).map((a) => String(a.n)));
+
+  // misure: mai perse; se il parametro non c'e' si crea
+  const creati = new Set<string>();
+  for (const m of lista(f.misure)) {
+    const r = trova(m.analita);
+    if (r) { m.analita = r; continue; }
+    const nome = String(m.analita ?? '').trim() || 'Parametro senza nome';
+    if (!creati.has(nome)) {
+      creati.add(nome);
+      (f.analiti as Leg[]).push({ n: nome, area: 'generale', tipo: typeof m.valore === 'number' ? 'numero' : 'testo', um: m.um ?? '' });
+      trova = risolutore(lista(f.analiti).map((a) => String(a.n)));
+    }
+    m.analita = trova(nome) ?? nome;
+  }
+  if (creati.size) avvisi.push(`${creati.size} ${creati.size === 1 ? 'parametro creato' : 'parametri creati'} perche' dei valori puntavano a un nome che non c'era piu': ${[...creati].join(', ')} (area «generale», da sistemare)`);
+
+  const conta: Record<string, number> = {};
+  const via = (cosa: string) => { conta[cosa] = (conta[cosa] ?? 0) + 1; };
+  // sinonimi
+  if (f.alias && typeof f.alias === 'object') {
+    const al = f.alias as Record<string, unknown>;
+    for (const [k, v] of Object.entries(al)) { const r = trova(v); if (r) al[k] = r; else { delete al[k]; via('sinonimi'); } }
+  }
+  // righe dei modelli d'esame
+  for (const p of lista(f.pannelli)) {
+    p.righe = lista(p.righe).filter((r) => { const x = trova(r.analita); if (x) { r.analita = x; return true; } via("righe di modelli d'esame"); return false; });
+  }
+  // monitoraggi
+  f.monitoraggi = lista(f.monitoraggi).filter((m) => { const x = trova(m.analita); if (x) { m.analita = x; return true; } via('monitoraggi'); return false; });
+  // dosi registrate: la chiave e' «giorno|nome medicina|orario»
+  if (f.log && typeof f.log === 'object') {
+    const trovaF = risolutore(lista(f.farmaci).map((x) => String(x.n)));
+    const nuovo: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(f.log as Record<string, unknown>)) {
+      const [g, nome, ...resto] = k.split('|');
+      const x = trovaF(nome);
+      if (x) nuovo[[g, x, ...resto].join('|')] = v; else via('dosi segnate di medicine non piu\' presenti');
+    }
+    f.log = nuovo;
+  }
+  for (const [cosa, n] of Object.entries(conta)) avvisi.push(`${n} ${cosa} ${n === 1 ? 'puntava' : 'puntavano'} a un parametro o a una medicina che non c'e' piu': ${n === 1 ? 'tolto' : 'tolti'}`);
+  return avvisi;
+}
+
 export interface Preparato { righe: Righe; avvisi: string[]; differiti: { tabella: string; col: string; id: string; valore: string }[] }
 
 /**
@@ -84,8 +183,8 @@ export interface Preparato { righe: Righe; avvisi: string[]; differiti: { tabell
  * con id nuovi e riferimenti tutti interni. Funzione pura: si prova senza database.
  */
 export function prepara(file: unknown, personaId: string, spazioId: string, ora: string): Preparato {
+  const avvisi: string[] = file && typeof file === 'object' ? ripulisci(file as Leg) : [];
   const R = inRighe(file, personaId, { spazioId, ora });
-  const avvisi: string[] = [];
   const nuovi: Record<string, Map<string, string>> = {};
 
   // 1. id nuovi per ogni tabella che ne ha uno; un id ripetuto renderebbe ambigui i riferimenti
