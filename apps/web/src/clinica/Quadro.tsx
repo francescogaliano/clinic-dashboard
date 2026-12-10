@@ -146,7 +146,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
         {comuni && !cerca && <>
           {vuoto(comuni.d) && (
             <div className="box" style={{ marginBottom: 18 }}>
-              <p style={{ margin: 0 }}>Il quadro di {persona.nome} è ancora vuoto. Comincia da <b>＋ Aggiungi</b>: una visita, un referto, una medicina o un appuntamento.</p>
+              <p style={{ margin: 0 }}>Il quadro di {persona.nome} è ancora vuoto. Comincia dal <b>＋</b>: una visita, un referto, una medicina o un appuntamento.</p>
               {spazio.ruolo === 'titolare' && <div style={{ marginTop: 10 }}><ImportaVecchiaApp personaId={persona.id} nome={persona.nome} fatto={ricarica} /></div>}
               {demoDisponibile() && puoScrivere && (
                 <p style={{ marginTop: 10, fontSize: 13, color: 'var(--ink-3)' }}>

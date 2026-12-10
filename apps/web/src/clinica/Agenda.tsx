@@ -10,7 +10,8 @@ import { TIPI_EVENTO, corto, fraQuanto, gg, mese, oggiIso } from './comuni';
 import type { Comuni } from './Quadro';
 import { azioni } from './dati';
 import { impegniAperti } from './Panoramica';
-import { Passaggi } from './Passaggi';
+import { Passaggi, prossimaMossa } from './Passaggi';
+import { Data, useTelefono } from './Telefono';
 
 function ics(s: Impegno) {
   const giorno = s.data!.replace(/-/g, '');
@@ -26,6 +27,11 @@ function ics(s: Impegno) {
 }
 
 export function Agenda(c: Comuni) {
+  const telefono = useTelefono();
+  return telefono ? <AgendaTelefono {...c} /> : <AgendaLarga {...c} />;
+}
+
+function AgendaLarga(c: Comuni) {
   const { d, nuovo, fuoco } = c;
   const [mostraFatti, setMostraFatti] = useState(false);
   useEffect(() => { if (fuoco) document.getElementById(`imp-${fuoco}`)?.scrollIntoView({ block: 'center' }); }, [fuoco]);
@@ -78,6 +84,95 @@ export function Agenda(c: Comuni) {
         </>
       )}
     </>
+  );
+}
+
+/* ------------------------------------------------------------ telefono
+   Una riga per impegno: titolo, tipo e quando, e solo il prossimo passo. Tutto il resto
+   (passaggi, canale, cosa portare, «fatto») sta nel foglio che si apre toccando la riga. */
+
+/** Il prossimo passo in poche parole: «prenotare», «chiedere l'impegnativa»… (null se non c'e' niente da fare ora). */
+export function passoBreve(s: Impegno): string | null {
+  const m = prossimaMossa(s);
+  if (!m) return s.fatto ? null : !s.data ? 'prendere appuntamento' : gg(s.data) < 0 ? 'segnare se e\' stato fatto' : null;
+  switch (m.p.chiave) {
+    case 'impegnativa': return "chiedere l'impegnativa";
+    case 'prenotazione': return 'prenotare';
+    case 'ticket': return 'pagare il ticket';
+    case 'fatto': return s.data && gg(s.data) >= 0 ? null : 'segnare se e\' stato fatto';
+    case 'referto': return 'ritirare il referto';
+    case 'riportato': return 'portare il referto allo specialista';
+    case 'fattura': return 'allegare la fattura';
+    default: return m.p.etichetta.toLowerCase() || null;
+  }
+}
+
+function AgendaTelefono(c: Comuni) {
+  const { d, aree, nuovo, fuoco, vai, puoScrivere } = c;
+  const [mostraFatti, setMostraFatti] = useState(false);
+  useEffect(() => { if (fuoco) document.getElementById(`imp-${fuoco}`)?.scrollIntoView({ block: 'center' }); }, [fuoco]);
+  const ap = impegniAperti(d.agenda);
+  const blocco = (s: Impegno) => (!s.data ? 'dafissare' : gg(s.data) < 0 ? 'late' : gg(s.data) <= 30 ? 'm1' : 'dopo');
+  /* chi serve per un altro impegno dello stesso blocco gli sta sotto, rientrato (un livello solo) */
+  const padre = (s: Impegno) => { const p = s.per_id ? ap.find((x) => x.id === s.per_id) : null; return p && blocco(p) === blocco(s) && !p.per_id ? p : null; };
+  const figli = (p: Impegno) => ap.filter((s) => padre(s)?.id === p.id);
+  const blocchi: [string, Impegno[]][] = [
+    ['In ritardo', ap.filter((s) => blocco(s) === 'late')],
+    ['Entro un mese', ap.filter((s) => blocco(s) === 'm1')],
+    ['Piu\' avanti', ap.filter((s) => blocco(s) === 'dopo')],
+    ['Da fissare', ap.filter((s) => !s.data).sort((a, b) => (a.entro ?? '9999').localeCompare(b.entro ?? '9999'))],
+  ];
+  const fatti = d.agenda.filter((s) => s.fatto).sort((a, b) => ((b.data ?? b.entro ?? '') < (a.data ?? a.entro ?? '') ? -1 : 1));
+
+  const Riga = ({ s, rientro }: { s: Impegno; rientro?: boolean }) => {
+    const t = TIPI_EVENTO[s.tipo] ?? TIPI_EVENTO.altro!;
+    const area = s.aree[0];
+    const g = gg(s.data);
+    const passo = passoBreve(s);
+    const per = s.per_id ? d.agenda.find((x) => x.id === s.per_id) : null;
+    const quando = !s.data ? (s.entro ? `verso ${mese(s.entro)} · ${fraQuanto(s.entro)}` : 'senza data')
+      : [s.ora, s.dove].filter(Boolean).join(' · ') || fraQuanto(s.data);
+    const sotto = [s.porta && `Da portare: ${s.porta}`, s.allegati.length > 0 && `📎 ${s.allegati.length === 1 ? '1 documento' : `${s.allegati.length} documenti`}`, per && `serve per ${per.tit}`].filter(Boolean).join(' · ');
+    return (
+      <button type="button" id={`imp-${s.id}`} className={`tf-riga${rientro ? ' tf-rientro' : ''}`} style={{ ['--c' as string]: area ? aree.colore(area) : t.colore }} onClick={() => vai('agenda', s.id)}>
+        {s.data ? <Data iso={s.data} rosso={g < 0} /> : <span className="tf-ico" aria-hidden="true">{area ? aree.icona(area) : t.icona}</span>}
+        <span className="tf-t">
+          <b>{s.tit}</b>
+          <small>{t.eti} · {s.data && g < 0 ? <span style={{ color: 'var(--male)' }}>in ritardo di {-g} {-g === 1 ? 'giorno' : 'giorni'}</span> : quando}</small>
+          {sotto && <em>{sotto}</em>}
+          {passo && <span className="tf-passo">Prossimo passo: <b>{passo}</b>{s.canale && <> · {s.canale === 'privato' ? 'privato' : 'servizio pubblico'}</>}</span>}
+        </span>
+        <span className="tf-vai" aria-hidden="true">›</span>
+      </button>
+    );
+  };
+
+  return (
+    <div className="tf">
+      {!ap.length && <p className="empty">Nessun impegno in programma.</p>}
+      {blocchi.map(([tit, lista], i) => {
+        const radici = lista.filter((s) => !padre(s));
+        if (!radici.length) return null;
+        return (
+          <section key={tit}>
+            <div className="tf-sez"><span className="tf-lab" style={tit === 'In ritardo' ? { color: 'var(--male)' } : undefined}>{tit} · {lista.length}</span>
+              {i === 0 || (puoScrivere && blocchi.slice(0, i).every(([, l]) => !l.length)) ? puoScrivere && <button type="button" className="tf-link" onClick={() => nuovo('agenda')}>＋ impegno</button> : null}</div>
+            {radici.map((s) => <div key={s.id}><Riga s={s} />{figli(s).map((f) => <Riga key={f.id} s={f} rientro />)}</div>)}
+          </section>
+        );
+      })}
+      {fatti.length > 0 && <>
+        <button type="button" className="tf-riga tf-fatti" aria-expanded={mostraFatti} onClick={() => setMostraFatti(!mostraFatti)}>
+          <span className="tf-ico" aria-hidden="true">✓</span><span className="tf-t"><b>Fatti · {fatti.length}</b></span><span className="tf-vai" aria-hidden="true">{mostraFatti ? '▾' : '›'}</span>
+        </button>
+        {mostraFatti && fatti.map((s) => (
+          <button type="button" key={s.id} className="tf-riga tf-spento" onClick={() => vai('agenda', s.id)}>
+            <span className="tf-ico" aria-hidden="true">{(TIPI_EVENTO[s.tipo] ?? TIPI_EVENTO.altro!).icona}</span>
+            <span className="tf-t"><b>{s.tit}</b><small>{corto(s.data ?? s.entro)}</small></span><span className="tf-vai" aria-hidden="true">›</span>
+          </button>
+        ))}
+      </>}
+    </div>
   );
 }
 

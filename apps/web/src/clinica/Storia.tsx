@@ -10,7 +10,8 @@ import { azioni, type Dati } from './dati';
 import { Percorsi } from './Percorsi';
 import { Esami } from './Esami';
 import { Documenti, LinkDoc } from './Documenti';
-import { Corsie, Filo } from './Timeline';
+import { Corsie, Filo, FiloTelefono } from './Timeline';
+import { FiltroArea, useTelefono } from './Telefono';
 
 const TIPI_STORIA = ['visita', 'esame', 'imaging', 'terapia', 'nota'] as const;
 type Voce = { data: string; tit: string; t: string; fut: boolean; ev?: Evento; sc?: Impegno; id: string };
@@ -36,11 +37,13 @@ export function Storia(c: Comuni) {
   useEffect(() => { if (fuoco && !fuoco.includes(':')) { setSel(fuoco); setZoom('tutto'); } }, [fuoco]);
 
   const usate = new Set([...d.eventi, ...d.agenda].flatMap((e) => e.aree));
+  const telefono = useTelefono();
 
+  /* sul telefono le schede sono solo testo, su una riga (l'icona va a capo e fa confusione) */
   const scambio = (
     <div className="viste-storia" role="tablist" aria-label="Viste della storia">
-      {([['cronologia', '📈 Cronologia'], ['esami', '🩻 Visite ed esami'], ['percorsi', '🔗 Percorsi'], ['documenti', '📄 Documenti']] as const).map(([v, eti]) => (
-        <button key={v} role="tab" aria-selected={vista === v} onClick={() => setVista(v)}>{eti}</button>
+      {([['cronologia', '📈', 'Cronologia'], ['esami', '🩻', 'Visite ed esami'], ['percorsi', '🔗', 'Percorsi'], ['documenti', '📄', 'Documenti']] as const).map(([v, ico, eti]) => (
+        <button key={v} role="tab" aria-selected={vista === v} onClick={() => setVista(v)}><span className="vs-ico" aria-hidden="true">{ico} </span>{eti}</button>
       ))}
     </div>
   );
@@ -56,6 +59,23 @@ export function Storia(c: Comuni) {
       ))}
     </div>
   );
+  if (telefono) {
+    /* un filtro solo (l'area, in un foglio dal basso) e l'interruttore filo/corsie in testo */
+    const conta = new Map<string, number>();
+    for (const x of [...d.eventi, ...d.agenda.filter((s) => !s.fatto)]) for (const a of x.aree.slice(0, 1)) conta.set(a, (conta.get(a) ?? 0) + 1);
+    return (
+      <>
+        {scambio}
+        <div className="tf tf-flt">
+          <FiltroArea aree={aree} conta={conta} valore={area} scegli={setArea} />
+          <span className="tf-vista" role="tablist" aria-label="Come vedere la storia">
+            <button type="button" role="tab" aria-selected={vistaT === 'filo'} onClick={() => scegliT('filo')}>Filo</button> · <button type="button" role="tab" aria-selected={vistaT === 'corsie'} onClick={() => scegliT('corsie')}>Corsie</button>
+          </span>
+        </div>
+        {vistaT === 'filo' ? <FiloTelefono c={c} area={area} /> : <Corsie c={c} area={area} anno={zoom === 'anno'} />}
+      </>
+    );
+  }
   return (
     <>
       {scambio}

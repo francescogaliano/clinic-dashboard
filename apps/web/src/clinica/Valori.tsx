@@ -17,6 +17,7 @@ import { VOCI, converti, grandezzaDi, stessaUnita, type Analita, type Misura } f
 import { corto, numero } from './comuni';
 import type { Comuni } from './Quadro';
 import { AvvisoSistemare, FoglioSistemare, SeparaDiNuovo, useDaSistemare, useFusioni } from './Sistemare';
+import { FiltroArea, useTelefono } from './Telefono';
 
 /** Una misura nell'unita' della serie; `orig` c'e' solo se e' stata convertita. */
 type Punto = Misura & { orig: { valore: number | null; min: number | null; max: number | null; um: string } | null };
@@ -51,6 +52,147 @@ const mostra = (x: Misura) => (x.valore !== null ? numero(x.valore) : x.testo);
 const intervallo = (x: Pick<Misura, 'min' | 'max'>) => (x.min !== null && x.max !== null ? `${numero(x.min)}–${numero(x.max)}` : x.min !== null ? `≥ ${numero(x.min)}` : x.max !== null ? `≤ ${numero(x.max)}` : '');
 
 export function Valori(c: Comuni) {
+  const telefono = useTelefono();
+  return telefono ? <ValoriTelefono {...c} /> : <ValoriLarga {...c} />;
+}
+
+/* ------------------------------------------------------------ telefono
+   Elenco dei parametri per area, ognuno con l'ultimo valore e un mini-grafico; toccandolo si apre
+   la sua pagina (grafico largo quanto lo schermo, tutte le misure). Niente schede che si aprono
+   dentro l'elenco: sul telefono il grafico ci usciva fuori. */
+const PRIMI_PER_AREA = 5;
+
+function ValoriTelefono(c: Comuni) {
+  const { d, aree, nuovo, fuoco, puoScrivere } = c;
+  const [cerca, setCerca] = useState('');
+  const [area, setArea] = useState('tutte');
+  const [evento, setEvento] = useState<string | null>(null);
+  const [aperte, setAperte] = useState<Set<string>>(new Set());
+  const [pagina, setPagina] = useState<string | null>(null);
+  const { coda, ignora } = useDaSistemare(c);
+  const [sistemare, setSistemare] = useState(false);
+  useEffect(() => {
+    if (fuoco?.startsWith('evento:')) { setEvento(fuoco.slice(7)); setArea('tutte'); }
+    else if (fuoco) { setArea(fuoco); setEvento(null); }
+  }, [fuoco]);
+  /* la pagina di un valore e' un passo nella cronologia: «indietro» torna all'elenco */
+  useEffect(() => {
+    const indietro = (e: PopStateEvent) => { if (!(e.state as { valore?: string } | null)?.valore) setPagina(null); };
+    window.addEventListener('popstate', indietro);
+    return () => window.removeEventListener('popstate', indietro);
+  }, []);
+  const apri = (k: string) => { history.pushState({ ...(history.state ?? {}), valore: k }, '', location.hash); setPagina(k); window.scrollTo({ top: 0 }); };
+  const chiudi = () => { if ((history.state as { valore?: string } | null)?.valore) history.back(); else setPagina(null); };
+
+  const tutte = serie(d.analiti, evento ? d.misure.filter((m) => m.evento_id === evento) : d.misure);
+  const aperta = pagina ? tutte.find((x) => x.chiave === pagina) : null;
+  if (aperta) return <ValorePagina s={aperta} c={c} chiudi={chiudi} />;
+
+  const q = cerca.toLowerCase().trim();
+  const trovate = tutte.filter((x) => !q || [x.a.nome, x.a.comune, x.a.disciplina, x.um, ...x.a.alias].join(' ').toLowerCase().includes(q));
+  const conta = new Map<string, number>();
+  for (const x of trovate) if (x.a.aree[0]) conta.set(x.a.aree[0], (conta.get(x.a.aree[0]) ?? 0) + 1);
+  const eventoSel = evento ? d.eventi.find((e) => e.id === evento) : null;
+  const tuttoAperto = area !== 'tutte' || Boolean(q) || Boolean(evento);
+
+  return (
+    <div className="tf">
+      {puoScrivere && <AvvisoSistemare n={coda.length} apri={() => setSistemare(true)} />}
+      {sistemare && <FoglioSistemare c={c} coda={coda} ignora={ignora} chiudi={() => setSistemare(false)} />}
+      {!tutte.length && !evento ? <>
+        <p className="empty">Ancora niente. Inizia inserendo un referto.</p>
+        {puoScrivere && <button type="button" className="mini" onClick={() => nuovo('esame')}>＋ referto</button>}
+      </> : <>
+        {eventoSel && <div className="tf-flt" style={{ background: 'var(--panel)' }}><span style={{ flex: 1, fontSize: 14 }}>Solo i valori di <b>{eventoSel.tit}</b> del {corto(eventoSel.data)}</span>
+          <button type="button" className="tf-link" onClick={() => setEvento(null)}>tutti</button></div>}
+        <input className="tf-cerca" type="search" value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder="🔍 Cerca un valore: colesterolo, MMSE…" aria-label="Cerca un valore" />
+        <div className="tf-flt">
+          <FiltroArea aree={aree} conta={conta} valore={area} scegli={setArea} />
+          <span className="tf-vista">{d.misure.length} misure{puoScrivere && <> · <button type="button" className="tf-link" onClick={() => nuovo('esame')}>＋ referto</button></>}</span>
+        </div>
+        {q && !trovate.length && <p className="empty">Nessun valore per «{cerca}».</p>}
+        {aree.tutte.filter((a) => (area === 'tutte' || area === a.id) && conta.has(a.id)).map((a) => {
+          /* l'ordine dei pannelli dell'area, poi il resto */
+          const suoi = trovate.filter((x) => x.a.aree[0] === a.id);
+          const visti = new Set<string>();
+          const ordinate: Serie[] = [];
+          for (const p of d.pannelli.filter((p) => p.area === a.id)) {
+            for (const x of suoi) if (!visti.has(x.chiave) && p.righe.some((r) => r.analita_id === x.a.id)) { visti.add(x.chiave); ordinate.push(x); }
+          }
+          ordinate.push(...suoi.filter((x) => !visti.has(x.chiave)));
+          const tutteVisibili = tuttoAperto || aperte.has(a.id);
+          const mostrate = tutteVisibili ? ordinate : ordinate.slice(0, PRIMI_PER_AREA);
+          return (
+            <section key={a.id}>
+              <div className="tf-sez"><span className="tf-lab">{aree.icona(a.id)} {a.nome} · {suoi.length}</span></div>
+              {mostrate.map((x) => <RigaValore key={x.chiave} s={x} apri={() => apri(x.chiave)} />)}
+              {mostrate.length < ordinate.length && (
+                <button type="button" className="tf-riga tf-fatti" onClick={() => setAperte(new Set([...aperte, a.id]))}>
+                  <span className="tf-t"><b>altri {ordinate.length - mostrate.length} parametri</b></span><span className="tf-vai" aria-hidden="true">›</span>
+                </button>
+              )}
+            </section>
+          );
+        })}
+      </>}
+    </div>
+  );
+}
+
+function RigaValore({ s, apri }: { s: Serie; apri: () => void }) {
+  const u = s.misure.at(-1)!;
+  const sotto = [s.a.comune ? s.a.nome : '', s.spec].filter(Boolean).join(' · ');
+  return (
+    <button type="button" className="tf-riga tf-valore" onClick={apri}>
+      <span className="tf-t"><b>{s.a.comune || s.a.nome}</b>
+        <small>{[sotto, `ultimo ${corto(u.data)}`, s.misure.length === 1 ? '1 misura' : `${s.misure.length} misure`].filter(Boolean).join(' · ')}</small></span>
+      <span className="tf-num"><span><b>{mostra(u)}</b>{s.um && <small> {s.um}</small>}</span>{s.misure.length > 1 && <Mini s={s} />}</span>
+    </button>
+  );
+}
+
+function ValorePagina({ s, c, chiudi }: { s: Serie; c: Comuni; chiudi: () => void }) {
+  const { aree, puoScrivere } = c;
+  const unioni = useFusioni(c).filter((f) => f.verso_id === s.a.id);
+  const u = s.misure.at(-1)!;
+  const rif = intervallo(u);
+  const area = s.a.aree[0];
+  const pannello = c.d.pannelli.find((p) => p.righe.some((r) => r.analita_id === s.a.id));
+  return (
+    <div className="tf tf-pagina">
+      <div className="tf-pagina-testa">
+        <button type="button" className="tf-link" onClick={chiudi}>‹ Valori</button>
+        {puoScrivere && <button type="button" className="tf-link tf-grigio" onClick={() => c.modifica('analiti', s.a.id)}>modifica parametro</button>}
+      </div>
+      <span className="tf-lab">{[area ? `${aree.icona(area)} ${aree.nome(area)}` : '', pannello ? pannello.umano || pannello.nome : '', s.spec].filter(Boolean).join(' · ')}</span>
+      <h2 className="tf-titolo">{s.a.comune || s.a.nome}</h2>
+      {s.a.comune && <p className="tf-foglio-sotto" style={{ padding: 0 }}>{s.a.nome}</p>}
+      {s.a.spiega && <p className="tf-spiega">{s.a.spiega}</p>}
+      <div className="tf-ultimo"><b>{mostra(u)}</b><span>{s.um}</span><small>ultimo, {corto(u.data)}</small></div>
+      <div className="tf-grafico"><Grafico s={s} /></div>
+      <p className="tf-nota">{rif ? <>La fascia grigia e' l'intervallo stampato sull'ultimo referto: {rif} {s.um}. </> : 'Il laboratorio non ha indicato un intervallo. '}Quadro non giudica i valori.</p>
+      {s.misure.some((m) => m.orig) && <p className="nota-conv">Tutte in {s.um}. I punti vuoti erano in {[...new Set(s.misure.filter((m) => m.orig).map((m) => m.orig!.um))].join(', ')} e sono stati convertiti: stessa grandezza, solo una moltiplicazione.</p>}
+      {puoScrivere && unioni.map((f) => <SeparaDiNuovo key={f.id} c={c} f={f} />)}
+      <div className="tf-sez" style={{ padding: '18px 0 6px' }}><span className="tf-lab">Tutte le misure · {s.misure.length}</span></div>
+      {s.misure.slice().reverse().map((m) => {
+        const e = m.evento_id ? c.d.eventi.find((x) => x.id === m.evento_id) : null;
+        const dettagli = [intervallo(m) && `rif. ${intervallo(m)}`, m.lab || e?.tit || e?.dove].filter(Boolean).join(' · ');
+        return (
+          <button type="button" key={m.id} className="tf-riga tf-misura" disabled={!e} onClick={() => e && c.vai('storia', e.id)}>
+            <span className="tf-t"><b>{corto(m.data)}</b>{dettagli && <small>{dettagli}</small>}
+              {m.orig && <em><span className="conv">convertito</span> da {numero(m.orig.valore)} {m.orig.um}</em>}</span>
+            <span className="tf-num"><b>{mostra(m)}</b></span>
+            {e && <span className="tf-vai" aria-hidden="true">›</span>}
+          </button>
+        );
+      })}
+      {(s.a.alias.length > 0 || s.a.loinc) && <p className="tf-nota" style={{ marginTop: 14 }}>
+        {s.a.alias.length > 0 && <>Compare anche come: {s.a.alias.join(', ')}</>}{s.a.alias.length > 0 && s.a.loinc && ' · '}{s.a.loinc && <span className="lo">LOINC {s.a.loinc}</span>}</p>}
+    </div>
+  );
+}
+
+function ValoriLarga(c: Comuni) {
   const { d, aree, nuovo, modifica, fuoco, puoScrivere } = c;
   const [cerca, setCerca] = useState('');
   const [area, setArea] = useState('tutte');

@@ -1,0 +1,85 @@
+/*
+ * Pezzi comuni delle viste da telefono (Agenda, Storia, Documenti, Valori):
+ * capire se lo schermo e' stretto, il foglio che sale dal basso, il filtro per area.
+ * Regola delle viste da telefono: una riga per cosa, un filtro solo, i dettagli
+ * si aprono toccando la riga invece di stare tutti in vista.
+ */
+import { useEffect, useState, type ReactNode } from 'react';
+import type { Aree } from './comuni';
+
+const STRETTO = '(max-width: 640px)';
+
+/** true sui telefoni (schermo fino a 640 px); segue la rotazione e il ridimensionamento. */
+export function useTelefono(): boolean {
+  const [si, setSi] = useState(() => typeof window !== 'undefined' && window.matchMedia(STRETTO).matches);
+  useEffect(() => {
+    const m = window.matchMedia(STRETTO);
+    const cambia = () => setSi(m.matches);
+    m.addEventListener('change', cambia);
+    return () => m.removeEventListener('change', cambia);
+  }, []);
+  return si;
+}
+
+/** Un foglio che sale dal basso, sopra la pagina; si chiude toccando fuori o con Esc. */
+export function FoglioBasso({ titolo, chiudi, children }: { titolo: string; chiudi: () => void; children: ReactNode }) {
+  useEffect(() => {
+    const tasto = (e: KeyboardEvent) => { if (e.key === 'Escape') chiudi(); };
+    window.addEventListener('keydown', tasto);
+    return () => window.removeEventListener('keydown', tasto);
+  }, [chiudi]);
+  return (
+    <div className="tf-ov" onClick={(e) => { if (e.target === e.currentTarget) chiudi(); }} role="dialog" aria-modal="true" aria-label={titolo}>
+      <div className="tf-foglio">
+        <div className="tf-maniglia" aria-hidden="true" />
+        <div className="tf-foglio-testa"><h2>{titolo}</h2><button type="button" className="icon" onClick={chiudi} aria-label="chiudi">✕</button></div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** «Area: tutte ▾»: un tasto solo; le aree (solo quelle con qualcosa, con quante cose) in un foglio dal basso. */
+export function FiltroArea({ aree, conta, valore, scegli }: { aree: Aree; conta: Map<string, number>; valore: string; scegli: (id: string) => void }) {
+  const [aperto, setAperto] = useState(false);
+  const usate = aree.tutte.filter((a) => (conta.get(a.id) ?? 0) > 0);
+  const totale = [...conta.values()].reduce((n, x) => n + x, 0);
+  const nome = valore === 'tutte' ? 'tutte' : `${aree.icona(valore)} ${aree.nome(valore)}`;
+  return (
+    <>
+      <button type="button" className="tf-sel" onClick={() => setAperto(true)} aria-haspopup="dialog">Area: <b>{nome}</b></button>
+      {aperto && (
+        <FoglioBasso titolo="Mostra l'area" chiudi={() => setAperto(false)}>
+          <div role="radiogroup" aria-label="Area">
+            {[{ id: 'tutte', nome: 'Tutte', n: totale }, ...usate.map((a) => ({ id: a.id, nome: `${aree.icona(a.id)} ${a.nome}`, n: conta.get(a.id) ?? 0 }))].map((a) => (
+              <button type="button" key={a.id} role="radio" aria-checked={valore === a.id} className="tf-radio" onClick={() => { scegli(a.id); setAperto(false); }}>
+                <i aria-hidden="true" /><span>{a.nome}</span><small>{a.n}</small>
+              </button>
+            ))}
+          </div>
+        </FoglioBasso>
+      )}
+    </>
+  );
+}
+
+/** Una tendina nativa vestita come «Tipo: tutti ▾» (sul telefono si apre la scelta del sistema). */
+export function Tendina({ eti, valore, testo, opzioni, scegli }: { eti: string; valore: string; testo: string; opzioni: [string, string][]; scegli: (v: string) => void }) {
+  return (
+    <label className="tf-sel tf-tendina">{eti}: <b>{testo}</b>
+      <select value={valore} onChange={(e) => scegli(e.target.value)} aria-label={eti}>
+        {opzioni.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+      </select>
+    </label>
+  );
+}
+
+/** La data come blocco: «18» sopra «dic». */
+export function Data({ iso, rosso }: { iso: string; rosso?: boolean }) {
+  const d = new Date(`${iso}T12:00:00`);
+  return (
+    <span className="tf-data" style={rosso ? { color: 'var(--male)' } : undefined}>
+      <b>{d.getDate()}</b><small>{d.toLocaleDateString('it-IT', { month: 'short' }).replace('.', '')}</small>
+    </span>
+  );
+}

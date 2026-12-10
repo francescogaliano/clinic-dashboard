@@ -642,3 +642,95 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
   .acc.ges nav.ges-voci small{position:absolute; top:2px; left:50%; margin-left:6px; font-size:10px; padding:0 5px; line-height:15px}
   .acc.ges main.ges-main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 }
+
+/* =================================================== viste da telefono (bozze «Dal telefono»)
+   Una riga per cosa, colore come barra sottile a sinistra, un filtro solo, dettagli toccando. */
+@media (max-width:640px){
+  header .add{display:none}                       /* doppione del + in basso */
+  .hrow2 .cerca{flex:1}
+  main{--main-lato:16px}
+  .tf{margin-left:calc(-1 * var(--main-lato, 20px)); margin-right:calc(-1 * var(--main-lato, 20px))}   /* le righe vanno da bordo a bordo */
+  .tf .empty{margin-left:16px; margin-right:16px}
+  .viste-storia{margin-left:calc(-1 * var(--main-lato, 20px)) !important; margin-right:calc(-1 * var(--main-lato, 20px)) !important}
+  .viste-storia{display:flex !important; gap:0; padding:0 8px; margin:0 0 0; overflow-x:auto}
+  .viste-storia button{padding:10px 8px 9px !important; font-size:14px !important; white-space:nowrap !important}
+  .vs-ico{display:none}
+  .tf .coda-avviso{margin:0; border-radius:0; border-width:0 0 1px 0; border-left:3px solid #B07A12}
+}
+.tf{display:block}
+.tf-sez{display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:18px 16px 6px}
+.tf-lab{font:500 11px 'JetBrains Mono', ui-monospace, monospace; letter-spacing:.07em; text-transform:uppercase; color:var(--ink-3)}
+.tf-link{border:0; background:none; padding:6px 0; color:var(--visita); font:inherit; font-size:14px; font-weight:500; cursor:pointer}
+.tf-grigio{color:var(--ink-3)}
+.tf-riga{display:flex; gap:12px; align-items:flex-start; width:100%; padding:12px 16px; border:0; border-top:1px solid var(--line-soft); background:none;
+  color:var(--ink); font:inherit; text-align:left; position:relative; cursor:pointer; min-height:52px}
+.tf-riga:before{content:""; position:absolute; left:0; top:10px; bottom:10px; width:3px; border-radius:2px; background:var(--c, transparent)}
+.tf-riga:active{background:var(--line-soft)}
+.tf-riga:disabled{cursor:default; opacity:1}
+.tf-rientro{padding-left:30px}
+.tf-rientro:after{content:""; position:absolute; left:20px; top:0; height:22px; width:10px; border-left:1.5px solid var(--line); border-bottom:1.5px solid var(--line); border-bottom-left-radius:8px}
+.tf-ico{width:30px; text-align:center; font-size:19px; flex:none; line-height:1.3}
+.tf-data{width:40px; flex:none; text-align:center; line-height:1.1; padding-top:1px}
+.tf-data b{display:block; font-size:19px; font-weight:600; font-variant-numeric:tabular-nums}
+.tf-data small{display:block; color:var(--ink-3); font-size:11.5px; text-transform:uppercase}
+.tf-t{flex:1; min-width:0; display:flex; flex-direction:column}
+.tf-t > b{font-weight:600; font-size:15.5px; line-height:1.3}
+.tf-t > small{color:var(--ink-2); font-size:13px; margin-top:2px}
+.tf-t > em{font-style:normal; color:var(--ink-3); font-size:12.5px; margin-top:2px}
+.tf-vai{color:var(--ink-3); flex:none; align-self:center}
+.tf-passo{display:block; margin-top:8px; padding:8px 10px; border-radius:10px; background:var(--panel); border:1px solid var(--line-soft); font-size:13.5px; color:var(--ink-2)}
+.tf-passo b{color:var(--visita); font-weight:600}
+.tf-fatti .tf-t > b, .tf-spento .tf-t > b{font-weight:500; color:var(--ink-2)}
+.tf-spento{opacity:.75}
+.tf-fut .tf-data{opacity:.85}
+.tf-senza{color:var(--terapia) !important; font-weight:500 !important}
+.tf-collegato{color:var(--visita) !important}
+.tf-flt{display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 16px; border-bottom:1px solid var(--line-soft)}
+.tf-sel{display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line); border-radius:10px; padding:8px 12px; font:inherit; font-size:14px;
+  background:var(--panel); color:var(--ink); cursor:pointer; position:relative; min-height:40px; max-width:100%}
+.tf-sel b{font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.tf-sel:after{content:"▾"; color:var(--ink-3); font-size:12px}
+.tf-tendina select{position:absolute; inset:0; opacity:0; width:100%; cursor:pointer}
+.tf-vista{margin-left:auto; font-size:13.5px; color:var(--ink-3)}
+.tf-vista button{border:0; background:none; font:inherit; color:var(--ink-3); padding:6px 2px; cursor:pointer}
+.tf-vista button[aria-selected="true"]{color:var(--ink); font-weight:600; text-decoration:underline; text-underline-offset:5px; text-decoration-thickness:2px}
+.tf-cerca{display:block; width:calc(100% - 32px); margin:12px 16px 0; font-size:15px}
+.tf-num{flex:none; text-align:right; display:flex; flex-direction:column; align-items:flex-end; gap:3px}
+.tf-num b{font-size:17px; font-weight:600; font-variant-numeric:tabular-nums}
+.tf-num small{font-size:12.5px; color:var(--ink-3)}
+.tf-num .plist-mini{width:64px; height:20px}
+.tf-valore .tf-t > b{font-size:15px}
+/* foglio dal basso */
+.tf-ov{position:fixed; inset:0; z-index:200; background:rgba(0,0,0,.5); display:flex; align-items:flex-end; animation:tf-fondo .15s ease-out}
+.tf-foglio{width:100%; max-height:82vh; overflow:auto; background:var(--panel); color:var(--ink); border-radius:20px 20px 0 0; border-top:1px solid var(--line);
+  padding:8px 0 calc(18px + env(safe-area-inset-bottom)); animation:tf-sale .18s ease-out}
+@media (min-width:641px){ .tf-ov{align-items:center; justify-content:center} .tf-foglio{max-width:480px; border-radius:16px; border:1px solid var(--line)} }
+@keyframes tf-fondo{from{opacity:0}}
+@keyframes tf-sale{from{transform:translateY(24px); opacity:.6}}
+@media (prefers-reduced-motion:reduce){ .tf-ov, .tf-foglio{animation:none} }
+.tf-maniglia{width:40px; height:4px; border-radius:2px; background:var(--line); margin:0 auto 6px}
+.tf-foglio-testa{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:4px 18px 8px}
+.tf-foglio-testa h2{font-family:Newsreader, Georgia, serif; font-size:20px; font-weight:600; margin:0; line-height:1.25}
+.tf-foglio-sotto{margin:0; padding:0 18px 10px; color:var(--ink-2); font-size:13.5px}
+.tf-radio{display:flex; align-items:center; gap:12px; width:100%; padding:13px 18px; border:0; border-top:1px solid var(--line-soft); background:none; color:var(--ink); font:inherit; font-size:15px; text-align:left; cursor:pointer}
+.tf-radio i{width:20px; height:20px; border-radius:50%; border:2px solid var(--ink-3); flex:none}
+.tf-radio[aria-checked="true"] i{border-color:var(--ink); background:var(--ink); box-shadow:inset 0 0 0 4px var(--panel)}
+.tf-radio span{flex:1}
+.tf-radio small{color:var(--ink-3)}
+.tf-az{display:flex; align-items:center; gap:12px; width:100%; padding:14px 18px; border:0; border-top:1px solid var(--line-soft); background:none; color:var(--ink); font:inherit; font-size:15px; text-align:left; text-decoration:none; cursor:pointer}
+.tf-az span{width:24px; text-align:center}
+/* pagina di un valore */
+.tf-pagina{padding:0 16px}
+.tf-pagina-testa{display:flex; justify-content:space-between; align-items:center; margin:-4px 0 12px}
+.tf-titolo{font-family:Newsreader, Georgia, serif; font-size:25px; font-weight:600; line-height:1.15; margin:6px 0 4px}
+.tf-spiega{margin:6px 0 0; color:var(--ink-2); font-size:14.5px}
+.tf-ultimo{display:flex; align-items:baseline; gap:8px; margin:16px 0 6px}
+.tf-ultimo b{font-family:Newsreader, Georgia, serif; font-size:40px; font-weight:600; line-height:1}
+.tf-ultimo span{color:var(--ink-2)}
+.tf-ultimo small{margin-left:auto; color:var(--ink-3); font-size:13px}
+.tf-grafico svg{display:block; width:100%; height:150px}
+.tf-nota{font-size:12.5px; color:var(--ink-3); margin:8px 0 0}
+.tf-pagina .tf-riga{padding-left:0; padding-right:0}
+.tf-misura .tf-t > b{font-size:15px}
+.tf > .mini{margin:4px 16px 0}
+.tf.tf-flt{display:flex}

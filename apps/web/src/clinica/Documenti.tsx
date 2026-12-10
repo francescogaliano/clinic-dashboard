@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { TIPI_DOCUMENTO, type Documento, type TipoDocumento, sembraNomeFile, formatoFile } from '@quadro/shared';
 import { TIPI_EVENTO, corto, gg } from './comuni';
 import type { Comuni } from './Quadro';
+import { FoglioBasso, Tendina, useTelefono } from './Telefono';
 
 export const ICONA_DOC: Record<TipoDocumento, string> = {
   referto: '📄', lettera_dimissione: '🏥', impegnativa: '📝', ricetta: '💊', certificato: '📑', esenzione: '🪪',
@@ -86,7 +87,107 @@ export function RigaDocumento({ doc, c }: { doc: Documento; c: Comuni }) {
   );
 }
 
+/* ------------------------------------------------------------ telefono
+   Una riga per documento: titolo (o «Senza titolo · scrivilo tu»), tipo, data, formato e peso,
+   a cosa appartiene. Apri, scarica, rinomina e il resto stanno nel foglio che si apre toccandola. */
+function RigaDocTelefono({ doc, c, apri }: { doc: Documento; c: Comuni; apri: () => void }) {
+  const { d } = c;
+  const ev = doc.evento_id ? d.eventi.find((e) => e.id === doc.evento_id) : null;
+  const imp = doc.scadenza_id ? d.agenda.find((s) => s.id === doc.scadenza_id) : null;
+  const sc = scadenza(doc);
+  const senza = !doc.etichetta.trim() || sembraNomeFile(doc.etichetta);
+  const fmt = formatoFile(doc.nome_file, doc.mime);
+  return (
+    <button type="button" className="tf-riga" style={{ ['--c' as string]: coloreDoc(doc.tipo_doc) }} onClick={apri}>
+      <span className="tf-ico" aria-hidden="true">{ICONA_DOC[doc.tipo_doc]}</span>
+      <span className="tf-t">
+        {senza ? <b className="tf-senza">Senza titolo · scrivilo tu</b> : <b>{doc.etichetta}</b>}
+        <small>{[TIPI_DOCUMENTO[doc.tipo_doc], corto(quandoDoc(doc)), [fmt, peso(doc.byte)].filter(Boolean).join(' ')].filter(Boolean).join(' · ')}{!doc.disponibile && ' · file non caricato'}</small>
+        {(ev || imp) && <em className="tf-collegato">↳ {ev ? `${ev.tit || TIPI_EVENTO[ev.tipo]?.eti} del ${corto(ev.data).slice(0, 5)}` : `${imp!.tit} (impegno)`}</em>}
+        {sc && <em style={{ color: sc.colore, fontWeight: 600 }}>{sc.testo}</em>}
+      </span>
+      <span className="tf-vai" aria-hidden="true">›</span>
+    </button>
+  );
+}
+
+function FoglioDoc({ doc, c, chiudi }: { doc: Documento; c: Comuni; chiudi: () => void }) {
+  const { d, modifica, vai, puoScrivere } = c;
+  const ev = doc.evento_id ? d.eventi.find((e) => e.id === doc.evento_id) : null;
+  const imp = doc.scadenza_id ? d.agenda.find((s) => s.id === doc.scadenza_id) : null;
+  const medico = doc.medico_id ? d.medici.find((m) => m.id === doc.medico_id)?.nome : '';
+  const titolo = titoloDoc(doc, ev?.tit ?? imp?.tit);
+  const dettagli = [TIPI_DOCUMENTO[doc.tipo_doc], corto(quandoDoc(doc)), doc.emesso_da, medico, peso(doc.byte)].filter(Boolean).join(' · ');
+  return (
+    <FoglioBasso titolo={titolo} chiudi={chiudi}>
+      <p className="tf-foglio-sotto">{dettagli}</p>
+      {doc.note && <p className="tf-foglio-sotto">{doc.note}</p>}
+      {doc.disponibile ? <>
+        <a className="tf-az" href={`/api/allegati/${doc.id}?vedi=1`} target="_blank" rel="noopener"><span aria-hidden="true">👁</span>Apri</a>
+        <a className="tf-az" href={`/api/allegati/${doc.id}`}><span aria-hidden="true">⬇️</span>Scarica</a>
+      </> : <p className="tf-foglio-sotto">Il file non e' ancora stato caricato: c'e' solo il nome.</p>}
+      {(ev || imp) && <button type="button" className="tf-az" onClick={() => { chiudi(); ev ? vai('storia', ev.id) : vai('agenda', imp!.id); }}>
+        <span aria-hidden="true">↪</span>{ev ? `${TIPI_EVENTO[ev.tipo]?.eti ?? 'Evento'} «${ev.tit}» del ${corto(ev.data)}` : `Impegno «${imp!.tit}»`}</button>}
+      {puoScrivere && <button type="button" className="tf-az" onClick={() => { chiudi(); modifica('documento', doc.id); }}><span aria-hidden="true">✎</span>Rinomina, cambia tipo o collegamento</button>}
+    </FoglioBasso>
+  );
+}
+
+function DocumentiTelefono(c: Comuni) {
+  const { d, nuovo, fuoco, puoScrivere } = c;
+  const [testo, setTesto] = useState('');
+  const [tipo, setTipo] = useState<TipoDocumento | ''>('');
+  const [anno, setAnno] = useState('');
+  const [aperto, setAperto] = useState<string | null>(fuoco ?? null);
+  useEffect(() => { if (fuoco) { setTesto(''); setAperto(fuoco); } }, [fuoco]);
+  const q = testo.toLowerCase().trim();
+  const ev = new Map(d.eventi.map((e) => [e.id, e.tit]));
+  const imp = new Map(d.agenda.map((s) => [s.id, s.tit]));
+  const filtrati = d.documenti.filter((x) => (!tipo || x.tipo_doc === tipo) && (!anno || quandoDoc(x).startsWith(anno))
+    && (!q || [x.etichetta, x.emesso_da, x.note, x.nome_file, TIPI_DOCUMENTO[x.tipo_doc], ev.get(x.evento_id ?? ''), imp.get(x.scadenza_id ?? '')].join(' ').toLowerCase().includes(q)))
+    .sort((a, b) => (quandoDoc(a) < quandoDoc(b) ? 1 : -1));
+  const tipiPresenti = (Object.keys(TIPI_DOCUMENTO) as TipoDocumento[]).filter((t) => d.documenti.some((x) => x.tipo_doc === t));
+  const anni = [...new Set(d.documenti.map((x) => quandoDoc(x).slice(0, 4)).filter(Boolean))].sort().reverse();
+  const conScadenza = d.documenti.filter((x) => x.valido_fino && gg(x.valido_fino) <= 60).sort((a, b) => (a.valido_fino! < b.valido_fino! ? -1 : 1));
+  const perAnno = new Map<string, Documento[]>();
+  filtrati.forEach((x) => { const a = quandoDoc(x).slice(0, 4) || '—'; perAnno.set(a, [...(perAnno.get(a) ?? []), x]); });
+  const docAperto = aperto ? d.documenti.find((x) => x.id === aperto) : null;
+  return (
+    <div className="tf">
+      {puoScrivere && d.documenti.some((x) => !x.disponibile) && <RecuperaDrive personaId={d.profilo.id} fatto={() => c.esegui(Promise.resolve())} />}
+      {d.documenti.length === 0 ? <>
+        <p className="empty">Nessun documento. Carica referti, impegnative, certificati, esenzioni, la tessera sanitaria: ognuno con tipo, data e chi l'ha emesso, cosi' si ritrova quando serve.</p>
+        {puoScrivere && <button type="button" className="mini" onClick={() => nuovo('documento')}>＋ carica un documento</button>}
+      </> : <>
+        <input className="tf-cerca" type="search" value={testo} onChange={(e) => setTesto(e.target.value)} placeholder="🔍 Cerca: ecografia, esenzione, San Marco…" aria-label="Cerca nei documenti" />
+        <div className="tf-flt">
+          <Tendina eti="Tipo" valore={tipo} testo={tipo ? TIPI_DOCUMENTO[tipo] : 'tutti'} opzioni={[['', 'tutti'], ...tipiPresenti.map((t) => [t, TIPI_DOCUMENTO[t]] as [string, string])]} scegli={(v) => setTipo(v as TipoDocumento | '')} />
+          <Tendina eti="Anno" valore={anno} testo={anno || 'tutti'} opzioni={[['', 'tutti'], ...anni.map((a) => [a, a] as [string, string])]} scegli={setAnno} />
+          {puoScrivere && <button type="button" className="tf-link" onClick={() => nuovo('documento')}>＋ carica</button>}
+        </div>
+        {conScadenza.length > 0 && !tipo && !anno && !q && <section>
+          <div className="tf-sez"><span className="tf-lab" style={{ color: 'var(--terapia)' }}>In scadenza o scaduti · {conScadenza.length}</span></div>
+          {conScadenza.map((x) => <RigaDocTelefono key={'s' + x.id} doc={x} c={c} apri={() => setAperto(x.id)} />)}
+        </section>}
+        {!filtrati.length && <p className="empty">Nessun documento con questi filtri.</p>}
+        {[...perAnno.entries()].map(([a, lista], i) => (
+          <section key={a}>
+            <div className="tf-sez"><span className="tf-lab">{a} · {lista.length}</span>{i === 0 && <span className="tf-lab">{filtrati.length === d.documenti.length ? `${d.documenti.length} in tutto` : `${filtrati.length} di ${d.documenti.length}`}</span>}</div>
+            {lista.map((x) => <RigaDocTelefono key={x.id} doc={x} c={c} apri={() => setAperto(x.id)} />)}
+          </section>
+        ))}
+      </>}
+      {docAperto && <FoglioDoc doc={docAperto} c={c} chiudi={() => setAperto(null)} />}
+    </div>
+  );
+}
+
 export function Documenti(c: Comuni) {
+  const telefono = useTelefono();
+  return telefono ? <DocumentiTelefono {...c} /> : <DocumentiLarga {...c} />;
+}
+
+function DocumentiLarga(c: Comuni) {
   const { d, nuovo, fuoco, puoScrivere } = c;
   const [testo, setTesto] = useState('');
   const [tipo, setTipo] = useState<TipoDocumento | ''>('');

@@ -10,6 +10,7 @@ import type { Evento, Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto, fraQuanto, gg, giorno, oggiIso } from './comuni';
 import type { Comuni } from './Quadro';
 import { prossimaMossa } from './Passaggi';
+import { Data } from './Telefono';
 
 const mese = (d: string) => giorno(d)!.toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
 const Maiusc = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -52,6 +53,57 @@ export function Filo({ c, area }: { c: Comuni; area: string }) {
         ))}
         {!tutto && passati.length > visibili.length && <button className="mini" style={{ margin: '14px 0 0' }} onClick={() => setTutto(true)}>mostra anche il resto ({passati.length - visibili.length} piu' vecchi)</button>}
       </div>
+    </div>
+  );
+}
+
+/** Il filo sul telefono: righe con la data a sinistra, il colore del tipo sulla barra, area e allegati in piccolo. */
+export function FiloTelefono({ c, area }: { c: Comuni; area: string }) {
+  const { d, aree, vai } = c;
+  const [tutto, setTutto] = useState(false);
+  const ok = (x: { aree: string[] }) => area === 'tutte' || x.aree.includes(area);
+  const arrivo = d.agenda.filter((s) => !s.fatto && s.data && gg(s.data) >= 0 && ok(s)).sort((a, b) => (a.data! < b.data! ? -1 : 1));
+  const passati = d.eventi.filter((e) => ok(e) && gg(e.data) <= 0).sort((a, b) => (a.data < b.data ? 1 : -1));
+  const visibili = tutto ? passati : passati.filter((e) => gg(e.data) >= -365);
+  const mesi: [string, Evento[]][] = [];
+  for (const e of visibili) { const m = mese(e.data); if (mesi.at(-1)?.[0] === m) mesi.at(-1)![1].push(e); else mesi.push([m, [e]]); }
+  const piccolo = (x: { aree: string[] }, extra: (string | false)[]) => [x.aree[0] ? `${aree.icona(x.aree[0])} ${aree.nome(x.aree[0])}` : '', ...extra].filter(Boolean).join(' · ');
+  return (
+    <div className="tf">
+      {arrivo.length > 0 && <section>
+        <div className="tf-sez"><span className="tf-lab">In arrivo · {arrivo.length}</span></div>
+        {arrivo.slice(0, 5).map((s) => {
+          const t = TIPI_EVENTO[s.tipo] ?? TIPI_EVENTO.nota!;
+          return (
+            <button type="button" key={s.id} className="tf-riga tf-fut" style={{ ['--c' as string]: t.colore }} onClick={() => vai('agenda', s.id)}>
+              <Data iso={s.data!} /><span className="tf-t"><b>{s.tit}</b><small>{t.eti}{s.ora && ` · ${s.ora}`}{s.dove && ` · ${s.dove}`} · {fraQuanto(s.data)}</small>
+                {(() => { const m = prossimaMossa(s); return m && m.p.chiave !== 'fatto' ? <em>manca: {m.p.chiave === 'altro' ? m.p.etichetta : m.p.chiave}</em> : null; })()}</span>
+              <span className="tf-vai" aria-hidden="true">›</span>
+            </button>
+          );
+        })}
+        {arrivo.length > 5 && <button type="button" className="tf-riga tf-fatti" onClick={() => vai('agenda')}><span className="tf-t"><b>altri {arrivo.length - 5} in agenda</b></span><span className="tf-vai">›</span></button>}
+      </section>}
+      {!visibili.length && <p className="empty">Niente nell'ultimo anno{area !== 'tutte' ? ' per quest\'area' : ''}.</p>}
+      {mesi.map(([m, evs]) => (
+        <section key={m}>
+          <div className="tf-sez"><span className="tf-lab">{m} · {evs.length}</span></div>
+          {evs.map((e) => {
+            const t = TIPI_EVENTO[e.tipo] ?? TIPI_EVENTO.nota!;
+            const valori = d.misure.filter((x) => x.evento_id === e.id).length;
+            const docs = d.documenti.filter((x) => x.evento_id === e.id).length;
+            return (
+              <button type="button" key={e.id} className="tf-riga" style={{ ['--c' as string]: t.colore }} onClick={() => vai('storia', e.id)}>
+                <Data iso={e.data} />
+                <span className="tf-t"><b>{e.tit || t.eti}</b><small>{[t.eti, e.dove, valori > 0 && `${valori} ${valori === 1 ? 'valore' : 'valori'}`].filter(Boolean).join(' · ')}</small>
+                  {(e.aree.length > 0 || docs > 0) && <em>{piccolo(e, [docs > 0 && `📎 ${docs}`])}</em>}</span>
+                <span className="tf-vai" aria-hidden="true">›</span>
+              </button>
+            );
+          })}
+        </section>
+      ))}
+      {!tutto && passati.length > visibili.length && <button type="button" className="tf-riga tf-fatti" onClick={() => setTutto(true)}><span className="tf-t"><b>Mostra anche i {passati.length - visibili.length} piu' vecchi</b></span><span className="tf-vai">›</span></button>}
     </div>
   );
 }
