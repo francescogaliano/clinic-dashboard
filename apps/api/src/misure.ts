@@ -270,7 +270,7 @@ misure.post('/analiti/:id/fondi', limiteJson, async (c) => {
 
 const SELECT_MISURE = 'SELECT id, analita_id, evento_id, data, spec, valore, testo, um, min, max, lab, nome_referto FROM misure';
 
-/** Elenco, con filtri facoltativi: ?analita=<id>&dal=AAAA-MM-GG&al=AAAA-MM-GG. Ordine cronologico. */
+/** Elenco, con filtri facoltativi: ?analita=<id>&evento=<id>&dal=AAAA-MM-GG&al=AAAA-MM-GG. Ordine cronologico. */
 misure.get('/persone/:id/misure', async (c) => {
   const acc = await accessoPersona(c, c.req.param('id'), 'leggere');
   if (acc instanceof Response) return acc;
@@ -282,6 +282,8 @@ misure.get('/persone/:id/misure', async (c) => {
   const condizioni = ['persona_id = ?'];
   const valori: string[] = [acc.personaId];
   if (analita) { condizioni.push('analita_id = ?'); valori.push(analita); }
+  const evento = c.req.query('evento');
+  if (evento) { condizioni.push('evento_id = ?'); valori.push(evento); }
   if (dal) { condizioni.push('data >= ?'); valori.push(dal); }
   if (al) { condizioni.push('data <= ?'); valori.push(al); }
   const r = await c.env.DB.prepare(`${SELECT_MISURE} WHERE ${condizioni.join(' AND ')} ORDER BY data, id`).bind(...valori).all<Misura>();

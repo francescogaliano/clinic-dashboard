@@ -438,3 +438,41 @@ export const Risoluzione = z.object({
 });
 export type Risoluzione = z.infer<typeof Risoluzione>;
 
+
+/* --------------------------------------------------------------- pannelli */
+
+/**
+ * Un pannello e' un MODELLO: l'elenco ordinato dei parametri che un esame
+ * contiene (es. «Profilo lipidico»). Serve a inserire in fretta i valori di un
+ * referto e a vederli raggruppati. Laboratori diversi raggruppano in modo
+ * diverso: se ne creano quanti servono, e un parametro puo' stare in piu'
+ * pannelli. Il raggruppamento reale dei valori resta il referto (evento).
+ */
+const RigaPannello = z.object({
+  analita_id: z.string().max(60),
+  spec: Testo(60).default(''),
+});
+const CampiPannello = z.object({
+  nome: z.string().trim().min(1, 'Serve un nome').max(120),
+  umano: Testo(200),              // descrizione in parole semplici
+  area: z.string().max(40),
+  disciplina: Testo(100),
+  righe: z.array(RigaPannello).min(1, 'Serve almeno un parametro').max(100),
+});
+export const NuovoPannello = CampiPannello.extend({
+  umano: CampiPannello.shape.umano.default(''),
+  disciplina: CampiPannello.shape.disciplina.default(''),
+});
+export type NuovoPannello = z.input<typeof NuovoPannello>;
+export const ModificaPannello = CampiPannello.partial().refine((m) => Object.keys(m).length > 0, 'Nessun campo da modificare');
+export type ModificaPannello = z.input<typeof ModificaPannello>;
+
+export const Pannello = z.object({
+  id: z.string(),
+  nome: z.string(),
+  umano: z.string(),
+  area: z.string(),
+  disciplina: z.string(),
+  righe: z.array(z.object({ analita_id: z.string(), spec: z.string() })),
+});
+export type Pannello = z.infer<typeof Pannello>;
