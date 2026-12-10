@@ -81,7 +81,7 @@ export function Agenda(c: Comuni) {
   );
 }
 
-function Carta({ s, cl, c, figlio = false }: { s: Impegno; cl: string; c: Comuni; figlio?: boolean }) {
+export function Carta({ s, cl, c, figlio = false }: { s: Impegno; cl: string; c: Comuni; figlio?: boolean }) {
   const { d, aree, esegui, modifica, puoScrivere } = c;
   const [fissa, setFissa] = useState(false);
   const [chiudi, setChiudi] = useState(false);

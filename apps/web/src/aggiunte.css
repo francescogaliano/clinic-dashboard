@@ -217,3 +217,37 @@ button.chi-riga:hover{background:var(--line-soft, rgba(0,0,0,.03))}
 button.mossa-r{width:100%; border:0; background:none; font:inherit; color:inherit; text-align:left; cursor:pointer; align-items:center}
 button.mossa-r .m small{display:block}
 .nodo .punti{margin-top:5px}
+
+/* ---------- percorsi: albero verticale compatto, sottopercorsi chiudibili ---------- */
+.alb, .alb ul{list-style:none; margin:0; padding:0}
+.alb{margin-top:8px}
+.alb ul{margin-left:10px; padding-left:12px; border-left:1.5px solid var(--line)}
+.alb-riga{display:flex; align-items:flex-start; gap:2px}
+.alb-gira{width:22px; min-height:30px; border:0; background:none; color:var(--ink-3); flex:none; cursor:pointer; padding:0; font-size:12px}
+.alb-voce{flex:1; min-width:0; display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; padding:5px 0; border-bottom:1px solid var(--line-soft)}
+.alb-tit{display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; border:0; background:none; padding:0; font:inherit; color:var(--ink); text-align:left; cursor:pointer; min-width:0; flex:1}
+.alb-tit:hover b{color:var(--visita)}
+.alb-data{font-size:12px; color:var(--ink-3); font-variant-numeric:tabular-nums; min-width:70px}
+.alb-pt{width:9px; height:9px; border-radius:50%; background:var(--c,var(--ink-3)); display:inline-block; flex:none; align-self:center}
+.alb-tit b{font-weight:600; font-size:14.5px}
+.alb-meta{font-size:12px; color:var(--ink-3)}
+.alb-voce.attesa .alb-pt{background:transparent; border:2px dashed var(--c)}
+.alb-voce.attesa b{font-weight:500}
+.alb-passo{border:1px solid var(--line); background:var(--panel); color:var(--ink-3); border-radius:6px; width:26px; height:26px; padding:0; cursor:pointer; flex:none}
+.alb-passo:hover{color:var(--visita)}
+.alb-chiuso{align-self:center; border:0; background:var(--line-soft); color:var(--ink-2); border-radius:6px; padding:2px 8px; font:inherit; font-size:11.5px; cursor:pointer; white-space:nowrap}
+.alb-etichette{margin:2px 0 6px 24px; display:flex; flex-wrap:wrap; gap:6px}
+.alb-et{font:inherit; font-size:12px; color:var(--ink); border:1px solid var(--line); border-left:3px solid var(--c); border-radius:6px; background:var(--panel); padding:2px 8px; cursor:pointer}
+.alb-et em{font-style:normal; color:var(--ink-3)}
+.alb .incr{font-size:11.5px; padding:2px 7px}
+.alb .incr em{font-style:normal; font-weight:400; opacity:.75}
+@media (max-width:600px){ .alb-data{min-width:0} .alb-meta{flex-basis:100%} }
+/* riga dell'albero: sopra data e tipo, sotto il titolo intero; meno rientro sul telefono */
+.alb-tit{flex-direction:column; align-items:flex-start; gap:1px}
+.alb-su{display:flex; align-items:center; gap:6px; flex-wrap:wrap}
+.alb-tit .punti{margin-top:3px}
+@media (max-width:600px){
+  .alb ul{margin-left:6px; padding-left:8px}
+  .alb-gira{width:18px}
+  .alb-etichette{margin-left:20px}
+}

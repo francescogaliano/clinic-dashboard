@@ -11,10 +11,10 @@ import { mappaAree } from './comuni';
 import { azioni, caricaTutto, type Dati } from './dati';
 import { caricaDemo, demoDisponibile } from './demo';
 import { Panoramica } from './Panoramica';
-import { Storia } from './Storia';
+import { CartaEvento, Storia } from './Storia';
 import { Valori } from './Valori';
 import { Cure } from './Cure';
-import { Agenda } from './Agenda';
+import { Agenda, Carta } from './Agenda';
 import { Ricerca } from './Ricerca';
 import { Modulo, type Richiesta } from './Modulo';
 
@@ -63,6 +63,9 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
     return () => window.removeEventListener('popstate', indietro);
   }, []);
   const vai = (t: string, id?: string) => {
+    // un evento o un impegno preciso si apre in un foglio sopra la pagina, da ovunque: niente salti fra sezioni
+    if (id && d && t === 'storia' && d.eventi.some((e) => e.id === id)) { apri({ cosa: 'evento', id }); return; }
+    if (id && d && t === 'agenda' && d.agenda.some((s) => s.id === id)) { apri({ cosa: 'impegno', id }); return; }
     // le vecchie sezioni vivono ora dentro la Storia
     let sez = t as Sezione, f = id;
     if (t === 'esami') { sez = 'storia'; f = id ?? 'vista:esami'; }
@@ -135,7 +138,19 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
       {puoScrivere && <button id="fab" aria-label="Aggiungi" onClick={() => apri({ cosa: 'scegli', id: null })}>＋</button>}
       {foglioChi && <Chi cosa={foglioChi} io={io} seguite={seguite} seguita={persona} d={d} chiudi={chiudiModulo} vai={(c) => setModulo({ cosa: c, id: null })}
         apriModulo={(c) => setModulo({ cosa: c, id: null })} scegli={scegliPersona} ricaricaSeguite={ricaricaSeguite} ricaricaQuadro={ricarica} esci={esci} />}
-      {modulo && d && !foglioChi && <Modulo richiesta={modulo} d={d} aree={aree} personaId={persona.id} chiudi={chiudiModulo}
+      {modulo && d && comuni && (modulo.cosa === 'evento' || modulo.cosa === 'impegno') && (
+        <div className="ov" onClick={(e) => { if (e.target === e.currentTarget) chiudiModulo(); }} role="dialog" aria-modal="true">
+          <div className="modal dettaglio" style={{ maxWidth: 720 }}>
+            <div className="mhead"><h2>{modulo.cosa === 'evento' ? 'Dettaglio' : 'Impegno'}</h2><button className="icon" onClick={chiudiModulo}>chiudi</button></div>
+            <div className="mbody">
+              {modulo.cosa === 'evento'
+                ? (() => { const e = d.eventi.find((x) => x.id === modulo.id); return e ? <CartaEvento e={e} aperta apri={chiudiModulo} aree={aree} d={d} vai={vai} modifica={modifica} esegui={esegui} puoScrivere={puoScrivere} /> : <p className="empty">Non c'e' piu'.</p>; })()
+                : (() => { const s = d.agenda.find((x) => x.id === modulo.id); return s ? <Carta s={s} cl="" c={comuni} /> : <p className="empty">Non c'e' piu'.</p>; })()}
+            </div>
+          </div>
+        </div>
+      )}
+      {modulo && d && !foglioChi && modulo.cosa !== 'evento' && modulo.cosa !== 'impegno' && <Modulo richiesta={modulo} d={d} aree={aree} personaId={persona.id} chiudi={chiudiModulo}
         cambia={setModulo} salvato={async () => { chiudiModulo(); await ricarica(); }} />}
     </>
   );

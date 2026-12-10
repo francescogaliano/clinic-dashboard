@@ -25,6 +25,8 @@ export function Storia(c: Comuni) {
   const [area, setArea] = useState('tutte');
   const [zoom, setZoom] = useState<'anno' | 'tutto'>('anno');
   const [sel, setSel] = useState<string | null>(fuoco ?? null);
+  // il grafico e' un di piu': si parte dall'elenco per mese, che si legge
+  const [grafico, setGrafico] = useState(() => { try { return localStorage.getItem('quadro-grafico') === '1'; } catch { return false; } });
   useEffect(() => { if (fuoco && !fuoco.includes(':')) { setSel(fuoco); setZoom('tutto'); } }, [fuoco]);
 
   const usate = new Set([...d.eventi, ...d.agenda].flatMap((e) => e.aree));
@@ -68,14 +70,32 @@ export function Storia(c: Comuni) {
     <>
       {scambio}
       {filtri}
-      <Asse lista={lista} d={d} sel={sel} scegli={(id) => setSel(sel === id ? null : id)} />
+      {/* ogni punto e ogni riga aprono il dettaglio in un foglio sopra la pagina: si resta dove si era */}
+      <button className="mini" style={{ margin: '4px 0 10px' }} onClick={() => { setGrafico(!grafico); try { localStorage.setItem('quadro-grafico', grafico ? '0' : '1'); } catch { /* solo in memoria */ } }}
+        aria-expanded={grafico}>{grafico ? '▾ nascondi il grafico' : '📈 mostra il grafico nel tempo'}</button>
+      {grafico && <Asse lista={lista} d={d} sel={sel} scegli={(id) => { const x = lista.find((y) => y.id === id); if (x) vai(x.fut ? 'agenda' : 'storia', id); }} />}
       <div className="evlist">
-        {lista.slice().reverse().map((x) => x.fut
-          ? <CartaImpegno key={x.id} s={x.sc!} aperta={sel === x.id} apri={() => setSel(sel === x.id ? null : x.id)} aree={aree} d={d} vai={vai} modifica={modifica} />
-          : <CartaEvento key={x.id} e={x.ev!} aperta={sel === x.id} apri={() => setSel(sel === x.id ? null : x.id)} aree={aree} d={d} vai={vai} modifica={modifica} esegui={c.esegui} puoScrivere={c.puoScrivere} />)}
+        {perMese(lista.slice().reverse()).map(([m, voci]) => (
+          <section key={m} className="mese">
+            <h4 className="mese-tit">{m}</h4>
+            {voci.map((x) => x.fut
+              ? <CartaImpegno key={x.id} s={x.sc!} aperta={false} apri={() => vai('agenda', x.id)} aree={aree} d={d} vai={vai} modifica={modifica} />
+              : <CartaEvento key={x.id} e={x.ev!} aperta={false} apri={() => vai('storia', x.id)} aree={aree} d={d} vai={vai} modifica={modifica} esegui={c.esegui} puoScrivere={c.puoScrivere} />)}
+          </section>
+        ))}
       </div>
     </>
   );
+}
+
+/** Raggruppa per mese («dicembre 2026»), nell'ordine ricevuto. */
+function perMese(lista: Voce[]): [string, Voce[]][] {
+  const out: [string, Voce[]][] = [];
+  for (const x of lista) {
+    const m = giorno(x.data)!.toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+    if (out.at(-1)?.[0] === m) out.at(-1)![1].push(x); else out.push([m, [x]]);
+  }
+  return out;
 }
 
 function Asse({ lista, d, sel, scegli }: { lista: Voce[]; d: Dati; sel: string | null; scegli: (id: string) => void }) {

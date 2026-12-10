@@ -108,9 +108,9 @@ export function Percorsi({ d, aree, vai, modifica, nuovo, puoScrivere }: Comuni)
             </button>
             {ap && (
               <div className="perc-corpo">
-                <div className="org" role="tree" aria-label={`Percorso ${p.radice.tit}`}>
-                  <ul><Ramo n={albero(d, p.radice)} c={{ d, vai, modifica, nuovo, puoScrivere, membri: new Set(p.membri.map((m) => m.ev.id)) }} /></ul>
-                </div>
+                <ul className="alb" role="tree" aria-label={`Percorso ${p.radice.tit}`}>
+                  <Ramo n={albero(d, p.radice)} c={{ d, vai, modifica, nuovo, puoScrivere, membri: new Set(p.membri.map((m) => m.ev.id)) }} liv={0} />
+                </ul>
               </div>
             )}
           </div>
@@ -135,17 +135,31 @@ export function Percorsi({ d, aree, vai, modifica, nuovo, puoScrivere }: Comuni)
 
 type Ctx = Pick<Comuni, 'd' | 'vai' | 'modifica' | 'nuovo' | 'puoScrivere'> & { membri: Set<string> };
 
-function Ramo({ n, c }: { n: Nodo; c: Ctx }) {
+/* Albero verticale compatto: una riga per passo, rientrata sotto cio' da cui e' nato.
+   Un passo con dei seguiti si chiude e si apre (▾/▸). Terapie e condizioni non sono passi:
+   stanno come etichette sulla riga che le ha generate. Si apre sempre il dettaglio in un foglio. */
+function Ramo({ n, c, liv }: { n: Nodo; c: Ctx; liv: number }) {
+  const passi = n.figli.filter((f) => f.tipo === 'evento' || f.tipo === 'impegno');
+  const etichette = n.figli.filter((f) => f.tipo === 'terapia' || f.tipo === 'condizione');
+  const [aperto, setAperto] = useState(liv < 8);
+  const conta = (x: Nodo): number => x.figli.filter((f) => f.tipo === 'evento' || f.tipo === 'impegno').reduce((t, f) => t + 1 + conta(f), 0);
   return (
-    <li role="treeitem" aria-expanded={n.figli.length ? true : undefined}>
-      <Scheda n={n} c={c} />
-      {n.figli.length > 0 && <ul role="group">{n.figli.map((f) => <Ramo key={f.k} n={f} c={c} />)}</ul>}
+    <li role="treeitem" aria-expanded={passi.length ? aperto : undefined} className={passi.length ? 'con-figli' : ''}>
+      <div className="alb-riga">
+        {passi.length > 0
+          ? <button className="alb-gira" onClick={() => setAperto(!aperto)} aria-label={aperto ? 'chiudi i seguiti' : 'apri i seguiti'}>{aperto ? '▾' : '▸'}</button>
+          : <span className="alb-gira" aria-hidden="true" />}
+        <Riga n={n} c={c} />
+        {!aperto && passi.length > 0 && <button className="alb-chiuso" onClick={() => setAperto(true)}>+{conta(n)} {conta(n) === 1 ? 'passo' : 'passi'}</button>}
+      </div>
+      {etichette.length > 0 && <div className="alb-etichette">{etichette.map((f) => <Etichetta key={f.k} n={f} c={c} />)}</div>}
+      {aperto && passi.length > 0 && <ul role="group">{passi.map((f) => <Ramo key={f.k} n={f} c={c} liv={liv + 1} />)}</ul>}
     </li>
   );
 }
 
-function Scheda({ n, c }: { n: Nodo; c: Ctx }) {
-  const { d, vai, modifica, nuovo, puoScrivere, membri } = c;
+function Riga({ n, c }: { n: Nodo; c: Ctx }) {
+  const { d, vai, nuovo, puoScrivere, membri } = c;
   if (n.tipo === 'evento') {
     const ev = n.ev;
     const t = TIPI_EVENTO[ev.tipo];
@@ -153,38 +167,39 @@ function Scheda({ n, c }: { n: Nodo; c: Ctx }) {
     const docs = d.documenti.filter((x) => x.evento_id === ev.id).length;
     const incroci = ev.collegati.map((id) => d.eventi.find((e) => e.id === id)).filter((e): e is Evento => Boolean(e));
     return (
-      <div className="nodo" style={{ ['--c' as string]: t?.colore }}>
-        <div className="q">{corto(ev.data)} · {t?.eti}</div>
-        <button className="t" onClick={() => vai('storia', ev.id)} title="apri nella Storia">{ev.tit}</button>
-        <small>{[ev.dove, valori ? `📊 ${valori}` : '', docs ? `📎 ${docs}` : ''].filter(Boolean).join(' · ')}</small>
+      <span className="alb-voce" style={{ ['--c' as string]: t?.colore }}>
+        <button className="alb-tit" onClick={() => vai('storia', ev.id)} title="apri il dettaglio">
+          <span className="alb-su"><i className="alb-pt" /><span className="alb-data">{corto(ev.data)}</span>
+            <span className="alb-meta">{[t?.eti, valori ? `📊 ${valori}` : '', docs ? `📎 ${docs}` : ''].filter(Boolean).join(' · ')}</span></span>
+          <b>{ev.tit}</b>
+        </button>
         {incroci.map((e) => (
           <button key={e.id} className="link-int incr" onClick={() => vai('storia', e.id)} title={membri.has(e.id) ? 'collegato, in questo percorso' : 'collegato, in un altro percorso'}>
-            <span aria-hidden="true">↔</span> {e.tit}{!membri.has(e.id) && <em> · altro percorso</em>}
+            ↔ {e.tit}{!membri.has(e.id) && <em> · altro percorso</em>}
           </button>
         ))}
-        {puoScrivere && <button className="passo" onClick={() => nuovo(`agenda:da:${ev.id}`)} title="programma un passo che nasce da qui">＋ passo</button>}
-      </div>
+        {puoScrivere && <button className="alb-passo" onClick={() => nuovo(`agenda:da:${ev.id}`)} title="programma un passo che nasce da qui">＋</button>}
+      </span>
     );
   }
   if (n.tipo === 'impegno') {
     const s = n.s;
     return (
-      <div className="nodo attesa" style={{ ['--c' as string]: 'var(--terapia)' }}>
-        <div className="q" style={{ color: 'var(--terapia)', fontWeight: 600 }}>⏳ {s.data ? corto(s.data) : `da fissare${s.entro ? ` · entro ${corto(s.entro)}` : ''}`}</div>
-        <button className="t" onClick={() => vai('agenda', s.id)} title="apri nell'Agenda">{s.tit}</button>
-        {s.dove && <small>{s.dove}</small>}
-        <Punti s={s} />
-      </div>
+      <span className="alb-voce attesa" style={{ ['--c' as string]: 'var(--terapia)' }}>
+        <button className="alb-tit" onClick={() => vai('agenda', s.id)} title="apri il dettaglio">
+          <span className="alb-su"><i className="alb-pt" /><span className="alb-data">{s.data ? corto(s.data) : 'da fissare'}</span>
+            <span className="alb-meta">⏳ {s.entro && !s.data ? `entro ${corto(s.entro)}` : 'in programma'}</span></span>
+          <b>{s.tit}</b>
+          <Punti s={s} />
+        </button>
+      </span>
     );
   }
-  if (n.tipo === 'terapia') return (
-    <button className="nodo foglia" style={{ ['--c' as string]: 'var(--terapia)' }} onClick={() => vai('cure', n.f.id)} title="apri nelle Cure">
-      <span>💊 <b>{n.f.nome}</b></span><small>{n.come}{n.testo && ` · ${n.testo}`}</small>
-    </button>
-  );
-  return (
-    <button className="nodo foglia" style={{ ['--c' as string]: 'var(--male)' }} onClick={() => modifica('condizioni', n.c.id)} title="apri la condizione">
-      <span>⚕ <b>{n.c.nome}</b></span><small>condizione emersa</small>
-    </button>
-  );
+  return null;
+}
+
+function Etichetta({ n, c }: { n: Nodo; c: Ctx }) {
+  if (n.tipo === 'terapia') return <button className="alb-et" style={{ ['--c' as string]: 'var(--terapia)' }} onClick={() => c.vai('cure', n.f.id)}>💊 {n.f.nome} <em>{n.come}{n.testo && ` · ${n.testo}`}</em></button>;
+  if (n.tipo === 'condizione') return <button className="alb-et" style={{ ['--c' as string]: 'var(--male)' }} onClick={() => c.modifica('condizioni', n.c.id)}>⚕ {n.c.nome}</button>;
+  return null;
 }
