@@ -2523,7 +2523,21 @@
    ]
   }
  ],
- "presidi": [],
+ "presidi": [
+  {
+   "id": "pres_demo1",
+   "n": "Apparecchio acustico",
+   "tipo": "protesi acustica",
+   "lato": "orecchio destro",
+   "dal": "2025-03-01",
+   "garanzia": "2028-03-01",
+   "fornitore": "Fornitore di prova",
+   "note": "batterie ogni 7 giorni",
+   "aree": [
+    "udito"
+   ]
+  }
+ ],
  "monitoraggi": [],
  "problemi": [
   {
@@ -2846,7 +2860,7 @@
    "tipoPrestazione": "",
    "ora": "",
    "origineId": "",
-   "medicoId": ""
+   "medicoId": "med_demo1"
   },
   {
    "id": "l3z6339axel",
@@ -4015,7 +4029,23 @@
    "chi": "Assistito"
   }
  },
- "medici": [],
+ "medici": [
+  {
+   "id": "med_demo1",
+   "nome": "Dott.ssa Laura Esempio",
+   "specialita": "Cardiologia",
+   "tel": "02 0000001",
+   "cell": "",
+   "email": "studio.esempio@esempio.it",
+   "sito": "",
+   "indirizzo": "Via di Prova 1, Milano",
+   "struttura": "Poliambulatorio di prova",
+   "strutturaIndirizzo": "Via di Prova 1, Milano",
+   "strutturaTel": "02 0000002",
+   "orari": "lun-ven 9-13",
+   "note": "Profilo inventato per le prove"
+  }
+ ],
  "alias": {},
  "discipline": {},
  "_demo": true

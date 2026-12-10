@@ -252,6 +252,8 @@ const CampiEvento = z.object({
   tipo_prestazione: Testo(100),
   aree: z.array(z.string().max(40)).max(14),
   origine_id: z.string().max(60).nullable(),
+  /** il medico in rubrica, se c'e'; `chi` resta il nome come scritto */
+  medico_id: z.string().max(60).nullable(),
 });
 
 export const NuovoEvento = CampiEvento.extend({
@@ -265,6 +267,7 @@ export const NuovoEvento = CampiEvento.extend({
   tipo_prestazione: CampiEvento.shape.tipo_prestazione.default(''),
   aree: CampiEvento.shape.aree.default([]),
   origine_id: CampiEvento.shape.origine_id.default(null),
+  medico_id: CampiEvento.shape.medico_id.default(null),
 });
 export type NuovoEvento = z.input<typeof NuovoEvento>;
 
@@ -305,6 +308,7 @@ export const Evento = z.object({
   categoria: z.string(),
   tipo_prestazione: z.string(),
   origine_id: z.string().nullable(),
+  medico_id: z.string().nullable(),
   aree: z.array(z.string()),
   collegati: z.array(z.string()),
   allegati: z.array(Allegato),
@@ -602,6 +606,7 @@ const CampiImpegno = z.object({
   aree: z.array(z.string().max(40)).max(14),
   origine_id: z.string().max(60).nullable(),
   per_id: z.string().max(60).nullable(),
+  medico_id: z.string().max(60).nullable(),
 });
 const unaSolaData = (m: { data?: string | null | undefined; entro?: string | null | undefined }) => !(m.data && m.entro);
 const MSG_DATE = { message: "Un impegno ha o una data fissata o una scadenza indicativa, non entrambe", path: ['entro'] };
@@ -620,6 +625,7 @@ export const NuovoImpegno = CampiImpegno.extend({
   aree: CampiImpegno.shape.aree.default([]),
   origine_id: CampiImpegno.shape.origine_id.default(null),
   per_id: CampiImpegno.shape.per_id.default(null),
+  medico_id: CampiImpegno.shape.medico_id.default(null),
 }).refine(unaSolaData, MSG_DATE);
 export type NuovoImpegno = z.input<typeof NuovoImpegno>;
 
@@ -634,6 +640,7 @@ export const FissaImpegno = z.object({
   ora: CampiImpegno.shape.ora.default(''),
   dove: CampiImpegno.shape.dove.optional(),
   chi: CampiImpegno.shape.chi.optional(),
+  medico_id: z.string().max(60).optional(),
 });
 /** Chiusura: facoltativamente con l'evento (visita, esame) che l'ha soddisfatto. */
 export const ChiudiImpegno = z.object({ evento_id: z.string().max(60).nullable().default(null) });
@@ -642,8 +649,104 @@ export const Impegno = z.object({
   id: z.string(), tit: z.string(), tipo: z.string(), disciplina: z.string(),
   data: z.string().nullable(), entro: z.string().nullable(), ora: z.string(), dove: z.string(), chi: z.string(),
   note: z.string(), porta: z.string(), domande: z.string(), aree: z.array(z.string()),
-  origine_id: z.string().nullable(), per_id: z.string().nullable(),
+  origine_id: z.string().nullable(), per_id: z.string().nullable(), medico_id: z.string().nullable(),
   fatto: z.boolean(), evento_id: z.string().nullable(),
   allegati: z.array(Allegato),
 });
 export type Impegno = z.infer<typeof Impegno>;
+
+/* ------------------------------------------------------------ condizioni */
+
+/**
+ * Condizioni (diagnosi, problemi, esiti) come le scrive il medico. Regola 5:
+ * lo stato lo sceglie l'utente, il prodotto non lo deduce mai dai valori.
+ * Valori ammessi = vecchia app; gli stessi elenchi stanno nel database (0006).
+ */
+export const STATI_CONDIZIONE = ['attivo', 'cronico', 'esito', 'risolto'] as const;
+export const TIPI_ESITO = ['sequela', 'deficit funzionale', "danno d'organo", 'cronicizzazione', 'disabilità', 'altro'] as const;
+
+const CampiCondizione = z.object({
+  nome: z.string().trim().min(1, 'Serve un nome').max(200),
+  area: z.string().min(1).max(40),
+  disciplina: Testo(100),
+  dal: DataIsoOVuota,
+  stato: z.enum(STATI_CONDIZIONE),
+  tipo_esito: z.enum(['', ...TIPI_ESITO]),
+  note: Testo(4000),
+  origine_id: z.string().max(60).nullable(),   // il referto dove e' emersa
+});
+export const NuovaCondizione = CampiCondizione.extend({
+  disciplina: CampiCondizione.shape.disciplina.default(''),
+  dal: CampiCondizione.shape.dal.default(''),
+  stato: CampiCondizione.shape.stato.default('attivo'),
+  tipo_esito: CampiCondizione.shape.tipo_esito.default(''),
+  note: CampiCondizione.shape.note.default(''),
+  origine_id: CampiCondizione.shape.origine_id.default(null),
+});
+export type NuovaCondizione = z.input<typeof NuovaCondizione>;
+export const ModificaCondizione = CampiCondizione.partial().refine((m) => Object.keys(m).length > 0, 'Nessun campo da modificare');
+export type ModificaCondizione = z.input<typeof ModificaCondizione>;
+export const Condizione = z.object({
+  id: z.string(), nome: z.string(), area: z.string(), disciplina: z.string(), dal: z.string(),
+  stato: z.enum(STATI_CONDIZIONE), tipo_esito: z.string(), note: z.string(), origine_id: z.string().nullable(),
+});
+export type Condizione = z.infer<typeof Condizione>;
+
+/* ----------------------------------------------------------------- medici */
+
+/** Rubrica dei medici della persona. Eventi e impegni li possono indicare con `medico_id`. */
+const CampiMedico = z.object({
+  nome: z.string().trim().min(1, 'Serve un nome').max(200),
+  specialita: Testo(100),
+  tel: Testo(50),
+  cell: Testo(50),
+  email: z.union([z.literal(''), z.string().trim().max(254).email('Email non valida')]),
+  sito: Testo(300),
+  indirizzo: Testo(300),
+  struttura: Testo(200),
+  struttura_indirizzo: Testo(300),
+  struttura_tel: Testo(50),
+  orari: Testo(500),
+  note: Testo(2000),
+});
+const VUOTI_MEDICO = Object.fromEntries(
+  (Object.keys(CampiMedico.shape) as (keyof typeof CampiMedico.shape)[]).filter((k) => k !== 'nome').map((k) => [k, CampiMedico.shape[k].default('')]),
+) as { [K in Exclude<keyof typeof CampiMedico.shape, 'nome'>]: z.ZodDefault<(typeof CampiMedico.shape)[K]> };
+export const NuovoMedico = CampiMedico.extend(VUOTI_MEDICO);
+export type NuovoMedico = z.input<typeof NuovoMedico>;
+export const ModificaMedico = CampiMedico.partial().refine((m) => Object.keys(m).length > 0, 'Nessun campo da modificare');
+export type ModificaMedico = z.input<typeof ModificaMedico>;
+export const Medico = CampiMedico.extend({
+  id: z.string(),
+  /** quanti eventi e impegni lo indicano (eliminandolo restano, senza il collegamento) */
+  eventi: z.number().int(), impegni: z.number().int(),
+});
+export type Medico = z.infer<typeof Medico>;
+
+/* ---------------------------------------------------------------- presidi */
+
+/** Apparecchi e ausili (apparecchio acustico, occhiali, deambulatore): fornitore, garanzia, manutenzione. */
+const CampiPresidio = z.object({
+  nome: z.string().trim().min(1, 'Serve un nome').max(200),
+  tipo: Testo(100),
+  lato: Testo(100),          // lato o dettaglio: «orecchio destro»
+  dal: DataIsoOVuota,
+  garanzia: DataIsoOVuota,   // garanzia fino al
+  fornitore: Testo(200),
+  note: Testo(2000),         // manutenzione, batterie
+  area: z.string().min(1).max(40).nullable(),
+});
+export const NuovoPresidio = CampiPresidio.extend({
+  tipo: CampiPresidio.shape.tipo.default(''),
+  lato: CampiPresidio.shape.lato.default(''),
+  dal: CampiPresidio.shape.dal.default(''),
+  garanzia: CampiPresidio.shape.garanzia.default(''),
+  fornitore: CampiPresidio.shape.fornitore.default(''),
+  note: CampiPresidio.shape.note.default(''),
+  area: CampiPresidio.shape.area.default(null),
+});
+export type NuovoPresidio = z.input<typeof NuovoPresidio>;
+export const ModificaPresidio = CampiPresidio.partial().refine((m) => Object.keys(m).length > 0, 'Nessun campo da modificare');
+export type ModificaPresidio = z.input<typeof ModificaPresidio>;
+export const Presidio = CampiPresidio.extend({ id: z.string() });
+export type Presidio = z.infer<typeof Presidio>;

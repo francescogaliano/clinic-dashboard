@@ -1,0 +1,234 @@
+/*
+ * Le «schede» della persona: condizioni, medici, presidi. Tre elenchi semplici
+ * con le stesse regole delle altre rotte cliniche: permessi per ruolo, letture
+ * registrate, riferimenti solo verso dati della stessa persona, risposta riletta
+ * dal database.
+ *
+ * Regola 5: lo stato di una condizione lo sceglie l'utente; il prodotto non lo
+ * deduce mai da valori o farmaci.
+ */
+import { Hono, type Context } from 'hono';
+import {
+  ModificaCondizione, ModificaMedico, ModificaPresidio, NuovaCondizione, NuovoMedico, NuovoPresidio,
+  STATI_CONDIZIONE, type Condizione, type Medico, type Presidio,
+} from '@quadro/shared';
+import type { Contesto } from './env';
+import { richiediUtente } from './accesso';
+import { nuovoId } from './cripto';
+import { accessoPersona, accessoRiga, dellaPersona, leggiJson, limiteJson, primoErrore, type Accesso } from './comuni';
+import { registra, voceRegistro } from './registro';
+
+export const schede = new Hono<Contesto>();
+for (const p of ['/persone/:id/condizioni', '/condizioni/*', '/persone/:id/medici', '/medici/*', '/persone/:id/presidi', '/presidi/*']) {
+  schede.use(p, richiediUtente);
+}
+
+const areaDellaPersona = async (db: D1Database, personaId: string, area: string) =>
+  Boolean(await db.prepare('SELECT 1 AS si FROM aree WHERE persona_id = ? AND id = ?').bind(personaId, area).first());
+
+/** UPDATE con un elenco CHIUSO di colonne: i nomi non arrivano mai dalla richiesta. */
+function aggiorna(db: D1Database, tabella: 'problemi' | 'medici' | 'presidi', id: string, colonne: Record<string, string>, m: Record<string, unknown>) {
+  const campi = Object.keys(colonne).filter((k) => m[k] !== undefined);
+  if (!campi.length) return [];
+  return [db.prepare(`UPDATE ${tabella} SET ${campi.map((k) => `${colonne[k]} = ?`).join(', ')} WHERE id = ?`).bind(...campi.map((k) => m[k] ?? null), id)];
+}
+
+const voce = (c: Context<Contesto>, acc: Exclude<Accesso, Response>, azione: 'creazione' | 'modifica' | 'eliminazione', risorsa: string, dettaglio?: Record<string, string | number | boolean>) =>
+  voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione, risorsa, ...(dettaglio ? { dettaglio } : {}) });
+
+async function leggiLista(c: Context<Contesto>, acc: Exclude<Accesso, Response>, cosa: string, righe: number) {
+  await registra(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'lettura', risorsa: `persone/${acc.personaId}/${cosa}`, dettaglio: { righe } });
+}
+
+/* ============================================================ condizioni */
+
+async function caricaCondizioni(db: D1Database, personaId: string, opz: { soloId?: string; stato?: string } = {}): Promise<Condizione[]> {
+  const cond = ['persona_id = ?'];
+  const val = [personaId];
+  if (opz.soloId) { cond.push('id = ?'); val.push(opz.soloId); }
+  if (opz.stato) { cond.push('stato = ?'); val.push(opz.stato); }
+  // in corso prima, risolte in fondo; dentro ogni stato dalla piu' recente
+  const r = await db.prepare(
+    `SELECT id, nome, area_id AS area, disciplina, dal, stato, tipo_esito, note, font_id AS origine_id FROM problemi
+     WHERE ${cond.join(' AND ')}
+     ORDER BY CASE stato WHEN 'attivo' THEN 0 WHEN 'cronico' THEN 1 WHEN 'esito' THEN 2 ELSE 3 END, dal DESC, nome, id`,
+  ).bind(...val).all<Condizione>();
+  return r.results;
+}
+
+async function verificaCondizione(db: D1Database, personaId: string, m: { area?: string | undefined; origine_id?: string | null | undefined }): Promise<string | null> {
+  if (m.area !== undefined && !(await areaDellaPersona(db, personaId, m.area))) return 'Area non valida';
+  if (m.origine_id && !(await dellaPersona(db, 'eventi', m.origine_id, personaId))) return 'Referto di origine non valido';
+  return null;
+}
+
+/** ?stato=attivo|cronico|esito|risolto per filtrare; senza, tutte. */
+schede.get('/persone/:id/condizioni', async (c) => {
+  const acc = await accessoPersona(c, c.req.param('id'), 'leggere');
+  if (acc instanceof Response) return acc;
+  const stato = c.req.query('stato');
+  if (stato !== undefined && !(STATI_CONDIZIONE as readonly string[]).includes(stato)) return c.json({ errore: 'Stato non valido' }, 400);
+  const lista = await caricaCondizioni(c.env.DB, acc.personaId, stato ? { stato } : {});
+  await leggiLista(c, acc, 'condizioni', lista.length);
+  return c.json(lista);
+});
+
+schede.post('/persone/:id/condizioni', limiteJson, async (c) => {
+  const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
+  if (acc instanceof Response) return acc;
+  const d = NuovaCondizione.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  const m = d.data;
+  const err = await verificaCondizione(c.env.DB, acc.personaId, m);
+  if (err) return c.json({ errore: err }, 400);
+  const id = nuovoId('cond');
+  await c.env.DB.batch([
+    c.env.DB.prepare('INSERT INTO problemi (id, persona_id, nome, area_id, disciplina, dal, stato, tipo_esito, note, font_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(id, acc.personaId, m.nome, m.area, m.disciplina, m.dal, m.stato, m.tipo_esito, m.note, m.origine_id),
+    voce(c, acc, 'creazione', 'condizioni/' + id),
+  ]);
+  const [creata] = await caricaCondizioni(c.env.DB, acc.personaId, { soloId: id });
+  return c.json(creata, 201);
+});
+
+const COLONNE_CONDIZIONE = { nome: 'nome', area: 'area_id', disciplina: 'disciplina', dal: 'dal', stato: 'stato', tipo_esito: 'tipo_esito', note: 'note', origine_id: 'font_id' };
+
+schede.patch('/condizioni/:id', limiteJson, async (c) => {
+  const id = c.req.param('id');
+  const acc = await accessoRiga(c, 'problemi', id, 'scrivere');
+  if (acc instanceof Response) return acc;
+  const d = ModificaCondizione.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  const err = await verificaCondizione(c.env.DB, acc.personaId, d.data);
+  if (err) return c.json({ errore: err }, 400);
+  await c.env.DB.batch([...aggiorna(c.env.DB, 'problemi', id, COLONNE_CONDIZIONE, d.data), voce(c, acc, 'modifica', 'condizioni/' + id)]);
+  const [agg] = await caricaCondizioni(c.env.DB, acc.personaId, { soloId: id });
+  return c.json(agg);
+});
+
+schede.delete('/condizioni/:id', async (c) => {
+  const id = c.req.param('id');
+  const acc = await accessoRiga(c, 'problemi', id, 'scrivere');
+  if (acc instanceof Response) return acc;
+  await c.env.DB.batch([c.env.DB.prepare('DELETE FROM problemi WHERE id = ?').bind(id), voce(c, acc, 'eliminazione', 'condizioni/' + id)]);
+  return c.json({ eliminato: true });
+});
+
+/* ================================================================ medici */
+
+const CAMPI_MEDICO = ['nome', 'specialita', 'tel', 'cell', 'email', 'sito', 'indirizzo', 'struttura', 'struttura_indirizzo', 'struttura_tel', 'orari', 'note'] as const;
+const COLONNE_MEDICO = Object.fromEntries(CAMPI_MEDICO.map((k) => [k, k]));
+
+async function caricaMedici(db: D1Database, personaId: string, soloId?: string): Promise<Medico[]> {
+  const r = await db.prepare(
+    `SELECT m.id, ${CAMPI_MEDICO.map((k) => 'm.' + k).join(', ')},
+            (SELECT COUNT(*) FROM eventi e WHERE e.medico_id = m.id) AS eventi,
+            (SELECT COUNT(*) FROM scadenze s WHERE s.medico_id = m.id) AS impegni
+     FROM medici m WHERE m.persona_id = ?${soloId ? ' AND m.id = ?' : ''} ORDER BY m.nome, m.id`,
+  ).bind(...(soloId ? [personaId, soloId] : [personaId])).all<Medico>();
+  return r.results;
+}
+
+schede.get('/persone/:id/medici', async (c) => {
+  const acc = await accessoPersona(c, c.req.param('id'), 'leggere');
+  if (acc instanceof Response) return acc;
+  const lista = await caricaMedici(c.env.DB, acc.personaId);
+  await leggiLista(c, acc, 'medici', lista.length);
+  return c.json(lista);
+});
+
+schede.post('/persone/:id/medici', limiteJson, async (c) => {
+  const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
+  if (acc instanceof Response) return acc;
+  const d = NuovoMedico.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  const id = nuovoId('med');
+  await c.env.DB.batch([
+    c.env.DB.prepare(`INSERT INTO medici (id, persona_id, ${CAMPI_MEDICO.join(', ')}) VALUES (?, ?, ${CAMPI_MEDICO.map(() => '?').join(', ')})`)
+      .bind(id, acc.personaId, ...CAMPI_MEDICO.map((k) => d.data[k])),
+    voce(c, acc, 'creazione', 'medici/' + id),
+  ]);
+  const [creato] = await caricaMedici(c.env.DB, acc.personaId, id);
+  return c.json(creato, 201);
+});
+
+schede.patch('/medici/:id', limiteJson, async (c) => {
+  const id = c.req.param('id');
+  const acc = await accessoRiga(c, 'medici', id, 'scrivere');
+  if (acc instanceof Response) return acc;
+  const d = ModificaMedico.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  await c.env.DB.batch([...aggiorna(c.env.DB, 'medici', id, COLONNE_MEDICO, d.data), voce(c, acc, 'modifica', 'medici/' + id)]);
+  const [agg] = await caricaMedici(c.env.DB, acc.personaId, id);
+  return c.json(agg);
+});
+
+/** Eliminare un medico dalla rubrica non tocca eventi e impegni: perdono solo il collegamento (il nome scritto in «chi» resta). */
+schede.delete('/medici/:id', async (c) => {
+  const id = c.req.param('id');
+  const acc = await accessoRiga(c, 'medici', id, 'scrivere');
+  if (acc instanceof Response) return acc;
+  const [prima] = await caricaMedici(c.env.DB, acc.personaId, id);
+  await c.env.DB.batch([
+    c.env.DB.prepare('DELETE FROM medici WHERE id = ?').bind(id),
+    voce(c, acc, 'eliminazione', 'medici/' + id, { eventi: prima?.eventi ?? 0, impegni: prima?.impegni ?? 0 }),
+  ]);
+  return c.json({ eliminato: true, scollegati: { eventi: prima?.eventi ?? 0, impegni: prima?.impegni ?? 0 } });
+});
+
+/* =============================================================== presidi */
+
+async function caricaPresidi(db: D1Database, personaId: string, soloId?: string): Promise<Presidio[]> {
+  const r = await db.prepare(
+    `SELECT id, nome, tipo, lato, dal, garanzia, fornitore, note, area_id AS area FROM presidi
+     WHERE persona_id = ?${soloId ? ' AND id = ?' : ''} ORDER BY nome, id`,
+  ).bind(...(soloId ? [personaId, soloId] : [personaId])).all<Presidio>();
+  return r.results;
+}
+
+const COLONNE_PRESIDIO = { nome: 'nome', tipo: 'tipo', lato: 'lato', dal: 'dal', garanzia: 'garanzia', fornitore: 'fornitore', note: 'note', area: 'area_id' };
+
+schede.get('/persone/:id/presidi', async (c) => {
+  const acc = await accessoPersona(c, c.req.param('id'), 'leggere');
+  if (acc instanceof Response) return acc;
+  const lista = await caricaPresidi(c.env.DB, acc.personaId);
+  await leggiLista(c, acc, 'presidi', lista.length);
+  return c.json(lista);
+});
+
+schede.post('/persone/:id/presidi', limiteJson, async (c) => {
+  const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
+  if (acc instanceof Response) return acc;
+  const d = NuovoPresidio.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  const m = d.data;
+  if (m.area && !(await areaDellaPersona(c.env.DB, acc.personaId, m.area))) return c.json({ errore: 'Area non valida' }, 400);
+  const id = nuovoId('pres');
+  await c.env.DB.batch([
+    c.env.DB.prepare('INSERT INTO presidi (id, persona_id, nome, tipo, lato, dal, garanzia, fornitore, note, area_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(id, acc.personaId, m.nome, m.tipo, m.lato, m.dal, m.garanzia, m.fornitore, m.note, m.area),
+    voce(c, acc, 'creazione', 'presidi/' + id),
+  ]);
+  const [creato] = await caricaPresidi(c.env.DB, acc.personaId, id);
+  return c.json(creato, 201);
+});
+
+schede.patch('/presidi/:id', limiteJson, async (c) => {
+  const id = c.req.param('id');
+  const acc = await accessoRiga(c, 'presidi', id, 'scrivere');
+  if (acc instanceof Response) return acc;
+  const d = ModificaPresidio.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  if (d.data.area && !(await areaDellaPersona(c.env.DB, acc.personaId, d.data.area))) return c.json({ errore: 'Area non valida' }, 400);
+  await c.env.DB.batch([...aggiorna(c.env.DB, 'presidi', id, COLONNE_PRESIDIO, d.data), voce(c, acc, 'modifica', 'presidi/' + id)]);
+  const [agg] = await caricaPresidi(c.env.DB, acc.personaId, id);
+  return c.json(agg);
+});
+
+schede.delete('/presidi/:id', async (c) => {
+  const id = c.req.param('id');
+  const acc = await accessoRiga(c, 'presidi', id, 'scrivere');
+  if (acc instanceof Response) return acc;
+  await c.env.DB.batch([c.env.DB.prepare('DELETE FROM presidi WHERE id = ?').bind(id), voce(c, acc, 'eliminazione', 'presidi/' + id)]);
+  return c.json({ eliminato: true });
+});

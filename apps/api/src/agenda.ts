@@ -26,7 +26,7 @@ async function caricaImpegni(db: D1Database, personaId: string, opz: { soloId?: 
   const [base, aree, all] = await db.batch([
     // aperti: prima i piu' vicini (data fissata o finestra), senza data in fondo; fatti: dal piu' recente
     db.prepare(`SELECT s.id, s.tit, s.tipo, s.disciplina, s.data, s.entro, s.ora, s.dove, s.chi, s.note, s.porta, s.domande,
-                s.origine_id, s.per_id, s.fatto, s.evento_id FROM scadenze s WHERE ${w}
+                s.origine_id, s.per_id, s.medico_id, s.fatto, s.evento_id FROM scadenze s WHERE ${w}
                 ORDER BY s.fatto, CASE WHEN s.fatto = 0 THEN COALESCE(s.data, s.entro) IS NULL END,
                          CASE WHEN s.fatto = 0 THEN COALESCE(s.data, s.entro) END,
                          CASE WHEN s.fatto = 1 THEN COALESCE(s.data, s.entro) END DESC, s.id`).bind(...val),
@@ -63,9 +63,10 @@ async function creaCiclo(db: D1Database, id: string, perId: string): Promise<boo
 }
 
 /** Riferimenti: aree, visita d'origine, impegno preparato. Tutti della stessa persona. */
-async function riferimenti(db: D1Database, personaId: string, m: { aree?: string[] | undefined; origine_id?: string | null | undefined; per_id?: string | null | undefined }, id?: string): Promise<string | null> {
+async function riferimenti(db: D1Database, personaId: string, m: { aree?: string[] | undefined; origine_id?: string | null | undefined; per_id?: string | null | undefined; medico_id?: string | null | undefined }, id?: string): Promise<string | null> {
   if (m.aree && !(await areeValide(db, personaId, m.aree))) return 'Area non valida';
   if (m.origine_id && !(await dellaPersona(db, 'eventi', m.origine_id, personaId))) return "Visita d'origine non valida";
+  if (m.medico_id && !(await dellaPersona(db, 'medici', m.medico_id, personaId))) return 'Medico non valido';
   if (m.per_id) {
     if (m.per_id === id) return 'Un impegno non puo\' preparare se stesso';
     if (!(await dellaPersona(db, 'scadenze', m.per_id, personaId))) return 'Impegno collegato non valido';
@@ -107,9 +108,9 @@ agenda.post('/persone/:id/agenda', limiteJson, async (c) => {
   const id = nuovoId('ag');
   await c.env.DB.batch([
     c.env.DB.prepare(
-      `INSERT INTO scadenze (id, persona_id, tit, tipo, disciplina, data, entro, ora, dove, chi, note, porta, domande, origine_id, per_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).bind(id, acc.personaId, m.tit, m.tipo, m.disciplina, m.data, m.entro, m.ora, m.dove, m.chi, m.note, m.porta, m.domande, m.origine_id, m.per_id),
+      `INSERT INTO scadenze (id, persona_id, tit, tipo, disciplina, data, entro, ora, dove, chi, note, porta, domande, origine_id, per_id, medico_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(id, acc.personaId, m.tit, m.tipo, m.disciplina, m.data, m.entro, m.ora, m.dove, m.chi, m.note, m.porta, m.domande, m.origine_id, m.per_id, m.medico_id),
     ...righeAree(c.env.DB, id, acc.personaId, m.aree),
     voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: 'agenda/' + id }),
   ]);
@@ -117,7 +118,7 @@ agenda.post('/persone/:id/agenda', limiteJson, async (c) => {
   return c.json(creato, 201);
 });
 
-const COLONNE = ['tit', 'tipo', 'disciplina', 'data', 'entro', 'ora', 'dove', 'chi', 'note', 'porta', 'domande', 'origine_id', 'per_id'] as const;
+const COLONNE = ['tit', 'tipo', 'disciplina', 'data', 'entro', 'ora', 'dove', 'chi', 'note', 'porta', 'domande', 'origine_id', 'per_id', 'medico_id'] as const;
 
 agenda.patch('/agenda/:id', limiteJson, async (c) => {
   const id = c.req.param('id');
@@ -154,9 +155,10 @@ agenda.post('/agenda/:id/fissa', limiteJson, async (c) => {
   const d = FissaImpegno.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const f = d.data;
+  if (f.medico_id && !(await dellaPersona(c.env.DB, 'medici', f.medico_id, acc.personaId))) return c.json({ errore: 'Medico non valido' }, 400);
   await c.env.DB.batch([
-    c.env.DB.prepare(`UPDATE scadenze SET data = ?, entro = NULL, ora = ?, dove = COALESCE(?, dove), chi = COALESCE(?, chi) WHERE id = ?`)
-      .bind(f.data, f.ora, f.dove ?? null, f.chi ?? null, id),
+    c.env.DB.prepare(`UPDATE scadenze SET data = ?, entro = NULL, ora = ?, dove = COALESCE(?, dove), chi = COALESCE(?, chi), medico_id = COALESCE(?, medico_id) WHERE id = ?`)
+      .bind(f.data, f.ora, f.dove ?? null, f.chi ?? null, f.medico_id ?? null, id),
     voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'agenda/' + id, dettaglio: { fissato: true } }),
   ]);
   const [agg] = await caricaImpegni(c.env.DB, acc.personaId, { soloId: id, stato: 'tutti' });

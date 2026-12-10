@@ -53,7 +53,7 @@ async function caricaEventi(db: D1Database, personaId: string, soloId?: string):
   const [ev, aree, coll, all] = await db.batch([
     db.prepare(
       `SELECT e.id, e.persona_id, e.data, e.ora, e.tipo, e.tit, e.dove, e.chi, e.testo, e.disciplina, e.categoria,
-              e.tipo_prestazione, e.origine_id
+              e.tipo_prestazione, e.origine_id, e.medico_id
        FROM eventi e WHERE e.persona_id = ?${filtro} ORDER BY e.data DESC, e.ora DESC, e.id`,
     ).bind(...legami),
     db.prepare(`SELECT ea.evento_id, ea.area_id FROM eventi_aree ea JOIN eventi e ON e.id = ea.evento_id WHERE e.persona_id = ?${filtro} ORDER BY ea.ordine`).bind(...legami),
@@ -116,13 +116,14 @@ eventi.post('/persone/:id/eventi', limiteJson, async (c) => {
   const aree = [...new Set(e.aree)];
   if (!(await areeValide(c.env.DB, acc.personaId, aree))) return c.json({ errore: 'Area non valida' }, 400);
   if (e.origine_id && !(await stessaPersona(c.env.DB, acc.personaId, e.origine_id))) return c.json({ errore: "Evento d'origine non valido" }, 400);
+  if (e.medico_id && !(await dellaPersona(c.env.DB, 'medici', e.medico_id, acc.personaId))) return c.json({ errore: 'Medico non valido' }, 400);
 
   const id = nuovoId('ev');
   await c.env.DB.batch([
     c.env.DB.prepare(
-      `INSERT INTO eventi (id, persona_id, data, ora, tipo, tit, dove, chi, testo, disciplina, categoria, tipo_prestazione, origine_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).bind(id, acc.personaId, e.data, e.ora, e.tipo, e.tit, e.dove, e.chi, e.testo, e.disciplina, e.categoria, e.tipo_prestazione, e.origine_id),
+      `INSERT INTO eventi (id, persona_id, data, ora, tipo, tit, dove, chi, testo, disciplina, categoria, tipo_prestazione, origine_id, medico_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(id, acc.personaId, e.data, e.ora, e.tipo, e.tit, e.dove, e.chi, e.testo, e.disciplina, e.categoria, e.tipo_prestazione, e.origine_id, e.medico_id),
     ...aree.map((a, i) => c.env.DB.prepare('INSERT INTO eventi_aree (evento_id, persona_id, area_id, ordine) VALUES (?, ?, ?, ?)').bind(id, acc.personaId, a, i)),
     voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: 'eventi/' + id }),
   ]);
@@ -131,7 +132,7 @@ eventi.post('/persone/:id/eventi', limiteJson, async (c) => {
 });
 
 /* colonne modificabili: elenco chiuso, niente nomi di colonna presi dalla richiesta */
-const COLONNE = ['data', 'ora', 'tipo', 'tit', 'dove', 'chi', 'testo', 'disciplina', 'categoria', 'tipo_prestazione', 'origine_id'] as const;
+const COLONNE = ['data', 'ora', 'tipo', 'tit', 'dove', 'chi', 'testo', 'disciplina', 'categoria', 'tipo_prestazione', 'origine_id', 'medico_id'] as const;
 
 eventi.patch('/eventi/:id', limiteJson, async (c) => {
   const id = c.req.param('id');
@@ -143,6 +144,7 @@ eventi.patch('/eventi/:id', limiteJson, async (c) => {
   if (m.aree && !(await areeValide(c.env.DB, acc.personaId, [...new Set(m.aree)]))) return c.json({ errore: 'Area non valida' }, 400);
   if (m.origine_id === id) return c.json({ errore: "Un evento non puo' essere l'origine di se stesso" }, 400);
   if (m.origine_id && !(await stessaPersona(c.env.DB, acc.personaId, m.origine_id))) return c.json({ errore: "Evento d'origine non valido" }, 400);
+  if (m.medico_id && !(await dellaPersona(c.env.DB, 'medici', m.medico_id, acc.personaId))) return c.json({ errore: 'Medico non valido' }, 400);
 
   const campi = COLONNE.filter((k) => m[k] !== undefined);
   const istruzioni: D1PreparedStatement[] = [];

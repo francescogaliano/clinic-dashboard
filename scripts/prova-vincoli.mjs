@@ -31,6 +31,11 @@ const casi = [
   ['chiamata AI senza consenso', `INSERT INTO chiamate_ai(id,quando,utente_id,spazio_id,consenso_id,fornitore,modello,scopo,byte_inviati,pseudonimizzato,esito) VALUES('a1',${T},'u_prova','s_prova','manca','x','y','estrazione_referto',10,1,'ok')`],
   ['chiamata AI per interpretare', `INSERT INTO consensi(id,utente_id,tipo,versione_documento,dato) VALUES('c2','u_prova','ai_estrazione','v1',${T}); INSERT INTO chiamate_ai(id,quando,utente_id,spazio_id,consenso_id,fornitore,modello,scopo,byte_inviati,pseudonimizzato,esito) VALUES('a2',${T},'u_prova','s_prova','c2','x','y','diagnosi',10,1,'ok')`],
   ['tipo di parametro inventato', "INSERT INTO analiti(id,persona_id,nome,area_id,tipo) VALUES('a3','p','X','cardio','numerico')"],
+  ['condizione con stato scritto male (sparisce dalla sintesi)', "INSERT INTO problemi(id,persona_id,nome,area_id,stato) VALUES('pr2','p','x','cardio','Attivo')"],
+  ['condizione con tipo di esito inventato', "INSERT INTO problemi(id,persona_id,nome,area_id,stato,tipo_esito) VALUES('pr3','p','x','cardio','esito','grave')"],
+  ['condizione senza nome', "INSERT INTO problemi(id,persona_id,nome,area_id) VALUES('pr4','p','','cardio')"],
+  ['garanzia del presidio con data scritta male', "INSERT INTO presidi(id,persona_id,nome,garanzia) VALUES('pd1','p','Apparecchio','31/12/2027')"],
+  ['presidio in un\'area che non esiste', "INSERT INTO presidi(id,persona_id,nome,area_id) VALUES('pd2','p','Occhiali','boh')"],
 ];
 let ko = 0;
 for (const [nome, q] of casi) {
