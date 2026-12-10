@@ -3,6 +3,7 @@
  * Stessa struttura della vecchia app (vistaOggi), senza i giudizi sui valori
  * (regola 5): niente «fuori norma», «in miglioramento», conteggi d'allarme.
  */
+import { ProssimeMosse } from './Passaggi';
 import { titoloDoc } from './Documenti';
 import { useState, type ReactNode } from 'react';
 import type { Condizione, Farmaco, Impegno } from '@quadro/shared';
@@ -73,6 +74,7 @@ export function Panoramica(props: Props) {
         </div>
       </section>
       {avvisi.length > 0 && <div className="alrt">{avvisi.map((a, i) => <div key={i}>{a}</div>)}</div>}
+      <ProssimeMosse c={props} />
 
       <p className="lead" style={{ marginTop: 0 }}>📋 Da fare
         <span style={{ fontWeight: 400, fontSize: 12.5, color: 'var(--ink-3)', marginLeft: 8 }}>

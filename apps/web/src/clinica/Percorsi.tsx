@@ -4,6 +4,7 @@
  * «nasce da», piu' gli impegni prescritti, le condizioni emerse e le terapie
  * avviate. Protetto dai giri (A nasce da B che nasce da A) e dalla profondita'.
  */
+import { Punti } from './Passaggi';
 import { useState } from 'react';
 import type { Condizione, Evento, Farmaco, Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto } from './comuni';
@@ -172,6 +173,7 @@ function Scheda({ n, c }: { n: Nodo; c: Ctx }) {
         <div className="q" style={{ color: 'var(--terapia)', fontWeight: 600 }}>⏳ {s.data ? corto(s.data) : `da fissare${s.entro ? ` · entro ${corto(s.entro)}` : ''}`}</div>
         <button className="t" onClick={() => vai('agenda', s.id)} title="apri nell'Agenda">{s.tit}</button>
         {s.dove && <small>{s.dove}</small>}
+        <Punti s={s} />
       </div>
     );
   }

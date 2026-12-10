@@ -10,11 +10,12 @@ import { nuovoId } from './cripto';
 import { accessoPersona, accessoRiga, dellaPersona, leggiJson, limiteJson, primoErrore } from './comuni';
 import { COLONNE_ALLEGATO, limiteAllegato, salvaAllegato } from './eventi';
 import { registra, voceRegistro } from './registro';
+import { caricaPassaggi, canaleAbituale, istruzioneSpunta, istruzioniCambioCanale, istruzioniModello } from './passaggi';
 
 export const agenda = new Hono<Contesto>();
 for (const p of ['/persone/:id/agenda', '/agenda/*']) agenda.use(p, richiediUtente);
 
-type Riga = Omit<Impegno, 'aree' | 'allegati' | 'fatto'> & { fatto: number };
+type Riga = Omit<Impegno, 'aree' | 'allegati' | 'fatto' | 'passaggi'> & { fatto: number };
 
 async function caricaImpegni(db: D1Database, personaId: string, opz: { soloId?: string; stato?: 'aperti' | 'fatti' | 'tutti' } = {}): Promise<Impegno[]> {
   const cond = ['s.persona_id = ?'];
@@ -26,7 +27,7 @@ async function caricaImpegni(db: D1Database, personaId: string, opz: { soloId?: 
   const [base, aree, all] = await db.batch([
     // aperti: prima i piu' vicini (data fissata o finestra), senza data in fondo; fatti: dal piu' recente
     db.prepare(`SELECT s.id, s.tit, s.tipo, s.disciplina, s.data, s.entro, s.ora, s.dove, s.chi, s.note, s.porta, s.domande,
-                s.origine_id, s.per_id, s.medico_id, s.fatto, s.evento_id FROM scadenze s WHERE ${w}
+                s.origine_id, s.per_id, s.medico_id, s.fatto, s.evento_id, s.canale, s.priorita FROM scadenze s WHERE ${w}
                 ORDER BY s.fatto, CASE WHEN s.fatto = 0 THEN COALESCE(s.data, s.entro) IS NULL END,
                          CASE WHEN s.fatto = 0 THEN COALESCE(s.data, s.entro) END,
                          CASE WHEN s.fatto = 1 THEN COALESCE(s.data, s.entro) END DESC, s.id`).bind(...val),
@@ -41,7 +42,9 @@ async function caricaImpegni(db: D1Database, personaId: string, opz: { soloId?: 
     const { sid, chiave, ...a } = r;
     allDi.set(sid, [...(allDi.get(sid) ?? []), { ...a, disponibile: chiave !== null }]);
   }
-  return ((base?.results ?? []) as Riga[]).map((r) => ({ ...r, fatto: Boolean(r.fatto), aree: areeDi.get(r.id) ?? [], allegati: allDi.get(r.id) ?? [] }));
+  const righe = (base?.results ?? []) as Riga[];
+  const passi = await caricaPassaggi(db, righe.map((r) => r.id));
+  return righe.map((r) => ({ ...r, fatto: Boolean(r.fatto), aree: areeDi.get(r.id) ?? [], allegati: allDi.get(r.id) ?? [], passaggi: passi.get(r.id) ?? [] }));
 }
 
 async function areeValide(db: D1Database, personaId: string, aree: string[]): Promise<boolean> {
@@ -106,11 +109,16 @@ agenda.post('/persone/:id/agenda', limiteJson, async (c) => {
   const err = await riferimenti(c.env.DB, acc.personaId, m);
   if (err) return c.json({ errore: err }, 400);
   const id = nuovoId('ag');
+  // il canale non detto si prende dalle abitudini; i passaggi nascono dal modello del canale
+  const canale = m.canale || await canaleAbituale(c.env.DB, acc.personaId, m.tipo, m.disciplina);
+  const passi = await istruzioniModello(c.env.DB, acc.personaId, id, m.tipo, m.disciplina, canale, Boolean(m.data));
   await c.env.DB.batch([
     c.env.DB.prepare(
-      `INSERT INTO scadenze (id, persona_id, tit, tipo, disciplina, data, entro, ora, dove, chi, note, porta, domande, origine_id, per_id, medico_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).bind(id, acc.personaId, m.tit, m.tipo, m.disciplina, m.data, m.entro, m.ora, m.dove, m.chi, m.note, m.porta, m.domande, m.origine_id, m.per_id, m.medico_id),
+      `INSERT INTO scadenze (id, persona_id, tit, tipo, disciplina, data, entro, ora, dove, chi, note, porta, domande, origine_id, per_id, medico_id, canale, priorita, creato)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(id, acc.personaId, m.tit, m.tipo, m.disciplina, m.data, m.entro, m.ora, m.dove, m.chi, m.note, m.porta, m.domande, m.origine_id, m.per_id, m.medico_id,
+      passi.length ? canale : '', m.priorita, new Date().toISOString()),
+    ...passi,
     ...righeAree(c.env.DB, id, acc.personaId, m.aree),
     voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: 'agenda/' + id }),
   ]);
@@ -118,7 +126,7 @@ agenda.post('/persone/:id/agenda', limiteJson, async (c) => {
   return c.json(creato, 201);
 });
 
-const COLONNE = ['tit', 'tipo', 'disciplina', 'data', 'entro', 'ora', 'dove', 'chi', 'note', 'porta', 'domande', 'origine_id', 'per_id', 'medico_id'] as const;
+const COLONNE = ['tit', 'tipo', 'disciplina', 'data', 'entro', 'ora', 'dove', 'chi', 'note', 'porta', 'domande', 'origine_id', 'per_id', 'medico_id', 'canale', 'priorita'] as const;
 
 agenda.patch('/agenda/:id', limiteJson, async (c) => {
   const id = c.req.param('id');
@@ -133,6 +141,11 @@ agenda.patch('/agenda/:id', limiteJson, async (c) => {
   const istruzioni: D1PreparedStatement[] = [];
   if (campi.length) istruzioni.push(c.env.DB.prepare(`UPDATE scadenze SET ${campi.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).bind(...campi.map((k) => m[k] ?? null), id));
   if (m.aree) istruzioni.push(...righeAree(c.env.DB, id, acc.personaId, m.aree));
+  if (m.canale) {
+    // cambio di canale: i passaggi del modello non ancora fatti si adeguano; il resto resta
+    const ora = await c.env.DB.prepare('SELECT tipo, canale FROM scadenze WHERE id = ?').bind(id).first<{ tipo: string; canale: string }>();
+    if (ora && (ora.canale !== m.canale || m.tipo)) istruzioni.push(...await istruzioniCambioCanale(c.env.DB, acc.personaId, id, m.tipo ?? ora.tipo, m.canale));
+  }
   istruzioni.push(voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'agenda/' + id }));
   try {
     await c.env.DB.batch(istruzioni);
@@ -159,6 +172,7 @@ agenda.post('/agenda/:id/fissa', limiteJson, async (c) => {
   await c.env.DB.batch([
     c.env.DB.prepare(`UPDATE scadenze SET data = ?, entro = NULL, ora = ?, dove = COALESCE(?, dove), chi = COALESCE(?, chi), medico_id = COALESCE(?, medico_id) WHERE id = ?`)
       .bind(f.data, f.ora, f.dove ?? null, f.chi ?? null, f.medico_id ?? null, id),
+    istruzioneSpunta(c.env.DB, { scadenzaId: id }, 'prenotazione', null), // fissare = prenotato oggi
     voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'agenda/' + id, dettaglio: { fissato: true } }),
   ]);
   const [agg] = await caricaImpegni(c.env.DB, acc.personaId, { soloId: id, stato: 'tutti' });
@@ -175,6 +189,14 @@ agenda.post('/agenda/:id/fatto', limiteJson, async (c) => {
   if (d.data.evento_id && !(await dellaPersona(c.env.DB, 'eventi', d.data.evento_id, acc.personaId))) return c.json({ errore: 'Evento non valido' }, 400);
   await c.env.DB.batch([
     c.env.DB.prepare('UPDATE scadenze SET fatto = 1, evento_id = ? WHERE id = ?').bind(d.data.evento_id, id),
+    // chiuso = fatto (nel giorno fissato, se c'era); se l'evento ha gia' il suo referto, anche il referto
+    c.env.DB.prepare(`UPDATE passaggi SET stato = 'fatto', fatto_il = COALESCE((SELECT data FROM scadenze WHERE id = ?), ?)
+                      WHERE scadenza_id = ? AND chiave = 'fatto' AND stato = 'da_fare'`).bind(id, new Date().toISOString().slice(0, 10), id),
+    ...(d.data.evento_id ? [c.env.DB.prepare(`UPDATE passaggi SET stato = 'fatto', fatto_il = ?, allegato_id = COALESCE(allegato_id,
+        (SELECT a.id FROM allegati a WHERE a.evento_id = ? AND a.tipo_doc IN ('referto', 'lettera_dimissione') ORDER BY a.ordine LIMIT 1))
+      WHERE scadenza_id = ? AND chiave = 'referto' AND stato = 'da_fare'
+        AND EXISTS (SELECT 1 FROM allegati a WHERE a.evento_id = ? AND a.tipo_doc IN ('referto', 'lettera_dimissione'))`)
+      .bind(new Date().toISOString().slice(0, 10), d.data.evento_id, id, d.data.evento_id)] : []),
     voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'agenda/' + id, dettaglio: { fatto: true } }),
   ]);
   const [agg] = await caricaImpegni(c.env.DB, acc.personaId, { soloId: id, stato: 'tutti' });

@@ -5,11 +5,11 @@
  * nelle modifiche parziali). La risposta valida e' quella del server.
  */
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { STATI_CONDIZIONE, TIPI_DOCUMENTO, TIPI_ESITO, TIPI_IMPEGNO, normalizzaNome, type TipoDocumento, suggerisciTipoDoc } from '@quadro/shared';
+import { STATI_CONDIZIONE, TIPI_DOCUMENTO, TIPI_ESITO, TIPI_IMPEGNO, normalizzaNome, type TipoDocumento, suggerisciTipoDoc, PRIORITA, NOMI_PRIORITA } from '@quadro/shared';
 import { z } from 'zod';
 import { chiama, messaggio, post } from '../api';
 import { TIPI_EVENTO, corto, oggiIso, type Aree } from './comuni';
-import type { Dati } from './dati';
+import { azioni, type Dati } from './dati';
 import { FoglioEmergenza, FoglioVisita } from './Fogli';
 
 export type Richiesta = { cosa: string; id: string | null };
@@ -100,7 +100,8 @@ export function Modulo(p: Props) {
   if (richiesta.cosa === 'scegli') corpo = <Scegli {...p} />;
   else if (richiesta.cosa === 'profilo') corpo = <ModuloProfilo {...p} />;
   else if (richiesta.cosa === 'valore') corpo = <ModuloValore {...p} />;
-  else if (richiesta.cosa === 'documento') corpo = <ModuloDocumento {...p} />;
+  else if (richiesta.cosa === 'documento' || richiesta.cosa.startsWith('documento:')) corpo = <ModuloDocumento {...p} />;
+  else if (richiesta.cosa === 'prescrizioni') corpo = <ModuloPrescrizioni {...p} />;
   else if (richiesta.cosa === 'aree') corpo = <ModuloAree {...p} />;
   else if (richiesta.cosa.startsWith('foglio:') || richiesta.cosa === 'emergenza') corpo = <Foglio {...p} />;
   else corpo = <ModuloGenerico {...p} />;
@@ -421,12 +422,67 @@ const ESEMPI_TITOLO: Partial<Record<TipoDocumento, string>> = {
   fattura: 'es. Fattura visita privata', consenso: 'es. Consenso intervento cataratta',
 };
 
+/* «Cosa ha prescritto?»: dopo una visita, piu' impegni in un colpo, tutti nati da lei, ognuno con i suoi passaggi. */
+function ModuloPrescrizioni({ richiesta, d, personaId, chiudi, salvato }: Props) {
+  const visita = d.eventi.find((e) => e.id === richiesta.id);
+  type Voce = { tit: string; tipo: 'esame' | 'imaging' | 'visita'; entro: string };
+  const [voci, setVoci] = useState<Voce[]>([{ tit: '', tipo: 'esame', entro: '' }, { tit: '', tipo: 'esame', entro: '' }]);
+  const [canale, setCanale] = useState<'' | 'pubblico' | 'privato'>('');
+  const [priorita, setPriorita] = useState('');
+  const [errore, setErrore] = useState<string>();
+  const [invio, setInvio] = useState(false);
+  const metti = (i: number, k: keyof Voce, x: string) => setVoci(voci.map((v, j) => (j === i ? { ...v, [k]: x } : v)));
+  async function salva(ev: FormEvent) {
+    ev.preventDefault();
+    const buone = voci.filter((v) => v.tit.trim());
+    if (!buone.length) { setErrore('Scrivi almeno una cosa prescritta'); return; }
+    setInvio(true); setErrore(undefined);
+    try {
+      for (const v of buone) {
+        await azioni.nuovo(personaId, 'agenda', { tit: v.tit.trim(), tipo: v.tipo, entro: v.entro || null, origine_id: visita?.id ?? null,
+          aree: visita?.aree ?? [], priorita, ...(canale ? { canale } : {}) });
+      }
+      await salvato();
+    } catch (x) { setErrore(messaggio(x)); } finally { setInvio(false); }
+  }
+  return (
+    <form onSubmit={salva}>
+      <Testa tit="Cosa ha prescritto?" chiudi={chiudi} />
+      <div className="mbody">
+        {visita && <p style={{ fontSize: 13, color: 'var(--ink-3)', margin: '0 0 10px' }}>Dalla visita «{visita.tit}» del {corto(visita.data)}. Ogni riga diventa un impegno con i suoi passaggi.</p>}
+        {voci.map((v, i) => (
+          <div key={i} className="f2" style={{ marginBottom: 8 }}>
+            <div className="f" style={{ gridColumn: '1 / -1' }}><label>{i + 1}. Cosa</label><input value={v.tit} onChange={(e) => metti(i, 'tit', e.target.value)} placeholder="es. Esami del sangue, Risonanza encefalo, Controllo fra 3 mesi" /></div>
+            <div className="f"><label>Tipo</label><select value={v.tipo} onChange={(e) => metti(i, 'tipo', e.target.value)}>
+              <option value="esame">esame</option><option value="imaging">immagini (eco, RX, TAC, RM)</option><option value="visita">visita o controllo</option></select></div>
+            <div className="f"><label>Entro (se indicato)</label><input type="date" value={v.entro} onChange={(e) => metti(i, 'entro', e.target.value)} /></div>
+          </div>
+        ))}
+        <p><button type="button" className="mini" onClick={() => setVoci([...voci, { tit: '', tipo: 'esame', entro: '' }])}>＋ un'altra</button></p>
+        <div className="f2">
+          <div className="f"><label>Dove si fanno</label><select value={canale} onChange={(e) => setCanale(e.target.value as '' | 'pubblico' | 'privato')}>
+            <option value="">come le altre volte</option><option value="pubblico">servizio pubblico</option><option value="privato">privato</option></select></div>
+          <div className="f"><label>Priorita' sull'impegnativa</label><select value={priorita} onChange={(e) => setPriorita(e.target.value)}>
+            <option value="">non indicata</option>{PRIORITA.map((p) => <option key={p} value={p}>{NOMI_PRIORITA[p]}</option>)}</select></div>
+        </div>
+        {errore && <p className="alrt" role="alert" style={{ marginTop: 10 }}>{errore}</p>}
+      </div>
+      <div className="mfoot">
+        <button className="primary" disabled={invio}>{invio ? 'Salvo…' : 'Crea gli impegni'}</button>
+        <button type="button" className="ghost" onClick={chiudi}>Annulla</button>
+      </div>
+    </form>
+  );
+}
+
 function ModuloDocumento({ richiesta, d, personaId, chiudi, salvato }: Props) {
   const esistente = richiesta.id ? d.documenti.find((x) => x.id === richiesta.id) ?? null : null;
+  // «documento:<tipo>:<e|s>:<id>»: aperto da un passaggio (carica l'impegnativa, il referto…), gia' collegato
+  const [, tipoPreset, colPreset] = /^documento:([a-z_]+):(.+)$/.exec(richiesta.cosa) ?? [];
   const prima: CampiDoc = {
-    tipo_doc: esistente?.tipo_doc ?? 'referto', etichetta: esistente?.etichetta ?? '', data_doc: esistente?.data_doc ?? '',
+    tipo_doc: esistente?.tipo_doc ?? (tipoPreset as TipoDocumento | undefined) ?? 'referto', etichetta: esistente?.etichetta ?? '', data_doc: esistente?.data_doc ?? '',
     emesso_da: esistente?.emesso_da ?? '', medico_id: esistente?.medico_id ?? '', valido_fino: esistente?.valido_fino ?? '', note: esistente?.note ?? '',
-    collegato: esistente?.evento_id ? `e:${esistente.evento_id}` : esistente?.scadenza_id ? `s:${esistente.scadenza_id}` : '',
+    collegato: esistente?.evento_id ? `e:${esistente.evento_id}` : esistente?.scadenza_id ? `s:${esistente.scadenza_id}` : colPreset ?? '',
   };
   const [v, setV] = useState<CampiDoc>(prima);
   const [file, setFile] = useState<File | null>(null);
@@ -436,13 +492,20 @@ function ModuloDocumento({ richiesta, d, personaId, chiudi, salvato }: Props) {
   const cambia = (k: keyof CampiDoc, x: string) => setV((w) => ({ ...w, [k]: x }));
   /* categoria suggerita (dal nome del file o da dove lo si attacca): preselezionata e spiegata, mai imposta.
      Appena l'utente sceglie da se', il suggerimento si ferma. */
-  const [tipoToccato, setTipoToccato] = useState(Boolean(esistente));
+  const [tipoToccato, setTipoToccato] = useState(Boolean(esistente) || Boolean(tipoPreset));
   const [perche, setPerche] = useState('');
   const contesto = (col: string) => col.startsWith('s:') ? 'agenda' : col.startsWith('e:') ? d.eventi.find((e) => e.id === col.slice(2))?.tipo ?? null : null;
   const proponi = (nome: string, col: string) => {
     const s = suggerisciTipoDoc(nome, contesto(col));
     if (s) { setV((w) => ({ ...w, tipo_doc: s.tipo })); setPerche(s.perche); } else setPerche('');
   };
+
+  // un'impegnativa sola per piu' esami prescritti nella stessa visita: vale anche per i «fratelli»
+  const impPadre = v.collegato.startsWith('s:') ? d.agenda.find((x) => x.id === v.collegato.slice(2)) : null;
+  const fratelli = !esistente && v.tipo_doc === 'impegnativa' && impPadre?.origine_id
+    ? d.agenda.filter((x) => x.id !== impPadre.id && x.origine_id === impPadre.origine_id && !x.fatto && x.passaggi.some((p) => p.chiave === 'impegnativa' && p.stato === 'da_fare'))
+    : [];
+  const [anche, setAnche] = useState<Set<string>>(new Set());
 
   async function salva(ev: FormEvent) {
     ev.preventDefault();
@@ -457,6 +520,11 @@ function ModuloDocumento({ richiesta, d, personaId, chiudi, salvato }: Props) {
         const dove = v.collegato.startsWith('e:') ? `/api/eventi/${v.collegato.slice(2)}/allegati` : v.collegato.startsWith('s:') ? `/api/agenda/${v.collegato.slice(2)}/allegati` : `/api/persone/${personaId}/documenti`;
         const r = await fetch(`${dove}?${q}`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
         if (!r.ok) throw new Error(((await r.json().catch(() => null)) as { errore?: string } | null)?.errore ?? 'Caricamento non riuscito');
+        const caricato = (await r.json()) as { id: string };
+        for (const f of fratelli.filter((x) => anche.has(x.id))) {
+          const p = f.passaggi.find((x) => x.chiave === 'impegnativa')!;
+          await chiama(z.unknown(), `/api/passaggi/${p.id}`, { method: 'PATCH', body: JSON.stringify({ stato: 'fatto', allegato_id: caricato.id }) });
+        }
       } else {
         const m: Record<string, unknown> = {};
         const vecchio = { ...prima };
@@ -510,6 +578,10 @@ function ModuloDocumento({ richiesta, d, personaId, chiudi, salvato }: Props) {
               <optgroup label="Visite, esami, note">{d.eventi.slice().sort((a, b) => (a.data < b.data ? 1 : -1)).map((e) => <option key={e.id} value={`e:${e.id}`}>{corto(e.data)} — {e.tit}</option>)}</optgroup>
               <optgroup label="Impegni in agenda">{d.agenda.filter((s) => !s.fatto).map((s) => <option key={s.id} value={`s:${s.id}`}>{s.tit}{s.data ? ` — ${corto(s.data)}` : ''}</option>)}</optgroup>
             </select></div>
+          {fratelli.length > 0 && <div className="f" style={{ gridColumn: '1 / -1' }}><label>Questa impegnativa vale anche per</label>
+            {fratelli.map((f) => <label key={f.id} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14, color: 'var(--ink)' }}>
+              <input type="checkbox" style={{ width: 'auto' }} checked={anche.has(f.id)} onChange={(e) => { const n = new Set(anche); if (e.target.checked) n.add(f.id); else n.delete(f.id); setAnche(n); }} /> {f.tit}</label>)}
+            <small style={{ display: 'block', fontSize: 11.5, color: 'var(--ink-3)', marginTop: 3 }}>prescritti nella stessa visita: il passaggio «impegnativa» si spunta anche per loro</small></div>}
           <div className="f" style={{ gridColumn: '1 / -1' }}><label>Note</label><textarea value={v.note} onChange={(e) => cambia('note', e.target.value)} /></div>
         </div>
         {errore && <p className="alrt" role="alert" style={{ marginTop: 10 }}>{errore}</p>}

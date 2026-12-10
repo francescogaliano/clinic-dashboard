@@ -184,6 +184,8 @@ export function CartaEvento({ e, aperta, apri, aree, d, vai, modifica, esegui, p
           {mis.length > 0 && <button className="tag" style={{ cursor: 'pointer', fontWeight: 600 }} onClick={() => vai('valori', `evento:${e.id}`)}>📊 {mis.length} valor{mis.length === 1 ? 'e' : 'i'}</button>}
         </div>
         <Catena e={e} d={d} vai={vai} modifica={modifica} />
+        {puoScrivere && e.tipo === 'visita' && <p style={{ margin: '8px 0 0' }}><button className="mini" onClick={() => modifica('prescrizioni', e.id)}>＋ cosa ha prescritto</button>
+          <small style={{ color: 'var(--ink-3)', marginLeft: 6 }}>esami, visite, controlli: diventano impegni con i loro passaggi</small></p>}
         {puoScrivere && esegui && <Legami e={e} d={d} esegui={esegui} />}
       </div>
     </article>

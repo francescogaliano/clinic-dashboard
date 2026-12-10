@@ -612,8 +612,66 @@ export type Dose = z.infer<typeof Dose>;
  */
 export const TIPI_IMPEGNO = ['visita', 'esame', 'imaging', 'terapia', 'certificato', 'vaccino', 'altro'] as const;
 
+/* ------------------------------------------------- passaggi burocratici */
+
+/**
+ * Passaggi di un impegno. Il modello dipende dal canale; tutto il resto si aggiunge a mano.
+ * Le etichette dipendono dal tipo (visita «fatta», esame «fatto»).
+ */
+export const CHIAVI_PASSAGGIO = ['impegnativa', 'prenotazione', 'ticket', 'fatto', 'referto', 'riportato', 'fattura', 'altro'] as const;
+export type ChiavePassaggio = (typeof CHIAVI_PASSAGGIO)[number];
+export const CANALI = ['pubblico', 'privato'] as const;
+export type Canale = (typeof CANALI)[number];
+export const MODELLI_PASSAGGI: Record<Canale, ChiavePassaggio[]> = {
+  pubblico: ['impegnativa', 'prenotazione', 'fatto', 'referto'],
+  privato: ['prenotazione', 'fatto', 'referto'],
+};
+/** I tipi di impegno che attraversano passaggi (un vaccino o un certificato no, per ora). */
+export const TIPI_CON_PASSAGGI = ['visita', 'esame', 'imaging'] as const;
+export const PASSAGGI: Record<ChiavePassaggio, { eti: string; mossa: string }> = {
+  impegnativa: { eti: 'Impegnativa del medico di base', mossa: "Chiedi l'impegnativa al medico di base" },
+  prenotazione: { eti: 'Prenotazione', mossa: 'Prenota' },
+  ticket: { eti: 'Ticket o esenzione', mossa: "Paga il ticket o allega l'esenzione" },
+  fatto: { eti: 'Fatto', mossa: 'Segna che e\' stato fatto' },
+  referto: { eti: 'Referto ritirato', mossa: 'Ritira il referto' },
+  riportato: { eti: 'Riportato allo specialista', mossa: 'Porta il referto allo specialista' },
+  fattura: { eti: 'Fattura', mossa: 'Allega la fattura' },
+  altro: { eti: '', mossa: '' },
+};
+/**
+ * Classi di priorita' dell'impegnativa (Piano nazionale di governo delle liste d'attesa 2019-2021):
+ * tempo massimo per erogare la prestazione, dalla richiesta di prenotazione. Le Regioni possono avere
+ * regole di dettaglio proprie. Informazione amministrativa scritta sul foglio, non un giudizio clinico.
+ */
+export const PRIORITA = ['U', 'B', 'D', 'P'] as const;
+export type Priorita = (typeof PRIORITA)[number];
+export function giorniPriorita(p: Priorita, tipo: string): number {
+  return p === 'U' ? 3 : p === 'B' ? 10 : p === 'P' ? 120 : tipo === 'visita' ? 30 : 60;
+}
+export const NOMI_PRIORITA: Record<Priorita, string> = {
+  U: 'U · urgente, entro 72 ore', B: 'B · breve, entro 10 giorni', D: 'D · differibile, entro 30 giorni (visite) o 60 (esami)', P: 'P · programmata, entro 120 giorni',
+};
+export const Passaggio = z.object({
+  id: z.string(), chiave: z.enum(CHIAVI_PASSAGGIO), etichetta: z.string(), stato: z.enum(['da_fare', 'fatto', 'saltato']),
+  fatto_il: z.string().nullable(), allegato_id: z.string().nullable(), ordine: z.number(), aggiunto: z.boolean(),
+});
+export type Passaggio = z.infer<typeof Passaggio>;
+export const ModificaPassaggio = z.object({
+  stato: z.enum(['da_fare', 'fatto', 'saltato']),
+  fatto_il: DataIso.nullable(),
+  etichetta: Testo(120),
+  allegato_id: z.string().max(60).nullable(),
+}).partial().refine((m) => Object.keys(m).length > 0, 'Nessun campo da modificare');
+export const NuovoPassaggio = z.object({
+  chiave: z.enum(CHIAVI_PASSAGGIO),
+  etichetta: Testo(120).default(''),
+  dopo: z.string().max(60).nullable().default(null), // l'id del passaggio dopo cui inserirlo; null = in fondo
+}).refine((p) => p.chiave !== 'altro' || p.etichetta.trim() !== '', 'Scrivi il passaggio');
+
 const CampiImpegno = z.object({
   tit: z.string().trim().min(1, 'Serve un titolo').max(200),
+  canale: z.enum(['', ...CANALI]),
+  priorita: z.enum(['', ...PRIORITA]),
   tipo: z.enum(TIPI_IMPEGNO),
   disciplina: Testo(100),
   data: DataIso.nullable(),
@@ -633,6 +691,9 @@ const unaSolaData = (m: { data?: string | null | undefined; entro?: string | nul
 const MSG_DATE = { message: "Un impegno ha o una data fissata o una scadenza indicativa, non entrambe", path: ['entro'] };
 
 export const NuovoImpegno = CampiImpegno.extend({
+  // canale non indicato: lo sceglie l'API dalle abitudini (stesso tipo e disciplina), altrimenti «pubblico»
+  canale: CampiImpegno.shape.canale.optional(),
+  priorita: CampiImpegno.shape.priorita.default(''),
   tipo: CampiImpegno.shape.tipo.default('visita'),
   disciplina: CampiImpegno.shape.disciplina.default(''),
   data: CampiImpegno.shape.data.default(null),
@@ -673,6 +734,7 @@ export const Impegno = z.object({
   origine_id: z.string().nullable(), per_id: z.string().nullable(), medico_id: z.string().nullable(),
   fatto: z.boolean(), evento_id: z.string().nullable(),
   allegati: z.array(Allegato),
+  canale: z.enum(['', ...CANALI]), priorita: z.enum(['', ...PRIORITA]), passaggi: z.array(Passaggio),
 });
 export type Impegno = z.infer<typeof Impegno>;
 

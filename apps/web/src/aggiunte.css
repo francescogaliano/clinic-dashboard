@@ -186,3 +186,34 @@ button.chi-riga:hover{background:var(--line-soft, rgba(0,0,0,.03))}
 }
 /* la radice dell'albero non ha linee sopra, in nessuna larghezza */
 .org > ul > li::before, .org > ul > li::after, .org > ul > li:last-child::after, .org > ul > li:first-child::after{display:none !important}
+
+/* ---------- passaggi burocratici ---------- */
+.punti{display:inline-flex; align-items:center; gap:3px; vertical-align:middle}
+.punti i{width:8px; height:8px; border-radius:50%; background:var(--line); display:inline-block}
+.punti i.ok{background:var(--esame)}
+.punti i.ora{background:var(--terapia)}
+.punti i.salt{background:transparent; border:1.5px dashed var(--ink-3); width:7px; height:7px}
+.punti em{font-style:normal; font-size:12px; font-weight:600; color:var(--terapia); margin-left:6px}
+.pas{margin-top:10px}
+.pas-mossa{background:rgba(176,122,18,.09); border:1px solid rgba(176,122,18,.28); border-radius:10px; padding:9px 11px; font-size:13.5px}
+.pas-mossa b{color:var(--terapia)}
+.pas-nota{color:var(--ink-2)}
+.pas-az{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:7px}
+.pas-avviso{font-size:12.5px; color:var(--ink-2); background:var(--line-soft); border-radius:8px; padding:7px 10px; margin:8px 0 0}
+.pas-apri{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:8px; border:0; background:none; padding:4px 0; font:inherit; font-size:12.5px; color:var(--ink-2); cursor:pointer; text-align:left}
+.pas-canale{color:var(--ink-3)}
+.pas-lista{border-top:1px solid var(--line-soft); margin-top:4px}
+.pas-riga{display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--line-soft)}
+.pas-pallino{width:24px; height:24px; border-radius:50%; border:2px solid var(--line); background:var(--panel); color:#fff; font-size:13px; font-weight:700; flex:none; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0}
+.pas-riga.fatto .pas-pallino{background:var(--esame); border-color:var(--esame)}
+.pas-riga.saltato .pas-pallino{border-style:dashed; color:var(--ink-3)}
+.pas-riga.saltato .pas-t b{text-decoration:line-through; color:var(--ink-3); font-weight:500}
+.pas-t{flex:1; min-width:0; display:flex; flex-direction:column}
+.pas-t b{font-size:14px; font-weight:600}
+.pas-t small{font-size:12px; color:var(--ink-3)}
+.pas-agg{display:flex; flex-wrap:wrap; gap:8px; padding-top:10px}
+.pas-agg select{width:auto; max-width:100%; font-size:13px; padding:6px 8px}
+.pas-vuoto{margin-top:10px; font-size:12.5px; color:var(--ink-3); display:flex; flex-wrap:wrap; gap:6px; align-items:center}
+button.mossa-r{width:100%; border:0; background:none; font:inherit; color:inherit; text-align:left; cursor:pointer; align-items:center}
+button.mossa-r .m small{display:block}
+.nodo .punti{margin-top:5px}

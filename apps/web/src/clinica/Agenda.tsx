@@ -10,6 +10,7 @@ import { TIPI_EVENTO, corto, fraQuanto, gg, mese, oggiIso } from './comuni';
 import type { Comuni } from './Quadro';
 import { azioni } from './dati';
 import { impegniAperti } from './Panoramica';
+import { Passaggi } from './Passaggi';
 
 function ics(s: Impegno) {
   const giorno = s.data!.replace(/-/g, '');
@@ -111,6 +112,7 @@ function Carta({ s, cl, c, figlio = false }: { s: Impegno; cl: string; c: Comuni
           <div className="sc-when"><span className="q1">{q1}</span><span className="q2">{q2}</span></div>
         </div>
         {s.allegati.length > 0 && <div className="sc-doc">{s.allegati.map((a) => <LinkDoc key={a.id} a={a} />)}</div>}
+        <Passaggi s={s} c={c} prenota={() => setFissa(true)} chiudi={() => setChiudi(true)} />
         {puoScrivere && fissa && (
           <form className="sc-az" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); void esegui(azioni.fissa(s.id, String(f.get('data')), String(f.get('ora') ?? ''))).then(() => setFissa(false)); }}>
             <label style={{ fontSize: 12 }}>Giorno <input type="date" name="data" required min={oggiIso()} style={{ width: 'auto', padding: '4px 8px' }} /></label>

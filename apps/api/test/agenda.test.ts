@@ -48,7 +48,9 @@ describe('agenda: data fissata contro finestra indicativa', () => {
     const da = await nuovo({ tit: 'Ecocardiogramma', tipo: 'esame', entro: '2027-03-31', note: 'controllo annuale', porta: 'referti precedenti', dove: 'da decidere' });
     const r = await c.post(`/api/agenda/${da.id}/fissa`, { data: '2027-02-15', ora: '09:30', dove: 'Ospedale di prova' });
     expect(r.status).toBe(200);
-    expect(Impegno.parse(await r.json())).toEqual({ ...da, data: '2027-02-15', entro: null, ora: '09:30', dove: 'Ospedale di prova' });
+    // fissare l'appuntamento spunta anche il passaggio «prenotazione», con la data di oggi
+    expect(Impegno.parse(await r.json())).toEqual({ ...da, data: '2027-02-15', entro: null, ora: '09:30', dove: 'Ospedale di prova',
+      passaggi: da.passaggi.map((p) => (p.chiave === 'prenotazione' ? { ...p, stato: 'fatto', fatto_il: '2026-12-10' } : p)) });
   });
 
   it("fissare senza indicare luogo e medico li lascia com'erano", async () => {

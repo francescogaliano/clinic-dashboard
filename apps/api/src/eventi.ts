@@ -21,6 +21,7 @@ import { nuovoId } from './cripto';
 import type { Capacita } from './permessi';
 import { NON_TROVATO, accessoPersona, accessoRiga, dellaPersona, leggiJson, limiteJson, primoErrore } from './comuni';
 import { registra, voceRegistro } from './registro';
+import { PASSAGGIO_DEL_DOCUMENTO, istruzioneSpunta } from './passaggi';
 
 export const eventi = new Hono<Contesto>();
 for (const percorso of ['/persone/:id/eventi', '/eventi/*', '/allegati/*']) eventi.use(percorso, richiediUtente);
@@ -352,6 +353,9 @@ export async function salvaAllegato(
          VALUES (?, ?${padre ? ', ?' : ''}, ${ordine}, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).bind(id, acc.personaId, ...(padre ? [padre.id, padre.id] : []), tipoDoc, etichetta, dataDoc, emesso, m.medico_id ?? null, m.valido_fino ?? null, m.note ?? '',
         nome, chiave, tipo.mime, dati.byteLength, impronta, ora),
+      // un'impegnativa, un referto o una fattura fanno avanzare i passaggi dell'impegno (o degli impegni chiusi da questo evento)
+      ...(padre && PASSAGGIO_DEL_DOCUMENTO[tipoDoc] && (padre.colonna === 'scadenza_id' || PASSAGGIO_DEL_DOCUMENTO[tipoDoc] === 'referto')
+        ? [istruzioneSpunta(c.env.DB, padre.colonna === 'scadenza_id' ? { scadenzaId: padre.id } : { eventoId: padre.id }, PASSAGGIO_DEL_DOCUMENTO[tipoDoc]!, null, id)] : []),
       voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: 'allegati/' + id, dettaglio: { byte: dati.byteLength, mime: tipo.mime } }),
     ]);
   } catch (e) {
