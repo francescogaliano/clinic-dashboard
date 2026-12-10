@@ -135,3 +135,54 @@ button.chi-riga:hover{background:var(--line-soft, rgba(0,0,0,.03))}
   .riga-doc .m{flex:1 1 60%}
   .riga-doc .doc-az{flex-basis:100%; justify-content:flex-start !important; padding-left:30px}
 }
+
+/* link interni (portano a un'altra parte del quadro, non aprono un file): freccia, niente sottolineatura, aspetto di «vai a» */
+.link-int{display:inline-flex; align-items:center; gap:5px; border:0; background:rgba(46,95,163,.08); color:var(--visita); border-radius:6px; padding:3px 8px; font:inherit; font-size:12px; font-weight:600; cursor:pointer; text-decoration:none; text-align:left}
+.link-int:hover{background:rgba(46,95,163,.16)}
+.legenda-doc{display:flex; flex-wrap:wrap; gap:12px; font-size:11.5px; color:var(--ink-3); margin:6px 0 10px}
+.legenda-doc span{display:inline-flex; align-items:center; gap:5px}
+.legenda-doc i{width:10px; height:10px; border-radius:2px; display:inline-block}
+
+/* ---------- percorsi a cascata (organigramma) ----------
+   Telefono: albero rientrato verso destra, linee a sinistra. Schermo largo: dall'alto in basso, figli affiancati. */
+.org{margin:12px 0 4px; overflow-x:auto; padding-bottom:6px}
+.org ul{list-style:none; margin:0; padding:0 0 0 14px; position:relative}
+.org > ul{padding-left:0}
+.org li{position:relative; padding:8px 0 0 18px}
+.org > ul > li{padding-left:0}
+.org li::before{content:""; position:absolute; left:0; top:0; width:14px; height:30px; border-left:2px solid var(--line); border-bottom:2px solid var(--line); border-radius:0 0 0 8px}
+.org li::after{content:""; position:absolute; left:0; top:30px; bottom:0; border-left:2px solid var(--line)}
+.org li:last-child::after, .org > ul > li::before, .org > ul > li::after{display:none}
+.nodo{position:relative; display:block; text-align:left; background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--c,var(--ink-3)); border-radius:10px; padding:8px 10px; max-width:340px; box-shadow:var(--shadow)}
+.nodo .q{font-size:11.5px; color:var(--ink-3)}
+.nodo button.t{display:block; font-size:14.5px; font-weight:600; text-align:left; color:var(--ink); padding:1px 0; background:none; border:0; cursor:pointer}
+.nodo button.t:hover{color:var(--visita)}
+.nodo small{display:block; font-size:12px; color:var(--ink-3)}
+.nodo.attesa{border-style:dashed; border-left-style:solid}
+.nodo.foglia{font:inherit; font-size:13px; color:var(--ink); cursor:pointer; padding:6px 10px}
+.nodo.foglia b{font-weight:600}
+.nodo .incr{margin-top:5px; font-size:11.5px; padding:2px 7px}
+.nodo .incr em{font-style:normal; font-weight:400; opacity:.75}
+.nodo .passo{display:block; margin-top:6px; border:0; background:none; padding:0; font:inherit; font-size:12px; font-weight:600; color:var(--ink-3); cursor:pointer}
+.nodo .passo:hover{color:var(--visita)}
+@media (min-width:760px){
+  .org ul{display:flex; justify-content:center; padding:20px 0 0; gap:0}
+  .org > ul{padding-top:0}
+  .org li{display:flex; flex-direction:column; align-items:center; padding:20px 6px 0; flex:0 1 auto}
+  .org > ul > li{padding-top:0}
+  .org li::before, .org li::after{content:""; position:absolute; top:0; height:20px; width:50%; border:0; border-top:2px solid var(--line); border-radius:0; bottom:auto}
+  .org li::before{right:50%; left:auto}
+  .org li::after{left:50%; border-left:2px solid var(--line); display:block}
+  .org li:first-child::before, .org li:last-child::after{border-top:0}
+  .org li:last-child::after{display:block; border-top:0}
+  .org li:last-child::before{border-right:2px solid var(--line); border-radius:0 8px 0 0}
+  .org li:first-child::after{border-radius:8px 0 0 0}
+  .org li:only-child::before{display:none}
+  .org li:only-child::after{border-radius:0; border-top:0}
+  .org > ul > li::before, .org > ul > li::after{display:none}
+  .org ul ul::before{content:""; position:absolute; top:0; left:50%; height:20px; border-left:2px solid var(--line)}
+  .org ul ul{position:relative}
+  .nodo{width:200px; max-width:none}
+}
+/* la radice dell'albero non ha linee sopra, in nessuna larghezza */
+.org > ul > li::before, .org > ul > li::after, .org > ul > li:last-child::after, .org > ul > li:first-child::after{display:none !important}

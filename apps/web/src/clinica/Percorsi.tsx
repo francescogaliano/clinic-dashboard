@@ -12,6 +12,35 @@ import type { Dati } from './dati';
 
 type Percorso = { radice: Evento; membri: { ev: Evento; liv: number }[]; attesa: Impegno[]; cond: Condizione[]; ter: { f: Farmaco; tipo: 'avvio' | 'variazione'; testo: string }[]; dal: string; al: string };
 
+/* Albero a cascata: ogni nodo sta sotto cio' da cui e' nato. Impegni in attesa, terapie e condizioni
+   si attaccano al passo che li ha generati. Gli «incroci» sono i collegamenti manuali fra eventi. */
+type Nodo =
+  | { k: string; tipo: 'evento'; ev: Evento; figli: Nodo[] }
+  | { k: string; tipo: 'impegno'; s: Impegno; figli: Nodo[] }
+  | { k: string; tipo: 'terapia'; f: Farmaco; come: 'avvio' | 'variazione'; testo: string; figli: Nodo[] }
+  | { k: string; tipo: 'condizione'; c: Condizione; figli: Nodo[] };
+
+export function albero(d: Dati, radice: Evento): Nodo {
+  const figliEv = new Map<string, Evento[]>();
+  d.eventi.forEach((e) => { if (e.origine_id) figliEv.set(e.origine_id, [...(figliEv.get(e.origine_id) ?? []), e]); });
+  const visti = new Set<string>();
+  const nodo = (ev: Evento, liv: number): Nodo => {
+    visti.add(ev.id);
+    const figli: Nodo[] = [];
+    if (liv < 12) {
+      for (const f of [...(figliEv.get(ev.id) ?? [])].sort((a, b) => (a.data < b.data ? -1 : 1))) if (!visti.has(f.id)) figli.push(nodo(f, liv + 1));
+    }
+    d.agenda.filter((s) => s.origine_id === ev.id && !s.evento_id && !s.fatto).forEach((s) => figli.push({ k: 's' + s.id, tipo: 'impegno', s, figli: [] }));
+    d.farmaci.forEach((f) => {
+      if (f.origine_id === ev.id) figli.push({ k: 'f' + f.id, tipo: 'terapia', f, come: 'avvio', testo: [f.dose, f.freq].filter(Boolean).join(' '), figli: [] });
+      f.fasi.forEach((fa, i) => { if (fa.origine_id === ev.id) figli.push({ k: `f${f.id}-${i}`, tipo: 'terapia', f, come: 'variazione', testo: [fa.dose, fa.freq].filter(Boolean).join(' '), figli: [] }); });
+    });
+    d.condizioni.filter((c) => c.origine_id === ev.id).forEach((c) => figli.push({ k: 'c' + c.id, tipo: 'condizione', c, figli: [] }));
+    return { k: 'e' + ev.id, tipo: 'evento', ev, figli };
+  };
+  return nodo(radice, 0);
+}
+
 export function percorsi(d: Dati): Percorso[] {
   const per = new Map(d.eventi.map((e) => [e.id, e]));
   const figli = new Map<string, Evento[]>();
@@ -60,7 +89,6 @@ export function Percorsi({ d, aree, vai, modifica, nuovo, puoScrivere }: Comuni)
         const ap = (aperto ?? prima) === p.radice.id;
         const tipo = TIPI_EVENTO[p.radice.tipo];
         const area = p.radice.aree[0];
-        const ultimo = p.membri.at(-1)!.ev;
         return (
           <div key={p.radice.id} className="perc">
             <button className="perc-testa" onClick={() => setAperto(ap ? '' : p.radice.id)} aria-expanded={ap}>
@@ -79,40 +107,9 @@ export function Percorsi({ d, aree, vai, modifica, nuovo, puoScrivere }: Comuni)
             </button>
             {ap && (
               <div className="perc-corpo">
-                <div className="perc-linea">
-                  {p.membri.map(({ ev }) => {
-                    const n = d.misure.filter((m) => m.evento_id === ev.id).length;
-                    const docs = d.documenti.filter((x) => x.evento_id === ev.id).length;
-                    const t = TIPI_EVENTO[ev.tipo];
-                    return (
-                      <div key={ev.id} className="perc-nodo" style={{ ['--c' as string]: t?.colore }}>
-                        <div className="q">{corto(ev.data)} · {t?.eti}</div>
-                        <button className="t" onClick={() => vai('storia', ev.id)}>{ev.tit}</button>
-                        <small>{[ev.dove, n ? `📊 ${n} valori` : '', docs ? `📎 ${docs}` : ''].filter(Boolean).join('  ·  ')}</small>
-                      </div>
-                    );
-                  })}
-                  {p.attesa.map((s) => (
-                    <div key={s.id} className="perc-nodo attesa" style={{ ['--c' as string]: 'var(--terapia)' }}>
-                      <div className="q" style={{ color: 'var(--terapia)', fontWeight: 600 }}>{s.data ? corto(s.data) : `da fissare${s.entro ? ` · entro ${corto(s.entro)}` : ''}`}</div>
-                      <button className="t" onClick={() => vai('agenda', s.id)}>{s.tit}</button>
-                      {s.dove && <small>{s.dove}</small>}
-                    </div>
-                  ))}
-                  {puoScrivere && (
-                    <div className="perc-nodo attesa">
-                      <button className="mini" onClick={() => nuovo(`agenda:da:${ultimo.id}`)}>+ programma il prossimo passo</button>
-                    </div>
-                  )}
+                <div className="org" role="tree" aria-label={`Percorso ${p.radice.tit}`}>
+                  <ul><Ramo n={albero(d, p.radice)} c={{ d, vai, modifica, nuovo, puoScrivere, membri: new Set(p.membri.map((m) => m.ev.id)) }} /></ul>
                 </div>
-                {p.ter.length > 0 && <>
-                  <div className="perc-sez">💊 Terapie decise in questo percorso</div>
-                  {p.ter.map((t, i) => <button key={i} className="perc-chip" onClick={() => vai('cure', t.f.id)}><b>{t.f.nome}</b><span style={{ color: 'var(--ink-3)' }}>{t.tipo} · {t.testo}</span></button>)}
-                </>}
-                {p.cond.length > 0 && <>
-                  <div className="perc-sez">⚕ Condizioni emerse</div>
-                  {p.cond.map((c) => <button key={c.id} className="perc-chip" onClick={() => modifica('condizioni', c.id)}>{c.nome}</button>)}
-                </>}
               </div>
             )}
           </div>
@@ -132,5 +129,60 @@ export function Percorsi({ d, aree, vai, modifica, nuovo, puoScrivere }: Comuni)
         </div></div>
       </>}
     </>
+  );
+}
+
+type Ctx = Pick<Comuni, 'd' | 'vai' | 'modifica' | 'nuovo' | 'puoScrivere'> & { membri: Set<string> };
+
+function Ramo({ n, c }: { n: Nodo; c: Ctx }) {
+  return (
+    <li role="treeitem" aria-expanded={n.figli.length ? true : undefined}>
+      <Scheda n={n} c={c} />
+      {n.figli.length > 0 && <ul role="group">{n.figli.map((f) => <Ramo key={f.k} n={f} c={c} />)}</ul>}
+    </li>
+  );
+}
+
+function Scheda({ n, c }: { n: Nodo; c: Ctx }) {
+  const { d, vai, modifica, nuovo, puoScrivere, membri } = c;
+  if (n.tipo === 'evento') {
+    const ev = n.ev;
+    const t = TIPI_EVENTO[ev.tipo];
+    const valori = d.misure.filter((m) => m.evento_id === ev.id).length;
+    const docs = d.documenti.filter((x) => x.evento_id === ev.id).length;
+    const incroci = ev.collegati.map((id) => d.eventi.find((e) => e.id === id)).filter((e): e is Evento => Boolean(e));
+    return (
+      <div className="nodo" style={{ ['--c' as string]: t?.colore }}>
+        <div className="q">{corto(ev.data)} · {t?.eti}</div>
+        <button className="t" onClick={() => vai('storia', ev.id)} title="apri nella Storia">{ev.tit}</button>
+        <small>{[ev.dove, valori ? `📊 ${valori}` : '', docs ? `📎 ${docs}` : ''].filter(Boolean).join(' · ')}</small>
+        {incroci.map((e) => (
+          <button key={e.id} className="link-int incr" onClick={() => vai('storia', e.id)} title={membri.has(e.id) ? 'collegato, in questo percorso' : 'collegato, in un altro percorso'}>
+            <span aria-hidden="true">↔</span> {e.tit}{!membri.has(e.id) && <em> · altro percorso</em>}
+          </button>
+        ))}
+        {puoScrivere && <button className="passo" onClick={() => nuovo(`agenda:da:${ev.id}`)} title="programma un passo che nasce da qui">＋ passo</button>}
+      </div>
+    );
+  }
+  if (n.tipo === 'impegno') {
+    const s = n.s;
+    return (
+      <div className="nodo attesa" style={{ ['--c' as string]: 'var(--terapia)' }}>
+        <div className="q" style={{ color: 'var(--terapia)', fontWeight: 600 }}>⏳ {s.data ? corto(s.data) : `da fissare${s.entro ? ` · entro ${corto(s.entro)}` : ''}`}</div>
+        <button className="t" onClick={() => vai('agenda', s.id)} title="apri nell'Agenda">{s.tit}</button>
+        {s.dove && <small>{s.dove}</small>}
+      </div>
+    );
+  }
+  if (n.tipo === 'terapia') return (
+    <button className="nodo foglia" style={{ ['--c' as string]: 'var(--terapia)' }} onClick={() => vai('cure', n.f.id)} title="apri nelle Cure">
+      <span>💊 <b>{n.f.nome}</b></span><small>{n.come}{n.testo && ` · ${n.testo}`}</small>
+    </button>
+  );
+  return (
+    <button className="nodo foglia" style={{ ['--c' as string]: 'var(--male)' }} onClick={() => modifica('condizioni', n.c.id)} title="apri la condizione">
+      <span>⚕ <b>{n.c.nome}</b></span><small>condizione emersa</small>
+    </button>
   );
 }

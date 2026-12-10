@@ -7,13 +7,21 @@
 import { RecuperaDrive } from './Importa';
 import { useEffect, useState } from 'react';
 import { TIPI_DOCUMENTO, type Documento, type TipoDocumento, sembraNomeFile, formatoFile } from '@quadro/shared';
-import { corto, gg } from './comuni';
+import { TIPI_EVENTO, corto, gg } from './comuni';
 import type { Comuni } from './Quadro';
 
 export const ICONA_DOC: Record<TipoDocumento, string> = {
   referto: '📄', lettera_dimissione: '🏥', impegnativa: '📝', ricetta: '💊', certificato: '📑', esenzione: '🪪',
   piano_terapeutico: '📋', invalidita: '♿', consenso: '✍️', fattura: '🧾', documento_identita: '🪪', altro: '📎',
 };
+/* colore per famiglia di documento: lo stesso ovunque (riga, filtri, legenda). Porta significato, non decora. */
+export const FAMIGLIE_DOC: { nome: string; colore: string; tipi: TipoDocumento[] }[] = [
+  { nome: 'clinici', colore: 'var(--esame)', tipi: ['referto', 'lettera_dimissione'] },
+  { nome: 'prescrizioni', colore: 'var(--terapia)', tipi: ['impegnativa', 'ricetta', 'piano_terapeutico'] },
+  { nome: 'pratiche', colore: 'var(--imaging)', tipi: ['certificato', 'esenzione', 'invalidita', 'consenso'] },
+  { nome: 'altro', colore: 'var(--nota)', tipi: ['fattura', 'documento_identita', 'altro'] },
+];
+export const coloreDoc = (t: string) => FAMIGLIE_DOC.find((f) => f.tipi.includes(t as TipoDocumento))?.colore ?? 'var(--nota)';
 export const quandoDoc = (d: Documento) => d.data_doc ?? d.caricato?.slice(0, 10) ?? '';
 const peso = (b: number | null) => (b === null ? '' : b > 1_048_576 ? `${(b / 1_048_576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 
@@ -54,7 +62,7 @@ export function RigaDocumento({ doc, c }: { doc: Documento; c: Comuni }) {
   const titolo = titoloDoc(doc, ev?.tit ?? imp?.tit);
   const daRinominare = !doc.etichetta.trim() || sembraNomeFile(doc.etichetta);
   return (
-    <div className="r riga-doc" style={{ padding: '10px 14px', alignItems: 'flex-start' }}>
+    <div className="r riga-doc" style={{ padding: '10px 14px', alignItems: 'flex-start', borderLeft: `4px solid ${coloreDoc(doc.tipo_doc)}` }}>
       <span style={{ fontSize: 19, lineHeight: 1.2, flexShrink: 0 }} title={TIPI_DOCUMENTO[doc.tipo_doc]}>{ICONA_DOC[doc.tipo_doc]}</span>
       <span className="w" style={{ fontSize: 12, minWidth: 74 }}>{corto(quandoDoc(doc))}</span>
       <span className="m" style={{ minWidth: 0 }}>
@@ -62,8 +70,8 @@ export function RigaDocumento({ doc, c }: { doc: Documento; c: Comuni }) {
         {daRinominare && puoScrivere && <small><button className="icon" style={{ fontSize: 12, color: 'var(--acc)', padding: 0 }} onClick={() => modifica('documento', doc.id)}>✎ dagli un titolo</button></small>}
         <small>{[TIPI_DOCUMENTO[doc.tipo_doc], doc.emesso_da, medico].filter(Boolean).join(' · ')}</small>
         {sc && <small style={{ color: sc.colore, fontWeight: 600 }}>{sc.testo}</small>}
-        {(ev || imp) && <small>🔗 <button className="icon" style={{ fontSize: 12, color: 'var(--acc)', textDecoration: 'underline' }}
-          onClick={() => (ev ? vai('storia', ev.id) : vai('agenda', imp!.id))}>{ev ? `${ev.tit} del ${corto(ev.data)}` : `impegno: ${imp!.tit}`}</button></small>}
+        {(ev || imp) && <small><button className="link-int" title={ev ? 'apre la visita nella Storia' : "apre l'impegno nell'Agenda"}
+          onClick={() => (ev ? vai('storia', ev.id) : vai('agenda', imp!.id))}><span aria-hidden="true">↪</span> {ev ? `${TIPI_EVENTO[ev.tipo]?.eti ?? 'Evento'} «${ev.tit}» del ${corto(ev.data)}` : `Impegno «${imp!.tit}»`}</button></small>}
         {doc.note && <small>{doc.note}</small>}
         {doc.byte !== null && <small style={{ color: 'var(--ink-3)' }}>{peso(doc.byte)}</small>}
       </span>
@@ -121,8 +129,10 @@ export function Documenti(c: Comuni) {
         </div>
         <div className="filters">
           <button className="chip" aria-pressed={!tipo} onClick={() => setTipo('')}>Tutti</button>
-          {tipiPresenti.map((t) => <button key={t} className="chip" aria-pressed={tipo === t} onClick={() => setTipo(tipo === t ? '' : t)}>{ICONA_DOC[t]} {TIPI_DOCUMENTO[t]}</button>)}
+          {tipiPresenti.map((t) => <button key={t} className="chip" aria-pressed={tipo === t} onClick={() => setTipo(tipo === t ? '' : t)}
+            style={{ borderLeft: `3px solid ${coloreDoc(t)}` }}>{ICONA_DOC[t]} {TIPI_DOCUMENTO[t]}</button>)}
         </div>
+        <p className="legenda-doc">{FAMIGLIE_DOC.map((f) => <span key={f.nome}><i style={{ background: f.colore }} />{f.nome}</span>)}</p>
         {!filtrati.length && <p className="empty">Nessun documento con questi filtri.</p>}
         {[...perAnno.entries()].map(([a, lista]) => (
           <div key={a}>
