@@ -227,7 +227,7 @@ function nomePulito(n: string): string {
   return base.slice(0, 200) || 'documento';
 }
 
-async function sha256Byte(b: ArrayBuffer): Promise<string> {
+export async function sha256Byte(b: ArrayBuffer): Promise<string> {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 

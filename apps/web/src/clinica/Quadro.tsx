@@ -2,6 +2,7 @@
  * Il quadro di una persona: testata, ricerca, sezioni. Ricalca la vecchia app
  * (legacy/, funzione render) con i dati presi dall'API.
  */
+import { ImportaVecchiaApp } from './Importa';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Persona, Spazio } from '@quadro/shared';
 import { api, messaggio } from '../api';
@@ -116,6 +117,7 @@ export function Quadro({ spazio, persona, persone, scegliPersona, impostazioni }
           {vuoto(comuni.d) && (
             <div className="box" style={{ marginBottom: 18 }}>
               <p style={{ margin: 0 }}>Il quadro di {persona.nome} è ancora vuoto. Comincia da <b>＋ Aggiungi</b>: una visita, un referto, una medicina o un appuntamento.</p>
+              {spazio.ruolo === 'titolare' && <div style={{ marginTop: 10 }}><ImportaVecchiaApp personaId={persona.id} nome={persona.nome} fatto={ricarica} /></div>}
               {demoDisponibile() && puoScrivere && (
                 <p style={{ marginTop: 10, fontSize: 13, color: 'var(--ink-3)' }}>
                   Ambiente di prova: <button className="mini" disabled={demo !== null} onClick={async () => {

@@ -4,6 +4,7 @@
  * _sezioneDocValidi). Ogni documento rimanda alla visita o all'impegno a cui
  * appartiene. Si aprono e si scaricano solo da /api/allegati/<id>.
  */
+import { RecuperaDrive } from './Importa';
 import { useEffect, useState } from 'react';
 import { TIPI_DOCUMENTO, type Documento, type TipoDocumento } from '@quadro/shared';
 import { corto, gg } from './comuni';
@@ -78,6 +79,8 @@ export function Documenti(c: Comuni) {
   return (
     <>
       <p className="lead" style={{ marginTop: 0 }}>{d.documenti.length} documenti{puoScrivere && <button className="act" onClick={() => nuovo('documento')}>+ carica documento</button>}</p>
+
+      {puoScrivere && d.documenti.some((x) => !x.disponibile) && <RecuperaDrive personaId={d.profilo.id} fatto={() => c.esegui(Promise.resolve())} />}
 
       {conScadenza.length > 0 && <>
         <p style={{ fontSize: 11, fontWeight: 700, color: 'var(--terapia)', textTransform: 'uppercase', letterSpacing: '.06em', margin: '6px 0 6px' }}>In scadenza o scaduti</p>

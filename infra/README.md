@@ -18,3 +18,17 @@ Creati il 9 dicembre 2026. Location R2 assegnata da Cloudflare dentro l'UE: EEUR
 - Claude può ispezionare e correggere configurazione e risorse via connettore, ma **non legge mai il contenuto
   delle tabelle né dei file di `prod`** (dati sanitari reali). Sviluppo e prove solo su `dev` e `staging` con dati finti.
 - Nei bucket R2 gli oggetti si chiamano per chiave logica (`persone/<id>/allegati/<id>.<ext>`), mai per URL del fornitore.
+
+## Pubblicazione
+- Ogni push su `main`: prove, poi **dev**, poi **staging** (stessa versione, dati finti).
+- **Produzione solo a mano**: GitHub › Actions › CI › «Run workflow» su `main`, casella «produzione» spuntata.
+  La pipeline ripassa da dev e staging e solo se vanno a buon fine pubblica `quadro-prod`.
+- `AUTH_SEGRETO` di ogni ambiente nasce nella pipeline al primo deploy (`openssl rand`), non lo vede nessuno
+  e poi non si tocca: cambiarlo fa uscire tutti gli utenti.
+
+## Import dalla vecchia app
+- In produzione lo fa Francesco dall'app: crea la persona (con la base giuridica), poi «importa il file»
+  dalla schermata vuota con l'export «Esporta tutto (JSON)». I dati vanno dal suo browser all'API: Claude non li vede.
+- Una transazione sola: se un vincolo non torna non si scrive niente e l'errore dice quale campo.
+- Id tutti nuovi; i riferimenti a dati spariti si tolgono e l'esito li elenca.
+- I file restano su Google Drive finché non si preme «Recupera i file» (uno per volta, dal link condiviso).
