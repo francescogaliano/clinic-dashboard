@@ -17,6 +17,10 @@ Si lavora in italiano: codice, commenti, messaggi di commit e comunicazione con 
 - Il codice arriva su Cloudflare **solo dalla pipeline GitHub** (`.github/workflows/ci.yml`).
   Push su `main` → test → migrazioni e deploy su dev → controllo `/api/salute`.
 - Con il connettore Cloudflare si può ispezionare e correggere configurazione e risorse.
+- **Produzione**: Claude puo' avviarla (`gh workflow run ci.yml --ref main -f produzione=true`) SOLO dopo
+  una richiesta o un'approvazione esplicita di Francesco in quella conversazione, mai di sua iniziativa e mai
+  per «completare» un altro compito. Prima dice cosa va in produzione (commit e migrazioni nuove), dopo
+  controlla l'esito della pipeline e `/api/salute` di prod.
 - Prima di ogni push: `npm run typecheck && npm test && npm run build`.
 - Una prova che passa per il motivo sbagliato è peggio di nessuna prova: le prove sui vincoli
   contano solo errori di vincolo (`constraint failed`).
