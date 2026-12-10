@@ -281,9 +281,25 @@ export type ModificaEvento = z.input<typeof ModificaEvento>;
 export const MIME_ALLEGATI = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/heic'] as const;
 export const MAX_BYTE_ALLEGATO = 25 * 1024 * 1024;
 
+/** Tipi di documento: elenco chiuso, lo stesso del database (0007). */
+export const TIPI_DOCUMENTO = {
+  referto: 'Referto', lettera_dimissione: 'Lettera di dimissione', impegnativa: 'Impegnativa', ricetta: 'Ricetta',
+  certificato: 'Certificato', esenzione: 'Esenzione', piano_terapeutico: 'Piano terapeutico', invalidita: 'Verbale di invalidità',
+  consenso: 'Consenso informato', fattura: 'Fattura o ricevuta', documento_identita: 'Documento o tessera', altro: 'Altro',
+} as const;
+export type TipoDocumento = keyof typeof TIPI_DOCUMENTO;
+export const TipoDocumento = z.enum(Object.keys(TIPI_DOCUMENTO) as [TipoDocumento, ...TipoDocumento[]]);
+
 export const Allegato = z.object({
   id: z.string(),
+  tipo_doc: TipoDocumento,
+  /** titolo leggibile del documento */
   etichetta: z.string(),
+  data_doc: z.string().nullable(),
+  emesso_da: z.string(),
+  medico_id: z.string().nullable(),
+  valido_fino: z.string().nullable(),
+  note: z.string(),
   nome_file: z.string(),
   mime: z.string(),
   byte: z.number().int().nullable(),
@@ -779,3 +795,30 @@ export const ModificaProfilo = CampiProfilo.partial().refine((m) => Object.keys(
 export type ModificaProfilo = z.input<typeof ModificaProfilo>;
 export const Profilo = CampiProfilo.extend({ id: z.string(), spazio_id: z.string(), modificato: z.string() });
 export type Profilo = z.infer<typeof Profilo>;
+
+/* -------------------------------------------------------------- documenti */
+
+/**
+ * Descrizione di un documento. Base SENZA predefiniti: vale per il
+ * caricamento (nei parametri della richiesta) e per le modifiche parziali.
+ */
+export const DatiDocumento = z.object({
+  tipo_doc: TipoDocumento,
+  etichetta: Testo(200),
+  data_doc: DataIso.nullable(),
+  emesso_da: Testo(200),
+  medico_id: z.string().max(60).nullable(),
+  valido_fino: DataIso.nullable(),
+  note: Testo(2000),
+});
+export const ModificaDocumento = DatiDocumento.extend({
+  /** a cosa e' attaccato: al massimo uno dei due; entrambi null = documento autonomo */
+  evento_id: z.string().max(60).nullable(),
+  scadenza_id: z.string().max(60).nullable(),
+}).partial()
+  .refine((m) => Object.keys(m).length > 0, 'Nessun campo da modificare')
+  .refine((m) => !(m.evento_id && m.scadenza_id), { message: 'Un documento sta sotto un evento o un impegno, non entrambi', path: ['scadenza_id'] });
+export type ModificaDocumento = z.input<typeof ModificaDocumento>;
+
+export const Documento = Allegato.extend({ evento_id: z.string().nullable(), scadenza_id: z.string().nullable() });
+export type Documento = z.infer<typeof Documento>;

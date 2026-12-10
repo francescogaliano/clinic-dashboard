@@ -12,8 +12,8 @@
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import {
-  MAX_BYTE_ALLEGATO, ModificaEvento, NuovoEvento,
-  type Allegato, type Evento,
+  DatiDocumento, MAX_BYTE_ALLEGATO, ModificaEvento, NuovoEvento, TIPI_DOCUMENTO,
+  type Allegato, type Evento, type TipoDocumento,
 } from '@quadro/shared';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
@@ -61,7 +61,7 @@ async function caricaEventi(db: D1Database, personaId: string, soloId?: string):
       `SELECT c.a, c.b FROM eventi_collegati c JOIN eventi e ON e.id = c.a WHERE e.persona_id = ?${soloId ? ' AND (c.a = ? OR c.b = ?)' : ''}`,
     ).bind(...(soloId ? [personaId, soloId, soloId] : [personaId])),
     db.prepare(
-      `SELECT a.id, a.evento_id, a.etichetta, a.nome_file, a.mime, a.byte, a.sha256, a.caricato, a.chiave
+      `SELECT a.evento_id, ${COLONNE_ALLEGATO}
        FROM allegati a JOIN eventi e ON e.id = a.evento_id WHERE e.persona_id = ?${filtro} ORDER BY a.ordine, a.caricato`,
     ).bind(...legami),
   ]);
@@ -233,16 +233,33 @@ async function sha256Byte(b: ArrayBuffer): Promise<string> {
 
 export const limiteAllegato = bodyLimit({ maxSize: MAX_BYTE_ALLEGATO, onError: (c) => c.json({ errore: `File troppo grande (massimo ${MAX_BYTE_ALLEGATO / 1024 / 1024} MB)` }, 413) });
 
+/** Colonne di un allegato, le stesse ovunque si leggano (eventi, agenda, documenti). */
+export const COLONNE_ALLEGATO = 'a.id, a.tipo_doc, a.etichetta, a.data_doc, a.emesso_da, a.medico_id, a.valido_fino, a.note, a.nome_file, a.mime, a.byte, a.sha256, a.caricato, a.chiave';
+export const comeAllegato = <T extends { chiave: string | null }>(r: T) => {
+  const { chiave, ...resto } = r;
+  return { ...resto, disponibile: chiave !== null };
+};
+
+/** Descrizione del documento nei parametri del caricamento (?tipo_doc=&etichetta=&data_doc=...). */
+const DescrizioneCaricamento = DatiDocumento.partial();
+
 /**
- * Salva un file come allegato di un evento o di un impegno dell'agenda.
+ * Salva un file come documento: sotto un evento, sotto un impegno o da solo (padre null).
  * Unico punto che scrive allegati: stessi controlli (tipo dai primi byte,
- * file non vuoto), stessa chiave logica, stessa impronta, per entrambi.
+ * file non vuoto), stessa chiave logica, stessa impronta, per tutti.
+ * La descrizione arriva nei parametri della richiesta; si puo' cambiare dopo (PATCH).
  */
 export async function salvaAllegato(
   c: Context<Contesto>,
   acc: { personaId: string; spazioId: string },
-  padre: { colonna: 'evento_id' | 'scadenza_id'; id: string },
+  padre: { colonna: 'evento_id' | 'scadenza_id'; id: string; tipo?: TipoDocumento; data?: string | null; titolo?: string; da?: string } | null,
 ): Promise<Response> {
+  const q = c.req.query();
+  const desc = DescrizioneCaricamento.safeParse(Object.fromEntries(Object.entries(q).filter(([k]) => k !== 'nome').map(([k, v]) => [k, v === '' && (k === 'data_doc' || k === 'valido_fino' || k === 'medico_id') ? null : v])));
+  if (!desc.success) return c.json({ errore: primoErrore(desc.error) }, 400);
+  const m = desc.data;
+  if (m.medico_id && !(await dellaPersona(c.env.DB, 'medici', m.medico_id, acc.personaId))) return c.json({ errore: 'Medico non valido' }, 400);
+
   const dati = await c.req.arrayBuffer();
   if (dati.byteLength === 0) return c.json({ errore: 'File vuoto' }, 400);
   const tipo = tipoDaiByte(new Uint8Array(dati, 0, Math.min(16, dati.byteLength)));
@@ -251,9 +268,13 @@ export async function salvaAllegato(
   const id = nuovoId('al');
   const chiave = `persone/${acc.personaId}/allegati/${id}.${tipo.ext}`;
   const impronta = await sha256Byte(dati);
-  const nome = nomePulito(c.req.query('nome') ?? '');
-  const etichetta = (c.req.query('etichetta') ?? '').slice(0, 200);
+  const nome = nomePulito(q.nome ?? '');
   const ora = new Date().toISOString();
+  // senza descrizione si eredita dal padre: un file sotto una visita e' il suo referto, con la sua data
+  const tipoDoc = m.tipo_doc ?? padre?.tipo ?? 'altro';
+  const etichetta = m.etichetta ?? padre?.titolo ?? '';
+  const dataDoc = m.data_doc !== undefined ? m.data_doc : padre?.data ?? null;
+  const emesso = m.emesso_da ?? padre?.da ?? '';
 
   await c.env.FILES.put(chiave, dati, {
     httpMetadata: { contentType: tipo.mime },
@@ -261,11 +282,14 @@ export async function salvaAllegato(
     sha256: impronta, // R2 verifica l'integrita' all'arrivo
   });
   try {
+    const col = padre ? `, ${padre.colonna}` : '';
+    const ordine = padre ? `(SELECT COUNT(*) FROM allegati WHERE ${padre.colonna} = ?)` : '0';
     await c.env.DB.batch([
       c.env.DB.prepare(
-        `INSERT INTO allegati (id, persona_id, ${padre.colonna}, ordine, etichetta, nome_file, chiave, mime, byte, sha256, caricato)
-         VALUES (?, ?, ?, (SELECT COUNT(*) FROM allegati WHERE ${padre.colonna} = ?), ?, ?, ?, ?, ?, ?, ?)`,
-      ).bind(id, acc.personaId, padre.id, padre.id, etichetta, nome, chiave, tipo.mime, dati.byteLength, impronta, ora),
+        `INSERT INTO allegati (id, persona_id${col}, ordine, tipo_doc, etichetta, data_doc, emesso_da, medico_id, valido_fino, note, nome_file, chiave, mime, byte, sha256, caricato)
+         VALUES (?, ?${padre ? ', ?' : ''}, ${ordine}, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).bind(id, acc.personaId, ...(padre ? [padre.id, padre.id] : []), tipoDoc, etichetta, dataDoc, emesso, m.medico_id ?? null, m.valido_fino ?? null, m.note ?? '',
+        nome, chiave, tipo.mime, dati.byteLength, impronta, ora),
       voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: 'allegati/' + id, dettaglio: { byte: dati.byteLength, mime: tipo.mime } }),
     ]);
   } catch (e) {
@@ -273,11 +297,18 @@ export async function salvaAllegato(
     throw e;
   }
   // si restituisce cio' che e' stato salvato, riletto dal database
-  const r = await c.env.DB.prepare('SELECT id, etichetta, nome_file, mime, byte, sha256, caricato, chiave FROM allegati WHERE id = ?')
-    .bind(id).first<Omit<Allegato, 'disponibile'> & { chiave: string | null }>();
-  const { chiave: k, ...resto } = r!;
-  const a: Allegato = { ...resto, disponibile: k !== null };
-  return c.json(a, 201);
+  const r = await c.env.DB.prepare(`SELECT a.evento_id, a.scadenza_id, ${COLONNE_ALLEGATO} FROM allegati a WHERE a.id = ?`)
+    .bind(id).first<Omit<Allegato, 'disponibile'> & { chiave: string | null; evento_id: string | null; scadenza_id: string | null }>();
+  return c.json(comeAllegato(r!), 201);
+}
+
+/** Nome leggibile allo scaricamento: «2026-11-16 Referto ecografia addome – Poliambulatorio San Marco.pdf». */
+export function nomeScaricamento(a: { tipo_doc: string; etichetta: string; data_doc: string | null; emesso_da: string; nome_file: string; caricato: string | null; chiave: string | null }): string {
+  const ext = (a.chiave ?? a.nome_file).split('.').pop()?.toLowerCase() ?? 'pdf';
+  const data = a.data_doc ?? a.caricato?.slice(0, 10) ?? '';
+  const titolo = a.etichetta || TIPI_DOCUMENTO[a.tipo_doc as TipoDocumento] || 'Documento';
+  const pulito = (t: string) => t.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim();
+  return pulito(`${data} ${titolo}${a.emesso_da ? ` – ${a.emesso_da}` : ''}`).slice(0, 150) + `.${ext}`;
 }
 
 /**
@@ -288,12 +319,13 @@ eventi.post('/eventi/:id/allegati', limiteAllegato, async (c) => {
   const eventoId = c.req.param('id');
   const acc = await accessoEvento(c, eventoId, 'scrivere');
   if (acc instanceof Response) return acc;
-  return salvaAllegato(c, acc, { colonna: 'evento_id', id: eventoId });
+  const e = await c.env.DB.prepare('SELECT tipo, tit, data, dove FROM eventi WHERE id = ?').bind(eventoId).first<{ tipo: string; tit: string; data: string; dove: string }>();
+  return salvaAllegato(c, acc, { colonna: 'evento_id', id: eventoId, tipo: ['visita', 'esame', 'imaging'].includes(e!.tipo) ? 'referto' : 'altro', titolo: e!.tit, data: e!.data, da: e!.dove });
 });
 
-async function allegatoConAccesso(c: Context<Contesto>, id: string, serve: Capacita) {
-  const a = await c.env.DB.prepare('SELECT id, persona_id, nome_file, mime, chiave FROM allegati WHERE id = ?')
-    .bind(id).first<{ id: string; persona_id: string; nome_file: string; mime: string; chiave: string | null }>();
+export async function allegatoConAccesso(c: Context<Contesto>, id: string, serve: Capacita) {
+  const a = await c.env.DB.prepare('SELECT id, persona_id, tipo_doc, etichetta, data_doc, emesso_da, nome_file, mime, caricato, chiave FROM allegati WHERE id = ?')
+    .bind(id).first<{ id: string; persona_id: string; tipo_doc: string; etichetta: string; data_doc: string | null; emesso_da: string; nome_file: string; mime: string; caricato: string | null; chiave: string | null }>();
   if (!a) return { risposta: c.json(NON_TROVATO, 404) };
   const acc = await accessoPersona(c, a.persona_id, serve);
   if (acc instanceof Response) return { risposta: acc };
@@ -318,7 +350,7 @@ eventi.get('/allegati/:id', async (c) => {
     headers: {
       'Content-Type': a.mime,
       'Content-Length': String(obj.size),
-      'Content-Disposition': `${modo}; filename*=UTF-8''${encodeURIComponent(a.nome_file)}`,
+      'Content-Disposition': `${modo}; filename*=UTF-8''${encodeURIComponent(nomeScaricamento(a))}`,
       'Content-Security-Policy': "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'",
       'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'no-store',

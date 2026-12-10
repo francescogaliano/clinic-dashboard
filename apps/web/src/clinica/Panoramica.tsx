@@ -37,6 +37,8 @@ export function Panoramica(props: Props) {
   if (d.profilo.allergie && !/nessun/i.test(d.profilo.allergie)) avvisi.push(<><b>Allergie:</b> {d.profilo.allergie}</>);
   scorteBasse.forEach((f) => avvisi.push(<><b>{f.nome}</b> quasi finita: restano {residuo(f, d.dosi)} {f.unita}, circa {autonomia(f, d.dosi)} giorni</>));
   inRitardo.forEach((s) => avvisi.push(<><b>In ritardo:</b> {s.tit}</>));
+  d.documenti.filter((x) => x.valido_fino && gg(x.valido_fino) <= 30).forEach((x) => avvisi.push(
+    <><b>{x.etichetta || 'Documento'}</b> {gg(x.valido_fino) < 0 ? `scaduto il ${corto(x.valido_fino)}` : `scade il ${corto(x.valido_fino)}`}</>));
 
   // vicini (21 giorni) completati con i successivi fino ad almeno tre
   const vicini = ap.filter((s) => gg(quandoImpegno(s)) <= 21).slice(0, 5);

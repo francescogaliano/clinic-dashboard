@@ -36,6 +36,9 @@ const casi = [
   ['condizione senza nome', "INSERT INTO problemi(id,persona_id,nome,area_id) VALUES('pr4','p','','cardio')"],
   ['garanzia del presidio con data scritta male', "INSERT INTO presidi(id,persona_id,nome,garanzia) VALUES('pd1','p','Apparecchio','31/12/2027')"],
   ['presidio in un\'area che non esiste', "INSERT INTO presidi(id,persona_id,nome,area_id) VALUES('pd2','p','Occhiali','boh')"],
+  ['documento sotto un evento e un impegno insieme', "INSERT INTO scadenze(id,persona_id,tit) VALUES('s9','p','x'); INSERT INTO allegati(id,persona_id,evento_id,scadenza_id) VALUES('al9','p','e1','s9')"],
+  ['tipo di documento inventato', "INSERT INTO allegati(id,persona_id,tipo_doc) VALUES('al8','p','pergamena')"],
+  ['data del documento scritta male', "INSERT INTO allegati(id,persona_id,data_doc) VALUES('al7','p','16/11/2026')"],
 ];
 let ko = 0;
 for (const [nome, q] of casi) {

@@ -6,3 +6,4 @@
 @media (max-width:800px){
   .cc .crow .tag{display:none}
 }
+a.mini{text-decoration:none; display:inline-block}

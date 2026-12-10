@@ -8,7 +8,7 @@ import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { nuovoId } from './cripto';
 import { accessoPersona, accessoRiga, dellaPersona, leggiJson, limiteJson, primoErrore } from './comuni';
-import { limiteAllegato, salvaAllegato } from './eventi';
+import { COLONNE_ALLEGATO, limiteAllegato, salvaAllegato } from './eventi';
 import { registra, voceRegistro } from './registro';
 
 export const agenda = new Hono<Contesto>();
@@ -31,7 +31,7 @@ async function caricaImpegni(db: D1Database, personaId: string, opz: { soloId?: 
                          CASE WHEN s.fatto = 0 THEN COALESCE(s.data, s.entro) END,
                          CASE WHEN s.fatto = 1 THEN COALESCE(s.data, s.entro) END DESC, s.id`).bind(...val),
     db.prepare(`SELECT x.scadenza_id AS id, x.area_id AS v FROM scadenze_aree x JOIN scadenze s ON s.id = x.scadenza_id WHERE ${w} ORDER BY x.ordine`).bind(...val),
-    db.prepare(`SELECT a.scadenza_id AS sid, a.id, a.etichetta, a.nome_file, a.mime, a.byte, a.sha256, a.caricato, a.chiave
+    db.prepare(`SELECT a.scadenza_id AS sid, ${COLONNE_ALLEGATO}
                 FROM allegati a JOIN scadenze s ON s.id = a.scadenza_id WHERE ${w} ORDER BY a.ordine`).bind(...val),
   ]);
   const areeDi = new Map<string, string[]>();
@@ -212,5 +212,6 @@ agenda.post('/agenda/:id/allegati', limiteAllegato, async (c) => {
   const id = c.req.param('id');
   const acc = await accessoRiga(c, 'scadenze', id, 'scrivere');
   if (acc instanceof Response) return acc;
-  return salvaAllegato(c, acc, { colonna: 'scadenza_id', id });
+  const s = await c.env.DB.prepare('SELECT tit, dove FROM scadenze WHERE id = ?').bind(id).first<{ tit: string; dove: string }>();
+  return salvaAllegato(c, acc, { colonna: 'scadenza_id', id, tipo: 'impegnativa', titolo: s!.tit, data: null, da: '' });
 });

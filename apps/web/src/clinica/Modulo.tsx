@@ -5,7 +5,7 @@
  * nelle modifiche parziali). La risposta valida e' quella del server.
  */
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { STATI_CONDIZIONE, TIPI_ESITO, TIPI_IMPEGNO, normalizzaNome } from '@quadro/shared';
+import { STATI_CONDIZIONE, TIPI_DOCUMENTO, TIPI_ESITO, TIPI_IMPEGNO, normalizzaNome, type TipoDocumento } from '@quadro/shared';
 import { z } from 'zod';
 import { chiama, messaggio, post } from '../api';
 import { TIPI_EVENTO, corto, oggiIso, type Aree } from './comuni';
@@ -82,6 +82,7 @@ const PICKER: [string, string, string, string][] = [
   ['agenda', '📅 Appuntamento o promemoria', 'var(--visita)', 'con data, o da fissare entro'],
   ['farmaci', '💊 Medicina', 'var(--terapia)', 'terapia, dose, orari, scorta'],
   ['Scheda', '', '', ''],
+  ['documento', '📄 Documento', 'var(--ink-3)', 'referto, impegnativa, esenzione, tessera'],
   ['condizioni', '⚕ Condizione', 'var(--male)', 'diagnosi, problema, esito'],
   ['valore', '📊 Valore singolo', 'var(--esame)', 'pressione, peso, una misura'],
   ['medici', '👨‍⚕️ Medico', 'var(--visita)', 'nella rubrica'],
@@ -97,6 +98,7 @@ export function Modulo(p: Props) {
   if (richiesta.cosa === 'scegli') corpo = <Scegli {...p} />;
   else if (richiesta.cosa === 'profilo') corpo = <ModuloProfilo {...p} />;
   else if (richiesta.cosa === 'valore') corpo = <ModuloValore {...p} />;
+  else if (richiesta.cosa === 'documento') corpo = <ModuloDocumento {...p} />;
   else corpo = <ModuloGenerico {...p} />;
   return (
     <div className="ov" onClick={(e) => { if (e.target === e.currentTarget) chiudi(); }} role="dialog" aria-modal="true">
@@ -380,5 +382,98 @@ function AzioniFarmaco({ f, salvato, setErrore }: { f: Dati['farmaci'][number]; 
         </div>
       )}
     </Sez>
+  );
+}
+
+/* ------------------------------------------------------------- documento */
+
+type CampiDoc = { tipo_doc: TipoDocumento; etichetta: string; data_doc: string; emesso_da: string; medico_id: string; valido_fino: string; note: string; collegato: string };
+
+function ModuloDocumento({ richiesta, d, personaId, chiudi, salvato }: Props) {
+  const esistente = richiesta.id ? d.documenti.find((x) => x.id === richiesta.id) ?? null : null;
+  const prima: CampiDoc = {
+    tipo_doc: esistente?.tipo_doc ?? 'referto', etichetta: esistente?.etichetta ?? '', data_doc: esistente?.data_doc ?? '',
+    emesso_da: esistente?.emesso_da ?? '', medico_id: esistente?.medico_id ?? '', valido_fino: esistente?.valido_fino ?? '', note: esistente?.note ?? '',
+    collegato: esistente?.evento_id ? `e:${esistente.evento_id}` : esistente?.scadenza_id ? `s:${esistente.scadenza_id}` : '',
+  };
+  const [v, setV] = useState<CampiDoc>(prima);
+  const [file, setFile] = useState<File | null>(null);
+  const [errore, setErrore] = useState<string>();
+  const [invio, setInvio] = useState(false);
+  const strutture = [...new Set([...d.eventi.map((e) => e.dove), ...d.medici.map((m) => m.struttura), ...d.documenti.map((x) => x.emesso_da)].filter(Boolean))].sort();
+  const cambia = (k: keyof CampiDoc, x: string) => setV({ ...v, [k]: x });
+
+  async function salva(ev: FormEvent) {
+    ev.preventDefault();
+    setInvio(true); setErrore(undefined);
+    try {
+      const descr = { tipo_doc: v.tipo_doc, etichetta: v.etichetta.trim(), data_doc: v.data_doc || null, emesso_da: v.emesso_da.trim(),
+        medico_id: v.medico_id || null, valido_fino: v.valido_fino || null, note: v.note.trim() };
+      if (!esistente) {
+        if (!file) throw new Error('Scegli il file da caricare');
+        const q = new URLSearchParams({ nome: file.name, ...Object.fromEntries(Object.entries(descr).map(([k, x]) => [k, x ?? ''])) });
+        const dove = v.collegato.startsWith('e:') ? `/api/eventi/${v.collegato.slice(2)}/allegati` : v.collegato.startsWith('s:') ? `/api/agenda/${v.collegato.slice(2)}/allegati` : `/api/persone/${personaId}/documenti`;
+        const r = await fetch(`${dove}?${q}`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
+        if (!r.ok) throw new Error(((await r.json().catch(() => null)) as { errore?: string } | null)?.errore ?? 'Caricamento non riuscito');
+      } else {
+        const m: Record<string, unknown> = {};
+        const vecchio = { ...prima };
+        (Object.keys(descr) as (keyof typeof descr)[]).forEach((k) => { if ((descr[k] ?? '') !== (vecchio[k as keyof CampiDoc] ?? '')) m[k] = descr[k]; });
+        if (v.collegato !== prima.collegato) {
+          m.evento_id = v.collegato.startsWith('e:') ? v.collegato.slice(2) : null;
+          m.scadenza_id = v.collegato.startsWith('s:') ? v.collegato.slice(2) : null;
+        }
+        if (Object.keys(m).length) await chiama(z.unknown(), `/api/allegati/${esistente.id}`, { method: 'PATCH', body: JSON.stringify(m) });
+      }
+      await salvato();
+    } catch (x) { setErrore(x instanceof Error && !('stato' in x) ? x.message : messaggio(x)); } finally { setInvio(false); }
+  }
+  async function elimina() {
+    if (!esistente || !confirm('Eliminare questo documento? Il file viene cancellato e non si può recuperare.')) return;
+    try { await chiama(z.unknown(), `/api/allegati/${esistente.id}`, { method: 'DELETE' }); await salvato(); } catch (x) { setErrore(messaggio(x)); }
+  }
+
+  return (
+    <form onSubmit={salva}>
+      <Testa tit={esistente ? 'Modifica documento' : 'Carica un documento'} chiudi={chiudi} />
+      <div className="mbody">
+        {!esistente && (
+          <div className="f" style={{ marginBottom: 12 }}><label>File (PDF o foto) *</label>
+            <input type="file" required accept="application/pdf,image/jpeg,image/png,image/webp,image/heic"
+              onChange={(e) => { const f = e.target.files?.[0] ?? null; setFile(f); if (f && !v.etichetta) cambia('etichetta', f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ')); }} />
+            <small style={{ display: 'block', fontSize: 11.5, color: 'var(--ink-3)', marginTop: 3 }}>Massimo 25 MB. Il nome originale resta salvato; scaricandolo avrà un nome leggibile: data, titolo e chi l'ha emesso.</small>
+          </div>
+        )}
+        {esistente && <p style={{ fontSize: 12.5, color: 'var(--ink-3)', margin: '0 0 10px' }}>File: {esistente.nome_file} — caricato il {corto(esistente.caricato)}</p>}
+        <div className="f2">
+          <div className="f"><label>Tipo di documento *</label>
+            <select value={v.tipo_doc} onChange={(e) => cambia('tipo_doc', e.target.value)}>
+              {(Object.keys(TIPI_DOCUMENTO) as TipoDocumento[]).map((t) => <option key={t} value={t}>{TIPI_DOCUMENTO[t]}</option>)}</select></div>
+          <div className="f"><label>Data del documento</label><input type="date" value={v.data_doc} onChange={(e) => cambia('data_doc', e.target.value)} />
+            <small style={{ display: 'block', fontSize: 11.5, color: 'var(--ink-3)', marginTop: 3 }}>quella scritta sul documento, non di oggi</small></div>
+          <div className="f" style={{ gridColumn: '1 / -1' }}><label>Titolo</label><input value={v.etichetta} maxLength={200} onChange={(e) => cambia('etichetta', e.target.value)} placeholder="es. Referto ecografia addome, Esenzione 031" /></div>
+          <div className="f"><label>Emesso da</label><input list="strutture" value={v.emesso_da} onChange={(e) => cambia('emesso_da', e.target.value)} placeholder="struttura o professionista" />
+            <datalist id="strutture">{strutture.map((x) => <option key={x} value={x} />)}</datalist></div>
+          <div className="f"><label>Medico in rubrica</label>
+            <select value={v.medico_id} onChange={(e) => cambia('medico_id', e.target.value)}><option value="">— nessuno —</option>
+              {d.medici.map((m) => <option key={m.id} value={m.id}>{m.nome}{m.specialita && ` · ${m.specialita}`}</option>)}</select></div>
+          <div className="f"><label>Valido fino al</label><input type="date" value={v.valido_fino} onChange={(e) => cambia('valido_fino', e.target.value)} />
+            <small style={{ display: 'block', fontSize: 11.5, color: 'var(--ink-3)', marginTop: 3 }}>certificati, esenzioni, piani terapeutici</small></div>
+          <div className="f"><label>Appartiene a</label>
+            <select value={v.collegato} onChange={(e) => cambia('collegato', e.target.value)}>
+              <option value="">nessuna visita (documento a sé)</option>
+              <optgroup label="Visite, esami, note">{d.eventi.slice().sort((a, b) => (a.data < b.data ? 1 : -1)).map((e) => <option key={e.id} value={`e:${e.id}`}>{corto(e.data)} — {e.tit}</option>)}</optgroup>
+              <optgroup label="Impegni in agenda">{d.agenda.filter((s) => !s.fatto).map((s) => <option key={s.id} value={`s:${s.id}`}>{s.tit}{s.data ? ` — ${corto(s.data)}` : ''}</option>)}</optgroup>
+            </select></div>
+          <div className="f" style={{ gridColumn: '1 / -1' }}><label>Note</label><textarea value={v.note} onChange={(e) => cambia('note', e.target.value)} /></div>
+        </div>
+        {errore && <p className="alrt" role="alert" style={{ marginTop: 10 }}>{errore}</p>}
+      </div>
+      <div className="mfoot">
+        <button className="primary" disabled={invio}>{invio ? 'Salvo…' : esistente ? 'Salva' : 'Carica'}</button>
+        <button type="button" className="ghost" onClick={chiudi}>Annulla</button>
+        {esistente && <button type="button" className="danger" onClick={elimina}>elimina</button>}
+      </div>
+    </form>
   );
 }

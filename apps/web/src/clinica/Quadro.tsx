@@ -14,11 +14,11 @@ import { Esami } from './Esami';
 import { Valori } from './Valori';
 import { Cure } from './Cure';
 import { Agenda } from './Agenda';
-import { Referti } from './Referti';
+import { Documenti } from './Documenti';
 import { Ricerca } from './Ricerca';
 import { Modulo, type Richiesta } from './Modulo';
 
-const SEZIONI = [['oggi', '🏠 Panoramica'], ['storia', '📋 Storia'], ['esami', '🩻 Esami e visite'], ['valori', '📊 Valori'], ['cure', '💊 Cure'], ['agenda', '📅 Agenda'], ['referti', '📄 Referti']] as const;
+const SEZIONI = [['oggi', '🏠 Panoramica'], ['storia', '📋 Storia'], ['esami', '🩻 Esami e visite'], ['valori', '📊 Valori'], ['cure', '💊 Cure'], ['agenda', '📅 Agenda'], ['documenti', '📄 Documenti']] as const;
 export type Sezione = (typeof SEZIONI)[number][0];
 
 type Props = { spazio: Spazio; persona: Persona; persone: Persona[]; scegliPersona: (id: string) => void; impostazioni: () => void };
@@ -102,7 +102,7 @@ export function Quadro({ spazio, persona, persone, scegliPersona, impostazioni }
           {tab === 'valori' && <Valori {...comuni} />}
           {tab === 'cure' && <Cure {...comuni} />}
           {tab === 'agenda' && <Agenda {...comuni} />}
-          {tab === 'referti' && <Referti {...comuni} />}
+          {tab === 'documenti' && <Documenti {...comuni} />}
         </>}
       </main>
       {puoScrivere && <button id="fab" aria-label="Aggiungi" onClick={() => setModulo({ cosa: 'scegli', id: null })}>＋</button>}

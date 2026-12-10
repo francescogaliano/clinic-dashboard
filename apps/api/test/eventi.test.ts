@@ -214,7 +214,10 @@ describe('allegati', () => {
     expect(giu.status).toBe(200);
     expect(new Uint8Array(await giu.arrayBuffer())).toEqual(PDF);
     expect(giu.headers.get('Content-Type')).toBe('application/pdf');
-    expect(giu.headers.get('Content-Disposition')).toBe("attachment; filename*=UTF-8''Referto%20ECG.pdf");
+    // nome leggibile: data del documento (= dell'evento), titolo, chi l'ha emesso; il nome originale resta nei dati
+    const atteso = `${ev.data} ECG${ev.dove ? ` – ${ev.dove}` : ''}.pdf`;
+    expect(giu.headers.get('Content-Disposition')).toBe(`attachment; filename*=UTF-8''${encodeURIComponent(atteso)}`);
+    expect(al).toMatchObject({ tipo_doc: 'referto', data_doc: ev.data });
     expect(giu.headers.get('X-Content-Type-Options')).toBe('nosniff');
     expect(giu.headers.get('Content-Security-Policy')).toMatch(/^sandbox/);
     expect(giu.headers.get('Cache-Control')).toBe('no-store');

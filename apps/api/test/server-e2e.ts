@@ -8,6 +8,7 @@ import { createServer } from 'node:http';
 import { app } from '../src/index';
 import type { Env } from '../src/env';
 import { d1Locale } from './d1-locale';
+import { r2Locale } from './r2-locale';
 
 const posta: { a: string; oggetto: string; testo: string }[] = [];
 const fetchVero = globalThis.fetch;
@@ -22,7 +23,7 @@ globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
 
 const env: Env = {
   DB: d1Locale(process.env.MIGRAZIONI).d1,
-  FILES: { list: async () => ({ objects: [] }) } as unknown as R2Bucket,
+  FILES: r2Locale().r2,
   ASSETS: { fetch: async () => new Response('servito da vite', { status: 404 }) } as unknown as Fetcher,
   AMBIENTE: 'dev',
   AUTH_SEGRETO: 'segreto-e2e',

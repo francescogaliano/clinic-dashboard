@@ -109,7 +109,7 @@ function Carta({ s, cl, c, figlio = false }: { s: Impegno; cl: string; c: Comuni
           </div>
           <div className="sc-when"><span className="q1">{q1}</span><span className="q2">{q2}</span></div>
         </div>
-        {s.allegati.length > 0 && <div className="sc-doc">{s.allegati.map((a) => <a key={a.id} href={a.disponibile ? `/api/allegati/${a.id}` : undefined} target="_blank" rel="noopener">📎 {a.etichetta || a.nome_file}</a>)}</div>}
+        {s.allegati.length > 0 && <div className="sc-doc">{s.allegati.map((a) => <a key={a.id} href={a.disponibile ? `/api/allegati/${a.id}?vedi=1` : undefined} target="_blank" rel="noopener">📎 {a.etichetta || a.nome_file}</a>)}</div>}
         {puoScrivere && fissa && (
           <form className="sc-az" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); void esegui(azioni.fissa(s.id, String(f.get('data')), String(f.get('ora') ?? ''))).then(() => setFissa(false)); }}>
             <label style={{ fontSize: 12 }}>Giorno <input type="date" name="data" required min={oggiIso()} style={{ width: 'auto', padding: '4px 8px' }} /></label>

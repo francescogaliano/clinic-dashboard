@@ -1,5 +1,5 @@
 /*
- * Esami e visite (vecchia app: vistaEsami, _sezioneMediaci) e Referti
+ * Esami e visite (vecchia app: vistaEsami, _sezioneMediaci) (i documenti stanno in Documenti.tsx)
  * (vistaDocumenti): stessi eventi, raggruppati per tipo, con fascia colorata dell'area.
  */
 import { useEffect, useState } from 'react';
@@ -87,32 +87,6 @@ export function Esami(c: Comuni) {
           ))}
         </div></div>
       )}
-    </>
-  );
-}
-
-const GRUPPI_REFERTI = [['visita', 'Visita'], ['esame', 'Esame'], ['imaging', 'Imaging'], ['terapia', 'Terapia'], ['nota', 'Sintomo o nota']] as const;
-
-export function Referti(c: Comuni) {
-  const { d, nuovo, fuoco, puoScrivere } = c;
-  const [aperto, setAperto] = useState<string | null>(fuoco ?? null);
-  const conAllegati = d.eventi.filter((e) => e.allegati.length > 0).length;
-  return (
-    <>
-      <p className="lead" style={{ marginTop: 0 }}>Referti ({d.eventi.length})
-        <span style={{ fontWeight: 400, fontSize: 12.5, color: 'var(--ink-3)', marginLeft: 8 }}>{conAllegati} con documento allegato</span>
-        {puoScrivere && <button className="act" onClick={() => nuovo('esame')}>+ aggiungi</button>}</p>
-      {!d.eventi.length && <p className="empty">Nessun referto. Aggiungi una visita o un esame e allega il PDF o la foto del referto.</p>}
-      {GRUPPI_REFERTI.map(([tipo, eti]) => {
-        const lista = d.eventi.filter((e) => e.tipo === tipo).sort((a, b) => (a.data < b.data ? 1 : -1));
-        if (!lista.length) return null;
-        return (
-          <div key={tipo}>
-            <p style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-3)', textTransform: 'uppercase', letterSpacing: '.06em', margin: '18px 0 6px' }}>{eti}</p>
-            {lista.map((e) => <RigaEvento key={e.id} e={e} c={c} aperta={aperto === e.id} apri={() => setAperto(aperto === e.id ? null : e.id)} />)}
-          </div>
-        );
-      })}
     </>
   );
 }
