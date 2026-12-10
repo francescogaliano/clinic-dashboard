@@ -6,6 +6,7 @@
  */
 import { Punti } from './Passaggi';
 import { useState } from 'react';
+import { prossimaMossa } from './Passaggi';
 import type { Condizione, Evento, Farmaco, Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto } from './comuni';
 import type { Comuni } from './Quadro';
@@ -76,7 +77,18 @@ export function percorsi(d: Dati): Percorso[] {
   return out.sort((a, b) => (a.al < b.al ? 1 : -1));
 }
 
-export function Percorsi({ d, aree, vai, modifica, nuovo, puoScrivere }: Comuni) {
+/* Vista dei percorsi: «cascata» (schede annidate, per il telefono) o «metro» (linee con fermate e
+   diramazioni, per lo schermo largo). Si parte da quella adatta allo schermo; l'interruttore la cambia. */
+type VistaP = 'cascata' | 'metro';
+const VISTA_P = 'quadro-vista-percorsi';
+
+export function Percorsi(c: Comuni) {
+  const { d, modifica, puoScrivere } = c;
+  const [vista, setVista] = useState<VistaP>(() => {
+    try { const v = localStorage.getItem(VISTA_P); if (v === 'cascata' || v === 'metro') return v; } catch { /* nessuna preferenza */ }
+    return window.innerWidth >= 900 ? 'metro' : 'cascata';
+  });
+  const scegli = (v: VistaP) => { setVista(v); try { localStorage.setItem(VISTA_P, v); } catch { /* solo in memoria */ } };
   const [aperto, setAperto] = useState<string | null>(null);
   const ps = percorsi(d);
   const multi = ps.filter((p) => p.membri.length > 1 || p.attesa.length || p.ter.length);
@@ -84,38 +96,14 @@ export function Percorsi({ d, aree, vai, modifica, nuovo, puoScrivere }: Comuni)
   const prima = multi[0]?.radice.id ?? null;
   return (
     <>
-      <p style={{ fontSize: 12.5, color: 'var(--ink-3)', margin: '0 0 12px' }}>Ogni percorso parte da una visita e segue ciò che ne è nato: esami, controlli, terapie. Si costruisce dal campo «nasce da».</p>
-      {!multi.length && <p className="empty">Nessun percorso ancora. Apri un referto e imposta «nasce da», oppure programma un controllo da una visita.</p>}
-      {multi.map((p) => {
-        const ap = (aperto ?? prima) === p.radice.id;
-        const tipo = TIPI_EVENTO[p.radice.tipo];
-        const area = p.radice.aree[0];
-        return (
-          <div key={p.radice.id} className="perc">
-            <button className="perc-testa" onClick={() => setAperto(ap ? '' : p.radice.id)} aria-expanded={ap}>
-              <span className="perc-ico" style={{ background: area ? aree.colore(area) : tipo?.colore }}>{area ? aree.icona(area) : tipo?.icona}</span>
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <span className="perc-tit">{p.radice.tit}</span>
-                <span className="perc-meta">
-                  <span>{corto(p.dal)}{p.al !== p.dal && ` → ${corto(p.al)}`}</span>
-                  <span>{p.membri.length} {p.membri.length === 1 ? 'tappa' : 'tappe'}</span>
-                  {p.attesa.length > 0 && <span style={{ color: 'var(--terapia)', borderColor: 'var(--terapia)' }}>⏳ {p.attesa.length} da fare</span>}
-                  {p.ter.length > 0 && <span>💊 {p.ter.length}</span>}
-                  {p.cond.length > 0 && <span>⚕ {p.cond.length}</span>}
-                </span>
-              </span>
-              <span style={{ fontSize: 12, color: 'var(--ink-3)', transition: 'transform .15s', transform: ap ? 'rotate(180deg)' : undefined }}>▼</span>
-            </button>
-            {ap && (
-              <div className="perc-corpo">
-                <ul className="alb" role="tree" aria-label={`Percorso ${p.radice.tit}`}>
-                  <Ramo n={albero(d, p.radice)} c={{ d, vai, modifica, nuovo, puoScrivere, membri: new Set(p.membri.map((m) => m.ev.id)) }} liv={0} />
-                </ul>
-              </div>
-            )}
-          </div>
-        );
-      })}
+      <div className="vista-scelta" role="tablist" aria-label="Come vedere i percorsi">
+        <button role="tab" aria-selected={vista === 'cascata'} onClick={() => scegli('cascata')}>🗂 Schede</button>
+        <button role="tab" aria-selected={vista === 'metro'} onClick={() => scegli('metro')}>🚇 Linee</button>
+      </div>
+      {!multi.length && <p className="empty">Nessun percorso ancora. Apri un referto e imposta «nasce da», oppure da una visita usa «＋ cosa ha prescritto».</p>}
+      {vista === 'metro'
+        ? multi.map((p) => <Metro key={p.radice.id} p={p} c={c} />)
+        : multi.map((p) => <Cascata key={p.radice.id} p={p} c={c} aperto={(aperto ?? prima) === p.radice.id} gira={() => setAperto((aperto ?? prima) === p.radice.id ? '' : p.radice.id)} />)}
       {soli.length > 0 && <>
         <p className="lead" style={{ marginTop: 22 }}>Eventi non ancora in un percorso ({soli.length})</p>
         <div className="box" style={{ padding: 0, overflow: 'hidden' }}><div className="righe" style={{ padding: 0 }}>
@@ -133,73 +121,158 @@ export function Percorsi({ d, aree, vai, modifica, nuovo, puoScrivere }: Comuni)
   );
 }
 
-type Ctx = Pick<Comuni, 'd' | 'vai' | 'modifica' | 'nuovo' | 'puoScrivere'> & { membri: Set<string> };
+/* ------------------------------------------------------------ comuni alle due viste */
+function coloreDi(p: Percorso, c: Comuni): string {
+  const a = p.radice.aree[0];
+  return a ? c.aree.colore(a) : TIPI_EVENTO[p.radice.tipo]?.colore ?? 'var(--ink-3)';
+}
+function iconaDi(p: Percorso, c: Comuni): string {
+  const a = p.radice.aree[0];
+  return a ? c.aree.icona(a) : TIPI_EVENTO[p.radice.tipo]?.icona ?? '•';
+}
+/* passi = eventi e impegni (fatti o da fare); il resto sono etichette */
+function passi(n: Nodo): Nodo[] { return n.figli.filter((f) => f.tipo === 'evento' || f.tipo === 'impegno'); }
+function tutti(n: Nodo): Nodo[] { return passi(n).flatMap((f) => [f, ...tutti(f)]); }
+function stato(p: Percorso, n: Nodo) {
+  const lista = [n, ...tutti(n)];
+  const daFare = lista.filter((x) => x.tipo === 'impegno').length;
+  return { totale: lista.length, daFare, fatti: lista.length - daFare };
+}
+function mossaDi(n: Nodo): { s: Impegno; testo: string } | null {
+  for (const x of [n, ...tutti(n)]) if (x.tipo === 'impegno') { const m = prossimaMossa(x.s); if (m) return { s: x.s, testo: m.titolo }; }
+  return null;
+}
 
-/* Albero verticale compatto: una riga per passo, rientrata sotto cio' da cui e' nato.
-   Un passo con dei seguiti si chiude e si apre (▾/▸). Terapie e condizioni non sono passi:
-   stanno come etichette sulla riga che le ha generate. Si apre sempre il dettaglio in un foglio. */
-function Ramo({ n, c, liv }: { n: Nodo; c: Ctx; liv: number }) {
-  const passi = n.figli.filter((f) => f.tipo === 'evento' || f.tipo === 'impegno');
-  const etichette = n.figli.filter((f) => f.tipo === 'terapia' || f.tipo === 'condizione');
-  const [aperto, setAperto] = useState(liv < 8);
-  const conta = (x: Nodo): number => x.figli.filter((f) => f.tipo === 'evento' || f.tipo === 'impegno').reduce((t, f) => t + 1 + conta(f), 0);
+/* ------------------------------------------------------------ cascata (telefono) */
+function Cascata({ p, c, aperto, gira }: { p: Percorso; c: Comuni; aperto: boolean; gira: () => void }) {
+  const col = coloreDi(p, c);
+  const radice = albero(c.d, p.radice);
+  const st = stato(p, radice);
+  const m = mossaDi(radice);
+  const cond = p.cond.map((x) => x.nome);
   return (
-    <li role="treeitem" aria-expanded={passi.length ? aperto : undefined} className={passi.length ? 'con-figli' : ''}>
-      <div className="alb-riga">
-        {passi.length > 0
-          ? <button className="alb-gira" onClick={() => setAperto(!aperto)} aria-label={aperto ? 'chiudi i seguiti' : 'apri i seguiti'}>{aperto ? '▾' : '▸'}</button>
-          : <span className="alb-gira" aria-hidden="true" />}
-        <Riga n={n} c={c} />
-        {!aperto && passi.length > 0 && <button className="alb-chiuso" onClick={() => setAperto(true)}>+{conta(n)} {conta(n) === 1 ? 'passo' : 'passi'}</button>}
-      </div>
-      {etichette.length > 0 && <div className="alb-etichette">{etichette.map((f) => <Etichetta key={f.k} n={f} c={c} />)}</div>}
-      {aperto && passi.length > 0 && <ul role="group">{passi.map((f) => <Ramo key={f.k} n={f} c={c} liv={liv + 1} />)}</ul>}
-    </li>
+    <div className={`casc${aperto ? ' on' : ''}`} style={{ ['--c' as string]: col }}>
+      <button className="casc-testa" onClick={gira} aria-expanded={aperto}>
+        <span className="casc-ico">{iconaDi(p, c)}</span>
+        <span className="casc-t">
+          <b>{p.radice.tit}</b>
+          <small>dal {corto(p.dal)} · {st.totale} {st.totale === 1 ? 'passo' : 'passi'} · {st.daFare ? `${st.daFare} da fare` : 'completato'}{cond.length > 0 && ` · ⚕ ${cond.join(', ')}`}</small>
+          <span className="casc-barra"><i style={{ width: `${Math.round((st.fatti / st.totale) * 100)}%` }} /></span>
+        </span>
+        <span className="casc-giu" aria-hidden="true">{aperto ? '▲' : '▼'}</span>
+      </button>
+      {aperto && <div className="casc-corpo">
+        <Passo n={radice} c={c} primo />
+        <Seguiti n={radice} c={c} />
+        {m && <button className="casc-mossa" onClick={() => c.vai('agenda', m.s.id)}><b>Prossima mossa:</b> {m.testo}</button>}
+      </div>}
+    </div>
   );
 }
 
-function Riga({ n, c }: { n: Nodo; c: Ctx }) {
-  const { d, vai, nuovo, puoScrivere, membri } = c;
+function Seguiti({ n, c }: { n: Nodo; c: Comuni }) {
+  const figli = passi(n);
+  const [aperto, setAperto] = useState(true);
+  if (!figli.length) return null;
+  const eti = n.tipo === 'evento' && n.ev.tipo === 'visita' ? 'ha prescritto' : 'poi';
+  return (
+    <div className="casc-ramo">
+      <button className="casc-grp" onClick={() => setAperto(!aperto)} aria-expanded={aperto}>↳ {eti} <i>{figli.length}</i> <span>{aperto ? '▾' : '▸'}</span></button>
+      {aperto && <div className="casc-rami">{figli.map((f) => <div key={f.k}><Passo n={f} c={c} /><Seguiti n={f} c={c} /></div>)}</div>}
+    </div>
+  );
+}
+
+function Passo({ n, c, primo = false }: { n: Nodo; c: Comuni; primo?: boolean }) {
+  const { d, vai } = c;
+  const etichette = n.figli.filter((f) => f.tipo === 'terapia' || f.tipo === 'condizione');
+  const extra = etichette.map((f) => f.tipo === 'terapia'
+    ? <span key={f.k} className="casc-et ter">💊 {f.come === 'avvio' ? 'avvia' : 'cambia'} {f.f.nome}</span>
+    : f.tipo === 'condizione' ? <span key={f.k} className="casc-et cond">⚕ {f.c.nome}</span> : null);
   if (n.tipo === 'evento') {
-    const ev = n.ev;
-    const t = TIPI_EVENTO[ev.tipo];
+    const ev = n.ev, t = TIPI_EVENTO[ev.tipo];
     const valori = d.misure.filter((m) => m.evento_id === ev.id).length;
     const docs = d.documenti.filter((x) => x.evento_id === ev.id).length;
-    const incroci = ev.collegati.map((id) => d.eventi.find((e) => e.id === id)).filter((e): e is Evento => Boolean(e));
     return (
-      <span className="alb-voce" style={{ ['--c' as string]: t?.colore }}>
-        <button className="alb-tit" onClick={() => vai('storia', ev.id)} title="apri il dettaglio">
-          <span className="alb-su"><i className="alb-pt" /><span className="alb-data">{corto(ev.data)}</span>
-            <span className="alb-meta">{[t?.eti, valori ? `📊 ${valori}` : '', docs ? `📎 ${docs}` : ''].filter(Boolean).join(' · ')}</span></span>
-          <b>{ev.tit}</b>
-        </button>
-        {incroci.map((e) => (
-          <button key={e.id} className="link-int incr" onClick={() => vai('storia', e.id)} title={membri.has(e.id) ? 'collegato, in questo percorso' : 'collegato, in un altro percorso'}>
-            ↔ {e.tit}{!membri.has(e.id) && <em> · altro percorso</em>}
-          </button>
-        ))}
-        {puoScrivere && <button className="alb-passo" onClick={() => nuovo(`agenda:da:${ev.id}`)} title="programma un passo che nasce da qui">＋</button>}
-      </span>
+      <button className={`casc-st${primo ? ' primo' : ''}`} style={{ ['--t' as string]: t?.colore }} onClick={() => vai('storia', ev.id)}>
+        <span className="q"><b>{t?.eti}</b> · {corto(ev.data)}{ev.dove && ` · ${ev.dove}`}</span>
+        <span className="tt">{ev.tit}</span>
+        {(valori > 0 || docs > 0 || extra.length > 0) && <span className="ee">{docs > 0 && <span className="casc-et">📎 {docs}</span>}{valori > 0 && <span className="casc-et">📊 {valori} valori</span>}{extra}</span>}
+      </button>
     );
   }
   if (n.tipo === 'impegno') {
-    const s = n.s;
+    const s = n.s, t = TIPI_EVENTO[s.tipo];
     return (
-      <span className="alb-voce attesa" style={{ ['--c' as string]: 'var(--terapia)' }}>
-        <button className="alb-tit" onClick={() => vai('agenda', s.id)} title="apri il dettaglio">
-          <span className="alb-su"><i className="alb-pt" /><span className="alb-data">{s.data ? corto(s.data) : 'da fissare'}</span>
-            <span className="alb-meta">⏳ {s.entro && !s.data ? `entro ${corto(s.entro)}` : 'in programma'}</span></span>
-          <b>{s.tit}</b>
-          <Punti s={s} />
-        </button>
-      </span>
+      <button className="casc-st fut" style={{ ['--t' as string]: t?.colore ?? 'var(--terapia)' }} onClick={() => vai('agenda', s.id)}>
+        <span className="q"><b>{t?.eti ?? 'Impegno'}</b> · {s.data ? corto(s.data) : s.entro ? `entro ${corto(s.entro)}` : 'da fissare'}{s.priorita && ` · priorita' ${s.priorita}`}</span>
+        <span className="tt">{s.tit}</span>
+        <span className="ee"><Punti s={s} /></span>
+      </button>
     );
   }
   return null;
 }
 
-function Etichetta({ n, c }: { n: Nodo; c: Ctx }) {
-  if (n.tipo === 'terapia') return <button className="alb-et" style={{ ['--c' as string]: 'var(--terapia)' }} onClick={() => c.vai('cure', n.f.id)}>💊 {n.f.nome} <em>{n.come}{n.testo && ` · ${n.testo}`}</em></button>;
-  if (n.tipo === 'condizione') return <button className="alb-et" style={{ ['--c' as string]: 'var(--male)' }} onClick={() => c.modifica('condizioni', n.c.id)}>⚕ {n.c.nome}</button>;
-  return null;
+/* ------------------------------------------------------------ metro (schermo largo) */
+type Fermata = { n: Nodo; x: number; y: number; da?: { x: number; y: number }; fut: boolean };
+const PX = 200, PY = 78, M0 = 90;
+function layout(radice: Nodo): { f: Fermata[]; w: number; h: number } {
+  const f: Fermata[] = [];
+  let traccia = 0;
+  const posa = (n: Nodo, liv: number, riga: number, da?: { x: number; y: number }) => {
+    const x = M0 + liv * PX, y = 50 + riga * PY;
+    f.push({ n, x, y, da, fut: n.tipo === 'impegno' });
+    passi(n).forEach((figlio, i) => {
+      const r = i === 0 ? riga : ++traccia;  // il primo seguito continua la linea; gli altri si diramano sotto
+      posa(figlio, liv + 1, r, { x, y });
+    });
+  };
+  posa(radice, 0, 0);
+  return { f, w: Math.max(...f.map((x) => x.x)) + PX, h: 50 + (traccia + 1) * PY + 10 };
+}
+
+function Metro({ p, c }: { p: Percorso; c: Comuni }) {
+  const col = coloreDi(p, c);
+  const radice = albero(c.d, p.radice);
+  const st = stato(p, radice);
+  const m = mossaDi(radice);
+  const { f, w, h } = layout(radice);
+  const corto20 = (t: string) => (t.length > 24 ? `${t.slice(0, 23)}…` : t);
+  return (
+    <div className="metro" style={{ ['--c' as string]: col }}>
+      <div className="metro-testa">
+        <span className="casc-ico">{iconaDi(p, c)}</span>
+        <span className="casc-t"><b>{p.radice.tit}</b>
+          <small>dal {corto(p.dal)} · {st.totale} {st.totale === 1 ? 'passo' : 'passi'} · {st.daFare ? `${st.daFare} da fare` : 'completato'}</small></span>
+        {m && <button className="metro-mossa" onClick={() => c.vai('agenda', m.s.id)}><b>prossima mossa</b><span>{m.testo}</span></button>}
+      </div>
+      <div className="metro-tela">
+        <svg width={w} height={h} role="img" aria-label={`Linea del percorso ${p.radice.tit}`}>
+          {f.filter((x) => x.da).map((x) => {
+            // le diramazioni scendono a meta' strada fra le due fermate, lontano dalle scritte
+            const a = x.da!, sx = a.x + PX / 2;
+            const curva = a.y === x.y ? `M${a.x} ${a.y} H${x.x}` : `M${a.x} ${a.y} H${sx - 16} Q${sx} ${a.y} ${sx} ${a.y + 16} V${x.y - 16} Q${sx} ${x.y} ${sx + 16} ${x.y} H${x.x}`;
+            return <path key={'l' + x.n.k} d={curva} stroke={col} strokeWidth={a.y === x.y ? 7 : 5} fill="none" strokeLinecap="round" strokeDasharray={x.fut ? '2 11' : undefined} />;
+          })}
+          {f.map((x) => {
+            const n = x.n;
+            const tit = n.tipo === 'evento' ? n.ev.tit : n.tipo === 'impegno' ? n.s.tit : '';
+            const dt = n.tipo === 'evento' ? corto(n.ev.data) : n.tipo === 'impegno' ? (n.s.data ? corto(n.s.data) : 'da fissare') : '';
+            const et = n.figli.filter((y) => y.tipo === 'terapia' || y.tipo === 'condizione');
+            const apri = () => (n.tipo === 'evento' ? c.vai('storia', n.ev.id) : n.tipo === 'impegno' ? c.vai('agenda', n.s.id) : undefined);
+            return (
+              <g key={x.n.k} className="metro-f" onClick={apri} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') apri(); }}>
+                <circle cx={x.x} cy={x.y} r={x.da ? 9 : 12} fill="var(--panel)" stroke={col} strokeWidth={x.da ? 4 : 5} strokeDasharray={x.fut ? '3 3' : undefined} />
+                <text x={x.x} y={x.y - 19} textAnchor="middle" className="metro-d">{dt}</text>
+                <text x={x.x} y={x.y + 27} textAnchor="middle" className="metro-n">{corto20(tit)}</text>
+                {et.length > 0 && <text x={x.x} y={x.y + 43} textAnchor="middle" className="metro-e">
+                  {(() => { const t = et.map((y) => (y.tipo === 'terapia' ? `💊 ${y.f.nome}` : y.tipo === 'condizione' ? `⚕ ${y.c.nome}` : '')).join('  '); return t.length > 26 ? `${t.slice(0, 25)}…` : t; })()}</text>}
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+    </div>
+  );
 }

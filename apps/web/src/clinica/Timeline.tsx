@@ -1,0 +1,178 @@
+/*
+ * Timeline della Storia, in due viste:
+ * - «Filo del tempo» (telefono): in arrivo, la barra «oggi», poi il passato diviso per mese, a schede.
+ * - «Corsie per area» (schermo largo): una corsia per area, il tempo da sinistra a destra,
+ *   visite ed esami come pillole, terapie come bande; a destra della linea «oggi» cio' che deve venire.
+ * Ogni voce apre il dettaglio nel foglio sopra la pagina (vai('storia'|'agenda', id)).
+ */
+import { useEffect, useRef, useState } from 'react';
+import type { Evento, Impegno } from '@quadro/shared';
+import { TIPI_EVENTO, corto, fraQuanto, gg, giorno, oggiIso } from './comuni';
+import type { Comuni } from './Quadro';
+import { prossimaMossa } from './Passaggi';
+
+const mese = (d: string) => giorno(d)!.toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+const Maiusc = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/* ------------------------------------------------------------------ filo */
+export function Filo({ c, area }: { c: Comuni; area: string }) {
+  const { d, vai } = c;
+  const [tutto, setTutto] = useState(false);
+  const ok = (x: { aree: string[] }) => area === 'tutte' || x.aree.includes(area);
+  const arrivo = d.agenda.filter((s) => !s.fatto && s.data && gg(s.data) >= 0 && ok(s)).sort((a, b) => (a.data! < b.data! ? -1 : 1));
+  const passati = d.eventi.filter((e) => ok(e) && gg(e.data) <= 0).sort((a, b) => (a.data < b.data ? 1 : -1));
+  const visibili = tutto ? passati : passati.filter((e) => gg(e.data) >= -365);
+  const mesi: [string, Evento[]][] = [];
+  for (const e of visibili) { const m = mese(e.data); if (mesi.at(-1)?.[0] === m) mesi.at(-1)![1].push(e); else mesi.push([m, [e]]); }
+  const [primo, ...altri] = arrivo;
+  const oggi = new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
+
+  return (
+    <div className="filo-t">
+      {primo && <div className="fiume fut">
+        <div className="fmese"><b>In arrivo</b><em>{arrivo.length} {arrivo.length === 1 ? 'appuntamento' : 'appuntamenti'}</em></div>
+        <SchedaImpegno s={primo} c={c} />
+        {altri.length > 0 && <div className="fpila">
+          {altri.slice(0, 4).map((s) => (
+            <button key={s.id} className="fmini" onClick={() => vai('agenda', s.id)}>
+              <span className="q">{corto(s.data)} · {TIPI_EVENTO[s.tipo]?.eti.toLowerCase() ?? 'impegno'}</span><b>{s.tit}</b>
+            </button>
+          ))}
+          {altri.length > 4 && <button className="fmini piu" onClick={() => vai('agenda')}>+{altri.length - 4} in agenda</button>}
+        </div>}
+      </div>}
+      <div className="foggi"><span>Oggi · {oggi}</span><i /></div>
+      <div className="fiume">
+        {!visibili.length && <p className="empty">Niente nell'ultimo anno{area !== 'tutte' ? ' per quest\'area' : ''}.</p>}
+        {mesi.map(([m, evs]) => (
+          <div key={m}>
+            <div className="fmese"><b>{Maiusc(m)}</b><em>{evs.length} {evs.length === 1 ? 'evento' : 'eventi'}</em></div>
+            {evs.map((e) => <SchedaEvento key={e.id} e={e} c={c} />)}
+          </div>
+        ))}
+        {!tutto && passati.length > visibili.length && <button className="mini" style={{ margin: '14px 0 0' }} onClick={() => setTutto(true)}>mostra anche il resto ({passati.length - visibili.length} piu' vecchi)</button>}
+      </div>
+    </div>
+  );
+}
+
+function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
+  const { d, aree, vai } = c;
+  const t = TIPI_EVENTO[e.tipo] ?? TIPI_EVENTO.nota!;
+  const valori = d.misure.filter((m) => m.evento_id === e.id).length;
+  const docs = d.documenti.filter((x) => x.evento_id === e.id).length;
+  return (
+    <button className="fev" onClick={() => vai('storia', e.id)}>
+      <span className="fnodo" style={{ background: t.colore }} aria-hidden="true">{t.icona}</span>
+      <span className="q"><span className="tp" style={{ color: t.colore }}>{t.eti}</span>{corto(e.data)}{e.dove && ` · ${e.dove}`}</span>
+      <b>{e.tit || t.eti}</b>
+      {(e.aree.length > 0 || valori > 0 || docs > 0) && <span className="fchips">
+        {e.aree.slice(0, 2).map((a) => <span key={a} className="fchip a" style={{ ['--c' as string]: aree.colore(a) }}>{aree.icona(a)} {aree.nome(a)}</span>)}
+        {valori > 0 && <span className="fchip">📊 {valori} valori</span>}
+        {docs > 0 && <span className="fchip">📎 {docs} {docs === 1 ? 'documento' : 'documenti'}</span>}
+      </span>}
+    </button>
+  );
+}
+
+function SchedaImpegno({ s, c }: { s: Impegno; c: Comuni }) {
+  const { aree, vai } = c;
+  const t = TIPI_EVENTO[s.tipo] ?? TIPI_EVENTO.nota!;
+  const m = prossimaMossa(s);
+  return (
+    <button className="fev fut" onClick={() => vai('agenda', s.id)} style={{ ['--t' as string]: t.colore }}>
+      <span className="fnodo" aria-hidden="true">{t.icona}</span>
+      <span className="q"><span className="tp" style={{ color: t.colore }}>{t.eti}</span>{corto(s.data)}{s.ora && ` · ore ${s.ora}`} · {fraQuanto(s.data)}</span>
+      <b>{s.tit}</b>
+      {(s.dove || s.porta) && <span className="s">{[s.dove, s.porta && `porta: ${s.porta}`].filter(Boolean).join(' · ')}</span>}
+      <span className="fchips">
+        {s.aree.slice(0, 1).map((a) => <span key={a} className="fchip a" style={{ ['--c' as string]: aree.colore(a) }}>{aree.icona(a)} {aree.nome(a)}</span>)}
+        {m && m.p.chiave !== 'fatto' && <span className="fchip">⏳ manca: {m.p.chiave === 'altro' ? m.p.etichetta : m.p.chiave}</span>}
+      </span>
+    </button>
+  );
+}
+
+/* ---------------------------------------------------------------- corsie */
+type Pillola = { id: string; fut: boolean; x: number; w: number; tit: string; col: string; riga: number; dove: 'storia' | 'agenda'; data: string };
+
+export function Corsie({ c, area, anno }: { c: Comuni; area: string; anno: boolean }) {
+  const { d, aree, vai } = c;
+  // si parte guardando «oggi»: il passato a sinistra, cio' che viene a destra (hook prima di ogni uscita)
+  const tela = useRef<HTMLDivElement>(null);
+  const xoRif = useRef(0);
+  useEffect(() => { const t = tela.current; if (t) t.scrollLeft = Math.max(0, xoRif.current - t.clientWidth * 0.65); }, [area, anno]);
+  const ok = (x: { aree: string[] }) => area === 'tutte' || x.aree.includes(area);
+  const evs = d.eventi.filter((e) => ok(e) && !Number.isNaN(gg(e.data)) && (!anno || gg(e.data) >= -365));
+  const fut = d.agenda.filter((s) => !s.fatto && s.data && gg(s.data) >= 0 && ok(s));
+  const date = [...evs.map((e) => e.data), ...fut.map((s) => s.data!), oggiIso()].sort();
+  if (date.length < 2) return <p className="empty">Niente da mostrare.</p>;
+  const g0 = gg(date[0]!) - 10, g1 = Math.max(gg(date.at(-1)!), 60) + 20;
+  const W = Math.max(860, Math.round(((g1 - g0) / 30) * 72));
+  const X0 = 150;
+  const px = (data: string) => X0 + ((gg(data) - g0) / (g1 - g0)) * (W - X0 - 20);
+
+  // corsie: la prima area di ogni voce (cosi' nessuna compare due volte); senza area in fondo
+  const chiave = (x: { aree: string[] }) => x.aree[0] ?? '';
+  const ids = [...new Set([...evs, ...fut].map(chiave))];
+  const conta = (k: string) => evs.filter((e) => chiave(e) === k).length + fut.filter((s) => chiave(s) === k).length;
+  ids.sort((a, b) => (a === '' ? 1 : b === '' ? -1 : conta(b) - conta(a)));
+
+  const corsie = ids.map((k) => {
+    const pill: Pillola[] = [
+      ...evs.filter((e) => chiave(e) === k).map((e) => ({ id: e.id, fut: false, data: e.data, tit: e.tit || TIPI_EVENTO[e.tipo]?.eti || 'Evento', col: TIPI_EVENTO[e.tipo]?.colore ?? 'var(--nota)', dove: 'storia' as const })),
+      ...fut.filter((s) => chiave(s) === k).map((s) => ({ id: s.id, fut: true, data: s.data!, tit: s.tit, col: TIPI_EVENTO[s.tipo]?.colore ?? 'var(--terapia)', dove: 'agenda' as const })),
+    ].sort((a, b) => (a.data < b.data ? -1 : 1)).map((p) => {
+      const t = p.tit.length > 20 ? `${p.tit.slice(0, 19)}…` : p.tit;
+      return { ...p, tit: t, x: px(p.data), w: Math.round(t.length * 6.6 + 30), riga: 0 };
+    });
+    const fine: number[] = [];
+    for (const p of pill) { let r = fine.findIndex((f) => p.x > f + 6); if (r < 0) { r = fine.length; fine.push(0); } fine[r] = p.x + p.w; p.riga = r; }
+    const terapie = d.farmaci.filter((f) => f.dal && (f.aree[0] ?? '') === k).map((f) => {
+      const fino = f.sospeso?.data || f.fine || null;
+      const a = Math.max(px(f.dal), X0), b = fino ? Math.min(px(fino), W - 20) : W - 20;
+      return { id: f.id, a, b, nome: f.nome };
+    }).filter((t) => t.b > t.a);
+    return { k, pill, righe: Math.max(1, fine.length), terapie };
+  });
+
+  // mesi sull'asse
+  const mesi: { x: number; eti: string }[] = [];
+  const inizio = giorno(date[0]!)!;
+  for (let m = new Date(inizio.getFullYear(), inizio.getMonth() + 1, 1); gg(m.toISOString().slice(0, 10)) <= g1; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) {
+    const iso = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}-01`;
+    mesi.push({ x: px(iso), eti: m.toLocaleDateString('it-IT', { month: 'short' }) + (m.getMonth() === 0 ? ` ${String(m.getFullYear()).slice(2)}` : '') });
+  }
+  const xo = px(oggiIso());
+  xoRif.current = xo;
+  return (
+    <div className="corsie-tela" ref={tela}>
+      <div className="corsie" style={{ width: W }}>
+        <div className="corsie-asse">
+          {mesi.map((m) => <span key={m.x} style={{ left: m.x }}>{m.eti}</span>)}
+          <span className="oggi" style={{ left: xo }}>oggi</span>
+        </div>
+        <div className="corsie-oggi" style={{ left: xo }} />
+        {mesi.map((m) => <div key={'g' + m.x} className="corsie-griglia" style={{ left: m.x }} />)}
+        {corsie.map((cs) => {
+          const h = Math.max(74, 22 + cs.righe * 30 + (cs.terapie.length ? cs.terapie.length * 16 + 6 : 0));
+          const col = cs.k ? aree.colore(cs.k) : 'var(--nota)';
+          return (
+            <div key={cs.k || 'senza'} className="corsia" style={{ height: h, ['--c' as string]: col }}>
+              <div className="corsia-nome"><span>{cs.k ? aree.icona(cs.k) : '•'}</span><b>{cs.k ? aree.nome(cs.k) : 'Senza area'}</b><small>{conta(cs.k)} {conta(cs.k) === 1 ? 'voce' : 'voci'}</small></div>
+              {cs.pill.map((p) => (
+                <button key={p.id} className={`pill${p.fut ? ' fut' : ''}`} title={`${corto(p.data)} · ${p.tit}`}
+                  style={{ left: p.x, top: 12 + p.riga * 30, ['--p' as string]: p.col }} onClick={() => vai(p.dove, p.id)}>
+                  <i />{p.tit}
+                </button>
+              ))}
+              {cs.terapie.map((t, i) => (
+                <button key={t.id} className="banda" style={{ left: t.a, width: t.b - t.a, top: 16 + cs.righe * 30 + i * 16 }} onClick={() => vai('cure', t.id)} title={t.nome}>💊 {t.nome}</button>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

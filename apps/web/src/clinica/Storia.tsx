@@ -10,6 +10,7 @@ import { azioni, type Dati } from './dati';
 import { Percorsi } from './Percorsi';
 import { Esami } from './Esami';
 import { Documenti, LinkDoc } from './Documenti';
+import { Corsie, Filo } from './Timeline';
 
 const TIPI_STORIA = ['visita', 'esame', 'imaging', 'terapia', 'nota'] as const;
 type Voce = { data: string; tit: string; t: string; fut: boolean; ev?: Evento; sc?: Impegno; id: string };
@@ -21,7 +22,12 @@ export function Storia(c: Comuni) {
   const vistaDa = (f?: string): Vista => (f?.startsWith('vista:') ? (f.slice(6) as Vista) : f?.startsWith('doc:') ? 'documenti' : 'cronologia');
   const [vista, setVista] = useState<Vista>(vistaDa(fuoco));
   useEffect(() => { if (fuoco) setVista(vistaDa(fuoco)); }, [fuoco]);
-  const [tipi, setTipi] = useState<Record<string, boolean>>({ visita: true, esame: true, imaging: true, terapia: true, nota: true });
+  type VistaT = 'filo' | 'corsie';
+  const [vistaT, setVistaT] = useState<VistaT>(() => {
+    try { const v = localStorage.getItem('quadro-vista-storia'); if (v === 'filo' || v === 'corsie') return v; } catch { /* nessuna preferenza */ }
+    return window.innerWidth >= 900 ? 'corsie' : 'filo';
+  });
+  const scegliT = (v: VistaT) => { setVistaT(v); try { localStorage.setItem('quadro-vista-storia', v); } catch { /* solo in memoria */ } };
   const [area, setArea] = useState('tutte');
   const [zoom, setZoom] = useState<'anno' | 'tutto'>('anno');
   const [sel, setSel] = useState<string | null>(fuoco ?? null);
@@ -30,12 +36,6 @@ export function Storia(c: Comuni) {
   useEffect(() => { if (fuoco && !fuoco.includes(':')) { setSel(fuoco); setZoom('tutto'); } }, [fuoco]);
 
   const usate = new Set([...d.eventi, ...d.agenda].flatMap((e) => e.aree));
-  let lista: Voce[] = ([
-    ...d.eventi.map((e): Voce => ({ data: e.data, tit: e.tit || TIPI_EVENTO[e.tipo]?.eti || 'Evento', t: e.tipo, fut: false, ev: e, id: e.id })),
-    ...d.agenda.filter((s) => !s.fatto && s.data).map((s): Voce => ({ data: s.data!, tit: s.tit, t: tipoStoria(s.tipo), fut: true, sc: s, id: s.id })),
-  ] as Voce[]).filter((x) => tipi[x.t] && (area === 'tutte' || (x.ev ?? x.sc)!.aree.includes(area)) && !Number.isNaN(gg(x.data)));
-  if (zoom === 'anno') lista = lista.filter((x) => gg(x.data) >= -365 || x.id === sel);
-  lista.sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : 0));
 
   const scambio = (
     <div className="viste-storia" role="tablist" aria-label="Viste della storia">
@@ -47,43 +47,30 @@ export function Storia(c: Comuni) {
   if (vista === 'percorsi') return <>{scambio}<Percorsi {...c} /></>;
   if (vista === 'esami') return <>{scambio}<Esami {...c} /></>;
   if (vista === 'documenti') return <>{scambio}<Documenti {...c} fuoco={fuoco?.startsWith('doc:') ? fuoco.slice(4) : undefined} /></>;
+  // timeline: «filo del tempo» (telefono) o «corsie per area» (schermo largo); l'interruttore la cambia
   const filtri = (
     <div className="filters">
-      {TIPI_STORIA.map((k) => (
-        <button key={k} className="chip" aria-pressed={tipi[k]} onClick={() => setTipi({ ...tipi, [k]: !tipi[k] })}>
-          <i style={{ background: TIPI_EVENTO[k]!.colore }} />{TIPI_EVENTO[k]!.eti}</button>
-      ))}
-      <span className="sep" />
       <button className="chip area" aria-pressed={area === 'tutte'} onClick={() => setArea('tutte')}>Tutto</button>
       {aree.tutte.filter((a) => usate.has(a.id)).map((a) => (
         <button key={a.id} className="chip area" aria-pressed={area === a.id} onClick={() => setArea(a.id)}>{aree.icona(a.id)} {a.nome}</button>
       ))}
-      <span className="zoom">
-        <button aria-pressed={zoom === 'anno'} onClick={() => setZoom('anno')}>1 anno</button>
-        <button aria-pressed={zoom === 'tutto'} onClick={() => setZoom('tutto')}>tutto</button>
-      </span>
     </div>
   );
-  if (!lista.length) return <>{scambio}{filtri}<div className="axisbox"><p className="empty">Niente con questi filtri.</p></div></>;
-
   return (
     <>
       {scambio}
-      {filtri}
-      {/* ogni punto e ogni riga aprono il dettaglio in un foglio sopra la pagina: si resta dove si era */}
-      <button className="mini" style={{ margin: '4px 0 10px' }} onClick={() => { setGrafico(!grafico); try { localStorage.setItem('quadro-grafico', grafico ? '0' : '1'); } catch { /* solo in memoria */ } }}
-        aria-expanded={grafico}>{grafico ? '▾ nascondi il grafico' : '📈 mostra il grafico nel tempo'}</button>
-      {grafico && <Asse lista={lista} d={d} sel={sel} scegli={(id) => { const x = lista.find((y) => y.id === id); if (x) vai(x.fut ? 'agenda' : 'storia', id); }} />}
-      <div className="evlist">
-        {perMese(lista.slice().reverse()).map(([m, voci]) => (
-          <section key={m} className="mese">
-            <h4 className="mese-tit">{m}</h4>
-            {voci.map((x) => x.fut
-              ? <CartaImpegno key={x.id} s={x.sc!} aperta={false} apri={() => vai('agenda', x.id)} aree={aree} d={d} vai={vai} modifica={modifica} />
-              : <CartaEvento key={x.id} e={x.ev!} aperta={false} apri={() => vai('storia', x.id)} aree={aree} d={d} vai={vai} modifica={modifica} esegui={c.esegui} puoScrivere={c.puoScrivere} />)}
-          </section>
-        ))}
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+        <div className="vista-scelta" role="tablist" aria-label="Come vedere la storia">
+          <button role="tab" aria-selected={vistaT === 'filo'} onClick={() => scegliT('filo')}>🧵 Filo del tempo</button>
+          <button role="tab" aria-selected={vistaT === 'corsie'} onClick={() => scegliT('corsie')}>🛤 Corsie per area</button>
+        </div>
+        {vistaT === 'corsie' && <span className="zoom" style={{ marginBottom: 12 }}>
+          <button aria-pressed={zoom === 'anno'} onClick={() => setZoom('anno')}>1 anno</button>
+          <button aria-pressed={zoom === 'tutto'} onClick={() => setZoom('tutto')}>tutto</button>
+        </span>}
       </div>
+      {filtri}
+      {vistaT === 'filo' ? <Filo c={c} area={area} /> : <Corsie c={c} area={area} anno={zoom === 'anno'} />}
     </>
   );
 }
