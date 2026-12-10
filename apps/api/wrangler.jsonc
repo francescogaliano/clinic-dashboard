@@ -32,7 +32,7 @@
       ]
     },
     "staging": {
-      "vars": { "AMBIENTE": "staging" },
+      "vars": { "AMBIENTE": "staging", "MITTENTE_EMAIL": "Quadro <onboarding@resend.dev>" },
       "d1_databases": [
         {
           "binding": "DB",
@@ -46,7 +46,7 @@
       ]
     },
     "prod": {
-      "vars": { "AMBIENTE": "prod" },
+      "vars": { "AMBIENTE": "prod", "MITTENTE_EMAIL": "Quadro <onboarding@resend.dev>" },
       "d1_databases": [
         {
           "binding": "DB",
