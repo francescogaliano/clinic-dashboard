@@ -41,11 +41,11 @@ describe('email automatiche', () => {
 
   it('partono dal mittente configurato e le risposte vanno alla casella vera', async () => {
     const banco = nuovoBanco();
-    banco.env.MITTENTE_EMAIL = 'Quadro <accesso@quadroclinico.it>';
+    banco.env.MITTENTE_EMAIL = 'Quadro Clinico <accesso@quadroclinico.it>';
     banco.env.RISPONDI_A_EMAIL = 'supporto@quadroclinico.it';
     expect((await chiedi(banco.env)).status).toBeLessThan(400);
     expect(banco.posta).toHaveLength(1);
-    expect(banco.posta[0]!.da).toBe('Quadro <accesso@quadroclinico.it>');
+    expect(banco.posta[0]!.da).toBe('Quadro Clinico <accesso@quadroclinico.it>');
     expect(banco.posta[0]!.rispondiA).toBe('supporto@quadroclinico.it');
   });
 

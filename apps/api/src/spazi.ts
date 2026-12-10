@@ -350,9 +350,9 @@ spazi.post('/spazi/:id/inviti', async (c) => {
     try {
       await inviaEmail(c.env.RESEND_API_KEY, c.env.MITTENTE_EMAIL ?? 'Quadro <onboarding@resend.dev>', {
         a: d.data.email,
-        oggetto: 'Sei stato invitato su Quadro',
+        oggetto: 'Sei stato invitato su Quadro Clinico',
         testo:
-          `Ti hanno invitato a seguire insieme le informazioni di una persona su Quadro.\n\n` +
+          `Ti hanno invitato a seguire insieme le informazioni di una persona su Quadro Clinico.\n\n` +
           `Per accettare apri questo link entro ${INVITO_GIORNI} giorni ed entra con questo indirizzo email:\n${link}\n\n` +
           `Se non ti aspettavi l'invito, ignora questa email.\n`,
       }, c.env.RISPONDI_A_EMAIL);

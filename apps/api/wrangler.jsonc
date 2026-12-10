@@ -18,7 +18,7 @@
   },
   "env": {
     "dev": {
-      "vars": { "AMBIENTE": "dev", "MITTENTE_EMAIL": "Quadro <accesso@quadroclinico.it>", "RISPONDI_A_EMAIL": "supporto@quadroclinico.it" },
+      "vars": { "AMBIENTE": "dev", "MITTENTE_EMAIL": "Quadro Clinico <accesso@quadroclinico.it>", "RISPONDI_A_EMAIL": "supporto@quadroclinico.it" },
       "d1_databases": [
         {
           "binding": "DB",
@@ -32,7 +32,7 @@
       ]
     },
     "staging": {
-      "vars": { "AMBIENTE": "staging", "MITTENTE_EMAIL": "Quadro <accesso@quadroclinico.it>", "RISPONDI_A_EMAIL": "supporto@quadroclinico.it" },
+      "vars": { "AMBIENTE": "staging", "MITTENTE_EMAIL": "Quadro Clinico <accesso@quadroclinico.it>", "RISPONDI_A_EMAIL": "supporto@quadroclinico.it" },
       "d1_databases": [
         {
           "binding": "DB",
@@ -46,7 +46,7 @@
       ]
     },
     "prod": {
-      "vars": { "AMBIENTE": "prod", "MITTENTE_EMAIL": "Quadro <accesso@quadroclinico.it>", "RISPONDI_A_EMAIL": "supporto@quadroclinico.it" },
+      "vars": { "AMBIENTE": "prod", "MITTENTE_EMAIL": "Quadro Clinico <accesso@quadroclinico.it>", "RISPONDI_A_EMAIL": "supporto@quadroclinico.it" },
       "d1_databases": [
         {
           "binding": "DB",
