@@ -1,0 +1,11 @@
+// Ponte di PRODUZIONE: app.quadroclinico.it -> Worker quadro-prod.
+// Il dominio va collegato a questo progetto dal pannello Pages (Custom domains)
+// e su Register.it serve il CNAME `app` che il pannello indica.
+{
+  "$schema": "../../../node_modules/wrangler/config-schema.json",
+  "name": "quadro-ponte-prod",
+  "pages_build_output_dir": "../pubblico",
+  "compatibility_date": "2026-11-25",
+  "vars": { "HOST_PUBBLICO": "app.quadroclinico.it" },
+  "services": [{ "binding": "QUADRO", "service": "quadro-prod" }]
+}

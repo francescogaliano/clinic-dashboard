@@ -32,3 +32,21 @@ Creati il 9 dicembre 2026. Location R2 assegnata da Cloudflare dentro l'UE: EEUR
 - Una transazione sola: se un vincolo non torna non si scrive niente e l'errore dice quale campo.
 - Id tutti nuovi; i riferimenti a dati spariti si tolgono e l'esito li elenca.
 - I file restano su Google Drive finché non si preme «Recupera i file» (uno per volta, dal link condiviso).
+
+## Dominio (deciso il 10 dicembre 2026)
+- `quadroclinico.it` è registrato su **Register.it** e i DNS restano lì: la casella di posta di Register
+  funziona solo con i suoi DNS autoritativi, quindi i nameserver **non** si spostano su Cloudflare.
+- Senza zona Cloudflare un Worker non può avere un dominio suo. Si usa lo schema già provato su
+  Read Geopolitics: un progetto **Pages** che fa da ponte (`apps/ponte`), raggiunto con un CNAME.
+- **`app.quadroclinico.it`** → progetto Pages `quadro-ponte-prod` → (collegamento interno) → Worker `quadro-prod`.
+  Il ponte passa la richiesta identica: per il browser l'origine è una sola, cookie e anti-CSRF non cambiano.
+  Risponde solo su `app.quadroclinico.it` (`HOST_PUBBLICO`): l'indirizzo `*.pages.dev` dà 404.
+- `quadro-ponte-dev` serve a provare il meccanismo con dati finti, sul suo indirizzo `*.pages.dev`.
+- Il dominio nudo `quadroclinico.it` non ha certificato su Cloudflare: nei link si usa sempre `app.`.
+  `www` è riservato alla pagina di presentazione, che rimanderà ad `app.`.
+- Il ponte si pubblica nella stessa pipeline, dopo il Worker, e non blocca mai la pubblicazione.
+  Al token `quadro-ci` serve il permesso «Cloudflare Pages: Edit».
+- A mano, una volta sola: nel pannello Pages di `quadro-ponte-prod` › Custom domains aggiungere
+  `app.quadroclinico.it`; su Register.it (gestione DNS avanzata) creare il CNAME `app` indicato dal pannello.
+- Da fare dopo che il dominio risponde: mittente delle email su `quadroclinico.it` (quando Resend ha
+  verificato il dominio) e chiusura dell'indirizzo `workers.dev` di produzione.

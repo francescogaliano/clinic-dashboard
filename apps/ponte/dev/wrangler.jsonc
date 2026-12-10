@@ -1,0 +1,10 @@
+// Ponte di SVILUPPO: serve a provare il meccanismo con dati finti.
+// Nessun dominio: risponde sull'indirizzo *.pages.dev del progetto.
+{
+  "$schema": "../../../node_modules/wrangler/config-schema.json",
+  "name": "quadro-ponte-dev",
+  "pages_build_output_dir": "../pubblico",
+  "compatibility_date": "2026-11-25",
+  "vars": { "HOST_PUBBLICO": "" },
+  "services": [{ "binding": "QUADRO", "service": "quadro-dev" }]
+}

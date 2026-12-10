@@ -63,3 +63,19 @@ jobs:
           sleep 5
           curl -sS -f "https://quadro-$AMBIENTE.quadro-hq.workers.dev/api/salute" | tee salute.json
           jq -e --arg a "$AMBIENTE" '.ok == true and .ambiente == $a' salute.json
+      # Ponte Pages: la porta d'ingresso sul dominio (vedi apps/ponte). Esiste solo per gli ambienti
+      # che hanno una cartella apps/ponte/<ambiente>. Non blocca mai la pubblicazione: il Worker e' gia'
+      # online e controllato; se il ponte non passa (per esempio il token non ha il permesso
+      # «Cloudflare Pages») resta la versione precedente e qui compare un avviso.
+      - name: Ponte sul dominio
+        continue-on-error: true
+        run: |
+          [ -d "apps/ponte/$AMBIENTE" ] || { echo "Nessun ponte per $AMBIENTE"; exit 0; }
+          cd "apps/ponte/$AMBIENTE"
+          progetto="quadro-ponte-$AMBIENTE"
+          if ! npx wrangler pages project list | grep -q "$progetto"; then
+            npx wrangler pages project create "$progetto" --production-branch main \
+              || { echo "::warning::Ponte $progetto non creato: il token ha il permesso «Cloudflare Pages: Edit»?"; exit 1; }
+          fi
+          npx wrangler pages deploy --project-name "$progetto" --branch main --commit-dirty=true \
+            || { echo "::warning::Ponte $progetto non pubblicato"; exit 1; }
