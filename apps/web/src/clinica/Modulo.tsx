@@ -200,7 +200,7 @@ function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato }: Prop
         {(tipo === 'eventi' || tipo === 'agenda') && (
           <Sez tit="Documento">
             <div className="f"><label>{tipo === 'eventi' ? 'Allega il referto (PDF o foto)' : 'Allega impegnativa o ricetta'}</label>
-              <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp,image/heic" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></div>
+              <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></div>
           </Sez>
         )}
         {tipo === 'eventi' && (
@@ -464,7 +464,7 @@ function ModuloDocumento({ richiesta, d, personaId, chiudi, salvato }: Props) {
       <div className="mbody">
         {!esistente && (
           <div className="f" style={{ marginBottom: 12 }}><label>File (PDF o foto) *</label>
-            <input type="file" required accept="application/pdf,image/jpeg,image/png,image/webp,image/heic"
+            <input type="file" required accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
               onChange={(e) => { const f = e.target.files?.[0] ?? null; setFile(f); if (f && !v.etichetta) cambia('etichetta', f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ')); }} />
             <small style={{ display: 'block', fontSize: 11.5, color: 'var(--ink-3)', marginTop: 3 }}>Massimo 25 MB. Il nome originale resta salvato; scaricandolo avrà un nome leggibile: data, titolo e chi l'ha emesso.</small>
           </div>

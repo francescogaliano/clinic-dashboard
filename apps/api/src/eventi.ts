@@ -208,8 +208,16 @@ eventi.delete('/eventi/:id/collegamenti/:altro', async (c) => {
 
 /* ---------------------------------------------------------- allegati */
 
-/** Riconosce il tipo dai primi byte: il nome del file e l'intestazione si possono falsificare. */
-export function tipoDaiByte(b: Uint8Array): { mime: string; ext: string } | null {
+export const TIPI_AMMESSI = 'PDF, JPEG, PNG, WEBP, HEIC o Word (DOC, DOCX)';
+const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+/**
+ * Riconosce il tipo dai byte: il nome del file e l'intestazione si possono falsificare.
+ * Word: un .docx e' uno zip che contiene la cartella «word/»; un .doc e' un contenitore OLE2, che pero'
+ * usano anche Excel e PowerPoint, quindi lo si accetta solo se il nome finisce in .doc.
+ * I documenti Word si scaricano soltanto: non si aprono mai come pagina (vedi GET /allegati/:id).
+ */
+export function tipoDaiByte(b: Uint8Array, nome = ''): { mime: string; ext: string } | null {
   const inizia = (sig: number[], da = 0) => sig.every((x, i) => b[da + i] === x);
   const ascii = (da: number, n: number) => String.fromCharCode(...b.slice(da, da + n));
   if (inizia([0x25, 0x50, 0x44, 0x46, 0x2d])) return { mime: 'application/pdf', ext: 'pdf' }; // %PDF-
@@ -217,6 +225,11 @@ export function tipoDaiByte(b: Uint8Array): { mime: string; ext: string } | null
   if (inizia([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return { mime: 'image/png', ext: 'png' };
   if (ascii(0, 4) === 'RIFF' && ascii(8, 4) === 'WEBP') return { mime: 'image/webp', ext: 'webp' };
   if (ascii(4, 4) === 'ftyp' && ['heic', 'heix', 'hevc', 'mif1', 'msf1'].includes(ascii(8, 4))) return { mime: 'image/heic', ext: 'heic' };
+  if (inizia([0x50, 0x4b, 0x03, 0x04])) {
+    const testa = new TextDecoder('latin1').decode(b.subarray(0, Math.min(b.byteLength, 256 * 1024)));
+    return testa.includes('word/') ? { mime: DOCX, ext: 'docx' } : null;
+  }
+  if (inizia([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]) && /\.doc$/i.test(nome.trim())) return { mime: 'application/msword', ext: 'doc' };
   return null;
 }
 
@@ -309,8 +322,8 @@ export async function salvaAllegato(
 
   const dati = await c.req.arrayBuffer();
   if (dati.byteLength === 0) return c.json({ errore: 'File vuoto' }, 400);
-  const tipo = tipoDaiByte(new Uint8Array(dati, 0, Math.min(16, dati.byteLength)));
-  if (!tipo) return c.json({ errore: 'Tipo di file non ammesso: PDF, JPEG, PNG, WEBP o HEIC' }, 415);
+  const tipo = tipoDaiByte(new Uint8Array(dati), q.nome ?? '');
+  if (!tipo) return c.json({ errore: `Tipo di file non ammesso: ${TIPI_AMMESSI}` }, 415);
 
   const id = nuovoId('al');
   const chiave = `persone/${acc.personaId}/allegati/${id}.${tipo.ext}`;
@@ -392,7 +405,8 @@ eventi.get('/allegati/:id', async (c) => {
   const obj = await c.env.FILES.get(a.chiave);
   if (!obj) return c.json({ errore: 'File non trovato' }, 404);
   await registra(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'lettura', risorsa: 'allegati/' + a.id });
-  const modo = c.req.query('vedi') === '1' ? 'inline' : 'attachment';
+  // PDF e immagini si possono aprire nel browser; i documenti Word si scaricano e basta
+  const modo = c.req.query('vedi') === '1' && /^(application\/pdf|image\/)/.test(a.mime) ? 'inline' : 'attachment';
   return new Response(obj.body, {
     headers: {
       'Content-Type': a.mime,

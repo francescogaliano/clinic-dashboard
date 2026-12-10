@@ -12,6 +12,10 @@ const FIXTURE: Leg = JSON.parse(readFileSync(new URL('../../../scripts/fixture-d
 const FIXTURE_V12: Leg = JSON.parse(readFileSync(new URL('../../../scripts/fixture-dimostrativa-v12.json', import.meta.url), 'utf8'));
 const copia = (): Leg => structuredClone(FIXTURE);
 const PDF = new TextEncoder().encode('%PDF-1.7\n%%EOF\n');
+// un .docx inventato: uno zip con la cartella word/ (bastano i primi byte per riconoscerlo)
+const DOCX = new Uint8Array([0x50, 0x4b, 0x03, 0x04, ...new TextEncoder().encode('....[Content_Types].xml....word/document.xml....')]);
+const ZIP = new Uint8Array([0x50, 0x4b, 0x03, 0x04, ...new TextEncoder().encode('....foto/vacanze.jpg....')]);
+const OLE = new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0, 0, 0]);
 
 let b: Banco;
 beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-10T09:00:00Z')); b = nuovoBanco(); });
@@ -158,6 +162,17 @@ describe('import dalla vecchia app', () => {
     expect(collegati).toBe(1);
   });
 
+  it('«multi» della vecchia app diventa l\'area Multidisciplinare, senza avvisi', async () => {
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const { c, persona } = await prepara(anna);
+    const f = copia();
+    f.eventi[0].aree = ['multi'];
+    const esito = (await (await c.post(`/api/persone/${persona.id}/importa`, f)).json()) as Esito;
+    expect(esito.avvisi).toEqual([]);
+    const a = b.sqlite.prepare("SELECT nome, gruppo FROM aree WHERE persona_id = ? AND id = 'multi'").get(persona.id) as { nome: string; gruppo: string };
+    expect(a).toEqual({ nome: 'Multidisciplinare / Esami generali', gruppo: 'trasversale' });
+  });
+
   it('un file che non e\' della vecchia app, o con campi sconosciuti, si rifiuta prima di scrivere', async () => {
     const anna = await entraConConsensi(b, 'anna@esempio.it');
     const { c, persona } = await prepara(anna);
@@ -252,6 +267,31 @@ describe('file rimasti su Google Drive', () => {
     expect((b.sqlite.prepare('SELECT chiave FROM allegati WHERE id = ?').get(id) as { chiave: string | null }).chiave).toBeNull();
   });
 
+  it('i documenti Word da Drive si archiviano; uno zip qualunque no, e lo si dice', async () => {
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const { c, id } = await conFileSuDrive(anna);
+    let corpo: Uint8Array = ZIP;
+    drive(() => new Response(corpo));
+    const no = await c.post(`/api/allegati/${id}/da-drive`);
+    expect(no.status).toBe(422);
+    expect(await errore(no)).toContain('tipo che Quadro non archivia');
+    corpo = DOCX;
+    const si = await c.post(`/api/allegati/${id}/da-drive`);
+    expect(si.status).toBe(200);
+    const riga = b.sqlite.prepare('SELECT chiave, mime FROM allegati WHERE id = ?').get(id) as { chiave: string; mime: string };
+    expect(riga.chiave).toMatch(/\.docx$/);
+    // un Word si scarica sempre, anche chiedendo di aprirlo nel browser
+    const giu = await c.get(`/api/allegati/${id}?vedi=1`);
+    expect(giu.headers.get('Content-Disposition')).toMatch(/^attachment;/);
+  });
+
+  it('se Drive mostra la pagina di accesso, il messaggio dice che il file non e\' condiviso', async () => {
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const { c, id } = await conFileSuDrive(anna);
+    drive(() => new Response('<!DOCTYPE html><html><title>Accedi</title></html>'));
+    expect(await errore(await c.post(`/api/allegati/${id}/da-drive`))).toContain('non e\' piu\' condiviso');
+  });
+
   it('un link che non e\' di Google Drive non fa partire nessuna richiesta', async () => {
     const anna = await entraConConsensi(b, 'anna@esempio.it');
     const { c, id } = await conFileSuDrive(anna, 'https://esempio.invalid/file/d/1AbCdEfGhIjKlMnOpQrStUv/view');
@@ -279,5 +319,16 @@ describe('file rimasti su Google Drive', () => {
     expect(idDrive('https://drive.google.com.esempio.invalid/file/d/1AbCdEfGhIjKlMnOp/view')).toBeNull();
     expect(idDrive('https://drive.google.com/file/d/../../etc/view')).toBeNull();
     expect(idDrive('non un link')).toBeNull();
+  });
+});
+
+describe('riconoscimento del tipo di file', () => {
+  it('Word si riconosce dai byte; un .doc solo con il nome giusto (OLE2 e\' anche Excel)', async () => {
+    const { tipoDaiByte } = await import('../src/eventi');
+    expect(tipoDaiByte(DOCX)?.ext).toBe('docx');
+    expect(tipoDaiByte(ZIP)).toBeNull();
+    expect(tipoDaiByte(OLE, 'Visita.doc')?.mime).toBe('application/msword');
+    expect(tipoDaiByte(OLE, 'conti.xls')).toBeNull();
+    expect(tipoDaiByte(OLE)).toBeNull();
   });
 });

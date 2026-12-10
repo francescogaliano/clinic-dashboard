@@ -22,7 +22,7 @@ import { richiediUtente } from './accesso';
 import { NON_TROVATO, accessoPersona } from './comuni';
 import { nuovoId } from './cripto';
 import { voceRegistro, registra } from './registro';
-import { sha256Byte, tipoDaiByte } from './eventi';
+import { TIPI_AMMESSI, sha256Byte, tipoDaiByte } from './eventi';
 
 export const importa = new Hono<Contesto>();
 for (const p of ['/persone/:id/importa', '/persone/:id/file-su-drive', '/allegati/:id/da-drive']) importa.use(p, richiediUtente);
@@ -211,7 +211,8 @@ export function prepara(file: unknown, personaId: string, spazioId: string, ora:
       if (r[col] === null || r[col] === undefined || r[col] === '') { if (obbligatoria) r[col] = 'generale'; else continue; }
       const id = String(r[col]);
       if (!aree.has(id)) {
-        const base = AREE_BASE.find((a) => a.id === id);
+        // «multi» nella vecchia app era la voce «Multidisciplinare / Esami generali», non un'area mancante
+        const base = id === 'multi' ? { nome: 'Multidisciplinare / Esami generali', colore: '#64748b', gruppo: 'trasversale' as const } : AREE_BASE.find((a) => a.id === id);
         aree.set(id, { persona_id: personaId, id, nome: base?.nome ?? id, colore: base?.colore ?? '#64748b', gruppo: base?.gruppo ?? 'corpo', ordine: aree.size });
         if (!base) avvisi.push(`Area «${id}» usata ma non definita nel file: creata con questo nome, rinominala da «gestisci aree»`);
       }
@@ -360,8 +361,8 @@ export function idDrive(url: string): string | null {
 }
 
 async function daDrive(c: Context<Contesto>, id: string) {
-  const riga = await c.env.DB.prepare('SELECT persona_id, chiave, drive_url FROM allegati WHERE id = ?')
-    .bind(id).first<{ persona_id: string; chiave: string | null; drive_url: string }>();
+  const riga = await c.env.DB.prepare('SELECT persona_id, chiave, drive_url, nome_file FROM allegati WHERE id = ?')
+    .bind(id).first<{ persona_id: string; chiave: string | null; drive_url: string; nome_file: string }>();
   if (!riga) return c.json(NON_TROVATO, 404);
   const acc = await accessoPersona(c, riga.persona_id, 'scrivere');
   if (acc instanceof Response) return acc;
@@ -382,9 +383,14 @@ async function daDrive(c: Context<Contesto>, id: string) {
   }
   const dati = await risp.arrayBuffer();
   if (dati.byteLength === 0 || dati.byteLength > MAX_BYTE_ALLEGATO) return c.json({ errore: 'File vuoto o troppo grande' }, 422);
-  const tipo = tipoDaiByte(new Uint8Array(dati, 0, Math.min(16, dati.byteLength)));
-  // Drive risponde con una pagina HTML se il file non e' pubblico: non e' un referto
-  if (!tipo) return c.json({ errore: 'Drive non ha dato il file (forse non e\' piu\' condiviso): caricalo a mano' }, 422);
+  const byte = new Uint8Array(dati);
+  const tipo = tipoDaiByte(byte, riga.nome_file);
+  if (!tipo) {
+    // Drive risponde con una pagina HTML se il file non e' pubblico: non e' un referto
+    const pagina = /^\s*<(!doctype|html)/i.test(new TextDecoder().decode(byte.subarray(0, 64)));
+    return c.json({ errore: pagina ? 'Drive non ha dato il file (forse non e\' piu\' condiviso): aprilo da Drive e caricalo a mano'
+      : `Il file e' arrivato, ma e' di un tipo che Quadro non archivia (si accettano ${TIPI_AMMESSI})` }, 422);
+  }
 
   const impronta = await sha256Byte(dati);
   const chiave = `persone/${acc.personaId}/allegati/${id}.${tipo.ext}`;
