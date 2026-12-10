@@ -476,3 +476,100 @@ export const Pannello = z.object({
   righe: z.array(z.object({ analita_id: z.string(), spec: z.string() })),
 });
 export type Pannello = z.infer<typeof Pannello>;
+
+/* --------------------------------------------------------------- medicine */
+
+/*
+ * Regola 5: il prodotto registra la terapia come l'ha prescritta il medico e le
+ * dosi prese; non calcola dosaggi, non controlla interazioni, non suggerisce.
+ */
+const DataIsoOVuota = z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/, 'Data nel formato AAAA-MM-GG');
+const Orario = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Orario nel formato HH:MM');
+
+const CampiFarmaco = z.object({
+  nome: z.string().trim().min(1, 'Serve il nome della medicina').max(120),
+  principio: Testo(200),        // principio attivo
+  perche: Testo(300),           // a cosa serve, con le parole del medico
+  dose: Testo(100),             // come prescritta: «1 compressa», «5 gocce»
+  freq: Testo(100),             // «2 volte al giorno», «al bisogno»
+  orari: z.array(Orario).max(12).refine((o) => new Set(o).size === o.length, 'Orari ripetuti'),
+  sett: Testo(100),             // giorni della settimana, se non tutti
+  nota: Testo(1000),
+  dal: DataIsoOVuota,
+  fine: DataIsoOVuota,
+  trattamento: Testo(100),      // «cronico», «ciclo di 10 giorni»
+  unita: Testo(40),             // compresse, gocce, ml...
+  aree: z.array(z.string().max(40)).max(14),
+  origine_id: z.string().max(60).nullable(),   // la visita che l'ha prescritta
+  scorta_quantita: z.number().finite().nonnegative().nullable(),
+  scorta_data: DataIsoOVuota,
+});
+export const NuovoFarmaco = CampiFarmaco.extend({
+  principio: CampiFarmaco.shape.principio.default(''),
+  perche: CampiFarmaco.shape.perche.default(''),
+  dose: CampiFarmaco.shape.dose.default(''),
+  freq: CampiFarmaco.shape.freq.default(''),
+  orari: CampiFarmaco.shape.orari.default([]),
+  sett: CampiFarmaco.shape.sett.default(''),
+  nota: CampiFarmaco.shape.nota.default(''),
+  dal: CampiFarmaco.shape.dal.default(''),
+  fine: CampiFarmaco.shape.fine.default(''),
+  trattamento: CampiFarmaco.shape.trattamento.default(''),
+  unita: CampiFarmaco.shape.unita.default(''),
+  aree: CampiFarmaco.shape.aree.default([]),
+  origine_id: CampiFarmaco.shape.origine_id.default(null),
+  scorta_quantita: CampiFarmaco.shape.scorta_quantita.default(null),
+  scorta_data: CampiFarmaco.shape.scorta_data.default(''),
+});
+export type NuovoFarmaco = z.input<typeof NuovoFarmaco>;
+export const ModificaFarmaco = CampiFarmaco.partial().refine((m) => Object.keys(m).length > 0, 'Nessun campo da modificare');
+export type ModificaFarmaco = z.input<typeof ModificaFarmaco>;
+
+/** Chiusura definitiva della terapia (diversa dalla pausa temporanea, che e' una fase). */
+export const Sospensione = z.object({ data: DataIso, motivo: Testo(300).default('') });
+
+/**
+ * Fase: uno scalino di dosaggio, valido dalla sua data fino al successivo.
+ * Due fasi con la stessa data non possono esistere (vincolo del database).
+ */
+const CampiFase = z.object({
+  dal: DataIso,
+  dose: Testo(100),
+  freq: Testo(100),
+  nota: Testo(500),
+  origine_id: z.string().max(60).nullable(),   // la visita che ha cambiato la dose
+  sospesa: z.boolean(),                         // pausa temporanea
+  causa: Testo(300),
+});
+export const NuovaFase = CampiFase.extend({
+  dose: CampiFase.shape.dose.default(''),
+  freq: CampiFase.shape.freq.default(''),
+  nota: CampiFase.shape.nota.default(''),
+  origine_id: CampiFase.shape.origine_id.default(null),
+  sospesa: CampiFase.shape.sospesa.default(false),
+  causa: CampiFase.shape.causa.default(''),
+});
+export type NuovaFase = z.input<typeof NuovaFase>;
+export const ModificaFase = CampiFase.partial().refine((m) => Object.keys(m).length > 0, 'Nessun campo da modificare');
+
+export const Fase = z.object({
+  id: z.string(), dal: z.string(), dose: z.string(), freq: z.string(), nota: z.string(),
+  origine_id: z.string().nullable(), sospesa: z.boolean(), causa: z.string(),
+});
+export type Fase = z.infer<typeof Fase>;
+
+export const Farmaco = z.object({
+  id: z.string(), nome: z.string(), principio: z.string(), perche: z.string(), dose: z.string(), freq: z.string(),
+  orari: z.array(z.string()), sett: z.string(), nota: z.string(), dal: z.string(), fine: z.string(),
+  trattamento: z.string(), unita: z.string(), aree: z.array(z.string()), origine_id: z.string().nullable(),
+  scorta_quantita: z.number().nullable(), scorta_data: z.string(),
+  sospeso: z.object({ data: z.string(), motivo: z.string() }).nullable(),
+  fasi: z.array(Fase),
+});
+export type Farmaco = z.infer<typeof Farmaco>;
+
+/** Dose presa: un giorno e uno «slot» (l'orario previsto, oppure «bisogno» + numero per le dosi al bisogno). */
+export const Slot = z.string().regex(/^(([01]\d|2[0-3]):[0-5]\d|bisogno\d{1,15})$/, 'Slot non valido');
+export const NuovaDose = z.object({ giorno: DataIso, slot: Slot });
+export const Dose = z.object({ farmaco_id: z.string(), giorno: z.string(), slot: z.string(), quando: z.string(), chi: z.string() });
+export type Dose = z.infer<typeof Dose>;
