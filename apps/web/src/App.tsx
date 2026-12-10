@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { CONSENSI_ACCOUNT, VERSIONI_DOCUMENTI, type Io, type Spazio } from '@quadro/shared';
+import { CONSENSI_ACCOUNT, VERSIONI_DOCUMENTI, type Io, type Persona, type Spazio } from '@quadro/shared';
 import { api, messaggio } from './api';
 import { Accesso } from './Accesso';
 import { Consensi } from './Consensi';
 import { Famiglia } from './Famiglia';
 import { Persone } from './Persone';
+import { Quadro } from './clinica/Quadro';
 
 type Vista = 'persone' | 'famiglia' | 'account';
 type Fase =
@@ -48,12 +49,16 @@ export function App() {
 
   const email = fase.tipo === 'dentro' || fase.tipo === 'consensi' ? fase.io.email : null;
 
+  if (fase.tipo === 'dentro') {
+    return <Dentro io={fase.io} avviso={avviso} onEsci={async () => { await api.esci().catch(() => undefined); setFase({ tipo: 'fuori' }); }} />;
+  }
+
   return (
     <div className="pagina">
       <header className="testata">
         <h1>Quadro</h1>
         <div className="statusline">
-          sviluppo{email ? ` · ${email}` : ''} · {new Date().toLocaleDateString('it-IT', { day: '2-digit', month: 'short', year: 'numeric' })}
+          {email ? `${email} · ` : ''}{new Date().toLocaleDateString('it-IT', { day: '2-digit', month: 'short', year: 'numeric' })}
         </div>
       </header>
 
@@ -65,9 +70,6 @@ export function App() {
         </>
       )}
       {fase.tipo === 'consensi' && <Consensi mancanti={fase.mancanti} onFatto={() => setFase({ tipo: 'dentro', io: fase.io })} />}
-      {fase.tipo === 'dentro' && (
-        <Dentro io={fase.io} avviso={avviso} onEsci={async () => { await api.esci().catch(() => undefined); setFase({ tipo: 'fuori' }); }} />
-      )}
     </div>
   );
 }
@@ -77,6 +79,10 @@ function Dentro({ io, avviso, onEsci }: { io: Io; avviso?: string | undefined; o
   const [scelto, setScelto] = useState<string | null>(null);
   const [vista, setVista] = useState<Vista>('persone');
   const [errore, setErrore] = useState<string>();
+  const [impostazioni, setImpostazioni] = useState(false);
+  const [persone, setPersone] = useState<Persona[] | null>(null);
+  const [personaId, setPersonaId] = useState<string | null>(null);
+  const [giro, setGiro] = useState(0);
 
   const ricarica = useCallback(async () => {
     try {
@@ -102,8 +108,26 @@ function Dentro({ io, avviso, onEsci }: { io: Io; avviso?: string | undefined; o
 
   const spazio = spazi?.find((s) => s.id === scelto) ?? null;
 
+  useEffect(() => {
+    if (!spazio) { setPersone(null); return; }
+    api.persone(spazio.id).then((p) => {
+      setPersone(p);
+      setPersonaId((attuale) => (attuale && p.some((x) => x.id === attuale) ? attuale : p[0]?.id ?? null));
+    }).catch((x) => setErrore(messaggio(x)));
+  }, [spazio, impostazioni, giro]);
+
+  const persona = persone?.find((p) => p.id === personaId) ?? null;
+  if (spazio && persone && persona && !impostazioni) {
+    return <Quadro key={persona.id} spazio={spazio} persona={persona} persone={persone} scegliPersona={setPersonaId} impostazioni={() => setImpostazioni(true)} />;
+  }
+
   return (
-    <>
+    <div className="pagina">
+      <header className="testata">
+        <h1>Quadro</h1>
+        <div className="statusline">{io.email}</div>
+      </header>
+      {persona && <button className="secondario" onClick={() => setImpostazioni(false)} style={{ marginBottom: 12 }}>← Torna al quadro di {persona.nome}</button>}
       {avviso && <p className="conferma" role="status">{avviso}</p>}
       {spazi && spazi.length > 1 && (
         <label className="campo">
@@ -135,7 +159,7 @@ function Dentro({ io, avviso, onEsci }: { io: Io; avviso?: string | undefined; o
         </form>
       )}
 
-      {spazio && vista === 'persone' && <Persone key={spazio.id} spazio={spazio} />}
+      {spazio && vista === 'persone' && <Persone key={spazio.id} spazio={spazio} onAggiunta={(id) => { setPersonaId(id); setGiro((n) => n + 1); setImpostazioni(false); }} />}
       {spazio && vista === 'famiglia' && <Famiglia key={spazio.id} spazio={spazio} io={io} onUscito={() => { setScelto(null); void ricarica(); }} />}
       {vista === 'account' && (
         <section className="apparizione">
@@ -148,6 +172,6 @@ function Dentro({ io, avviso, onEsci }: { io: Io; avviso?: string | undefined; o
         </section>
       )}
       {errore && <p role="alert" className="errore">{errore}</p>}
-    </>
+    </div>
   );
 }

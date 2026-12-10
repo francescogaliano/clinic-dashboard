@@ -1,0 +1,113 @@
+/*
+ * Profilo dimostrativo (regola 1: mai dati reali fuori da produzione).
+ * Carica scripts/fixture-dimostrativa.json — un profilo INVENTATO nel vecchio
+ * formato — su una persona vuota, passando dall'API come farebbe l'utente.
+ * Disponibile solo in sviluppo e in prova (vedi `demoDisponibile`).
+ */
+import { chiama, post } from '../api';
+import { z } from 'zod';
+
+export const demoDisponibile = () => /(^localhost$|^127\.|quadro-dev\.|quadro-staging\.)/.test(location.hostname);
+
+type Leg = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+const Id = z.object({ id: z.string() }).passthrough();
+const vuota = (s: unknown) => (typeof s === 'string' ? s : '');
+
+async function aGruppi<T>(lista: T[], n: number, f: (x: T) => Promise<void>) {
+  for (let i = 0; i < lista.length; i += n) await Promise.all(lista.slice(i, i + n).map(f));
+}
+
+export async function caricaDemo(personaId: string, avanzamento: (s: string) => void): Promise<void> {
+  const db = ((await import('../../../../scripts/fixture-dimostrativa.json')) as { default: Leg }).default;
+  const P = `/api/persone/${personaId}`;
+  const mappa = { ev: new Map<string, string>(), sc: new Map<string, string>(), an: new Map<string, string>(), med: new Map<string, string>(), fa: new Map<string, string>() };
+  const prof = db.profilo ?? {};
+
+  avanzamento('profilo');
+  await chiama(z.unknown(), `${P}/profilo`, { method: 'PATCH', body: JSON.stringify({
+    riassunto: vuota(prof.riassunto), gruppo_sanguigno: vuota(prof.gruppo), allergie: vuota(prof.allergie),
+    mdb_nome: vuota(prof.medicoInfo?.nome || prof.medicoDiBase), mdb_indirizzo: vuota(prof.medicoInfo?.indirizzo), mdb_telefono: vuota(prof.medicoInfo?.telefono),
+  }) });
+
+  avanzamento('medici');
+  for (const m of db.medici ?? []) {
+    const r = await chiama(Id, `${P}/medici`, post({ nome: m.nome, specialita: vuota(m.specialita), tel: vuota(m.tel), cell: vuota(m.cell), email: vuota(m.email),
+      sito: vuota(m.sito), indirizzo: vuota(m.indirizzo), struttura: vuota(m.struttura), struttura_indirizzo: vuota(m.strutturaIndirizzo),
+      struttura_tel: vuota(m.strutturaTel), orari: vuota(m.orari), note: vuota(m.note) }));
+    mappa.med.set(m.id, r.id);
+  }
+
+  avanzamento('parametri');
+  await aGruppi<Leg>(db.analiti ?? [], 8, async (a) => {
+    const r = await chiama(Id, `${P}/analiti`, post({ nome: a.n, comune: vuota(a.comune), spiega: vuota(a.spiega), aree: [a.area || 'generale'],
+      disciplina: vuota(a.disciplina), tipo: a.tipo || 'numero', um: vuota(a.um), loinc: null }));
+    mappa.an.set(a.n, r.id);
+  });
+
+  avanzamento('eventi');
+  const eventi: Leg[] = [...(db.eventi ?? [])].sort((a, b) => (a.data < b.data ? -1 : 1));
+  for (const e of eventi) {
+    const r = await chiama(Id, `${P}/eventi`, post({ data: e.data, ora: vuota(e.ora), tipo: e.tipo, tit: vuota(e.tit), dove: vuota(e.dove), chi: vuota(e.chi),
+      testo: vuota(e.testo), disciplina: vuota(e.disciplina), categoria: vuota(e.categoria), tipo_prestazione: vuota(e.tipoPrestazione),
+      aree: e.aree ?? [], medico_id: mappa.med.get(e.medicoId) ?? null }));
+    mappa.ev.set(e.id, r.id);
+  }
+  for (const e of eventi.filter((x) => x.origineId && mappa.ev.has(x.origineId))) {
+    await chiama(z.unknown(), `/api/eventi/${mappa.ev.get(e.id)}`, { method: 'PATCH', body: JSON.stringify({ origine_id: mappa.ev.get(e.origineId) }) });
+  }
+
+  avanzamento('valori');
+  const misure = (db.misure ?? []).filter((m: Leg) => mappa.an.has(m.analita)).map((m: Leg) => ({
+    analita_id: mappa.an.get(m.analita), evento_id: mappa.ev.get(m.eventoId) ?? null, data: m.data, spec: vuota(m.spec),
+    valore: typeof m.valore === 'number' ? m.valore : m.valore === '' || m.valore === null || m.valore === undefined ? null : Number(m.valore),
+    testo: vuota(m.testo), um: vuota(m.um), min: typeof m.min === 'number' ? m.min : null, max: typeof m.max === 'number' ? m.max : null,
+    lab: vuota(m.lab), nome_referto: '',
+  }));
+  for (let i = 0; i < misure.length; i += 300) await chiama(z.unknown(), `${P}/misure`, post({ misure: misure.slice(i, i + 300) }));
+
+  avanzamento('pannelli');
+  for (const p of db.pannelli ?? []) {
+    const righe = (p.righe ?? []).filter((r: Leg) => mappa.an.has(r.analita)).map((r: Leg) => ({ analita_id: mappa.an.get(r.analita), spec: vuota(r.spec) }));
+    if (righe.length) await chiama(Id, `${P}/pannelli`, post({ nome: p.n, umano: vuota(p.umano), area: p.area || 'generale', disciplina: vuota(p.disciplina), righe }));
+  }
+
+  avanzamento('condizioni e apparecchi');
+  for (const p of db.problemi ?? []) {
+    await chiama(Id, `${P}/condizioni`, post({ nome: p.n, area: p.area || 'generale', disciplina: vuota(p.disciplina), dal: vuota(p.dal), stato: p.stato || 'attivo',
+      tipo_esito: vuota(p.tipoEsito), note: vuota(p.note), origine_id: mappa.ev.get(p.fontId) ?? null }));
+  }
+  for (const p of db.presidi ?? []) {
+    await chiama(Id, `${P}/presidi`, post({ nome: p.n, tipo: vuota(p.tipo), lato: vuota(p.lato), dal: vuota(p.dal), garanzia: vuota(p.garanzia),
+      fornitore: vuota(p.fornitore), note: vuota(p.note), area: p.aree?.[0] ?? null }));
+  }
+
+  avanzamento('agenda');
+  for (const s of db.scadenze ?? []) {
+    const r = await chiama(Id, `${P}/agenda`, post({ tit: s.tit || 'Impegno', tipo: s.tipo || 'altro', disciplina: vuota(s.disciplina),
+      data: s.data || null, entro: s.data ? null : s.entro || null, ora: vuota(s.ora), dove: vuota(s.dove), chi: vuota(s.chi), note: vuota(s.note),
+      porta: vuota(s.porta), domande: vuota(s.domande), aree: s.aree ?? [], origine_id: mappa.ev.get(s.origineId) ?? null, medico_id: mappa.med.get(s.medicoId) ?? null }));
+    mappa.sc.set(s.id, r.id);
+  }
+  for (const s of db.scadenze ?? []) {
+    const id = mappa.sc.get(s.id)!;
+    if (s.perId && mappa.sc.has(s.perId)) await chiama(z.unknown(), `/api/agenda/${id}`, { method: 'PATCH', body: JSON.stringify({ per_id: mappa.sc.get(s.perId) }) });
+    if (s.fatto) await chiama(z.unknown(), `/api/agenda/${id}/fatto`, post({ evento_id: mappa.ev.get(s.eventoId) ?? null }));
+  }
+
+  avanzamento('medicine');
+  for (const f of db.farmaci ?? []) {
+    const r = await chiama(Id, `${P}/farmaci`, post({ nome: f.n, principio: vuota(f.pa), perche: vuota(f.perche), dose: vuota(f.dose), freq: vuota(f.freq),
+      orari: f.orari ?? [], sett: vuota(f.sett), nota: vuota(f.nota), dal: vuota(f.dal), fine: vuota(f.fine), trattamento: vuota(f.trattamento),
+      unita: vuota(f.unita), aree: f.aree ?? [], origine_id: mappa.ev.get(f.fontId) ?? null,
+      scorta_quantita: f.conteggio?.q ?? null, scorta_data: vuota(f.conteggio?.data) }));
+    mappa.fa.set(f.n, r.id);
+    for (const fa of f.fasi ?? []) await chiama(Id, `/api/farmaci/${r.id}/fasi`, post({ dal: fa.dal, dose: vuota(fa.dose), freq: vuota(fa.freq), nota: vuota(fa.nota),
+      origine_id: mappa.ev.get(fa.fontId) ?? null, sospesa: Boolean(fa.sospesa), causa: vuota(fa.causa) }));
+    if (f.sospeso?.data) await chiama(z.unknown(), `/api/farmaci/${r.id}/sospendi`, post({ data: f.sospeso.data, motivo: vuota(f.sospeso.motivo) }));
+  }
+  const prese = Object.keys(db.log ?? {}).map((k) => k.split('|')).filter(([, n]) => mappa.fa.has(n!));
+  await aGruppi(prese, 8, async ([g, n, slot]) => {
+    await chiama(z.unknown(), `/api/farmaci/${mappa.fa.get(n!)}/dosi`, post({ giorno: g, slot })).catch(() => undefined); // le date future vengono rifiutate: si saltano
+  });
+  avanzamento('fatto');
+}

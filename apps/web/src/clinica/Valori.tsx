@@ -1,0 +1,221 @@
+/*
+ * Valori: i parametri per area, poi per disciplina e pannello (vecchia app:
+ * vistaValori, schedaValore, dettaglio, grafico).
+ *
+ * Regola 5 — differenze VOLUTE dalla vecchia app:
+ * - niente «Quello che non torna», niente «nella norma / sta migliorando /
+ *   direzione sbagliata», niente valori o punti in rosso;
+ * - la fascia nel grafico e' l'intervallo STAMPATO dal laboratorio sull'ultima
+ *   misura, in grigio, con l'etichetta che lo dice; nessun confronto calcolato.
+ * Serie = stesso parametro, stessa specificazione, stessa unita' (mai mescolate).
+ */
+import { useEffect, useState } from 'react';
+import type { Analita, Misura } from '@quadro/shared';
+import { corto, numero } from './comuni';
+import type { Comuni } from './Quadro';
+
+type Serie = { chiave: string; a: Analita; spec: string; um: string; misure: Misura[] };
+
+function serie(analiti: Analita[], misure: Misura[]): Serie[] {
+  const per = new Map(analiti.map((a) => [a.id, a]));
+  const m = new Map<string, Serie>();
+  for (const x of misure) {
+    const a = per.get(x.analita_id); if (!a) continue;
+    const um = x.um || a.um;
+    const k = `${x.analita_id}|${x.spec}|${um}`;
+    if (!m.has(k)) m.set(k, { chiave: k, a, spec: x.spec, um, misure: [] });
+    m.get(k)!.misure.push(x);
+  }
+  for (const s of m.values()) s.misure.sort((p, q) => (p.data < q.data ? -1 : p.data > q.data ? 1 : 0));
+  return [...m.values()];
+}
+const mostra = (x: Misura) => (x.valore !== null ? numero(x.valore) : x.testo);
+const intervallo = (x: Misura) => (x.min !== null && x.max !== null ? `${numero(x.min)}–${numero(x.max)}` : x.min !== null ? `≥ ${numero(x.min)}` : x.max !== null ? `≤ ${numero(x.max)}` : '');
+
+export function Valori(c: Comuni) {
+  const { d, aree, nuovo, modifica, fuoco, puoScrivere } = c;
+  const [cerca, setCerca] = useState('');
+  const [area, setArea] = useState('tutte');
+  const [aperta, setAperta] = useState<string | null>(null);
+  const [evento, setEvento] = useState<string | null>(null);
+  useEffect(() => {
+    if (fuoco?.startsWith('evento:')) { setEvento(fuoco.slice(7)); setArea('tutte'); }
+    else if (fuoco) { setArea(fuoco); setEvento(null); }
+  }, [fuoco]);
+
+  const tutte = serie(d.analiti, evento ? d.misure.filter((m) => m.evento_id === evento) : d.misure);
+  const q = cerca.toLowerCase().trim();
+  const trovate = tutte.filter((s) => !q || [s.a.nome, s.a.comune, s.a.disciplina, s.um, ...s.a.alias].join(' ').toLowerCase().includes(q));
+  const conDati = new Set(trovate.map((s) => s.a.aree[0]));
+  const eventoSel = evento ? d.eventi.find((e) => e.id === evento) : null;
+
+  const testa = (
+    <>
+      <p className="lead">{d.misure.length} misure archiviate
+        {puoScrivere && <><button className="act" onClick={() => nuovo('esame')}>+ referto</button><button className="act" onClick={() => nuovo('valore')}>+ valore singolo</button></>}</p>
+      <p style={{ fontSize: 12.5, color: 'var(--ink-3)', margin: '-4px 0 10px' }}>Valori e intervalli come stampati sui referti di ogni laboratorio. Quadro li archivia e li mette in fila, non li giudica.</p>
+    </>
+  );
+  if (!tutte.length && !evento) return <>{testa}<p className="empty">Ancora niente. Inizia inserendo un referto.</p></>;
+
+  return (
+    <>
+      {testa}
+      {eventoSel && (
+        <div className="box" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', marginBottom: 10 }}>
+          <span style={{ flex: 1, fontSize: 13.5 }}>Solo i valori di <b>{eventoSel.tit}</b> del {corto(eventoSel.data)}</span>
+          <button className="mini" onClick={() => setEvento(null)}>mostra tutti</button>
+        </div>
+      )}
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
+        <input type="search" value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder="🔍  Cerca un valore: colesterolo, MMSE, creatinina…" aria-label="Cerca un valore" style={{ flex: 1, minWidth: 180, fontSize: 13 }} />
+      </div>
+      <div className="filters">
+        <button className="chip area" aria-pressed={area === 'tutte'} onClick={() => setArea('tutte')}>Tutte le aree</button>
+        {aree.tutte.filter((a) => conDati.has(a.id)).map((a) => (
+          <button key={a.id} className="chip area" aria-pressed={area === a.id} onClick={() => setArea(a.id)}>{aree.icona(a.id)} {a.nome}</button>
+        ))}
+      </div>
+      {q && !trovate.length && <p className="empty">Nessun valore per «{cerca}».</p>}
+
+      {aree.tutte.filter((a) => (area === 'tutte' || area === a.id) && conDati.has(a.id)).map((a) => {
+        const suoi = trovate.filter((s) => s.a.aree[0] === a.id);
+        const visti = new Set<string>();
+        const gruppi: { titolo: string; id?: string; serie: Serie[] }[] = [];
+        for (const p of d.pannelli.filter((p) => p.area === a.id)) {
+          const righe = suoi.filter((s) => !visti.has(s.chiave) && p.righe.some((r) => r.analita_id === s.a.id));
+          if (!righe.length) continue;
+          righe.forEach((s) => visti.add(s.chiave));
+          gruppi.push({ titolo: p.umano || p.nome, id: p.id, serie: righe });
+        }
+        const resto = suoi.filter((s) => !visti.has(s.chiave));
+        if (resto.length) gruppi.push({ titolo: gruppi.length ? 'altri valori' : '', serie: resto });
+        return (
+          <div key={a.id}>
+            <div style={{ marginTop: 28, padding: '10px 14px', background: 'var(--panel)', borderRadius: '10px 10px 0 0', border: '1px solid var(--line)', borderBottom: '2px solid var(--line)', display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{ width: 11, height: 11, borderRadius: '50%', background: a.colore, flexShrink: 0 }} />
+              <h3 style={{ fontSize: 15, fontWeight: 600, margin: 0 }}>{a.nome}</h3>
+              <span style={{ fontSize: 12, color: 'var(--ink-3)' }}>{suoi.length} {suoi.length === 1 ? 'parametro' : 'parametri'}</span>
+              {puoScrivere && <button className="act" style={{ marginLeft: 'auto', fontSize: 11 }} onClick={() => nuovo('esame')}>+ referto</button>}
+            </div>
+            <div style={{ border: '1px solid var(--line)', borderTop: 'none', borderRadius: '0 0 10px 10px', padding: '10px 14px 14px', marginBottom: 4 }}>
+              {gruppi.map((g, i) => (
+                <div key={i}>
+                  {g.titolo && <p style={{ fontSize: 12, fontWeight: 600, color: g.id ? 'var(--ink-2)' : 'var(--ink-3)', textTransform: 'uppercase', letterSpacing: '.05em', margin: '14px 0 4px', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <span>{g.titolo}</span>{g.id && puoScrivere && <button className="icon" style={{ fontSize: 11, opacity: 0.5 }} onClick={() => modifica('pannelli', g.id!)} title="modifica il gruppo">✏</button>}</p>}
+                  <div className="plist-area">
+                    {g.serie.map((s) => <Scheda key={s.chiave} s={s} aperta={aperta === s.chiave} apri={() => setAperta(aperta === s.chiave ? null : s.chiave)} c={c} />)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+function Scheda({ s, aperta, apri, c }: { s: Serie; aperta: boolean; apri: () => void; c: Comuni }) {
+  const u = s.misure.at(-1)!;
+  const nome = s.a.comune || s.a.nome;
+  const sotto = [s.a.comune ? s.a.nome : '', s.spec].filter(Boolean).join(' · ');
+  const rif = intervallo(u);
+  return (
+    <>
+      <button className={`plist-row${aperta ? ' exp' : ''}`} onClick={apri} aria-expanded={aperta}>
+        <span className="pst na" />
+        <span className="pnm">{nome}{sotto && <small>{sotto}</small>}</span>
+        <span className="pval">{mostra(u)}{s.um && ` ${s.um}`}</span>
+        <span className="ptrend">{corto(u.data)}{s.misure.length > 1 ? ` · ${s.misure.length} misure` : ''}{rif && <><br />rif. lab {rif}</>}</span>
+        <Mini s={s} />
+      </button>
+      {aperta && <div className="pdet"><Dettaglio s={s} c={c} /></div>}
+    </>
+  );
+}
+
+function valori(s: Serie): number[] {
+  return s.misure.map((m) => (m.valore !== null ? m.valore : NaN));
+}
+
+function Mini({ s }: { s: Serie }) {
+  const vs = valori(s).filter((v) => !Number.isNaN(v));
+  if (!vs.length || s.a.tipo === 'testo') return <span />;
+  const W = 76, H = 28;
+  let lo = Math.min(...vs), hi = Math.max(...vs);
+  const pad = ((hi - lo) || 1) * 0.15; lo -= pad; hi += pad;
+  const Y = (v: number) => (((hi - v) / ((hi - lo) || 1)) * H).toFixed(1);
+  const X = (i: number) => ((i * (W - 2)) / Math.max(1, vs.length - 1) + 1).toFixed(1);
+  return (
+    <svg className="plist-mini" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+      <polyline points={vs.map((v, i) => `${X(i)},${Y(v)}`).join(' ')} fill="none" stroke="var(--ink)" strokeWidth="1.4" vectorEffect="non-scaling-stroke" opacity=".65" />
+      <circle cx={X(vs.length - 1)} cy={Y(vs.at(-1)!)} r="2.5" fill="var(--ink)" />
+    </svg>
+  );
+}
+
+function Dettaglio({ s, c }: { s: Serie; c: Comuni }) {
+  const u = s.misure.at(-1)!;
+  const rif = intervallo(u);
+  return (
+    <div className="det">
+      {s.a.spiega && <><h4>Cosa vuol dire</h4><p className="spiega">{s.a.spiega}</p></>}
+      <div className="g">
+        <div>
+          <h4>Come è andata nel tempo</h4>
+          <Grafico s={s} />
+          <p style={{ fontSize: 12.5, color: 'var(--ink-3)', marginTop: 8 }}>
+            {rif ? <>La fascia grigia è l'intervallo stampato dal laboratorio sull'ultimo referto: {rif} {s.um}. </> : 'Il laboratorio non ha indicato un intervallo. '}
+            {c.puoScrivere && <button className="icon" onClick={() => c.modifica('analiti', s.a.id)}>modifica parametro</button>}
+          </p>
+          {s.a.alias.length > 0 && <p style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 4 }}>Compare anche come: {s.a.alias.join(', ')}</p>}
+        </div>
+        <div>
+          <h4>Tutte le misure</h4>
+          <table className="hist"><tbody>
+            {s.misure.slice().reverse().map((m) => {
+              const e = m.evento_id ? c.d.eventi.find((x) => x.id === m.evento_id) : null;
+              return (
+                <tr key={m.id}>
+                  <td>{corto(m.data)}</td>
+                  <td><b>{mostra(m)}</b>{intervallo(m) && <small style={{ color: 'var(--ink-3)', marginLeft: 6 }}>rif. {intervallo(m)}</small>}</td>
+                  <td className="src">{m.lab || e?.dove || ''}</td>
+                  <td style={{ textAlign: 'right' }}>{e && <button className="icon" onClick={() => c.vai('storia', e.id)}>referto</button>}</td>
+                </tr>
+              );
+            })}
+          </tbody></table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Grafico({ s }: { s: Serie }) {
+  if (s.a.tipo === 'testo' || s.misure.every((m) => m.valore === null)) return <p style={{ fontSize: 13, color: 'var(--ink-3)', marginTop: 10 }}>Parametro scritto, senza grafico.</p>;
+  const W = 300, H = 112, pl = 8, pr = 8, pt = 8, pb = 6;
+  const ms = s.misure.filter((m) => m.valore !== null);
+  const vs = ms.map((m) => m.valore!);
+  const u = ms.at(-1)!;
+  const mn = u.min, mx = u.max;
+  const tutti = [...vs, ...[mn, mx].filter((x): x is number => x !== null)];
+  let lo = Math.min(...tutti), hi = Math.max(...tutti);
+  const pad = ((hi - lo) || 1) * 0.18; lo -= pad; hi += pad;
+  const Y = (v: number) => pt + ((hi - v) / ((hi - lo) || 1)) * (H - pt - pb);
+  const X = (i: number) => (ms.length === 1 ? W / 2 : pl + (i * (W - pl - pr)) / Math.max(1, ms.length - 1));
+  const banda = mn !== null || mx !== null ? { y1: Math.max(0, Y(mx ?? hi) - 7), y2: Math.min(H, Y(mn ?? lo) + 7) } : null;
+  const mostraEtichetta = (i: number) => ms.length <= 8 || i === 0 || i === ms.length - 1 || i % Math.ceil(ms.length / 6) === 0;
+  return (
+    <>
+      <svg className="banda" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Andamento: ${ms.map((m) => `${corto(m.data)} ${numero(m.valore)}`).join(', ')}`}>
+        {banda && <rect x="0" y={banda.y1.toFixed(1)} width={W} height={Math.max(1, banda.y2 - banda.y1).toFixed(1)} fill="var(--ink-3)" opacity=".12" />}
+        <polyline points={vs.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')} fill="none" stroke="var(--ink)" strokeWidth="1.6" vectorEffect="non-scaling-stroke" opacity=".75" />
+        {vs.map((v, i) => <circle key={i} cx={X(i).toFixed(1)} cy={Y(v).toFixed(1)} r={i === vs.length - 1 ? 4 : 3} fill="var(--ink)" />)}
+      </svg>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 3, fontSize: 11, color: 'var(--ink-3)' }}>
+        {ms.map((m, i) => <span key={m.id} style={{ flex: 1, textAlign: i === 0 ? 'left' : i === ms.length - 1 ? 'right' : 'center', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{mostraEtichetta(i) ? corto(m.data).slice(0, 5) : ''}</span>)}
+      </div>
+    </>
+  );
+}

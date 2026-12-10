@@ -1,0 +1,384 @@
+/*
+ * Moduli di inserimento e modifica (vecchia app: apri/salva, campo, _sez).
+ * Un'unica finestra guidata dalla descrizione dei campi di ogni tipo di dato.
+ * In modifica si inviano SOLO i campi cambiati (l'API non accetta predefiniti
+ * nelle modifiche parziali). La risposta valida e' quella del server.
+ */
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { STATI_CONDIZIONE, TIPI_ESITO, TIPI_IMPEGNO, normalizzaNome } from '@quadro/shared';
+import { z } from 'zod';
+import { chiama, messaggio, post } from '../api';
+import { TIPI_EVENTO, corto, oggiIso, type Aree } from './comuni';
+import type { Dati } from './dati';
+
+export type Richiesta = { cosa: string; id: string | null };
+type Valori = Record<string, unknown>;
+type Campo = {
+  k: string; eti: string; tipo?: 'testo' | 'lungo' | 'data' | 'ora' | 'numero' | 'scelta' | 'area' | 'aree' | 'evento' | 'impegno' | 'medico' | 'orari' | 'email';
+  opzioni?: [string, string][]; obbl?: boolean; nota?: string; largo?: boolean; vuotoNull?: boolean;
+};
+type Sezione = { tit?: string; campi: Campo[] };
+
+const IdRisposta = z.object({ id: z.string() }).passthrough();
+const GIORNI = ['', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'];
+
+type Spec = { tit: string; percorso: string; sez: Sezione[]; lista: (d: Dati) => { id: string }[] };
+
+const MODULI: Record<string, Spec> = {
+    eventi: { tit: 'evento', percorso: 'eventi', lista: (x) => x.eventi, sez: [
+      { campi: [{ k: 'tipo', eti: 'Che cos\'è', tipo: 'scelta', opzioni: Object.entries(TIPI_EVENTO).slice(0, 5).map(([k, v]) => [k, v.eti]), obbl: true },
+        { k: 'data', eti: 'Quando', tipo: 'data', obbl: true }, { k: 'ora', eti: 'Ora', tipo: 'ora' }] },
+      { campi: [{ k: 'tit', eti: 'Titolo', largo: true, nota: 'es. «Controllo dal cardiologo», «Prelievo di controllo»' }, { k: 'aree', eti: 'Aree', tipo: 'aree', largo: true }] },
+      { tit: 'Dove e chi', campi: [{ k: 'dove', eti: 'Dove' }, { k: 'medico_id', eti: 'Medico in rubrica', tipo: 'medico' }, { k: 'chi', eti: 'oppure scrivi chi' }, { k: 'disciplina', eti: 'Disciplina' }] },
+      { tit: 'Referto', campi: [{ k: 'testo', eti: 'Testo del referto o racconto', tipo: 'lungo', largo: true }, { k: 'origine_id', eti: 'Nasce da', tipo: 'evento', nota: 'la visita che l\'ha prescritto' }] },
+    ] },
+    agenda: { tit: 'impegno', percorso: 'agenda', lista: (x) => x.agenda, sez: [
+      { campi: [{ k: 'tit', eti: 'Che cosa', obbl: true, largo: true }, { k: 'tipo', eti: 'Tipo', tipo: 'scelta', opzioni: TIPI_IMPEGNO.map((t) => [t, TIPI_EVENTO[t]?.eti ?? t]) }] },
+      { tit: 'Quando', campi: [{ k: 'data', eti: 'Appuntamento preso il', tipo: 'data', vuotoNull: true }, { k: 'ora', eti: 'Ora', tipo: 'ora' },
+        { k: 'entro', eti: 'oppure: da fissare entro', tipo: 'data', vuotoNull: true, nota: 'se non c\'è ancora l\'appuntamento' }] },
+      { tit: 'Dove e chi', campi: [{ k: 'dove', eti: 'Dove' }, { k: 'medico_id', eti: 'Medico in rubrica', tipo: 'medico' }, { k: 'chi', eti: 'oppure scrivi chi' }, { k: 'aree', eti: 'Aree', tipo: 'aree', largo: true }] },
+      { tit: 'Da sapere', campi: [{ k: 'note', eti: 'Motivo', tipo: 'lungo' }, { k: 'porta', eti: 'Da portare (solo documenti)' }, { k: 'domande', eti: 'Domande per il medico', tipo: 'lungo', largo: true },
+        { k: 'per_id', eti: 'Serve per', tipo: 'impegno', nota: 'l\'impegno che questo prepara' }, { k: 'origine_id', eti: 'Prescritto in', tipo: 'evento' }] },
+    ] },
+    farmaci: { tit: 'medicina', percorso: 'farmaci', lista: (x) => x.farmaci, sez: [
+      { campi: [{ k: 'nome', eti: 'Nome', obbl: true }, { k: 'principio', eti: 'Principio attivo' }, { k: 'perche', eti: 'A cosa serve', largo: true, nota: 'con le parole del medico' }] },
+      { tit: 'Come la prende', campi: [{ k: 'dose', eti: 'Dose', nota: 'es. 5 mg, 1 compressa' }, { k: 'freq', eti: 'Frequenza', nota: 'es. ogni mattina, al bisogno' },
+        { k: 'orari', eti: 'Orari fissi', tipo: 'orari', nota: 'es. 08:00, 21:00 — vuoto se al bisogno' }, { k: 'sett', eti: 'Solo il giorno', tipo: 'scelta', opzioni: GIORNI.map((g) => [g, g || 'tutti i giorni']) },
+        { k: 'nota', eti: 'Come prenderla', largo: true }] },
+      { tit: 'Periodo e scorta', campi: [{ k: 'dal', eti: 'Dal', tipo: 'data' }, { k: 'fine', eti: 'Fine programmata', tipo: 'data' }, { k: 'trattamento', eti: 'Gruppo di cura' },
+        { k: 'unita', eti: 'Unità', nota: 'compresse, gocce…' }, { k: 'scorta_quantita', eti: 'Quante ne restano', tipo: 'numero' }, { k: 'scorta_data', eti: 'Contate il', tipo: 'data' },
+        { k: 'aree', eti: 'Aree', tipo: 'aree', largo: true }, { k: 'origine_id', eti: 'Prescritta in', tipo: 'evento' }] },
+    ] },
+    condizioni: { tit: 'condizione', percorso: 'condizioni', lista: (x) => x.condizioni, sez: [
+      { campi: [{ k: 'nome', eti: 'Come si chiama', obbl: true, largo: true }, { k: 'area', eti: 'Area', tipo: 'area', obbl: true }, { k: 'disciplina', eti: 'Disciplina' },
+        { k: 'dal', eti: 'Da quando', tipo: 'data' }, { k: 'stato', eti: 'Stato', tipo: 'scelta', opzioni: STATI_CONDIZIONE.map((s) => [s, { attivo: 'in corso', cronico: 'cronico / stabile', esito: 'esito / sequela', risolto: 'risolto' }[s]]) },
+        { k: 'tipo_esito', eti: 'Tipo di esito', tipo: 'scelta', opzioni: [['', '(non applicabile)'], ...TIPI_ESITO.map((t) => [t, t] as [string, string])] },
+        { k: 'origine_id', eti: 'Emersa in', tipo: 'evento' }, { k: 'note', eti: 'Note', tipo: 'lungo', largo: true }] },
+    ] },
+    medici: { tit: 'medico', percorso: 'medici', lista: (x) => x.medici, sez: [
+      { campi: [{ k: 'nome', eti: 'Nome', obbl: true }, { k: 'specialita', eti: 'Specialità' }, { k: 'tel', eti: 'Telefono' }, { k: 'cell', eti: 'Cellulare' }, { k: 'email', eti: 'Email', tipo: 'email' }, { k: 'sito', eti: 'Sito' }] },
+      { tit: 'Dove riceve', campi: [{ k: 'struttura', eti: 'Struttura' }, { k: 'indirizzo', eti: 'Indirizzo' }, { k: 'struttura_indirizzo', eti: 'Indirizzo della struttura' }, { k: 'struttura_tel', eti: 'Telefono della struttura' },
+        { k: 'orari', eti: 'Orari', largo: true }, { k: 'note', eti: 'Note', tipo: 'lungo', largo: true }] },
+    ] },
+    presidi: { tit: 'apparecchio o ausilio', percorso: 'presidi', lista: (x) => x.presidi, sez: [
+      { campi: [{ k: 'nome', eti: 'Cos\'è', obbl: true }, { k: 'tipo', eti: 'Tipo' }, { k: 'lato', eti: 'Lato o dettaglio' }, { k: 'dal', eti: 'In uso dal', tipo: 'data' },
+        { k: 'garanzia', eti: 'Garanzia fino al', tipo: 'data' }, { k: 'fornitore', eti: 'Chi lo fornisce' }, { k: 'area', eti: 'Area', tipo: 'area', vuotoNull: true },
+        { k: 'note', eti: 'Manutenzione e batterie', tipo: 'lungo', largo: true }] },
+    ] },
+    analiti: { tit: 'parametro', percorso: 'analiti', lista: (x) => x.analiti, sez: [
+      { campi: [{ k: 'nome', eti: 'Nome tecnico', obbl: true }, { k: 'comune', eti: 'Nome comune', nota: 'es. «colesterolo cattivo»' }, { k: 'um', eti: 'Unità' }, { k: 'disciplina', eti: 'Disciplina' },
+        { k: 'aree', eti: 'Aree (la prima è la principale)', tipo: 'aree', largo: true }, { k: 'spiega', eti: 'Cosa misura, in parole semplici', tipo: 'lungo', largo: true }] },
+    ] },
+    pannelli: { tit: 'gruppo di valori', percorso: 'pannelli', lista: (x) => x.pannelli, sez: [{ campi: [{ k: 'nome', eti: 'Nome', obbl: true }, { k: 'umano', eti: 'Descrizione semplice' }] }] },
+};
+
+const PICKER: [string, string, string, string][] = [
+  ['Eventi', '', '', ''],
+  ['visita', '🏥 Visita', 'var(--visita)', 'una visita specialistica o di controllo'],
+  ['esame', '🔬 Esame o referto', 'var(--esame)', 'analisi del sangue con i valori'],
+  ['imaging', '📡 Imaging', 'var(--imaging)', 'ecografia, radiografia, risonanza'],
+  ['nota', '📝 Sintomo o nota', 'var(--nota)', 'un episodio da ricordare'],
+  ['In programma', '', '', ''],
+  ['agenda', '📅 Appuntamento o promemoria', 'var(--visita)', 'con data, o da fissare entro'],
+  ['farmaci', '💊 Medicina', 'var(--terapia)', 'terapia, dose, orari, scorta'],
+  ['Scheda', '', '', ''],
+  ['condizioni', '⚕ Condizione', 'var(--male)', 'diagnosi, problema, esito'],
+  ['valore', '📊 Valore singolo', 'var(--esame)', 'pressione, peso, una misura'],
+  ['medici', '👨‍⚕️ Medico', 'var(--visita)', 'nella rubrica'],
+  ['presidi', '🦻 Apparecchio o ausilio', 'var(--nota)', 'occhiali, apparecchio acustico'],
+  ['profilo', '👤 Profilo e sintesi', 'var(--ink-3)', 'allergie, gruppo, medico di base'],
+];
+
+type Props = { richiesta: Richiesta; d: Dati; aree: Aree; personaId: string; chiudi: () => void; cambia: (r: Richiesta) => void; salvato: () => Promise<void> };
+
+export function Modulo(p: Props) {
+  const { richiesta, chiudi } = p;
+  let corpo: ReactNode;
+  if (richiesta.cosa === 'scegli') corpo = <Scegli {...p} />;
+  else if (richiesta.cosa === 'profilo') corpo = <ModuloProfilo {...p} />;
+  else if (richiesta.cosa === 'valore') corpo = <ModuloValore {...p} />;
+  else corpo = <ModuloGenerico {...p} />;
+  return (
+    <div className="ov" onClick={(e) => { if (e.target === e.currentTarget) chiudi(); }} role="dialog" aria-modal="true">
+      <div className="modal" style={{ maxWidth: 680 }}>{corpo}</div>
+    </div>
+  );
+}
+
+function Testa({ tit, chiudi }: { tit: string; chiudi: () => void }) {
+  return <div className="mhead"><h2>{tit}</h2><button className="icon" onClick={chiudi}>chiudi</button></div>;
+}
+
+function Scegli({ chiudi, cambia }: Props) {
+  return (
+    <>
+      <Testa tit="Cosa vuoi aggiungere?" chiudi={chiudi} />
+      <div className="mbody"><div className="picker">
+        {PICKER.map(([k, eti, col, sub]) => !eti
+          ? <div key={k} className="picker-hdr">{k}</div>
+          : <button key={k} onClick={() => cambia({ cosa: k, id: null })}><b><i style={{ background: col }} />{eti}</b><small>{sub}</small></button>)}
+      </div></div>
+      <div className="mfoot" />
+    </>
+  );
+}
+
+/** Valore di partenza per un modulo nuovo, a seconda di cosa si e' scelto. */
+function iniziali(cosa: string, d: Dati): { tipo: string; v: Valori } {
+  const oggi = oggiIso();
+  if (['visita', 'esame', 'imaging', 'nota', 'terapia'].includes(cosa)) return { tipo: 'eventi', v: { tipo: cosa, data: oggi, aree: [] } };
+  if (cosa.startsWith('agenda:per:')) {
+    const padre = d.agenda.find((s) => s.id === cosa.slice(11));
+    return { tipo: 'agenda', v: { tipo: 'esame', per_id: padre?.id ?? null, aree: padre?.aree ?? [], tit: '' } };
+  }
+  if (cosa === 'agenda') return { tipo: 'agenda', v: { tipo: 'visita', aree: [] } };
+  if (cosa === 'condizioni') return { tipo: cosa, v: { stato: 'attivo', dal: oggi, area: 'generale' } };
+  if (cosa === 'farmaci') return { tipo: cosa, v: { dal: oggi, orari: [], aree: [] } };
+  return { tipo: cosa, v: {} };
+}
+
+function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato }: Props) {
+  const nuova = richiesta.id === null;
+  const { tipo, v: v0 } = useMemo(() => (nuova ? iniziali(richiesta.cosa, d) : { tipo: richiesta.cosa, v: {} }), [nuova, richiesta.cosa, d]);
+  const spec = MODULI[tipo]!;
+  const esistente = useMemo(() => (nuova ? null : (spec.lista(d).find((x) => x.id === richiesta.id) as Valori | undefined) ?? null), [nuova, spec, d, richiesta.id]);
+  const partenza: Valori = esistente ?? v0;
+  const [v, setV] = useState<Valori>(partenza);
+  const [errore, setErrore] = useState<string>();
+  const [invio, setInvio] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [righe, setRighe] = useState<RigaValore[]>(tipo === 'eventi' && nuova && v0.tipo === 'esame' ? [rigaVuota()] : []);
+  const campi = spec.sez.flatMap((s) => s.campi);
+
+  async function salva(ev: FormEvent) {
+    ev.preventDefault();
+    setInvio(true); setErrore(undefined);
+    try {
+      const corpo: Valori = {};
+      for (const c of campi) {
+        let x = v[c.k];
+        if (x === undefined) continue;
+        if (c.vuotoNull && x === '') x = null;
+        if (c.tipo === 'numero') x = x === '' || x === null ? null : Number(x);
+        const prima = c.k in partenza ? partenza[c.k] : c.vuotoNull ? null : '';
+        if (nuova || JSON.stringify(x) !== JSON.stringify(prima)) corpo[c.k] = x;
+      }
+      if (tipo === 'agenda' && corpo.data && v.entro) corpo.entro = null;
+      let id = richiesta.id;
+      if (nuova) id = (await chiama(IdRisposta, `/api/persone/${personaId}/${spec.percorso}`, post(corpo))).id;
+      else if (Object.keys(corpo).length) await chiama(z.unknown(), `/api/${spec.percorso}/${id}`, { method: 'PATCH', body: JSON.stringify(corpo) });
+      if (file && (tipo === 'eventi' || tipo === 'agenda')) await carica(`/api/${spec.percorso}/${id}/allegati`, file);
+      if (tipo === 'eventi' && righe.some((r) => r.nome.trim() && r.valore.trim())) await salvaValori(d, personaId, id!, String(v.data), (v.aree as string[])[0] ?? 'generale', righe);
+      await salvato();
+    } catch (x) { setErrore(messaggio(x)); } finally { setInvio(false); }
+  }
+  async function elimina() {
+    if (!confirm(`Eliminare questo ${spec.tit}? Non si può annullare.`)) return;
+    try { await chiama(z.unknown(), `/api/${spec.percorso}/${richiesta.id}`, { method: 'DELETE' }); await salvato(); } catch (x) { setErrore(messaggio(x)); }
+  }
+  const farmaco = tipo === 'farmaci' && !nuova ? d.farmaci.find((f) => f.id === richiesta.id) : null;
+
+  return (
+    <form onSubmit={salva}>
+      <Testa tit={`${nuova ? 'Nuovo' : 'Modifica'}: ${spec.tit}`} chiudi={chiudi} />
+      <div className="mbody">
+        {spec.sez.map((s, i) => (
+          <Sez key={i} tit={s.tit}>
+            <div className="f2">{s.campi.map((c) => <CampoInput key={c.k} c={c} v={v} setV={setV} d={d} aree={aree} escludi={richiesta.id} />)}</div>
+          </Sez>
+        ))}
+        {(tipo === 'eventi' || tipo === 'agenda') && (
+          <Sez tit="Documento">
+            <div className="f"><label>{tipo === 'eventi' ? 'Allega il referto (PDF o foto)' : 'Allega impegnativa o ricetta'}</label>
+              <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp,image/heic" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></div>
+          </Sez>
+        )}
+        {tipo === 'eventi' && (
+          <Sez tit="Valori del referto">
+            <ValoriReferto d={d} righe={righe} setRighe={setRighe} />
+          </Sez>
+        )}
+        {farmaco && <AzioniFarmaco f={farmaco} salvato={salvato} setErrore={setErrore} />}
+        {errore && <p className="alrt" role="alert" style={{ marginTop: 10 }}>{errore}</p>}
+      </div>
+      <div className="mfoot">
+        <button className="primary" disabled={invio}>{invio ? 'Salvo…' : 'Salva'}</button>
+        <button type="button" className="ghost" onClick={chiudi}>Annulla</button>
+        {!nuova && <button type="button" className="danger" onClick={elimina}>elimina</button>}
+      </div>
+    </form>
+  );
+}
+
+function Sez({ tit, children }: { tit?: string | undefined; children: ReactNode }) {
+  if (!tit) return <div style={{ marginBottom: 12 }}>{children}</div>;
+  return <div className="fsez" style={{ marginBottom: 12 }}><div className="fsez-h"><b>{tit}</b></div>{children}</div>;
+}
+
+function CampoInput({ c, v, setV, d, aree, escludi }: { c: Campo; v: Valori; setV: (v: Valori) => void; d: Dati; aree: Aree; escludi: string | null }) {
+  const val = v[c.k];
+  const imposta = (x: unknown) => setV({ ...v, [c.k]: x });
+  const s = (x: unknown) => (x === null || x === undefined ? '' : String(x));
+  let input: ReactNode;
+  switch (c.tipo) {
+    case 'lungo': input = <textarea value={s(val)} onChange={(e) => imposta(e.target.value)} />; break;
+    case 'data': input = <input type="date" value={s(val)} required={c.obbl} onChange={(e) => imposta(e.target.value)} />; break;
+    case 'ora': input = <input type="time" value={s(val)} onChange={(e) => imposta(e.target.value)} />; break;
+    case 'numero': input = <input type="number" step="any" min="0" value={s(val)} onChange={(e) => imposta(e.target.value)} />; break;
+    case 'email': input = <input type="email" value={s(val)} onChange={(e) => imposta(e.target.value)} />; break;
+    case 'orari': input = <input value={Array.isArray(val) ? val.join(', ') : ''} placeholder="08:00, 21:00"
+      onChange={(e) => imposta(e.target.value.split(/[ ,;]+/).map((x) => x.trim()).filter(Boolean))} />; break;
+    case 'scelta': input = <select value={s(val)} required={c.obbl} onChange={(e) => imposta(e.target.value)}>{c.opzioni!.map(([k, eti]) => <option key={k} value={k}>{eti}</option>)}</select>; break;
+    case 'area': input = <select value={s(val)} required={c.obbl} onChange={(e) => imposta(e.target.value)}>
+      {!c.obbl && <option value="">—</option>}{aree.tutte.map((a) => <option key={a.id} value={a.id}>{aree.icona(a.id)} {a.nome}</option>)}</select>; break;
+    case 'aree': {
+      const scelte = (Array.isArray(val) ? val : []) as string[];
+      input = <div className="filters" style={{ margin: 0 }}>{aree.tutte.map((a) => (
+        <button type="button" key={a.id} className="chip area" aria-pressed={scelte.includes(a.id)} style={{ fontSize: 12 }}
+          onClick={() => imposta(scelte.includes(a.id) ? scelte.filter((x) => x !== a.id) : [...scelte, a.id])}>{aree.icona(a.id)} {a.nome}</button>))}</div>;
+      break;
+    }
+    case 'medico': input = <select value={s(val)} onChange={(e) => imposta(e.target.value || null)}><option value="">— nessuno —</option>
+      {d.medici.map((m) => <option key={m.id} value={m.id}>{m.nome}{m.specialita && ` · ${m.specialita}`}</option>)}</select>; break;
+    case 'evento': input = <select value={s(val)} onChange={(e) => imposta(e.target.value || null)}><option value="">(nessuno)</option>
+      {d.eventi.filter((e) => e.id !== escludi).sort((a, b) => (a.data < b.data ? 1 : -1)).map((e) => <option key={e.id} value={e.id}>{corto(e.data)} — {e.tit}</option>)}</select>; break;
+    case 'impegno': input = <select value={s(val)} onChange={(e) => imposta(e.target.value || null)}><option value="">(nessuno)</option>
+      {d.agenda.filter((x) => !x.fatto && x.id !== escludi).map((x) => <option key={x.id} value={x.id}>{x.tit}{x.data ? ` — ${corto(x.data)}` : ''}</option>)}</select>; break;
+    default: input = <input value={s(val)} required={c.obbl} onChange={(e) => imposta(e.target.value)} />;
+  }
+  return (
+    <div className="f" style={c.largo || c.tipo === 'aree' || c.tipo === 'lungo' ? { gridColumn: '1 / -1' } : undefined}>
+      <label>{c.eti}{c.obbl && ' *'}</label>{input}
+      {c.nota && <small style={{ display: 'block', fontSize: 11.5, color: 'var(--ink-3)', marginTop: 3 }}>{c.nota}</small>}
+    </div>
+  );
+}
+
+async function carica(percorso: string, file: File) {
+  const r = await fetch(`${percorso}?nome=${encodeURIComponent(file.name)}`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
+  if (!r.ok) {
+    const e = (await r.json().catch(() => null)) as { errore?: string } | null;
+    throw new Error(e?.errore ?? 'Caricamento del file non riuscito');
+  }
+}
+
+/* ------------------------------------------------ valori di un referto */
+
+type RigaValore = { nome: string; valore: string; um: string; min: string; max: string };
+const rigaVuota = (): RigaValore => ({ nome: '', valore: '', um: '', min: '', max: '' });
+const num = (s: string) => (s.trim() === '' ? null : Number(s.replace(',', '.')));
+
+function ValoriReferto({ d, righe, setRighe }: { d: Dati; righe: RigaValore[]; setRighe: (r: RigaValore[]) => void }) {
+  const cambia = (i: number, k: keyof RigaValore, x: string) => setRighe(righe.map((r, j) => (j === i ? { ...r, [k]: x } : r)));
+  return (
+    <>
+      <p style={{ fontSize: 12.5, color: 'var(--ink-3)', margin: '0 0 8px' }}>Scrivi i valori come stampati sul referto, con l'intervallo del laboratorio. Un nome mai visto diventa un nuovo parametro.</p>
+      <datalist id="parametri">{d.analiti.flatMap((a) => [a.nome, ...a.alias]).map((n) => <option key={n} value={n} />)}</datalist>
+      {righe.map((r, i) => (
+        <div key={i} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr', gap: 6, marginBottom: 6 }}>
+          <input list="parametri" placeholder="Parametro" aria-label="Parametro" value={r.nome} onChange={(e) => cambia(i, 'nome', e.target.value)} />
+          <input placeholder="Valore" aria-label="Valore" value={r.valore} onChange={(e) => cambia(i, 'valore', e.target.value)} />
+          <input placeholder="Unità" aria-label="Unità" value={r.um} onChange={(e) => cambia(i, 'um', e.target.value)} />
+          <input placeholder="min" aria-label="Minimo del laboratorio" value={r.min} onChange={(e) => cambia(i, 'min', e.target.value)} />
+          <input placeholder="max" aria-label="Massimo del laboratorio" value={r.max} onChange={(e) => cambia(i, 'max', e.target.value)} />
+        </div>
+      ))}
+      <button type="button" className="mini" onClick={() => setRighe([...righe, rigaVuota()])}>+ un valore</button>
+    </>
+  );
+}
+
+/** Mappatura deterministica (CLAUDE.md): nome o sinonimo, a meno di maiuscole e spazi. Se non c'e', si crea. */
+async function salvaValori(d: Dati, personaId: string, eventoId: string, data: string, area: string, righe: RigaValore[]) {
+  const per = new Map<string, string>();
+  d.analiti.forEach((a) => [a.nome, ...a.alias].forEach((n) => per.set(normalizzaNome(n), a.id)));
+  const misure = [];
+  for (const r of righe.filter((x) => x.nome.trim() && x.valore.trim())) {
+    let id = per.get(normalizzaNome(r.nome));
+    const n = num(r.valore);
+    if (!id) {
+      id = (await chiama(IdRisposta, `/api/persone/${personaId}/analiti`, post({ nome: r.nome.trim(), comune: '', spiega: '', aree: [area], disciplina: '',
+        tipo: n === null || Number.isNaN(n) ? 'testo' : 'numero', um: r.um.trim(), loinc: null }))).id;
+      per.set(normalizzaNome(r.nome), id);
+    }
+    misure.push({ analita_id: id, evento_id: eventoId, data, spec: '', valore: n === null || Number.isNaN(n) ? null : n, testo: n === null || Number.isNaN(n) ? r.valore.trim() : '',
+      um: r.um.trim(), min: num(r.min), max: num(r.max), lab: '', nome_referto: r.nome.trim() });
+  }
+  if (misure.length) await chiama(z.unknown(), `/api/persone/${personaId}/misure`, post({ misure }));
+}
+
+function ModuloValore({ d, aree, personaId, chiudi, salvato }: Props) {
+  const [data, setData] = useState(oggiIso());
+  const [riga, setRiga] = useState<RigaValore>(rigaVuota());
+  const [area, setArea] = useState('generale');
+  const [errore, setErrore] = useState<string>();
+  async function salva(ev: FormEvent) {
+    ev.preventDefault();
+    try {
+      const evento = await chiama(IdRisposta, `/api/persone/${personaId}/eventi`, post({ data, tipo: 'nota', tit: `Misura: ${riga.nome}`, aree: [area] }));
+      await salvaValori(d, personaId, evento.id, data, area, [riga]);
+      await salvato();
+    } catch (x) { setErrore(messaggio(x)); }
+  }
+  return (
+    <form onSubmit={salva}>
+      <Testa tit="Valore singolo" chiudi={chiudi} />
+      <div className="mbody">
+        <div className="f2">
+          <div className="f"><label>Quando *</label><input type="date" required value={data} onChange={(e) => setData(e.target.value)} /></div>
+          <div className="f"><label>Area</label><select value={area} onChange={(e) => setArea(e.target.value)}>{aree.tutte.map((a) => <option key={a.id} value={a.id}>{aree.icona(a.id)} {a.nome}</option>)}</select></div>
+        </div>
+        <div style={{ marginTop: 12 }}><ValoriReferto d={d} righe={[riga]} setRighe={(r) => setRiga(r[0] ?? rigaVuota())} /></div>
+        {errore && <p className="alrt" role="alert" style={{ marginTop: 10 }}>{errore}</p>}
+      </div>
+      <div className="mfoot"><button className="primary">Salva</button><button type="button" className="ghost" onClick={chiudi}>Annulla</button></div>
+    </form>
+  );
+}
+
+function ModuloProfilo({ d, personaId, chiudi, salvato }: Props) {
+  const p = d.profilo;
+  const [v, setV] = useState<Valori>({ ...p });
+  const [errore, setErrore] = useState<string>();
+  const campi: [string, string, boolean?][] = [['riassunto', 'Sintesi (scritta da te, compare in Panoramica)', true], ['allergie', 'Allergie'], ['gruppo_sanguigno', 'Gruppo sanguigno'],
+    ['codice_fiscale', 'Codice fiscale'], ['telefono', 'Telefono'], ['indirizzo', 'Indirizzo'], ['contatti', 'Altri contatti', true],
+    ['mdb_nome', 'Medico di base'], ['mdb_telefono', 'Telefono del medico di base'], ['mdb_cellulare', 'Cellulare del medico di base'], ['mdb_indirizzo', 'Indirizzo dello studio']];
+  async function salva(ev: FormEvent) {
+    ev.preventDefault();
+    const m: Valori = {};
+    for (const [k] of campi) if (v[k] !== (p as Valori)[k]) m[k] = v[k];
+    try { if (Object.keys(m).length) await chiama(z.unknown(), `/api/persone/${personaId}/profilo`, { method: 'PATCH', body: JSON.stringify(m) }); await salvato(); } catch (x) { setErrore(messaggio(x)); }
+  }
+  return (
+    <form onSubmit={salva}>
+      <Testa tit="Profilo e sintesi" chiudi={chiudi} />
+      <div className="mbody"><div className="f2">
+        {campi.map(([k, eti, largo]) => (
+          <div key={k} className="f" style={largo ? { gridColumn: '1 / -1' } : undefined}><label>{eti}</label>
+            {largo ? <textarea value={String(v[k] ?? '')} onChange={(e) => setV({ ...v, [k]: e.target.value })} /> : <input value={String(v[k] ?? '')} onChange={(e) => setV({ ...v, [k]: e.target.value })} />}</div>
+        ))}
+      </div>{errore && <p className="alrt" role="alert" style={{ marginTop: 10 }}>{errore}</p>}</div>
+      <div className="mfoot"><button className="primary">Salva</button><button type="button" className="ghost" onClick={chiudi}>Annulla</button></div>
+    </form>
+  );
+}
+
+function AzioniFarmaco({ f, salvato, setErrore }: { f: Dati['farmaci'][number]; salvato: () => Promise<void>; setErrore: (e: string) => void }) {
+  const [motivo, setMotivo] = useState('');
+  const esegui = async (p: Promise<unknown>) => { try { await p; await salvato(); } catch (x) { setErrore(messaggio(x)); } };
+  return (
+    <Sez tit={f.sospeso ? 'Sospesa' : 'Ha smesso di prenderla'}>
+      {f.sospeso ? (
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <span style={{ fontSize: 13 }}>Sospesa il {corto(f.sospeso.data)}{f.sospeso.motivo && ` — ${f.sospeso.motivo}`}</span>
+          <button type="button" className="mini" onClick={() => void esegui(chiama(z.unknown(), `/api/farmaci/${f.id}/riprendi`, post()))}>riprendi</button>
+        </div>
+      ) : (
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <input placeholder="Perché (facoltativo)" value={motivo} onChange={(e) => setMotivo(e.target.value)} style={{ flex: 1, minWidth: 160 }} />
+          <button type="button" className="mini" onClick={() => void esegui(chiama(z.unknown(), `/api/farmaci/${f.id}/sospendi`, post({ data: oggiIso(), motivo })))}>sospendi da oggi</button>
+        </div>
+      )}
+    </Sez>
+  );
+}

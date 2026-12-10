@@ -1,0 +1,1 @@
+export { Referti } from './Esami';

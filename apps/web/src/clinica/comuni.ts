@@ -1,0 +1,84 @@
+/*
+ * Aiuti comuni alle viste cliniche: date, icone e colori delle aree e dei tipi.
+ * Riprendono la vecchia app (legacy/), che resta la specifica.
+ *
+ * Regola 5: qui non c'e' nessuna funzione che giudica un valore (dentro/fuori,
+ * migliora/peggiora). Si mostrano il dato e l'intervallo stampato dal laboratorio.
+ */
+import type { Area } from '@quadro/shared';
+
+export const ICONA_AREA: Record<string, string> = {
+  mente: '🧠', neuro: '⚡', cardio: '🫀', polmoni: '🫁', gastro: '🫙', ureno: '🫘', metab: '⚗️',
+  sangue: '🩸', udito: '👂', vista: '👁️', ossa: '🦴', cute: '🩹', certif: '📑', generale: '🛡️',
+};
+
+export const TIPI_EVENTO: Record<string, { eti: string; colore: string; icona: string }> = {
+  visita: { eti: 'Visita', colore: 'var(--visita)', icona: '🏥' },
+  esame: { eti: 'Esame', colore: 'var(--esame)', icona: '🔬' },
+  imaging: { eti: 'Imaging', colore: 'var(--imaging)', icona: '📡' },
+  terapia: { eti: 'Terapia', colore: 'var(--terapia)', icona: '💊' },
+  nota: { eti: 'Sintomo o nota', colore: 'var(--nota)', icona: '📝' },
+  certificato: { eti: 'Certificato', colore: 'var(--nota)', icona: '📑' },
+  vaccino: { eti: 'Vaccino', colore: 'var(--esame)', icona: '💉' },
+  altro: { eti: 'Altro', colore: 'var(--nota)', icona: '📌' },
+};
+
+/** Mezzanotte locale di una data AAAA-MM-GG (o null). */
+export function giorno(s: string | null | undefined): Date | null {
+  if (!s || !/^\d{4}-\d{2}-\d{2}/.test(s)) return null;
+  const [a, m, g] = s.slice(0, 10).split('-').map(Number) as [number, number, number];
+  return new Date(a, m - 1, g);
+}
+export function oggiIso(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+/** Giorni da oggi (negativi = passato). NaN se la data manca. */
+export function gg(s: string | null | undefined): number {
+  const d = giorno(s);
+  if (!d) return NaN;
+  const o = giorno(oggiIso())!;
+  return Math.round((d.getTime() - o.getTime()) / 86_400_000);
+}
+/** 05/12/2026 */
+export function corto(s: string | null | undefined): string {
+  const d = giorno(s);
+  return d ? d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
+}
+/** «marzo 2027» */
+export function mese(s: string | null | undefined): string {
+  const d = giorno(s);
+  return d ? d.toLocaleDateString('it-IT', { month: 'long', year: 'numeric' }) : '';
+}
+export function fraQuanto(s: string | null | undefined): string {
+  const n = gg(s);
+  if (Number.isNaN(n)) return '';
+  if (n === 0) return 'oggi';
+  if (n === 1) return 'domani';
+  if (n === -1) return 'ieri';
+  if (n < 0) return `${-n} giorni fa`;
+  if (n < 45) return `fra ${n} giorni`;
+  return `fra circa ${Math.round(n / 30)} mesi`;
+}
+export function anni(nato: string | null | undefined): number | null {
+  const d = giorno(nato);
+  if (!d) return null;
+  const o = new Date();
+  let a = o.getFullYear() - d.getFullYear();
+  if (o.getMonth() < d.getMonth() || (o.getMonth() === d.getMonth() && o.getDate() < d.getDate())) a--;
+  return a;
+}
+
+/** Numero all'italiana, senza zeri inutili. */
+export const numero = (v: number | null | undefined) => (v === null || v === undefined ? '' : String(v).replace('.', ','));
+
+export function mappaAree(aree: Area[]) {
+  const m = new Map(aree.map((a) => [a.id, a]));
+  return {
+    nome: (id: string | undefined) => (id ? m.get(id)?.nome ?? id : ''),
+    colore: (id: string | undefined) => (id ? m.get(id)?.colore ?? 'var(--ink-3)' : 'var(--ink-3)'),
+    icona: (id: string | undefined) => (id ? ICONA_AREA[id] ?? '◇' : '◇'),
+    tutte: aree,
+  };
+}
+export type Aree = ReturnType<typeof mappaAree>;

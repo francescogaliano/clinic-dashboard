@@ -10,7 +10,7 @@ const ETICHETTA_BASE: Record<BaseGiuridica, string> = {
 };
 
 /** Le persone seguite nello spazio, e il modulo per aggiungerne una. */
-export function Persone({ spazio }: { spazio: Spazio }) {
+export function Persone({ spazio, onAggiunta }: { spazio: Spazio; onAggiunta?: (id: string) => void }) {
   const [persone, setPersone] = useState<Persona[] | null>(null);
   const [errore, setErrore] = useState<string>();
   const [base, setBase] = useState<BaseGiuridica | null>(null);
@@ -39,6 +39,7 @@ export function Persone({ spazio }: { spazio: Spazio }) {
         estremi: String(f.get('estremi') ?? ''),
       });
       setPersone((p) => [...(p ?? []), nuova]);
+      onAggiunta?.(nuova.id);
       setAperto(false);
       setBase(null);
     } catch (x) {

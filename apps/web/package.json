@@ -9,6 +9,8 @@
     "dev": "vite"
   },
   "dependencies": {
+    "@fontsource/instrument-sans": "5.3.0",
+    "@fontsource/newsreader": "5.3.0",
     "@quadro/shared": "*",
     "react": "19.3.1",
     "react-dom": "19.3.1",

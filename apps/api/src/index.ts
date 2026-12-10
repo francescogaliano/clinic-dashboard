@@ -16,6 +16,7 @@ import { pannelli } from './pannelli';
 import { farmaci } from './farmaci';
 import { agenda } from './agenda';
 import { schede } from './schede';
+import { profilo } from './profilo';
 import { stessaOrigine } from './sicurezza';
 
 export const app = new Hono<Contesto>();
@@ -92,6 +93,7 @@ app.route('/api', pannelli);
 app.route('/api', farmaci);
 app.route('/api', agenda);
 app.route('/api', schede);
+app.route('/api', profilo);
 
 /* Qualunque altro /api/... non esiste: 404 in JSON, mai la pagina dell'app. */
 app.all('/api/*', (c) => c.json({ errore: 'non trovato' }, 404));

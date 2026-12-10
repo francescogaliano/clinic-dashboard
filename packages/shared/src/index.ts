@@ -750,3 +750,32 @@ export const ModificaPresidio = CampiPresidio.partial().refine((m) => Object.key
 export type ModificaPresidio = z.input<typeof ModificaPresidio>;
 export const Presidio = CampiPresidio.extend({ id: z.string() });
 export type Presidio = z.infer<typeof Presidio>;
+
+/* ---------------------------------------------------------------- profilo */
+
+/**
+ * Anagrafica e scheda della persona seguita. `riassunto` = la sintesi scritta
+ * da chi la segue (Panoramica): testo dell'utente, mai generato.
+ */
+const CampiProfilo = z.object({
+  nome: z.string().trim().min(1, 'Serve un nome').max(100),
+  cognome: Testo(100),
+  nato: DataIso.nullable(),
+  codice_fiscale: z.union([z.literal(''), z.string().trim().toUpperCase().regex(/^[A-Z0-9]{16}$/, 'Codice fiscale di 16 caratteri')]),
+  gruppo_sanguigno: Testo(10),
+  allergie: Testo(1000),
+  indirizzo: Testo(300),
+  telefono: Testo(50),
+  contatti: Testo(1000),
+  riassunto: Testo(4000),
+  riassunto_paziente: Testo(4000),
+  mdb_nome: Testo(200),
+  mdb_indirizzo: Testo(300),
+  mdb_telefono: Testo(50),
+  mdb_cellulare: Testo(50),
+  emergenza: z.array(z.object({ nome: Testo(100), tel: Testo(50) })).max(10),
+});
+export const ModificaProfilo = CampiProfilo.partial().refine((m) => Object.keys(m).length > 0, 'Nessun campo da modificare');
+export type ModificaProfilo = z.input<typeof ModificaProfilo>;
+export const Profilo = CampiProfilo.extend({ id: z.string(), spazio_id: z.string(), modificato: z.string() });
+export type Profilo = z.infer<typeof Profilo>;

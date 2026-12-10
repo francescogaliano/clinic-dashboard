@@ -1,0 +1,8 @@
+/*
+ * Aggiunte al foglio della vecchia app (quadro.css, copiato tale e quale).
+ * Qui solo correzioni: sul telefono le etichette delle carte chiuse della
+ * Storia spingevano la data fuori dallo schermo.
+ */
+@media (max-width:800px){
+  .cc .crow .tag{display:none}
+}

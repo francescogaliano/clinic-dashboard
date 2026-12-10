@@ -14,7 +14,7 @@ export class ErroreRichiesta extends Error {
   }
 }
 
-async function chiama<T extends z.ZodType>(schema: T, percorso: string, init: RequestInit = {}): Promise<z.infer<T>> {
+export async function chiama<T extends z.ZodType>(schema: T, percorso: string, init: RequestInit = {}): Promise<z.infer<T>> {
   const r = await fetch(percorso, {
     ...init,
     credentials: 'same-origin',
@@ -27,7 +27,7 @@ async function chiama<T extends z.ZodType>(schema: T, percorso: string, init: Re
   }
   return schema.parse(corpo);
 }
-const post = (corpo: unknown = {}): RequestInit => ({ method: 'POST', body: JSON.stringify(corpo) });
+export const post = (corpo: unknown = {}): RequestInit => ({ method: 'POST', body: JSON.stringify(corpo) });
 const Qualsiasi = z.unknown();
 
 export const api = {
