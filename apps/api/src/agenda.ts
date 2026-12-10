@@ -12,10 +12,11 @@ import { COLONNE_ALLEGATO, limiteAllegato, salvaAllegato } from './eventi';
 import { registra, voceRegistro } from './registro';
 import { caricaPassaggi, canaleAbituale, istruzioneSpunta, istruzioniCambioCanale, istruzioniModello } from './passaggi';
 
+import { caricaProvenienze, controllaOrigini, istruzioniProvenienze } from './provenienze';
 export const agenda = new Hono<Contesto>();
 for (const p of ['/persone/:id/agenda', '/agenda/*']) agenda.use(p, richiediUtente);
 
-type Riga = Omit<Impegno, 'aree' | 'allegati' | 'fatto' | 'passaggi'> & { fatto: number };
+type Riga = Omit<Impegno, 'aree' | 'allegati' | 'fatto' | 'passaggi' | 'anche_da'> & { fatto: number };
 
 async function caricaImpegni(db: D1Database, personaId: string, opz: { soloId?: string; stato?: 'aperti' | 'fatti' | 'tutti' } = {}): Promise<Impegno[]> {
   const cond = ['s.persona_id = ?'];
@@ -44,7 +45,9 @@ async function caricaImpegni(db: D1Database, personaId: string, opz: { soloId?: 
   }
   const righe = (base?.results ?? []) as Riga[];
   const passi = await caricaPassaggi(db, righe.map((r) => r.id));
-  return righe.map((r) => ({ ...r, fatto: Boolean(r.fatto), aree: areeDi.get(r.id) ?? [], allegati: allDi.get(r.id) ?? [], passaggi: passi.get(r.id) ?? [] }));
+  const prov = (await caricaProvenienze(db, personaId)).impegni;
+  return righe.map((r) => ({ ...r, fatto: Boolean(r.fatto), aree: areeDi.get(r.id) ?? [], allegati: allDi.get(r.id) ?? [], passaggi: passi.get(r.id) ?? [],
+    anche_da: (prov.get(r.id) ?? []).filter((x) => x !== r.origine_id) }));
 }
 
 async function areeValide(db: D1Database, personaId: string, aree: string[]): Promise<boolean> {
@@ -66,9 +69,10 @@ async function creaCiclo(db: D1Database, id: string, perId: string): Promise<boo
 }
 
 /** Riferimenti: aree, visita d'origine, impegno preparato. Tutti della stessa persona. */
-async function riferimenti(db: D1Database, personaId: string, m: { aree?: string[] | undefined; origine_id?: string | null | undefined; per_id?: string | null | undefined; medico_id?: string | null | undefined }, id?: string): Promise<string | null> {
+async function riferimenti(db: D1Database, personaId: string, m: { aree?: string[] | undefined; origine_id?: string | null | undefined; anche_da?: string[] | undefined; per_id?: string | null | undefined; medico_id?: string | null | undefined }, id?: string): Promise<string | null> {
   if (m.aree && !(await areeValide(db, personaId, m.aree))) return 'Area non valida';
   if (m.origine_id && !(await dellaPersona(db, 'eventi', m.origine_id, personaId))) return "Visita d'origine non valida";
+  if (m.anche_da) { const e = await controllaOrigini(db, personaId, m.anche_da); if (e) return e; }
   if (m.medico_id && !(await dellaPersona(db, 'medici', m.medico_id, personaId))) return 'Medico non valido';
   if (m.per_id) {
     if (m.per_id === id) return 'Un impegno non puo\' preparare se stesso';
@@ -109,6 +113,7 @@ agenda.post('/persone/:id/agenda', limiteJson, async (c) => {
   const err = await riferimenti(c.env.DB, acc.personaId, m);
   if (err) return c.json({ errore: err }, 400);
   const id = nuovoId('ag');
+  const principale = m.origine_id ?? m.anche_da[0] ?? null;
   // il canale non detto si prende dalle abitudini; i passaggi nascono dal modello del canale
   const canale = m.canale || await canaleAbituale(c.env.DB, acc.personaId, m.tipo, m.disciplina);
   const passi = await istruzioniModello(c.env.DB, acc.personaId, id, m.tipo, m.disciplina, canale, Boolean(m.data));
@@ -116,8 +121,9 @@ agenda.post('/persone/:id/agenda', limiteJson, async (c) => {
     c.env.DB.prepare(
       `INSERT INTO scadenze (id, persona_id, tit, tipo, disciplina, data, entro, ora, dove, chi, note, porta, domande, origine_id, per_id, medico_id, canale, priorita, creato)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).bind(id, acc.personaId, m.tit, m.tipo, m.disciplina, m.data, m.entro, m.ora, m.dove, m.chi, m.note, m.porta, m.domande, m.origine_id, m.per_id, m.medico_id,
+    ).bind(id, acc.personaId, m.tit, m.tipo, m.disciplina, m.data, m.entro, m.ora, m.dove, m.chi, m.note, m.porta, m.domande, principale, m.per_id, m.medico_id,
       passi.length ? canale : '', m.priorita, new Date().toISOString()),
+    ...istruzioniProvenienze(c.env.DB, acc.personaId, { scadenza_id: id }, m.anche_da, principale),
     ...passi,
     ...righeAree(c.env.DB, id, acc.personaId, m.aree),
     voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: 'agenda/' + id }),
@@ -141,6 +147,11 @@ agenda.patch('/agenda/:id', limiteJson, async (c) => {
   const istruzioni: D1PreparedStatement[] = [];
   if (campi.length) istruzioni.push(c.env.DB.prepare(`UPDATE scadenze SET ${campi.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).bind(...campi.map((k) => m[k] ?? null), id));
   if (m.aree) istruzioni.push(...righeAree(c.env.DB, id, acc.personaId, m.aree));
+  if (m.anche_da) {
+    const principale = m.origine_id !== undefined ? m.origine_id
+      : (await c.env.DB.prepare('SELECT origine_id FROM scadenze WHERE id = ?').bind(id).first<{ origine_id: string | null }>())?.origine_id ?? null;
+    istruzioni.push(...istruzioniProvenienze(c.env.DB, acc.personaId, { scadenza_id: id }, m.anche_da, principale));
+  }
   if (m.canale) {
     // cambio di canale: i passaggi del modello non ancora fatti si adeguano; il resto resta
     const ora = await c.env.DB.prepare('SELECT tipo, canale FROM scadenze WHERE id = ?').bind(id).first<{ tipo: string; canale: string }>();

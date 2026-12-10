@@ -468,3 +468,21 @@ button.mossa-r .m small{display:block}
 @media (max-width:420px){ .confronto{grid-template-columns:1fr} .cf-col + .cf-col{border-left:none; border-top:1px solid var(--line)} }
 
 .metro-ico{font-size:14px; pointer-events:none}
+
+/* passi che confluiscono */
+.casc-anche{display:block; font-size:12px; color:var(--ink-3); margin-top:2px}
+.riunisci-btn{border:1px dashed var(--line); border-radius:9px; padding:7px 11px; font-size:13px; font-weight:600; color:var(--ink-2, var(--ink)); background:none; min-height:40px}
+.casc-corpo .riunisci-btn{display:block; margin:10px 0 0}
+.metro-testa .riunisci-btn{margin-left:8px}
+.metro-piu{cursor:pointer}
+.metro-piu circle{fill:var(--panel); stroke:var(--ink-3); stroke-width:1.5; stroke-dasharray:3 3}
+.metro-piu text{font-size:14px; fill:var(--ink-3); pointer-events:none}
+.metro-piu:hover circle, .metro-piu:focus circle{stroke:var(--ink); stroke-dasharray:none}
+
+/* campo «Nasce da» con piu' passi */
+.origini{display:flex; flex-direction:column; gap:6px}
+.origine{display:flex; justify-content:space-between; align-items:center; gap:8px; border:1px solid var(--line); border-left:3px solid var(--t); border-radius:8px; padding:6px 6px 6px 10px; font-size:13.5px}
+.origine small{color:var(--ink-3)}
+.origine button{min-width:36px; min-height:36px; color:var(--ink-3)}
+.riunisci-lista{max-height:46vh; overflow:auto; border-top:1px solid var(--line-soft)}
+.picker button:disabled{opacity:.45}

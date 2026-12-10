@@ -5,17 +5,18 @@
  * nelle modifiche parziali). La risposta valida e' quella del server.
  */
 import { useEffect, useMemo, useRef, useState, type FormEvent, type MutableRefObject, type ReactNode } from 'react';
-import { STATI_CONDIZIONE, TIPI_DOCUMENTO, TIPI_ESITO, TIPI_IMPEGNO, normalizzaNome, risolviValore, type TipoDocumento, suggerisciTipoDoc, PRIORITA, NOMI_PRIORITA } from '@quadro/shared';
+import { ICONE_MODALITA, MODALITA, NOMI_MODALITA, STATI_CONDIZIONE, TIPI_DOCUMENTO, TIPI_ESITO, TIPI_IMPEGNO, normalizzaNome, risolviValore, type TipoDocumento, suggerisciTipoDoc, PRIORITA, NOMI_PRIORITA } from '@quadro/shared';
 import { z } from 'zod';
 import { chiama, messaggio, post } from '../api';
 import { TIPI_EVENTO, corto, oggiIso, type Aree } from './comuni';
 import { azioni, type Dati } from './dati';
 import { FoglioEmergenza, FoglioVisita } from './Fogli';
+import { percorsi } from './Percorsi';
 
 export type Richiesta = { cosa: string; id: string | null };
 type Valori = Record<string, unknown>;
 type Campo = {
-  k: string; eti: string; tipo?: 'testo' | 'lungo' | 'data' | 'ora' | 'numero' | 'scelta' | 'area' | 'aree' | 'evento' | 'impegno' | 'medico' | 'orari' | 'email';
+  k: string; eti: string; tipo?: 'testo' | 'lungo' | 'data' | 'ora' | 'numero' | 'scelta' | 'area' | 'aree' | 'evento' | 'origini' | 'impegno' | 'medico' | 'orari' | 'email';
   opzioni?: [string, string][]; obbl?: boolean; nota?: string; largo?: boolean; vuotoNull?: boolean;
 };
 type Sezione = { tit?: string; campi: Campo[] };
@@ -28,10 +29,12 @@ type Spec = { tit: string; percorso: string; sez: Sezione[]; lista: (d: Dati) =>
 const MODULI: Record<string, Spec> = {
     eventi: { tit: 'evento', percorso: 'eventi', lista: (x) => x.eventi, sez: [
       { campi: [{ k: 'tipo', eti: 'Che cos\'è', tipo: 'scelta', opzioni: Object.entries(TIPI_EVENTO).slice(0, 5).map(([k, v]) => [k, v.eti]), obbl: true },
+        { k: 'modalita', eti: 'Come', tipo: 'scelta', opzioni: MODALITA.map((m) => [m, m ? `${NOMI_MODALITA[m]}${ICONE_MODALITA[m] ? ' ' + ICONE_MODALITA[m] : ''}` : '—']),
+          nota: 'per email, telefono o messaggio: un consulto senza visita' },
         { k: 'data', eti: 'Quando', tipo: 'data', obbl: true }, { k: 'ora', eti: 'Ora', tipo: 'ora' }] },
       { campi: [{ k: 'tit', eti: 'Titolo', largo: true, nota: 'es. «Controllo dal cardiologo», «Prelievo di controllo»' }, { k: 'aree', eti: 'Aree', tipo: 'aree', largo: true }] },
       { tit: 'Dove e chi', campi: [{ k: 'dove', eti: 'Dove' }, { k: 'medico_id', eti: 'Medico in rubrica', tipo: 'medico' }, { k: 'chi', eti: 'oppure scrivi chi' }, { k: 'disciplina', eti: 'Disciplina' }] },
-      { tit: 'Referto', campi: [{ k: 'testo', eti: 'Testo del referto o racconto', tipo: 'lungo', largo: true }, { k: 'origine_id', eti: 'Nasce da', tipo: 'evento', nota: 'la visita che l\'ha prescritto' }] },
+      { tit: 'Referto', campi: [{ k: 'testo', eti: 'Testo del referto o racconto', tipo: 'lungo', largo: true }, { k: 'nasce_da', eti: 'Nasce da', tipo: 'origini', largo: true, nota: 'uno o piu\' passi: la visita che l\'ha prescritto, i risultati mandati al medico…' }] },
     ] },
     agenda: { tit: 'impegno', percorso: 'agenda', lista: (x) => x.agenda, sez: [
       { campi: [{ k: 'tit', eti: 'Che cosa', obbl: true, largo: true }, { k: 'tipo', eti: 'Tipo', tipo: 'scelta', opzioni: TIPI_IMPEGNO.map((t) => [t, TIPI_EVENTO[t]?.eti ?? t]) }] },
@@ -39,7 +42,8 @@ const MODULI: Record<string, Spec> = {
         { k: 'entro', eti: 'oppure: da fissare entro', tipo: 'data', vuotoNull: true, nota: 'se non c\'è ancora l\'appuntamento' }] },
       { tit: 'Dove e chi', campi: [{ k: 'dove', eti: 'Dove' }, { k: 'medico_id', eti: 'Medico in rubrica', tipo: 'medico' }, { k: 'chi', eti: 'oppure scrivi chi' }, { k: 'aree', eti: 'Aree', tipo: 'aree', largo: true }] },
       { tit: 'Da sapere', campi: [{ k: 'note', eti: 'Motivo', tipo: 'lungo' }, { k: 'porta', eti: 'Da portare (solo documenti)' }, { k: 'domande', eti: 'Domande per il medico', tipo: 'lungo', largo: true },
-        { k: 'per_id', eti: 'Serve per', tipo: 'impegno', nota: 'l\'impegno che questo prepara' }, { k: 'origine_id', eti: 'Prescritto in', tipo: 'evento' }] },
+        { k: 'per_id', eti: 'Serve per', tipo: 'impegno', nota: 'l\'impegno che questo prepara' },
+        { k: 'nasce_da', eti: 'Nasce da', tipo: 'origini', largo: true, nota: 'la visita che l\'ha prescritto, o piu\' passi insieme' }] },
     ] },
     farmaci: { tit: 'medicina', percorso: 'farmaci', lista: (x) => x.farmaci, sez: [
       { campi: [{ k: 'nome', eti: 'Nome', obbl: true }, { k: 'principio', eti: 'Principio attivo' }, { k: 'perche', eti: 'A cosa serve', largo: true, nota: 'con le parole del medico' }] },
@@ -76,6 +80,7 @@ const MODULI: Record<string, Spec> = {
 const PICKER: [string, string, string, string][] = [
   ['Eventi', '', '', ''],
   ['visita', '🏥 Visita', 'var(--visita)', 'una visita specialistica o di controllo'],
+  ['sentito', '✉️ Ho sentito il medico', 'var(--visita)', 'per email, telefono o messaggio'],
   ['esame', '🔬 Esame o referto', 'var(--esame)', 'analisi del sangue con i valori'],
   ['imaging', '📡 Imaging', 'var(--imaging)', 'ecografia, radiografia, risonanza'],
   ['nota', '📝 Sintomo o nota', 'var(--nota)', 'un episodio da ricordare'],
@@ -93,7 +98,9 @@ const PICKER: [string, string, string, string][] = [
 ];
 
 /** `uscita`: un modulo con dati non salvati la riempie, cosi' chiudere da fuori passa da lui e chiede cosa fare. */
-type Props = { richiesta: Richiesta; d: Dati; aree: Aree; personaId: string; chiudi: () => void; cambia: (r: Richiesta) => void; salvato: () => Promise<void>; uscita?: MutableRefObject<(() => void) | null> };
+type Props = { richiesta: Richiesta; d: Dati; aree: Aree; personaId: string; chiudi: () => void; cambia: (r: Richiesta) => void; salvato: () => Promise<void>; uscita?: MutableRefObject<(() => void) | null>;
+  /** ricarica i dati senza chiudere: per passare a un modulo che segue («Cosa ha prescritto?») */
+  ricarica?: () => Promise<void> };
 
 export function Modulo(p0: Props) {
   const { richiesta, chiudi } = p0;
@@ -107,6 +114,7 @@ export function Modulo(p0: Props) {
   });
   let corpo: ReactNode;
   if (richiesta.cosa === 'scegli') corpo = <Scegli {...p} />;
+  else if (richiesta.cosa.startsWith('riunisci:')) corpo = <Riunisci {...p} />;
   else if (richiesta.cosa === 'profilo') corpo = <ModuloProfilo {...p} />;
   else if (richiesta.cosa === 'valore') corpo = <ModuloValore {...p} />;
   else if (richiesta.cosa === 'documento' || richiesta.cosa.startsWith('documento:')) corpo = <ModuloDocumento {...p} />;
@@ -139,10 +147,69 @@ function Scegli({ chiudi, cambia }: Props) {
   );
 }
 
+/** Le origini di un passo come elenco: prima la principale, poi le altre. */
+function origini(v: Valori): string[] {
+  const p = typeof v.origine_id === 'string' && v.origine_id ? [v.origine_id] : [];
+  const a = Array.isArray(v.anche_da) ? (v.anche_da as string[]) : [];
+  return [...new Set([...p, ...a])];
+}
+
+/**
+ * «Riunisci passi»: si spuntano i passi che confluiscono e si sceglie cosa ne
+ * nasce. cosa = riunisci:<radice del percorso, o vuoto>, id = passo gia' scelto.
+ */
+function Riunisci({ richiesta, d, chiudi, cambia }: Props) {
+  const radice = richiesta.cosa.slice('riunisci:'.length);
+  const candidati = useMemo(() => {
+    const p = radice ? percorsi(d).find((x) => x.radice.id === radice) : undefined;
+    const lista = p ? p.membri.map((m) => m.ev) : [...d.eventi].sort((a, b) => (a.data < b.data ? 1 : -1)).slice(0, 40);
+    const primo = richiesta.id ? d.eventi.find((e) => e.id === richiesta.id) : undefined;
+    return primo && !lista.includes(primo) ? [primo, ...lista] : lista;
+  }, [d, radice, richiesta.id]);
+  const [scelti, setScelti] = useState<string[]>(richiesta.id ? [richiesta.id] : []);
+  const gira = (id: string) => setScelti(scelti.includes(id) ? scelti.filter((x) => x !== id) : [...scelti, id]);
+  const vai = (che: string) => cambia({ cosa: `nasce:${che}:${scelti.join(',')}`, id: null });
+  const n = scelti.length;
+  return (
+    <>
+      <Testa tit={n > 1 || !richiesta.id ? 'Riunisci in un passo nuovo' : 'Un passo che nasce da qui'} chiudi={chiudi} />
+      <div className="mbody">
+        <p className="sis-nota">Scegli i passi da cui nasce: per esempio i risultati che hai mandato al medico. Puoi sceglierne quanti vuoi.</p>
+        <div className="riunisci-lista">
+          {candidati.map((e) => { const t = TIPI_EVENTO[e.tipo]; return (
+            <label key={e.id} className="sis-riga">
+              <input type="checkbox" checked={scelti.includes(e.id)} onChange={() => gira(e.id)} />
+              <span className="t"><b>{t?.icona} {e.tit}</b><small>{corto(e.data)} · {t?.eti}</small></span>
+            </label>); })}
+        </div>
+        <div className="fsez-h" style={{ marginTop: 14 }}><b>{n ? `Cosa nasce da ${n === 1 ? 'questo' : `questi ${n}`}?` : 'Scegli almeno un passo'}</b></div>
+        <div className="picker">
+          {([['sentito', '✉️ Ho sentito il medico', 'per email, telefono, messaggio o video'], ['agenda-visita', '📅 Una visita da prenotare', 'controllo, specialista…'],
+            ['agenda-esame', '🔬 Un esame da fare', 'prescritto dopo questi risultati'], ['evento', '🏥 Una visita gia\' fatta', 'con il suo referto'],
+            ['nota', '📝 Una nota', 'per ricordare cosa e\' venuto fuori']] as const).map(([k, eti, sub]) => (
+            <button key={k} disabled={!n} onClick={() => vai(k)}><b>{eti}</b><small>{sub}</small></button>))}
+        </div>
+      </div>
+      <div className="mfoot" />
+    </>
+  );
+}
+
 /** Valore di partenza per un modulo nuovo, a seconda di cosa si e' scelto. */
 function iniziali(cosa: string, d: Dati): { tipo: string; v: Valori } {
   const oggi = oggiIso();
   if (['visita', 'esame', 'imaging', 'nota', 'terapia'].includes(cosa)) return { tipo: 'eventi', v: { tipo: cosa, data: oggi, aree: [] } };
+  if (cosa === 'sentito') return { tipo: 'eventi', v: { tipo: 'visita', modalita: 'email', tit: 'Sentito il medico', data: oggi, aree: [] } };
+  if (cosa.startsWith('nasce:')) {
+    /* da «Riunisci passi»: nasce:<cosa>:<id,id,…> — origini e aree dai passi scelti */
+    const [, che, lista = ''] = cosa.split(':');
+    const ids = lista.split(',').filter(Boolean);
+    const aree = [...new Set(ids.flatMap((id) => d.eventi.find((e) => e.id === id)?.aree ?? []))];
+    const origini = { origine_id: ids[0] ?? null, anche_da: ids.slice(1), aree };
+    if (che === 'sentito') return { tipo: 'eventi', v: { tipo: 'visita', modalita: 'email', tit: 'Sentito il medico', data: oggi, ...origini } };
+    if (che === 'agenda-visita' || che === 'agenda-esame') return { tipo: 'agenda', v: { tipo: che === 'agenda-visita' ? 'visita' : 'esame', tit: '', ...origini } };
+    return { tipo: 'eventi', v: { tipo: che === 'nota' ? 'nota' : 'visita', data: oggi, ...origini } };
+  }
   if (cosa.startsWith('agenda:per:')) {
     const padre = d.agenda.find((s) => s.id === cosa.slice(11));
     return { tipo: 'agenda', v: { tipo: 'esame', per_id: padre?.id ?? null, aree: padre?.aree ?? [], tit: '' } };
@@ -157,7 +224,7 @@ function iniziali(cosa: string, d: Dati): { tipo: string; v: Valori } {
   return { tipo: cosa, v: {} };
 }
 
-function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato, uscita }: Props) {
+function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato, uscita, cambia, ricarica }: Props) {
   const nuova = richiesta.id === null;
   const { tipo, v: v0 } = useMemo(() => (nuova ? iniziali(richiesta.cosa, d) : { tipo: richiesta.cosa, v: {} }), [nuova, richiesta.cosa, d]);
   const spec = MODULI[tipo]!;
@@ -182,6 +249,11 @@ function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato, uscita
     try {
       const corpo: Valori = {};
       for (const c of campi) {
+        if (c.tipo === 'origini') {
+          const ora = origini(v), prima = origini(partenza);
+          if (nuova || JSON.stringify(ora) !== JSON.stringify(prima)) { corpo.origine_id = ora[0] ?? null; corpo.anche_da = ora.slice(1); }
+          continue;
+        }
         let x = v[c.k];
         if (x === undefined) continue;
         if (c.vuotoNull && x === '') x = null;
@@ -195,6 +267,12 @@ function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato, uscita
       else if (Object.keys(corpo).length) await chiama(z.unknown(), `/api/${spec.percorso}/${id}`, { method: 'PATCH', body: JSON.stringify(corpo) });
       if (file && (tipo === 'eventi' || tipo === 'agenda')) await carica(`/api/${spec.percorso}/${id}/allegati`, file);
       if (tipo === 'eventi' && righe.some((r) => r.nome.trim() && r.valore.trim())) await salvaValori(d, personaId, id!, String(v.data), (v.aree as string[])[0] ?? 'generale', righe);
+      /* un medico sentito a distanza: subito dopo, cosa ha prescritto */
+      if (nuova && tipo === 'eventi' && v.tipo === 'visita' && ['email', 'telefono', 'messaggio', 'video'].includes(String(v.modalita)) && ricarica) {
+        await ricarica();
+        cambia({ cosa: 'prescrizioni', id: id! });
+        return;
+      }
       await salvato();
     } catch (x) { setErrore(messaggio(x)); } finally { setInvio(false); }
   }
@@ -277,6 +355,22 @@ function CampoInput({ c, v, setV, d, aree, escludi }: { c: Campo; v: Valori; set
       {d.medici.map((m) => <option key={m.id} value={m.id}>{m.nome}{m.specialita && ` · ${m.specialita}`}</option>)}</select>; break;
     case 'evento': input = <select value={s(val)} onChange={(e) => imposta(e.target.value || null)}><option value="">(nessuno)</option>
       {d.eventi.filter((e) => e.id !== escludi).sort((a, b) => (a.data < b.data ? 1 : -1)).map((e) => <option key={e.id} value={e.id}>{corto(e.data)} — {e.tit}</option>)}</select>; break;
+    case 'origini': {
+      const scelti = origini(v);
+      const metti = (ids: string[]) => setV({ ...v, origine_id: ids[0] ?? null, anche_da: ids.slice(1) });
+      input = <div className="origini">
+        {scelti.map((id) => { const e = d.eventi.find((x) => x.id === id); const t = e ? TIPI_EVENTO[e.tipo] : undefined; return (
+          <span key={id} className="origine" style={{ ['--t' as string]: t?.colore ?? 'var(--ink-3)' }}>
+            <span>{t?.icona} {e?.tit ?? 'passo non trovato'} {e && <small>· {corto(e.data)}</small>}</span>
+            <button type="button" aria-label={`Togli ${e?.tit ?? ''}`} onClick={() => metti(scelti.filter((x) => x !== id))}>✕</button>
+          </span>); })}
+        <select value="" aria-label="Aggiungi un passo d'origine" onChange={(e) => { if (e.target.value) metti([...scelti, e.target.value]); }}>
+          <option value="">{scelti.length ? '＋ aggiungi un altro passo' : '＋ scegli il passo da cui nasce'}</option>
+          {d.eventi.filter((e) => e.id !== escludi && !scelti.includes(e.id)).sort((a, b) => (a.data < b.data ? 1 : -1)).map((e) => <option key={e.id} value={e.id}>{corto(e.data)} — {e.tit}</option>)}
+        </select>
+      </div>;
+      break;
+    }
     case 'impegno': input = <select value={s(val)} onChange={(e) => imposta(e.target.value || null)}><option value="">(nessuno)</option>
       {d.agenda.filter((x) => !x.fatto && x.id !== escludi).map((x) => <option key={x.id} value={x.id}>{x.tit}{x.data ? ` — ${corto(x.data)}` : ''}</option>)}</select>; break;
     default: input = c.k === 'disciplina'

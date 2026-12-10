@@ -78,6 +78,13 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
     setModulo(r);
   };
   const chiudiModulo = () => { if ((history.state as { modulo?: boolean } | null)?.modulo) history.back(); else setModulo(null); };
+  /* le schede di dettaglio si chiudono anche con Esc (i moduli lo gestiscono da se': chiedono se salvare) */
+  useEffect(() => {
+    if (modulo?.cosa !== 'evento' && modulo?.cosa !== 'impegno') return;
+    const tasto = (e: KeyboardEvent) => { if (e.key === 'Escape') chiudiModulo(); };
+    window.addEventListener('keydown', tasto);
+    return () => window.removeEventListener('keydown', tasto);
+  });
   const nuovo = (cosa: string) => apri({ cosa, id: null });
   const modifica = (cosa: string, id: string) => apri({ cosa, id });
   const fatto = (id: string) => void esegui(azioni.fatto(id));
@@ -150,7 +157,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
         </div>
       )}
       {modulo && d && !foglioChi && modulo.cosa !== 'evento' && modulo.cosa !== 'impegno' && <Modulo richiesta={modulo} d={d} aree={aree} personaId={persona.id} chiudi={chiudiModulo}
-        cambia={setModulo} salvato={async () => { chiudiModulo(); await ricarica(); }} />}
+        cambia={setModulo} salvato={async () => { chiudiModulo(); await ricarica(); }} ricarica={ricarica} />}
     </>
   );
 }

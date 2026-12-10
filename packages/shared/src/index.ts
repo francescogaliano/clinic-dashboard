@@ -237,6 +237,12 @@ export type Area = z.infer<typeof Area>;
 /* ----------------------------------------------------------------- eventi */
 
 export const TIPI_EVENTO = ['visita', 'esame', 'imaging', 'terapia', 'nota'] as const;
+/** Come si e' svolto un evento. Una visita per email e' «ho sentito il medico». Stesso elenco del database (0012). */
+export const MODALITA = ['', 'presenza', 'email', 'telefono', 'messaggio', 'video'] as const;
+export const NOMI_MODALITA: Record<(typeof MODALITA)[number], string> = { '': '', presenza: 'di persona', email: 'per email', telefono: 'al telefono', messaggio: 'con un messaggio', video: 'in video' };
+export const ICONE_MODALITA: Record<(typeof MODALITA)[number], string> = { '': '', presenza: '', email: '✉️', telefono: '📞', messaggio: '💬', video: '🎥' };
+/** Origini in piu' oltre a origine_id: i passi che confluiscono in questo. */
+const AncheDa = z.array(z.string().max(60)).max(30);
 export const TipoEvento = z.enum(TIPI_EVENTO);
 
 const Testo = (max: number) => z.string().trim().max(max);
@@ -265,6 +271,8 @@ const CampiEvento = z.object({
   origine_id: z.string().max(60).nullable(),
   /** il medico in rubrica, se c'e'; `chi` resta il nome come scritto */
   medico_id: z.string().max(60).nullable(),
+  modalita: z.enum(MODALITA),
+  anche_da: AncheDa,
 });
 
 export const NuovoEvento = CampiEvento.extend({
@@ -279,6 +287,8 @@ export const NuovoEvento = CampiEvento.extend({
   aree: CampiEvento.shape.aree.default([]),
   origine_id: CampiEvento.shape.origine_id.default(null),
   medico_id: CampiEvento.shape.medico_id.default(null),
+  modalita: CampiEvento.shape.modalita.default(''),
+  anche_da: CampiEvento.shape.anche_da.default([]),
 });
 export type NuovoEvento = z.input<typeof NuovoEvento>;
 
@@ -336,6 +346,8 @@ export const Evento = z.object({
   tipo_prestazione: z.string(),
   origine_id: z.string().nullable(),
   medico_id: z.string().nullable(),
+  modalita: z.enum(MODALITA),
+  anche_da: z.array(z.string()),
   aree: z.array(z.string()),
   collegati: z.array(z.string()),
   allegati: z.array(Allegato),
@@ -730,6 +742,7 @@ const CampiImpegno = z.object({
   origine_id: z.string().max(60).nullable(),
   per_id: z.string().max(60).nullable(),
   medico_id: z.string().max(60).nullable(),
+  anche_da: AncheDa,
 });
 const unaSolaData = (m: { data?: string | null | undefined; entro?: string | null | undefined }) => !(m.data && m.entro);
 const MSG_DATE = { message: "Un impegno ha o una data fissata o una scadenza indicativa, non entrambe", path: ['entro'] };
@@ -752,6 +765,7 @@ export const NuovoImpegno = CampiImpegno.extend({
   origine_id: CampiImpegno.shape.origine_id.default(null),
   per_id: CampiImpegno.shape.per_id.default(null),
   medico_id: CampiImpegno.shape.medico_id.default(null),
+  anche_da: CampiImpegno.shape.anche_da.default([]),
 }).refine(unaSolaData, MSG_DATE);
 export type NuovoImpegno = z.input<typeof NuovoImpegno>;
 
@@ -776,6 +790,7 @@ export const Impegno = z.object({
   data: z.string().nullable(), entro: z.string().nullable(), ora: z.string(), dove: z.string(), chi: z.string(),
   note: z.string(), porta: z.string(), domande: z.string(), aree: z.array(z.string()),
   origine_id: z.string().nullable(), per_id: z.string().nullable(), medico_id: z.string().nullable(),
+  anche_da: z.array(z.string()),
   fatto: z.boolean(), evento_id: z.string().nullable(),
   allegati: z.array(Allegato),
   canale: z.enum(['', ...CANALI]), priorita: z.enum(['', ...PRIORITA]), passaggi: z.array(Passaggio),

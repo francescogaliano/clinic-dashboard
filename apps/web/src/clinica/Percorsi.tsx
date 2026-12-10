@@ -7,7 +7,7 @@
 import { Punti } from './Passaggi';
 import { useState } from 'react';
 import { prossimaMossa } from './Passaggi';
-import type { Condizione, Evento, Farmaco, Impegno } from '@quadro/shared';
+import { ICONE_MODALITA, NOMI_MODALITA, type Condizione, type Evento, type Farmaco, type Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto } from './comuni';
 import type { Comuni } from './Quadro';
 import type { Dati } from './dati';
@@ -131,6 +131,7 @@ function iconaDi(p: Percorso, c: Comuni): string {
   return a ? c.aree.icona(a) : TIPI_EVENTO[p.radice.tipo]?.icona ?? '•';
 }
 function iconaNodo(n: Nodo, c: Comuni): string {
+  if (n.tipo === 'evento' && ICONE_MODALITA[n.ev.modalita]) return ICONE_MODALITA[n.ev.modalita];
   const ar = n.tipo === 'evento' ? n.ev.aree[0] : n.tipo === 'impegno' ? n.s.aree[0] : undefined;
   if (ar) return c.aree.icona(ar);
   const t = n.tipo === 'evento' ? n.ev.tipo : n.tipo === 'impegno' ? n.s.tipo : '';
@@ -171,6 +172,7 @@ function Cascata({ p, c, aperto, gira }: { p: Percorso; c: Comuni; aperto: boole
         <Passo n={radice} c={c} primo />
         <Seguiti n={radice} c={c} />
         {m && <button className="casc-mossa" onClick={() => c.vai('agenda', m.s.id)}><b>Prossima mossa:</b> {m.testo}</button>}
+        {c.puoScrivere && <button className="riunisci-btn" onClick={() => c.modifica('riunisci:' + p.radice.id, '')}>＋ Riunisci passi in uno nuovo</button>}
       </div>}
     </div>
   );
@@ -201,8 +203,9 @@ function Passo({ n, c, primo = false }: { n: Nodo; c: Comuni; primo?: boolean })
     const docs = d.documenti.filter((x) => x.evento_id === ev.id).length;
     return (
       <button className={`casc-st${primo ? ' primo' : ''}`} style={{ ['--t' as string]: t?.colore }} onClick={() => vai('storia', ev.id)}>
-        <span className="q"><b>{t?.eti}</b> · {corto(ev.data)}{ev.dove && ` · ${ev.dove}`}</span>
-        <span className="tt">{ev.tit}</span>
+        <span className="q"><b>{t?.eti}</b>{ICONE_MODALITA[ev.modalita] && ` ${NOMI_MODALITA[ev.modalita]}`} · {corto(ev.data)}{ev.dove && ` · ${ev.dove}`}</span>
+        <span className="tt">{ICONE_MODALITA[ev.modalita] && `${ICONE_MODALITA[ev.modalita]} `}{ev.tit}</span>
+        {ev.anche_da.length > 0 && <span className="casc-anche">⤚ nasce anche da {ev.anche_da.map((id) => d.eventi.find((x) => x.id === id)?.tit).filter(Boolean).join(', ')}</span>}
         {(valori > 0 || docs > 0 || extra.length > 0) && <span className="ee">{docs > 0 && <span className="casc-et">📎 {docs}</span>}{valori > 0 && <span className="casc-et">📊 {valori} valori</span>}{extra}</span>}
       </button>
     );
@@ -213,6 +216,7 @@ function Passo({ n, c, primo = false }: { n: Nodo; c: Comuni; primo?: boolean })
       <button className="casc-st fut" style={{ ['--t' as string]: t?.colore ?? 'var(--terapia)' }} onClick={() => vai('agenda', s.id)}>
         <span className="q"><b>{t?.eti ?? 'Impegno'}</b> · {s.data ? corto(s.data) : s.entro ? `entro ${corto(s.entro)}` : 'da fissare'}{s.priorita && ` · priorita' ${s.priorita}`}</span>
         <span className="tt">{s.tit}</span>
+        {s.anche_da.length > 0 && <span className="casc-anche">⤚ nasce anche da {s.anche_da.map((id) => d.eventi.find((x) => x.id === id)?.tit).filter(Boolean).join(', ')}</span>}
         <span className="ee"><Punti s={s} /></span>
       </button>
     );
@@ -224,17 +228,32 @@ function Passo({ n, c, primo = false }: { n: Nodo; c: Comuni; primo?: boolean })
 type Fermata = { n: Nodo; x: number; y: number; da?: { x: number; y: number }; fut: boolean };
 const PX = 200, PY = 84, M0 = 90;
 function layout(radice: Nodo): { f: Fermata[]; w: number; h: number } {
+  /* colonna di ogni passo: dopo il genitore e, per i passi che confluiscono, dopo l'ultima delle loro origini */
+  const genitore = new Map<Nodo, Nodo>(), perEvento = new Map<string, Nodo>();
+  const visita = (n: Nodo) => { if (n.tipo === 'evento') perEvento.set(n.ev.id, n); passi(n).forEach((x) => { genitore.set(x, n); visita(x); }); };
+  visita(radice);
+  const colonne = new Map<Nodo, number>();
+  const colonna = (n: Nodo, giro = 0): number => {
+    const g = colonne.get(n);
+    if (g !== undefined) return g;
+    if (giro > 40) return 0;
+    const altre = (n.tipo === 'evento' ? n.ev.anche_da : n.tipo === 'impegno' ? n.s.anche_da : []).map((id) => perEvento.get(id)).filter((x): x is Nodo => Boolean(x));
+    const p = genitore.get(n);
+    const v = Math.max(p ? colonna(p, giro + 1) + 1 : 0, ...altre.map((o) => colonna(o, giro + 1) + 1));
+    colonne.set(n, v);
+    return v;
+  };
   const f: Fermata[] = [];
   let traccia = 0;
-  const posa = (n: Nodo, liv: number, riga: number, da?: { x: number; y: number }) => {
-    const x = M0 + liv * PX, y = 50 + riga * PY;
+  const posa = (n: Nodo, riga: number, da?: { x: number; y: number }) => {
+    const x = M0 + colonna(n) * PX, y = 50 + riga * PY;
     f.push({ n, x, y, da, fut: n.tipo === 'impegno' });
     passi(n).forEach((figlio, i) => {
       const r = i === 0 ? riga : ++traccia;  // il primo seguito continua la linea; gli altri si diramano sotto
-      posa(figlio, liv + 1, r, { x, y });
+      posa(figlio, r, { x, y });
     });
   };
-  posa(radice, 0, 0);
+  posa(radice, 0);
   return { f, w: Math.max(...f.map((x) => x.x)) + PX, h: 50 + (traccia + 1) * PY + 10 };
 }
 
@@ -243,7 +262,12 @@ function Metro({ p, c }: { p: Percorso; c: Comuni }) {
   const radice = albero(c.d, p.radice);
   const st = stato(p, radice);
   const m = mossaDi(radice);
-  const { f, w, h } = layout(radice);
+  const { f, w: w0, h } = layout(radice);
+  const w = w0 + 40; // spazio per il (+) in fondo
+  const pos = new Map(f.map((x) => [x.n.tipo === 'evento' ? x.n.ev.id : x.n.k, x]));
+  /* le origini in piu' (passi che confluiscono): una linea da ciascuna, se sta in questo percorso */
+  const confluenze = f.flatMap((x) => (x.n.tipo === 'evento' ? x.n.ev.anche_da : x.n.tipo === 'impegno' ? x.n.s.anche_da : [])
+    .map((da) => pos.get(da)).filter((a): a is Fermata => Boolean(a)).map((a) => ({ a, x })));
   const corto20 = (t: string) => (t.length > 24 ? `${t.slice(0, 23)}…` : t);
   return (
     <div className="metro" style={{ ['--c' as string]: col }}>
@@ -252,6 +276,7 @@ function Metro({ p, c }: { p: Percorso; c: Comuni }) {
         <span className="casc-t"><b>{p.radice.tit}</b>
           <small>dal {corto(p.dal)} · {st.totale} {st.totale === 1 ? 'passo' : 'passi'} · {st.daFare ? `${st.daFare} da fare` : 'completato'}</small></span>
         {m && <button className="metro-mossa" onClick={() => c.vai('agenda', m.s.id)}><b>prossima mossa</b><span>{m.testo}</span></button>}
+        {c.puoScrivere && <button className="riunisci-btn" onClick={() => c.modifica('riunisci:' + p.radice.id, '')}>＋ Riunisci passi</button>}
       </div>
       <div className="metro-tela">
         <svg width={w} height={h} role="img" aria-label={`Linea del percorso ${p.radice.tit}`}>
@@ -261,6 +286,20 @@ function Metro({ p, c }: { p: Percorso; c: Comuni }) {
             const curva = a.y === x.y ? `M${a.x} ${a.y} H${x.x}` : `M${a.x} ${a.y} H${sx - 16} Q${sx} ${a.y} ${sx} ${a.y + 16} V${x.y - 16} Q${sx} ${x.y} ${sx + 16} ${x.y} H${x.x}`;
             return <path key={'l' + x.n.k} d={curva} stroke={col} strokeWidth={a.y === x.y ? 7 : 5} fill="none" strokeLinecap="round" strokeDasharray={x.fut ? '2 11' : undefined} />;
           })}
+          {confluenze.map(({ a, x }) => {
+            const sx = Math.max(a.x + 30, x.x - PX / 2), su = x.y < a.y ? -1 : 1;
+            const curva = a.y === x.y ? `M${a.x} ${a.y} H${x.x}`
+              : `M${a.x} ${a.y} H${sx - 16} Q${sx} ${a.y} ${sx} ${a.y + 16 * su} V${x.y - 16 * su} Q${sx} ${x.y} ${sx + 16} ${x.y} H${x.x}`;
+            return <path key={`c${a.n.k}-${x.n.k}`} d={curva} stroke={col} strokeWidth={5} fill="none" strokeLinecap="round" opacity={0.85} strokeDasharray={x.fut ? '2 11' : undefined} />;
+          })}
+          {c.puoScrivere && f.filter((x) => x.n.tipo === 'evento').map((x) => (
+            <g key={'+' + x.n.k} className="metro-piu" role="button" tabIndex={0} aria-label="Aggiungi un passo che nasce da qui"
+              onClick={() => c.modifica('riunisci:' + p.radice.id, x.n.tipo === 'evento' ? x.n.ev.id : '')}
+              onKeyDown={(e) => { if (e.key === 'Enter') c.modifica('riunisci:' + p.radice.id, x.n.tipo === 'evento' ? x.n.ev.id : ''); }}>
+              <circle cx={x.x + 50} cy={x.y} r={9} />
+              <text x={x.x + 50} y={x.y + 0.5} textAnchor="middle" dominantBaseline="central">+</text>
+            </g>
+          ))}
           {f.map((x) => {
             const n = x.n;
             const tit = n.tipo === 'evento' ? n.ev.tit : n.tipo === 'impegno' ? n.s.tit : '';

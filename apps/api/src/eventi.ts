@@ -22,6 +22,7 @@ import type { Capacita } from './permessi';
 import { NON_TROVATO, accessoPersona, accessoRiga, dellaPersona, leggiJson, limiteJson, primoErrore } from './comuni';
 import { registra, voceRegistro } from './registro';
 import { PASSAGGIO_DEL_DOCUMENTO, istruzioneSpunta } from './passaggi';
+import { caricaProvenienze, controllaOrigini, istruzioniProvenienze } from './provenienze';
 
 export const eventi = new Hono<Contesto>();
 for (const percorso of ['/persone/:id/eventi', '/eventi/*', '/allegati/*']) eventi.use(percorso, richiediUtente);
@@ -45,7 +46,7 @@ const stessaPersona = (db: D1Database, personaId: string, eventoId: string) => d
 
 /* ------------------------------------------------------------ lettura */
 
-type RigaEvento = Omit<Evento, 'aree' | 'collegati' | 'allegati'>;
+type RigaEvento = Omit<Evento, 'aree' | 'collegati' | 'allegati' | 'anche_da'>;
 type RigaAllegato = Omit<Allegato, 'disponibile'> & { evento_id: string; chiave: string | null };
 
 async function caricaEventi(db: D1Database, personaId: string, soloId?: string): Promise<Evento[]> {
@@ -54,7 +55,7 @@ async function caricaEventi(db: D1Database, personaId: string, soloId?: string):
   const [ev, aree, coll, all] = await db.batch([
     db.prepare(
       `SELECT e.id, e.persona_id, e.data, e.ora, e.tipo, e.tit, e.dove, e.chi, e.testo, e.disciplina, e.categoria,
-              e.tipo_prestazione, e.origine_id, e.medico_id
+              e.tipo_prestazione, e.origine_id, e.medico_id, e.modalita
        FROM eventi e WHERE e.persona_id = ?${filtro} ORDER BY e.data DESC, e.ora DESC, e.id`,
     ).bind(...legami),
     db.prepare(`SELECT ea.evento_id, ea.area_id FROM eventi_aree ea JOIN eventi e ON e.id = ea.evento_id WHERE e.persona_id = ?${filtro} ORDER BY ea.ordine`).bind(...legami),
@@ -78,8 +79,10 @@ async function caricaEventi(db: D1Database, personaId: string, soloId?: string):
     const { evento_id, chiave, ...resto } = r;
     allDi.set(evento_id, [...(allDi.get(evento_id) ?? []), { ...resto, disponibile: chiave !== null }]);
   }
+  const prov = (await caricaProvenienze(db, personaId)).eventi;
   return (ev!.results as RigaEvento[]).map((e) => ({
     ...e,
+    anche_da: (prov.get(e.id) ?? []).filter((x) => x !== e.origine_id),
     aree: areeDi.get(e.id) ?? [],
     collegati: (collDi.get(e.id) ?? []).sort(),
     allegati: allDi.get(e.id) ?? [],
@@ -117,14 +120,19 @@ eventi.post('/persone/:id/eventi', limiteJson, async (c) => {
   const aree = [...new Set(e.aree)];
   if (!(await areeValide(c.env.DB, acc.personaId, aree))) return c.json({ errore: 'Area non valida' }, 400);
   if (e.origine_id && !(await stessaPersona(c.env.DB, acc.personaId, e.origine_id))) return c.json({ errore: "Evento d'origine non valido" }, 400);
+  const origini = await controllaOrigini(c.env.DB, acc.personaId, e.anche_da);
+  if (origini) return c.json({ errore: origini }, 400);
   if (e.medico_id && !(await dellaPersona(c.env.DB, 'medici', e.medico_id, acc.personaId))) return c.json({ errore: 'Medico non valido' }, 400);
 
   const id = nuovoId('ev');
+  /* senza origine principale, la prima delle origini in piu' fa da principale (e' il ramo del percorso) */
+  const principale = e.origine_id ?? e.anche_da[0] ?? null;
   await c.env.DB.batch([
     c.env.DB.prepare(
-      `INSERT INTO eventi (id, persona_id, data, ora, tipo, tit, dove, chi, testo, disciplina, categoria, tipo_prestazione, origine_id, medico_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).bind(id, acc.personaId, e.data, e.ora, e.tipo, e.tit, e.dove, e.chi, e.testo, e.disciplina, e.categoria, e.tipo_prestazione, e.origine_id, e.medico_id),
+      `INSERT INTO eventi (id, persona_id, data, ora, tipo, tit, dove, chi, testo, disciplina, categoria, tipo_prestazione, origine_id, medico_id, modalita)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(id, acc.personaId, e.data, e.ora, e.tipo, e.tit, e.dove, e.chi, e.testo, e.disciplina, e.categoria, e.tipo_prestazione, principale, e.medico_id, e.modalita),
+    ...istruzioniProvenienze(c.env.DB, acc.personaId, { evento_id: id }, e.anche_da, principale),
     ...aree.map((a, i) => c.env.DB.prepare('INSERT INTO eventi_aree (evento_id, persona_id, area_id, ordine) VALUES (?, ?, ?, ?)').bind(id, acc.personaId, a, i)),
     voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: 'eventi/' + id }),
   ]);
@@ -133,7 +141,7 @@ eventi.post('/persone/:id/eventi', limiteJson, async (c) => {
 });
 
 /* colonne modificabili: elenco chiuso, niente nomi di colonna presi dalla richiesta */
-const COLONNE = ['data', 'ora', 'tipo', 'tit', 'dove', 'chi', 'testo', 'disciplina', 'categoria', 'tipo_prestazione', 'origine_id', 'medico_id'] as const;
+const COLONNE = ['data', 'ora', 'tipo', 'tit', 'dove', 'chi', 'testo', 'disciplina', 'categoria', 'tipo_prestazione', 'origine_id', 'medico_id', 'modalita'] as const;
 
 eventi.patch('/eventi/:id', limiteJson, async (c) => {
   const id = c.req.param('id');
@@ -145,10 +153,19 @@ eventi.patch('/eventi/:id', limiteJson, async (c) => {
   if (m.aree && !(await areeValide(c.env.DB, acc.personaId, [...new Set(m.aree)]))) return c.json({ errore: 'Area non valida' }, 400);
   if (m.origine_id === id) return c.json({ errore: "Un evento non puo' essere l'origine di se stesso" }, 400);
   if (m.origine_id && !(await stessaPersona(c.env.DB, acc.personaId, m.origine_id))) return c.json({ errore: "Evento d'origine non valido" }, 400);
+  if (m.origine_id || m.anche_da) {
+    const errore = await controllaOrigini(c.env.DB, acc.personaId, [...(m.origine_id ? [m.origine_id] : []), ...(m.anche_da ?? [])], id);
+    if (errore) return c.json({ errore }, 400);
+  }
   if (m.medico_id && !(await dellaPersona(c.env.DB, 'medici', m.medico_id, acc.personaId))) return c.json({ errore: 'Medico non valido' }, 400);
 
   const campi = COLONNE.filter((k) => m[k] !== undefined);
   const istruzioni: D1PreparedStatement[] = [];
+  if (m.anche_da) {
+    const principale = m.origine_id !== undefined ? m.origine_id
+      : (await c.env.DB.prepare('SELECT origine_id FROM eventi WHERE id = ?').bind(id).first<{ origine_id: string | null }>())?.origine_id ?? null;
+    istruzioni.push(...istruzioniProvenienze(c.env.DB, acc.personaId, { evento_id: id }, m.anche_da, principale));
+  }
   if (campi.length) {
     istruzioni.push(c.env.DB.prepare(`UPDATE eventi SET ${campi.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).bind(...campi.map((k) => m[k] ?? null), id));
   }
@@ -157,7 +174,7 @@ eventi.patch('/eventi/:id', limiteJson, async (c) => {
     [...new Set(m.aree)].forEach((a, i) =>
       istruzioni.push(c.env.DB.prepare('INSERT INTO eventi_aree (evento_id, persona_id, area_id, ordine) VALUES (?, ?, ?, ?)').bind(id, acc.personaId, a, i)));
   }
-  istruzioni.push(voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'eventi/' + id, dettaglio: { campi: [...campi, ...(m.aree ? ['aree'] : [])].join(',') } }));
+  istruzioni.push(voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'eventi/' + id, dettaglio: { campi: [...campi, ...(m.aree ? ['aree'] : []), ...(m.anche_da ? ['anche_da'] : [])].join(',') } }));
   await c.env.DB.batch(istruzioni);
   const [ev] = await caricaEventi(c.env.DB, acc.personaId, id);
   return c.json(ev);
@@ -282,6 +299,11 @@ eventi.post('/eventi/:id/fondi', limiteJson, async (c) => {
         (SELECT CASE WHEN a = ?2 THEN b ELSE a END AS altro FROM eventi_collegati WHERE a = ?2 OR b = ?2)
       WHERE altro <> ?1 ON CONFLICT DO NOTHING`).bind(id, da),
     db.prepare('UPDATE eventi SET origine_id = ?1 WHERE origine_id = ?2 AND id <> ?1').bind(id, da),
+    // origini in piu': cio' che nasceva dall'evento tolto nasce da quello che resta, e viceversa
+    db.prepare(`INSERT INTO provenienze (persona_id, da_id, evento_id, scadenza_id)
+      SELECT persona_id, ?1, evento_id, scadenza_id FROM provenienze WHERE da_id = ?2 AND (evento_id IS NULL OR evento_id <> ?1) ON CONFLICT DO NOTHING`).bind(id, da),
+    db.prepare(`INSERT INTO provenienze (persona_id, da_id, evento_id)
+      SELECT persona_id, da_id, ?1 FROM provenienze WHERE evento_id = ?2 AND da_id <> ?1 ON CONFLICT DO NOTHING`).bind(id, da),
     db.prepare('UPDATE scadenze SET evento_id = ?1 WHERE evento_id = ?2').bind(id, da),
     db.prepare('UPDATE scadenze SET origine_id = ?1 WHERE origine_id = ?2').bind(id, da),
     db.prepare('UPDATE farmaci SET font_id = ?1 WHERE font_id = ?2').bind(id, da),

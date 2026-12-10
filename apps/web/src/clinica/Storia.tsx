@@ -3,7 +3,7 @@
  * cartaScadenza, _catenaEvento) con le terapie come barre sotto l'asse.
  */
 import { useEffect, useState } from 'react';
-import type { Evento, Impegno } from '@quadro/shared';
+import { ICONE_MODALITA, NOMI_MODALITA, type Evento, type Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto, gg, giorno, type Aree } from './comuni';
 import type { Comuni } from './Quadro';
 import { azioni, type Dati } from './dati';
@@ -209,10 +209,11 @@ export function DettaglioEvento({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi
   const medico = e.medico_id ? d.medici.find((m) => m.id === e.medico_id) : null;
   const valori = d.misure.filter((m) => m.evento_id === e.id);
   const padre = e.origine_id ? d.eventi.find((x) => x.id === e.origine_id) : null;
-  const figli = d.eventi.filter((x) => x.origine_id === e.id).sort((a, b) => (a.data < b.data ? -1 : 1));
-  const prescritti = d.agenda.filter((x) => x.origine_id === e.id && !x.evento_id);
+  const figli = d.eventi.filter((x) => x.origine_id === e.id || x.anche_da.includes(e.id)).sort((a, b) => (a.data < b.data ? -1 : 1));
+  const prescritti = d.agenda.filter((x) => (x.origine_id === e.id || x.anche_da.includes(e.id)) && !x.evento_id);
   const terapie = d.farmaci.filter((f) => f.origine_id === e.id);
   const condizioni = d.condizioni.filter((x) => x.origine_id === e.id);
+  const ancheDa = e.anche_da.map((id) => d.eventi.find((x) => x.id === id)).filter((x): x is Evento => Boolean(x));
   const chiuso = d.agenda.find((x) => x.evento_id === e.id);
   const Rimando = ({ ico, col, tit, sotto, onClick, tratteggio }: { ico: string; col?: string; tit: string; sotto?: string; onClick: () => void; tratteggio?: boolean }) => (
     <button className={`dt-rim${tratteggio ? ' fut' : ''}`} onClick={onClick} style={{ ['--r' as string]: col ?? 'var(--ink-3)' }}>
@@ -224,7 +225,7 @@ export function DettaglioEvento({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi
       <div className="dt-testa">
         <span className="dt-ico" aria-hidden="true">{t.icona}</span>
         <div className="dt-tt">
-          <span className="dt-q"><b>{t.eti}</b> · {corto(e.data)}{e.ora && ` · ore ${e.ora}`}</span>
+          <span className="dt-q"><b>{t.eti}</b>{ICONE_MODALITA[e.modalita] && ` ${ICONE_MODALITA[e.modalita]} ${NOMI_MODALITA[e.modalita]}`} · {corto(e.data)}{e.ora && ` · ore ${e.ora}`}</span>
           <h2>{e.tit || t.eti}</h2>
           {(e.dove || medico || e.chi || e.disciplina) && <span className="dt-sotto">{[e.dove, medico?.nome ?? e.chi, e.disciplina].filter(Boolean).join(' · ')}</span>}
         </div>
@@ -245,6 +246,7 @@ export function DettaglioEvento({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi
 
       {(padre || chiuso) && <section className="dt-sez"><h3>Da dove viene</h3><div className="dt-lista">
         {padre && <Rimando ico={TIPI_EVENTO[padre.tipo]?.icona ?? '•'} col={TIPI_EVENTO[padre.tipo]?.colore} tit={padre.tit} sotto={`nasce da · ${corto(padre.data)}`} onClick={() => vai('storia', padre.id)} />}
+        {ancheDa.map((x) => <Rimando key={'da' + x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '•'} col={TIPI_EVENTO[x.tipo]?.colore} tit={x.tit} sotto={`nasce anche da · ${corto(x.data)}`} onClick={() => vai('storia', x.id)} />)}
         {chiuso && <Rimando ico="📅" tit={chiuso.tit} sotto="l'impegno in agenda che questo evento ha chiuso" onClick={() => vai('agenda', chiuso.id)} />}
       </div></section>}
 
@@ -258,6 +260,7 @@ export function DettaglioEvento({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi
       {puoScrivere && <section className="dt-sez dt-piede">
         {e.tipo === 'visita' && <button className="mini" onClick={() => modifica('prescrizioni', e.id)}>＋ cosa ha prescritto</button>}
         <button className="mini" onClick={() => c.nuovo(`agenda:da:${e.id}`)}>＋ programma il seguito</button>
+        <button className="mini" onClick={() => modifica('riunisci:', e.id)}>＋ un passo che nasce da qui</button>
         <Legami e={e} d={d} esegui={esegui} />
       </section>}
     </div>
