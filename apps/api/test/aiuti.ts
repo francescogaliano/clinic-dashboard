@@ -59,6 +59,7 @@ export function client(b: Banco, cookie?: string) {
     post: (p: string, corpo?: unknown) => chiama('POST', p, corpo ?? {}),
     del: (p: string) => chiama('DELETE', p),
     patch: (p: string, corpo: unknown) => chiama('PATCH', p, corpo),
+    put: (p: string, corpo: unknown) => chiama('PUT', p, corpo),
     carica: (p: string, byte: Uint8Array) => chiama('POST', p, byte),
   };
 }

@@ -11,7 +11,7 @@ async function prepara(email = 'anna@esempio.it') {
   const c = client(b, u.cookie);
   const spazio = Spazio.parse(await (await c.post('/api/spazi', { nome: 'Famiglia Bianchi' })).json());
   const persona = Persona.parse(await (await c.post(`/api/spazi/${spazio.id}/persone`, {
-    nome: 'Giulio', cognome: 'Bianchi', nato: '1950-03-12', base_giuridica: 'consenso_interessato', versione_documento: VERSIONI_DOCUMENTI.dati_salute,
+    nome: 'Giulio', cognome: 'Bianchi', nato: '1950-03-12', senza_cf: true, base_giuridica: 'consenso_interessato', versione_documento: VERSIONI_DOCUMENTI.dati_salute,
   })).json());
   return { c, spazio, persona };
 }

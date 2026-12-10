@@ -25,7 +25,7 @@ async function prepara(u: Utente) {
   const c = client(b, u.cookie);
   const spazio = Spazio.parse(await (await c.post('/api/spazi', { nome: 'Famiglia di prova' })).json());
   const nuova = async (nome = 'Giulio') => Persona.parse(await (await c.post(`/api/spazi/${spazio.id}/persone`, {
-    nome, base_giuridica: 'consenso_interessato', versione_documento: VERSIONI_DOCUMENTI.dati_salute,
+    nome, codice_fiscale: ({ Giulio: 'BNCGLI40T10F205G', Maria: 'BNCNNA85M52F205W' } as Record<string, string>)[nome] ?? '', base_giuridica: 'consenso_interessato', versione_documento: VERSIONI_DOCUMENTI.dati_salute,
   })).json());
   return { c, spazio, nuova, persona: await nuova() };
 }

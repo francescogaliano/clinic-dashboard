@@ -486,3 +486,135 @@ button.mossa-r .m small{display:block}
 .origine button{min-width:36px; min-height:36px; color:var(--ink-3)}
 .riunisci-lista{max-height:46vh; overflow:auto; border-top:1px solid var(--line-soft)}
 .picker button:disabled{opacity:.45}
+
+/* ---------------------------------------------------- cambio di persona (menu) */
+.hrow1{position:relative}
+.hchi-nome{display:flex; flex-direction:column; line-height:1.2}
+.hchi-rel{font-size:12px; font-weight:500; color:var(--ink-3)}
+.scambia-fondo{position:fixed; inset:0; z-index:40}
+.scambia{position:absolute; z-index:41; top:calc(100% + 4px); left:8px; width:min(380px, calc(100vw - 16px)); max-height:min(70vh, 560px); overflow:auto;
+  background:var(--panel); border:1px solid var(--line); border-radius:14px; box-shadow:0 18px 48px rgba(0,0,0,.18); padding:6px 0; animation:scambia-entra .14s ease-out}
+@keyframes scambia-entra{from{opacity:0; transform:translateY(-4px)} to{opacity:1; transform:none}}
+@media (prefers-reduced-motion:reduce){ .scambia{animation:none} }
+.scambia-tit{font:500 11px var(--mono, ui-monospace, monospace); letter-spacing:.08em; text-transform:uppercase; color:var(--ink-3); margin:10px 16px 4px}
+.scambia-riga{display:flex; align-items:center; gap:11px; width:100%; min-height:52px; padding:8px 16px; border:0; background:none; font:inherit; color:var(--ink); text-align:left; cursor:pointer}
+.scambia-riga:hover, .scambia-riga:focus-visible{background:var(--line-soft)}
+.scambia-riga[aria-current="true"]{box-shadow:inset 3px 0 0 #E2709A}
+.scambia-t{flex:1; min-width:0; display:flex; flex-direction:column}
+.scambia-t b{font-weight:600}
+.scambia-t span{font-size:13px; color:var(--ink-3)}
+.scambia-ok{color:#8C2F5C; font-weight:700}
+.scambia-piede{border-top:1px solid var(--line); margin-top:6px; padding-top:4px}
+.scambia-piede button{display:flex; align-items:baseline; gap:8px; width:100%; min-height:44px; padding:10px 16px; border:0; background:none; font:inherit; font-size:14.5px; color:var(--ink); text-align:left; cursor:pointer}
+.scambia-piede button:hover{background:var(--line-soft)}
+.scambia-piede small{color:var(--ink-3); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+
+/* ------------------------------------------- gestione: pagina intera, stile accesso */
+.acc.ges{display:block}
+@media (min-width:900px){ .acc.ges{display:grid; grid-template-columns:264px 1fr; background:#F6F7F6} }
+@media (min-width:900px){ :root[data-theme="dark"] .acc.ges{background:#0E1211} }
+@media (min-width:900px) and (prefers-color-scheme:dark){ :root:not([data-theme="light"]) .acc.ges{background:#0E1211} }
+.ges-nav{background:var(--a-bg); border-bottom:1px solid var(--a-line); position:sticky; top:0; z-index:5}
+.ges-nav-alto{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 16px}
+.ges-torna{font-size:13.5px !important; color:var(--a-ink2) !important; text-align:right; min-height:44px}
+.ges-me{display:none !important}
+.ges-voci{display:flex; overflow-x:auto; scrollbar-width:none; padding:0 8px}
+.ges-voci::-webkit-scrollbar{display:none}
+.ges-voci button{display:flex; align-items:center; gap:8px; white-space:nowrap; padding:10px 10px 11px !important; font-size:14.5px !important; color:var(--a-ink2) !important; border-bottom:2px solid transparent !important}
+.ges-voci button[aria-current="page"]{color:var(--a-vino) !important; border-bottom-color:var(--a-accento) !important; font-weight:700}
+.ges-voci small{font-size:11.5px; background:var(--a-accento); color:#fff; border-radius:9px; padding:1px 7px; font-weight:700}
+@media (min-width:900px){
+  .ges-nav{position:sticky; top:0; height:100vh; border-bottom:0; border-right:1px solid var(--a-line); padding:22px 16px; display:flex; flex-direction:column; gap:4px}
+  .ges-nav-alto{flex-direction:column; align-items:flex-start; padding:0; gap:14px; margin-bottom:12px}
+  .ges-torna{text-align:left; min-height:0}
+  .ges-me{display:flex !important; gap:10px; align-items:center; padding:10px !important; border-radius:12px; background:rgba(127,127,127,.08) !important; margin-bottom:12px; text-align:left}
+  .ges-me span:last-child{min-width:0}
+  .ges-me b{display:block; font-size:14px}
+  .ges-me small{display:block; color:var(--a-ink2); font-size:12.5px; overflow:hidden; text-overflow:ellipsis}
+  .ges-voci{flex-direction:column; padding:0; overflow:visible}
+  .ges-voci button{justify-content:space-between; border-bottom:0 !important; border-radius:10px; padding:10px 12px !important; color:var(--a-ink) !important}
+  .ges-voci button[aria-current="page"]{background:var(--a-tenue) !important}
+}
+.ges-main{padding:20px 16px 60px; max-width:960px; min-width:0}
+@media (min-width:900px){ .ges-main{padding:34px 44px 60px} }
+.ges-main h1{font-size:30px; line-height:1.12; margin:4px 0 6px}
+@media (min-width:900px){ .ges-main h1{font-size:34px} }
+.ges-main .acc-sub{max-width:68ch}
+.ges-modulo{max-width:520px}
+.ges-indietro{font-size:14px !important; color:var(--a-ink2) !important; min-height:36px}
+.ges-ok{margin:0 0 14px; padding:10px 12px; border-radius:10px; background:rgba(47,125,91,.10); color:var(--a-ok); font-size:14px}
+.ges-sez{font:500 11.5px 'IBM Plex Mono', ui-monospace, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--a-ink3); margin:24px 0 8px}
+.ges-azioni{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+.ges-bt{display:inline-flex; align-items:center; justify-content:center; min-height:42px; padding:0 14px !important; border-radius:10px; border:1px solid var(--a-bordo) !important;
+  font-size:14px !important; font-weight:600; background:var(--a-campo) !important; color:var(--a-ink) !important; text-decoration:none; cursor:pointer}
+.ges-bt.p{border:0 !important; color:#1A0E12 !important; background:linear-gradient(90deg,#F08A5D,#E2709A) !important}
+.ges-bt:focus-visible{outline:3px solid var(--a-ink); outline-offset:2px}
+.ges-gruppo{background:var(--a-bg); border:1px solid var(--a-line); border-radius:16px; margin-top:18px; padding:18px 18px 8px}
+.ges-gtesta{display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; align-items:flex-start; padding-bottom:12px}
+.ges-gtesta h2{font-size:24px; margin:0}
+.ges-meta{margin:4px 0 0; font-size:13.5px; color:var(--a-ink2)}
+.ges-rinomina{flex:1; min-width:240px; display:grid; gap:10px}
+.ges-righe{border-top:1px solid var(--a-line)}
+.ges-riga{display:flex; align-items:center; gap:12px; width:100%; padding:12px 0; border-bottom:1px solid var(--a-line); text-align:left; min-height:56px}
+button.ges-riga:hover{background:rgba(127,127,127,.05)}
+.ges-righe > :last-child, .ges-righe > .ges-pers:last-child .ges-riga{border-bottom:0}
+.ges-pers{border-bottom:1px solid var(--a-line)}
+.ges-pers .ges-riga{border-bottom:0}
+.ges-righe > .ges-pers:last-child{border-bottom:0}
+.ges-t{flex:1; min-width:0; display:flex; flex-direction:column}
+.ges-t b{font-weight:600}
+.ges-t b.tit{font-size:19px; font-weight:600}
+.ges-t > span{font-size:13.5px; color:var(--a-ink2)}
+.ges-cf{font:500 12.5px 'IBM Plex Mono', ui-monospace, monospace !important; letter-spacing:.04em; color:var(--a-ink3) !important; margin-top:2px}
+.ges-email{font-weight:400; color:var(--a-ink2)}
+.ges-dx{flex:none; justify-content:flex-end}
+.ges-qui{font-size:13px; color:var(--a-ink3); padding:0 6px}
+.ges-ico{width:36px; text-align:center; font-size:19px; flex:none}
+.ges-vuoto{font-size:14px; color:var(--a-ink2); padding:12px 0; margin:0}
+.ges-ruolo{display:inline-flex; gap:5px; align-items:center; font-size:13px; font-weight:600; padding:4px 10px; border-radius:8px; background:rgba(127,127,127,.12); white-space:nowrap}
+.ges-ruolo.r-titolare{background:var(--a-tenue); color:var(--a-vino)}
+.ges-ruolo-sel{border:1px solid var(--a-bordo); background:var(--a-campo); color:var(--a-ink); border-radius:8px; padding:6px 8px; font:600 13px Inter, sans-serif; min-height:36px}
+.ges-togli{font-size:13.5px !important; font-weight:600; color:var(--a-err) !important; padding:8px 4px !important; min-height:40px}
+.ges-av-vuoto{background:rgba(127,127,127,.18) !important; color:var(--a-ink2) !important}
+.ges-attesa .ges-t b{font-weight:500}
+.ges-richiesta{border-left:3px solid var(--a-accento) !important; padding-left:12px !important; cursor:pointer}
+.ges-req{border-left:3px solid var(--a-accento); padding-left:12px}
+.ges-dettagli{padding:4px 0 16px 64px; max-width:560px}
+.ges-dettagli .acc-box p{font-size:14px; color:var(--a-ink)}
+.ges-stato{font-size:12.5px; font-weight:600; color:var(--a-ink3); white-space:nowrap}
+.ges-stato.on{color:var(--a-ok)}
+.ges-facolt{font-weight:400; color:var(--a-ink3); font-size:12.5px}
+.ges-link{overflow-wrap:anywhere; font:500 13px 'IBM Plex Mono', ui-monospace, monospace}
+.ges-main > .ges-azioni{margin-top:20px}
+.ges .acc-lab{margin-top:0}
+@media (max-width:640px){
+  .ges-gruppo{padding:14px 14px 4px; border-radius:14px}
+  .ges-riga{flex-wrap:wrap}
+  .ges-dx{width:100%; padding-left:46px}
+  .ges-pers .ges-dx{padding-left:64px}
+  .ges-dettagli{padding-left:0}
+}
+/* le regole generali di nav e main del quadro non valgono qui */
+.acc.ges nav.ges-voci{max-width:none; margin:0; gap:0}
+.acc.ges main.ges-main{margin:0; max-width:960px}
+@media (min-width:900px){ .acc.ges nav.ges-voci{padding:0} }
+@media (max-width:899px){ .acc.ges main.ges-main{padding:18px 16px 60px} .acc.ges nav.ges-voci{padding:0 8px} }
+.ges-dx{flex-wrap:nowrap}
+.ges-ruolo-sel{width:auto; max-width:160px}
+@media (max-width:899px){
+  .ges-nav-alto .acc-logo b{display:none}
+  .ges-torna{font-size:14px !important; font-weight:600}
+}
+@media (max-width:640px){
+  .ges-membro .ges-dx{padding-left:46px; justify-content:flex-start; gap:12px}
+  .ges-pers .ges-dx{justify-content:flex-start}
+  .ges-gtesta .ges-azioni .ges-bt{min-height:40px}
+}
+@media (max-width:899px){ .ges-torna-lungo{display:none} }
+/* la colonna di sinistra arriva fino in fondo anche su pagine lunghe */
+@media (min-width:900px){
+  .acc.ges{--ges-fondo:#F6F7F6; background:linear-gradient(90deg,var(--a-bg) 263px,var(--a-line) 263px 264px,var(--ges-fondo) 264px)}
+  :root[data-theme="dark"] .acc.ges{--ges-fondo:#0E1211}
+}
+@media (min-width:900px) and (prefers-color-scheme:dark){ :root:not([data-theme="light"]) .acc.ges{--ges-fondo:#0E1211} }
+@media (min-width:900px){ .ges-nav{border-right:0} }

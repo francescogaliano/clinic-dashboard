@@ -3,7 +3,7 @@
  * usato dal server: se le due parti divergono, l'errore emerge subito qui.
  */
 import {
-  AnteprimaInvito, CodiceInviato, Consenso, ErroreApi, Invito, InvitoCreato, Io, Membro, Persona, Spazio,
+  AnteprimaInvito, CodiceInviato, Consenso, ErroreApi, Famiglia, Invito, InvitoCreato, Io, Membro, Persona, Spazio,
   type NuovaPersona, type NuovoInvito, type TipoConsenso,
 } from '@quadro/shared';
 import { z } from 'zod';
@@ -52,6 +52,14 @@ export const api = {
   invita: (spazio: string, i: NuovoInvito) => chiama(InvitoCreato, `/api/spazi/${spazio}/inviti`, post(i)),
   revocaInvito: (spazio: string, id: string) => chiama(Qualsiasi, `/api/spazi/${spazio}/inviti/${id}/revoca`, post()),
   accettaInvito: (token: string) => chiama(z.object({ spazio_id: z.string() }), '/api/inviti/accetta', post({ token })),
+
+  famiglie: () => chiama(Famiglia.array(), '/api/famiglie'),
+  rinominaGruppo: (spazio: string, nome: string) => chiama(Qualsiasi, `/api/spazi/${spazio}`, { method: 'PATCH', body: JSON.stringify({ nome }) }),
+  chiudiGruppo: (spazio: string) => chiama(Qualsiasi, `/api/spazi/${spazio}`, { method: 'DELETE' }),
+  cambiaRuolo: (spazio: string, utente: string, ruolo: string) => chiama(Qualsiasi, `/api/spazi/${spazio}/membri/${utente}`, { method: 'PATCH', body: JSON.stringify({ ruolo }) }),
+  parentela: (persona: string, relazione: string) => chiama(Qualsiasi, `/api/persone/${persona}/parentela`, { method: 'PUT', body: JSON.stringify({ relazione }) }),
+  sposta: (persona: string, spazio_id: string) => chiama(Qualsiasi, `/api/persone/${persona}/sposta`, post({ spazio_id })),
+  ignoraRichiesta: (id: string) => chiama(Qualsiasi, `/api/richieste/${id}/ignora`, post()),
 };
 
 export const messaggio = (e: unknown) => (e instanceof ErroreRichiesta ? e.message : 'Connessione non riuscita: riprova');

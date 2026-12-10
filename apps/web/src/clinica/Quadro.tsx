@@ -4,8 +4,10 @@
  */
 import { ImportaVecchiaApp } from './Importa';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { Io, PersonaSeguita } from '@quadro/shared';
-import { Avatar, Chi, COSE_CHI, type CosaChi } from './Chi';
+import { tuo, type Io, type PersonaSeguita } from '@quadro/shared';
+import { Avatar, Chi, COSE_CHI } from './Chi';
+import { Gestione } from './Gestione';
+import { Scambia } from './Scambia';
 import { api, messaggio } from '../api';
 import { mappaAree } from './comuni';
 import { azioni, caricaTutto, type Dati } from './dati';
@@ -23,9 +25,12 @@ import { Modulo, type Richiesta } from './Modulo';
 const SEZIONI = [['oggi', '🏠', 'Oggi'], ['agenda', '📅', 'Agenda'], ['storia', '📋', 'Storia'], ['valori', '📊', 'Valori'], ['cure', '💊', 'Cure']] as const;
 export type Sezione = (typeof SEZIONI)[number][0];
 
-type Props = { io: Io; seguite: PersonaSeguita[]; persona: PersonaSeguita; scegliPersona: (id: string) => void; ricaricaSeguite: () => Promise<void>; esci: () => void };
+type Props = { io: Io; seguite: PersonaSeguita[]; persona: PersonaSeguita; scegliPersona: (id: string) => void; ricaricaSeguite: () => Promise<void>; esci: () => void; ioCambiato: (io: Io) => void };
 
-export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, esci }: Props) {
+/* cambiando persona il quadro si rimonta: cio' che va aperto subito dopo (la scheda, la gestione) passa da qui */
+let dopoCambio: string | null = null;
+
+export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, esci, ioCambiato }: Props) {
   const spazio = { id: persona.spazio_id, ruolo: persona.ruolo };
   const [d, setD] = useState<Dati | null>(null);
   const [errore, setErrore] = useState<string>();
@@ -34,6 +39,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
   const [cerca, setCerca] = useState('');
   const [modulo, setModulo] = useState<Richiesta | null>(null);
   const [demo, setDemo] = useState<string | null>(null);
+  const [scambia, setScambia] = useState(false);
   const [nomi, setNomi] = useState<Map<string, string>>(new Map());
   useEffect(() => { api.membri(spazio.id).then((m) => setNomi(new Map(m.map((x) => [x.utente_id, x.nome || x.email])))).catch(() => undefined); }, [spazio.id]);
   const puoScrivere = spazio.ruolo !== 'lettore';
@@ -61,6 +67,12 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
     };
     window.addEventListener('popstate', indietro);
     return () => window.removeEventListener('popstate', indietro);
+  }, []);
+  useEffect(() => {
+    if (!dopoCambio) return;
+    const cosa = dopoCambio; dopoCambio = null;
+    history.pushState({ tab: 'oggi', modulo: true }, '', location.hash);
+    setModulo({ cosa, id: null });
   }, []);
   const vai = (t: string, id?: string) => {
     // un evento o un impegno preciso si apre in un foglio sopra la pagina, da ovunque: niente salti fra sezioni
@@ -91,18 +103,33 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
   const comuni = d ? { d, aree, vai, nuovo, modifica, esegui, fuoco, puoScrivere, nomi } : null;
 
   const nomeCompleto = [persona.nome, persona.cognome].filter(Boolean).join(' ');
-  const foglioChi = modulo && (COSE_CHI as readonly string[]).includes(modulo.cosa) ? (modulo.cosa as CosaChi) : null;
+  const foglioChi = modulo && (COSE_CHI as readonly string[]).includes(modulo.cosa);
+  /* la scheda di un'altra persona: si passa a lei e la scheda si apre appena il suo quadro e' pronto */
+  const apriScheda = (id: string) => {
+    if (id === persona.id) { setModulo({ cosa: 'scheda', id: null }); return; }
+    dopoCambio = 'scheda'; scegliPersona(id);
+  };
+
+  /* famiglie, persone, inviti, account: pagina intera al posto del quadro («indietro» ci riporta) */
+  if (modulo?.cosa.startsWith('gestione:')) {
+    return <Gestione io={io} sezione={modulo.cosa.slice('gestione:'.length)} cambia={(sez) => setModulo({ cosa: `gestione:${sez}`, id: null })} chiudi={chiudiModulo}
+      seguite={seguite} persona={persona} scegli={scegliPersona} ricaricaSeguite={ricaricaSeguite} esci={esci} apriScheda={apriScheda} ioCambiato={ioCambiato} />;
+  }
 
   return (
     <>
       <header>
         <div className="hrow hrow1">
-          {/* il nome apre «chi segui» (cambiare persona, aggiungerne una, scheda, aiutanti); l'iniziale apre il tuo account */}
-          <button className="hchi" onClick={() => apri({ cosa: 'chi-segui', id: null })} aria-label={`${nomeCompleto}: cambia persona o apri la scheda`}>
+          {/* il nome apre il cambio di persona (per famiglia); l'iniziale apre il tuo account */}
+          <button className="hchi" onClick={() => setScambia(!scambia)} aria-expanded={scambia} aria-haspopup="true" aria-label={`${nomeCompleto}: cambia persona`}>
             <Avatar id={persona.id} nome={persona.nome} />
-            <span className="hchi-nome">{nomeCompleto}</span><span className="hchi-giu" aria-hidden="true">▾</span>
+            <span className="hchi-nome">{nomeCompleto}{persona.relazione && <small className="hchi-rel">{tuo(persona.relazione)}</small>}</span><span className="hchi-giu" aria-hidden="true">▾</span>
           </button>
-          <button className="hme" onClick={() => apri({ cosa: 'tu', id: null })} aria-label="Il tuo account" title={io.email}>{(io.nome || io.email)[0]!.toUpperCase()}</button>
+          <button className="hme" onClick={() => apri({ cosa: 'gestione:account', id: null })} aria-label="Il tuo account" title={io.email}>{(io.nome || io.email)[0]!.toUpperCase()}</button>
+          {scambia && <Scambia io={io} seguite={seguite} persona={persona} chiudi={() => setScambia(false)}
+            scegli={(id) => { setScambia(false); if (id !== persona.id) scegliPersona(id); }}
+            gestisci={(sez) => { setScambia(false); apri({ cosa: `gestione:${sez}`, id: null }); }}
+            scheda={() => { setScambia(false); apri({ cosa: 'scheda', id: null }); }} esci={esci} />}
         </div>
         <div className="hrow hrow2">
           <span className="cerca"><input value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder="🔍 Cerca: colesterolo, visita, farmaci…" aria-label="Cerca" /></span>
@@ -143,8 +170,8 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
         ))}
       </nav>
       {puoScrivere && <button id="fab" aria-label="Aggiungi" onClick={() => apri({ cosa: 'scegli', id: null })}>＋</button>}
-      {foglioChi && <Chi cosa={foglioChi} io={io} seguite={seguite} seguita={persona} d={d} chiudi={chiudiModulo} vai={(c) => setModulo({ cosa: c, id: null })}
-        apriModulo={(c) => setModulo({ cosa: c, id: null })} scegli={scegliPersona} ricaricaSeguite={ricaricaSeguite} ricaricaQuadro={ricarica} esci={esci} />}
+      {foglioChi && <Chi seguita={persona} d={d} chiudi={chiudiModulo}
+        apriModulo={(c) => setModulo({ cosa: c, id: null })} ricaricaSeguite={ricaricaSeguite} ricaricaQuadro={ricarica} />}
       {modulo && d && comuni && (modulo.cosa === 'evento' || modulo.cosa === 'impegno') && (
         <div className="ov" onClick={(e) => { if (e.target === e.currentTarget) chiudiModulo(); }} role="dialog" aria-modal="true">
           <div className="modal dettaglio" style={{ maxWidth: 680 }}>

@@ -1,0 +1,530 @@
+/*
+ * Gestione, a pagina intera (non piu' finestre sopra il quadro): famiglie e gruppi
+ * con le loro persone e chi ne fa parte, inviti, richieste d'aiuto, il tuo account,
+ * privacy e consensi. Stessa identita' dell'accesso (Fraunces, Inter, corallo-rosa).
+ *
+ * Il modello: un gruppo (nel codice «spazio») contiene una o piu' persone seguite
+ * e i suoi membri le vedono tutte. Un utente puo' stare in piu' gruppi: la famiglia
+ * d'origine, la propria, un amico. Puo' seguire anche se stesso («sono io»).
+ * A vista: «responsabile» (titolare), «aiuta» (caregiver), «guarda» (lettore).
+ */
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  SCELTE_INVITATO, scelteRelazione, tuo, type Consenso, type Famiglia, type Io, type PersonaSeguita, type Ruolo, type Sesso,
+} from '@quadro/shared';
+import { api, messaggio } from '../api';
+import { ModuloPersona } from '../accesso/Persona';
+import '../accesso/accesso.css';
+import { Avatar } from './Chi';
+import { anni, corto } from './comuni';
+
+export const RUOLI: Record<Ruolo, { nome: string; ico: string; cosa: string }> = {
+  titolare: { nome: 'Responsabile', ico: '★', cosa: 'gestisce tutto: invita, toglie, cambia i ruoli, puo\' eliminare le persone' },
+  caregiver: { nome: 'Aiuta', ico: '✎', cosa: 'aggiunge referti e valori, segna le medicine, aggiorna l\'agenda. Non invita e non cancella le persone' },
+  lettore: { nome: 'Guarda', ico: '👁', cosa: 'vede tutto, non cambia niente: per un medico o chi vuole solo stare informato' },
+};
+const SEZIONI = [
+  ['famiglie', '👥', 'Famiglie e persone'],
+  ['inviti', '✉️', 'Inviti'],
+  ['richieste', '🙋', 'Richieste'],
+  ['account', '👤', 'Il tuo account'],
+  ['privacy', '🔒', 'Privacy e consensi'],
+] as const;
+export type SezioneGestione = string;   // 'famiglie' | 'inviti' | 'invita:<spazio>' | 'nuova-persona[:<spazio>]' | 'nuovo-gruppo' | …
+
+type Props = {
+  io: Io; sezione: SezioneGestione; cambia: (s: SezioneGestione) => void; chiudi: () => void;
+  seguite: PersonaSeguita[]; persona: PersonaSeguita; scegli: (id: string) => void;
+  ricaricaSeguite: () => Promise<void>; esci: () => void; apriScheda: (personaId: string) => void; ioCambiato: (io: Io) => void;
+};
+
+const chi = (m: { nome: string; email: string }) => m.nome || m.email.split('@')[0]!;
+const nomeDi = (p: { nome: string; cognome: string }) => `${p.nome} ${p.cognome}`.trim();
+const giorni = (iso: string) => Math.max(0, Math.ceil((Date.parse(iso) - Date.now()) / 86400000));
+
+export function Gestione(p: Props) {
+  const [famiglie, setFamiglie] = useState<Famiglia[] | null>(null);
+  const [errore, setErrore] = useState<string>();
+  const [avviso, setAvviso] = useState<string>();
+  const ricarica = useCallback(async () => {
+    try { setFamiglie(await api.famiglie()); setErrore(undefined); } catch (x) { setErrore(messaggio(x)); }
+  }, []);
+  useEffect(() => { void ricarica(); }, [ricarica]);
+  /** dopo ogni modifica: rileggere i gruppi e l'elenco delle persone dell'app */
+  const fatto = useCallback(async (testo?: string) => {
+    await Promise.all([ricarica(), p.ricaricaSeguite()]);
+    setAvviso(testo);
+  }, [ricarica, p]);
+  const esegui = async (azione: () => Promise<unknown>, testo?: string) => {
+    setErrore(undefined); setAvviso(undefined);
+    try { await azione(); await fatto(testo); } catch (x) { setErrore(messaggio(x)); }
+  };
+  useEffect(() => { window.scrollTo({ top: 0 }); }, [p.sezione]);
+
+  const [sez, arg] = p.sezione.split(':') as [string, string | undefined];
+  const inviti = famiglie?.reduce((n, f) => n + f.inviti.length, 0) ?? 0;
+  const richieste = famiglie?.reduce((n, f) => n + f.richieste.length, 0) ?? 0;
+  const conti: Record<string, number> = { inviti, richieste };
+  const attiva = sez === 'invita' ? 'inviti' : sez === 'nuova-persona' || sez === 'nuovo-gruppo' ? 'famiglie' : sez;
+  const c: Comune = { ...p, famiglie: famiglie ?? [], esegui, fatto, setErrore };
+
+  let corpo: ReactNode;
+  if (!famiglie) corpo = <p className="acc-sub">{errore ? '' : 'Carico…'}</p>;
+  else if (sez === 'famiglie') corpo = <Famiglie c={c} />;
+  else if (sez === 'inviti') corpo = <Inviti c={c} />;
+  else if (sez === 'invita') corpo = <Invita c={c} spazio={arg} email={decodeURIComponent(p.sezione.split(':')[2] ?? '')} />;
+  else if (sez === 'richieste') corpo = <Richieste c={c} />;
+  else if (sez === 'account') corpo = <Account c={c} />;
+  else if (sez === 'privacy') corpo = <Privacy c={c} />;
+  else if (sez === 'nuovo-gruppo') corpo = <NuovoGruppo c={c} />;
+  else if (sez === 'nuova-persona') corpo = <NuovaPersonaPagina c={c} spazio={arg} />;
+  else corpo = <Famiglie c={c} />;
+
+  return (
+    <div className="acc ges">
+      <aside className="ges-nav">
+        <div className="ges-nav-alto">
+          <span className="acc-logo"><i>Q</i><b>Quadro Clinico</b></span>
+          <button type="button" className="ges-torna" onClick={p.chiudi}>← <span className="ges-torna-lungo">torna al quadro di </span>{p.persona.nome}</button>
+        </div>
+        <button type="button" className="ges-me" onClick={() => p.cambia('account')}>
+          <span className="av" style={{ background: '#8C2F5C' }} aria-hidden="true">{(p.io.nome || p.io.email)[0]!.toUpperCase()}</span>
+          <span><b>{p.io.nome || p.io.email.split('@')[0]}</b><small>{p.io.email}</small></span>
+        </button>
+        <nav className="ges-voci" aria-label="Gestione">
+          {SEZIONI.map(([id, ico, eti]) => (
+            <button type="button" key={id} aria-current={attiva === id ? 'page' : undefined} onClick={() => { setAvviso(undefined); setErrore(undefined); p.cambia(id); }}>
+              <span><span aria-hidden="true">{ico}</span> {eti}</span>{conti[id] ? <small aria-label={`${conti[id]} da guardare`}>{conti[id]}</small> : null}
+            </button>
+          ))}
+        </nav>
+      </aside>
+      <main className="ges-main">
+        {avviso && <p className="ges-ok" role="status">✓ {avviso}</p>}
+        {errore && <p role="alert" className="acc-err">{errore}</p>}
+        {corpo}
+      </main>
+    </div>
+  );
+}
+
+type Comune = Props & {
+  famiglie: Famiglia[]; esegui: (a: () => Promise<unknown>, testo?: string) => Promise<void>;
+  fatto: (testo?: string) => Promise<void>; setErrore: (e?: string) => void;
+};
+
+function Titolo({ t, sub, indietro }: { t: string; sub?: ReactNode; indietro?: () => void }) {
+  return <>
+    {indietro && <button type="button" className="ges-indietro" onClick={indietro}>‹ indietro</button>}
+    <h1 className="tit">{t}</h1>
+    {sub && <p className="acc-sub">{sub}</p>}
+  </>;
+}
+function Bottone({ children, primario, ...r }: { children: ReactNode; primario?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button type="button" className={`ges-bt${primario ? ' p' : ''}`} {...r}>{children}</button>;
+}
+
+/* ================================================================ famiglie */
+
+function Famiglie({ c }: { c: Comune }) {
+  const responsabile = c.famiglie.filter((f) => f.ruolo === 'titolare');
+  return <>
+    <Titolo t="Famiglie e persone" sub="Ogni gruppo ha le sue persone e chi ne fa parte: chi e' in un gruppo vede tutte le sue persone, e solo quelle. Puoi avere piu' gruppi: la famiglia d'origine, la tua, un amico." />
+    {c.famiglie.length === 0 && <p className="acc-sub">Nessun gruppo, per ora.</p>}
+    {c.famiglie.map((f) => <Gruppo key={f.id} c={c} f={f} altri={responsabile.filter((g) => g.id !== f.id)} />)}
+    <div className="ges-azioni">
+      <Bottone primario onClick={() => c.cambia('nuova-persona')}>＋ Aggiungi una persona</Bottone>
+      <Bottone onClick={() => c.cambia('nuovo-gruppo')}>＋ Nuovo gruppo o famiglia</Bottone>
+    </div>
+  </>;
+}
+
+function Gruppo({ c, f, altri }: { c: Comune; f: Famiglia; altri: Famiglia[] }) {
+  const resp = f.ruolo === 'titolare';
+  const [rinomina, setRinomina] = useState<string | null>(null);
+  const [aperta, setAperta] = useState<string | null>(null);
+  const titolari = f.membri.filter((m) => m.ruolo === 'titolare').length;
+  const nomePersona = (id: string) => f.persone.find((x) => x.id === id)?.nome ?? '';
+
+  async function salvaNome(ev: FormEvent) {
+    ev.preventDefault();
+    if (rinomina === null) return;
+    await c.esegui(() => api.rinominaGruppo(f.id, rinomina), 'Nome del gruppo cambiato');
+    setRinomina(null);
+  }
+  return (
+    <section className="ges-gruppo" aria-label={f.nome}>
+      <div className="ges-gtesta">
+        {rinomina === null ? (
+          <div>
+            <h2 className="tit">{f.nome}</h2>
+            <p className="ges-meta">{RUOLI[f.ruolo].ico} {resp ? 'ne sei responsabile' : f.ruolo === 'caregiver' ? 'aiuti' : 'guardi'} · {f.persone.length === 1 ? '1 persona' : `${f.persone.length} persone`} · {f.membri.length === 1 ? 'solo tu' : `${f.membri.length} membri`}</p>
+          </div>
+        ) : (
+          <form onSubmit={salvaNome} className="ges-rinomina">
+            <label className="acc-lab" htmlFor={`rin-${f.id}`}>Nome del gruppo</label>
+            <input id={`rin-${f.id}`} className="acc-campo" value={rinomina} onChange={(e) => setRinomina(e.target.value)} maxLength={80} required autoFocus />
+            <div className="ges-azioni"><button className="ges-bt p">Salva</button><Bottone onClick={() => setRinomina(null)}>Annulla</Bottone></div>
+          </form>
+        )}
+        {rinomina === null && <div className="ges-azioni">
+          {resp && <Bottone onClick={() => setRinomina(f.nome)}>Rinomina</Bottone>}
+          {f.ruolo !== 'lettore' && <Bottone onClick={() => c.cambia(`nuova-persona:${f.id}`)}>＋ Persona</Bottone>}
+          {resp && <Bottone primario onClick={() => c.cambia(`invita:${f.id}`)}>Invita qualcuno</Bottone>}
+        </div>}
+      </div>
+
+      <div className="ges-righe">
+        {f.persone.length === 0 && <p className="ges-vuoto">Nessuna persona in questo gruppo.
+          {resp && <> <button type="button" className="acc-link" onClick={() => {
+            if (confirm(`Chiudere il gruppo «${f.nome}»? Chi ne fa parte non lo vedra' piu' e gli inviti aperti decadono.`)) void c.esegui(() => api.chiudiGruppo(f.id), 'Gruppo chiuso');
+          }}>Chiudi il gruppo</button></>}</p>}
+        {f.persone.map((x) => {
+          const eta = anni(x.nato);
+          const attuale = x.id === c.persona.id;
+          return (
+            <div key={x.id} className="ges-pers">
+              <div className="ges-riga">
+                <Avatar id={x.id} nome={x.nome} grande />
+                <span className="ges-t">
+                  <b className="tit">{nomeDi(x)}</b>
+                  <span>{[tuo(x.relazione), eta !== null ? `${eta} anni` : '', x.nato ? `${x.sesso === 'F' ? 'nata' : 'nato'} il ${corto(x.nato)}` : ''].filter(Boolean).join(' · ') || 'chi e\' per te? indicalo qui sotto'}</span>
+                  {x.codice_fiscale && <span className="ges-cf">{x.codice_fiscale}</span>}
+                </span>
+                <span className="ges-azioni ges-dx">
+                  <Bottone aria-expanded={aperta === x.id} onClick={() => setAperta(aperta === x.id ? null : x.id)}>{aperta === x.id ? 'Chiudi' : 'Dettagli'}</Bottone>
+                  {attuale ? <span className="ges-qui">aperto ora</span> : <Bottone primario onClick={() => { c.scegli(x.id); c.chiudi(); }}>Apri</Bottone>}
+                </span>
+              </div>
+              {aperta === x.id && <DettagliPersona c={c} f={f} x={x} altri={altri} />}
+            </div>
+          );
+        })}
+      </div>
+
+      <p className="ges-sez">Chi ne fa parte</p>
+      <div className="ges-righe">
+        {f.membri.map((m) => {
+          const sonoIo = m.utente_id === c.io.id;
+          const legami = Object.entries(m.parentele).filter(([, r]) => r !== 'io').map(([pid, r]) => `${r} di ${nomePersona(pid)}`).join(' · ');
+          const ultimoResp = m.ruolo === 'titolare' && titolari <= 1;
+          return (
+            <div key={m.utente_id} className="ges-riga ges-membro">
+              <span className="av" style={{ background: sonoIo ? '#8C2F5C' : '#3F7D63' }} aria-hidden="true">{chi(m)[0]!.toUpperCase()}</span>
+              <span className="ges-t"><b>{chi(m)}{sonoIo ? ' (tu)' : ''}</b><span>{[legami, m.email].filter(Boolean).join(' · ')}</span></span>
+              <span className="ges-azioni ges-dx">
+                {resp && !ultimoResp ? (
+                  <select className="ges-ruolo-sel" aria-label={`Ruolo di ${chi(m)}`} value={m.ruolo}
+                    onChange={(e) => {
+                      const r = e.target.value as Ruolo;
+                      if (sonoIo && r !== 'titolare' && !confirm('Non sarai piu\' responsabile di questo gruppo: non potrai piu\' invitare ne\' cambiare ruoli. Continuare?')) return;
+                      void c.esegui(() => api.cambiaRuolo(f.id, m.utente_id, r), `${chi(m)}: ${RUOLI[r].nome.toLowerCase()}`);
+                    }}>
+                    {(['titolare', 'caregiver', 'lettore'] as const).map((r) => <option key={r} value={r}>{RUOLI[r].ico} {RUOLI[r].nome}</option>)}
+                  </select>
+                ) : <span className={`ges-ruolo r-${m.ruolo}`} title={RUOLI[m.ruolo].cosa}>{RUOLI[m.ruolo].ico} {RUOLI[m.ruolo].nome}</span>}
+                {((resp && !sonoIo) || (sonoIo && !ultimoResp)) && (
+                  <button type="button" className="ges-togli" onClick={() => {
+                    const domanda = sonoIo ? `Uscire da «${f.nome}»? Non vedrai piu' ${f.persone.map((x) => x.nome).join(', ') || 'questo gruppo'}.` : `Togliere ${chi(m)} da «${f.nome}»? Non vedra' piu' le sue persone.`;
+                    if (!confirm(domanda)) return;
+                    void c.esegui(() => api.togliMembro(f.id, m.utente_id), sonoIo ? `Sei uscito da «${f.nome}»` : `${chi(m)} non fa piu' parte del gruppo`);
+                  }}>{sonoIo ? 'esci' : 'togli'}</button>
+                )}
+              </span>
+            </div>
+          );
+        })}
+        {f.inviti.map((i) => (
+          <div key={i.id} className="ges-riga ges-membro ges-attesa">
+            <span className="av ges-av-vuoto" aria-hidden="true">?</span>
+            <span className="ges-t"><b>{i.email}</b><span>{[Object.entries(i.parentele).map(([pid, r]) => `${r} di ${nomePersona(pid)}`).join(' · '), `invitato il ${corto(i.creato.slice(0, 10))}`, `scade tra ${giorni(i.scade)} giorni`].filter(Boolean).join(' · ')}</span></span>
+            <span className="ges-azioni ges-dx">
+              <span className={`ges-ruolo r-${i.ruolo}`}>{RUOLI[i.ruolo].ico} {RUOLI[i.ruolo].nome}</span>
+              <button type="button" className="ges-togli" onClick={() => void c.esegui(() => api.revocaInvito(f.id, i.id), 'Invito annullato')}>annulla</button>
+            </span>
+          </div>
+        ))}
+        {f.richieste.length > 0 && <button type="button" className="ges-riga ges-richiesta" onClick={() => c.cambia('richieste')}>
+          <span aria-hidden="true">🙋</span><span className="ges-t"><b>{f.richieste.length === 1 ? 'Una richiesta d\'aiuto' : `${f.richieste.length} richieste d'aiuto`}</b><span>qualcuno ha aggiunto una di queste persone e vorrebbe aiutarti</span></span><span aria-hidden="true">›</span>
+        </button>}
+      </div>
+    </section>
+  );
+}
+
+function DettagliPersona({ c, f, x, altri }: { c: Comune; f: Famiglia; x: Famiglia['persone'][number]; altri: Famiglia[] }) {
+  const s = scelteRelazione(x.sesso as Sesso);
+  const tutte = [...s.principali, ...s.altre];
+  const [verso, setVerso] = useState('');
+  const resp = f.ruolo === 'titolare';
+  const vedranno = (g: Famiglia) => g.membri.filter((m) => m.utente_id !== c.io.id).map(chi);
+  const perderanno = f.membri.filter((m) => m.utente_id !== c.io.id && !altri.find((g) => g.id === verso)?.membri.some((n) => n.utente_id === m.utente_id)).map(chi);
+  return (
+    <div className="ges-dettagli">
+      <label className="acc-lab" htmlFor={`rel-${x.id}`}>Chi e' {x.nome} per te</label>
+      <select id={`rel-${x.id}`} className="acc-campo" value={x.relazione} onChange={(e) => void c.esegui(() => api.parentela(x.id, e.target.value), 'Parentela salvata')}>
+        <option value="">non indicato</option>
+        {tutte.map((r) => <option key={r} value={r}>{r === 'io' ? 'sono io' : r === 'altro' ? "un'altra persona" : tuo(r)}</option>)}
+      </select>
+      <div className="ges-azioni" style={{ marginTop: 12 }}>
+        <Bottone onClick={() => c.apriScheda(x.id)}>Scheda anagrafica</Bottone>
+      </div>
+      {resp && altri.length > 0 && <>
+        <label className="acc-lab" htmlFor={`sp-${x.id}`} style={{ marginTop: 16 }}>Sposta in un altro gruppo</label>
+        <select id={`sp-${x.id}`} className="acc-campo" value={verso} onChange={(e) => setVerso(e.target.value)}>
+          <option value="">scegli il gruppo…</option>
+          {altri.map((g) => <option key={g.id} value={g.id}>{g.nome}</option>)}
+        </select>
+        {verso && (() => {
+          const g = altri.find((y) => y.id === verso)!;
+          const nuovi = vedranno(g).filter((n) => !f.membri.some((m) => chi(m) === n));
+          return <div className="acc-box">
+            <p style={{ marginTop: 0 }}>{nuovi.length ? <>La vedranno anche: <b style={{ display: 'inline' }}>{nuovi.join(', ')}</b>. </> : null}
+              {perderanno.length ? <>Non la vedranno piu': <b style={{ display: 'inline' }}>{perderanno.join(', ')}</b>.</> : null}
+              {!nuovi.length && !perderanno.length && 'Le persone che la vedono restano le stesse.'}</p>
+            <div className="ges-azioni" style={{ marginTop: 10 }}>
+              <Bottone primario onClick={() => void c.esegui(() => api.sposta(x.id, verso), `${x.nome} ora e' in «${g.nome}»`)}>Sposta {x.nome} in «{g.nome}»</Bottone>
+            </div>
+          </div>;
+        })()}
+      </>}
+    </div>
+  );
+}
+
+/* ================================================================== inviti */
+
+function Inviti({ c }: { c: Comune }) {
+  const miei = c.famiglie.filter((f) => f.ruolo === 'titolare');
+  const aperti = miei.flatMap((f) => f.inviti.map((i) => ({ ...i, f })));
+  return <>
+    <Titolo t="Inviti" sub="Chi inviti riceve un link via email, valido 7 giorni, e entra solo con l'indirizzo che hai scritto. Vede tutte le persone del gruppo per cui lo inviti." />
+    {miei.length > 0 ? <div className="ges-azioni"><Bottone primario onClick={() => c.cambia(`invita:${miei[0]!.id}`)}>＋ Invita qualcuno</Bottone></div>
+      : <p className="acc-sub">Gli inviti li manda il responsabile del gruppo.</p>}
+    <p className="ges-sez">In attesa</p>
+    <div className="ges-righe">
+      {aperti.length === 0 && <p className="ges-vuoto">Nessun invito in attesa.</p>}
+      {aperti.map((i) => (
+        <div key={i.id} className="ges-riga">
+          <span className="av ges-av-vuoto" aria-hidden="true">✉</span>
+          <span className="ges-t"><b>{i.email}</b><span>per «{i.f.nome}» · {RUOLI[i.ruolo].nome.toLowerCase()} · scade tra {giorni(i.scade)} giorni</span></span>
+          <span className="ges-azioni ges-dx">
+            <Bottone onClick={() => c.cambia(`invita:${i.f.id}:${encodeURIComponent(i.email)}`)}>Rimanda</Bottone>
+            <button type="button" className="ges-togli" onClick={() => void c.esegui(() => api.revocaInvito(i.f.id, i.id), 'Invito annullato')}>annulla</button>
+          </span>
+        </div>
+      ))}
+    </div>
+  </>;
+}
+
+function Invita({ c, spazio, email: emailIniziale }: { c: Comune; spazio?: string | undefined; email: string }) {
+  const miei = c.famiglie.filter((f) => f.ruolo === 'titolare');
+  const [gruppo, setGruppo] = useState(miei.some((f) => f.id === spazio) ? spazio! : miei[0]?.id ?? '');
+  const [email, setEmail] = useState(emailIniziale);
+  const [ruolo, setRuolo] = useState<'caregiver' | 'lettore'>('caregiver');
+  const [parentele, setParentele] = useState<Record<string, string>>({});
+  const [link, setLink] = useState<string>();
+  const [copiato, setCopiato] = useState(false);
+  const [invio, setInvio] = useState(false);
+  const f = miei.find((x) => x.id === gruppo);
+  if (!f) return <><Titolo t="Invita qualcuno" indietro={() => c.cambia('inviti')} /><p className="acc-sub">Gli inviti li manda il responsabile del gruppo.</p></>;
+
+  async function manda(ev: FormEvent) {
+    ev.preventDefault();
+    setInvio(true); c.setErrore(undefined);
+    try {
+      const r = await api.invita(gruppo, { email, ruolo, parentele: Object.fromEntries(Object.entries(parentele).filter(([, v]) => v)) });
+      setLink(r.link); await c.fatto();
+    } catch (x) { c.setErrore(messaggio(x)); } finally { setInvio(false); }
+  }
+  if (link) return <>
+    <Titolo t="Invito mandato" sub={<>Abbiamo scritto a <b>{email}</b>. Se l'email non arriva, manda tu questo link (vale 7 giorni, solo per quell'indirizzo):</>} />
+    <div className="acc-box ges-link"><span>{link}</span></div>
+    <div className="ges-azioni" style={{ marginTop: 12 }}>
+      <Bottone primario onClick={() => void navigator.clipboard.writeText(link).then(() => setCopiato(true)).catch(() => undefined)}>{copiato ? '✓ Copiato' : 'Copia il link'}</Bottone>
+      <a className="ges-bt" href={`https://wa.me/?text=${encodeURIComponent(`Ti ho invitato su Quadro Clinico per seguire insieme ${f.persone.map((x) => x.nome).join(' e ')}: ${link}`)}`} target="_blank" rel="noreferrer">Manda su WhatsApp</a>
+      <Bottone onClick={() => c.cambia('inviti')}>Fatto</Bottone>
+    </div>
+  </>;
+  return (
+    <form onSubmit={manda} className="ges-modulo">
+      <Titolo t="Invita qualcuno" indietro={() => c.cambia('inviti')} sub="Riceve un link via email, valido 7 giorni. Entra solo con l'indirizzo che scrivi qui." />
+      <label className="acc-lab" htmlFor="inv-email">Email</label>
+      <input id="inv-email" className="acc-campo" type="email" required autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nome@esempio.it" />
+
+      {miei.length > 1 && <>
+        <span className="acc-lab" style={{ marginTop: 18 }}>Per quale gruppo</span>
+        <div className="acc-box" style={{ marginTop: 0, padding: '2px 14px' }} role="radiogroup">
+          {miei.map((g) => <label key={g.id} className="acc-radio"><input type="radio" name="inv-gruppo" checked={gruppo === g.id} onChange={() => { setGruppo(g.id); setParentele({}); }} />
+            <span>{g.nome}<small>{g.persone.map((x) => x.nome).join(', ') || 'nessuna persona'}</small></span></label>)}
+        </div>
+      </>}
+      <p className="acc-nota">Vedra' {f.persone.length ? f.persone.map((x) => x.nome).join(', ') : 'le persone che aggiungerai'}: tutte le persone di «{f.nome}».</p>
+
+      {f.persone.map((x) => (
+        <div key={x.id} style={{ marginTop: 16 }}>
+          <label className="acc-lab" htmlFor={`inv-rel-${x.id}`}>Chi e' per {x.nome} <span className="ges-facolt">facoltativo</span></label>
+          <select id={`inv-rel-${x.id}`} className="acc-campo" value={parentele[x.id] ?? ''} onChange={(e) => setParentele({ ...parentele, [x.id]: e.target.value })}>
+            <option value="">non indicato</option>
+            {SCELTE_INVITATO.map((r) => <option key={r} value={r}>{r === 'altro' ? "un'altra persona" : r}</option>)}
+          </select>
+        </div>
+      ))}
+
+      <span className="acc-lab" style={{ marginTop: 18 }}>Cosa puo' fare</span>
+      <div className="acc-box" style={{ marginTop: 0, padding: '2px 14px' }} role="radiogroup">
+        {(['caregiver', 'lettore'] as const).map((r) => (
+          <label key={r} className="acc-radio"><input type="radio" name="inv-ruolo" checked={ruolo === r} onChange={() => setRuolo(r)} />
+            <span>{RUOLI[r].ico} {RUOLI[r].nome}<small>{RUOLI[r].cosa}</small></span></label>
+        ))}
+      </div>
+      <button className="acc-cta" style={{ marginTop: 20 }} disabled={invio}>{invio ? 'Invio…' : "Manda l'invito"}</button>
+      <p className="acc-nota" style={{ textAlign: 'center' }}>Dopo potrai anche copiare il link e mandarlo tu, per esempio su WhatsApp.</p>
+    </form>
+  );
+}
+
+/* =============================================================== richieste */
+
+function Richieste({ c }: { c: Comune }) {
+  const tutte = c.famiglie.flatMap((f) => f.richieste.map((r) => ({ ...r, f })));
+  return <>
+    <Titolo t="Richieste" sub="Qualcuno ha aggiunto su Quadro una persona che segui tu (stesso codice fiscale). Non gli abbiamo detto niente e non vede niente: se lo conosci, invitalo; altrimenti ignora." />
+    <div className="ges-righe">
+      {tutte.length === 0 && <p className="ges-vuoto">Nessuna richiesta.</p>}
+      {tutte.map((r) => (
+        <div key={r.id} className="ges-riga ges-req">
+          <span className="av" style={{ background: '#2E5FA3' }} aria-hidden="true">{chi(r)[0]!.toUpperCase()}</span>
+          <span className="ges-t"><b>{chi(r)} <span className="ges-email">({r.email})</span></b>
+            <span>ha aggiunto {r.persona} il {corto(r.creato.slice(0, 10))} e vorrebbe aiutarti · gruppo «{r.f.nome}»</span></span>
+          <span className="ges-azioni ges-dx">
+            <Bottone primario onClick={() => c.cambia(`invita:${r.f.id}:${encodeURIComponent(r.email)}`)}>Invita</Bottone>
+            <Bottone onClick={() => void c.esegui(() => api.ignoraRichiesta(r.id), 'Richiesta ignorata')}>Ignora</Bottone>
+          </span>
+        </div>
+      ))}
+    </div>
+  </>;
+}
+
+/* ================================================================= account */
+
+function Account({ c }: { c: Comune }) {
+  const [nome, setNome] = useState<string | null>(null);
+  const profilo = c.famiglie.flatMap((f) => f.persone).find((x) => x.relazione === 'io');
+  async function salva(ev: FormEvent) {
+    ev.preventDefault();
+    if (nome === null) return;
+    try { c.ioCambiato(await api.mioNome(nome.trim())); setNome(null); await c.fatto('Nome salvato'); } catch (x) { c.setErrore(messaggio(x)); }
+  }
+  return <>
+    <Titolo t="Il tuo account" />
+    <div className="ges-righe">
+      {nome === null ? (
+        <div className="ges-riga">
+          <span className="av av-g" style={{ background: '#8C2F5C' }} aria-hidden="true">{(c.io.nome || c.io.email)[0]!.toUpperCase()}</span>
+          <span className="ges-t"><b className="tit" style={{ fontSize: 21 }}>{c.io.nome || 'Senza nome'}</b><span>{c.io.email}</span></span>
+          <span className="ges-dx"><Bottone onClick={() => setNome(c.io.nome)}>Modifica</Bottone></span>
+        </div>
+      ) : (
+        <form onSubmit={salva} className="ges-rinomina">
+          <label className="acc-lab" htmlFor="acc-nome">Come ti chiami</label>
+          <input id="acc-nome" className="acc-campo" value={nome} onChange={(e) => setNome(e.target.value)} required maxLength={80} autoComplete="name" autoFocus />
+          <div className="ges-azioni"><button className="ges-bt p">Salva</button><Bottone onClick={() => setNome(null)}>Annulla</Bottone></div>
+        </form>
+      )}
+    </div>
+
+    <p className="ges-sez">Il tuo profilo di salute</p>
+    <div className="ges-righe">
+      {profilo ? <div className="ges-riga"><span className="ges-ico" aria-hidden="true">🙂</span><span className="ges-t"><b>{nomeDi(profilo)}</b><span>segui anche la tua salute</span></span>
+        <span className="ges-dx"><Bottone onClick={() => { c.scegli(profilo.id); c.chiudi(); }}>Apri</Bottone></span></div>
+        : <div className="ges-riga"><span className="ges-ico" aria-hidden="true">🙂</span><span className="ges-t"><b>Vuoi tenere in ordine anche la tua salute?</b><span>aggiungi te stesso, scegliendo «Sono io»</span></span>
+          <span className="ges-dx"><Bottone onClick={() => c.cambia('nuova-persona')}>Aggiungi</Bottone></span></div>}
+    </div>
+
+    <p className="ges-sez">Come entri</p>
+    <div className="ges-righe">
+      <div className="ges-riga"><span className="ges-ico" aria-hidden="true">✉️</span><span className="ges-t"><b>Codice via email</b><span>ogni volta un codice nuovo, valido 10 minuti</span></span><span className="ges-stato on">attivo</span></div>
+      <div className="ges-riga"><span className="ges-ico" aria-hidden="true">🔑</span><span className="ges-t"><b>Face ID o impronta</b><span>per entrare senza codice dal tuo telefono</span></span><span className="ges-stato">in arrivo</span></div>
+    </div>
+
+    <p className="ges-sez">I tuoi gruppi</p>
+    <div className="ges-righe">
+      {c.famiglie.map((f) => (
+        <button type="button" key={f.id} className="ges-riga" onClick={() => c.cambia('famiglie')}>
+          <span className="ges-ico" aria-hidden="true">👥</span>
+          <span className="ges-t"><b>{f.nome}</b><span>{f.persone.map((x) => [x.nome, tuo(x.relazione)].filter(Boolean).join(', ')).join(' · ') || 'nessuna persona'}</span></span>
+          <span className={`ges-ruolo r-${f.ruolo}`}>{RUOLI[f.ruolo].ico} {RUOLI[f.ruolo].nome}</span>
+        </button>
+      ))}
+    </div>
+
+    <div className="ges-azioni" style={{ marginTop: 26 }}>
+      <Bottone onClick={c.esci} title="Esci e rientra con un altro indirizzo email">Cambia account</Bottone>
+      <Bottone onClick={c.esci}>Esci</Bottone>
+    </div>
+    <p className="acc-nota">Per cancellare l'account e tutti i dati scrivi a supporto@quadroclinico.it: a breve si fara' da qui.</p>
+  </>;
+}
+
+/* ================================================================= privacy */
+
+const NOMI_CONSENSO: Record<string, string> = { termini: "Termini d'uso", privacy: 'Informativa privacy', dati_salute: 'Dati di salute di una persona', ai_estrazione: 'Trascrizione dei referti con AI', rappresentanza: 'Rappresentanza legale' };
+function Privacy({ c }: { c: Comune }) {
+  const [consensi, setConsensi] = useState<Consenso[] | null>(null);
+  useEffect(() => { api.consensi().then(setConsensi).catch(() => setConsensi([])); }, []);
+  const persone = useMemo(() => new Map(c.famiglie.flatMap((f) => f.persone).map((x) => [x.id, x.nome])), [c.famiglie]);
+  return <>
+    <Titolo t="Privacy e consensi" sub="I dati restano in Europa e li vede solo chi fa parte del gruppo. Quadro non da' pareri medici. Ogni lettura e modifica resta registrata." />
+    <p className="ges-sez">Consensi che hai dato</p>
+    <div className="ges-righe">
+      {consensi === null && <p className="ges-vuoto">Carico…</p>}
+      {consensi?.map((k) => {
+        const per = k.persona_id ? persone.get(k.persona_id) : null;
+        return <div key={k.id} className="ges-riga"><span className="ges-ico" aria-hidden="true">📄</span>
+          <span className="ges-t"><b>{NOMI_CONSENSO[k.tipo] ?? k.tipo}{per ? ` · ${per}` : ''}</b><span>dato il {corto(k.dato.slice(0, 10))} · versione {k.versione_documento}</span></span></div>;
+      })}
+    </div>
+    <p className="ges-sez">In arrivo</p>
+    <div className="ges-righe">
+      <div className="ges-riga"><span className="ges-ico" aria-hidden="true">👁</span><span className="ges-t"><b>Chi ha visto cosa</b><span>il registro delle letture e delle modifiche, per ogni persona</span></span><span className="ges-stato">in arrivo</span></div>
+      <div className="ges-riga"><span className="ges-ico" aria-hidden="true">⬇️</span><span className="ges-t"><b>Scarica tutti i tuoi dati</b><span>in un file da conservare o portare altrove</span></span><span className="ges-stato">in arrivo</span></div>
+    </div>
+  </>;
+}
+
+/* =========================================================== nuove cose */
+
+function NuovoGruppo({ c }: { c: Comune }) {
+  const [nome, setNome] = useState('');
+  const [invio, setInvio] = useState(false);
+  async function crea(ev: FormEvent) {
+    ev.preventDefault();
+    setInvio(true);
+    try { const s = await api.creaSpazio(nome.trim()); await c.fatto(`Gruppo «${s.nome}» creato`); c.cambia(`nuova-persona:${s.id}`); }
+    catch (x) { c.setErrore(messaggio(x)); setInvio(false); }
+  }
+  return (
+    <form onSubmit={crea} className="ges-modulo">
+      <Titolo t="Nuovo gruppo o famiglia" indietro={() => c.cambia('famiglie')}
+        sub="Per tenere separate cose diverse: la famiglia d'origine con i genitori, la tua con tua moglie e i figli, un amico. Chi inviti in un gruppo vede tutte le sue persone, e solo quelle." />
+      <label className="acc-lab" htmlFor="ng-nome">Nome</label>
+      <input id="ng-nome" className="acc-campo" value={nome} onChange={(e) => setNome(e.target.value)} required maxLength={80} placeholder="es. Casa nostra, Famiglia Bianchi, Amici" autoFocus />
+      <button className="acc-cta" style={{ marginTop: 20 }} disabled={invio || !nome.trim()}>{invio ? 'Creo…' : 'Crea e aggiungi una persona'}</button>
+    </form>
+  );
+}
+
+function NuovaPersonaPagina({ c, spazio }: { c: Comune; spazio?: string | undefined }) {
+  const gruppi = c.famiglie.filter((f) => f.ruolo !== 'lettore').map((f) => ({ id: f.id, nome: f.nome }));
+  return (
+    <div className="ges-modulo">
+      <Titolo t="Aggiungi una persona" indietro={() => c.cambia('famiglie')}
+        sub="Un familiare, un amico o te stesso. Potrai invitare chi ti aiuta." />
+      <ModuloPersona gruppi={gruppi} {...(spazio ? { gruppo: spazio } : {})} etichetta={(n) => `Aggiungi ${n}`}
+        dopo={async (nuova) => { await c.fatto(`${nuova.nome} aggiunto`); c.scegli(nuova.id); c.cambia('famiglie'); }} />
+    </div>
+  );
+}

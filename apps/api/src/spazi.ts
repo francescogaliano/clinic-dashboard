@@ -4,11 +4,11 @@
  * Tutte le rotte qui richiedono un utente collegato. Le operazioni che
  * toccano piu' righe passano da un batch: o vanno a buon fine tutte, o nessuna.
  */
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import {
-  AREE_BASE, AccettaInvito, CONSENSI_ACCOUNT, NuovaPersona, NuovoConsensoAccount, NuovoInvito, NuovoSpazio,
-  VERSIONI_DOCUMENTI, leggiCodiceFiscale, normalizzaCodiceFiscale, type Consenso, type PersonaSeguita, type Invito, type InvitoCreato, type Membro, type Persona, type Ruolo, type Spazio,
+  AREE_BASE, AccettaInvito, CONSENSI_ACCOUNT, CambiaRuolo, NuovaParentela, NuovaPersona, NuovoConsensoAccount, NuovoInvito, NuovoSpazio,
+  RinominaSpazio, SpostaPersona, VERSIONI_DOCUMENTI, inversa, leggiCodiceFiscale, sessoDaRelazione, type Consenso, type Famiglia, type Sesso, type PersonaSeguita, type Invito, type InvitoCreato, type Membro, type Persona, type Ruolo, type Spazio,
 } from '@quadro/shared';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
@@ -35,7 +35,7 @@ function primoErrore(e: { issues: { message: string }[] }): string {
 export const spazi = new Hono<Contesto>();
 /* Middleware solo sui percorsi di questo modulo: un use('*') su un router
    montato in /api catturerebbe anche /api/salute e il login. */
-for (const percorso of ['/consensi', '/consensi/*', '/spazi', '/spazi/*', '/persone', '/persone/:id', '/inviti/*']) {
+for (const percorso of ['/consensi', '/consensi/*', '/spazi', '/spazi/*', '/persone', '/persone/:id', '/persone/:id/parentela', '/persone/:id/sposta', '/inviti/*', '/famiglie', '/richieste/*']) {
   spazi.use(percorso, bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ errore: 'Richiesta troppo grande' }, 413) }));
   spazi.use(percorso, richiediUtente);
 }
@@ -130,33 +130,15 @@ spazi.get('/spazi/:id/persone', async (c) => {
   return c.json(r.results);
 });
 
+/** Una persona in un gruppo che esiste gia' (stesse regole di POST /persone con spazio_id). */
 spazi.post('/spazi/:id/persone', async (c) => {
-  const io = c.get('utente');
-  const spazioId = c.req.param('id');
-  const ruolo = await ruoloNelloSpazio(c.env.DB, spazioId, io.id);
-  if (!puo(ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
-  if (!puo(ruolo, 'scrivere')) return c.json({ errore: 'Il tuo ruolo permette solo di leggere' }, 403);
-
-  const d = NuovaPersona.safeParse(await leggiJson(c.req.raw));
-  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
-  const p = d.data;
-  const tipo = p.base_giuridica === 'rappresentante_legale' ? 'rappresentanza' : 'dati_salute';
-  if (p.versione_documento !== VERSIONI_DOCUMENTI[tipo]) {
-    return c.json({ errore: 'Versione del documento non aggiornata: ricarica la pagina' }, 409);
-  }
-
-  const personaId = nuovoId('p');
-  await c.env.DB.batch(istruzioniPersona(c.env.DB, io.id, spazioId, personaId, p, tipo, new Date().toISOString()));
-  // si restituisce cio' che e' stato salvato, riletto dal database
-  const persona = await c.env.DB.prepare('SELECT id, spazio_id, nome, cognome, nato, base_giuridica FROM persone WHERE id = ?')
-    .bind(personaId).first<Persona>();
-  return c.json(persona, 201);
+  const corpo = await leggiJson(c.req.raw);
+  return creaPersona(c, corpo && typeof corpo === 'object' ? { ...corpo, spazio_id: c.req.param('id') } : corpo);
 });
-
 
 /* consenso, persona e aree di partenza: sempre insieme, in una transazione */
 function istruzioniPersona(db: D1Database, utenteId: string, spazioId: string, personaId: string,
-  p: { nome: string; cognome: string; nato: string | null; base_giuridica: string; versione_documento: string; estremi: string; codice_fiscale?: string },
+  p: { nome: string; cognome: string; nato: string | null; base_giuridica: string; versione_documento: string; estremi: string; codice_fiscale?: string; sesso?: Sesso; relazione?: string },
   tipo: 'rappresentanza' | 'dati_salute', ora: string): D1PreparedStatement[] {
   const consensoId = nuovoId('cons');
   return [
@@ -165,9 +147,11 @@ function istruzioniPersona(db: D1Database, utenteId: string, spazioId: string, p
        VALUES (?, ?, ?, ?, ?, ?, ?, 'web', ?)`,
     ).bind(consensoId, utenteId, spazioId, personaId, tipo, p.versione_documento, ora, p.estremi),
     db.prepare(
-      `INSERT INTO persone (id, spazio_id, base_giuridica, consenso_id, nome, cognome, nato, codice_fiscale, creato, modificato)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).bind(personaId, spazioId, p.base_giuridica, consensoId, p.nome, p.cognome, p.nato, p.codice_fiscale ?? '', ora, ora),
+      `INSERT INTO persone (id, spazio_id, base_giuridica, consenso_id, nome, cognome, nato, codice_fiscale, sesso, creato, modificato)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(personaId, spazioId, p.base_giuridica, consensoId, p.nome, p.cognome, p.nato, p.codice_fiscale ?? '', p.sesso ?? '', ora, ora),
+    ...(p.relazione ? [db.prepare('INSERT INTO parentele (persona_id, utente_id, relazione, inversa) VALUES (?, ?, ?, ?)')
+      .bind(personaId, utenteId, p.relazione, p.relazione === 'io' ? 'io' : '')] : []),
     ...AREE_BASE.map((a, i) =>
       db.prepare('INSERT INTO aree (persona_id, id, nome, colore, gruppo, ordine) VALUES (?, ?, ?, ?, ?, ?)')
         .bind(personaId, a.id, a.nome, a.colore, a.gruppo, i)),
@@ -184,8 +168,12 @@ spazi.get('/persone', async (c) => {
   const db = c.env.DB;
   const [pers, altri] = await db.batch([
     db.prepare(
-      `SELECT p.id, p.spazio_id, p.nome, p.cognome, p.nato, p.base_giuridica, m.ruolo
-       FROM persone p JOIN membri m ON m.spazio_id = p.spazio_id AND m.utente_id = ? ORDER BY p.creato`,
+      `SELECT p.id, p.spazio_id, p.nome, p.cognome, p.nato, p.base_giuridica, p.sesso, m.ruolo, s.nome AS famiglia,
+              COALESCE(pa.relazione, '') AS relazione
+       FROM persone p JOIN membri m ON m.spazio_id = p.spazio_id AND m.utente_id = ?1
+       JOIN spazi s ON s.id = p.spazio_id
+       LEFT JOIN parentele pa ON pa.persona_id = p.id AND pa.utente_id = ?1
+       ORDER BY s.creato, p.creato`,
     ).bind(io.id),
     db.prepare(
       `SELECT m.spazio_id, u.nome, u.email, m.ruolo FROM membri m JOIN utenti u ON u.id = m.utente_id
@@ -196,35 +184,50 @@ spazi.get('/persone', async (c) => {
   for (const a of (altri!.results as { spazio_id: string; nome: string; email: string; ruolo: Ruolo }[])) {
     perGruppo.set(a.spazio_id, [...(perGruppo.get(a.spazio_id) ?? []), { nome: a.nome, email: a.email, ruolo: a.ruolo }]);
   }
-  const lista: PersonaSeguita[] = (pers!.results as (Persona & { ruolo: Ruolo })[]).map((p) => ({ ...p, aiutanti: perGruppo.get(p.spazio_id) ?? [] }));
+  const lista: PersonaSeguita[] = (pers!.results as (Persona & { ruolo: Ruolo; sesso: Sesso; relazione: string; famiglia: string })[])
+    .map((p) => ({ ...p, aiutanti: perGruppo.get(p.spazio_id) ?? [] }));
   await registra(db, { utenteId: io.id, azione: 'lettura', risorsa: 'persone', dettaglio: { righe: lista.length } });
   return c.json(lista);
 });
 
 /**
- * Aggiungere una persona da seguire: nasce con il suo gruppo, di cui sei responsabile.
- * Gruppo, consenso, persona e aree in UNA transazione.
+ * Aggiungere una persona da seguire, in un gruppo che hai gia' (`spazio_id`) oppure
+ * in un gruppo nuovo di cui sei responsabile (nome in `famiglia`, se no il suo nome).
+ * Gruppo, consenso, persona, parentela e aree in UNA transazione.
  */
-spazi.post('/persone', async (c) => {
+spazi.post('/persone', async (c) => creaPersona(c, await leggiJson(c.req.raw)));
+
+async function creaPersona(c: Context<Contesto>, corpo: unknown) {
   const io = c.get('utente');
-  const d = NuovaPersona.safeParse(await leggiJson(c.req.raw));
+  const d = NuovaPersona.safeParse(corpo);
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
-  if (!(await consensiAccountValidi(c.env.DB, io.id))) {
+  const p = d.data;
+  let spazioEsistente: string | null = null;
+  if (p.spazio_id) {
+    const ruolo = await ruoloNelloSpazio(c.env.DB, p.spazio_id, io.id);
+    if (!puo(ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
+    if (!puo(ruolo, 'scrivere')) return c.json({ errore: 'Il tuo ruolo permette solo di leggere' }, 403);
+    spazioEsistente = p.spazio_id;
+  } else if (!(await consensiAccountValidi(c.env.DB, io.id))) {
     return c.json({ errore: "Prima vanno accettati i termini d'uso e l'informativa privacy" }, 403);
   }
-  const p = d.data;
   const tipo = p.base_giuridica === 'rappresentante_legale' ? 'rappresentanza' : 'dati_salute';
   if (p.versione_documento !== VERSIONI_DOCUMENTI[tipo]) {
     return c.json({ errore: 'Versione del documento non aggiornata: ricarica la pagina' }, 409);
   }
   /* riconoscere la persona: codice fiscale, oppure (senza) cognome e data di nascita */
   let cf = '';
+  let sesso: Sesso = sessoDaRelazione(p.relazione);
   if (!p.senza_cf) {
     const letto = leggiCodiceFiscale(p.codice_fiscale);
     if (!letto) return c.json({ errore: 'Codice fiscale non valido: controlla lettere e cifre (sono 16)' }, 400);
     if (p.nato && p.nato !== letto.nato) return c.json({ errore: 'La data di nascita non coincide con il codice fiscale' }, 400);
     cf = letto.cf;
     p.nato = letto.nato;
+    sesso = letto.sesso;
+    if (p.relazione && sessoDaRelazione(p.relazione) && sessoDaRelazione(p.relazione) !== sesso) {
+      return c.json({ errore: `Il codice fiscale e' di ${sesso === 'F' ? 'una donna' : 'un uomo'}: controlla chi e' per te` }, 400);
+    }
   } else if (!p.cognome || !p.nato) {
     return c.json({ errore: 'Senza codice fiscale servono cognome e data di nascita' }, 400);
   }
@@ -234,22 +237,31 @@ spazi.post('/persone', async (c) => {
      WHERE m.utente_id = ? AND (${cf ? 'p.codice_fiscale = ?' : "lower(trim(p.nome)) = lower(?) AND lower(trim(p.cognome)) = lower(?) AND p.nato = ?"}) LIMIT 1`,
   ).bind(io.id, ...(cf ? [cf] : [p.nome, p.cognome, p.nato])).first<{ nome: string; cognome: string }>();
   if (mia) return c.json({ errore: `Segui gia' questa persona: e' «${`${mia.nome} ${mia.cognome}`.trim()}» nel tuo elenco` }, 409);
-  p.codice_fiscale = cf;
-  const spazioId = nuovoId('sp');
+  /* il proprio profilo e' uno solo */
+  if (p.relazione === 'io') {
+    const gia = await c.env.DB.prepare(
+      "SELECT p.nome, p.cognome FROM parentele pa JOIN persone p ON p.id = pa.persona_id WHERE pa.utente_id = ? AND pa.relazione = 'io'",
+    ).bind(io.id).first<{ nome: string; cognome: string }>();
+    if (gia) return c.json({ errore: `Il tuo profilo c'e' gia': e' «${`${gia.nome} ${gia.cognome}`.trim()}»` }, 409);
+  }
+  const salvare = { ...p, codice_fiscale: cf, sesso };
+  const spazioId = spazioEsistente ?? nuovoId('sp');
   const personaId = nuovoId('p');
   const ora = new Date().toISOString();
   await c.env.DB.batch([
-    c.env.DB.prepare('INSERT INTO spazi (id, nome, creato, creato_da) VALUES (?, ?, ?, ?)').bind(spazioId, `${p.nome} ${p.cognome}`.trim(), ora, io.id),
-    c.env.DB.prepare("INSERT INTO membri (spazio_id, utente_id, ruolo, aggiunto) VALUES (?, ?, 'titolare', ?)").bind(spazioId, io.id, ora),
-    voceRegistro(c.env.DB, { utenteId: io.id, spazioId, azione: 'creazione', risorsa: 'spazi/' + spazioId }),
-    ...istruzioniPersona(c.env.DB, io.id, spazioId, personaId, p, tipo, ora),
+    ...(spazioEsistente ? [] : [
+      c.env.DB.prepare('INSERT INTO spazi (id, nome, creato, creato_da) VALUES (?, ?, ?, ?)').bind(spazioId, p.famiglia || `${p.nome} ${p.cognome}`.trim(), ora, io.id),
+      c.env.DB.prepare("INSERT INTO membri (spazio_id, utente_id, ruolo, aggiunto) VALUES (?, ?, 'titolare', ?)").bind(spazioId, io.id, ora),
+      voceRegistro(c.env.DB, { utenteId: io.id, spazioId, azione: 'creazione', risorsa: 'spazi/' + spazioId }),
+    ]),
+    ...istruzioniPersona(c.env.DB, io.id, spazioId, personaId, salvare, tipo, ora),
   ]);
   const persona = await c.env.DB.prepare('SELECT id, spazio_id, nome, cognome, nato, base_giuridica FROM persone WHERE id = ?')
     .bind(personaId).first<Persona>();
   if (cf) await chiediAiResponsabili(c.env, io, cf, personaId);
   // risposta identica sia che la persona fosse gia' seguita da altri sia che no: nessun dato rivelato
   return c.json(persona, 201);
-});
+}
 
 const RICHIESTA_GIORNI = 30;
 /**
@@ -283,7 +295,7 @@ async function chiediAiResponsabili(env: Contesto['Bindings'], io: { id: string;
           testo:
             `${chi} ha aggiunto su Quadro Clinico una persona con lo stesso codice fiscale di ${a.nome}, che segui tu.\n\n` +
             `Non gli abbiamo detto che ${a.nome} e' gia' su Quadro, ne' gli abbiamo mostrato niente.\n` +
-            `Se vi conoscete e vuoi che veda lo stesso quadro, invitalo da «Chi ti aiuta». Altrimenti ignora questa email.\n`,
+            `Se vi conoscete e vuoi che veda lo stesso quadro, invitalo da «Famiglia e persone», alla voce «Richieste». Altrimenti ignora questa email.\n`,
         }, env.RISPONDI_A_EMAIL);
       } catch { /* la richiesta resta registrata */ }
     }
@@ -356,6 +368,8 @@ spazi.delete('/spazi/:id/membri/:utente', async (c) => {
     if (esiste === 'titolare') return c.json({ errore: "Lo spazio non puo' restare senza titolare" }, 409);
     return c.json(NON_TROVATO, 404);
   }
+  // le sue parentele con le persone del gruppo se ne vanno con lui
+  await c.env.DB.prepare('DELETE FROM parentele WHERE utente_id = ? AND persona_id IN (SELECT id FROM persone WHERE spazio_id = ?)').bind(altro, spazioId).run();
   await registra(c.env.DB, { utenteId: io.id, spazioId, azione: 'eliminazione', risorsa: `spazi/${spazioId}/membri/${altro}` });
   return c.json({ rimosso: true });
 });
@@ -389,6 +403,9 @@ spazi.post('/spazi/:id/inviti', async (c) => {
   ).bind(spazioId, d.data.email).first();
   if (giaMembro) return c.json({ errore: "Questa persona e' gia' nello spazio" }, 409);
 
+  /* parentele dichiarate: solo per persone di questo gruppo, mai «io» (si dice da se') */
+  const delGruppo = new Set((await c.env.DB.prepare('SELECT id FROM persone WHERE spazio_id = ?').bind(spazioId).all<{ id: string }>()).results.map((r) => r.id));
+  const parentele = Object.fromEntries(Object.entries(d.data.parentele).filter(([k, v]) => delGruppo.has(k) && v && v !== 'io'));
   const token = casuale(32);
   const id = nuovoId('inv');
   const adesso = Date.now();
@@ -398,8 +415,8 @@ spazi.post('/spazi/:id/inviti', async (c) => {
     c.env.DB.prepare('UPDATE inviti SET revocato = ? WHERE spazio_id = ? AND email = ? AND accettato IS NULL AND revocato IS NULL')
       .bind(new Date(adesso).toISOString(), spazioId, d.data.email),
     c.env.DB.prepare(
-      `INSERT INTO inviti (id, spazio_id, email, ruolo, token_hash, creato, creato_da, scade) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).bind(id, spazioId, d.data.email, d.data.ruolo, await sha256(token), new Date(adesso).toISOString(), io.id, scade),
+      `INSERT INTO inviti (id, spazio_id, email, ruolo, token_hash, creato, creato_da, scade, parentele) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(id, spazioId, d.data.email, d.data.ruolo, await sha256(token), new Date(adesso).toISOString(), io.id, scade, JSON.stringify(parentele)),
     voceRegistro(c.env.DB, { utenteId: io.id, spazioId, azione: 'invito', risorsa: 'inviti/' + id, dettaglio: { ruolo: d.data.ruolo } }),
   ]);
 
@@ -450,9 +467,9 @@ spazi.post('/inviti/accetta', async (c) => {
   }
   const adesso = new Date().toISOString();
   const inv = await c.env.DB.prepare(
-    `SELECT id, spazio_id, email, ruolo FROM inviti
+    `SELECT id, spazio_id, email, ruolo, parentele FROM inviti
      WHERE token_hash = ? AND accettato IS NULL AND revocato IS NULL AND scade > ?`,
-  ).bind(await sha256(d.data.token), adesso).first<{ id: string; spazio_id: string; email: string; ruolo: Ruolo }>();
+  ).bind(await sha256(d.data.token), adesso).first<{ id: string; spazio_id: string; email: string; ruolo: Ruolo; parentele: string }>();
   if (!inv || inv.email !== io.email) {
     await registra(c.env.DB, { utenteId: io.id, azione: 'invito', esito: 'negato', dettaglio: { fase: 'accettazione' } });
     return c.json(ERRORE, 400);
@@ -468,6 +485,224 @@ spazi.post('/inviti/accetta', async (c) => {
         .bind(inv.spazio_id, io.id, inv.ruolo, adesso, inv.id),
     );
   }
+  /* chi e' per ciascuna persona, come l'ha indicato chi invita: si salva nei due versi
+     (dal sesso della persona, «figlia» -> la persona e' «padre» o «madre»). Una parentela
+     che l'utente ha gia' indicato da se' non si tocca. */
+  let dette: Record<string, string> = {};
+  try { dette = JSON.parse(inv.parentele) as Record<string, string>; } catch { /* nessuna */ }
+  const sessi = new Map((await c.env.DB.prepare('SELECT id, sesso FROM persone WHERE spazio_id = ?').bind(inv.spazio_id).all<{ id: string; sesso: Sesso }>()).results.map((r) => [r.id, r.sesso]));
+  for (const [personaId, parola] of Object.entries(dette)) {
+    if (!sessi.has(personaId) || parola === 'io') continue;
+    istruzioni.push(c.env.DB.prepare(
+      'INSERT INTO parentele (persona_id, utente_id, relazione, inversa) VALUES (?, ?, ?, ?) ON CONFLICT (persona_id, utente_id) DO NOTHING',
+    ).bind(personaId, io.id, inversa(parola, sessi.get(personaId)!), parola));
+  }
   await c.env.DB.batch(istruzioni);
   return c.json({ spazio_id: inv.spazio_id });
+});
+
+/* ======================================================= famiglie e gruppi */
+
+/**
+ * Tutti i tuoi gruppi in una volta, per la pagina «Famiglia e persone»:
+ * persone (con chi sono per te), membri (con chi sono per ciascuna persona),
+ * e, se ne sei responsabile, inviti aperti e richieste d'aiuto da guardare.
+ */
+spazi.get('/famiglie', async (c) => {
+  const io = c.get('utente');
+  const db = c.env.DB;
+  const adesso = new Date().toISOString();
+  const [gruppi, pers, mem, par, inv, ric] = await db.batch([
+    db.prepare('SELECT s.id, s.nome, m.ruolo FROM spazi s JOIN membri m ON m.spazio_id = s.id AND m.utente_id = ? ORDER BY s.creato').bind(io.id),
+    db.prepare(
+      `SELECT p.spazio_id, p.id, p.nome, p.cognome, p.nato, p.sesso, p.codice_fiscale, COALESCE(pa.relazione, '') AS relazione
+       FROM persone p JOIN membri m ON m.spazio_id = p.spazio_id AND m.utente_id = ?1
+       LEFT JOIN parentele pa ON pa.persona_id = p.id AND pa.utente_id = ?1 ORDER BY p.creato`,
+    ).bind(io.id),
+    db.prepare(
+      `SELECT m.spazio_id, m.utente_id, u.email, u.nome, m.ruolo, m.aggiunto FROM membri m JOIN utenti u ON u.id = m.utente_id
+       WHERE m.spazio_id IN (SELECT spazio_id FROM membri WHERE utente_id = ?) ORDER BY m.aggiunto`,
+    ).bind(io.id),
+    db.prepare(
+      `SELECT pa.persona_id, pa.utente_id, pa.inversa FROM parentele pa JOIN persone p ON p.id = pa.persona_id
+       WHERE pa.inversa <> '' AND p.spazio_id IN (SELECT spazio_id FROM membri WHERE utente_id = ?)`,
+    ).bind(io.id),
+    db.prepare(
+      `SELECT i.spazio_id, i.id, i.email, i.ruolo, i.creato, i.scade, i.parentele FROM inviti i
+       WHERE i.accettato IS NULL AND i.revocato IS NULL AND i.scade > ?2
+       AND i.spazio_id IN (SELECT spazio_id FROM membri WHERE utente_id = ?1 AND ruolo = 'titolare') ORDER BY i.creato`,
+    ).bind(io.id, adesso),
+    db.prepare(
+      `SELECT p.spazio_id, r.id, r.persona_id, p.nome AS persona, u.nome, u.email, r.creato FROM richieste_accesso r
+       JOIN persone p ON p.id = r.persona_id JOIN utenti u ON u.id = r.utente_id
+       WHERE r.ignorata IS NULL AND u.stato = 'attivo'
+       AND p.spazio_id IN (SELECT spazio_id FROM membri WHERE utente_id = ?1 AND ruolo = 'titolare')
+       AND NOT EXISTS (SELECT 1 FROM membri m2 WHERE m2.spazio_id = p.spazio_id AND m2.utente_id = r.utente_id)
+       ORDER BY r.creato DESC`,
+    ).bind(io.id),
+  ]);
+  type ConGruppo<T> = T & { spazio_id: string };
+  const per = <T,>(righe: unknown[], id: string) => (righe as ConGruppo<T>[]).filter((r) => r.spazio_id === id).map(({ spazio_id: _, ...r }) => r as unknown as T);
+  const inverse = new Map<string, Record<string, string>>();
+  for (const r of par!.results as { persona_id: string; utente_id: string; inversa: string }[]) {
+    inverse.set(r.utente_id, { ...(inverse.get(r.utente_id) ?? {}), [r.persona_id]: r.inversa });
+  }
+  const lista: Famiglia[] = (gruppi!.results as { id: string; nome: string; ruolo: Ruolo }[]).map((g) => {
+    const persone = per<Famiglia['persone'][number]>(pers!.results, g.id);
+    const ids = new Set(persone.map((x) => x.id));
+    return {
+      ...g,
+      // il codice fiscale si mostra mascherato, e solo a chi puo' modificare
+      persone: persone.map((x) => ({ ...x, codice_fiscale: g.ruolo === 'lettore' || !x.codice_fiscale ? '' : `${x.codice_fiscale.slice(0, 3)}•••••••••${x.codice_fiscale.slice(12)}` })),
+      membri: per<Membro>(mem!.results, g.id).map((m) => ({
+        ...m, parentele: Object.fromEntries(Object.entries(inverse.get(m.utente_id) ?? {}).filter(([k]) => ids.has(k))),
+      })),
+      inviti: per<Invito & { parentele: string }>(inv!.results, g.id).map((i) => {
+        let pa: Record<string, string> = {};
+        try { pa = JSON.parse(i.parentele) as Record<string, string>; } catch { /* vuoto */ }
+        return { ...i, parentele: pa };
+      }),
+      richieste: per<Famiglia['richieste'][number]>(ric!.results, g.id),
+    };
+  });
+  await registra(db, { utenteId: io.id, azione: 'lettura', risorsa: 'famiglie', dettaglio: { gruppi: lista.length } });
+  return c.json(lista);
+});
+
+
+spazi.patch('/spazi/:id', async (c) => {
+  const io = c.get('utente');
+  const spazioId = c.req.param('id');
+  const ruolo = await ruoloNelloSpazio(c.env.DB, spazioId, io.id);
+  if (!puo(ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
+  if (!puo(ruolo, 'gestire')) return c.json({ errore: 'Solo il responsabile puo\' rinominare il gruppo' }, 403);
+  const d = RinominaSpazio.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE spazi SET nome = ? WHERE id = ?').bind(d.data.nome, spazioId),
+    voceRegistro(c.env.DB, { utenteId: io.id, spazioId, azione: 'modifica', risorsa: 'spazi/' + spazioId }),
+  ]);
+  const r = await c.env.DB.prepare('SELECT nome FROM spazi WHERE id = ?').bind(spazioId).first<{ nome: string }>();
+  return c.json({ id: spazioId, nome: r!.nome });
+});
+
+/**
+ * Si chiude solo un gruppo vuoto: le persone si spostano o si eliminano prima, una per una.
+ * La riga del gruppo resta (la citano i consensi dati in quel gruppo, che non si toccano):
+ * se ne vanno i membri e gli inviti aperti, e nessuno lo vede piu'.
+ */
+spazi.delete('/spazi/:id', async (c) => {
+  const io = c.get('utente');
+  const spazioId = c.req.param('id');
+  const ruolo = await ruoloNelloSpazio(c.env.DB, spazioId, io.id);
+  if (!puo(ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
+  if (!puo(ruolo, 'gestire')) return c.json({ errore: 'Solo il responsabile puo\' eliminare il gruppo' }, 403);
+  const PIENO = { errore: 'Nel gruppo ci sono ancora persone: spostale o eliminale prima' };
+  if (await c.env.DB.prepare('SELECT 1 FROM persone WHERE spazio_id = ? LIMIT 1').bind(spazioId).first()) return c.json(PIENO, 409);
+  const vuoto = 'NOT EXISTS (SELECT 1 FROM persone WHERE spazio_id = ?1)';   // di nuovo nell'istruzione: niente corse
+  const [, , tolti] = await c.env.DB.batch([
+    c.env.DB.prepare(`UPDATE inviti SET revocato = ?2 WHERE spazio_id = ?1 AND accettato IS NULL AND revocato IS NULL AND ${vuoto}`).bind(spazioId, new Date().toISOString()),
+    voceRegistro(c.env.DB, { utenteId: io.id, spazioId, azione: 'eliminazione', risorsa: 'spazi/' + spazioId }),
+    c.env.DB.prepare(`DELETE FROM membri WHERE spazio_id = ?1 AND ${vuoto}`).bind(spazioId),
+  ]);
+  if (!tolti!.meta.changes) return c.json(PIENO, 409);
+  return c.json({ eliminato: true });
+});
+
+/** Cambiare il ruolo di un membro. Il gruppo non resta mai senza responsabile (condizione nella stessa istruzione). */
+spazi.patch('/spazi/:id/membri/:utente', async (c) => {
+  const io = c.get('utente');
+  const spazioId = c.req.param('id');
+  const altro = c.req.param('utente');
+  const ruolo = await ruoloNelloSpazio(c.env.DB, spazioId, io.id);
+  if (!puo(ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
+  if (!puo(ruolo, 'gestire')) return c.json({ errore: 'Solo il responsabile gestisce i ruoli' }, 403);
+  const d = CambiaRuolo.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  const r = await c.env.DB.prepare(
+    `UPDATE membri SET ruolo = ?3 WHERE spazio_id = ?1 AND utente_id = ?2
+     AND NOT (ruolo = 'titolare' AND ?3 <> 'titolare' AND (SELECT COUNT(*) FROM membri WHERE spazio_id = ?1 AND ruolo = 'titolare') <= 1)`,
+  ).bind(spazioId, altro, d.data.ruolo).run();
+  if (r.meta.changes !== 1) {
+    if ((await ruoloNelloSpazio(c.env.DB, spazioId, altro)) === 'titolare') return c.json({ errore: "Il gruppo non puo' restare senza responsabile: prima nominane un altro" }, 409);
+    return c.json(NON_TROVATO, 404);
+  }
+  await registra(c.env.DB, { utenteId: io.id, spazioId, azione: 'modifica', risorsa: `spazi/${spazioId}/membri/${altro}`, dettaglio: { ruolo: d.data.ruolo } });
+  const salvato = await ruoloNelloSpazio(c.env.DB, spazioId, altro);
+  return c.json({ utente_id: altro, ruolo: salvato });
+});
+
+/** Chi e' una persona per te. Si tiene l'altro verso solo se resta coerente. */
+spazi.put('/persone/:id/parentela', async (c) => {
+  const io = c.get('utente');
+  const personaId = c.req.param('id');
+  const acc = await ruoloSullaPersona(c.env.DB, personaId, io.id);
+  if (!acc || !puo(acc.ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
+  const d = NuovaParentela.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  const rel = d.data.relazione;
+  const pers = await c.env.DB.prepare('SELECT sesso FROM persone WHERE id = ?').bind(personaId).first<{ sesso: Sesso }>();
+  if (pers?.sesso && sessoDaRelazione(rel) && sessoDaRelazione(rel) !== pers.sesso) {
+    return c.json({ errore: `Non torna con il sesso della persona: scegli ${pers.sesso === 'F' ? 'la forma femminile' : 'la forma maschile'}` }, 400);
+  }
+  const prima = await c.env.DB.prepare('SELECT inversa FROM parentele WHERE persona_id = ? AND utente_id = ?').bind(personaId, io.id).first<{ inversa: string }>();
+  const inv = rel === 'io' ? 'io' : prima?.inversa && prima.inversa !== 'io' && inversa(prima.inversa, pers?.sesso ?? '') === rel ? prima.inversa : '';
+  if (rel === 'io') {
+    const gia = await c.env.DB.prepare(
+      "SELECT p.nome FROM parentele pa JOIN persone p ON p.id = pa.persona_id WHERE pa.relazione = 'io' AND ((pa.utente_id = ? AND pa.persona_id <> ?) OR (pa.persona_id = ? AND pa.utente_id <> ?))",
+    ).bind(io.id, personaId, personaId, io.id).first<{ nome: string }>();
+    if (gia) return c.json({ errore: `«Sono io» e' gia' indicato per «${gia.nome}»` }, 409);
+  }
+  await c.env.DB.batch([
+    rel || inv
+      ? c.env.DB.prepare(
+        `INSERT INTO parentele (persona_id, utente_id, relazione, inversa) VALUES (?, ?, ?, ?)
+         ON CONFLICT (persona_id, utente_id) DO UPDATE SET relazione = excluded.relazione, inversa = excluded.inversa`,
+      ).bind(personaId, io.id, rel, inv)
+      : c.env.DB.prepare('DELETE FROM parentele WHERE persona_id = ? AND utente_id = ?').bind(personaId, io.id),
+    voceRegistro(c.env.DB, { utenteId: io.id, spazioId: acc.spazioId, personaId, azione: 'modifica', risorsa: `persone/${personaId}/parentela` }),
+  ]);
+  const r = await c.env.DB.prepare('SELECT relazione, inversa FROM parentele WHERE persona_id = ? AND utente_id = ?').bind(personaId, io.id).first<{ relazione: string; inversa: string }>();
+  return c.json(r ?? { relazione: '', inversa: '' });
+});
+
+/**
+ * Spostare una persona in un altro dei tuoi gruppi. Serve essere responsabile
+ * di tutti e due: chi sta nel gruppo nuovo comincia a vederla, chi stava solo
+ * nel vecchio smette. Il gruppo vecchio, se resta vuoto, resta (si elimina a parte).
+ */
+spazi.post('/persone/:id/sposta', async (c) => {
+  const io = c.get('utente');
+  const personaId = c.req.param('id');
+  const acc = await ruoloSullaPersona(c.env.DB, personaId, io.id);
+  if (!acc || !puo(acc.ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
+  const d = SpostaPersona.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  const verso = await ruoloNelloSpazio(c.env.DB, d.data.spazio_id, io.id);
+  if (!puo(verso, 'leggere')) return c.json(NON_TROVATO, 404);
+  if (!puo(acc.ruolo, 'gestire') || !puo(verso, 'gestire')) return c.json({ errore: 'Serve essere responsabile di tutti e due i gruppi' }, 403);
+  if (d.data.spazio_id === acc.spazioId) return c.json({ errore: "E' gia' in questo gruppo" }, 409);
+  await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE persone SET spazio_id = ? WHERE id = ? AND spazio_id = ?').bind(d.data.spazio_id, personaId, acc.spazioId),
+    // chi non e' nel gruppo nuovo non la vede piu': via anche le sue parentele con lei
+    c.env.DB.prepare('DELETE FROM parentele WHERE persona_id = ? AND utente_id NOT IN (SELECT utente_id FROM membri WHERE spazio_id = ?)').bind(personaId, d.data.spazio_id),
+    voceRegistro(c.env.DB, { utenteId: io.id, spazioId: d.data.spazio_id, personaId, azione: 'modifica', risorsa: 'persone/' + personaId, dettaglio: { da: acc.spazioId } }),
+  ]);
+  const r = await c.env.DB.prepare('SELECT spazio_id FROM persone WHERE id = ?').bind(personaId).first<{ spazio_id: string }>();
+  return c.json({ id: personaId, spazio_id: r!.spazio_id });
+});
+
+/** Lasciar cadere una richiesta d'aiuto: non si mostra piu'. La riga resta, segnata. */
+spazi.post('/richieste/:id/ignora', async (c) => {
+  const io = c.get('utente');
+  const id = c.req.param('id');
+  const r = await c.env.DB.prepare('SELECT r.persona_id, p.spazio_id FROM richieste_accesso r JOIN persone p ON p.id = r.persona_id WHERE r.id = ?')
+    .bind(id).first<{ persona_id: string; spazio_id: string }>();
+  const ruolo = r ? await ruoloNelloSpazio(c.env.DB, r.spazio_id, io.id) : null;
+  if (!r || !puo(ruolo, 'gestire')) return c.json(NON_TROVATO, 404);
+  await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE richieste_accesso SET ignorata = ? WHERE id = ? AND ignorata IS NULL').bind(new Date().toISOString(), id),
+    voceRegistro(c.env.DB, { utenteId: io.id, spazioId: r.spazio_id, personaId: r.persona_id, azione: 'invito', risorsa: 'richieste/' + id, dettaglio: { fase: 'ignorata' } }),
+  ]);
+  return c.json({ ignorata: true });
 });

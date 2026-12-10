@@ -4,6 +4,9 @@ import { DatabaseSync } from 'node:sqlite';
 import { AREE_BASE, Allegato, Evento, InvitoCreato, MAX_BYTE_ALLEGATO, Persona, Spazio, VERSIONI_DOCUMENTI } from '@quadro/shared';
 import { client, entra, entraConConsensi, nuovoBanco, type Banco, type Utente } from './aiuti';
 
+/* senza codice fiscale: una data diversa per ogni persona, cosi' non sono doppioni */
+let nNascita = 0;
+const unaData = () => `19${String(20 + (++nNascita % 70))}-03-12`;
 let b: Banco;
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -20,7 +23,7 @@ async function personaDi(u: Utente, nomeSpazio = 'Famiglia Bianchi'): Promise<{ 
   const c = client(b, u.cookie);
   const spazio = Spazio.parse(await (await c.post('/api/spazi', { nome: nomeSpazio })).json());
   const persona = Persona.parse(await (await c.post(`/api/spazi/${spazio.id}/persone`, {
-    nome: 'Giulio', cognome: 'Bianchi', base_giuridica: 'consenso_interessato', versione_documento: VERSIONI_DOCUMENTI.dati_salute,
+    nome: 'Giulio', cognome: 'Bianchi', nato: unaData(), senza_cf: true, base_giuridica: 'consenso_interessato', versione_documento: VERSIONI_DOCUMENTI.dati_salute,
   })).json());
   return { spazio, persona };
 }

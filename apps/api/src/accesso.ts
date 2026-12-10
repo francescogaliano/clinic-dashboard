@@ -232,13 +232,16 @@ accesso.post('/invito', async (c) => {
   const NO = { errore: 'Invito non valido o scaduto' };
   if (!token) return c.json(NO, 404);
   const r = await c.env.DB.prepare(
-    `SELECT i.email, i.ruolo, u.nome AS da_nome, u.email AS da_email,
-            (SELECT trim(p.nome || ' ' || p.cognome) FROM persone p WHERE p.spazio_id = i.spazio_id ORDER BY p.id LIMIT 1) AS persona
+    `SELECT i.email, i.ruolo, i.spazio_id, u.nome AS da_nome, u.email AS da_email
      FROM inviti i JOIN utenti u ON u.id = i.creato_da
      WHERE i.token_hash = ? AND i.accettato IS NULL AND i.revocato IS NULL AND i.scade > ?`,
-  ).bind(await sha256(token), iso(Date.now())).first<{ email: string; ruolo: 'caregiver' | 'lettore'; da_nome: string; da_email: string; persona: string | null }>();
+  ).bind(await sha256(token), iso(Date.now())).first<{ email: string; ruolo: 'caregiver' | 'lettore'; spazio_id: string; da_nome: string; da_email: string }>();
   if (!r) return c.json(NO, 404);
-  const a: AnteprimaInvito = { da: r.da_nome || mascheraEmail(r.da_email), persona: r.persona ?? '', ruolo: r.ruolo, email: mascheraEmail(r.email) };
+  /* le persone del gruppo: «Giulio Bianchi» se e' una, «Giulio e Maria» se sono piu' */
+  const pers = (await c.env.DB.prepare('SELECT nome, cognome FROM persone WHERE spazio_id = ? ORDER BY creato').bind(r.spazio_id).all<{ nome: string; cognome: string }>()).results;
+  const persona = pers.length === 1 ? `${pers[0]!.nome} ${pers[0]!.cognome}`.trim()
+    : pers.length > 1 ? `${pers.slice(0, -1).map((x) => x.nome).join(', ')} e ${pers.at(-1)!.nome}` : '';
+  const a: AnteprimaInvito = { da: r.da_nome || mascheraEmail(r.da_email), persona, ruolo: r.ruolo, email: mascheraEmail(r.email) };
   return c.json(a);
 });
 

@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Analita, Evento, InvitoCreato, Misura, Persona, Risoluzione, Spazio, VERSIONI_DOCUMENTI } from '@quadro/shared';
 import { client, entraConConsensi, nuovoBanco, type Banco, type Utente } from './aiuti';
 
+/* senza codice fiscale: una data diversa per ogni persona, cosi' non sono doppioni */
+let nNascita = 0;
+const unaData = () => `19${String(20 + (++nNascita % 70))}-03-12`;
 let b: Banco;
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -17,7 +20,7 @@ async function prepara(u: Utente, nomeSpazio = 'Famiglia Bianchi') {
   const c = client(b, u.cookie);
   const spazio = Spazio.parse(await (await c.post('/api/spazi', { nome: nomeSpazio })).json());
   const persona = Persona.parse(await (await c.post(`/api/spazi/${spazio.id}/persone`, {
-    nome: 'Giulio', base_giuridica: 'consenso_interessato', versione_documento: VERSIONI_DOCUMENTI.dati_salute,
+    nome: 'Giulio', cognome: 'Bianchi', nato: unaData(), senza_cf: true, base_giuridica: 'consenso_interessato', versione_documento: VERSIONI_DOCUMENTI.dati_salute,
   })).json());
   const ldl = Analita.parse(await (await c.post(`/api/persone/${persona.id}/analiti`, { nome: 'Colesterolo LDL', aree: ['cardio'], um: 'mg/dL' })).json());
   const evento = Evento.parse(await (await c.post(`/api/persone/${persona.id}/eventi`, { data: '2026-11-20', tipo: 'esame', tit: 'Esami del sangue' })).json());

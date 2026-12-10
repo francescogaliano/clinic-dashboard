@@ -62,7 +62,8 @@ export function App() {
   }, [fase, invito, anteprima]);
 
   if (fase.tipo === 'dentro') {
-    return <Dentro io={fase.io} avviso={avviso} invitato={Boolean(invito)} onEsci={async () => { await api.esci().catch(() => undefined); setFase({ tipo: 'fuori' }); }} />;
+    return <Dentro io={fase.io} avviso={avviso} invitato={Boolean(invito)} onIo={(io) => setFase({ tipo: 'dentro', io })}
+      onEsci={async () => { await api.esci().catch(() => undefined); setFase({ tipo: 'fuori' }); }} />;
   }
   const passi = invito ? PASSI_INVITO : PASSI;
   return (
@@ -121,7 +122,7 @@ function Tu({ io, mancanti, passi, onFatto }: { io: Io; mancanti: Mancante[]; pa
   );
 }
 
-function Dentro({ io, avviso, invitato, onEsci }: { io: Io; avviso?: string | undefined; invitato: boolean; onEsci: () => void }) {
+function Dentro({ io, avviso, invitato, onEsci, onIo }: { io: Io; avviso?: string | undefined; invitato: boolean; onEsci: () => void; onIo: (io: Io) => void }) {
   const [seguite, setSeguite] = useState<PersonaSeguita[] | null>(null);
   const [personaId, setPersonaId] = useState<string | null>(() => { try { return localStorage.getItem(ULTIMA); } catch { return null; } });
   const [errore, setErrore] = useState<string>();
@@ -136,7 +137,7 @@ function Dentro({ io, avviso, invitato, onEsci }: { io: Io; avviso?: string | un
   if (seguite && persona) {
     return <>
       {avviso && <p className="conferma" role="status" style={{ margin: '8px 16px' }}>{avviso}</p>}
-      <Quadro key={persona.id} io={io} seguite={seguite} persona={persona} scegliPersona={scegli} ricaricaSeguite={ricarica} esci={onEsci} />
+      <Quadro key={persona.id} io={io} seguite={seguite} persona={persona} scegliPersona={scegli} ricaricaSeguite={ricarica} esci={onEsci} ioCambiato={onIo} />
     </>;
   }
 
@@ -148,7 +149,7 @@ function Dentro({ io, avviso, invitato, onEsci }: { io: Io; avviso?: string | un
         <section>
           <Passi nomi={PASSI} ora={3} />
           <h2 className="tit">Di chi ti occupi?</h2>
-          <p className="acc-sub">La persona di cui vuoi tenere in ordine la storia clinica. Potrai aggiungerne altre e invitare chi ti aiuta.
+          <p className="acc-sub">La persona di cui vuoi tenere in ordine la storia clinica: un genitore, un figlio, te stesso. Potrai aggiungerne altre, in famiglie o gruppi diversi, e invitare chi ti aiuta.
             Se qualcuno ti ha mandato un invito, apri il suo link.</p>
           {avviso && <p className="acc-err" role="status">{avviso}</p>}
           <ModuloPersona dopo={async (p) => { await ricarica(); scegli(p.id); }} />

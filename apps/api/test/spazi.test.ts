@@ -18,6 +18,7 @@ const PERSONA = {
   nome: 'Giulio',
   cognome: 'Bianchi',
   nato: '1950-03-12',
+  senza_cf: true,
   base_giuridica: 'consenso_interessato',
   versione_documento: VERSIONI_DOCUMENTI.dati_salute,
 } as const;

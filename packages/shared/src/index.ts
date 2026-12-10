@@ -9,11 +9,13 @@ import { z } from 'zod';
 import { VOCI } from './catalogo';
 import { GRANDEZZE, type Grandezza } from './unita';
 import { leggiCodiceFiscale } from './codiceFiscale';
+import { RELAZIONI } from './relazioni';
 
 export * from './unita';
 export * from './catalogo';
 export * from './risolvi';
 export * from './codiceFiscale';
+export * from './relazioni';
 
 export const AMBIENTI = ['dev', 'staging', 'prod'] as const;
 export const Ambiente = z.enum(AMBIENTI);
@@ -165,6 +167,11 @@ export const NuovaPersona = z
     codice_fiscale: z.string().trim().max(20).default(''),
     /** la persona non ha un codice fiscale italiano: servono allora cognome e data di nascita */
     senza_cf: z.boolean().default(false),
+    /** chi e' la persona per chi la aggiunge («padre», «io»); vuoto = non detto */
+    relazione: z.string().default('').refine((r) => r === '' || RELAZIONI.includes(r), 'Parentela non valida'),
+    /** in quale gruppo metterla: uno dei tuoi (spazio_id) oppure un gruppo nuovo con questo nome */
+    spazio_id: z.string().max(64).optional(),
+    famiglia: z.string().trim().max(80).default(''),
   })
   .refine((p) => p.base_giuridica !== 'rappresentante_legale' || p.estremi.length >= 5, {
     message: 'Per un rappresentante legale servono gli estremi della nomina',
@@ -184,7 +191,14 @@ export type Persona = z.infer<typeof Persona>;
 
 /** Una persona che segui, con il tuo ruolo e chi altro aiuta con lei (gli altri membri del suo gruppo). */
 export const Aiutante = z.object({ nome: z.string(), email: z.string(), ruolo: Ruolo });
-export const PersonaSeguita = Persona.extend({ ruolo: Ruolo, aiutanti: z.array(Aiutante) });
+export const PersonaSeguita = Persona.extend({
+  ruolo: Ruolo, aiutanti: z.array(Aiutante),
+  sesso: z.enum(['', 'M', 'F']).default(''),
+  /** chi e' per te («padre»); vuoto se non l'hai indicato */
+  relazione: z.string().default(''),
+  /** il nome della famiglia o del gruppo in cui sta */
+  famiglia: z.string().default(''),
+});
 export type PersonaSeguita = z.infer<typeof PersonaSeguita>;
 
 /* ---------------------------------------------------------- membri, inviti */
@@ -201,6 +215,8 @@ export type Membro = z.infer<typeof Membro>;
 export const NuovoInvito = z.object({
   email: Email,
   ruolo: z.enum(['caregiver', 'lettore']),
+  /** chi e' l'invitato per ciascuna persona del gruppo: {persona_id: «figlia»} */
+  parentele: z.record(z.string().max(64), z.string().refine((r) => r === '' || RELAZIONI.includes(r), 'Parentela non valida')).default({}),
 });
 export type NuovoInvito = z.input<typeof NuovoInvito>;
 
@@ -1014,3 +1030,34 @@ export function formatoFile(nomeFile: string, mime: string): string {
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'DOCX' };
   return da[mime] ?? (/\.([a-z0-9]{2,5})$/i.exec(nomeFile)?.[1] ?? '').toUpperCase();
 }
+
+/* ------------------------------------------------------- famiglie e gruppi */
+
+export const RinominaSpazio = z.object({ nome: Nome });
+export const CambiaRuolo = z.object({ ruolo: Ruolo });
+/** La tua parentela con una persona: chi e' lei per te (l'altro verso si ricava se si puo'). */
+export const NuovaParentela = z.object({
+  relazione: z.string().refine((r) => r === '' || RELAZIONI.includes(r), 'Parentela non valida'),
+});
+export const SpostaPersona = z.object({ spazio_id: z.string().min(1).max(64) });
+
+export const PersonaInFamiglia = z.object({
+  id: z.string(), nome: z.string(), cognome: z.string(), nato: z.string().nullable(), sesso: z.enum(['', 'M', 'F']),
+  codice_fiscale: z.string(), relazione: z.string(),
+});
+export const MembroFamiglia = Membro.extend({
+  /** chi e' questo membro per ciascuna persona del gruppo: {persona_id: «figlia»} */
+  parentele: z.record(z.string(), z.string()),
+});
+export const RichiestaAiuto = z.object({
+  id: z.string(), persona_id: z.string(), persona: z.string(), nome: z.string(), email: z.string(), creato: z.string(),
+});
+export const Famiglia = z.object({
+  id: z.string(), nome: z.string(), ruolo: Ruolo,
+  persone: z.array(PersonaInFamiglia),
+  membri: z.array(MembroFamiglia),
+  /** solo per il responsabile */
+  inviti: z.array(Invito.extend({ parentele: z.record(z.string(), z.string()) })),
+  richieste: z.array(RichiestaAiuto),
+});
+export type Famiglia = z.infer<typeof Famiglia>;

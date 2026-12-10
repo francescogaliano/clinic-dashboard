@@ -1,0 +1,60 @@
+/*
+ * Cambio di persona: si apre dal nome in alto. Le persone sono raggruppate per
+ * famiglia o gruppo; in fondo, la gestione (famiglie, inviti) e il cambio di account.
+ * E' un menu, non una finestra: si chiude con Esc, toccando fuori o scegliendo.
+ */
+import { useEffect, useRef } from 'react';
+import { tuo, type Io, type PersonaSeguita } from '@quadro/shared';
+import { Avatar } from './Chi';
+import { anni } from './comuni';
+
+type Props = {
+  io: Io; seguite: PersonaSeguita[]; persona: PersonaSeguita;
+  chiudi: () => void; scegli: (id: string) => void; gestisci: (sezione: string) => void; scheda: () => void; esci: () => void;
+};
+
+export function Scambia({ io, seguite, persona, chiudi, scegli, gestisci, scheda, esci }: Props) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const tasto = (e: KeyboardEvent) => { if (e.key === 'Escape') chiudi(); };
+    window.addEventListener('keydown', tasto);
+    ref.current?.querySelector<HTMLElement>('[aria-current="true"]')?.focus();
+    return () => window.removeEventListener('keydown', tasto);
+  }, [chiudi]);
+
+  const gruppi = new Map<string, { nome: string; persone: PersonaSeguita[] }>();
+  for (const s of seguite) {
+    const g = gruppi.get(s.spazio_id) ?? { nome: s.famiglia, persone: [] };
+    g.persone.push(s);
+    gruppi.set(s.spazio_id, g);
+  }
+  return (
+    <>
+      <div className="scambia-fondo" onClick={chiudi} aria-hidden="true" />
+      <div className="scambia" ref={ref} role="menu" aria-label="Cambia persona">
+        {[...gruppi.entries()].map(([id, g]) => (
+          <div key={id} className="scambia-gruppo">
+            <p className="scambia-tit">{g.nome}</p>
+            {g.persone.map((s) => {
+              const eta = anni(s.nato);
+              return (
+                <button key={s.id} type="button" role="menuitem" className="scambia-riga" aria-current={s.id === persona.id ? 'true' : undefined} onClick={() => scegli(s.id)}>
+                  <Avatar id={s.id} nome={s.nome} />
+                  <span className="scambia-t"><b>{`${s.nome} ${s.cognome}`.trim()}</b>
+                    <span>{[tuo(s.relazione), eta !== null ? `${eta} anni` : '', s.ruolo === 'lettore' ? 'solo lettura' : ''].filter(Boolean).join(' · ')}</span></span>
+                  {s.id === persona.id && <span className="scambia-ok" aria-label="aperto ora">✓</span>}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+        <div className="scambia-piede">
+          <button type="button" role="menuitem" onClick={scheda}>🪪 Scheda di {persona.nome}</button>
+          {persona.ruolo !== 'lettore' && <button type="button" role="menuitem" onClick={() => gestisci(`nuova-persona:${persona.spazio_id}`)}>＋ Aggiungi una persona</button>}
+          <button type="button" role="menuitem" onClick={() => gestisci('famiglie')}>👥 Famiglie, persone e inviti</button>
+          <button type="button" role="menuitem" onClick={esci} title={`Sei entrato come ${io.email}`}>↺ Cambia account <small>{io.email}</small></button>
+        </div>
+      </div>
+    </>
+  );
+}
