@@ -8,6 +8,8 @@ Si lavora in italiano: codice, commenti, messaggi di commit e comunicazione con 
 - Monorepo npm: `apps/api` (Hono su Cloudflare Workers), `apps/web` (React + Vite), `packages/shared`
   (contratti Zod condivisi), `packages/import-legacy` (ponte dal vecchio formato JSON dell'app).
 - Un Worker per ambiente (`quadro-dev`, `quadro-staging`, `quadro-prod`) serve app e `/api` sulla stessa origine.
+- Dominio pubblico `app.quadroclinico.it`: DNS su Register.it, quindi si entra da un progetto Pages che fa
+  da ponte verso il Worker (`apps/ponte`, vedi `infra/README.md`). Nel ponte non va mai messa logica.
 - Database D1 e file R2 in giurisdizione UE, uno per ambiente (vedi `infra/README.md`).
 - Migrazioni in `db/migrations`, applicate dalla pipeline. Mai modificare una migrazione già applicata
   in dev/staging/prod: se ne aggiunge una nuova.
