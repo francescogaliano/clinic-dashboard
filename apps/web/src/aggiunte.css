@@ -620,3 +620,25 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 @media (min-width:900px){ .ges-nav{border-right:0} }
 .ges-questo{font-weight:600; color:var(--a-ok); font-size:12.5px}
 .ges-togli.ges-neutro{color:var(--a-ink2) !important}
+
+/* ---- gestione sul telefono: le sezioni in una barra in basso, come nel quadro (bozza A) ---- */
+.ges-voce{display:inline-flex; align-items:center; gap:8px}
+.ges-voce-corto, .ges-torna-corto{display:none}
+@media (max-width:899px){
+  .ges-nav{position:sticky; top:0}
+  .ges-nav-alto{flex-direction:row-reverse; padding:10px 16px}
+  .ges-nav-alto .acc-logo i{width:28px; height:28px; font-size:16px}
+  .ges-torna{color:var(--a-vino) !important; font-weight:600; text-align:left; font-size:15px !important}
+  .ges-torna-lungo{display:none} .ges-torna-corto{display:inline}
+  .acc.ges nav.ges-voci{position:fixed; left:0; right:0; bottom:0; z-index:20; display:flex; overflow:visible; padding:6px 2px calc(8px + env(safe-area-inset-bottom));
+    background:var(--a-bg); border-top:1px solid var(--a-line)}
+  .acc.ges nav.ges-voci button{flex:1; min-width:0; flex-direction:column; justify-content:center; position:relative; border:0 !important; min-height:52px;
+    padding:6px 2px !important; font-size:11px !important; color:var(--a-ink2) !important}
+  .ges-voce{flex-direction:column; gap:3px}
+  .ges-voce-ico{font-size:21px; line-height:1}
+  .ges-voce-lungo{display:none} .ges-voce-corto{display:inline}
+  .acc.ges nav.ges-voci button[aria-current="page"]{color:var(--a-vino) !important; font-weight:700; background:none !important}
+  .acc.ges nav.ges-voci button[aria-current="page"]:before{content:""; position:absolute; top:-7px; left:50%; width:34px; margin-left:-17px; height:3px; border-radius:2px; background:var(--a-accento)}
+  .acc.ges nav.ges-voci small{position:absolute; top:2px; left:50%; margin-left:6px; font-size:10px; padding:0 5px; line-height:15px}
+  .acc.ges main.ges-main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+}

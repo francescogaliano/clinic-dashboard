@@ -24,12 +24,13 @@ export const RUOLI: Record<Ruolo, { nome: string; ico: string; cosa: string }> =
   caregiver: { nome: 'Aiuta', ico: '✎', cosa: 'aggiunge referti e valori, segna le medicine, aggiorna l\'agenda. Non invita e non cancella le persone' },
   lettore: { nome: 'Guarda', ico: '👁', cosa: 'vede tutto, non cambia niente: per un medico o chi vuole solo stare informato' },
 };
+/* nome intero nella colonna dello schermo largo, nome corto nella barra in basso del telefono */
 const SEZIONI = [
-  ['famiglie', '👥', 'Famiglie e persone'],
-  ['inviti', '✉️', 'Inviti'],
-  ['richieste', '🙋', 'Richieste'],
-  ['account', '👤', 'Il tuo account'],
-  ['privacy', '🔒', 'Privacy e consensi'],
+  ['famiglie', '👥', 'Famiglie e persone', 'Famiglie'],
+  ['inviti', '✉️', 'Inviti', 'Inviti'],
+  ['richieste', '🙋', 'Richieste', 'Richieste'],
+  ['account', '👤', 'Il tuo account', 'Account'],
+  ['privacy', '🔒', 'Privacy e consensi', 'Privacy'],
 ] as const;
 export type SezioneGestione = string;   // 'famiglie' | 'inviti' | 'invita:<spazio>' | 'nuova-persona[:<spazio>]' | 'nuovo-gruppo' | …
 
@@ -86,16 +87,17 @@ export function Gestione(p: Props) {
       <aside className="ges-nav">
         <div className="ges-nav-alto">
           <span className="acc-logo"><i>Q</i><b>Quadro Clinico</b></span>
-          <button type="button" className="ges-torna" onClick={p.chiudi}>← <span className="ges-torna-lungo">torna al quadro di </span>{p.persona.nome}</button>
+          <button type="button" className="ges-torna" onClick={p.chiudi}><span className="ges-torna-lungo">← torna al quadro di </span><span className="ges-torna-corto">‹ Quadro di </span>{p.persona.nome}</button>
         </div>
         <button type="button" className="ges-me" onClick={() => p.cambia('account')}>
           <span className="av" style={{ background: '#8C2F5C' }} aria-hidden="true">{(p.io.nome || p.io.email)[0]!.toUpperCase()}</span>
           <span><b>{p.io.nome || p.io.email.split('@')[0]}</b><small>{p.io.email}</small></span>
         </button>
         <nav className="ges-voci" aria-label="Gestione">
-          {SEZIONI.map(([id, ico, eti]) => (
+          {SEZIONI.map(([id, ico, eti, corto]) => (
             <button type="button" key={id} aria-current={attiva === id ? 'page' : undefined} onClick={() => { setAvviso(undefined); setErrore(undefined); p.cambia(id); }}>
-              <span><span aria-hidden="true">{ico}</span> {eti}</span>{conti[id] ? <small aria-label={`${conti[id]} da guardare`}>{conti[id]}</small> : null}
+              <span className="ges-voce"><span className="ges-voce-ico" aria-hidden="true">{ico}</span><span className="ges-voce-lungo">{eti}</span><span className="ges-voce-corto">{corto}</span></span>
+              {conti[id] ? <small aria-label={`${conti[id]} da guardare`}>{conti[id]}</small> : null}
             </button>
           ))}
         </nav>
