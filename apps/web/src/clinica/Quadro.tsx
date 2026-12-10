@@ -21,9 +21,10 @@ import { Modulo, type Richiesta } from './Modulo';
 const SEZIONI = [['oggi', '🏠 Panoramica'], ['storia', '📋 Storia'], ['esami', '🩻 Esami e visite'], ['valori', '📊 Valori'], ['cure', '💊 Cure'], ['agenda', '📅 Agenda'], ['documenti', '📄 Documenti']] as const;
 export type Sezione = (typeof SEZIONI)[number][0];
 
-type Props = { spazio: Spazio; persona: Persona; persone: Persona[]; scegliPersona: (id: string) => void; impostazioni: () => void };
+type Props = { utente: string; spazio: Spazio; persona: Persona; persone: Persona[]; scegliPersona: (id: string) => void; impostazioni: () => void };
 
-export function Quadro({ spazio, persona, persone, scegliPersona, impostazioni }: Props) {
+export function Quadro({ utente, spazio, persona, persone, scegliPersona, impostazioni }: Props) {
+  const [cercaAperta, setCercaAperta] = useState(false);
   const [d, setD] = useState<Dati | null>(null);
   const [errore, setErrore] = useState<string>();
   const [tab, setTab] = useState<Sezione>('oggi');
@@ -57,16 +58,16 @@ export function Quadro({ spazio, persona, persone, scegliPersona, impostazioni }
 
   return (
     <>
-      <header>
-        <div className="hrow hrow1">
-          <h1>🩺<span className="htxt"> Quadro</span></h1>
-          <div className="hpaz">
-            <button className="hpaz-nome" onClick={() => d && setModulo({ cosa: 'emergenza', id: null })} title="Scheda e foglio d'emergenza"
-              style={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
-              👤 {nomeCompleto}{eta !== null && <span style={{ color: 'var(--ink-3)', fontWeight: 400 }}> · {eta} anni</span>}</button>
-            {persone.length > 1 && <button className="tondo hcambia" title="Cambia persona" aria-label="Cambia persona" onClick={() => setScelta(!scelta)} style={{ fontSize: 15, padding: '2px 7px', color: 'var(--ink-3)' }}>⇄</button>}
-          </div>
-          <button className="tondo" title="Impostazioni: persone, famiglia, account" aria-label="Impostazioni" onClick={impostazioni}>⚙</button>
+      <header className="a-testa">
+        <div className="a-testa-r">
+          <button className="a-avatar" onClick={() => d && setModulo({ cosa: 'emergenza', id: null })} title="Scheda e foglio d'emergenza" aria-label="Scheda e foglio d'emergenza">
+            {(persona.nome[0] ?? '') + (persona.cognome[0] ?? '')}</button>
+          <button className="a-saluto" onClick={() => (persone.length > 1 ? setScelta(!scelta) : d && setModulo({ cosa: 'emergenza', id: null }))}>
+            <small>{saluto()} {utente.charAt(0).toUpperCase() + utente.slice(1)}{eta !== null && ` · ${persona.nome}, ${eta} anni`}{persone.length > 1 ? ' · cambia ▾' : ''}</small>
+            <b>{nomeCompleto}</b>
+          </button>
+          <button className="a-tondo" aria-label="Cerca" aria-expanded={cercaAperta || Boolean(cerca)} onClick={() => { setCercaAperta(!cercaAperta); if (cercaAperta) setCerca(''); }}>🔍</button>
+          <button className="a-tondo" title="Impostazioni: persone, famiglia, account" aria-label="Impostazioni" onClick={impostazioni}>⚙</button>
         </div>
         {scelta && (
           <div className="hrow" style={{ paddingBottom: 8, flexWrap: 'wrap', gap: 6 }}>
@@ -74,10 +75,11 @@ export function Quadro({ spazio, persona, persone, scegliPersona, impostazioni }
               style={p.id === persona.id ? { background: 'var(--ink)', color: 'var(--paper)' } : undefined}>{p.nome} {p.cognome}</button>)}
           </div>
         )}
-        <div className="hrow hrow2">
-          <span className="cerca"><input value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder="🔍 Cerca: colesterolo, visita, farmaci…" aria-label="Cerca" /></span>
-          {puoScrivere && <button className="add" onClick={() => setModulo({ cosa: 'scegli', id: null })} title="Aggiungi referto, evento o farmaco">＋ Aggiungi</button>}
-        </div>
+        {(cercaAperta || cerca) && (
+          <div className="hrow hrow2" style={{ paddingTop: 4 }}>
+            <span className="cerca"><input autoFocus value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder="Cerca: colesterolo, visita, farmaci…" aria-label="Cerca" /></span>
+          </div>
+        )}
         <nav role="tablist">
           {SEZIONI.map(([id, eti]) => <button key={id} role="tab" aria-selected={tab === id && !cerca} onClick={() => vai(id)}>{eti}</button>)}
         </nav>
@@ -89,7 +91,7 @@ export function Quadro({ spazio, persona, persone, scegliPersona, impostazioni }
         {comuni && !cerca && <>
           {vuoto(comuni.d) && (
             <div className="box" style={{ marginBottom: 18 }}>
-              <p style={{ margin: 0 }}>Il quadro di {persona.nome} è ancora vuoto. Comincia da <b>＋ Aggiungi</b>: una visita, un referto, una medicina o un appuntamento.</p>
+              <p style={{ margin: 0 }}>Il quadro di {persona.nome} è ancora vuoto. Comincia dal pulsante <b>＋</b> in basso: una visita, un referto, una medicina o un appuntamento.</p>
               {demoDisponibile() && puoScrivere && (
                 <p style={{ marginTop: 10, fontSize: 13, color: 'var(--ink-3)' }}>
                   Ambiente di prova: <button className="mini" disabled={demo !== null} onClick={async () => {
@@ -123,3 +125,8 @@ export type Comuni = {
   /** utente -> nome o email, per «chi ha segnato cosa» */
   nomi: Map<string, string>;
 };
+
+function saluto() {
+  const h = new Date().getHours();
+  return h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera';
+}
