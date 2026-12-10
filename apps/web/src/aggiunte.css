@@ -355,3 +355,50 @@ button.mossa-r .m small{display:block}
 /* il nome della corsia resta fermo a sinistra mentre si scorre nel tempo */
 .corsia-nome{position:sticky; left:0; top:0; height:100%; width:140px; box-sizing:border-box; padding:10px 8px 0 12px; background:linear-gradient(90deg, var(--panel) 82%, transparent); z-index:3; border-radius:12px 0 0 12px}
 .corsia-nome{align-content:flex-start; align-items:flex-start}
+/* la barra colorata sta sul nome (fermo a sinistra): non sparisce mai scorrendo */
+.corsia{border-left:1px solid var(--line)}
+.corsia-nome{border-left:6px solid var(--c)}
+/* «+N» per mese quando una corsia e' piena, e il suo elenco */
+.pill.piu{background:var(--ink); color:var(--paper); padding:0 10px}
+.corsia-elenco{position:absolute; z-index:6; width:260px; max-height:260px; overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,.16); padding:6px}
+.ce-testa{display:flex; justify-content:space-between; align-items:center; padding:4px 6px 6px; font-size:13px}
+.ce-voce{display:flex; gap:8px; align-items:center; width:100%; text-align:left; border:0; background:none; font:inherit; color:var(--ink); padding:7px 6px; border-radius:8px; cursor:pointer}
+.ce-voce:hover{background:var(--line-soft)}
+.ce-voce i{width:10px; height:10px; border-radius:50%; border:2px solid; flex:none}
+.ce-voce span{font-size:12px; color:var(--ink-3); min-width:70px}
+.ce-voce b{font-size:13.5px; font-weight:600}
+
+/* ---------- dettaglio di un evento (foglio sopra la pagina) ---------- */
+.modal.dettaglio .mbody{padding-top:18px}
+.dt-testa{display:flex; gap:14px; align-items:flex-start}
+.dt-ico{width:46px; height:46px; border-radius:14px; background:var(--t); color:#fff; display:flex; align-items:center; justify-content:center; font-size:22px; flex:none}
+.dt-tt{flex:1; min-width:0}
+.dt-q{font-size:12.5px; color:var(--ink-3)}
+.dt-q b{color:var(--t); font-size:11px; letter-spacing:.06em; text-transform:uppercase}
+.dt-tt h2{font-family:"Newsreader",Georgia,serif; font-size:25px; font-weight:600; line-height:1.15; margin:3px 0 4px}
+.dt-sotto{font-size:13.5px; color:var(--ink-2)}
+.dt-az{display:flex; gap:6px; align-items:center; flex:none}
+.dt-aree{display:flex; flex-wrap:wrap; gap:6px; margin:12px 0 0 60px}
+.dt-sez{margin-top:18px; padding-top:14px; border-top:1px solid var(--line-soft)}
+.dt-sez h3{font-size:11.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-3); margin:0 0 8px}
+.dt-testo{font-size:15.5px; line-height:1.55; margin:0; white-space:pre-line; max-width:62ch}
+.dt-lista{display:flex; flex-direction:column; gap:6px}
+.dt-rim{display:flex; align-items:center; gap:12px; width:100%; text-align:left; font:inherit; color:var(--ink); background:var(--paper); border:1px solid var(--line); border-left:4px solid var(--r); border-radius:10px; padding:9px 12px; cursor:pointer}
+.dt-rim:hover{border-color:var(--r)}
+.dt-rim.fut{border-style:dashed; border-left-style:solid; background:var(--panel)}
+.dt-rim-ico{font-size:18px; width:24px; text-align:center; flex:none}
+.dt-rim-t{flex:1; min-width:0; display:flex; flex-direction:column}
+.dt-rim-t b{font-weight:600; font-size:14.5px}
+.dt-rim-t small{font-size:12.5px; color:var(--ink-3)}
+.dt-vai{color:var(--ink-3); font-size:20px}
+.dt-doc{display:flex; align-items:center; gap:6px; padding:9px 12px; border:1px solid var(--line); border-left:4px solid var(--esame); border-radius:10px; background:var(--paper); text-decoration:none; color:var(--ink); font-weight:600; font-size:14px}
+.dt-piede{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+.dt-piede > div{border-top:0 !important; margin-top:0 !important; padding-top:0 !important}
+@media (max-width:600px){ .dt-aree{margin-left:0} .dt-tt h2{font-size:22px} }
+/* dettaglio sul telefono: azioni in una riga sopra, il titolo prende tutta la larghezza */
+@media (max-width:600px){
+  .dt-testa{flex-wrap:wrap; gap:10px}
+  .dt-az{order:-1; width:100%; justify-content:flex-end}
+  .dt-ico{width:40px; height:40px; font-size:19px}
+  .dt-tt{flex-basis:calc(100% - 54px)}
+}

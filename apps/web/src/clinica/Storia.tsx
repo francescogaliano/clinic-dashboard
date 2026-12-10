@@ -199,6 +199,71 @@ export function CartaEvento({ e, aperta, apri, aree, d, vai, modifica, esegui, p
   );
 }
 
+/* ------------------------------------------------------------------ dettaglio
+   La scheda di un evento nel foglio sopra la pagina: testata con tipo, data e titolo; poi sezioni
+   con un'etichetta ciascuna (cosa e' successo, documenti, valori, da dove viene, cosa ne e' nato);
+   le azioni in fondo. Ogni rimando apre un altro dettaglio nello stesso foglio. */
+export function DettaglioEvento({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi: () => void }) {
+  const { d, aree, vai, modifica, esegui, puoScrivere } = c;
+  const t = TIPI_EVENTO[e.tipo] ?? TIPI_EVENTO.nota!;
+  const medico = e.medico_id ? d.medici.find((m) => m.id === e.medico_id) : null;
+  const valori = d.misure.filter((m) => m.evento_id === e.id);
+  const padre = e.origine_id ? d.eventi.find((x) => x.id === e.origine_id) : null;
+  const figli = d.eventi.filter((x) => x.origine_id === e.id).sort((a, b) => (a.data < b.data ? -1 : 1));
+  const prescritti = d.agenda.filter((x) => x.origine_id === e.id && !x.evento_id);
+  const terapie = d.farmaci.filter((f) => f.origine_id === e.id);
+  const condizioni = d.condizioni.filter((x) => x.origine_id === e.id);
+  const chiuso = d.agenda.find((x) => x.evento_id === e.id);
+  const Rimando = ({ ico, col, tit, sotto, onClick, tratteggio }: { ico: string; col?: string; tit: string; sotto?: string; onClick: () => void; tratteggio?: boolean }) => (
+    <button className={`dt-rim${tratteggio ? ' fut' : ''}`} onClick={onClick} style={{ ['--r' as string]: col ?? 'var(--ink-3)' }}>
+      <span className="dt-rim-ico">{ico}</span><span className="dt-rim-t"><b>{tit}</b>{sotto && <small>{sotto}</small>}</span><span className="dt-vai">›</span>
+    </button>
+  );
+  return (
+    <div className="dt" style={{ ['--t' as string]: t.colore }}>
+      <div className="dt-testa">
+        <span className="dt-ico" aria-hidden="true">{t.icona}</span>
+        <div className="dt-tt">
+          <span className="dt-q"><b>{t.eti}</b> · {corto(e.data)}{e.ora && ` · ore ${e.ora}`}</span>
+          <h2>{e.tit || t.eti}</h2>
+          {(e.dove || medico || e.chi || e.disciplina) && <span className="dt-sotto">{[e.dove, medico?.nome ?? e.chi, e.disciplina].filter(Boolean).join(' · ')}</span>}
+        </div>
+        <div className="dt-az">
+          {puoScrivere && <button className="mini" onClick={() => modifica('eventi', e.id)}>✎ modifica</button>}
+          <button className="icon" onClick={chiudi} aria-label="chiudi">✕</button>
+        </div>
+      </div>
+      {e.aree.length > 0 && <div className="dt-aree">{e.aree.map((a) => <span key={a} className="fchip a" style={{ ['--c' as string]: aree.colore(a) }}>{aree.icona(a)} {aree.nome(a)}</span>)}</div>}
+
+      {e.testo && <section className="dt-sez"><h3>Cosa e' successo</h3><p className="dt-testo">{e.testo}</p></section>}
+
+      {(e.allegati.length > 0 || valori.length > 0) && <section className="dt-sez"><h3>Documenti e valori</h3>
+        <div className="dt-lista">
+          {e.allegati.map((a) => <LinkDoc key={a.id} a={a} className="dt-doc" />)}
+          {valori.length > 0 && <Rimando ico="📊" col="var(--esame)" tit={`${valori.length} ${valori.length === 1 ? 'valore' : 'valori'} di questo referto`} sotto={valori.slice(0, 3).map((m) => d.analiti.find((a) => a.id === m.analita_id)?.nome).filter(Boolean).join(', ') + (valori.length > 3 ? '…' : '')} onClick={() => { chiudi(); vai('valori', `evento:${e.id}`); }} />}
+        </div></section>}
+
+      {(padre || chiuso) && <section className="dt-sez"><h3>Da dove viene</h3><div className="dt-lista">
+        {padre && <Rimando ico={TIPI_EVENTO[padre.tipo]?.icona ?? '•'} col={TIPI_EVENTO[padre.tipo]?.colore} tit={padre.tit} sotto={`nasce da · ${corto(padre.data)}`} onClick={() => vai('storia', padre.id)} />}
+        {chiuso && <Rimando ico="📅" tit={chiuso.tit} sotto="l'impegno in agenda che questo evento ha chiuso" onClick={() => vai('agenda', chiuso.id)} />}
+      </div></section>}
+
+      {(figli.length > 0 || prescritti.length > 0 || terapie.length > 0 || condizioni.length > 0) && <section className="dt-sez"><h3>Cosa ne e' nato</h3><div className="dt-lista">
+        {figli.map((x) => <Rimando key={x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '•'} col={TIPI_EVENTO[x.tipo]?.colore} tit={x.tit} sotto={`${TIPI_EVENTO[x.tipo]?.eti ?? ''} · ${corto(x.data)}`} onClick={() => vai('storia', x.id)} />)}
+        {prescritti.map((x) => <Rimando key={x.id} ico="⏳" col="var(--terapia)" tratteggio tit={x.tit} sotto={x.data ? `fissato il ${corto(x.data)}` : `da fissare${x.entro ? ` · entro ${corto(x.entro)}` : ''}`} onClick={() => vai('agenda', x.id)} />)}
+        {terapie.map((f) => <Rimando key={f.id} ico="💊" col="var(--terapia)" tit={f.nome} sotto={['terapia avviata', f.dose, f.freq].filter(Boolean).join(' · ')} onClick={() => { chiudi(); vai('cure', f.id); }} />)}
+        {condizioni.map((x) => <Rimando key={x.id} ico="⚕" col="var(--male)" tit={x.nome} sotto="condizione emersa" onClick={() => modifica('condizioni', x.id)} />)}
+      </div></section>}
+
+      {puoScrivere && <section className="dt-sez dt-piede">
+        {e.tipo === 'visita' && <button className="mini" onClick={() => modifica('prescrizioni', e.id)}>＋ cosa ha prescritto</button>}
+        <button className="mini" onClick={() => c.nuovo(`agenda:da:${e.id}`)}>＋ programma il seguito</button>
+        <Legami e={e} d={d} esegui={esegui} />
+      </section>}
+    </div>
+  );
+}
+
 function Catena({ e, d, vai, modifica }: { e: Evento; d: Dati } & Pick<Comuni, 'vai' | 'modifica'>) {
   const padre = e.origine_id ? d.eventi.find((x) => x.id === e.origine_id) : null;
   const figli = d.eventi.filter((x) => x.origine_id === e.id).sort((a, b) => (a.data < b.data ? -1 : 1));
@@ -261,7 +326,7 @@ function CartaImpegno({ s, aperta, apri, aree, modifica }: PropsCarta & { s: Imp
 }
 
 /** Collegare a mano due eventi e unire due fogli dello stesso esame (decisione dell'utente). */
-function Legami({ e, d, esegui }: { e: Evento; d: Dati; esegui: Comuni['esegui'] }) {
+export function Legami({ e, d, esegui }: { e: Evento; d: Dati; esegui: Comuni['esegui'] }) {
   const [modo, setModo] = useState<'' | 'collega' | 'unisci'>('');
   const altri = d.eventi.filter((x) => x.id !== e.id).sort((a, b) => Math.abs(Date.parse(a.data) - Date.parse(e.data)) - Math.abs(Date.parse(b.data) - Date.parse(e.data)));
   const collegati = e.collegati.map((id) => d.eventi.find((x) => x.id === id)).filter((x): x is Evento => Boolean(x));

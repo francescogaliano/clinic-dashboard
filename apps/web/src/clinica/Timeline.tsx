@@ -94,6 +94,7 @@ function SchedaImpegno({ s, c }: { s: Impegno; c: Comuni }) {
 }
 
 /* ---------------------------------------------------------------- corsie */
+const MAX_RIGHE = 3;
 type Pillola = { id: string; fut: boolean; x: number; w: number; tit: string; col: string; riga: number; dove: 'storia' | 'agenda'; data: string };
 
 export function Corsie({ c, area, anno }: { c: Comuni; area: string; anno: boolean }) {
@@ -101,7 +102,8 @@ export function Corsie({ c, area, anno }: { c: Comuni; area: string; anno: boole
   // si parte guardando «oggi»: il passato a sinistra, cio' che viene a destra (hook prima di ogni uscita)
   const tela = useRef<HTMLDivElement>(null);
   const xoRif = useRef(0);
-  useEffect(() => { const t = tela.current; if (t) t.scrollLeft = Math.max(0, xoRif.current - t.clientWidth * 0.65); }, [area, anno]);
+  const [elenco, setElenco] = useState<string | null>(null);
+  useEffect(() => { const f = requestAnimationFrame(() => { const t = tela.current; if (t) t.scrollLeft = Math.max(0, xoRif.current - t.clientWidth * 0.65); }); return () => cancelAnimationFrame(f); }, [area, anno]);
   const ok = (x: { aree: string[] }) => area === 'tutte' || x.aree.includes(area);
   const evs = d.eventi.filter((e) => ok(e) && !Number.isNaN(gg(e.data)) && (!anno || gg(e.data) >= -365));
   const fut = d.agenda.filter((s) => !s.fatto && s.data && gg(s.data) >= 0 && ok(s));
@@ -126,14 +128,31 @@ export function Corsie({ c, area, anno }: { c: Comuni; area: string; anno: boole
       const t = p.tit.length > 20 ? `${p.tit.slice(0, 19)}…` : p.tit;
       return { ...p, tit: t, x: px(p.data), w: Math.round(t.length * 6.6 + 30), riga: 0 };
     });
+    // al massimo MAX_RIGHE righe di pillole: cio' che non ci sta si raccoglie in un «+N» per mese,
+    // nel punto giusto del tempo; toccandolo si apre l'elenco di quel mese per quest'area
     const fine: number[] = [];
-    for (const p of pill) { let r = fine.findIndex((f) => p.x > f + 6); if (r < 0) { r = fine.length; fine.push(0); } fine[r] = p.x + p.w; p.riga = r; }
+    const fuori: Pillola[] = [];
+    for (const p of pill) {
+      let r = fine.findIndex((f) => p.x > f + 6);
+      if (r < 0 && fine.length < MAX_RIGHE) { r = fine.length; fine.push(0); }
+      if (r < 0) { fuori.push(p); continue; }
+      fine[r] = p.x + p.w; p.riga = r;
+    }
+    const gruppi = new Map<string, Pillola[]>();
+    for (const p of fuori) gruppi.set(p.data.slice(0, 7), [...(gruppi.get(p.data.slice(0, 7)) ?? []), p]);
+    // un «+N» per mese, mai sovrapposti: se due mesi vicini si toccano, il secondo scivola a destra
+    let fineChip = 0;
+    const piu = [...gruppi].sort(([a], [b]) => (a < b ? -1 : 1)).map(([m, extra]) => {
+      const x = Math.max(px(`${m}-01`), X0, fineChip + 6);
+      fineChip = x + 78;
+      return { m, x, extra, tutti: pill.filter((p) => p.data.startsWith(m)) };
+    });
     const terapie = d.farmaci.filter((f) => f.dal && (f.aree[0] ?? '') === k).map((f) => {
       const fino = f.sospeso?.data || f.fine || null;
       const a = Math.max(px(f.dal), X0), b = fino ? Math.min(px(fino), W - 20) : W - 20;
       return { id: f.id, a, b, nome: f.nome };
     }).filter((t) => t.b > t.a);
-    return { k, pill, righe: Math.max(1, fine.length), terapie };
+    return { k, pill: pill.filter((p) => !fuori.includes(p)), righe: Math.max(1, fine.length) + (piu.length ? 1 : 0), piu, terapie };
   });
 
   // mesi sull'asse
@@ -165,6 +184,20 @@ export function Corsie({ c, area, anno }: { c: Comuni; area: string; anno: boole
                   style={{ left: p.x, top: 12 + p.riga * 30, ['--p' as string]: p.col }} onClick={() => vai(p.dove, p.id)}>
                   <i />{p.tit}
                 </button>
+              ))}
+              {cs.piu.map((g) => (
+                <button key={g.m} className="pill piu" style={{ left: g.x, top: 12 + MAX_RIGHE * 30 }} aria-expanded={elenco === cs.k + g.m}
+                  onClick={() => setElenco(elenco === cs.k + g.m ? null : cs.k + g.m)}>+{g.extra.length} · {giorno(`${g.m}-01`)!.toLocaleDateString('it-IT', { month: 'short' })}</button>
+              ))}
+              {cs.piu.filter((g) => elenco === cs.k + g.m).map((g) => (
+                <div key={'e' + g.m} className="corsia-elenco" style={{ left: g.x, top: 12 + MAX_RIGHE * 30 + 28 }} role="dialog" aria-label="Elenco del mese">
+                  <div className="ce-testa"><b>{giorno(`${g.m}-01`)!.toLocaleDateString('it-IT', { month: 'long', year: 'numeric' })}</b><button className="icon" onClick={() => setElenco(null)}>✕</button></div>
+                  {g.tutti.map((p) => (
+                    <button key={p.id} className="ce-voce" onClick={() => { setElenco(null); vai(p.dove, p.id); }}>
+                      <i style={{ background: p.fut ? 'transparent' : p.col, borderColor: p.col }} /><span>{corto(p.data)}</span><b>{p.tit}</b>
+                    </button>
+                  ))}
+                </div>
               ))}
               {cs.terapie.map((t, i) => (
                 <button key={t.id} className="banda" style={{ left: t.a, width: t.b - t.a, top: 16 + cs.righe * 30 + i * 16 }} onClick={() => vai('cure', t.id)} title={t.nome}>💊 {t.nome}</button>
