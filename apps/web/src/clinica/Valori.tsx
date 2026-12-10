@@ -7,30 +7,48 @@
  *   direzione sbagliata», niente valori o punti in rosso;
  * - la fascia nel grafico e' l'intervallo STAMPATO dal laboratorio sull'ultima
  *   misura, in grigio, con l'etichetta che lo dice; nessun confronto calcolato.
- * Serie = stesso parametro, stessa specificazione, stessa unita' (mai mescolate).
+ * Serie = stesso parametro, stessa specificazione, stessa GRANDEZZA. Le unita'
+ * della stessa grandezza si convertono con l'aritmetica (packages/shared/src/
+ * unita.ts) nell'unita' della serie, e accanto resta sempre il valore stampato;
+ * grandezze diverse non si mescolano mai.
  */
 import { useEffect, useState } from 'react';
-import type { Analita, Misura } from '@quadro/shared';
+import { VOCI, converti, grandezzaDi, stessaUnita, type Analita, type Misura } from '@quadro/shared';
 import { corto, numero } from './comuni';
 import type { Comuni } from './Quadro';
+import { AvvisoSistemare, FoglioSistemare, useDaSistemare } from './Sistemare';
 
-type Serie = { chiave: string; a: Analita; spec: string; um: string; misure: Misura[] };
+/** Una misura nell'unita' della serie; `orig` c'e' solo se e' stata convertita. */
+type Punto = Misura & { orig: { valore: number | null; min: number | null; max: number | null; um: string } | null };
+type Serie = { chiave: string; a: Analita; spec: string; um: string; misure: Punto[] };
 
 function serie(analiti: Analita[], misure: Misura[]): Serie[] {
   const per = new Map(analiti.map((a) => [a.id, a]));
-  const m = new Map<string, Serie>();
+  const m = new Map<string, { a: Analita; spec: string; g: string | null; misure: Misura[] }>();
   for (const x of misure) {
     const a = per.get(x.analita_id); if (!a) continue;
     const um = x.um || a.um;
-    const k = `${x.analita_id}|${x.spec}|${um}`;
-    if (!m.has(k)) m.set(k, { chiave: k, a, spec: x.spec, um, misure: [] });
-    m.get(k)!.misure.push(x);
+    const g = grandezzaDi(um);
+    const k = `${x.analita_id}|${x.spec}|${g ?? 'u:' + um}`;
+    if (!m.has(k)) m.set(k, { a, spec: x.spec, g, misure: [] });
+    m.get(k)!.misure.push({ ...x, um });
   }
-  for (const s of m.values()) s.misure.sort((p, q) => (p.data < q.data ? -1 : p.data > q.data ? 1 : 0));
-  return [...m.values()];
+  return [...m].map(([chiave, x]) => {
+    x.misure.sort((p, q) => (p.data < q.data ? -1 : p.data > q.data ? 1 : 0));
+    /* unita' della serie: quella del catalogo, poi quella del parametro, poi l'ultima usata */
+    const voce = x.a.catalogo ? VOCI.get(x.a.catalogo) : undefined;
+    const um = x.g && voce?.um && voce.grandezza === x.g ? voce.um
+      : x.g && grandezzaDi(x.a.um) === x.g ? x.a.um : x.misure.at(-1)!.um;
+    const punti: Punto[] = x.misure.map((p) => {
+      if (stessaUnita(p.um, um)) return { ...p, orig: null };
+      const c = (v: number | null) => (v === null ? null : converti(v, p.um, um));
+      return { ...p, valore: c(p.valore), min: c(p.min), max: c(p.max), um, orig: { valore: p.valore, min: p.min, max: p.max, um: p.um } };
+    });
+    return { chiave, a: x.a, spec: x.spec, um, misure: punti };
+  });
 }
 const mostra = (x: Misura) => (x.valore !== null ? numero(x.valore) : x.testo);
-const intervallo = (x: Misura) => (x.min !== null && x.max !== null ? `${numero(x.min)}–${numero(x.max)}` : x.min !== null ? `≥ ${numero(x.min)}` : x.max !== null ? `≤ ${numero(x.max)}` : '');
+const intervallo = (x: Pick<Misura, 'min' | 'max'>) => (x.min !== null && x.max !== null ? `${numero(x.min)}–${numero(x.max)}` : x.min !== null ? `≥ ${numero(x.min)}` : x.max !== null ? `≤ ${numero(x.max)}` : '');
 
 export function Valori(c: Comuni) {
   const { d, aree, nuovo, modifica, fuoco, puoScrivere } = c;
@@ -39,6 +57,8 @@ export function Valori(c: Comuni) {
   const [aperta, setAperta] = useState<string | null>(null);
   const [evento, setEvento] = useState<string | null>(null);
   const [aperte, setAperte] = useState<Set<string>>(new Set());
+  const { coda, ignora } = useDaSistemare(c);
+  const [sistemare, setSistemare] = useState(false);
   useEffect(() => {
     if (fuoco?.startsWith('evento:')) { setEvento(fuoco.slice(7)); setArea('tutte'); }
     else if (fuoco) { setArea(fuoco); setEvento(null); }
@@ -57,6 +77,8 @@ export function Valori(c: Comuni) {
       <p className="lead">{d.misure.length} misure archiviate
         {puoScrivere && <><button className="act" onClick={() => nuovo('esame')}>+ referto</button><button className="act" onClick={() => nuovo('valore')}>+ valore singolo</button></>}</p>
       <p style={{ fontSize: 12.5, color: 'var(--ink-3)', margin: '-4px 0 10px' }}>Valori e intervalli come stampati sui referti di ogni laboratorio. Quadro li archivia e li mette in fila, non li giudica.</p>
+      {puoScrivere && <AvvisoSistemare n={coda.length} apri={() => setSistemare(true)} />}
+      {sistemare && <FoglioSistemare c={c} coda={coda} ignora={ignora} chiudi={() => setSistemare(false)} />}
     </>
   );
   if (!tutte.length && !evento) return <>{testa}<p className="empty">Ancora niente. Inizia inserendo un referto.</p></>;
@@ -178,7 +200,9 @@ function Dettaglio({ s, c }: { s: Serie; c: Comuni }) {
             {rif ? <>La fascia grigia è l'intervallo stampato dal laboratorio sull'ultimo referto: {rif} {s.um}. </> : 'Il laboratorio non ha indicato un intervallo. '}
             {c.puoScrivere && <button className="icon" onClick={() => c.modifica('analiti', s.a.id)}>modifica parametro</button>}
           </p>
-          {s.a.alias.length > 0 && <p style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 4 }}>Compare anche come: {s.a.alias.join(', ')}</p>}
+          {s.misure.some((m) => m.orig) && <p className="nota-conv">Tutte in {s.um}. I punti vuoti erano in {[...new Set(s.misure.filter((m) => m.orig).map((m) => m.orig!.um))].join(', ')} e sono stati convertiti: stessa grandezza, solo una moltiplicazione.</p>}
+          {(s.a.alias.length > 0 || s.a.loinc) && <p style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 4 }}>
+            {s.a.alias.length > 0 && <>Compare anche come: {s.a.alias.join(', ')}</>}{s.a.alias.length > 0 && s.a.loinc && ' · '}{s.a.loinc && <span className="lo">LOINC {s.a.loinc}</span>}</p>}
         </div>
         <div>
           <h4>Tutte le misure</h4>
@@ -188,7 +212,8 @@ function Dettaglio({ s, c }: { s: Serie; c: Comuni }) {
               return (
                 <tr key={m.id}>
                   <td>{corto(m.data)}</td>
-                  <td><b>{mostra(m)}</b>{intervallo(m) && <small style={{ color: 'var(--ink-3)', marginLeft: 6 }}>rif. {intervallo(m)}</small>}</td>
+                  <td><b>{mostra(m)}</b>{intervallo(m) && <small style={{ color: 'var(--ink-3)', marginLeft: 6 }}>rif. {intervallo(m)}</small>}
+                    {m.orig && <small className="orig" title={intervallo(m.orig) ? `rif. sul referto ${intervallo(m.orig)} ${m.orig.um}` : undefined}><span className="conv">convertito</span> da {numero(m.orig.valore)} {m.orig.um}</small>}</td>
                   <td className="src">{m.lab || e?.dove || ''}</td>
                   <td style={{ textAlign: 'right' }}>{e && <button className="icon" onClick={() => c.vai('storia', e.id)}>referto</button>}</td>
                 </tr>
@@ -220,7 +245,9 @@ function Grafico({ s }: { s: Serie }) {
       <svg className="banda" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Andamento: ${ms.map((m) => `${corto(m.data)} ${numero(m.valore)}`).join(', ')}`}>
         {banda && <rect x="0" y={banda.y1.toFixed(1)} width={W} height={Math.max(1, banda.y2 - banda.y1).toFixed(1)} fill="var(--ink-3)" opacity=".12" />}
         <polyline points={vs.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')} fill="none" stroke="var(--ink)" strokeWidth="1.6" vectorEffect="non-scaling-stroke" opacity=".75" />
-        {vs.map((v, i) => <circle key={i} cx={X(i).toFixed(1)} cy={Y(v).toFixed(1)} r={i === vs.length - 1 ? 4 : 3} fill="var(--ink)" />)}
+        {vs.map((v, i) => ms[i]!.orig
+          ? <circle key={i} cx={X(i).toFixed(1)} cy={Y(v).toFixed(1)} r={i === vs.length - 1 ? 4 : 3} fill="var(--panel)" stroke="var(--ink)" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+          : <circle key={i} cx={X(i).toFixed(1)} cy={Y(v).toFixed(1)} r={i === vs.length - 1 ? 4 : 3} fill="var(--ink)" />)}
       </svg>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 3, fontSize: 11, color: 'var(--ink-3)' }}>
         {ms.map((m, i) => <span key={m.id} style={{ flex: 1, textAlign: i === 0 ? 'left' : i === ms.length - 1 ? 'right' : 'center', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{mostraEtichetta(i) ? corto(m.data).slice(0, 5) : ''}</span>)}

@@ -286,20 +286,34 @@ function ValoriReferto({ d, righe, setRighe }: { d: Dati; righe: RigaValore[]; s
   const cambia = (i: number, k: keyof RigaValore, x: string) => setRighe(righe.map((r, j) => (j === i ? { ...r, [k]: x } : r)));
   return (
     <>
-      <p style={{ fontSize: 12.5, color: 'var(--ink-3)', margin: '0 0 8px' }}>Scrivi i valori come stampati sul referto, con l'intervallo del laboratorio. Un nome mai visto diventa un nuovo parametro.</p>
+      <p style={{ fontSize: 12.5, color: 'var(--ink-3)', margin: '0 0 8px' }}>Scrivi nome, valore, unita' e intervallo come stampati sul referto. Quadro riconosce l'esame e te lo dice sotto ogni riga.</p>
       <datalist id="parametri">{d.analiti.flatMap((a) => [a.nome, ...a.alias]).map((n) => <option key={n} value={n} />)}</datalist>
       {righe.map((r, i) => (
-        <div key={i} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr', gap: 6, marginBottom: 6 }}>
+        <div key={i} className="riga-valore">
           <input list="parametri" placeholder="Parametro" aria-label="Parametro" value={r.nome} onChange={(e) => cambia(i, 'nome', e.target.value)} />
           <input placeholder="Valore" aria-label="Valore" value={r.valore} onChange={(e) => cambia(i, 'valore', e.target.value)} />
           <input placeholder="Unità" aria-label="Unità" value={r.um} onChange={(e) => cambia(i, 'um', e.target.value)} />
           <input placeholder="min" aria-label="Minimo del laboratorio" value={r.min} onChange={(e) => cambia(i, 'min', e.target.value)} />
           <input placeholder="max" aria-label="Massimo del laboratorio" value={r.max} onChange={(e) => cambia(i, 'max', e.target.value)} />
+          <Riconosciuto d={d} nome={r.nome} um={r.um} />
         </div>
       ))}
       <button type="button" className="mini" onClick={() => setRighe([...righe, rigaVuota()])}>+ un valore</button>
     </>
   );
+}
+
+/** Cosa fara' Quadro con questa riga, detto prima di salvare (stesso risolutore del salvataggio). */
+function Riconosciuto({ d, nome, um }: { d: Dati; nome: string; um: string }) {
+  const e = useMemo(() => nome.trim() ? risolviValore(d.analiti.map((a) => ({ ...a, alias: [...a.alias] })), { nome: nome.trim(), um: um.trim() }) : null, [d.analiti, nome, um]);
+  if (!e) return null;
+  const nomeDi = (id: string) => d.analiti.find((a) => a.id === id)?.nome ?? '';
+  const [cls, testo]: [string, ReactNode] =
+    e.tipo === 'trovato' ? ['ok', <>✓ e' <b>{nomeDi(e.analita_id)}</b>, gia' nei suoi valori</>]
+    : e.tipo === 'catalogo' ? ['ok', <>＋ nuovo parametro <b>{e.voce.nome}</b>, dal catalogo</>]
+    : e.tipo === 'ambiguo' ? ['att', um.trim() ? <>? «{nome.trim()}» puo' essere piu' di un parametro: scrivi il nome esatto</> : <>? «{nome.trim()}» in quale unita'? Scrivila e lo capisco</>]
+    : ['', <>＋ nuovo parametro <b>{nome.trim()}</b> (non e' nel catalogo)</>];
+  return <small className={`ric ${cls}`} style={{ gridColumn: '1 / -1' }}>{testo}</small>;
 }
 
 /**

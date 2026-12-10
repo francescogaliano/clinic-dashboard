@@ -406,3 +406,41 @@ button.mossa-r .m small{display:block}
 .dt-campo span{font-size:12px; color:var(--ink-3)}
 .dt-campo p{margin:2px 0 0; font-size:15px; line-height:1.5; white-space:pre-line}
 .dt .pas{margin-top:0}
+
+/* ---------------------------------------------------------- catalogo dei parametri */
+.coda-avviso{display:flex; align-items:center; gap:10px; width:100%; text-align:left; margin:0 0 12px; padding:11px 14px; background:var(--panel); border:1px solid var(--line); border-left:4px solid #B07A12; border-radius:12px; color:inherit; font:inherit}
+.coda-avviso .t{flex:1; min-width:0}
+.coda-avviso b{display:block; font-weight:600; font-size:14px}
+.coda-avviso small{display:block; font-size:12.5px; color:var(--ink-3)}
+.coda-avviso .vai{color:var(--ink-3); font-size:18px}
+.sis-nota{font-size:13px; color:var(--ink-3); margin:0 0 4px; line-height:1.45}
+.sis-blocco{padding:10px 0 14px; border-top:1px solid var(--line-soft)}
+.sis-blocco:first-of-type{border-top:none}
+.sis-tit{font-size:15px; font-weight:600}
+.sis-q{font-size:12.5px; color:var(--ink-3); margin-top:2px; line-height:1.45}
+.sis-nomi{list-style:none; margin:8px 0 0; padding:0; font-size:14px}
+.sis-nomi li{padding:3px 0}
+.sis-nomi small{color:var(--ink-3); font-size:12px}
+.sis-gr{display:flex; gap:10px; align-items:baseline; font-size:14px; padding:3px 0}
+.sis-gr .n{width:68px; flex:none; font-size:12.5px; color:var(--ink-3); font-variant-numeric:tabular-nums}
+.sis-az{display:flex; gap:10px; align-items:center; margin-top:10px; flex-wrap:wrap}
+.sis-no{color:var(--ink-3); font-size:13.5px; padding:8px 4px; min-height:40px}
+.sis-riga{display:flex; gap:12px; align-items:center; padding:10px 0; border-top:1px solid var(--line-soft); cursor:pointer; min-height:44px}
+.sis-riga input{width:18px; height:18px; flex:none}
+.sis-riga .t{flex:1; min-width:0; font-size:14.5px}
+.sis-riga small{display:block; font-size:12.5px; color:var(--ink-3)}
+.sis-riga .freccia{color:var(--ink-3); margin:0 6px}
+.sis-altri{color:var(--ink-3); font-size:13.5px; padding:8px 0}
+.lo{font-size:10.5px; font-weight:700; color:var(--ink-3); border:1px solid var(--line); border-radius:4px; padding:0 4px; letter-spacing:.02em; white-space:nowrap}
+.hist .conv{font-size:10px; font-weight:700; color:#2E5FA3; background:#EEF2F8; border-radius:4px; padding:0 5px; margin-right:3px}
+.hist .orig{display:block; font-size:12px; color:var(--ink-3); font-weight:400; white-space:nowrap; margin-top:2px}
+.hist td:nth-child(2){width:150px}
+.riga-valore{display:grid; grid-template-columns:2fr 1fr 1fr 1fr 1fr; gap:6px; margin-bottom:6px}
+@media (max-width:560px){ .riga-valore{grid-template-columns:repeat(4,1fr)} .riga-valore > input:first-child{grid-column:1 / -1} }
+.nota-conv{font-size:12.5px; color:var(--ink-3); margin-top:6px}
+.ric{display:block; font-size:12.5px; margin:-2px 0 6px; color:var(--ink-3)}
+.ric.ok{color:var(--buono)}
+.ric.att{color:#8A5D0B}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .hist .conv{background:rgba(46,95,163,.25); color:#9DB8E6} :root:not([data-theme="light"]) .ric.att{color:#E0B05A} }
+:root[data-theme="dark"] .hist .conv{background:rgba(46,95,163,.25); color:#9DB8E6}
+:root[data-theme="dark"] .ric.att{color:#E0B05A}
