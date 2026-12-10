@@ -30,3 +30,29 @@ describe('dal dominio pubblico (attraverso il ponte)', () => {
     expect(banco.posta.length).toBe(0);
   });
 });
+
+describe('email automatiche', () => {
+  const chiedi = (env: ReturnType<typeof nuovoBanco>['env']) =>
+    app.request(`${DOMINIO}/api/auth/codice`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: DOMINIO },
+      body: JSON.stringify({ email: 'a@esempio.it' }),
+    }, env);
+
+  it('partono dal mittente configurato e le risposte vanno alla casella vera', async () => {
+    const banco = nuovoBanco();
+    banco.env.MITTENTE_EMAIL = 'Quadro <accesso@quadroclinico.it>';
+    banco.env.RISPONDI_A_EMAIL = 'supporto@quadroclinico.it';
+    expect((await chiedi(banco.env)).status).toBeLessThan(400);
+    expect(banco.posta).toHaveLength(1);
+    expect(banco.posta[0]!.da).toBe('Quadro <accesso@quadroclinico.it>');
+    expect(banco.posta[0]!.rispondiA).toBe('supporto@quadroclinico.it');
+  });
+
+  it("senza casella di risposta il campo non viene mandato", async () => {
+    const banco = nuovoBanco();
+    expect((await chiedi(banco.env)).status).toBeLessThan(400);
+    expect(banco.posta).toHaveLength(1);
+    expect(banco.posta[0]!.rispondiA).toBeUndefined();
+  });
+});

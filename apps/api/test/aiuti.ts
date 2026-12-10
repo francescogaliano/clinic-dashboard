@@ -16,7 +16,7 @@ export interface Banco {
   env: Env;
   sqlite: DatabaseSync;
   file: Map<string, { byte: Uint8Array; tipo?: string; meta?: Record<string, string> }>;
-  posta: { a: string; oggetto: string; testo: string }[];
+  posta: { a: string; oggetto: string; testo: string; da?: string; rispondiA?: string }[];
 }
 
 export function nuovoBanco(): Banco {
@@ -26,7 +26,7 @@ export function nuovoBanco(): Banco {
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     if (!String(url).startsWith('https://api.resend.com/')) throw new Error('rete non prevista nei test: ' + url);
     const b = JSON.parse(String(init.body));
-    posta.push({ a: b.to[0], oggetto: b.subject, testo: b.text });
+    posta.push({ a: b.to[0], oggetto: b.subject, testo: b.text, da: b.from, rispondiA: b.reply_to });
     return new Response('{"id":"x"}', { status: 200 });
   });
   return {

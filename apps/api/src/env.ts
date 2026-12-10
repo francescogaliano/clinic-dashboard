@@ -10,6 +10,8 @@ export interface Env {
   VERSIONE?: string;
   /** Mittente delle email, es. "Quadro <accesso@dominio>". */
   MITTENTE_EMAIL?: string;
+  /** Casella a cui arrivano le risposte alle email automatiche, es. "supporto@dominio". */
+  RISPONDI_A_EMAIL?: string;
   /** Segreto: chiave delle impronte HMAC (codici, IP). Mai nel repo. */
   AUTH_SEGRETO?: string;
   /** Segreto: chiave API di Resend per l'invio delle email. Mai nel repo. */
