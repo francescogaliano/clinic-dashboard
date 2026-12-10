@@ -10,6 +10,9 @@ Si lavora in italiano: codice, commenti, messaggi di commit e comunicazione con 
 - Un Worker per ambiente (`quadro-dev`, `quadro-staging`, `quadro-prod`) serve app e `/api` sulla stessa origine.
 - Dominio pubblico `app.quadroclinico.it`: DNS su Register.it, quindi si entra da un progetto Pages che fa
   da ponte verso il Worker (`apps/ponte`, vedi `infra/README.md`). Nel ponte non va mai messa logica.
+- Sito di presentazione `www.quadroclinico.it`: pagine statiche in `sito/` (progetto Pages `quadro-sito`,
+  workflow `sito.yml`). Nasce dai mockup del canvas con `scripts/sito-da-mockup.py`; niente servizi di terzi
+  (caratteri ospitati nel sito), niente segnaposto in pubblico, `noindex` finché informativa e termini mancano.
 - Database D1 e file R2 in giurisdizione UE, uno per ambiente (vedi `infra/README.md`).
 - Migrazioni in `db/migrations`, applicate dalla pipeline. Mai modificare una migrazione già applicata
   in dev/staging/prod: se ne aggiunge una nuova.

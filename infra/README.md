@@ -50,3 +50,10 @@ Creati il 9 dicembre 2026. Location R2 assegnata da Cloudflare dentro l'UE: EEUR
   `app.quadroclinico.it`; su Register.it (gestione DNS avanzata) creare il CNAME `app` indicato dal pannello.
 - Da fare dopo che il dominio risponde: mittente delle email su `quadroclinico.it` (quando Resend ha
   verificato il dominio) e chiusura dell'indirizzo `workers.dev` di produzione.
+
+## Sito di presentazione (10 dicembre 2026)
+- `www.quadroclinico.it` → progetto Pages `quadro-sito` (pagine statiche in `sito/`, workflow `sito.yml`).
+- Una volta sola, a mano: Pages › `quadro-sito` › Custom domains › `www.quadroclinico.it`, scegliendo
+  «My DNS provider»; su Register.it il CNAME `www` verso `quadro-sito.pages.dev`.
+- Il dominio nudo `quadroclinico.it` si reindirizza a `https://www.quadroclinico.it` dal pannello di Register.
+- Le pagine hanno `noindex` finché informativa privacy e termini di servizio non sono pubblicati.

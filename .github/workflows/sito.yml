@@ -1,0 +1,45 @@
+# Sito di presentazione (www.quadroclinico.it): pagine statiche in sito/, nessun dato, nessuna API.
+# Si pubblica sul progetto Pages `quadro-sito` a ogni push su main che tocca sito/, oppure a mano.
+# Il dominio www si collega una volta sola dal pannello Pages (Custom domains, «My DNS provider»)
+# con un CNAME `www` su Register.it.
+name: Sito
+on:
+  push:
+    branches: [main]
+    paths: ['sito/**', '.github/workflows/sito.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sito
+  cancel-in-progress: false
+jobs:
+  pubblica:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Controlli sulle pagine
+        run: |
+          # niente segnaposto ne' riferimenti al canvas di design nelle pagine pubblicate
+          ! grep -nE '\[[A-Z][A-Z /.]{3,}\]|\.dc\.html|/_blob/|fonts\.googleapis' sito/*.html
+          for p in index come-funziona cosa-contiene privacy domande; do test -s "sito/$p.html"; done
+      - name: Pubblica
+        run: |
+          wrangler="$GITHUB_WORKSPACE/node_modules/.bin/wrangler"
+          if ! "$wrangler" pages project list | grep -q "quadro-sito"; then
+            "$wrangler" pages project create quadro-sito --production-branch main
+          fi
+          "$wrangler" pages deploy sito --project-name quadro-sito --branch main --commit-dirty=true
+      - name: Controllo dopo la pubblicazione
+        run: |
+          sleep 5
+          curl -sS -f -o /dev/null -w "%{http_code}\n" https://quadro-sito.pages.dev/
+          curl -sS -f https://quadro-sito.pages.dev/privacy | grep -q "Sono dati delicati"
