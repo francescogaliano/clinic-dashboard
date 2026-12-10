@@ -12,11 +12,11 @@ import { TIPI_EVENTO, corto } from './comuni';
 import type { Comuni } from './Quadro';
 import type { Dati } from './dati';
 
-type Percorso = { radice: Evento; membri: { ev: Evento; liv: number }[]; attesa: Impegno[]; cond: Condizione[]; ter: { f: Farmaco; tipo: 'avvio' | 'variazione'; testo: string }[]; dal: string; al: string };
+export type Percorso = { radice: Evento; membri: { ev: Evento; liv: number }[]; attesa: Impegno[]; cond: Condizione[]; ter: { f: Farmaco; tipo: 'avvio' | 'variazione'; testo: string }[]; dal: string; al: string };
 
 /* Albero a cascata: ogni nodo sta sotto cio' da cui e' nato. Impegni in attesa, terapie e condizioni
    si attaccano al passo che li ha generati. Gli «incroci» sono i collegamenti manuali fra eventi. */
-type Nodo =
+export type Nodo =
   | { k: string; tipo: 'evento'; ev: Evento; figli: Nodo[] }
   | { k: string; tipo: 'impegno'; s: Impegno; figli: Nodo[] }
   | { k: string; tipo: 'terapia'; f: Farmaco; come: 'avvio' | 'variazione'; testo: string; figli: Nodo[] }
@@ -122,11 +122,19 @@ export function Percorsi(c: Comuni) {
 }
 
 /* ------------------------------------------------------------ comuni alle due viste */
-function coloreDi(p: Percorso, c: Comuni): string {
+/** Il nome del percorso, se gliel'hanno dato; altrimenti il titolo del passo da cui parte. */
+export function nomeDi(p: Percorso, d: Dati): string { return d.nomiPercorso.get(p.radice.id) ?? p.radice.tit; }
+/** Il percorso (la sua radice) di ogni evento. */
+export function percorsoDi(ps: Percorso[]): Map<string, Percorso> {
+  const m = new Map<string, Percorso>();
+  for (const p of ps) for (const x of p.membri) m.set(x.ev.id, p);
+  return m;
+}
+export function coloreDi(p: Percorso, c: Comuni): string {
   const a = p.radice.aree[0];
   return a ? c.aree.colore(a) : TIPI_EVENTO[p.radice.tipo]?.colore ?? 'var(--ink-3)';
 }
-function iconaDi(p: Percorso, c: Comuni): string {
+export function iconaDi(p: Percorso, c: Comuni): string {
   const a = p.radice.aree[0];
   return a ? c.aree.icona(a) : TIPI_EVENTO[p.radice.tipo]?.icona ?? '•';
 }
@@ -138,14 +146,14 @@ function iconaNodo(n: Nodo, c: Comuni): string {
   return TIPI_EVENTO[t as keyof typeof TIPI_EVENTO]?.icona ?? '•';
 }
 /* passi = eventi e impegni (fatti o da fare); il resto sono etichette */
-function passi(n: Nodo): Nodo[] { return n.figli.filter((f) => f.tipo === 'evento' || f.tipo === 'impegno'); }
-function tutti(n: Nodo): Nodo[] { return passi(n).flatMap((f) => [f, ...tutti(f)]); }
-function stato(p: Percorso, n: Nodo) {
+export function passi(n: Nodo): Nodo[] { return n.figli.filter((f) => f.tipo === 'evento' || f.tipo === 'impegno'); }
+export function tutti(n: Nodo): Nodo[] { return passi(n).flatMap((f) => [f, ...tutti(f)]); }
+export function stato(p: Percorso, n: Nodo) {
   const lista = [n, ...tutti(n)];
   const daFare = lista.filter((x) => x.tipo === 'impegno').length;
   return { totale: lista.length, daFare, fatti: lista.length - daFare };
 }
-function mossaDi(n: Nodo): { s: Impegno; testo: string } | null {
+export function mossaDi(n: Nodo): { s: Impegno; testo: string } | null {
   for (const x of [n, ...tutti(n)]) if (x.tipo === 'impegno') { const m = prossimaMossa(x.s); if (m) return { s: x.s, testo: m.titolo }; }
   return null;
 }
@@ -162,7 +170,7 @@ function Cascata({ p, c, aperto, gira }: { p: Percorso; c: Comuni; aperto: boole
       <button className="casc-testa" onClick={gira} aria-expanded={aperto}>
         <span className="casc-ico">{iconaDi(p, c)}</span>
         <span className="casc-t">
-          <b>{p.radice.tit}</b>
+          <b>{nomeDi(p, c.d)}</b>
           <small>dal {corto(p.dal)} · {st.totale} {st.totale === 1 ? 'passo' : 'passi'} · {st.daFare ? `${st.daFare} da fare` : 'completato'}{cond.length > 0 && ` · ⚕ ${cond.join(', ')}`}</small>
           <span className="casc-barra"><i style={{ width: `${Math.round((st.fatti / st.totale) * 100)}%` }} /></span>
         </span>
@@ -273,7 +281,7 @@ function Metro({ p, c }: { p: Percorso; c: Comuni }) {
     <div className="metro" style={{ ['--c' as string]: col }}>
       <div className="metro-testa">
         <span className="casc-ico">{iconaDi(p, c)}</span>
-        <span className="casc-t"><b>{p.radice.tit}</b>
+        <span className="casc-t"><b>{nomeDi(p, c.d)}</b>
           <small>dal {corto(p.dal)} · {st.totale} {st.totale === 1 ? 'passo' : 'passi'} · {st.daFare ? `${st.daFare} da fare` : 'completato'}</small></span>
         {m && <button className="metro-mossa" onClick={() => c.vai('agenda', m.s.id)}><b>prossima mossa</b><span>{m.testo}</span></button>}
         {c.puoScrivere && <button className="riunisci-btn" onClick={() => c.modifica('riunisci:' + p.radice.id, '')}>＋ Riunisci passi</button>}

@@ -4,6 +4,7 @@
  * In modifica si inviano SOLO i campi cambiati (l'API non accetta predefiniti
  * nelle modifiche parziali). La risposta valida e' quella del server.
  */
+import { SceltaOrigini } from './Origini';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type MutableRefObject, type ReactNode } from 'react';
 import { ICONE_MODALITA, MODALITA, NOMI_MODALITA, STATI_CONDIZIONE, TIPI_DOCUMENTO, TIPI_ESITO, TIPI_IMPEGNO, normalizzaNome, risolviValore, type TipoDocumento, suggerisciTipoDoc, PRIORITA, NOMI_PRIORITA } from '@quadro/shared';
 import { z } from 'zod';
@@ -358,17 +359,7 @@ function CampoInput({ c, v, setV, d, aree, escludi }: { c: Campo; v: Valori; set
     case 'origini': {
       const scelti = origini(v);
       const metti = (ids: string[]) => setV({ ...v, origine_id: ids[0] ?? null, anche_da: ids.slice(1) });
-      input = <div className="origini">
-        {scelti.map((id) => { const e = d.eventi.find((x) => x.id === id); const t = e ? TIPI_EVENTO[e.tipo] : undefined; return (
-          <span key={id} className="origine" style={{ ['--t' as string]: t?.colore ?? 'var(--ink-3)' }}>
-            <span>{t?.icona} {e?.tit ?? 'passo non trovato'} {e && <small>· {corto(e.data)}</small>}</span>
-            <button type="button" aria-label={`Togli ${e?.tit ?? ''}`} onClick={() => metti(scelti.filter((x) => x !== id))}>✕</button>
-          </span>); })}
-        <select value="" aria-label="Aggiungi un passo d'origine" onChange={(e) => { if (e.target.value) metti([...scelti, e.target.value]); }}>
-          <option value="">{scelti.length ? '＋ aggiungi un altro passo' : '＋ scegli il passo da cui nasce'}</option>
-          {d.eventi.filter((e) => e.id !== escludi && !scelti.includes(e.id)).sort((a, b) => (a.data < b.data ? 1 : -1)).map((e) => <option key={e.id} value={e.id}>{corto(e.data)} — {e.tit}</option>)}
-        </select>
-      </div>;
+      input = <SceltaOrigini d={d} scelti={scelti} metti={metti} escludi={escludi} data={typeof v.data === 'string' && v.data ? v.data : null} />;
       break;
     }
     case 'impegno': input = <select value={s(val)} onChange={(e) => imposta(e.target.value || null)}><option value="">(nessuno)</option>

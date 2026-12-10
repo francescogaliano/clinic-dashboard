@@ -82,3 +82,38 @@ describe('passi che confluiscono', () => {
     expect(Evento.parse(await (await c.get(`/api/eventi/${x.id}`)).json()).anche_da).toEqual([]);
   });
 });
+
+describe('un passo non nasce da un passo che viene dopo', () => {
+  it('ne\' alla creazione ne\' aggiungendo un\'origine; il messaggio dice quale passo', async () => {
+    const { c, P, evento } = await prepara(await entraConConsensi(b, 'anna@esempio.it'));
+    const visita = await evento('Visita neurologica', { tipo: 'visita', data: '2026-09-02' });
+    const pet = await evento('PET cerebrale', { tipo: 'imaging', data: '2026-12-02' });
+    // stesso giorno va bene, prima no
+    expect((await c.post(`${P}/eventi`, { tipo: 'nota', tit: 'Stesso giorno', data: '2026-12-02', origine_id: pet.id })).status).toBe(201);
+    const r = await c.post(`${P}/eventi`, { tipo: 'nota', tit: 'Prima', data: '2026-10-01', origine_id: pet.id });
+    expect(r.status).toBe(400);
+    expect(((await r.json()) as { errore: string }).errore).toBe("«PET cerebrale» (02/12/2026) viene dopo questo passo: non puo' esserne l'origine");
+    expect((await c.post(`${P}/eventi`, { tipo: 'nota', tit: 'Prima', data: '2026-10-01', anche_da: [visita.id, pet.id] })).status).toBe(400);
+    expect((await c.patch(`/api/eventi/${visita.id}`, { origine_id: pet.id })).status).toBe(400);
+  });
+
+  it('un legame al contrario gia\' presente non impedisce di modificare il resto', async () => {
+    const { c, evento } = await prepara(await entraConConsensi(b, 'anna@esempio.it'));
+    const dopo = await evento('Dopo', { data: '2026-12-01' });
+    const prima = await evento('Prima', { data: '2026-09-01' });
+    // il legame al contrario arriva da dati vecchi (per esempio dall'import), non dall'API
+    b.sqlite.prepare('UPDATE eventi SET origine_id = ? WHERE id = ?').run(dopo.id, prima.id);
+    const altro = await evento('Altro', { data: '2026-08-01' });
+    expect((await c.patch(`/api/eventi/${prima.id}`, { tit: 'Prima (rinominato)' })).status).toBe(200);
+    expect((await c.patch(`/api/eventi/${prima.id}`, { origine_id: dopo.id, anche_da: [altro.id] })).status).toBe(200);
+  });
+
+  it('il giro chiuso dice quale passo nasce gia\' da questo', async () => {
+    const { c, evento } = await prepara(await entraConConsensi(b, 'anna@esempio.it'));
+    const a = await evento('Visita', { data: '2026-09-01' });
+    const figlio = await evento('Controllo', { data: '2026-09-01', origine_id: a.id });
+    const r = await c.patch(`/api/eventi/${a.id}`, { origine_id: figlio.id });
+    expect(r.status).toBe(400);
+    expect(((await r.json()) as { errore: string }).errore).toMatch(/^«Controllo» nasce gia' da questo passo/);
+  });
+});

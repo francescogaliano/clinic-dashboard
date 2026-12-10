@@ -7,7 +7,9 @@ import { ICONE_MODALITA, NOMI_MODALITA, type Evento, type Impegno } from '@quadr
 import { TIPI_EVENTO, corto, gg, giorno, type Aree } from './comuni';
 import type { Comuni } from './Quadro';
 import { azioni, type Dati } from './dati';
-import { Percorsi } from './Percorsi';
+import { Percorsi, albero, nomeDi, percorsi, percorsoDi, stato } from './Percorsi';
+import { PercorsiElenco, PercorsoPagina } from './Cammino';
+import { Agenda } from './Agenda';
 import { Esami } from './Esami';
 import { Documenti, LinkDoc } from './Documenti';
 import { Corsie, Filo, FiloTelefono } from './Timeline';
@@ -17,12 +19,25 @@ const TIPI_STORIA = ['visita', 'esame', 'imaging', 'terapia', 'nota'] as const;
 type Voce = { data: string; tit: string; t: string; fut: boolean; ev?: Evento; sc?: Impegno; id: string };
 const tipoStoria = (t: string) => ((TIPI_STORIA as readonly string[]).includes(t) ? t : 'nota');
 
-export function Storia(c: Comuni) {
-  const { d, aree, vai, modifica, fuoco } = c;
-  type Vista = 'cronologia' | 'esami' | 'percorsi' | 'documenti';
-  const vistaDa = (f?: string): Vista => (f?.startsWith('vista:') ? (f.slice(6) as Vista) : f?.startsWith('doc:') ? 'documenti' : 'cronologia');
+/* Due sezioni condividono questo contenitore: «Percorsi» (elenco, mappa, agenda, cronologia: cio' che
+   succede e cosa viene dopo) e «Archivio» (visite ed esami, documenti: cio' che si e' conservato). */
+type Vista = 'elenco' | 'mappa' | 'agenda' | 'cronologia' | 'esami' | 'documenti';
+const VISTE = {
+  percorsi: [['elenco', '🧭', 'Percorsi'], ['mappa', '🚇', 'Mappa'], ['agenda', '📅', 'Agenda'], ['cronologia', '📈', 'Cronologia']],
+  archivio: [['esami', '🩻', 'Visite ed esami'], ['documenti', '📄', 'Documenti']],
+} as const;
+export type Gruppo = keyof typeof VISTE;
+
+export function Storia(c: Comuni & { gruppo: Gruppo }) {
+  const { d, aree, vai, modifica, fuoco, gruppo } = c;
+  const vistaDa = (f?: string): Vista => {
+    if (f?.startsWith('vista:')) { const v = f.slice(6); return (v === 'percorsi' ? 'elenco' : v) as Vista; }
+    if (f?.startsWith('doc:')) return 'documenti';
+    if (f && !f.includes(':')) return gruppo === 'percorsi' ? 'cronologia' : 'esami';
+    return VISTE[gruppo][0][0];
+  };
   const [vista, setVista] = useState<Vista>(vistaDa(fuoco));
-  useEffect(() => { if (fuoco) setVista(vistaDa(fuoco)); }, [fuoco]);
+  useEffect(() => { if (fuoco) setVista(vistaDa(fuoco)); }, [fuoco]); // eslint-disable-line react-hooks/exhaustive-deps
   type VistaT = 'filo' | 'corsie';
   const [vistaT, setVistaT] = useState<VistaT>(() => {
     try { const v = localStorage.getItem('quadro-vista-storia'); if (v === 'filo' || v === 'corsie') return v; } catch { /* nessuna preferenza */ }
@@ -39,15 +54,22 @@ export function Storia(c: Comuni) {
   const usate = new Set([...d.eventi, ...d.agenda].flatMap((e) => e.aree));
   const telefono = useTelefono();
 
+  /* la pagina di un percorso prende tutto lo spazio; «indietro» torna dove si era */
+  if (gruppo === 'percorsi' && fuoco?.startsWith('percorso:')) {
+    return <PercorsoPagina c={c} radice={fuoco.slice(9)} chiudi={() => history.back()} />;
+  }
+
   /* sul telefono le schede sono solo testo, su una riga (l'icona va a capo e fa confusione) */
   const scambio = (
-    <div className="viste-storia" role="tablist" aria-label="Viste della storia">
-      {([['cronologia', '📈', 'Cronologia'], ['esami', '🩻', 'Visite ed esami'], ['percorsi', '🔗', 'Percorsi'], ['documenti', '📄', 'Documenti']] as const).map(([v, ico, eti]) => (
+    <div className="viste-storia" role="tablist" aria-label={gruppo === 'percorsi' ? 'Viste dei percorsi' : "Viste dell'archivio"}>
+      {VISTE[gruppo].map(([v, ico, eti]) => (
         <button key={v} role="tab" aria-selected={vista === v} onClick={() => setVista(v)}><span className="vs-ico" aria-hidden="true">{ico} </span>{eti}</button>
       ))}
     </div>
   );
-  if (vista === 'percorsi') return <>{scambio}<Percorsi {...c} /></>;
+  if (vista === 'elenco') return <>{scambio}<PercorsiElenco c={c} apri={(id) => vai('percorso', id)} /></>;
+  if (vista === 'mappa') return <>{scambio}<Percorsi {...c} /></>;
+  if (vista === 'agenda') return <>{scambio}<Agenda {...c} /></>;
   if (vista === 'esami') return <>{scambio}<Esami {...c} /></>;
   if (vista === 'documenti') return <>{scambio}<Documenti {...c} fuoco={fuoco?.startsWith('doc:') ? fuoco.slice(4) : undefined} /></>;
   // timeline: «filo del tempo» (telefono) o «corsie per area» (schermo largo); l'interruttore la cambia
@@ -235,6 +257,9 @@ export function DettaglioEvento({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi
   const condizioni = d.condizioni.filter((x) => x.origine_id === e.id);
   const ancheDa = e.anche_da.map((id) => d.eventi.find((x) => x.id === id)).filter((x): x is Evento => Boolean(x));
   const chiuso = d.agenda.find((x) => x.evento_id === e.id);
+  const perc = percorsoDi(percorsi(d)).get(e.id);
+  const nelPercorso = perc && (perc.membri.length > 1 || perc.attesa.length > 0) ? perc : null;
+  const passiTot = nelPercorso ? stato(nelPercorso, albero(d, nelPercorso.radice)).totale : 0;
   const Rimando = ({ ico, col, tit, sotto, onClick, tratteggio }: { ico: string; col?: string; tit: string; sotto?: string; onClick: () => void; tratteggio?: boolean }) => (
     <button className={`dt-rim${tratteggio ? ' fut' : ''}`} onClick={onClick} style={{ ['--r' as string]: col ?? 'var(--ink-3)' }}>
       <span className="dt-rim-ico">{ico}</span><span className="dt-rim-t"><b>{tit}</b>{sotto && <small>{sotto}</small>}</span><span className="dt-vai">›</span>
@@ -255,6 +280,10 @@ export function DettaglioEvento({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi
         </div>
       </div>
       {e.aree.length > 0 && <div className="dt-aree">{e.aree.map((a) => <span key={a} className="fchip a" style={{ ['--c' as string]: aree.colore(a) }}>{aree.icona(a)} {aree.nome(a)}</span>)}</div>}
+
+      {nelPercorso && <button type="button" className="dt-perc" onClick={() => vai('percorso', nelPercorso.radice.id)}>
+        <span aria-hidden="true">🧭</span> Nel percorso <b>«{nomeDi(nelPercorso, d)}»</b> · {passiTot} {passiTot === 1 ? 'passo' : 'passi'}<span className="dt-vai" aria-hidden="true">›</span>
+      </button>}
 
       {e.testo && <section className="dt-sez"><h3>Cosa e' successo</h3><p className="dt-testo">{e.testo}</p></section>}
 

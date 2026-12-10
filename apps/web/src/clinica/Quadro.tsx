@@ -16,13 +16,20 @@ import { Panoramica } from './Panoramica';
 import { DettaglioEvento, Storia } from './Storia';
 import { Valori } from './Valori';
 import { Cure } from './Cure';
-import { Agenda, DettaglioImpegno } from './Agenda';
+import { DettaglioImpegno } from './Agenda';
 import { Ricerca } from './Ricerca';
 import { Modulo, type Richiesta } from './Modulo';
 
-/* Cinque sezioni, sempre visibili (sul telefono in una barra in basso). Visite, esami e documenti
-   stanno dentro la Storia: una cosa, un posto solo. */
-const SEZIONI = [['oggi', '🏠', 'Oggi'], ['agenda', '📅', 'Agenda'], ['storia', '📋', 'Storia'], ['valori', '📊', 'Valori'], ['cure', '💊', 'Cure']] as const;
+/* Cinque sezioni, sempre visibili (sul telefono in una barra in basso). «Percorsi» tiene insieme cio'
+   che succede e cosa viene dopo (percorsi, mappa, agenda, cronologia); «Archivio» cio' che si conserva
+   (visite ed esami, documenti). */
+const SEZIONI = [['oggi', '🏠', 'Oggi'], ['percorsi', '🧭', 'Percorsi'], ['archivio', '🗂', 'Archivio'], ['valori', '📊', 'Valori'], ['cure', '💊', 'Cure']] as const;
+/* indirizzi di prima (#agenda, #storia…) e nomi interni che portano dentro le due sezioni nuove */
+const VECCHIE: Record<string, [Sezione, string]> = {
+  agenda: ['percorsi', 'vista:agenda'], storia: ['percorsi', 'vista:cronologia'], esami: ['archivio', 'vista:esami'], documenti: ['archivio', 'vista:documenti'],
+};
+type Stato = { tab?: Sezione; fuoco?: string; modulo?: Richiesta | boolean };
+const dettaglio = (r: unknown): r is Richiesta => typeof r === 'object' && r !== null && ['evento', 'impegno'].includes((r as Richiesta).cosa);
 export type Sezione = (typeof SEZIONI)[number][0];
 
 type Props = { io: Io; seguite: PersonaSeguita[]; persona: PersonaSeguita; scegliPersona: (id: string) => void; ricaricaSeguite: () => Promise<void>; esci: () => void; ioCambiato: (io: Io) => void };
@@ -57,13 +64,16 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
   /* Tasto indietro del telefono e del browser: ogni sezione e ogni finestra aperta sono un passo
      nella cronologia, cosi' «indietro» chiude la finestra o torna alla sezione di prima. */
   useEffect(() => {
-    const iniziale = (location.hash.slice(1) || 'oggi') as Sezione;
-    if (SEZIONI.some(([id]) => id === iniziale)) setTab(iniziale);
-    history.replaceState({ tab: iniziale }, '', `#${iniziale}`);
+    const h = location.hash.slice(1) || 'oggi';
+    const [iniziale, f] = VECCHIE[h] ?? [SEZIONI.some(([id]) => id === h) ? (h as Sezione) : 'oggi', undefined];
+    setTab(iniziale); setFuoco(f);
+    history.replaceState({ tab: iniziale, fuoco: f }, '', `#${iniziale}`);
+    /* ogni passo della cronologia ricorda sezione, punto (fuoco) e pagina di dettaglio aperta;
+       i moduli invece non si riaprono tornando avanti o indietro */
     const indietro = (e: PopStateEvent) => {
-      const st = (e.state ?? {}) as { tab?: Sezione; modulo?: boolean };
-      setModulo(null);
-      if (!st.modulo) { setTab(st.tab ?? 'oggi'); setFuoco(undefined); }
+      const st = (e.state ?? {}) as Stato;
+      setModulo(dettaglio(st.modulo) ? st.modulo : null);
+      if (!st.modulo || dettaglio(st.modulo)) { setTab(st.tab ?? 'oggi'); setFuoco(st.fuoco); }
     };
     window.addEventListener('popstate', indietro);
     return () => window.removeEventListener('popstate', indietro);
@@ -75,21 +85,25 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
     setModulo({ cosa, id: null });
   }, []);
   const vai = (t: string, id?: string) => {
-    // un evento o un impegno preciso si apre in un foglio sopra la pagina, da ovunque: niente salti fra sezioni
+    // un evento o un impegno preciso si apre come pagina di dettaglio, da ovunque
     if (id && d && t === 'storia' && d.eventi.some((e) => e.id === id)) { apri({ cosa: 'evento', id }); return; }
     if (id && d && t === 'agenda' && d.agenda.some((s) => s.id === id)) { apri({ cosa: 'impegno', id }); return; }
-    // le vecchie sezioni vivono ora dentro la Storia
     let sez = t as Sezione, f = id;
-    if (t === 'esami') { sez = 'storia'; f = id ?? 'vista:esami'; }
-    if (t === 'documenti') { sez = 'storia'; f = id ? `doc:${id}` : 'vista:documenti'; }
-    setCerca(''); setTab(sez); setFuoco(f); window.scrollTo({ top: 0 });
-    history.pushState({ tab: sez }, '', `#${sez}`);
+    if (t === 'percorso') { sez = 'percorsi'; f = `percorso:${id}`; }
+    else if (t === 'documenti') { sez = 'archivio'; f = id ? `doc:${id}` : 'vista:documenti'; }
+    else if (VECCHIE[t]) { sez = VECCHIE[t]![0]; f = id ?? VECCHIE[t]![1]; }
+    setCerca(''); setModulo(null); setTab(sez); setFuoco(f); window.scrollTo({ top: 0 });
+    history.pushState({ tab: sez, fuoco: f } satisfies Stato, '', `#${sez}`);
   };
+  /* una pagina di dettaglio e' un passo nella cronologia (anche aprendone un'altra da li');
+     un modulo aperto sopra un modulo no: si sostituisce */
   const apri = (r: Richiesta) => {
-    if (!(history.state as { modulo?: boolean } | null)?.modulo) history.pushState({ tab, modulo: true }, '', location.hash);
+    const st = history.state as Stato | null;
+    if (!st?.modulo || dettaglio(st.modulo) || dettaglio(r)) history.pushState({ tab, fuoco, modulo: dettaglio(r) ? r : true } satisfies Stato, '', location.hash);
     setModulo(r);
+    if (dettaglio(r)) window.scrollTo({ top: 0 });
   };
-  const chiudiModulo = () => { if ((history.state as { modulo?: boolean } | null)?.modulo) history.back(); else setModulo(null); };
+  const chiudiModulo = () => { if ((history.state as Stato | null)?.modulo) history.back(); else setModulo(null); };
   /* le schede di dettaglio si chiudono anche con Esc (i moduli lo gestiscono da se': chiedono se salvare) */
   useEffect(() => {
     if (modulo?.cosa !== 'evento' && modulo?.cosa !== 'impegno') return;
@@ -103,6 +117,9 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
   const comuni = d ? { d, aree, vai, nuovo, modifica, esegui, fuoco, puoScrivere, nomi } : null;
 
   const nomeCompleto = [persona.nome, persona.cognome].filter(Boolean).join(' ');
+  /* la pagina di dettaglio resta sotto un modulo aperto da li' (es. «modifica»): si torna a lei */
+  const [pagina, setPagina] = useState<Richiesta | null>(null);
+  useEffect(() => { if (dettaglio(modulo)) setPagina(modulo); else if (!modulo) setPagina(null); }, [modulo]);
   const foglioChi = modulo && (COSE_CHI as readonly string[]).includes(modulo.cosa);
   /* la scheda di un'altra persona: si passa a lei e la scheda si apre appena il suo quadro e' pronto */
   const apriScheda = (id: string) => {
@@ -143,7 +160,15 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
         {errore && <div className="alrt" role="alert">{errore}</div>}
         {!d && !errore && <p className="empty">Carico il quadro…</p>}
         {comuni && cerca && <Ricerca {...comuni} testo={cerca} />}
-        {comuni && !cerca && <>
+        {comuni && !cerca && pagina && (
+          <div className="pagina-dett">
+            <button type="button" className="tf-link pagina-indietro" onClick={chiudiModulo}>‹ indietro</button>
+            {pagina.cosa === 'evento'
+              ? (() => { const e = comuni.d.eventi.find((x) => x.id === pagina.id); return e ? <DettaglioEvento e={e} c={comuni} chiudi={chiudiModulo} /> : <p className="empty">Non c'e' piu'.</p>; })()
+              : (() => { const s = comuni.d.agenda.find((x) => x.id === pagina.id); return s ? <DettaglioImpegno s={s} c={comuni} chiudiFoglio={chiudiModulo} /> : <p className="empty">Non c'e' piu'.</p>; })()}
+          </div>
+        )}
+        {comuni && !cerca && !pagina && <>
           {vuoto(comuni.d) && (
             <div className="box" style={{ marginBottom: 18 }}>
               <p style={{ margin: 0 }}>Il quadro di {persona.nome} è ancora vuoto. Comincia dal <b>＋</b>: una visita, un referto, una medicina o un appuntamento.</p>
@@ -158,10 +183,10 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
             </div>
           )}
           {tab === 'oggi' && <Panoramica {...comuni} fatto={fatto} />}
-          {tab === 'storia' && <Storia {...comuni} />}
+          {tab === 'percorsi' && <Storia key="percorsi" {...comuni} gruppo="percorsi" />}
+          {tab === 'archivio' && <Storia key="archivio" {...comuni} gruppo="archivio" />}
           {tab === 'valori' && <Valori {...comuni} />}
           {tab === 'cure' && <Cure {...comuni} />}
-          {tab === 'agenda' && <Agenda {...comuni} />}
         </>}
       </main>
       <nav className="barra-sotto" aria-label="Sezioni">
@@ -172,17 +197,6 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
       {puoScrivere && <button id="fab" aria-label="Aggiungi" onClick={() => apri({ cosa: 'scegli', id: null })}>＋</button>}
       {foglioChi && <Chi seguita={persona} d={d} chiudi={chiudiModulo}
         apriModulo={(c) => setModulo({ cosa: c, id: null })} ricaricaSeguite={ricaricaSeguite} ricaricaQuadro={ricarica} />}
-      {modulo && d && comuni && (modulo.cosa === 'evento' || modulo.cosa === 'impegno') && (
-        <div className="ov" onClick={(e) => { if (e.target === e.currentTarget) chiudiModulo(); }} role="dialog" aria-modal="true">
-          <div className="modal dettaglio" style={{ maxWidth: 680 }}>
-            <div className="mbody">
-              {modulo.cosa === 'evento'
-                ? (() => { const e = d.eventi.find((x) => x.id === modulo.id); return e ? <DettaglioEvento e={e} c={comuni} chiudi={chiudiModulo} /> : <p className="empty">Non c'e' piu'.</p>; })()
-                : (() => { const s = d.agenda.find((x) => x.id === modulo.id); return s ? <DettaglioImpegno s={s} c={comuni} chiudiFoglio={chiudiModulo} /> : <p className="empty">Non c'e' piu'.</p>; })()}
-            </div>
-          </div>
-        </div>
-      )}
       {modulo && d && !foglioChi && modulo.cosa !== 'evento' && modulo.cosa !== 'impegno' && <Modulo richiesta={modulo} d={d} aree={aree} personaId={persona.id} chiudi={chiudiModulo}
         cambia={setModulo} salvato={async () => { chiudiModulo(); await ricarica(); }} ricarica={ricarica} />}
     </>

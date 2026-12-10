@@ -120,7 +120,7 @@ eventi.post('/persone/:id/eventi', limiteJson, async (c) => {
   const aree = [...new Set(e.aree)];
   if (!(await areeValide(c.env.DB, acc.personaId, aree))) return c.json({ errore: 'Area non valida' }, 400);
   if (e.origine_id && !(await stessaPersona(c.env.DB, acc.personaId, e.origine_id))) return c.json({ errore: "Evento d'origine non valido" }, 400);
-  const origini = await controllaOrigini(c.env.DB, acc.personaId, e.anche_da);
+  const origini = await controllaOrigini(c.env.DB, acc.personaId, [...(e.origine_id ? [e.origine_id] : []), ...e.anche_da], undefined, { data: e.data, gia: [] });
   if (origini) return c.json({ errore: origini }, 400);
   if (e.medico_id && !(await dellaPersona(c.env.DB, 'medici', e.medico_id, acc.personaId))) return c.json({ errore: 'Medico non valido' }, 400);
 
@@ -154,7 +154,11 @@ eventi.patch('/eventi/:id', limiteJson, async (c) => {
   if (m.origine_id === id) return c.json({ errore: "Un evento non puo' essere l'origine di se stesso" }, 400);
   if (m.origine_id && !(await stessaPersona(c.env.DB, acc.personaId, m.origine_id))) return c.json({ errore: "Evento d'origine non valido" }, 400);
   if (m.origine_id || m.anche_da) {
-    const errore = await controllaOrigini(c.env.DB, acc.personaId, [...(m.origine_id ? [m.origine_id] : []), ...(m.anche_da ?? [])], id);
+    const ora = await c.env.DB.prepare('SELECT data, origine_id FROM eventi WHERE id = ?').bind(id).first<{ data: string; origine_id: string | null }>();
+    const gia = [...(ora?.origine_id ? [ora.origine_id] : []),
+      ...(await c.env.DB.prepare('SELECT da_id FROM provenienze WHERE evento_id = ?').bind(id).all<{ da_id: string }>()).results.map((x) => x.da_id)];
+    const errore = await controllaOrigini(c.env.DB, acc.personaId, [...(m.origine_id ? [m.origine_id] : []), ...(m.anche_da ?? [])], id,
+      { data: m.data ?? ora?.data ?? '9999-12-31', gia });
     if (errore) return c.json({ errore }, 400);
   }
   if (m.medico_id && !(await dellaPersona(c.env.DB, 'medici', m.medico_id, acc.personaId))) return c.json({ errore: 'Medico non valido' }, 400);

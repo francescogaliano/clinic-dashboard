@@ -25,13 +25,20 @@ export async function caricaProvenienze(db: D1Database, personaId: string) {
  * Le origini proposte per un passo sono valide? Restituisce il messaggio
  * d'errore o null. Per un evento controlla anche che non si chiuda un giro.
  */
-export async function controllaOrigini(db: D1Database, personaId: string, origini: string[], eventoId?: string): Promise<string | null> {
+export async function controllaOrigini(db: D1Database, personaId: string, origini: string[], eventoId?: string,
+  tempo?: { data: string; gia: string[] }): Promise<string | null> {
   const ids = [...new Set(origini)];
   if (!ids.length) return null;
   if (eventoId && ids.includes(eventoId)) return "Un passo non puo' nascere da se stesso";
-  const r = await db.prepare(`SELECT COUNT(*) AS n FROM eventi WHERE persona_id = ? AND id IN (${ids.map(() => '?').join(',')})`)
-    .bind(personaId, ...ids).first<{ n: number }>();
-  if (r?.n !== ids.length) return "Passo d'origine non valido";
+  const r = await db.prepare(`SELECT id, tit, data FROM eventi WHERE persona_id = ? AND id IN (${ids.map(() => '?').join(',')})`)
+    .bind(personaId, ...ids).all<{ id: string; tit: string; data: string }>();
+  if (r.results.length !== ids.length) return "Passo d'origine non valido";
+  /* un passo di un evento non nasce da qualcosa che viene dopo. Vale per le origini nuove:
+     quelle che c'erano gia' (anche se sbagliate) non bloccano la modifica di altri campi */
+  if (tempo) {
+    const dopo = r.results.find((o) => !tempo.gia.includes(o.id) && o.data > tempo.data);
+    if (dopo) return `«${dopo.tit}» (${dopo.data.split('-').reverse().join('/')}) viene dopo questo passo: non puo' esserne l'origine`;
+  }
   if (eventoId) {
     /* risalendo dalle origini non si deve tornare all'evento stesso */
     const genitori = new Map<string, string[]>();
@@ -40,13 +47,16 @@ export async function controllaOrigini(db: D1Database, personaId: string, origin
       db.prepare('SELECT evento_id AS figlio, da_id AS da FROM provenienze WHERE persona_id = ? AND evento_id IS NOT NULL').bind(personaId),
     ]);
     for (const x of archi.flatMap((a) => a.results as { figlio: string; da: string }[])) genitori.set(x.figlio, [...(genitori.get(x.figlio) ?? []), x.da]);
-    const visti = new Set<string>(), coda = [...ids];
-    while (coda.length) {
-      const cur = coda.pop()!;
-      if (cur === eventoId) return "Collegamento circolare: questo passo e' gia' all'origine di uno da cui vorresti farlo nascere";
-      if (visti.has(cur)) continue;
-      visti.add(cur);
-      coda.push(...(genitori.get(cur) ?? []));
+    /* da ciascuna origine proposta si risale: se si arriva a questo passo, quell'origine nasce gia' da lui */
+    for (const o of r.results) {
+      const visti = new Set<string>(), coda = [o.id];
+      while (coda.length) {
+        const cur = coda.pop()!;
+        if (cur === eventoId) return `«${o.tit}» nasce gia' da questo passo: se ne fosse anche l'origine si chiuderebbe un giro`;
+        if (visti.has(cur)) continue;
+        visti.add(cur);
+        coda.push(...(genitori.get(cur) ?? []));
+      }
     }
   }
   return null;

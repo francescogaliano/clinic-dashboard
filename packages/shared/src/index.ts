@@ -1082,3 +1082,11 @@ export const RispostaPasskey = z.object({
   risposta: z.object({ id: z.string().min(1).max(1024), rawId: z.string(), type: z.literal('public-key'), response: z.record(z.string(), z.unknown()) }).passthrough(),
   nome: z.string().trim().max(60).optional(),
 });
+
+/* ------------------------------------------------------- nomi dei percorsi */
+
+/** Il nome dato a un percorso (facoltativo): il percorso e' identificato dal passo da cui parte. */
+export const NomePercorso = z.object({ radice_id: z.string(), nome: z.string() });
+export type NomePercorso = z.infer<typeof NomePercorso>;
+/** nome vuoto = togli il nome */
+export const NuovoNomePercorso = z.object({ nome: z.string().trim().max(80) });

@@ -734,3 +734,56 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 .tf-misura .tf-t > b{font-size:15px}
 .tf > .mini{margin:4px 16px 0}
 .tf.tf-flt{display:flex}
+
+/* =================================================== Percorsi: elenco, pagina, dettaglio come pagina, «nasce da» */
+.cammino, .perc-pag, .pagina-dett{max-width:760px}
+.cammino section + section{margin-top:6px}
+.tf-senzanome{font-weight:500 !important; color:var(--ink-2)}
+.mini-linea{display:flex; align-items:center; margin-top:8px; height:12px}
+.mini-linea > span{display:flex; align-items:center}
+.mini-linea i{width:10px; height:10px; border-radius:50%; background:var(--c); flex:none}
+.mini-linea i.vuoto{background:var(--panel); border:2px solid var(--c); box-sizing:border-box}
+.mini-linea u{width:14px; height:2px; background:var(--line); display:block}
+.mini-linea em{font-style:normal; color:var(--ink-3); font-size:11px; padding:0 4px}
+/* la linea verticale di un percorso */
+.linea-v{list-style:none; margin:18px 0 0; padding:0; position:relative}
+.linea-v:before{content:""; position:absolute; left:7px; top:8px; bottom:24px; width:3px; border-radius:2px; background:var(--c)}
+.linea-v li{position:relative; padding-left:30px}
+.linea-v li:before{content:""; position:absolute; left:1px; top:15px; width:15px; height:15px; border-radius:50%; background:var(--p, var(--c)); box-shadow:0 0 0 3px var(--paper)}
+.linea-v li.fut:before{background:var(--paper); border:3px solid var(--p, var(--c)); box-sizing:border-box}
+.linea-v li.piu:before{border-style:dashed; border-color:var(--ink-3)}
+.linea-v li > button{display:flex; flex-direction:column; width:100%; text-align:left; border:0; border-bottom:1px solid var(--line-soft); background:none; color:var(--ink); font:inherit; padding:11px 0 12px; cursor:pointer; min-height:48px}
+.linea-v li > button:active{background:var(--line-soft)}
+.linea-v b{font-weight:600; font-size:15.5px; line-height:1.3}
+.linea-v small{color:var(--ink-2); font-size:13px; margin-top:2px}
+.linea-v small.tardi{color:var(--male)}
+.linea-v small.ora{color:var(--terapia)}
+.linea-v em{font-style:normal; color:var(--ink-3); font-size:12.5px; margin-top:3px}
+.linea-v .anche{font-size:12px; color:var(--visita); margin-top:3px}
+.linea-v li.oggi{padding:6px 0 6px 30px}
+.linea-v li.oggi:before{display:none}
+.linea-v li.oggi span{font:500 11px 'JetBrains Mono', ui-monospace, monospace; letter-spacing:.07em; text-transform:uppercase; color:var(--ink); display:flex; align-items:center; gap:8px}
+.linea-v li.oggi span:after{content:""; flex:1; border-top:1.5px dashed var(--ink-3)}
+.linea-v li.piu b{color:var(--visita)}
+.perc-nome{display:flex; flex-direction:column; gap:6px; margin:6px 0 4px}
+.perc-nome input{font-size:16px}
+.perc-nome-az{display:flex; gap:8px}
+/* il dettaglio di un evento o di un impegno come pagina */
+.pagina-indietro{margin:-4px 0 8px}
+.pagina-dett .dt-az .icon{display:none}
+.dt-perc{display:flex; align-items:center; gap:8px; width:100%; margin:10px 0 4px; padding:10px 0; border:0; border-top:1px solid var(--line-soft); border-bottom:1px solid var(--line-soft); min-height:48px;
+  background:none; color:var(--ink-2); font:inherit; font-size:14px; text-align:left; cursor:pointer}
+.dt-perc b{color:var(--ink); font-weight:600}
+.dt-perc .dt-vai{margin-left:auto}
+/* «nasce da» */
+.origini-apri{align-self:flex-start; border:1px dashed var(--line); border-radius:8px; background:none; color:var(--visita); font:inherit; font-size:14px; padding:8px 12px; cursor:pointer; min-height:40px}
+.origini-nota{margin:0; font-size:12.5px; color:var(--ink-2)}
+.origini-cerca{padding:0 18px 8px}
+.origini-cerca input{width:100%; font-size:15px}
+.origini-lista .tf-sez{padding-left:18px}
+.origini-lista .tf-riga{padding-left:18px; padding-right:18px}
+.origini-lista .tf-riga:disabled{cursor:not-allowed}
+.origini-lista .tf-riga:disabled .tf-t > em{color:var(--male)}
+@media (max-width:640px){ .pagina-dett{padding:0} }
+.tf-foglio .tf{margin-left:0 !important; margin-right:0 !important}
+.dt-perc + .dt-sez{border-top:0; margin-top:4px}
