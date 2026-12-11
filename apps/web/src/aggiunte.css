@@ -1064,3 +1064,12 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 }
 @media (prefers-reduced-motion: reduce){ .pn-p, .pn-velo{transition:none} }
 .pn-dentro > .tf, .pn-dentro > .dt{padding-left:16px; padding-right:16px; margin-left:0; margin-right:0; max-width:none}
+
+/* grafico della pagina di un valore: fermo in alto mentre scorre l'elenco delle misure */
+.tf-grafico.fisso{position:sticky; top:-14px; z-index:2; background:var(--paper); padding:10px 0 6px; margin:0 -2px}
+.gp{width:100%}
+.gp svg{display:block}
+.gp-p{cursor:pointer; outline:none}
+.gp-p:focus-visible circle:first-child{fill:color-mix(in srgb, var(--visita) 18%, transparent)}
+.tf-misura.scelta{background:color-mix(in srgb, var(--visita) 12%, transparent); box-shadow:inset 3px 0 0 var(--visita); transition:background .3s}
+.pn .tf-pagina .tf-misura.scelta{padding-left:10px}

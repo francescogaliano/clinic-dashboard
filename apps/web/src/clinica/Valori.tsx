@@ -12,7 +12,7 @@
  * unita.ts) nell'unita' della serie, e accanto resta sempre il valore stampato;
  * grandezze diverse non si mescolano mai.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { VOCI, converti, grandezzaDi, stessaUnita, type Analita, type Misura } from '@quadro/shared';
 import { corto, numero } from './comuni';
 import type { Comuni } from './Quadro';
@@ -149,6 +149,23 @@ export function ValorePagina({ s, c, chiudi, nelPannello }: { s: Serie; c: Comun
   const rif = intervallo(u);
   const area = s.a.aree[0];
   const pannello = c.d.pannelli.find((p) => p.righe.some((r) => r.analita_id === s.a.id));
+  /* un punto del grafico scelto: la sua riga si evidenzia e, se non si vede, scorre fin sotto al
+     grafico (che resta fermo in alto); niente salti se e' gia' in vista */
+  const [sel, setSel] = useState<string | null>(null);
+  const scegli = (id: string) => {
+    setSel(id);
+    const riga = document.querySelector<HTMLElement>(`[data-misura="${id}"]`);
+    if (!riga) return;
+    const box = riga.closest<HTMLElement>('.pn-corpo');
+    const graf = document.querySelector<HTMLElement>('.tf-grafico.fisso');
+    const r = riga.getBoundingClientRect();
+    const alto = (box ? box.getBoundingClientRect().top : 0) + (graf?.offsetHeight ?? 0) + 8;
+    const basso = box ? box.getBoundingClientRect().bottom : window.innerHeight;
+    if (r.top >= alto && r.bottom <= basso - 8) return;
+    const delta = r.top - alto - 8;
+    const lento = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (box) box.scrollBy({ top: delta, behavior: lento ? 'smooth' : 'auto' }); else window.scrollBy({ top: delta, behavior: lento ? 'smooth' : 'auto' });
+  };
   return (
     <div className="tf tf-pagina">
       <div className="tf-pagina-testa">
@@ -160,7 +177,7 @@ export function ValorePagina({ s, c, chiudi, nelPannello }: { s: Serie; c: Comun
       {s.a.comune && <p className="tf-foglio-sotto" style={{ padding: 0 }}>{s.a.nome}</p>}
       {s.a.spiega && <p className="tf-spiega">{s.a.spiega}</p>}
       <div className="tf-ultimo"><b>{mostra(u)}</b><span>{s.um}</span><small>ultimo, {corto(u.data)}</small></div>
-      <div className="tf-grafico"><Grafico s={s} /></div>
+      <div className="tf-grafico fisso"><GraficoPunti s={s} sel={sel} scegli={scegli} /></div>
       <p className="tf-nota">{rif ? <>La fascia grigia e' l'intervallo stampato sull'ultimo referto: {rif} {s.um}. </> : 'Il laboratorio non ha indicato un intervallo. '}Quadro non giudica i valori.</p>
       {s.misure.some((m) => m.orig) && <p className="nota-conv">Tutte in {s.um}. I punti vuoti erano in {[...new Set(s.misure.filter((m) => m.orig).map((m) => m.orig!.um))].join(', ')} e sono stati convertiti: stessa grandezza, solo una moltiplicazione.</p>}
       {puoScrivere && unioni.map((f) => <SeparaDiNuovo key={f.id} c={c} f={f} />)}
@@ -169,7 +186,7 @@ export function ValorePagina({ s, c, chiudi, nelPannello }: { s: Serie; c: Comun
         const e = m.evento_id ? c.d.eventi.find((x) => x.id === m.evento_id) : null;
         const dettagli = [intervallo(m) && `rif. ${intervallo(m)}`, m.lab || e?.tit || e?.dove].filter(Boolean).join(' · ');
         return (
-          <button type="button" key={m.id} className="tf-riga tf-misura" disabled={!e} onClick={() => e && c.vai('storia', e.id)}>
+          <button type="button" key={m.id} data-misura={m.id} className={`tf-riga tf-misura${sel === m.id ? ' scelta' : ''}`} disabled={!e} onClick={() => e && c.vai('storia', e.id)}>
             <span className="tf-t"><b>{corto(m.data)}</b>{dettagli && <small>{dettagli}</small>}
               {m.orig && <em><span className="conv">convertito</span> da {numero(m.orig.valore)} {m.orig.um}</em>}</span>
             <span className="tf-num"><b>{mostra(m)}</b></span>
@@ -356,6 +373,59 @@ function Dettaglio({ s, c }: { s: Serie; c: Comuni }) {
           </tbody></table>
         </div>
       </div>
+    </div>
+  );
+}
+
+/* Il grafico della pagina di un valore: disegnato alla larghezza vera (niente stiramento), con le
+   date in proporzione al tempo e i punti toccabili. Nessun colore che giudichi (regola 5). */
+function GraficoPunti({ s, sel, scegli }: { s: Serie; sel: string | null; scegli: (id: string) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(0);
+  useEffect(() => {
+    const el = box.current; if (!el) return;
+    const o = new ResizeObserver(() => setW(el.clientWidth));
+    o.observe(el); setW(el.clientWidth);
+    return () => o.disconnect();
+  }, []);
+  if (s.a.tipo === 'testo' || s.misure.every((m) => m.valore === null)) return <p style={{ fontSize: 13, color: 'var(--ink-3)', marginTop: 10 }}>Parametro scritto, senza grafico.</p>;
+  const H = 150, pl = 14, pr = 14, pt = 26, pb = 24;
+  const ms = s.misure.filter((m) => m.valore !== null);
+  const u = ms.at(-1)!;
+  const mn = u.min, mx = u.max;
+  const tutti = [...ms.map((m) => m.valore!), ...[mn, mx].filter((x): x is number => x !== null)];
+  let lo = Math.min(...tutti), hi = Math.max(...tutti);
+  const pad = ((hi - lo) || 1) * 0.15; lo -= pad; hi += pad;
+  const t = ms.map((m) => new Date(m.data).getTime());
+  const t0 = t[0]!, t1 = t.at(-1)!;
+  const X = (i: number) => (t1 === t0 ? W / 2 : pl + ((t[i]! - t0) / (t1 - t0)) * (W - pl - pr));
+  const Y = (v: number) => pt + ((hi - v) / ((hi - lo) || 1)) * (H - pt - pb);
+  const banda = mn !== null || mx !== null ? { y1: Y(mx ?? hi), y2: Y(mn ?? lo) } : null;
+  const passo = Math.max(1, Math.ceil(ms.length / Math.max(2, Math.floor(W / 70))));
+  const iSel = ms.findIndex((m) => m.id === sel);
+  return (
+    <div ref={box} className="gp">
+      {W > 0 && <svg width={W} height={H} role="img" aria-label={`Andamento: ${ms.map((m) => `${corto(m.data)} ${numero(m.valore)}`).join(', ')}`}>
+        {banda && <rect x={0} y={Math.max(0, banda.y1)} width={W} height={Math.max(1, banda.y2 - banda.y1)} fill="var(--ink-3)" opacity=".12" />}
+        <polyline points={ms.map((m, i) => `${X(i).toFixed(1)},${Y(m.valore!).toFixed(1)}`).join(' ')} fill="none" stroke="var(--ink)" strokeWidth="1.6" opacity=".7" />
+        {ms.map((m, i) => (i % passo === 0 || i === ms.length - 1) && (
+          <text key={'d' + m.id} x={X(i)} y={H - 6} fontSize="11" fill="var(--ink-3)" textAnchor={i === 0 && ms.length > 1 ? 'start' : i === ms.length - 1 && ms.length > 1 ? 'end' : 'middle'}>{corto(m.data).slice(0, 5)}</text>))}
+        {ms.map((m, i) => {
+          const scelto = i === iSel;
+          return (
+            <g key={m.id} className="gp-p" role="button" tabIndex={0} aria-label={`${corto(m.data)}: ${mostra(m)} ${s.um}`} aria-pressed={scelto}
+              onClick={() => scegli(m.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); scegli(m.id); } }}>
+              <circle cx={X(i)} cy={Y(m.valore!)} r={16} fill="transparent" />
+              {scelto && <circle cx={X(i)} cy={Y(m.valore!)} r={9} fill="none" stroke="var(--visita)" strokeWidth="2.5" />}
+              <circle cx={X(i)} cy={Y(m.valore!)} r={scelto || i === ms.length - 1 ? 5 : 4} fill={m.orig ? 'var(--paper)' : 'var(--ink)'} stroke="var(--ink)" strokeWidth={m.orig ? 1.6 : 0} />
+            </g>
+          );
+        })}
+        {iSel >= 0 && (() => {
+          const m = ms[iSel]!, x = Math.min(Math.max(X(iSel), 40), W - 40), y = Math.max(14, Y(m.valore!) - 14);
+          return <text x={x} y={y} textAnchor="middle" fontSize="13" fontWeight="700" fill="var(--visita)">{mostra(m)}</text>;
+        })()}
+      </svg>}
     </div>
   );
 }
