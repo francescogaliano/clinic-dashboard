@@ -23,6 +23,7 @@ import { FoglioBasso } from './Telefono';
 import { esitoAtteso, testoAttesa, fonteAttesa } from './Esito';
 import { CollegaA, CollegatoA, RichiestoDa, ValoriRichiesti, collegatiA } from './Legami';
 import { LinkDoc } from './Documenti';
+import { Apri } from './Apri';
 import { coloreDi, iconaDi, nomeDi, percorsi, percorsoDi } from './Percorsi';
 import { serie } from './Valori';
 import { TIPI_SCHEDA } from './Impegno';
@@ -87,7 +88,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
   const chiDi = (x: Evento) => (x.medico_id ? d.medici.find((m) => m.id === x.medico_id)?.nome : '') || x.chi;
   const chiHaChiesto = padre ? chiDi(padre) : ancheDa[0] ? chiDi(ancheDa[0]) : '';
   const chiuso = d.agenda.find((x) => x.evento_id === e.id);
-  const legati = collegatiA(d, { tipo: 'evento', id: e.id }).length > 0;
+  const nLegati = collegatiA(d, { tipo: 'evento', id: e.id }).length, legati = nLegati > 0;
   const pp = percorsoDi(percorsi(d)).get(e.id);
   const perc = pp && (pp.membri.length > 1 || pp.attesa.length > 0) ? pp : undefined;
   /* la prossima visita gia' in agenda nello stesso percorso: e' li' che si porta l'esito */
@@ -186,7 +187,8 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
       {!conRichieste ? null : <ValoriRichiesti e={e} c={c} />}
 
       {n.tanti > 0 && (
-        <section className="im-sez"><h3>Cosa ne è nato</h3>
+        <Apri ico="🌱" tit="Cosa ne è nato" n={n.tanti} aperto={visita && n.prescritti.length > 0}
+          sotto={[n.prescritti.length && `${n.prescritti.length} da fare`, n.figli.length && `${n.figli.length} ${n.figli.length === 1 ? 'fatto' : 'fatti'}`, n.terapie.length && `${n.terapie.length} ${n.terapie.length === 1 ? 'medicina' : 'medicine'}`, n.condizioni.length && `${n.condizioni.length} ${n.condizioni.length === 1 ? 'condizione' : 'condizioni'}`].filter(Boolean).join(' · ')}>
           {n.figli.map((x) => <Riga key={x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '•'} tit={x.tit || TIPI_EVENTO[x.tipo]?.eti} sotto={`${TIPI_EVENTO[x.tipo]?.eti ?? ''} · fatto ${corto(x.data)}`}
             dopo={<span className="ml-chip ok">fatto</span>} onClick={() => vai('storia', x.id)} />)}
           {n.prescritti.map((x) => <Riga key={x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '⏳'} tit={x.tit} sotto={statoImpegno(x)}
@@ -194,26 +196,27 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
           {n.terapie.map((f) => <Riga key={f.id} ico="💊" tit={f.nome} sotto={[f.dose, f.freq].filter(Boolean).join(' · ') || 'terapia'}
             dopo={<span className={`ml-chip ${f.sospeso ? '' : 'ok'}`}>{f.sospeso ? 'sospesa' : 'in corso'}</span>} onClick={() => vai('farmaco', f.id)} />)}
           {n.condizioni.map((x) => <Riga key={x.id} ico="⚕" tit={x.nome} sotto="condizione emersa" onClick={() => modifica('condizioni', x.id)} />)}
-          {puoScrivere && <button type="button" className="tf-link im-altro" onClick={visita ? prescrivi : prossimo}>＋ {visita ? 'altri esami, medicine, controlli' : 'un altro passo'}</button>}
-        </section>
+          {puoScrivere && <Riga ico="＋" tit={visita ? 'Aggiungi esami, medicine, controlli' : 'Aggiungi un altro passo'} onClick={visita ? prescrivi : prossimo} />}
+        </Apri>
       )}
 
-      {docs.length > 0 && <section className="im-sez"><h3>Documenti{puoScrivere && <button type="button" className="im-mod-t" onClick={carica}>＋ aggiungi</button>}</h3>
-        <div className="dt-lista">{docs.map((a) => <LinkDoc key={a.id} a={a} className="dt-doc" />)}</div></section>}
+      {docs.length > 0 && <Apri ico="📎" tit="Documenti" n={docs.length} sotto={docs.map((a) => a.etichetta).filter(Boolean).slice(0, 2).join(' · ')}>
+        <div className="dt-lista">{docs.map((a) => <LinkDoc key={a.id} a={a} className="dt-doc" />)}</div>
+        {puoScrivere && <Riga ico="＋" tit="Aggiungi un documento" onClick={carica} />}</Apri>}
 
       {(perc || (visita && (padre || ancheDa.length > 0)) || chiuso || legati) && (
-        <section className="im-sez"><h3>Collegato a</h3>
+        <Apri ico="🔗" tit="Collegato a" n={(perc ? 1 : 0) + (visita && padre ? 1 : 0) + (visita ? ancheDa.length : 0) + (chiuso ? 1 : 0) + nLegati}
+          sotto={[perc && 'percorso', visita && padre && 'da dove viene', chiuso && 'prenotazione e ricetta'].filter(Boolean).join(' · ') || 'altre cose collegate'}>
           {perc && <Riga ico={iconaDi(perc, c)} tit={`Percorso «${nomeDi(perc, d)}»`} sotto="tutti i passi, dall'inizio" onClick={() => vai('percorso', perc.radice.id)} />}
           {visita && padre && <Riga ico={TIPI_EVENTO[padre.tipo]?.icona ?? '•'} tit={`Viene da: ${padre.tit}`} sotto={[corto(padre.data), chiDi(padre)].filter(Boolean).join(' · ')} onClick={() => vai('storia', padre.id)} />}
           {visita && ancheDa.map((x) => <Riga key={x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '•'} tit={`Anche da: ${x.tit}`} sotto={corto(x.data)} onClick={() => vai('storia', x.id)} />)}
           {chiuso && <Riga ico="📅" tit="Prenotazione e ricetta" sotto={`com'era in agenda: «${chiuso.tit}»${chiuso.nre ? ` · ricetta ${chiuso.nre}` : ''}`} onClick={() => vai('agenda', chiuso.id)} />}
           <CollegatoA x={{ tipo: 'evento', id: e.id }} c={c} soloElenco />
-        </section>
+        </Apri>
       )}
 
       {/* modificare: una riga per cosa, con quello che c'e' adesso; niente pulsanti sparsi */}
-      {puoScrivere && <details className="im-det">
-        <summary>✎ Modifica o aggiungi</summary>
+      {puoScrivere && <Apri ico="✎" tit="Modifica o aggiungi" sotto="correggi, aggiungi qualcosa, se è sbagliato">
         <section className="im-sez"><h3>Correggi</h3>
           <Riga ico="📅" tit="Giorno, posto, medico" sotto={[corto(e.data), e.ora && `ore ${e.ora}`, e.dove, chi].filter(Boolean).join(' · ')} onClick={() => setFoglio('quando')} />
           <Riga ico="✍" tit={visita ? 'Cosa ha detto il medico' : imaging ? 'Il testo del referto' : 'Note'} sotto={e.testo.trim() ? `${e.testo.trim().slice(0, 70)}${e.testo.trim().length > 70 ? '…' : ''}` : 'non ancora scritto'} onClick={() => setFoglio('detto')} />
@@ -231,7 +234,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
           <Riga ico="⧉" tit="È un doppione" sotto="c'è già un'altra registrazione della stessa cosa: uniscile" onClick={() => setFoglio('doppione')} />
         </section>
         <button type="button" className="tf-link im-tutto" onClick={() => modifica('eventi', e.id)}>oppure apri il modulo con tutti i campi insieme</button>
-      </details>}
+      </Apri>}
       {collega && <CollegaA x={{ tipo: 'evento', id: e.id }} c={c} propri={e.allegati.map((a) => `documento:${a.id}`)} chiudi={() => setCollega(false)} />}
       {foglio === 'doppione' && <FoglioDoppione e={e} c={c} chiudi={() => setFoglio(null)} />}
 

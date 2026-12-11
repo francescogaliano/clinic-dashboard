@@ -1363,3 +1363,21 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .coda-avviso.futuro{border-left-color:var(--male)}
 .coda-avviso.futuro > span:first-child{color:var(--male)}
 .im-det .im-det-sez .pas{padding:0 16px}
+
+/* ------------------------------------------------ righe che si aprono (Apri.tsx) */
+.ap{border-top:1px solid var(--line); margin:0}
+.ap:last-of-type{border-bottom:1px solid var(--line)}
+.ap > summary{list-style:none; display:grid; grid-template-columns:30px 1fr auto auto; gap:10px; align-items:center; padding:13px 16px; min-height:52px; cursor:pointer}
+.ap > summary::-webkit-details-marker{display:none}
+.ap > summary:hover{background:var(--line-soft)}
+.ap > summary > i{font-style:normal; font-size:19px; text-align:center}
+.ap-t{display:flex; flex-direction:column; min-width:0}
+.ap-t b{font-size:16px; font-weight:650}
+.ap-t small{font-size:13px; color:var(--ink-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ap-n{font-style:normal; font-size:12.5px; font-weight:650; color:var(--ink-2); background:var(--line-soft); border-radius:999px; min-width:24px; padding:2px 8px; text-align:center; font-variant-numeric:tabular-nums}
+.ap-v{font-size:20px; color:var(--ink-3); transition:transform .15s ease}
+.ap[open] > summary .ap-v{transform:rotate(90deg)}
+.ap[open] > summary{background:var(--line-soft)}
+.ap-c{padding:2px 0 8px}
+.ap-c > .im-sez:first-child > h3{margin-top:6px}
+@media (prefers-reduced-motion: reduce){ .ap-v{transition:none} }
