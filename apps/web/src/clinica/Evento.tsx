@@ -16,6 +16,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import type { Evento } from '@quadro/shared';
 import { TIPI_EVENTO, corto, gg, numero, oggiIso } from './comuni';
 import { azioni } from './dati';
+import { messaggio } from '../api';
 import type { Comuni } from './Quadro';
 import type { Banda } from './Pannello';
 import { FoglioBasso } from './Telefono';
@@ -68,7 +69,7 @@ function Riga({ ico, tit, sotto, dopo, onClick, cl }: { ico: string; tit: ReactN
   return onClick ? <button type="button" className={`im-r${cl ? ` ${cl}` : ''}`} onClick={onClick}>{dentro}</button> : <div className={`im-r${cl ? ` ${cl}` : ''}`}>{dentro}</div>;
 }
 
-type Foglio = 'quando' | 'detto' | 'esito' | 'nome' | 'aree' | null;
+type Foglio = 'quando' | 'detto' | 'esito' | 'nome' | 'aree' | 'fatto' | null;
 
 export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
   const { d, vai, modifica, nuovo, puoScrivere, esegui } = c;
@@ -104,19 +105,20 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
   /* la linea dei passi: tutti, fino in fondo, e ognuno si tocca */
   type Passo = { n: string; st: 'ok' | 'ora' | ''; fai: () => void; aiuto: string };
   const passi: Passo[] = visita ? [
-    { n: 'Visita fatta', st: 'ok', fai: () => setFoglio('quando'), aiuto: 'giorno, posto, medico' },
+    { n: 'Visita fatta', st: 'ok', fai: () => setFoglio('fatto'), aiuto: 'cambia, o rimettila da fare' },
     { n: 'Cosa ha detto', st: st.scritto ? 'ok' : 'ora', fai: () => setFoglio('detto'), aiuto: 'scrivi o correggi' },
     { n: 'Prossimi passi', st: n.tanti > 0 ? 'ok' : e.testo.trim() ? 'ora' : '', fai: prescrivi, aiuto: 'esami, medicine, controlli chiesti' },
   ] : [
-    { n: imaging ? 'Fatto' : 'Esame fatto', st: 'ok', fai: () => setFoglio('quando'), aiuto: 'giorno, posto' },
+    { n: imaging ? 'Fatto' : 'Esame fatto', st: 'ok', fai: () => setFoglio('fatto'), aiuto: 'cambia, o rimettilo da fare' },
     { n: 'Esito', st: st.esito ? 'ok' : 'ora', fai: () => setFoglio('esito'), aiuto: st.esito ? 'vedi o torna indietro' : 'carica il referto' },
     { n: 'Al medico', st: st.portato ? 'ok' : st.esito ? 'ora' : '', fai: prossimo, aiuto: 'la visita in cui l\'hai portato' },
   ];
 
   /* «Adesso»: una frase e un pulsante */
   const adesso: { cl: string; tit: string; nota?: string; btn?: [string, () => void]; altri?: [string, () => void][] } =
-    e.data > oggiIso() ? { cl: 'rosso', tit: `La data è nel futuro: ${giorno(e.data)}`, nota: 'una cosa già fatta ha una data passata. Se è ancora da fare, va in agenda: qui correggi il giorno in cui è stata fatta.',
-      btn: ['✎ Correggi la data', () => setFoglio('quando')] }
+    e.data > oggiIso() ? { cl: 'rosso', tit: `È segnata come fatta, ma la data è ${giorno(e.data)}`,
+      nota: visita ? 'se la visita è ancora da fare, spostala in agenda: resta prenotata per quel giorno' : 'se è ancora da fare, spostalo in agenda: resta prenotato per quel giorno',
+      btn: ['📅 È da fare: spostala in agenda', () => setFoglio('fatto')], altri: [['è già stata fatta: correggi la data', () => setFoglio('quando')]] }
     : visita && !st.scritto ? { cl: 'ambra', tit: 'Cosa ha detto il medico?', nota: 'scrivilo con parole tue: come sta, cosa cambia, cosa ha chiesto di fare',
       btn: ['✍ Scrivi cosa ha detto', () => setFoglio('detto')], altri: [['ha chiesto esami, medicine o un controllo', prescrivi]] }
     : visita && n.tanti === 0 ? { cl: 'verde', tit: 'Ha chiesto altro?', nota: 'esami, medicine o un controllo: aggiungili e diventano i prossimi passi da fare',
@@ -203,7 +205,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
           {perc && <Riga ico={iconaDi(perc, c)} tit={`Percorso «${nomeDi(perc, d)}»`} sotto="tutti i passi, dall'inizio" onClick={() => vai('percorso', perc.radice.id)} />}
           {visita && padre && <Riga ico={TIPI_EVENTO[padre.tipo]?.icona ?? '•'} tit={`${visita ? 'Viene da' : 'Chiesto in'}: ${padre.tit}`} sotto={[corto(padre.data), chiDi(padre)].filter(Boolean).join(' · ')} onClick={() => vai('storia', padre.id)} />}
           {visita && ancheDa.map((x) => <Riga key={x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '•'} tit={`Anche da: ${x.tit}`} sotto={corto(x.data)} onClick={() => vai('storia', x.id)} />)}
-          {chiuso && <Riga ico="📅" tit={`Era in agenda: ${chiuso.tit}`} sotto="ricetta, prenotazione, cosa portare" onClick={() => vai('agenda', chiuso.id)} />}
+          {chiuso && <Riga ico="📅" tit="Prenotazione e ricetta" sotto={`come era in agenda: «${chiuso.tit}»${chiuso.nre ? ` · ricetta ${chiuso.nre}` : ''}`} onClick={() => vai('agenda', chiuso.id)} />}
         </section>
       )}
 
@@ -213,6 +215,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
         <CollegatoA x={{ tipo: 'evento', id: e.id }} c={c} propri={e.allegati.map((a) => `documento:${a.id}`)} />
         {puoScrivere && <div className="im-det-az">
           <button type="button" className="mini" onClick={() => setFoglio('quando')}>✎ quando, dove, medico</button>
+          <button type="button" className="mini" onClick={() => setFoglio('fatto')}>↩ {visita ? 'non è stata fatta' : 'non è stato fatto'}</button>
           <button type="button" className="mini" onClick={() => setFoglio('detto')}>✎ {visita ? 'cosa ha detto' : imaging ? 'testo del referto' : 'note'}</button>
           <button type="button" className="mini" onClick={() => setFoglio('nome')}>✎ nome e tipo</button>
           <button type="button" className="mini" onClick={() => setFoglio('aree')}>✎ aree del corpo</button>
@@ -224,6 +227,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
         </div>}
       </details>
 
+      {foglio === 'fatto' && <FoglioFatto e={e} c={c} cambia={() => setFoglio('quando')} chiudi={() => setFoglio(null)} />}
       {foglio === 'quando' && <FoglioQuando e={e} c={c} chiudi={() => setFoglio(null)} />}
       {foglio === 'detto' && <FoglioDetto e={e} c={c} chiudi={() => setFoglio(null)} />}
       {foglio === 'nome' && <FoglioNome e={e} c={c} chiudi={() => setFoglio(null)} />}
@@ -234,6 +238,39 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
 }
 
 /* ------------------------------------------------------------------ fogli: un pezzo per volta, con i controlli */
+
+/** Il passo «fatto»: si corregge (giorno, posto, medico) oppure si torna indietro, rimettendolo da fare. */
+function FoglioFatto({ e, c, cambia, chiudi }: { e: Evento; c: Comuni; cambia: () => void; chiudi: () => void }) {
+  const [errore, setErrore] = useState<string>();
+  const [lavoro, setLavoro] = useState(false);
+  const la = e.tipo === 'visita' ? 'la visita' : 'l\'esame';
+  const chiuso = c.d.agenda.find((x) => x.evento_id === e.id);
+  async function daFare() {
+    setLavoro(true); setErrore(undefined);
+    try {
+      const s = await azioni.daFare(e.id);
+      await c.esegui(Promise.resolve());
+      chiudi(); c.vai('agenda', s.id);
+    } catch (x) { setErrore(messaggio(x)); setLavoro(false); }
+  }
+  return (
+    <FoglioBasso titolo={e.tipo === 'visita' ? 'Visita fatta' : 'Esame fatto'} chiudi={chiudi}>
+      <div className="im-form">
+        <p className="tf-foglio-sotto"><b>{e.tit}</b> · segnato fatto {giorno(e.data)}{e.dove ? `, ${e.dove}` : ''}</p>
+        <div className="esito-scelte">
+          <button type="button" className="tf-riga" onClick={() => { chiudi(); cambia(); }}>
+            <span className="tf-ico" aria-hidden="true">✎</span><span className="tf-t"><b>È fatto, ma correggo giorno, posto o medico</b><small>i dati restano, cambia solo quello che correggi</small></span><span className="tf-vai" aria-hidden="true">›</span>
+          </button>
+          <button type="button" className="tf-riga" disabled={!c.puoScrivere || lavoro} onClick={() => void daFare()}>
+            <span className="tf-ico" aria-hidden="true">↩</span><span className="tf-t"><b>Non è {e.tipo === 'visita' ? 'stata fatta' : 'stato fatto'}: rimetti {la} da fare</b>
+              <small>{chiuso ? `torna in agenda com'era («${chiuso.tit}»${chiuso.data ? `, ${corto(chiuso.data)}` : ''})` : `torna in agenda${e.data > oggiIso() ? ` per il ${corto(e.data)}` : ', da prenotare'}`}; questa registrazione si toglie</small></span>
+          </button>
+        </div>
+        {errore && err(errore)}
+      </div>
+    </FoglioBasso>
+  );
+}
 
 function FoglioQuando({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi: () => void }) {
   const [errore, setErrore] = useState<string>();

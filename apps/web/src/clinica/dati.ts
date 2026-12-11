@@ -60,6 +60,12 @@ const del: RequestInit = { method: 'DELETE' };
 export const azioni = {
   nomePercorso: (personaId: string, radice: string, nome: string) => chiama(Ok, `/api/persone/${personaId}/percorsi/${radice}`, { method: 'PUT', body: JSON.stringify({ nome }) }),
   fatto: (id: string, evento_id: string | null = null, crea?: { data: string }) => chiama(Ok, `/api/agenda/${id}/fatto`, post({ evento_id, ...(crea ? { crea } : {}) })),
+  /** l'evento registrato per sbaglio torna un impegno da fare (riaperto o creato) e sparisce */
+  daFare: (evento: string) => chiama(Impegno, `/api/eventi/${evento}/da-fare`, post()),
+  /** «l'appuntamento e' saltato»: via la data, la prenotazione torna da fare */
+  sfissa: (id: string) => chiama(Impegno, `/api/agenda/${id}/sfissa`, post()),
+  /** «non e' stato fatto»: se c'e' l'evento registrato torna tutto da fare (e l'evento sparisce), se no si riapre */
+  nonFatto: (s: { id: string; evento_id: string | null }) => (s.evento_id ? azioni.daFare(s.evento_id) : azioni.riapri(s.id)),
   riapri: (id: string) => chiama(Ok, `/api/agenda/${id}/riapri`, post()),
   fissa: (id: string, data: string, ora = '') => chiama(Ok, `/api/agenda/${id}/fissa`, post({ data, ora })),
   presa: (farmaco: string, giorno: string, slot: string) => chiama(Ok, `/api/farmaci/${farmaco}/dosi`, post({ giorno, slot })),

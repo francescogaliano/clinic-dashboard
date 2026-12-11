@@ -10,7 +10,7 @@ import { Punti } from './Passaggi';
 import { useEffect, useRef, useState } from 'react';
 import { prossimaMossa } from './Passaggi';
 import { ICONE_MODALITA, NOMI_MODALITA, type Condizione, type Evento, type Farmaco, type Impegno } from '@quadro/shared';
-import { TIPI_EVENTO, corto } from './comuni';
+import { TIPI_EVENTO, corto, oggiIso } from './comuni';
 import type { Comuni } from './Quadro';
 import type { Dati } from './dati';
 
@@ -318,7 +318,8 @@ function layout(radice: Nodo): { f: Fermata[]; w: number; h: number } {
   let traccia = 0;
   const posa = (n: Nodo, riga: number, da?: { x: number; y: number }) => {
     const x = M0 + colonna(n) * PX, y = 50 + riga * PY;
-    f.push({ n, x, y, da, fut: n.tipo === 'impegno' });
+    // futuro: da fare, o (per errore) segnato fatto con una data che deve ancora venire
+    f.push({ n, x, y, da, fut: n.tipo === 'impegno' || (n.tipo === 'evento' && n.ev.data > oggiIso()) });
     passi(n).forEach((figlio, i) => {
       const r = i === 0 ? riga : ++traccia;  // il primo seguito continua la linea; gli altri si diramano sotto
       posa(figlio, r, { x, y });

@@ -112,6 +112,81 @@ describe('agenda: ordine, stato e collegamenti', () => {
     expect(r).toMatchObject({ fatto: false, evento_id: null });
   });
 
+  it("«non e' stato fatto»: l'evento torna impegno (riaperto o creato) e sparisce; se ha qualcosa di suo non si tocca", async () => {
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const a = await prepara(anna);
+    const P = `/api/persone/${a.persona.id}`;
+    const eventi = async () => Evento.array().parse(await (await a.c.get(`${P}/eventi`)).json());
+    // 1. chiuso per sbaglio con «segna fatto il …»: l'impegno si riapre, con i passaggi di nuovo da fare
+    const i = await a.nuovo({ tit: 'Controllo', tipo: 'visita', data: '2026-12-09', origine_id: a.visita.id });
+    const f = Impegno.parse(await (await a.c.post(`/api/agenda/${i.id}/fatto`, { crea: { data: '2026-12-09' } })).json());
+    const r = Impegno.parse(await (await a.c.post(`/api/eventi/${f.evento_id}/da-fare`)).json());
+    expect(r).toMatchObject({ id: i.id, fatto: false, evento_id: null, data: '2026-12-09' });
+    expect(r.passaggi.filter((p) => ['fatto', 'referto'].includes(p.chiave)).every((p) => p.stato === 'da_fare')).toBe(true);
+    expect((await eventi()).some((e) => e.id === f.evento_id)).toBe(false);
+    // 2. un evento senza impegno, con la data ancora da venire: diventa un impegno prenotato quel giorno, con origini e aree
+    const fut = Evento.parse(await (await a.c.post(`${P}/eventi`, { data: '2026-12-10', tipo: 'visita', tit: 'Controllo cardiologico', dove: 'Centro Verdi', origine_id: a.visita.id, aree: ['cardio'] })).json());
+    b.sqlite.prepare("UPDATE eventi SET data = '2027-01-29' WHERE id = ?").run(fut.id); // com'era prima del controllo sulle date
+    const n = Impegno.parse(await (await a.c.post(`/api/eventi/${fut.id}/da-fare`)).json());
+    expect(n).toMatchObject({ tit: 'Controllo cardiologico', tipo: 'visita', data: '2027-01-29', dove: 'Centro Verdi', origine_id: a.visita.id, aree: ['cardio'], fatto: false });
+    expect((await eventi()).some((e) => e.id === fut.id)).toBe(false);
+    // 3. con qualcosa di suo (qui il testo, o un passo nato da lui): 409 e resta tutto com'era
+    const pieno = Evento.parse(await (await a.c.post(`${P}/eventi`, { data: '2026-12-01', tipo: 'visita', tit: 'Con referto', testo: 'Tutto stabile' })).json());
+    const r3 = await a.c.post(`/api/eventi/${pieno.id}/da-fare`);
+    expect(r3.status).toBe(409);
+    expect(((await r3.json()) as { errore: string }).errore).toMatch(/testo/);
+    expect((await a.c.post(`/api/eventi/${a.visita.id}/da-fare`)).status).toBe(409); // da lei e' nato l'impegno del punto 1
+    expect((await eventi()).map((e) => e.id)).toEqual(expect.arrayContaining([pieno.id, a.visita.id]));
+    // 4. un'altra persona: no
+    const z = await prepara(await entraConConsensi(b, 'zeno@esempio.it'), 'Famiglia Z');
+    expect((await z.c.post(`/api/eventi/${pieno.id}/da-fare`)).status).toBe(404);
+  });
+
+  it("niente «fatto» a meta': senza evento se ne crea uno, un evento non chiude due impegni, eliminarlo riapre, la spunta «fatto» non si tocca a mano", async () => {
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const a = await prepara(anna);
+    const P = `/api/persone/${a.persona.id}`;
+    const eventi = async () => Evento.array().parse(await (await a.c.get(`${P}/eventi`)).json());
+    // «✓ fatto» senza dire altro: la visita finisce comunque nell'archivio, al giorno fissato
+    const i = await a.nuovo({ tit: 'Controllo', tipo: 'visita', data: '2026-12-05' });
+    const f = Impegno.parse(await (await a.c.post(`/api/agenda/${i.id}/fatto`, {})).json());
+    expect(f.evento_id).toBeTruthy();
+    expect((await eventi()).find((e) => e.id === f.evento_id)).toMatchObject({ data: '2026-12-05', tit: 'Controllo' });
+    // un promemoria (non una visita) si chiude e basta
+    const r = await a.nuovo({ tit: 'Rinnovare il certificato', tipo: 'certificato' });
+    expect(Impegno.parse(await (await a.c.post(`/api/agenda/${r.id}/fatto`, {})).json()).evento_id).toBeNull();
+    // lo stesso evento non chiude un secondo impegno
+    const j = await a.nuovo({ tit: 'Controllo bis', tipo: 'visita' });
+    expect((await a.c.post(`/api/agenda/${j.id}/fatto`, { evento_id: f.evento_id })).status).toBe(400);
+    // la spunta «fatto» del passaggio non si cambia a mano
+    const pf = f.passaggi.find((p) => p.chiave === 'fatto');
+    if (pf) expect((await a.c.patch(`/api/passaggi/${pf.id}`, { stato: 'da_fare' })).status).toBe(400);
+    // eliminare l'evento riapre l'impegno che chiudeva
+    expect((await a.c.del(`/api/eventi/${f.evento_id}`)).status).toBe(200);
+    const ri = Impegno.array().parse(await (await a.c.get(`${P}/agenda?stato=tutti`)).json()).find((x) => x.id === i.id)!;
+    expect(ri).toMatchObject({ fatto: false, evento_id: null });
+    expect(ri.passaggi.filter((p) => p.chiave === 'fatto').every((p) => p.stato === 'da_fare')).toBe(true);
+  });
+
+  it("«l'appuntamento e' saltato»: la data si toglie e la prenotazione torna da fare", async () => {
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const a = await prepara(anna);
+    const i = await a.nuovo({ tit: 'Ecocardiogramma', tipo: 'esame', entro: '2027-03-31' });
+    await a.c.post(`/api/agenda/${i.id}/fissa`, { data: '2027-01-15', ora: '08:30' });
+    const s = Impegno.parse(await (await a.c.post(`/api/agenda/${i.id}/sfissa`)).json());
+    expect(s).toMatchObject({ data: null, ora: '' });
+    expect(s.passaggi.find((p) => p.chiave === 'prenotazione')).toMatchObject({ stato: 'da_fare', fatto_il: null });
+  });
+
+  it("dopo mezzanotte in Italia «oggi» e' gia' il giorno nuovo (anche se in UTC e' ancora ieri)", async () => {
+    vi.setSystemTime(new Date('2026-12-10T23:30:00Z')); // 00:30 dell'11 a Roma
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const a = await prepara(anna);
+    const i = await a.nuovo({ tit: 'Prelievo', tipo: 'esame' });
+    expect((await a.c.post(`/api/agenda/${i.id}/fatto`, { crea: { data: '2026-12-11' } })).status).toBe(200);
+    expect((await a.c.post(`/api/persone/${a.persona.id}/eventi`, { data: '2026-12-12', tipo: 'nota', tit: 'domani' })).status).toBe(400);
+  });
+
   it("«segna fatto il …» crea l'evento nell'archivio con i dati, le origini e le aree dell'impegno", async () => {
     const anna = await entraConConsensi(b, 'anna@esempio.it');
     const a = await prepara(anna);

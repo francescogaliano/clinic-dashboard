@@ -65,7 +65,7 @@ export function giorniTipici(e: Evento, d: Dati): Pick<Attesa, 'tipici' | 'fonte
 export function esitoAtteso(e: Evento, d: Dati): Attesa | null {
   if (!TIPI_CON_ESITO.includes(e.tipo)) return null;
   const giorni = -gg(e.data);
-  if (giorni < 0 || giorni > 120) return null;
+  if (giorni < 0 || giorni > 120) return null; // data futura: non e' ancora fatto, niente attesa
   if (d.misure.some((m) => m.evento_id === e.id)) return null;
   /* un'immagine con il referto gia' trascritto nel testo ha il suo esito */
   if (e.tipo === 'imaging' && e.testo.trim()) return null;

@@ -100,8 +100,8 @@ describe('percorsi conclusi a mano e unioni (0018)', () => {
     expect((await c.post(`/api/unioni-percorso/${s.unioni[0]!.id}/separa`, {})).status).toBe(409);
     expect(StatoPercorsi.parse(await (await c.get(`${P}/stato`)).json()).unioni[0]!.separabile).toBe(false);
     // trenta giorni dopo
-    const g = Evento.parse(await (await c.post(E, { tipo: 'visita', tit: 'G', data: '2026-12-10' })).json());
-    const h = Evento.parse(await (await c.post(E, { tipo: 'visita', tit: 'H', data: '2026-12-11' })).json());
+    const g = Evento.parse(await (await c.post(E, { tipo: 'visita', tit: 'G', data: '2026-12-09' })).json());
+    const h = Evento.parse(await (await c.post(E, { tipo: 'visita', tit: 'H', data: '2026-12-10' })).json());
     const s3 = StatoPercorsi.parse(await (await c.post(`${P}/unisci`, { a: g.id, b: h.id })).json());
     const u = s3.unioni.find((x) => x.ramo_id === h.id)!;
     b.sqlite.prepare('UPDATE unioni_percorso SET creato = ? WHERE id = ?').run('2026-11-01T09:00:00Z', u.id); // 39 giorni fa

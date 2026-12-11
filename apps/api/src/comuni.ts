@@ -46,3 +46,7 @@ export async function dellaPersona(db: D1Database, tabella: 'eventi' | 'analiti'
   const r = await db.prepare(`SELECT persona_id FROM ${tabella} WHERE id = ?`).bind(id).first<{ persona_id: string }>();
   return r?.persona_id === personaId;
 }
+
+/** Il giorno di oggi in Italia (AAAA-MM-GG). Il server ragiona in UTC: tra mezzanotte e l'una (o le due)
+ *  il giorno UTC e' ancora ieri, e «fatto oggi» sembrerebbe nel futuro. */
+export const oggiRoma = (quando: Date = new Date()) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(quando);

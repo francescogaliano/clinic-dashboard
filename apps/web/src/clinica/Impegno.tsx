@@ -39,7 +39,7 @@ export function faseImpegno(s: Impegno, d: Comuni['d']): { fase: Fase; chip: Non
   if (s.passaggi.some((p) => p.chiave === 'impegnativa' && p.stato === 'da_fare')) return { fase: 'ricetta', chip: { t: 'Serve la ricetta', cl: 'attesa' }, ev };
   if (!s.data) return s.entro && s.entro < oggiIso() ? { fase: 'prenotare', chip: { t: 'Da prenotare, in ritardo', cl: 'tardi' }, ev } : { fase: 'prenotare', chip: { t: 'Da prenotare', cl: 'attesa' }, ev };
   const g = gg(s.data);
-  if (g < 0) return { fase: 'ritardo', chip: { t: 'Fatto?', cl: 'tardi' }, ev };
+  if (g < 0) return { fase: 'ritardo', chip: { t: 'Com\'è andata?', cl: 'tardi' }, ev };
   if (g === 0) return { fase: 'oggi', chip: { t: 'Oggi', cl: 'attesa' }, ev };
   if (g === 1) return { fase: 'domani', chip: { t: 'Domani', cl: 'attesa' }, ev };
   return { fase: 'prenotato', chip: { t: 'Prenotato', cl: 'ok' }, ev };
@@ -185,7 +185,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
           {origine && <Riga ico={TIPI_EVENTO[origine.tipo]?.icona ?? '•'} tit={`Prescritto in: ${origine.tit}`} sotto={`${corto(origine.data)}${chiDiOrigine ? ` · ${chiDiOrigine}` : ''}`} onClick={() => vai('storia', origine.id)} />}
           {serve && <Riga ico="📋" tit={`Serve per: ${serve.tit}`} sotto={serve.data ? corto(serve.data) : 'da fissare'} onClick={() => vai('agenda', serve.id)} />}
           {prima.map((x) => <Riga key={x.id} ico="⬅" tit={`Da fare prima: ${x.tit}`} sotto={x.fatto ? 'fatto' : x.data ? corto(x.data) : 'da fissare'} onClick={() => vai('agenda', x.id)} />)}
-          {ev && <Riga ico={TIPI_EVENTO[ev.tipo]?.icona ?? '•'} tit={`Registrato: ${ev.tit}`} sotto={corto(ev.data)} onClick={() => vai('storia', ev.id)} />}
+          {ev && <Riga ico={TIPI_EVENTO[ev.tipo]?.icona ?? '•'} tit={s.tipo === 'visita' ? 'La visita registrata' : 'L\'esame registrato'} sotto={`${ev.tit} · ${corto(ev.data)} · com'è andata, esito, cosa ne è nato`} onClick={() => vai('storia', ev.id)} />}
         </section>
       )}
 
@@ -202,8 +202,8 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
           <button type="button" className="tf-link im-tutto" onClick={() => modifica('agenda', s.id)}>tutti i campi insieme</button>
           {!s.fatto && <button type="button" className="mini" onClick={() => c.nuovo(`foglio:${s.id}`)}>🖨 foglio da portare</button>}
           {!s.fatto && <button type="button" className="mini" onClick={() => c.nuovo(`agenda:per:${s.id}`)}>＋ cosa serve prima</button>}
-          {!s.fatto && s.data && <button type="button" className="mini" onClick={() => void esegui(azioni.modifica('agenda', s.id, { data: null }))}>la data non è più valida</button>}
-          {s.fatto && <button type="button" className="mini" onClick={() => void esegui(azioni.riapri(s.id))}>riapri</button>}
+          {!s.fatto && s.data && <button type="button" className="mini" onClick={() => void esegui(azioni.sfissa(s.id))}>l'appuntamento è saltato: togli la data</button>}
+          {s.fatto && <button type="button" className="mini" onClick={() => setFoglio('fattoGia')}>↩ non è stato fatto</button>}
           <button type="button" className="mini" onClick={chiudiFoglio}>chiudi</button>
         </div>}
       </details>
@@ -251,7 +251,7 @@ function FoglioPrenotato({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: () =
           <label>Codice prenotazione<input name="codice" defaultValue={s.codice} placeholder="facoltativo" /></label></div>
         {errore && err(errore)}
         <button className="im-btn">Salva</button>
-        {s.data && <button type="button" className="tf-link im-indietro" onClick={() => { void c.esegui(azioni.modifica('agenda', s.id, { data: null })); chiudi(); }}>↩ non è più prenotato (togli la data)</button>}
+        {s.data && <button type="button" className="tf-link im-indietro" onClick={() => { void c.esegui(azioni.sfissa(s.id)); chiudi(); }}>↩ non è più prenotato (togli la data)</button>}
       </form>
     </FoglioBasso>
   );
@@ -364,8 +364,8 @@ function FoglioGiaFatto({ s, ev, c, chiudi }: { s: Impegno; ev: Evento | null; c
       <div className="im-form">
         <p className="tf-foglio-sotto"><b>{s.tit}</b>{ev ? ` · ${giorno(ev.data, !quest(ev.data))}` : ''}</p>
         {ev && <button type="button" className="im-btn" onClick={() => { chiudi(); c.vai('storia', ev.id); }}>Apri {s.tipo === 'visita' ? 'la visita' : 'l\'esame'}</button>}
-        {c.puoScrivere && <button type="button" className="tf-link im-indietro" onClick={() => { void c.esegui(azioni.riapri(s.id)); chiudi(); }}>↩ non è stato fatto: torna indietro</button>}
-        {ev && <p className="im-nota">Tornando indietro, {s.tipo === 'visita' ? 'la visita' : 'l\'esame'} già registrato resta nell'archivio: se è stato un errore, lo elimini da lì.</p>}
+        {c.puoScrivere && <button type="button" className="tf-link im-indietro" onClick={() => { void c.esegui(azioni.nonFatto(s)); chiudi(); }}>↩ non è stato fatto: torna indietro</button>}
+        {ev && <p className="im-nota">Tornando indietro, anche {s.tipo === 'visita' ? 'la visita registrata' : 'l\'esame registrato'} si toglie dall'archivio. Se c'è già scritto qualcosa (testo, valori, documenti) non si tocca: te lo dico.</p>}
       </div>
     </FoglioBasso>
   );

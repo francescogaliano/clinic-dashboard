@@ -19,7 +19,7 @@ import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { nuovoId } from './cripto';
 import type { Capacita } from './permessi';
-import { NON_TROVATO, accessoPersona, accessoRiga, dellaPersona, leggiJson, limiteJson, primoErrore } from './comuni';
+import { NON_TROVATO, accessoPersona, accessoRiga, dellaPersona, leggiJson, limiteJson, oggiRoma, primoErrore } from './comuni';
 import { registra, voceRegistro } from './registro';
 import { PASSAGGIO_DEL_DOCUMENTO, istruzioneSpunta } from './passaggi';
 import { caricaProvenienze, controllaOrigini, istruzioniProvenienze } from './provenienze';
@@ -111,8 +111,7 @@ eventi.get('/eventi/:id', async (c) => {
 
 /* ---------------------------------------------------------- scrittura */
 
-/** Un evento e' gia' successo: mai nel futuro (con un giorno di margine per i fusi orari). */
-const domani = () => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+/** Un evento e' gia' successo: mai nel futuro (il giorno e' quello italiano, vedi oggiRoma). */
 const FUTURO = 'Un evento e\' una cosa gia\' successa: la data non puo\' essere nel futuro. Se e\' ancora da fare, va in agenda';
 
 eventi.post('/persone/:id/eventi', limiteJson, async (c) => {
@@ -121,7 +120,7 @@ eventi.post('/persone/:id/eventi', limiteJson, async (c) => {
   const d = NuovoEvento.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const e = d.data;
-  if (e.data > domani()) return c.json({ errore: FUTURO }, 400);
+  if (e.data > oggiRoma()) return c.json({ errore: FUTURO }, 400);
   const aree = [...new Set(e.aree)];
   if (!(await areeValide(c.env.DB, acc.personaId, aree))) return c.json({ errore: 'Area non valida' }, 400);
   if (e.origine_id && !(await stessaPersona(c.env.DB, acc.personaId, e.origine_id))) return c.json({ errore: "Evento d'origine non valido" }, 400);
@@ -155,7 +154,7 @@ eventi.patch('/eventi/:id', limiteJson, async (c) => {
   const d = ModificaEvento.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const m = d.data;
-  if (m.data && m.data > domani()) return c.json({ errore: FUTURO }, 400);
+  if (m.data && m.data > oggiRoma()) return c.json({ errore: FUTURO }, 400);
   if (m.aree && !(await areeValide(c.env.DB, acc.personaId, [...new Set(m.aree)]))) return c.json({ errore: 'Area non valida' }, 400);
   if (m.origine_id === id) return c.json({ errore: "Un evento non puo' essere l'origine di se stesso" }, 400);
   if (m.origine_id && !(await stessaPersona(c.env.DB, acc.personaId, m.origine_id))) return c.json({ errore: "Evento d'origine non valido" }, 400);
@@ -208,6 +207,10 @@ eventi.delete('/eventi/:id', async (c) => {
   if (acc instanceof Response) return acc;
   const chiavi = (await c.env.DB.prepare('SELECT chiave FROM allegati WHERE evento_id = ? AND chiave IS NOT NULL').bind(id).all<{ chiave: string }>()).results.map((r) => r.chiave);
   await c.env.DB.batch([
+    // l'impegno che questo evento chiudeva torna da fare (prima di eliminare: poi evento_id sarebbe gia' NULL)
+    c.env.DB.prepare(`UPDATE passaggi SET stato = 'da_fare', fatto_il = NULL, allegato_id = NULL
+                      WHERE chiave IN ('fatto', 'referto') AND scadenza_id IN (SELECT id FROM scadenze WHERE evento_id = ?)`).bind(id),
+    c.env.DB.prepare('UPDATE scadenze SET fatto = 0, evento_id = NULL WHERE evento_id = ?').bind(id),
     c.env.DB.prepare('DELETE FROM eventi WHERE id = ?').bind(id),
     voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'eliminazione', risorsa: 'eventi/' + id, dettaglio: { file: chiavi.length } }),
   ]);

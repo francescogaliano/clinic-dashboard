@@ -1358,3 +1358,5 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .ev-v b{grid-area:v; text-align:right; font-variant-numeric:tabular-nums; font-size:15px} .ev-v b small{font-weight:400; color:var(--ink-3); font-size:12px}
 .ev-v-r{grid-area:r; text-align:right; font-size:11.5px; color:var(--ink-3); font-variant-numeric:tabular-nums}
 .im-sez > .tf-link{margin:6px 16px 4px}
+.ml-r.tardi > i{background:color-mix(in srgb, var(--male) 14%, var(--paper)); color:var(--male); font-style:normal}
+.ml-r.tardi em{color:var(--male)}

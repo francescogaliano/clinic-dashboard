@@ -78,7 +78,7 @@ function AgendaLarga(c: Comuni) {
                 <div key={s.id} className="r" style={{ padding: '8px 14px', opacity: 0.75 }}>
                   <span className="w">{corto(s.data ?? s.entro)}</span>
                   <span className="m">{s.tit}{ev && <small>✓ {ev.tit} del {corto(ev.data)}</small>}</span>
-                  {c.puoScrivere && <button className="mini" onClick={() => void c.esegui(azioni.riapri(s.id))}>riapri</button>}
+                  {c.puoScrivere && <button className="mini" onClick={() => void c.esegui(azioni.nonFatto(s))}>↩ non è stato fatto</button>}
                 </div>
               );
             })}
@@ -240,7 +240,7 @@ export function Carta({ s, cl, c, figlio = false }: { s: Impegno; cl: string; c:
           <div className="sc-az">
             {noData ? <button className="mini" onClick={() => setFissa(true)}>📌 ho preso appuntamento</button> : <>
               <button className="mini" onClick={() => ics(s)}>+ cal</button>
-              <button className="mini" onClick={() => void esegui(azioni.modifica('agenda', s.id, { data: null }))}>non è ancora fissata</button>
+              <button className="mini" onClick={() => void esegui(azioni.sfissa(s.id))}>non è ancora fissata</button>
             </>}
             {(s.tipo === 'visita' || s.tipo === 'esame') && <button className="mini" onClick={() => c.nuovo(`foglio:${s.id}`)}>foglio da portare</button>}
             <button className="mini" onClick={() => c.nuovo(`agenda:per:${s.id}`)}>+ esame da portare</button>
@@ -327,10 +327,10 @@ export function DettaglioImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni
       {puoScrivere && !s.fatto && chiudi && <FoglioFatto s={s} c={c} chiudi={() => setChiudi(false)} />}
       {puoScrivere && (
         <section className="dt-sez dt-piede">
-          {s.fatto ? <button className="mini" onClick={() => void esegui(azioni.riapri(s.id))}>riapri</button> : <>
+          {s.fatto ? <button className="mini" onClick={() => void esegui(azioni.nonFatto(s))}>↩ non è stato fatto</button> : <>
             {!s.data ? <button className="mini" onClick={() => setFissa(true)}>📌 ho preso appuntamento</button> : <>
               <button className="mini" onClick={() => ics(s)}>📅 aggiungi al calendario</button>
-              <button className="mini" onClick={() => void esegui(azioni.modifica('agenda', s.id, { data: null }))}>non e' ancora fissata</button>
+              <button className="mini" onClick={() => void esegui(azioni.sfissa(s.id))}>l'appuntamento è saltato</button>
             </>}
             {(s.tipo === 'visita' || s.tipo === 'esame' || s.tipo === 'imaging') && <button className="mini" onClick={() => c.nuovo(`foglio:${s.id}`)}>🖨 foglio da portare</button>}
             <button className="mini" onClick={() => c.nuovo(`agenda:per:${s.id}`)}>＋ cosa serve prima</button>
@@ -354,20 +354,26 @@ export function FoglioFatto({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: (
   const [altro, setAltro] = useState(oggi);
   const data = quando === 'oggi' ? oggi : quando === 'fissata' ? fissata! : altro;
   const vicino = (x: string) => Math.abs((Date.parse(x) - Date.parse(data)) / 86400000) <= 14;
-  const giaFatti = c.d.eventi.filter((e) => e.tipo === s.tipo && vicino(e.data)).sort((a, b) => (a.data < b.data ? 1 : -1)).slice(0, 4);
+  const usati = new Set(c.d.agenda.flatMap((x) => (x.evento_id && x.id !== s.id ? [x.evento_id] : [])));
+  const giaFatti = c.d.eventi.filter((e) => e.tipo === s.tipo && e.data <= oggi && !usati.has(e.id) && vicino(e.data)).sort((a, b) => (a.data < b.data ? 1 : -1)).slice(0, 4);
   const t = TIPI_EVENTO[s.tipo];
-  const fai = (evento?: string) => { chiudi(); void c.esegui(evento ? azioni.fatto(s.id, evento) : azioni.fatto(s.id, null, { data })); };
+  const [errore, setErrore] = useState<string>();
+  const fai = (evento?: string) => {
+    if (!evento && (!data || data > oggi)) { setErrore(!data ? 'Scegli il giorno in cui è stato fatto.' : 'Il giorno è nel futuro: se non è ancora fatto, lascialo in agenda.'); return; }
+    chiudi(); void c.esegui(evento ? azioni.fatto(s.id, evento) : azioni.fatto(s.id, null, { data }));
+  };
   return (
-    <FoglioBasso titolo={`${t?.eti ?? 'Impegno'} fatto`} chiudi={chiudi}>
+    <FoglioBasso titolo={s.tipo === 'visita' ? 'Visita fatta' : `${t?.eti ?? 'Impegno'} fatto`} chiudi={chiudi}>
       <p className="tf-foglio-sotto"><b>{s.tit}</b>{s.dove ? ` · ${s.dove}` : ''}</p>
       <div className="ff-quando" role="radiogroup" aria-label="Quando">
         <span className="tf-lab">Quando</span>
         <button type="button" role="radio" aria-checked={quando === 'oggi'} className={quando === 'oggi' ? 'on' : ''} onClick={() => setQuando('oggi')}>Oggi</button>
         {fissata && <button type="button" role="radio" aria-checked={quando === 'fissata'} className={quando === 'fissata' ? 'on' : ''} onClick={() => setQuando('fissata')}>Il {corto(fissata)}<small>giorno fissato</small></button>}
         <button type="button" role="radio" aria-checked={quando === 'altro'} className={quando === 'altro' ? 'on' : ''} onClick={() => setQuando('altro')}>Un altro giorno</button>
-        {quando === 'altro' && <input type="date" value={altro} max={oggi} onChange={(e) => setAltro(e.target.value)} aria-label="Giorno" />}
+        {quando === 'altro' && <input type="date" value={altro} max={oggi} onChange={(e) => { setAltro(e.target.value); setErrore(undefined); }} aria-label="Giorno" />}
       </div>
-      <button type="button" className="ff-ok" onClick={() => fai()}>✓ Segna fatto il {corto(data)}
+      {errore && <p className="im-err" role="alert">{errore}</p>}
+      <button type="button" className="ff-ok" onClick={() => fai()}>✓ Segna fatto {data ? `il ${corto(data)}` : ''}
         <small>{['esame', 'imaging'].includes(s.tipo) ? "va nell'archivio e nel percorso; poi aspetta l'esito" : "va nell'archivio e nel percorso"}</small></button>
       {giaFatti.length > 0 && <div className="ff-gia">
         <span className="tf-lab">Oppure: e' gia' nell'archivio?</span>

@@ -14,7 +14,7 @@ const lungo = (x: string | null | undefined) => { if (!x) return ''; const d = n
 import { inCima } from './Pannello';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ICONE_MODALITA, type Evento, type Impegno } from '@quadro/shared';
-import { TIPI_EVENTO, corto, fraQuanto, gg, mese } from './comuni';
+import { TIPI_EVENTO, corto, fraQuanto, gg, mese, oggiIso } from './comuni';
 import type { Comuni } from './Quadro';
 import { azioni, type Dati } from './dati';
 import { Percorsi, PassiAnnidati, albero, nomeDi, percorsi, percorsoDi, tutti, coloreDi, type Percorso } from './Percorsi';
@@ -77,11 +77,15 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
   const puntatore = typeof window !== 'undefined' && window.matchMedia?.('(hover: hover)').matches;
   const { eventi, aperti } = passiDi(p, d);
   const nome = d.nomiPercorso.get(p.radice.id);
-  const ultimo = eventi.at(-1);
+  /* un evento segnato fatto con una data futura e' un errore: va dopo «oggi», segnalato, non come «ultimo» */
+  const oggi = oggiIso();
+  const sbagliati = eventi.filter((e) => e.data > oggi);
+  const ultimo = eventi.filter((e) => e.data <= oggi).at(-1);
   const prossimo = aperti[0];
   const tardi = prossimo?.data ? gg(prossimo.data) < 0 : false;
-  const fatti = eventi.length > 6 ? eventi.slice(-5) : eventi;
-  const prima = eventi.length - fatti.length;
+  const giusti = eventi.filter((e) => e.data <= oggi);
+  const fatti = giusti.length > 6 ? giusti.slice(-5) : giusti;
+  const prima = giusti.length - fatti.length;
   const di = percorsoDi(percorsi(d));
   /* gli incroci: passi in comune con altri percorsi (nasce anche da, o fa nascere anche li') */
   const incroci = new Set<string>();
@@ -89,7 +93,7 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
   const altro = (q?: Percorso): q is Percorso => Boolean(q && q.radice.id !== p.radice.id && q.membri.length > 1);
   for (const e of eventi) for (const o of [e.origine_id, ...e.anche_da]) { const q = o ? di.get(o) : undefined; if (altro(q)) incroci.add(nomeDi(q, d)); }
   for (const x of d.eventi) if (eventi.some((e) => x.anche_da.includes(e.id))) { const q = di.get(x.id); if (altro(q)) incroci.add(nomeDi(q, d)); }
-  const quando = (x: Impegno) => (x.data ? `${corto(x.data)} · ${tardi ? `in ritardo di ${-gg(x.data)} ${-gg(x.data) === 1 ? 'giorno' : 'giorni'}` : fraQuanto(x.data)}`
+  const quando = (x: Impegno) => (x.data ? `${corto(x.data)} · ${gg(x.data) < 0 ? `in ritardo di ${-gg(x.data)} ${-gg(x.data) === 1 ? 'giorno' : 'giorni'}` : fraQuanto(x.data)}`
     : x.entro ? `verso ${corto(x.entro)} · da fissare` : 'da fissare');
   const colTipo = (t: string) => TIPI_EVENTO[t]?.colore ?? 'var(--ink-3)';
   const diario = diarioDi(p, c);
@@ -134,6 +138,7 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
         <span className="ml-oggi" />
         <span className="ml-futuro">
           <u className="f" />
+          {sbagliati.map((e) => <span key={e.id} className="ml-tr">{fermata(e.id, e, 'rit', false)}<u className="f" /></span>)}
           {aperti.slice(0, 3).map((x, i) => <span key={x.id} className="ml-tr">{i > 0 && <u className="f" />}{fermata(x.id, x, i === 0 ? (tardi ? 'ora rit' : 'ora') : 'v', true)}</span>)}
           {aperti.length > 3 && <><u className="f" /><em>+{aperti.length - 3}</em></>}
           {aperti.length > 0 && <u className="f coda" />}
@@ -155,6 +160,7 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
         {ultimo && (() => { const att = attese.find((x) => x.e.id === ultimo.id); return (
           <span className="ml-r fatto"><i aria-hidden="true">✓</i><span><small>Ultimo</small><b>{ultimo.tit || TIPI_EVENTO[ultimo.tipo]?.eti}</b></span>
             <em>{lungo(ultimo.data)}{att && <><br /><span className={`ml-esito-t${att.ritardo ? ' tardi' : ''}`}>📄 {att.ritardo ? 'esito in ritardo' : 'aspetta l\'esito'}</span></>}</em></span>); })()}
+        {sbagliati.map((e) => <span key={e.id} className="ml-r tardi"><i aria-hidden="true">⚠</i><span><small>Segnato fatto, ma la data è nel futuro</small><b>{e.tit || TIPI_EVENTO[e.tipo]?.eti}</b></span><em>{lungo(e.data)}<br />aprilo per sistemarlo</em></span>)}
         {attese.filter((a) => a.e.id !== ultimo?.id).map((a) => <span key={a.e.id} className={`ml-r esito${a.ritardo ? ' tardi' : ''}`}><i aria-hidden="true">📄</i><span><small>Esito da ricevere</small><b>{a.e.tit}</b></span><em>{a.ritardo ? 'in ritardo' : `da ${a.giorni} gg`}</em></span>)}
         {diario.length > 0 && (() => { const r = riassunto(diario); return (
           <span className="ml-r diario"><i aria-hidden="true">⚡</i><span><small>Diario</small>

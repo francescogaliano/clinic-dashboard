@@ -17,6 +17,8 @@ import { percorsi } from './Percorsi';
 export type Richiesta = { cosa: string; id: string | null };
 type Valori = Record<string, unknown>;
 type Campo = {
+  /** passato: una data che non puo' essere nel futuro (un evento e' gia' successo) */
+  passato?: boolean;
   k: string; eti: string; tipo?: 'testo' | 'lungo' | 'data' | 'ora' | 'numero' | 'euro' | 'scelta' | 'area' | 'aree' | 'evento' | 'origini' | 'impegno' | 'medico' | 'orari' | 'email';
   opzioni?: [string, string][]; obbl?: boolean; nota?: string; largo?: boolean; vuotoNull?: boolean;
 };
@@ -32,14 +34,14 @@ const MODULI: Record<string, Spec> = {
       { campi: [{ k: 'tipo', eti: 'Che cos\'è', tipo: 'scelta', opzioni: Object.entries(TIPI_EVENTO).slice(0, 5).map(([k, v]) => [k, v.eti]), obbl: true },
         { k: 'modalita', eti: 'Come', tipo: 'scelta', opzioni: MODALITA.map((m) => [m, m ? `${NOMI_MODALITA[m]}${ICONE_MODALITA[m] ? ' ' + ICONE_MODALITA[m] : ''}` : '—']),
           nota: 'per email, telefono o messaggio: un consulto senza visita' },
-        { k: 'data', eti: 'Quando', tipo: 'data', obbl: true }, { k: 'ora', eti: 'Ora', tipo: 'ora' }] },
+        { k: 'data', eti: 'Quando', tipo: 'data', obbl: true, passato: true, nota: 'il giorno in cui è stato fatto; se è ancora da fare, va in agenda' }, { k: 'ora', eti: 'Ora', tipo: 'ora' }] },
       { campi: [{ k: 'tit', eti: 'Titolo', largo: true, nota: 'es. «Controllo dal cardiologo», «Prelievo di controllo»' }, { k: 'aree', eti: 'Aree', tipo: 'aree', largo: true }] },
       { tit: 'Dove e chi', campi: [{ k: 'dove', eti: 'Dove' }, { k: 'medico_id', eti: 'Medico in rubrica', tipo: 'medico' }, { k: 'chi', eti: 'oppure scrivi chi' }, { k: 'disciplina', eti: 'Disciplina' }] },
       { tit: 'Referto', campi: [{ k: 'testo', eti: 'Testo del referto o racconto', tipo: 'lungo', largo: true }, { k: 'nasce_da', eti: 'Nasce da', tipo: 'origini', largo: true, nota: 'uno o piu\' passi: la visita che l\'ha prescritto, i risultati mandati al medico…' }] },
     ] },
     agenda: { tit: 'impegno', percorso: 'agenda', lista: (x) => x.agenda, sez: [
       { campi: [{ k: 'tit', eti: 'Che cosa', obbl: true, largo: true }, { k: 'tipo', eti: 'Tipo', tipo: 'scelta', opzioni: TIPI_IMPEGNO.map((t) => [t, TIPI_EVENTO[t]?.eti ?? t]) }] },
-      { tit: 'Quando', campi: [{ k: 'data', eti: 'Appuntamento preso il', tipo: 'data', vuotoNull: true }, { k: 'ora', eti: 'Ora', tipo: 'ora' },
+      { tit: 'Quando', campi: [{ k: 'data', eti: 'Giorno dell\'appuntamento', tipo: 'data', vuotoNull: true }, { k: 'ora', eti: 'Ora', tipo: 'ora' },
         { k: 'entro', eti: 'oppure: da fissare entro', tipo: 'data', vuotoNull: true, nota: 'se non c\'è ancora l\'appuntamento' }] },
       { tit: 'Dove e chi', campi: [{ k: 'dove', eti: 'Dove', nota: 'il nome del posto' }, { k: 'indirizzo', eti: 'Indirizzo', nota: 'via e città, per la mappa' }, { k: 'telefono', eti: 'Telefono del posto' },
         { k: 'medico_id', eti: 'Medico in rubrica', tipo: 'medico' }, { k: 'chi', eti: 'oppure scrivi chi' }, { k: 'aree', eti: 'Aree', tipo: 'aree', largo: true }] },
@@ -374,7 +376,7 @@ function CampoInput({ c, v, setV, d, aree, escludi }: { c: Campo; v: Valori; set
   let input: ReactNode;
   switch (c.tipo) {
     case 'lungo': input = <textarea value={s(val)} onChange={(e) => imposta(e.target.value)} />; break;
-    case 'data': input = <input type="date" value={s(val)} required={c.obbl} onChange={(e) => imposta(e.target.value)} />; break;
+    case 'data': input = <input type="date" value={s(val)} required={c.obbl} max={c.passato ? oggiIso() : undefined} onChange={(e) => imposta(e.target.value)} />; break;
     case 'ora': input = <input type="time" value={s(val)} onChange={(e) => imposta(e.target.value)} />; break;
     case 'numero': input = <input type="number" step="any" min="0" value={s(val)} onChange={(e) => imposta(e.target.value)} />; break;
     case 'euro': input = <input inputMode="decimal" placeholder="es. 36,15" value={typeof val === 'number' ? (val / 100).toFixed(2).replace('.', ',') : s(val)} onChange={(e) => imposta(e.target.value)} />; break;
@@ -520,7 +522,7 @@ function ModuloValore({ d, aree, personaId, chiudi, salvato }: Props) {
       <Testa tit="Valore singolo" chiudi={chiudi} />
       <div className="mbody">
         <div className="f2">
-          <div className="f"><label>Quando *</label><input type="date" required value={data} onChange={(e) => setData(e.target.value)} /></div>
+          <div className="f"><label>Quando *</label><input type="date" required max={oggiIso()} value={data} onChange={(e) => setData(e.target.value)} /></div>
           <div className="f"><label>Area</label><select value={area} onChange={(e) => setArea(e.target.value)}>{aree.tutte.map((a) => <option key={a.id} value={a.id}>{aree.icona(a.id)} {a.nome}</option>)}</select></div>
         </div>
         <div style={{ marginTop: 12 }}><ValoriReferto d={d} righe={[riga]} setRighe={(r) => setRiga(r[0] ?? rigaVuota())} /></div>

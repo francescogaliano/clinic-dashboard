@@ -102,6 +102,13 @@ export function Passaggi({ s, c, prenota, chiudi }: { s: Impegno; c: Comuni; pre
     ) : null;
   }
   const m = prossimaMossa(s);
+  /* il pallino: «fatto» e «prenotazione» sono lo stato dell'impegno, passano dai loro fogli (con i controlli);
+     gli altri passi si spuntano e basta */
+  const tocca = (p: Passaggio) => {
+    if (p.chiave === 'fatto') { if (s.fatto) void esegui(azioni.nonFatto(s)); else chiudi(); return; }
+    if (p.chiave === 'prenotazione') { if (p.stato === 'fatto' && s.data) void esegui(azioni.sfissa(s.id)); else if (p.stato !== 'fatto') prenota(); else void esegui(cambia(p.id, { stato: 'da_fare' })); return; }
+    void esegui(cambia(p.id, { stato: p.stato === 'fatto' ? 'da_fare' : 'fatto' }));
+  };
   const fatti = s.passaggi.filter((p) => p.stato !== 'da_fare').length;
   const lim = limitePriorita(s);
   const oltre = lim && s.data && s.data > lim;
@@ -141,7 +148,7 @@ export function Passaggi({ s, c, prenota, chiudi }: { s: Impegno; c: Comuni; pre
         {s.passaggi.map((p) => (
           <li key={p.id} className={`pas-r ${p.stato}${m?.p.id === p.id ? ' ora' : ''}`}>
             <button type="button" className="pas-pallino" disabled={!puoScrivere} aria-label={`${etichetta(p, s)}: ${p.stato === 'fatto' ? 'segna da fare' : 'segna fatto'}`}
-              onClick={() => void esegui(cambia(p.id, { stato: p.stato === 'fatto' ? 'da_fare' : 'fatto' }))}>{p.stato === 'fatto' ? '✓' : p.stato === 'saltato' ? '–' : ''}</button>
+              onClick={() => tocca(p)}>{p.stato === 'fatto' ? '✓' : p.stato === 'saltato' ? '–' : ''}</button>
             <button type="button" className="pas-corpo" disabled={!puoScrivere} onClick={() => setFoglio(p)}>
               <b>{etichetta(p, s)}</b>
               <small>{sotto(p)}</small>
@@ -161,13 +168,13 @@ export function Passaggi({ s, c, prenota, chiudi }: { s: Impegno; c: Comuni; pre
           </select>
         </> : <span className="pas-canale">{s.canale === 'privato' ? '💳 privato' : '🏥 servizio pubblico'}{s.priorita && ` · priorita' ${s.priorita}`}</span>}
       </div>
-      {foglio && <FoglioPassaggio s={s} c={c} p={foglio === 'nuovo' ? null : foglio} chiudi={() => setFoglio(null)} />}
+      {foglio && <FoglioPassaggio s={s} c={c} p={foglio === 'nuovo' ? null : foglio} tocca={tocca} chiudi={() => setFoglio(null)} />}
     </div>
   );
 }
 
 /** Un passo nuovo (prima si sceglie cosa) o uno esistente: cosa, chi, come, una nota. */
-function FoglioPassaggio({ s, c, p, chiudi }: { s: Impegno; c: Comuni; p: Passaggio | null; chiudi: () => void }) {
+function FoglioPassaggio({ s, c, p, tocca, chiudi }: { s: Impegno; c: Comuni; p: Passaggio | null; tocca: (p: Passaggio) => void; chiudi: () => void }) {
   const { d, esegui, nuovo } = c;
   const [scelta, setScelta] = useState<Proposta | null>(null);
   const primoDaFare = s.passaggi.find((x) => x.stato === 'da_fare');
@@ -231,7 +238,7 @@ function FoglioPassaggio({ s, c, p, chiudi }: { s: Impegno; c: Comuni; p: Passag
         <div className="pas-form-az">
           <button className="primary">Salva</button>
           {p && <>
-            <button type="button" className="ghost" onClick={() => void esegui(cambia(p.id, { stato: p.stato === 'fatto' ? 'da_fare' : 'fatto' })).then(chiudi)}>{p.stato === 'fatto' ? 'segna da fare' : '✓ fatto'}</button>
+            <button type="button" className="ghost" onClick={() => { chiudi(); tocca(p); }}>{p.stato === 'fatto' ? 'segna da fare' : '✓ fatto'}</button>
             <button type="button" className="ghost" onClick={() => void esegui(cambia(p.id, { stato: p.stato === 'saltato' ? 'da_fare' : 'saltato' })).then(chiudi)}>{p.stato === 'saltato' ? 'ripristina' : 'salta'}</button>
             {p.aggiunto && <button type="button" className="danger" onClick={() => void esegui(chiama(Ok, `/api/passaggi/${p.id}`, { method: 'DELETE' })).then(chiudi)}>togli</button>}
           </>}

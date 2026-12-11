@@ -17,14 +17,14 @@ import {
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { nuovoId } from './cripto';
-import { accessoRiga, dellaPersona, leggiJson, limiteJson, primoErrore } from './comuni';
+import { accessoRiga, dellaPersona, leggiJson, limiteJson, oggiRoma, primoErrore } from './comuni';
 import { voceRegistro } from './registro';
 
 export const passaggi = new Hono<Contesto>();
 for (const p of ['/passaggi/*', '/agenda/:id/passaggi']) passaggi.use(p, richiediUtente);
 
 const PASSO = 10;
-const oggi = () => new Date().toISOString().slice(0, 10);
+const oggi = () => oggiRoma();
 
 /** Canale scelto l'ultima volta per lo stesso tipo (e disciplina, se c'e'); altrimenti il servizio pubblico. */
 export async function canaleAbituale(db: D1Database, personaId: string, tipo: string, disciplina: string): Promise<Canale> {
@@ -116,6 +116,11 @@ passaggi.patch('/passaggi/:id', limiteJson, async (c) => {
   const d = ModificaPassaggio.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const m = d.data;
+  if (m.stato !== undefined) {
+    /* «fatto» e' lo stato dell'impegno: si cambia segnandolo fatto (o rimettendolo da fare), non spuntando il passaggio */
+    const p = await c.env.DB.prepare('SELECT chiave FROM passaggi WHERE id = ?').bind(id).first<{ chiave: string }>();
+    if (p?.chiave === 'fatto') return c.json({ errore: "Per dire che e' stato fatto (o no) usa «segna fatto» o «non e' stato fatto»" }, 400);
+  }
   if (m.allegato_id && !(await dellaPersona(c.env.DB, 'allegati', m.allegato_id, acc.personaId))) return c.json({ errore: 'Documento non valido' }, 400);
   if (m.medico_id && !(await dellaPersona(c.env.DB, 'medici', m.medico_id, acc.personaId))) return c.json({ errore: 'Medico non valido' }, 400);
   const set: string[] = [], val: (string | null)[] = [];
