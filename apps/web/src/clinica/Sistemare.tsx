@@ -149,7 +149,7 @@ export function FoglioSistemare({ c, coda, ignora, chiudi }: { c: Comuni; coda: 
     const us = [...new Set(xs.flatMap((a) => a.unita))];
     if (us.length <= 1) return us[0] ? `Stessa unità (${us[0]})` : null;
     const gs = new Set(us.map((u) => grandezzaDi(u)));
-    return gs.size === 1 && !gs.has(null) ? `Unita' diverse ma convertibili (${us.join(', ')})` : null;
+    return gs.size === 1 && !gs.has(null) ? `Unità diverse ma convertibili (${us.join(', ')})` : null;
   };
 
   return (
@@ -157,7 +157,7 @@ export function FoglioSistemare({ c, coda, ignora, chiudi }: { c: Comuni; coda: 
       <div className="modal sistemare" style={{ maxWidth: 640 }}>
         <div className="mhead"><h2>Da sistemare</h2><button className="icon" onClick={chiudi} aria-label="Chiudi">✕</button></div>
         <div className="mbody">
-          <p className="sis-nota">Quadro raccoglie in un tocco solo cio' che è sicuro e ti chiede solo i casi veri, con le prove davanti. Nel dubbio lascia così: non succede niente di male.</p>
+          <p className="sis-nota">Quadro raccoglie in un tocco solo ciò che è sicuro e ti chiede solo i casi veri, con le prove davanti. Nel dubbio lascia così: non succede niente di male.</p>
           {appena && <div className="sis-toast" role="status"><span>{appena.testo}</span>{appena.fusioni.length > 0 && <button disabled={lavoro} onClick={annulla}>annulla</button>}</div>}
           {!coda.length && <p className="empty">Tutto in ordine.</p>}
           {errore && <p className="alrt" role="alert">{errore}</p>}

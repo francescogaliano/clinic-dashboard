@@ -40,9 +40,9 @@ export function FoglioBasso({ titolo, chiudi, children }: { titolo: string; chiu
         onClick={(e) => { if ((e.target as HTMLElement).closest('[role=radio], [role=checkbox]')) setSporco(true); }}>
         <div className="tf-maniglia" aria-hidden="true" />
         <div className="tf-foglio-testa"><h2>{titolo}</h2><button type="button" className="icon" onClick={prova} aria-label="chiudi">✕</button></div>
-        {chiedi && <div className="tf-chiedi" role="alert"><b>Hai delle modifiche non salvate.</b>
+        {chiedi && <div className="tf-chiedi" role="alert"><b>Non è ancora salvato.</b>
           <span><button type="button" className="tf-link" onClick={() => setChiedi(false)}>Continua a scrivere</button>
-            <button type="button" className="tf-link rosso" onClick={chiudi}>Lascia com'era</button></span></div>}
+            <button type="button" className="tf-link rosso" onClick={chiudi}>Esci senza salvare</button></span></div>}
         {children}
       </div>
     </div>

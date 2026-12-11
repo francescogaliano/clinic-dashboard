@@ -108,7 +108,8 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
   const visitaLike = s.tipo === 'visita' || s.tipo === 'sentire';
   const lim = limitePriorita(s);
   /* il referto va sotto l'esame registrato, se c'è; tutto il resto sotto l'impegno */
-  const caricaDoc = () => c.nuovo(ev ? `documento::e:${ev.id}` : `documento::s:${s.id}`);
+  // dal pannello dell'impegno il documento va sull'impegno (ricetta, prenotazione, fattura); il referto si carica dall'esito
+  const caricaDoc = () => c.nuovo(`documento::s:${s.id}`);
   const nColl = (p ? 1 : 0) + (origine ? 1 : 0) + (serve ? 1 : 0) + prima.length + (ev ? 1 : 0) + nLegati;
 
   /* la linea delle fasi: TUTTI i passi fino in fondo, e ognuno si tocca per farlo */

@@ -100,7 +100,7 @@ function AsseTempo({ c, area }: { c: Comuni; area: string }) {
   const oggi = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
   return (
     <div className="tempo">
-      <AgendaRighe c={c} area={area} />
+      <AgendaRighe c={c} area={area} conFatti />
       <div className="tempo-oggi" role="separator">oggi · {oggi}</div>
       <FiloTelefono c={c} area={area} senzaArrivo />
     </div>

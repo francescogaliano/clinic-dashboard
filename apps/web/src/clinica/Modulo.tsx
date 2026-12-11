@@ -367,10 +367,10 @@ function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato, uscita
       </div>
       {chiedi ? (
         <div className="mfoot esci-chiedi" role="alertdialog" aria-label="Non hai salvato">
-          <p><b>{nuova ? 'Non è ancora salvato.' : 'Hai delle modifiche non salvate.'}</b> Cosa vuoi fare?</p>
+          <p><b>Non è ancora salvato.</b> Cosa vuoi fare?</p>
           <button type="button" className="primary" disabled={invio} onClick={() => { setChiedi(false); formRef.current?.requestSubmit(); }}>Salva</button>
           <button type="button" className="ghost" onClick={() => setChiedi(false)}>Continua a scrivere</button>
-          <button type="button" className="danger" onClick={chiudi}>{nuova ? 'Esci senza salvare' : 'Lascia com\'era'}</button>
+          <button type="button" className="danger" onClick={chiudi}>Esci senza salvare</button>
         </div>
       ) : (
         <div className="mfoot">
@@ -792,10 +792,10 @@ function ModuloPrescrizioni({ richiesta, d, personaId, chiudi, salvato, cambia, 
       </div>
       {chiedi ? (
         <div className="mfoot esci-chiedi" role="alertdialog" aria-label="Non hai salvato">
-          <p><b>Hai delle modifiche non salvate.</b> Cosa vuoi fare?</p>
+          <p><b>Non è ancora salvato.</b> Cosa vuoi fare?</p>
           <button type="button" className="primary" disabled={invio} onClick={() => { setChiedi(false); formP.current?.requestSubmit(); }}>Salva</button>
           <button type="button" className="ghost" onClick={() => setChiedi(false)}>Continua a scrivere</button>
-          <button type="button" className="danger" onClick={chiudi}>Lascia com'era</button>
+          <button type="button" className="danger" onClick={chiudi}>Esci senza salvare</button>
         </div>
       ) : (
         <div className="mfoot">
@@ -911,7 +911,7 @@ function ModuloDocumento({ richiesta, d, personaId, chiudi, salvato }: Props) {
             <select value={v.collegato} onChange={(e) => { cambia('collegato', e.target.value); if (!tipoToccato && !esistente) proponi(file?.name ?? '', e.target.value); }}>
               <option value="">nessuna visita (documento a sé)</option>
               <optgroup label="Visite, esami, note">{d.eventi.slice().sort((a, b) => (a.data < b.data ? 1 : -1)).map((e) => <option key={e.id} value={`e:${e.id}`}>{corto(e.data)} — {e.tit}</option>)}</optgroup>
-              <optgroup label="Impegni in agenda">{d.agenda.filter((s) => !s.fatto).map((s) => <option key={s.id} value={`s:${s.id}`}>{s.tit}{s.data ? ` — ${corto(s.data)}` : ''}</option>)}</optgroup>
+              <optgroup label="Impegni in agenda">{d.agenda.filter((s) => !s.fatto || v.collegato === `s:${s.id}`).map((s) => <option key={s.id} value={`s:${s.id}`}>{s.tit}{s.data ? ` — ${corto(s.data)}` : ''}</option>)}</optgroup>
             </select></div>
           {fratelli.length > 0 && <div className="f" style={{ gridColumn: '1 / -1' }}><label>Questa impegnativa vale anche per</label>
             {fratelli.map((f) => <label key={f.id} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14, color: 'var(--ink)' }}>
