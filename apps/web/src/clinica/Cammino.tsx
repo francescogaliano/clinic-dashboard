@@ -5,10 +5,15 @@
  * da fare sotto. Il nome di un percorso e' facoltativo.
  */
 import { esitoAtteso } from './Esito';
+
+/** «8 ottobre», «7 febbraio 2027» se non e' quest'anno */
+/** «il 7 febbraio», «l'8 ottobre», «l'11 marzo» */
+const ilGiorno = (x: string | null | undefined) => { const t = lungo(x); return /^(8|11|1) /.test(t) ? `l'${t}` : `il ${t}`; };
+const lungo = (x: string | null | undefined) => { if (!x) return ''; const d = new Date(x.slice(0, 10) + 'T12:00:00'); return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }); };
 import { inCima } from './Pannello';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ICONE_MODALITA, type Evento, type Impegno } from '@quadro/shared';
-import { TIPI_EVENTO, corto, fraQuanto, gg } from './comuni';
+import { TIPI_EVENTO, corto, fraQuanto, gg, mese } from './comuni';
 import type { Comuni } from './Quadro';
 import { azioni, type Dati } from './dati';
 import { Percorsi, PassiAnnidati, albero, nomeDi, percorsi, percorsoDi, tutti, coloreDi, type Percorso } from './Percorsi';
@@ -95,8 +100,9 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
   return (
     <div role="button" tabIndex={0} aria-pressed={scelto} className={`ml${spento ? ' spento' : ''}${scelto ? ' scelto' : ''}`} style={{ ['--c' as string]: coloreDi(p, c) }}
       onClick={() => apri(p.radice.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); apri(p.radice.id); } }}>
-      <span className="ml-testa">{nome ? <b>{nome}</b> : <b className="tf-senzanome">Senza nome · nasce da {p.radice.tit}</b>}
-        {scelto !== undefined ? <small className={scelto ? 'ml-scelto' : ''}>{scelto ? '✓ scelto' : 'tocca per sceglierlo'}</small> : <small>{eventi.length + aperti.length} passi · dal {corto(p.dal)} ›</small>}</span>
+      <span className="ml-testa"><b>{nome ?? p.radice.tit}</b>
+        {scelto !== undefined ? <small className={scelto ? 'ml-scelto' : ''}>{scelto ? '✓ scelto' : 'tocca per sceglierlo'}</small> : <span className="ml-vai" aria-hidden="true">›</span>}</span>
+      <span className="ml-sotto">{[c.aree.nome(p.radice.aree[0] ?? '') || null, `${eventi.length + aperti.length} ${eventi.length + aperti.length === 1 ? 'passo' : 'passi'} da ${mese(p.dal)}`].filter(Boolean).join(' · ')}</span>
       <span className="ml-linea">
         {prima > 0 && <><em>…{prima}</em><u /></>}
         {fatti.map((e, i) => <span key={e.id} className="ml-tr">{i > 0 && <u />}{fermata(e.id, e, '', false)}{esitoAtteso(e, d) && <b className="ml-esito" title="Esito da ricevere" aria-label="esito da ricevere">📄</b>}</span>)}
@@ -104,11 +110,13 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
         {aperti.slice(0, 3).map((x, i) => <span key={x.id} className="ml-tr">{i > 0 && <u className="f" />}{fermata(x.id, x, i === 0 ? (tardi ? 'ora rit' : 'ora') : 'v', true)}</span>)}
         {aperti.length > 3 && <><u className="f" /><em>+{aperti.length - 3}</em></>}
       </span>
-      <span className="ml-cap">
-        <span>{ultimo ? <>ultimo<b>{ultimo.tit || TIPI_EVENTO[ultimo.tipo]?.eti} · {corto(ultimo.data)}</b></> : null}</span>
-        {prossimo ? <span className={tardi ? 'rit' : 'pr'}>prossimo<b>{prossimo.tit} · {quando(prossimo)}</b></span>
-          : st.tipo === 'concluso' ? <span>concluso<b>il {corto(st.concluso)}</b></span> : <span>prossimo<b className="ml-niente">niente in programma</b></span>}
-      </span>
+      <p className="ml-frase">
+        {ultimo && <span>Ultimo: <b>{ultimo.tit || TIPI_EVENTO[ultimo.tipo]?.eti}</b> {ilGiorno(ultimo.data)}.</span>}
+        {prossimo ? <span className={tardi ? 'rit' : ''}>Prossimo: <b>{prossimo.tit}</b>{prossimo.data
+          ? (tardi ? <>, era {ilGiorno(prossimo.data)}: <em>in ritardo di {-gg(prossimo.data)} {-gg(prossimo.data) === 1 ? 'giorno' : 'giorni'}</em>.</> : <> {ilGiorno(prossimo.data)}, {fraQuanto(prossimo.data)}.</>)
+          : prossimo.entro ? <>, da fissare entro {lungo(prossimo.entro)}.</> : <>, ancora da fissare.</>}</span>
+          : st.tipo === 'concluso' ? <span>Concluso {ilGiorno(st.concluso)}.</span> : <span>Niente in programma.</span>}
+      </p>
       {st.tipo === 'attesa' && <span className="ml-attesa">⏳ In attesa{st.motivo !== 'niente in programma' ? `: ${st.motivo}` : ''}</span>}
       {fumetto && (() => {
         const x = fumetto.x, t = TIPI_EVENTO[x.tipo] ?? TIPI_EVENTO.altro!;

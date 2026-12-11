@@ -1127,3 +1127,21 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 .ff-ok small{font-size:12.5px; font-weight:400; opacity:.9}
 .ff-gia{padding:0 18px 14px}
 .ff-gia .tf-lab{display:block; margin:6px 0 2px}
+
+/* Linee: ogni percorso in un riquadro — titolo e una riga sotto, la linea in mezzo, una frase in fondo */
+.ml{margin:0 12px 12px; width:auto; border:1px solid var(--line); border-radius:14px; background:var(--paper); padding:14px 16px 14px 18px; overflow:hidden}
+.ml + .ml{border-top:1px solid var(--line)}
+.ml:before{top:0; bottom:0; width:4px; border-radius:0}
+.ml-testa{align-items:center}
+.ml-testa b{font-size:16.5px}
+.ml-vai{color:var(--ink-3); font-size:20px; line-height:1}
+.ml-sotto{display:block; margin-top:2px; font-size:13px; color:var(--ink-2)}
+.ml-linea{margin:18px 2px 22px}
+.ml-oggi:after{top:auto; bottom:-20px; font-size:10px}
+.ml-frase{margin:0; font-size:14px; line-height:1.5; color:var(--ink-2)}
+.ml-frase b{color:var(--ink); font-weight:600}
+.ml-frase .rit em{font-style:normal; color:var(--male); font-weight:600}
+.ml-inc{display:block; margin-top:8px; padding-top:8px; border-top:1px dashed var(--line)}
+.ml-attesa{display:block; margin-top:6px}
+.ml-frase > span{display:block}
+.ml-frase > span + span{margin-top:2px}
