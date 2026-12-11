@@ -8,17 +8,23 @@ import { useEffect, useState, type FormEvent } from 'react';
 import type { Evento, Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto, fraQuanto, gg } from './comuni';
 import type { Comuni } from './Quadro';
-import { azioni } from './dati';
+import { azioni, type Dati } from './dati';
 import { albero, mossaDi, nomeDi, percorsi, percorsoDi, stato, tutti, coloreDi, type Percorso } from './Percorsi';
 import { passoBreve } from './Agenda';
 import { Data } from './Telefono';
 
 type Fermata = { id: string; colore: string; fatto: boolean };
 
-/** I passi di un percorso in ordine: eventi (fatti) per data, poi gli impegni aperti. */
-function passiDi(p: Percorso, c: Comuni): { eventi: Evento[]; aperti: Impegno[] } {
-  const eventi = p.membri.map((m) => m.ev).sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : 0));
-  const aperti = tutti(albero(c.d, p.radice)).flatMap((n) => (n.tipo === 'impegno' ? [n.s] : []))
+/**
+ * I passi di un percorso in ordine: eventi (fatti) per data, poi gli impegni aperti. Ci sono anche
+ * i passi che stanno in un altro percorso ma nascono «anche» da questo (un esame chiesto da due
+ * medici): un esame solo, in tutti e due i percorsi.
+ */
+export function passiDi(p: Percorso, d: Dati): { eventi: Evento[]; aperti: Impegno[] } {
+  const dentro = new Set(p.membri.map((m) => m.ev.id));
+  const ospiti = d.eventi.filter((e) => !dentro.has(e.id) && e.anche_da.some((x) => dentro.has(x)));
+  const eventi = [...p.membri.map((m) => m.ev), ...ospiti].sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : 0));
+  const aperti = tutti(albero(d, p.radice)).flatMap((n) => (n.tipo === 'impegno' ? [n.s] : []))
     .filter((s, i, a) => !s.fatto && a.findIndex((x) => x.id === s.id) === i)
     .sort((a, b) => ((a.data ?? a.entro ?? '9999') < (b.data ?? b.entro ?? '9999') ? -1 : 1));
   return { eventi, aperti };
@@ -36,7 +42,7 @@ function MiniLinea({ f }: { f: Fermata[] }) {
 }
 
 function fermate(p: Percorso, c: Comuni): Fermata[] {
-  const { eventi, aperti } = passiDi(p, c);
+  const { eventi, aperti } = passiDi(p, c.d);
   return [
     ...eventi.map((e) => ({ id: e.id, colore: TIPI_EVENTO[e.tipo]?.colore ?? 'var(--ink-3)', fatto: true })),
     ...aperti.map((s) => ({ id: s.id, colore: TIPI_EVENTO[s.tipo]?.colore ?? 'var(--terapia)', fatto: false })),
@@ -60,11 +66,12 @@ export function PercorsiElenco({ c, apri }: { c: Comuni; apri: (radice: string) 
   const Riga = ({ p, st, m, spento }: (typeof conStato)[number] & { spento?: boolean }) => {
     const nome = d.nomiPercorso.get(p.radice.id);
     const prossimo = m ? passoBreve(m.s) ?? m.s.tit : null;
+    const fp = passiDi(p, d); const n = fp.eventi.length + fp.aperti.length; void st;
     return (
       <button type="button" className={`tf-riga${spento ? ' tf-spento' : ''}`} style={{ ['--c' as string]: coloreDi(p, c) }} onClick={() => apri(p.radice.id)}>
         <span className="tf-t">
           {nome ? <b>{nome}</b> : <b className="tf-senzanome">Senza nome · nasce da {p.radice.tit}</b>}
-          <small>{st.totale} {st.totale === 1 ? 'passo' : 'passi'} · dal {corto(p.dal)}{spento ? ` · ultimo ${corto(p.al)}` : prossimo ? ` · prossimo: ${prossimo}` : ''}</small>
+          <small>{n} {n === 1 ? 'passo' : 'passi'} · dal {corto(p.dal)}{spento ? ` · ultimo ${corto(p.al)}` : prossimo ? ` · prossimo: ${prossimo}` : ''}</small>
           <MiniLinea f={fermate(p, c)} />
         </span>
         <span className="tf-vai" aria-hidden="true">›</span>
@@ -120,7 +127,7 @@ export function PercorsoPagina({ c, radice, chiudi }: { c: Comuni; radice: strin
   useEffect(() => { window.scrollTo({ top: 0 }); }, [radice]);
   if (!p) return <div className="tf tf-pagina"><button type="button" className="tf-link" onClick={chiudi}>‹ Percorsi</button><p className="empty">Questo percorso non c'e' piu'.</p></div>;
   const di = percorsoDi(ps);
-  const { eventi, aperti } = passiDi(p, c);
+  const { eventi, aperti } = passiDi(p, c.d);
   const dato = d.nomiPercorso.get(p.radice.id);
   const col = coloreDi(p, c);
   const nodi = new Map(tutti(albero(d, p.radice)).concat([albero(d, p.radice)]).flatMap((n) => (n.tipo === 'evento' ? [[n.ev.id, n] as const] : [])));

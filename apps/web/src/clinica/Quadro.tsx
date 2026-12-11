@@ -101,7 +101,8 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
     const st = history.state as Stato | null;
     if (!st?.modulo || dettaglio(st.modulo) || dettaglio(r)) history.pushState({ tab, fuoco, modulo: dettaglio(r) ? r : true } satisfies Stato, '', location.hash);
     setModulo(r);
-    if (dettaglio(r)) window.scrollTo({ top: 0 });
+    // una pagina di dettaglio prende il posto anche dei risultati della ricerca
+    if (dettaglio(r)) { setCerca(''); window.scrollTo({ top: 0 }); }
   };
   const chiudiModulo = () => { if ((history.state as Stato | null)?.modulo) history.back(); else setModulo(null); };
   /* le schede di dettaglio si chiudono anche con Esc (i moduli lo gestiscono da se': chiedono se salvare) */

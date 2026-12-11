@@ -7,9 +7,10 @@ import { ICONE_MODALITA, NOMI_MODALITA, type Evento, type Impegno } from '@quadr
 import { TIPI_EVENTO, corto, gg, giorno, type Aree } from './comuni';
 import type { Comuni } from './Quadro';
 import { azioni, type Dati } from './dati';
-import { Percorsi, albero, nomeDi, percorsi, percorsoDi, stato } from './Percorsi';
-import { PercorsiElenco, PercorsoPagina } from './Cammino';
+import { Percorsi, nomeDi, percorsi, percorsoDi } from './Percorsi';
+import { PercorsiElenco, PercorsoPagina, passiDi } from './Cammino';
 import { Agenda } from './Agenda';
+import { CollegatoA, RichiestoDa, ValoriRichiesti } from './Legami';
 import { Esami } from './Esami';
 import { Documenti, LinkDoc } from './Documenti';
 import { Corsie, Filo, FiloTelefono } from './Timeline';
@@ -258,8 +259,11 @@ export function DettaglioEvento({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi
   const ancheDa = e.anche_da.map((id) => d.eventi.find((x) => x.id === id)).filter((x): x is Evento => Boolean(x));
   const chiuso = d.agenda.find((x) => x.evento_id === e.id);
   const perc = percorsoDi(percorsi(d)).get(e.id);
+  /* un esame (o un'immagine) con origini: «Richiesto da», con cosa chiedeva ogni medico */
+  const richiesto = (e.tipo === 'esame' || e.tipo === 'imaging') && (padre || ancheDa.length > 0);
+  const conRichieste = d.richieste.some((r) => r.evento_id === e.id);
   const nelPercorso = perc && (perc.membri.length > 1 || perc.attesa.length > 0) ? perc : null;
-  const passiTot = nelPercorso ? stato(nelPercorso, albero(d, nelPercorso.radice)).totale : 0;
+  const passiTot = nelPercorso ? (({ eventi, aperti }) => eventi.length + aperti.length)(passiDi(nelPercorso, d)) : 0;
   const Rimando = ({ ico, col, tit, sotto, onClick, tratteggio }: { ico: string; col?: string; tit: string; sotto?: string; onClick: () => void; tratteggio?: boolean }) => (
     <button className={`dt-rim${tratteggio ? ' fut' : ''}`} onClick={onClick} style={{ ['--r' as string]: col ?? 'var(--ink-3)' }}>
       <span className="dt-rim-ico">{ico}</span><span className="dt-rim-t"><b>{tit}</b>{sotto && <small>{sotto}</small>}</span><span className="dt-vai">›</span>
@@ -282,20 +286,23 @@ export function DettaglioEvento({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi
       {e.aree.length > 0 && <div className="dt-aree">{e.aree.map((a) => <span key={a} className="fchip a" style={{ ['--c' as string]: aree.colore(a) }}>{aree.icona(a)} {aree.nome(a)}</span>)}</div>}
 
       {nelPercorso && <button type="button" className="dt-perc" onClick={() => vai('percorso', nelPercorso.radice.id)}>
-        <span aria-hidden="true">🧭</span> Nel percorso <b>«{nomeDi(nelPercorso, d)}»</b> · {passiTot} {passiTot === 1 ? 'passo' : 'passi'}<span className="dt-vai" aria-hidden="true">›</span>
+        <span aria-hidden="true">🧭</span><span className="dt-perc-t">Nel percorso <b>«{nomeDi(nelPercorso, d)}»</b> · {passiTot} {passiTot === 1 ? 'passo' : 'passi'}</span><span className="dt-vai" aria-hidden="true">›</span>
       </button>}
 
       {e.testo && <section className="dt-sez"><h3>Cosa e' successo</h3><p className="dt-testo">{e.testo}</p></section>}
 
-      {(e.allegati.length > 0 || valori.length > 0) && <section className="dt-sez"><h3>Documenti e valori</h3>
+      {(e.allegati.length > 0 || (valori.length > 0 && !conRichieste)) && <section className="dt-sez"><h3>{conRichieste ? 'Documenti' : 'Documenti e valori'}</h3>
         <div className="dt-lista">
           {e.allegati.map((a) => <LinkDoc key={a.id} a={a} className="dt-doc" />)}
-          {valori.length > 0 && <Rimando ico="📊" col="var(--esame)" tit={`${valori.length} ${valori.length === 1 ? 'valore' : 'valori'} di questo referto`} sotto={valori.slice(0, 3).map((m) => d.analiti.find((a) => a.id === m.analita_id)?.nome).filter(Boolean).join(', ') + (valori.length > 3 ? '…' : '')} onClick={() => { chiudi(); vai('valori', `evento:${e.id}`); }} />}
+          {valori.length > 0 && !conRichieste && <Rimando ico="📊" col="var(--esame)" tit={`${valori.length} ${valori.length === 1 ? 'valore' : 'valori'} di questo referto`} sotto={valori.slice(0, 3).map((m) => d.analiti.find((a) => a.id === m.analita_id)?.nome).filter(Boolean).join(', ') + (valori.length > 3 ? '…' : '')} onClick={() => { chiudi(); vai('valori', `evento:${e.id}`); }} />}
         </div></section>}
 
-      {(padre || chiuso) && <section className="dt-sez"><h3>Da dove viene</h3><div className="dt-lista">
-        {padre && <Rimando ico={TIPI_EVENTO[padre.tipo]?.icona ?? '•'} col={TIPI_EVENTO[padre.tipo]?.colore} tit={padre.tit} sotto={`nasce da · ${corto(padre.data)}`} onClick={() => vai('storia', padre.id)} />}
-        {ancheDa.map((x) => <Rimando key={'da' + x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '•'} col={TIPI_EVENTO[x.tipo]?.colore} tit={x.tit} sotto={`nasce anche da · ${corto(x.data)}`} onClick={() => vai('storia', x.id)} />)}
+      {richiesto && <RichiestoDa e={e} c={c} />}
+      <ValoriRichiesti e={e} c={c} />
+
+      {((padre && !richiesto) || chiuso) && <section className="dt-sez"><h3>Da dove viene</h3><div className="dt-lista">
+        {padre && !richiesto && <Rimando ico={TIPI_EVENTO[padre.tipo]?.icona ?? '•'} col={TIPI_EVENTO[padre.tipo]?.colore} tit={padre.tit} sotto={`nasce da · ${corto(padre.data)}`} onClick={() => vai('storia', padre.id)} />}
+        {!richiesto && ancheDa.map((x) => <Rimando key={'da' + x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '•'} col={TIPI_EVENTO[x.tipo]?.colore} tit={x.tit} sotto={`nasce anche da · ${corto(x.data)}`} onClick={() => vai('storia', x.id)} />)}
         {chiuso && <Rimando ico="📅" tit={chiuso.tit} sotto="l'impegno in agenda che questo evento ha chiuso" onClick={() => vai('agenda', chiuso.id)} />}
       </div></section>}
 
@@ -306,8 +313,10 @@ export function DettaglioEvento({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi
         {condizioni.map((x) => <Rimando key={x.id} ico="⚕" col="var(--male)" tit={x.nome} sotto="condizione emersa" onClick={() => modifica('condizioni', x.id)} />)}
       </div></section>}
 
+      <CollegatoA x={{ tipo: 'evento', id: e.id }} c={c} propri={e.allegati.map((a) => `documento:${a.id}`)} />
+
       {puoScrivere && <section className="dt-sez dt-piede">
-        {e.tipo === 'visita' && <button className="mini" onClick={() => modifica('prescrizioni', e.id)}>＋ cosa ha prescritto</button>}
+        {e.tipo === 'visita' && <button className="mini" onClick={() => modifica('prescrizioni', e.id)}>＋ cosa ha detto il medico</button>}
         <button className="mini" onClick={() => c.nuovo(`agenda:da:${e.id}`)}>＋ programma il seguito</button>
         <button className="mini" onClick={() => modifica('riunisci:', e.id)}>＋ un passo che nasce da qui</button>
         <Legami e={e} d={d} esegui={esegui} />
@@ -379,34 +388,23 @@ function CartaImpegno({ s, aperta, apri, aree, modifica }: PropsCarta & { s: Imp
 
 /** Collegare a mano due eventi e unire due fogli dello stesso esame (decisione dell'utente). */
 export function Legami({ e, d, esegui }: { e: Evento; d: Dati; esegui: Comuni['esegui'] }) {
-  const [modo, setModo] = useState<'' | 'collega' | 'unisci'>('');
+  /* i collegamenti stanno in «Collegato a»; qui resta l'unione di due eventi che sono la stessa cosa */
+  const [unisci, setUnisci] = useState(false);
   const altri = d.eventi.filter((x) => x.id !== e.id).sort((a, b) => Math.abs(Date.parse(a.data) - Date.parse(e.data)) - Math.abs(Date.parse(b.data) - Date.parse(e.data)));
-  const collegati = e.collegati.map((id) => d.eventi.find((x) => x.id === id)).filter((x): x is Evento => Boolean(x));
+  if (!unisci) return <button className="ghost" style={{ fontSize: 12, padding: '3px 10px' }} onClick={() => setUnisci(true)}>⊕ unisci con…</button>;
   return (
-    <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--line-soft)', display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-      {collegati.map((x) => (
-        <span key={x.id} className="tag" style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>🔗 {x.tit} <small style={{ color: 'var(--ink-3)' }}>{corto(x.data)}</small>
-          <button className="icon" title="Togli il collegamento" aria-label={`Scollega ${x.tit}`} onClick={() => void esegui(azioni.scollega(e.id, x.id))}>×</button></span>
-      ))}
-      {!modo && <>
-        <button className="ghost" style={{ fontSize: 12, padding: '3px 10px' }} onClick={() => setModo('collega')}>+ collega a un altro evento</button>
-        <button className="ghost" style={{ fontSize: 12, padding: '3px 10px' }} onClick={() => setModo('unisci')}>⊕ unisci con…</button>
-      </>}
-      {modo && (
-        <span style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', width: '100%' }}>
-          <small style={{ color: 'var(--ink-2)' }}>{modo === 'collega' ? 'Collega a:' : `Unisci in «${e.tit}» (l'altro sparisce, i suoi valori e documenti passano qui):`}</small>
-          <select defaultValue="" aria-label="Evento" style={{ width: 'auto', maxWidth: '100%', fontSize: 13 }} onChange={(ev) => {
-            const id = ev.target.value; if (!id) return;
-            const altro = d.eventi.find((x) => x.id === id)!;
-            if (modo === 'unisci' && !confirm(`Unire «${altro.tit}» del ${corto(altro.data)} in «${e.tit}»? Non si può annullare.`)) { ev.target.value = ''; return; }
-            void esegui(modo === 'collega' ? azioni.collega(e.id, id) : azioni.fondi(e.id, id)).then(() => setModo(''));
-          }}>
-            <option value="">scegli…</option>
-            {altri.slice(0, 40).map((x) => <option key={x.id} value={x.id}>{corto(x.data)} — {x.tit}</option>)}
-          </select>
-          <button className="icon" onClick={() => setModo('')}>annulla</button>
-        </span>
-      )}
-    </div>
+    <span style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', width: '100%' }}>
+      <small style={{ color: 'var(--ink-2)' }}>Unisci in «{e.tit}» (l'altro sparisce, i suoi valori e documenti passano qui):</small>
+      <select defaultValue="" aria-label="Evento" style={{ width: 'auto', maxWidth: '100%', fontSize: 13 }} onChange={(ev) => {
+        const id = ev.target.value; if (!id) return;
+        const altro = d.eventi.find((x) => x.id === id)!;
+        if (!confirm(`Unire «${altro.tit}» del ${corto(altro.data)} in «${e.tit}»? Non si può annullare.`)) { ev.target.value = ''; return; }
+        void esegui(azioni.fondi(e.id, id)).then(() => setUnisci(false));
+      }}>
+        <option value="">scegli…</option>
+        {altri.slice(0, 40).map((x) => <option key={x.id} value={x.id}>{corto(x.data)} — {x.tit}</option>)}
+      </select>
+      <button className="icon" onClick={() => setUnisci(false)}>annulla</button>
+    </span>
   );
 }

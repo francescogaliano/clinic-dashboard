@@ -740,6 +740,8 @@ export const NOMI_PRIORITA: Record<Priorita, string> = {
 export const Passaggio = z.object({
   id: z.string(), chiave: z.enum(CHIAVI_PASSAGGIO), etichetta: z.string(), stato: z.enum(['da_fare', 'fatto', 'saltato']),
   fatto_il: z.string().nullable(), allegato_id: z.string().nullable(), ordine: z.number(), aggiunto: z.boolean(),
+  /** chi lo fa (un medico della rubrica), come (di persona, telefono, email…) e una nota breve */
+  medico_id: z.string().nullable(), modalita: z.enum(MODALITA), nota: z.string(),
 });
 export type Passaggio = z.infer<typeof Passaggio>;
 export const ModificaPassaggio = z.object({
@@ -747,11 +749,18 @@ export const ModificaPassaggio = z.object({
   fatto_il: DataIso.nullable(),
   etichetta: Testo(120),
   allegato_id: z.string().max(60).nullable(),
+  medico_id: z.string().max(60).nullable(),
+  modalita: z.enum(MODALITA),
+  nota: Testo(200),
 }).partial().refine((m) => Object.keys(m).length > 0, 'Nessun campo da modificare');
 export const NuovoPassaggio = z.object({
   chiave: z.enum(CHIAVI_PASSAGGIO),
   etichetta: Testo(120).default(''),
+  medico_id: z.string().max(60).nullable().default(null),
+  modalita: z.enum(MODALITA).default(''),
+  nota: Testo(200).default(''),
   dopo: z.string().max(60).nullable().default(null), // l'id del passaggio dopo cui inserirlo; null = in fondo
+  prima: z.string().max(60).nullable().default(null), // oppure: l'id del passaggio prima di cui inserirlo
 }).refine((p) => p.chiave !== 'altro' || p.etichetta.trim() !== '', 'Scrivi il passaggio');
 
 const CampiImpegno = z.object({
@@ -1090,3 +1099,26 @@ export const NomePercorso = z.object({ radice_id: z.string(), nome: z.string() }
 export type NomePercorso = z.infer<typeof NomePercorso>;
 /** nome vuoto = togli il nome */
 export const NuovoNomePercorso = z.object({ nome: z.string().trim().max(80) });
+
+/* ------------------------------------------- esame chiesto da piu' medici (0017) */
+
+/** Per una richiesta (un passo d'origine dell'esame), un parametro che chiedeva. */
+export const RichiestaValore = z.object({ evento_id: z.string(), da_id: z.string(), analita_id: z.string() });
+export type RichiestaValore = z.infer<typeof RichiestaValore>;
+export const NuoveRichieste = z.object({ analiti: z.array(z.string().max(60)).max(300) });
+
+/* ------------------------------------------- collegare a cose gia' registrate (0017) */
+
+export const TIPI_DA_COLLEGAMENTO = ['evento', 'impegno'] as const;
+export const TIPI_A_COLLEGAMENTO = ['evento', 'impegno', 'documento', 'medicina'] as const;
+export const Collegamento = z.object({
+  id: z.string(),
+  da: z.object({ tipo: z.enum(TIPI_DA_COLLEGAMENTO), id: z.string() }),
+  a: z.object({ tipo: z.enum(['impegno', 'documento', 'medicina']), id: z.string() }),
+});
+export type Collegamento = z.infer<typeof Collegamento>;
+/** Si scrive in un verso qualsiasi: l'API lo mette nel suo verso (evento con evento: eventi_collegati). */
+export const NuovoCollegamento = z.object({
+  da: z.object({ tipo: z.enum(TIPI_A_COLLEGAMENTO), id: z.string().max(60) }),
+  a: z.object({ tipo: z.enum(TIPI_A_COLLEGAMENTO), id: z.string().max(60) }),
+});

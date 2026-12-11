@@ -92,7 +92,7 @@ export async function caricaPassaggi(db: D1Database, ids: string[]): Promise<Map
   for (let i = 0; i < ids.length; i += 90) {
     const parte = ids.slice(i, i + 90);
     const r = await db.prepare(
-      `SELECT id, scadenza_id, chiave, etichetta, stato, fatto_il, allegato_id, ordine, aggiunto FROM passaggi
+      `SELECT id, scadenza_id, chiave, etichetta, stato, fatto_il, allegato_id, ordine, aggiunto, medico_id, modalita, nota FROM passaggi
        WHERE scadenza_id IN (${parte.map(() => '?').join(', ')}) ORDER BY ordine, id`,
     ).bind(...parte).all<Omit<Passaggio, 'aggiunto'> & { scadenza_id: string; aggiunto: number }>();
     for (const { scadenza_id, aggiunto, ...p } of r.results) out.set(scadenza_id, [...(out.get(scadenza_id) ?? []), { ...p, aggiunto: Boolean(aggiunto) }]);
@@ -101,7 +101,7 @@ export async function caricaPassaggi(db: D1Database, ids: string[]): Promise<Map
 }
 
 async function rileggi(db: D1Database, id: string): Promise<Passaggio | null> {
-  const p = await db.prepare('SELECT id, chiave, etichetta, stato, fatto_il, allegato_id, ordine, aggiunto FROM passaggi WHERE id = ?')
+  const p = await db.prepare('SELECT id, chiave, etichetta, stato, fatto_il, allegato_id, ordine, aggiunto, medico_id, modalita, nota FROM passaggi WHERE id = ?')
     .bind(id).first<Omit<Passaggio, 'aggiunto'> & { aggiunto: number }>();
   return p ? { ...p, aggiunto: Boolean(p.aggiunto) } : null;
 }
@@ -117,6 +117,7 @@ passaggi.patch('/passaggi/:id', limiteJson, async (c) => {
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const m = d.data;
   if (m.allegato_id && !(await dellaPersona(c.env.DB, 'allegati', m.allegato_id, acc.personaId))) return c.json({ errore: 'Documento non valido' }, 400);
+  if (m.medico_id && !(await dellaPersona(c.env.DB, 'medici', m.medico_id, acc.personaId))) return c.json({ errore: 'Medico non valido' }, 400);
   const set: string[] = [], val: (string | null)[] = [];
   if (m.stato !== undefined) {
     set.push('stato = ?', 'fatto_il = ?');
@@ -124,6 +125,9 @@ passaggi.patch('/passaggi/:id', limiteJson, async (c) => {
   } else if (m.fatto_il !== undefined) { set.push("fatto_il = CASE WHEN stato = 'fatto' THEN ? ELSE NULL END"); val.push(m.fatto_il); }
   if (m.etichetta !== undefined) { set.push('etichetta = ?'); val.push(m.etichetta); }
   if (m.allegato_id !== undefined) { set.push('allegato_id = ?'); val.push(m.allegato_id); }
+  if (m.medico_id !== undefined) { set.push('medico_id = ?'); val.push(m.medico_id); }
+  if (m.modalita !== undefined) { set.push('modalita = ?'); val.push(m.modalita); }
+  if (m.nota !== undefined) { set.push('nota = ?'); val.push(m.nota); }
   try {
     await c.env.DB.batch([
       c.env.DB.prepare(`UPDATE passaggi SET ${set.join(', ')} WHERE id = ?`).bind(...val, id),
@@ -144,10 +148,17 @@ passaggi.post('/agenda/:id/passaggi', limiteJson, async (c) => {
   const d = NuovoPassaggio.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const p = d.data;
+  if (p.medico_id && !(await dellaPersona(c.env.DB, 'medici', p.medico_id, acc.personaId))) return c.json({ errore: 'Medico non valido' }, 400);
   const tutti = (await c.env.DB.prepare('SELECT id, ordine, chiave FROM passaggi WHERE scadenza_id = ? ORDER BY ordine').bind(sid).all<{ id: string; ordine: number; chiave: string }>()).results;
   if (p.chiave !== 'altro' && tutti.some((x) => x.chiave === p.chiave)) return c.json({ errore: "Questo passaggio c'e' gia'" }, 409);
   let ordine = (tutti.at(-1)?.ordine ?? 0) + PASSO;
-  if (p.dopo) {
+  if (p.prima) {
+    // prima di un passaggio: si rinumera tutto, lasciando il posto al nuovo
+    const i = tutti.findIndex((x) => x.id === p.prima);
+    if (i < 0) return c.json({ errore: 'Passaggio di riferimento non valido' }, 400);
+    await c.env.DB.batch(tutti.map((x, j) => c.env.DB.prepare('UPDATE passaggi SET ordine = ? WHERE id = ?').bind((j + (j >= i ? 2 : 1)) * PASSO, x.id)));
+    ordine = (i + 1) * PASSO;
+  } else if (p.dopo) {
     const i = tutti.findIndex((x) => x.id === p.dopo);
     if (i < 0) return c.json({ errore: 'Passaggio di riferimento non valido' }, 400);
     const dopo = tutti[i]!.ordine, prossimo = tutti[i + 1]?.ordine ?? dopo + 2 * PASSO;
@@ -160,8 +171,8 @@ passaggi.post('/agenda/:id/passaggi', limiteJson, async (c) => {
   }
   const id = nuovoId('pas');
   await c.env.DB.batch([
-    c.env.DB.prepare('INSERT INTO passaggi (id, persona_id, scadenza_id, ordine, chiave, etichetta, aggiunto) VALUES (?, ?, ?, ?, ?, ?, 1)')
-      .bind(id, acc.personaId, sid, ordine, p.chiave, p.etichetta.trim()),
+    c.env.DB.prepare('INSERT INTO passaggi (id, persona_id, scadenza_id, ordine, chiave, etichetta, aggiunto, medico_id, modalita, nota) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?)')
+      .bind(id, acc.personaId, sid, ordine, p.chiave, p.etichetta.trim(), p.medico_id, p.modalita, p.nota),
     voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: 'passaggi/' + id }),
   ]);
   return c.json(await rileggi(c.env.DB, id), 201);

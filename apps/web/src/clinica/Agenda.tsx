@@ -3,6 +3,7 @@
  * da fissare, fatti. Un impegno che ne prepara un altro nello stesso blocco
  * compare annidato sotto di lui (un solo livello, mai catene).
  */
+import { CollegatoA } from './Legami';
 import { LinkDoc } from './Documenti';
 import { useEffect, useState } from 'react';
 import type { Impegno } from '@quadro/shared';
@@ -301,6 +302,8 @@ export function DettaglioImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni
         {prepara && <Rimando ico="➡️" tit={prepara.tit} sotto="questo impegno serve per" onClick={() => vai('agenda', prepara.id)} />}
         {preparatoDa.map((x) => <Rimando key={x.id} ico="⬅️" tit={x.tit} sotto={`da fare prima${x.data ? ` · ${corto(x.data)}` : ''}`} onClick={() => vai('agenda', x.id)} />)}
       </div></section>}
+
+      <CollegatoA x={{ tipo: 'impegno', id: s.id }} c={c} propri={s.allegati.map((a) => `documento:${a.id}`)} />
 
       {puoScrivere && !s.fatto && fissa && (
         <section className="dt-sez"><h3>Ho preso appuntamento</h3>

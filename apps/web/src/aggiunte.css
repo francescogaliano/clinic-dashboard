@@ -787,3 +787,87 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 @media (max-width:640px){ .pagina-dett{padding:0} }
 .tf-foglio .tf{margin-left:0 !important; margin-right:0 !important}
 .dt-perc + .dt-sez{border-top:0; margin-top:4px}
+
+/* =================================================== passaggi con «chi» e «come» (secondo rilascio) */
+.pas-testa{display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin:14px 0 2px}
+.pas-elenco{list-style:none; margin:0; padding:0}
+.pas-r{display:flex; gap:12px; align-items:flex-start; padding:12px 0; border-top:1px solid var(--line-soft)}
+.pas-r .pas-pallino{width:26px; height:26px; margin-top:1px}
+.pas-r.fatto .pas-pallino{background:var(--esame); border-color:var(--esame)}
+.pas-r.saltato .pas-pallino{border-style:dashed; color:var(--ink-3)}
+.pas-r.ora .pas-pallino{border-color:var(--visita); box-shadow:0 0 0 3px color-mix(in srgb, var(--visita) 25%, transparent)}
+.pas-corpo{flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; text-align:left; border:0; background:none; color:var(--ink); font:inherit; padding:0; cursor:pointer}
+.pas-corpo:disabled{cursor:default; opacity:1}
+.pas-corpo b{font-size:15px; font-weight:600; line-height:1.3}
+.pas-corpo small{font-size:13px; color:var(--ink-2); margin-top:2px}
+.pas-r.ora .pas-corpo small{color:var(--visita)}
+.pas-r.saltato .pas-corpo b{text-decoration:line-through; color:var(--ink-3); font-weight:500}
+.pas-chi{display:block; margin-top:7px; padding:7px 10px; border-radius:8px; background:var(--line-soft); font-size:13px; color:var(--ink-2); line-height:1.4}
+.pas-chi b{font-size:13px; color:var(--ink)}
+.pas-chi a{color:inherit}
+.pas-canale-riga{display:flex; flex-wrap:wrap; gap:8px; padding-top:10px; border-top:1px solid var(--line-soft)}
+.pas-canale-riga select{width:auto; max-width:100%; font-size:13px; padding:6px 8px}
+.pas-prop{display:flex; flex-direction:column; flex:1}
+.pas-prop small{color:var(--ink-3); font-size:12.5px}
+.pas-form{display:flex; flex-direction:column; gap:12px; padding:4px 18px 4px}
+.pas-form label{display:flex; flex-direction:column; gap:4px; font-size:12.5px; color:var(--ink-3)}
+.pas-form label .tf-link{align-self:flex-start; padding:2px 0; font-size:13px}
+.pas-form input, .pas-form select{font-size:15px}
+.pas-form-az{display:flex; flex-wrap:wrap; gap:8px; margin-top:4px}
+/* «Cosa ha detto il medico?» */
+.ch-di{margin:0 0 12px}
+.ch-h{font-size:15px; font-weight:600; margin:0 0 8px; display:flex; justify-content:space-between; align-items:baseline}
+.ch-h small{font-weight:400; font-size:12.5px; color:var(--ink-3)}
+.ch-scelte{display:flex; flex-direction:column; gap:6px}
+.ch-scelta{display:flex; align-items:center; gap:8px; width:100%; text-align:left; border:1px solid var(--line); border-radius:10px; background:var(--panel); color:var(--ink); font:inherit; font-size:14.5px; padding:11px 12px; cursor:pointer; min-height:46px}
+.ch-scelta b{font-weight:500}
+.ch-scelta small{margin-left:auto; color:var(--ink-3); font-size:12.5px; text-align:right}
+.ch-scelta[aria-pressed="true"]{border-color:var(--visita); background:color-mix(in srgb, var(--visita) 10%, var(--panel))}
+.ch-scelta[aria-pressed="true"] b{font-weight:600}
+.ch-sez{margin-top:16px; padding-top:14px; border-top:1px solid var(--line-soft)}
+.ch-sez summary{cursor:pointer; font-size:13.5px; color:var(--ink-2)}
+.ch-righe{display:flex; flex-direction:column; gap:10px}
+.ch-riga{display:flex; flex-direction:column; gap:6px}
+.ch-riga-sotto{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+.ch-riga-sotto select{width:auto}
+.ch-riga-sotto label{display:flex; align-items:center; gap:6px; font-size:13px; color:var(--ink-3)}
+.ch-riga-sotto input{width:auto}
+.ch-nota{font-size:12.5px; color:var(--ink-3); margin:6px 0 0}
+.ch-crea{display:flex; gap:10px; align-items:flex-start; padding:8px 0 8px 12px; border-left:3px solid var(--c); margin-bottom:8px}
+.ch-crea > span:last-child{display:flex; flex-direction:column}
+.ch-crea b{font-weight:600}
+.ch-crea small{color:var(--ink-3); font-size:12.5px}
+/* «Richiesto da» e valori con chi li ha chiesti */
+.ri-testa{display:flex; justify-content:space-between; align-items:baseline; gap:10px}
+.ri-testa h3{margin:0 0 6px}
+.ri-riga{display:flex; gap:12px; align-items:flex-start; padding:10px 0; border-top:1px solid var(--line-soft)}
+.ri-ico{font-size:19px; width:26px; text-align:center; flex:none}
+.ri-t{flex:1; min-width:0}
+.ri-chi{display:flex; flex-direction:column; align-items:flex-start; border:0; background:none; padding:0; font:inherit; color:var(--ink); text-align:left; cursor:pointer}
+.ri-chi b{font-size:15px; font-weight:600}
+.ri-chi small{font-size:13px; color:var(--ink-2); margin-top:2px}
+.ri-valori{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:7px}
+.ri-v{font-size:12.5px; padding:2px 8px; border-radius:6px; background:color-mix(in srgb, var(--visita) 14%, transparent); color:var(--ink)}
+.ri-v.comune{background:var(--line-soft); color:var(--ink-2)}
+.ri-valori .tf-link{font-size:13px; padding:2px 0}
+.ri-nota{font-size:12.5px; color:var(--ink-3); margin:8px 0 0; padding-top:8px; border-top:1px solid var(--line-soft)}
+.ri-val{display:flex; justify-content:space-between; gap:12px; padding:10px 0 10px 12px; border-top:1px solid var(--line-soft); position:relative}
+.ri-val:before{content:""; position:absolute; left:0; top:10px; bottom:10px; width:3px; border-radius:2px; background:var(--line)}
+.ri-val-t{display:flex; flex-direction:column}
+.ri-val-t b{font-weight:600; font-size:14.5px}
+.ri-val-t small{font-size:12.5px; color:var(--ink-3)}
+.ri-val-n{white-space:nowrap; font-variant-numeric:tabular-nums}
+.ri-val-n b{font-size:16px}
+.ri-val-n small{color:var(--ink-3)}
+/* «Collega a qualcosa che c'e' gia'» */
+.co-schede{display:flex; gap:4px; overflow-x:auto; padding:0 12px; border-bottom:1px solid var(--line-soft)}
+.co-schede button{border:0; background:none; font:inherit; font-size:14px; color:var(--ink-3); padding:9px 6px; white-space:nowrap; cursor:pointer; border-bottom:2px solid transparent}
+.co-schede button[aria-selected="true"]{color:var(--ink); font-weight:600; border-bottom-color:var(--ink)}
+.co-box{width:20px; height:20px; border:2px solid var(--ink-3); border-radius:5px; flex:none; display:flex; align-items:center; justify-content:center; font-style:normal; font-size:13px; font-weight:700; margin-top:2px}
+[aria-checked="true"] > .co-box{background:var(--visita); border-color:var(--visita); color:#fff}
+.co-riga{align-items:flex-start}
+.co-voce{align-items:center}
+.co-nota{margin:14px 18px 6px; padding:10px 12px; border:1px dashed var(--visita); border-radius:10px; font-size:13px; color:var(--ink-2)}
+.co-piede{display:flex; gap:8px; padding:12px 18px 0; position:sticky; bottom:0; background:var(--panel)}
+.dt-perc-t{flex:1; min-width:0}
+.tf-az .pas-prop{width:auto; text-align:left}

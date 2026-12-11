@@ -3,13 +3,14 @@
  * Un aiuto, non un obbligo: ogni passaggio si fa, si salta o si aggiunge. I tempi della priorita'
  * vengono dall'impegnativa (informazione amministrativa), mai da un giudizio clinico.
  */
-import { useState } from 'react';
-import { CHIAVI_PASSAGGIO, NOMI_PRIORITA, PASSAGGI, PRIORITA, giorniPriorita, type ChiavePassaggio, type Impegno, type Passaggio, type Priorita } from '@quadro/shared';
+import { useState, type FormEvent } from 'react';
+import { CHIAVI_PASSAGGIO, ICONE_MODALITA, MODALITA, NOMI_MODALITA, NOMI_PRIORITA, PASSAGGI, PRIORITA, giorniPriorita, type ChiavePassaggio, type Impegno, type Passaggio, type Priorita } from '@quadro/shared';
 import { z } from 'zod';
 import { chiama, post } from '../api';
 import { corto, fraQuanto, gg, oggiIso } from './comuni';
 import { azioni } from './dati';
 import type { Comuni } from './Quadro';
+import { FoglioBasso } from './Telefono';
 
 export function etichetta(p: Passaggio, s: Impegno): string {
   if (p.chiave === 'altro') return p.etichetta;
@@ -61,10 +62,37 @@ export function Punti({ s, conTesto = true }: { s: Impegno; conTesto?: boolean }
 const Ok = z.unknown();
 const cambia = (id: string, corpo: unknown) => chiama(Ok, `/api/passaggi/${id}`, { method: 'PATCH', body: JSON.stringify(corpo) });
 
-/** I passaggi dentro la scheda dell'impegno: prossima mossa sempre visibile, l'elenco a richiesta. */
+/** Cosa si puo' aggiungere a un impegno: «＋ un passo». */
+type Proposta = { k: ChiavePassaggio; eti: string; ico: string; nota?: string; come?: (typeof MODALITA)[number] };
+const PROPOSTE: Proposta[] = [
+  { k: 'altro', eti: 'Sentire il medico', ico: '🩺', nota: 'per la ricetta, un dubbio, un consiglio', come: 'telefono' },
+  { k: 'impegnativa', eti: PASSAGGI.impegnativa.eti, ico: '📝', nota: 'la ricetta per prenotare' },
+  { k: 'prenotazione', eti: PASSAGGI.prenotazione.eti, ico: '📞', nota: 'CUP regionale o struttura privata' },
+  { k: 'altro', eti: 'Preparazione', ico: '🥣', nota: 'digiuno, sospendere un farmaco, bere acqua…' },
+  { k: 'ticket', eti: PASSAGGI.ticket.eti, ico: '💶' },
+  { k: 'altro', eti: 'Procurarsi un documento', ico: '📄', nota: 'esami precedenti, lettera, tessera…' },
+  { k: 'riportato', eti: PASSAGGI.riportato.eti, ico: '↩️', nota: 'portare il referto a chi l\'ha chiesto' },
+  { k: 'fattura', eti: PASSAGGI.fattura.eti, ico: '🧾' },
+  { k: 'altro', eti: '', ico: '✎', nota: 'lo scrivo io' },
+];
+
+/** La riga «chi»: il medico della rubrica, con il telefono per chiamarlo. */
+function Chi({ c, p }: { c: Comuni; p: Passaggio }) {
+  const m = p.medico_id ? c.d.medici.find((x) => x.id === p.medico_id) : null;
+  if (!m && !p.nota) return null;
+  const tel = m?.tel || m?.cell;
+  return (
+    <span className="pas-chi">
+      {m && <><span aria-hidden="true">👤 </span><b>{m.nome}</b>{m.specialita && ` · ${m.specialita}`}{tel && <> · <a href={`tel:${tel.replace(/\s+/g, '')}`} onClick={(e) => e.stopPropagation()}>☎ {tel}</a></>}</>}
+      {m && p.nota && ' · '}{p.nota}
+    </span>
+  );
+}
+
+/** I passaggi dentro la pagina dell'impegno: la prossima mossa, poi tutti i passi con chi e come. */
 export function Passaggi({ s, c, prenota, chiudi }: { s: Impegno; c: Comuni; prenota: () => void; chiudi: () => void }) {
   const { esegui, puoScrivere, nuovo, d } = c;
-  const [aperto, setAperto] = useState(false);
+  const [foglio, setFoglio] = useState<null | 'nuovo' | Passaggio>(null);
   if (!s.passaggi.length) {
     return puoScrivere && ['visita', 'esame', 'imaging'].includes(s.tipo) && !s.fatto ? (
       <div className="pas-vuoto">Segui i passaggi:{' '}
@@ -79,7 +107,13 @@ export function Passaggi({ s, c, prenota, chiudi }: { s: Impegno; c: Comuni; pre
   const oltre = lim && s.data && s.data > lim;
   const doc = (p: Passaggio) => (p.allegato_id ? d.documenti.find((x) => x.id === p.allegato_id) : null);
   const carica = (tipo: string) => nuovo(`documento:${tipo}:${tipo === 'referto' && s.evento_id ? `e:${s.evento_id}` : `s:${s.id}`}`);
-  const mancanti = (['ticket', 'riportato', 'fattura'] as ChiavePassaggio[]).filter((k) => !s.passaggi.some((p) => p.chiave === k));
+  const sotto = (p: Passaggio) => {
+    const x = doc(p);
+    const base = p.stato === 'fatto' ? [corto(p.fatto_il), NOMI_MODALITA[p.modalita]].filter(Boolean).join(' · ')
+      : p.stato === 'saltato' ? 'saltato'
+      : [m?.p.id === p.id ? 'adesso' : '', NOMI_MODALITA[p.modalita]].filter(Boolean).join(' · ') || 'da fare';
+    return <>{base}{x && <> · 📎 {x.etichetta || 'documento'}</>}</>;
+  };
 
   return (
     <div className="pas">
@@ -99,54 +133,111 @@ export function Passaggi({ s, c, prenota, chiudi }: { s: Impegno; c: Comuni; pre
         </div>
       )}
       {oltre && <p className="pas-avviso">La data fissata ({corto(s.data)}) e' oltre i tempi della priorita' {s.priorita} (entro il {corto(lim)}). Si puo' chiedere al CUP una data entro i tempi.</p>}
-      <button className="pas-apri" onClick={() => setAperto(!aperto)} aria-expanded={aperto}>
-        <Punti s={s} conTesto={false} /> {aperto ? '▾' : '▸'} passaggi · {fatti} di {s.passaggi.length}
-        <span className="pas-canale">{s.canale === 'privato' ? '💳 privato' : '🏥 servizio pubblico'}{s.priorita && ` · priorita' ${s.priorita}`}</span>
-      </button>
-      {aperto && (
-        <div className="pas-lista">
-          {s.passaggi.map((p) => {
-            const x = doc(p);
-            return (
-              <div key={p.id} className={`pas-riga ${p.stato}`}>
-                <button className="pas-pallino" disabled={!puoScrivere} aria-label={p.stato === 'fatto' ? 'segna da fare' : 'segna fatto'}
-                  onClick={() => void esegui(cambia(p.id, { stato: p.stato === 'fatto' ? 'da_fare' : 'fatto' }))}>{p.stato === 'fatto' ? '✓' : p.stato === 'saltato' ? '–' : ''}</button>
-                <span className="pas-t">
-                  <b>{etichetta(p, s)}</b>
-                  <small>{p.stato === 'fatto' ? `fatto il ${corto(p.fatto_il)}` : p.stato === 'saltato' ? 'saltato' : 'da fare'}{x && <> · 📎 {x.etichetta || 'documento'}</>}</small>
-                </span>
-                {puoScrivere && (p.stato === 'saltato'
-                  ? <button className="icon" onClick={() => void esegui(cambia(p.id, { stato: 'da_fare' }))}>ripristina</button>
-                  : p.stato === 'da_fare' && <button className="icon" onClick={() => void esegui(cambia(p.id, { stato: 'saltato' }))}>salta</button>)}
-                {puoScrivere && p.aggiunto && <button className="icon" onClick={() => void esegui(chiama(Ok, `/api/passaggi/${p.id}`, { method: 'DELETE' }))} title="togli">✕</button>}
-              </div>
-            );
-          })}
-          {puoScrivere && (
-            <div className="pas-agg">
-              <select aria-label="Aggiungi un passaggio" value="" onChange={(e) => {
-                const k = e.target.value as ChiavePassaggio;
-                if (!k) return;
-                const nome = k === 'altro' ? window.prompt('Quale passaggio? (es. «telefonata al reparto», «seconda impegnativa»)') : '';
-                if (k === 'altro' && !nome?.trim()) return;
-                void esegui(chiama(Ok, `/api/agenda/${s.id}/passaggi`, post({ chiave: k, etichetta: nome ?? '' })));
-              }}>
-                <option value="">＋ aggiungi un passaggio…</option>
-                {mancanti.map((k) => <option key={k} value={k}>{PASSAGGI[k].eti}</option>)}
-                <option value="altro">altro, lo scrivo io…</option>
-              </select>
-              <select aria-label="Canale" value={s.canale || 'pubblico'} onChange={(e) => void esegui(azioni.modifica('agenda', s.id, { canale: e.target.value }))}>
-                <option value="pubblico">🏥 servizio pubblico</option><option value="privato">💳 privato</option>
-              </select>
-              <select aria-label="Priorita' dell'impegnativa" value={s.priorita} onChange={(e) => void esegui(azioni.modifica('agenda', s.id, { priorita: e.target.value }))}>
-                <option value="">priorita': non indicata</option>
-                {PRIORITA.map((p) => <option key={p} value={p}>{NOMI_PRIORITA[p]}</option>)}
-              </select>
-            </div>
-          )}
-        </div>
-      )}
+      <div className="pas-testa">
+        <span className="tf-lab">Cosa c'e' da fare · {fatti} di {s.passaggi.length}</span>
+        {puoScrivere && <button type="button" className="tf-link" onClick={() => setFoglio('nuovo')}>＋ un passo</button>}
+      </div>
+      <ol className="pas-elenco">
+        {s.passaggi.map((p) => (
+          <li key={p.id} className={`pas-r ${p.stato}${m?.p.id === p.id ? ' ora' : ''}`}>
+            <button type="button" className="pas-pallino" disabled={!puoScrivere} aria-label={`${etichetta(p, s)}: ${p.stato === 'fatto' ? 'segna da fare' : 'segna fatto'}`}
+              onClick={() => void esegui(cambia(p.id, { stato: p.stato === 'fatto' ? 'da_fare' : 'fatto' }))}>{p.stato === 'fatto' ? '✓' : p.stato === 'saltato' ? '–' : ''}</button>
+            <button type="button" className="pas-corpo" disabled={!puoScrivere} onClick={() => setFoglio(p)}>
+              <b>{etichetta(p, s)}</b>
+              <small>{sotto(p)}</small>
+              <Chi c={c} p={p} />
+            </button>
+          </li>
+        ))}
+      </ol>
+      <div className="pas-canale-riga">
+        {puoScrivere ? <>
+          <select aria-label="Canale" value={s.canale || 'pubblico'} onChange={(e) => void esegui(azioni.modifica('agenda', s.id, { canale: e.target.value }))}>
+            <option value="pubblico">🏥 servizio pubblico</option><option value="privato">💳 privato</option>
+          </select>
+          <select aria-label="Priorita' dell'impegnativa" value={s.priorita} onChange={(e) => void esegui(azioni.modifica('agenda', s.id, { priorita: e.target.value }))}>
+            <option value="">priorita': non indicata</option>
+            {PRIORITA.map((p) => <option key={p} value={p}>{NOMI_PRIORITA[p]}</option>)}
+          </select>
+        </> : <span className="pas-canale">{s.canale === 'privato' ? '💳 privato' : '🏥 servizio pubblico'}{s.priorita && ` · priorita' ${s.priorita}`}</span>}
+      </div>
+      {foglio && <FoglioPassaggio s={s} c={c} p={foglio === 'nuovo' ? null : foglio} chiudi={() => setFoglio(null)} />}
     </div>
+  );
+}
+
+/** Un passo nuovo (prima si sceglie cosa) o uno esistente: cosa, chi, come, una nota. */
+function FoglioPassaggio({ s, c, p, chiudi }: { s: Impegno; c: Comuni; p: Passaggio | null; chiudi: () => void }) {
+  const { d, esegui, nuovo } = c;
+  const [scelta, setScelta] = useState<Proposta | null>(null);
+  const primoDaFare = s.passaggi.find((x) => x.stato === 'da_fare');
+  const [v, setV] = useState({
+    etichetta: p ? p.etichetta : '', medico_id: p?.medico_id ?? '', modalita: (p?.modalita ?? '') as (typeof MODALITA)[number], nota: p?.nota ?? '',
+    prima: primoDaFare?.id ?? '',
+  });
+  const [errore, setErrore] = useState<string>();
+  const presenti = new Set(s.passaggi.map((x) => x.chiave));
+  const proposte = PROPOSTE.filter((x) => x.k === 'altro' || !presenti.has(x.k));
+  const scegli = (x: Proposta) => { setScelta(x); setV({ ...v, etichetta: x.k === 'altro' ? x.eti : '', modalita: x.come ?? '' }); };
+  const chiave = p?.chiave ?? scelta?.k;
+  async function salva(ev: FormEvent) {
+    ev.preventDefault();
+    if (chiave === 'altro' && !v.etichetta.trim()) { setErrore('Scrivi il passo'); return; }
+    const corpo = { medico_id: v.medico_id || null, modalita: v.modalita, nota: v.nota.trim(), ...(chiave === 'altro' ? { etichetta: v.etichetta.trim() } : {}) };
+    try {
+      if (p) await esegui(cambia(p.id, corpo));
+      else await esegui(azioni.nuovoPassaggio(s.id, { chiave, ...corpo, prima: v.prima || null }));
+      chiudi();
+    } catch (x) { setErrore(x instanceof Error ? x.message : String(x)); }
+  }
+  if (!p && !scelta) {
+    return (
+      <FoglioBasso titolo="Un passo in piu'" chiudi={chiudi}>
+        <p className="tf-foglio-sotto">Cosa c'e' da fare per «{s.tit}»?</p>
+        {proposte.map((x, i) => (
+          <button key={i} type="button" className="tf-az" onClick={() => scegli(x)}>
+            <span aria-hidden="true">{x.ico}</span><span className="pas-prop"><b>{x.eti || 'Altro'}</b>{x.nota && <small>{x.nota}</small>}</span>
+          </button>
+        ))}
+      </FoglioBasso>
+    );
+  }
+  const titolo = p ? etichetta(p, s) : scelta!.eti || 'Un passo in piu\'';
+  return (
+    <FoglioBasso titolo={titolo} chiudi={chiudi}>
+      <form className="pas-form" onSubmit={salva}>
+        {chiave === 'altro' && <label>Cosa<input value={v.etichetta} onChange={(e) => setV({ ...v, etichetta: e.target.value })} maxLength={120} placeholder={scelta?.nota ?? 'es. telefonata al reparto'} autoFocus={!p} /></label>}
+        <label>Chi lo fa
+          <select value={v.medico_id} onChange={(e) => setV({ ...v, medico_id: e.target.value })}>
+            <option value="">— nessuno in particolare —</option>
+            {d.medici.map((m) => <option key={m.id} value={m.id}>{m.nome}{m.specialita ? ` · ${m.specialita}` : ''}</option>)}
+          </select>
+          <button type="button" className="tf-link" onClick={() => { chiudi(); nuovo('medici'); }}>＋ un medico nella rubrica</button>
+        </label>
+        <label>Come
+          <select value={v.modalita} onChange={(e) => setV({ ...v, modalita: e.target.value as (typeof MODALITA)[number] })}>
+            <option value="">—</option>
+            {MODALITA.filter(Boolean).map((k) => <option key={k} value={k}>{ICONE_MODALITA[k]} {NOMI_MODALITA[k]}</option>)}
+          </select>
+        </label>
+        <label>Nota<input value={v.nota} onChange={(e) => setV({ ...v, nota: e.target.value })} maxLength={200} placeholder="es. ritirala in ambulatorio; basta il numero (NRE)" /></label>
+        {!p && s.passaggi.length > 0 && <label>Dove
+          <select value={v.prima} onChange={(e) => setV({ ...v, prima: e.target.value })}>
+            {s.passaggi.map((x) => <option key={x.id} value={x.id}>prima di «{etichetta(x, s)}»</option>)}
+            <option value="">in fondo</option>
+          </select>
+        </label>}
+        {errore && <p className="alrt" role="alert">{errore}</p>}
+        <div className="pas-form-az">
+          <button className="primary">Salva</button>
+          {p && <>
+            <button type="button" className="ghost" onClick={() => void esegui(cambia(p.id, { stato: p.stato === 'fatto' ? 'da_fare' : 'fatto' })).then(chiudi)}>{p.stato === 'fatto' ? 'segna da fare' : '✓ fatto'}</button>
+            <button type="button" className="ghost" onClick={() => void esegui(cambia(p.id, { stato: p.stato === 'saltato' ? 'da_fare' : 'saltato' })).then(chiudi)}>{p.stato === 'saltato' ? 'ripristina' : 'salta'}</button>
+            {p.aggiunto && <button type="button" className="danger" onClick={() => void esegui(chiama(Ok, `/api/passaggi/${p.id}`, { method: 'DELETE' })).then(chiudi)}>togli</button>}
+          </>}
+        </div>
+      </form>
+    </FoglioBasso>
   );
 }
 void CHIAVI_PASSAGGIO;

@@ -410,12 +410,19 @@ misure.post('/analiti/:id/fondi', limiteJson, async (c) => {
     monitoraggi: await ids('SELECT id AS k FROM monitoraggi WHERE analita_id = ?'),
     pannelli: (await db.prepare('SELECT pannello_id, ordine FROM pannelli_righe WHERE analita_id = ?').bind(da).all<{ pannello_id: string; ordine: number }>()).results,
     verso_prima: destinazione,
+    /* chi aveva chiesto questo parametro (0017); «spostate» = le richieste che la destinazione non aveva gia' */
+    richieste: (await db.prepare('SELECT evento_id, da_id FROM richieste_valori WHERE analita_id = ?').bind(da).all<{ evento_id: string; da_id: string }>()).results,
+    richieste_spostate: (await db.prepare(`SELECT r.evento_id, r.da_id FROM richieste_valori r WHERE r.analita_id = ? AND NOT EXISTS
+      (SELECT 1 FROM richieste_valori v WHERE v.evento_id = r.evento_id AND v.da_id = r.da_id AND v.analita_id = ?)`).bind(da, verso).all<{ evento_id: string; da_id: string }>()).results,
   };
   await db.batch([
     db.prepare('UPDATE misure SET analita_id = ? WHERE analita_id = ?').bind(verso, da),
     db.prepare('UPDATE pannelli_righe SET analita_id = ? WHERE analita_id = ?').bind(verso, da),
     db.prepare('UPDATE monitoraggi SET analita_id = ? WHERE analita_id = ?').bind(verso, da),
     db.prepare('UPDATE alias_analiti SET analita_id = ? WHERE analita_id = ?').bind(verso, da),
+    // le richieste passano alla destinazione (quelle doppie se ne vanno con l'origine)
+    db.prepare(`UPDATE richieste_valori SET analita_id = ? WHERE analita_id = ? AND NOT EXISTS
+      (SELECT 1 FROM richieste_valori v WHERE v.evento_id = richieste_valori.evento_id AND v.da_id = richieste_valori.da_id AND v.analita_id = ?)`).bind(verso, da, verso),
     // le aree dell'origine si aggiungono a quelle della destinazione
     db.prepare(`INSERT INTO analiti_aree (analita_id, persona_id, area_id, ordine)
                 SELECT ?, persona_id, area_id, 100 + ordine FROM analiti_aree WHERE analita_id = ? AND true
@@ -465,6 +472,7 @@ misure.post('/fusioni/:id/annulla', async (c) => {
     id: string; nome: string; comune: string; spiega: string; area_id: string; disciplina: string; tipo: string; um: string; loinc: string | null; catalogo: string | null;
     aree: { area_id: string; ordine: number }[]; aree_verso: string[]; alias: string[]; misure: string[]; monitoraggi: string[];
     pannelli: { pannello_id: string; ordine: number }[]; verso_prima: { loinc: string | null; catalogo: string | null };
+    richieste?: { evento_id: string; da_id: string }[]; richieste_spostate?: { evento_id: string; da_id: string }[];
   };
   if (await db.prepare('SELECT 1 FROM analiti WHERE id = ?').bind(o.id).first()) return c.json({ errore: 'Il parametro esiste gia\'' }, 409);
   const conflitto = await db.prepare(`SELECT nome FROM analiti WHERE persona_id = ? AND lower(trim(nome)) = lower(trim(?))`).bind(f.persona_id, o.nome).first();
@@ -486,6 +494,11 @@ misure.post('/fusioni/:id/annulla', async (c) => {
   if (o.alias.length) istruzioni.push(db.prepare(`UPDATE alias_analiti SET analita_id = ? WHERE persona_id = ? AND analita_id = ? AND alias IN (${lista(o.alias)})`).bind(o.id, f.persona_id, v, ...o.alias));
   if (o.misure.length) istruzioni.push(db.prepare(`UPDATE misure SET analita_id = ? WHERE analita_id = ? AND id IN (${lista(o.misure)})`).bind(o.id, v, ...o.misure));
   if (o.monitoraggi.length) istruzioni.push(db.prepare(`UPDATE monitoraggi SET analita_id = ? WHERE analita_id = ? AND id IN (${lista(o.monitoraggi)})`).bind(o.id, v, ...o.monitoraggi));
+  for (const r of o.richieste_spostate ?? []) istruzioni.push(db.prepare('DELETE FROM richieste_valori WHERE evento_id = ? AND da_id = ? AND analita_id = ?').bind(r.evento_id, r.da_id, v));
+  // si rimettono solo le richieste i cui passi esistono ancora
+  for (const r of o.richieste ?? []) istruzioni.push(db.prepare(`INSERT INTO richieste_valori (persona_id, evento_id, da_id, analita_id)
+    SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM eventi WHERE id = ?) AND EXISTS (SELECT 1 FROM eventi WHERE id = ?)
+    ON CONFLICT (evento_id, da_id, analita_id) DO NOTHING`).bind(f.persona_id, r.evento_id, r.da_id, o.id, r.evento_id, r.da_id));
   for (const p of o.pannelli) istruzioni.push(db.prepare('UPDATE pannelli_righe SET analita_id = ? WHERE pannello_id = ? AND ordine = ? AND analita_id = ?').bind(o.id, p.pannello_id, p.ordine, v));
   istruzioni.push(
     db.prepare('UPDATE fusioni SET annullata = ? WHERE id = ?').bind(new Date().toISOString(), f.id),

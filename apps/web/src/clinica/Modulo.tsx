@@ -6,7 +6,7 @@
  */
 import { SceltaOrigini } from './Origini';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type MutableRefObject, type ReactNode } from 'react';
-import { ICONE_MODALITA, MODALITA, NOMI_MODALITA, STATI_CONDIZIONE, TIPI_DOCUMENTO, TIPI_ESITO, TIPI_IMPEGNO, normalizzaNome, risolviValore, type TipoDocumento, suggerisciTipoDoc, PRIORITA, NOMI_PRIORITA } from '@quadro/shared';
+import { ICONE_MODALITA, Impegno, MODALITA, NOMI_MODALITA, STATI_CONDIZIONE, TIPI_DOCUMENTO, TIPI_ESITO, TIPI_IMPEGNO, normalizzaNome, risolviValore, type TipoDocumento, suggerisciTipoDoc, PRIORITA, NOMI_PRIORITA } from '@quadro/shared';
 import { z } from 'zod';
 import { chiama, messaggio, post } from '../api';
 import { TIPI_EVENTO, corto, oggiIso, type Aree } from './comuni';
@@ -222,6 +222,10 @@ function iniziali(cosa: string, d: Dati): { tipo: string; v: Valori } {
   if (cosa === 'agenda') return { tipo: 'agenda', v: { tipo: 'visita', aree: [] } };
   if (cosa === 'condizioni') return { tipo: cosa, v: { stato: 'attivo', dal: oggi, area: 'generale' } };
   if (cosa === 'farmaci') return { tipo: cosa, v: { dal: oggi, orari: [], aree: [] } };
+  if (cosa.startsWith('farmaci:da:')) {
+    const ev = d.eventi.find((e) => e.id === cosa.slice(11));
+    return { tipo: 'farmaci', v: { dal: oggi, orari: [], aree: ev?.aree ?? [], origine_id: ev?.id ?? null } };
+  }
   return { tipo: cosa, v: {} };
 }
 
@@ -565,52 +569,133 @@ const ESEMPI_TITOLO: Partial<Record<TipoDocumento, string>> = {
 };
 
 /* «Cosa ha prescritto?»: dopo una visita, piu' impegni in un colpo, tutti nati da lei, ognuno con i suoi passaggi. */
-function ModuloPrescrizioni({ richiesta, d, personaId, chiudi, salvato }: Props) {
+/**
+ * «Cosa ha detto il medico?» dopo una visita o un «ho sentito il medico». Si possono scegliere
+ * piu' cose insieme: un esame, una visita, la ricetta fatta da un altro medico (il medico di base),
+ * una medicina, un controllo fra un po', o solo un parere. Ogni esame o visita diventa un impegno
+ * che nasce da qui, con i suoi passaggi; la ricetta di un altro medico si scrive sul passaggio.
+ */
+type Scelta = 'esame' | 'ricetta' | 'visita' | 'medicina' | 'controllo' | 'parere';
+const SCELTE: [Scelta, string, string][] = [
+  ['esame', '📡', 'Prescrive un esame'], ['ricetta', '📝', 'La ricetta la fa un altro medico'], ['visita', '🩺', 'Prescrive una visita'],
+  ['medicina', '💊', 'Cambia o aggiunge una medicina'], ['controllo', '📅', 'Rivederci fra un po\''], ['parere', '💬', 'Solo un parere, niente da fare'],
+];
+function ModuloPrescrizioni({ richiesta, d, personaId, chiudi, salvato, cambia }: Props) {
   const visita = d.eventi.find((e) => e.id === richiesta.id);
+  const medicoVisita = visita?.medico_id ? d.medici.find((m) => m.id === visita.medico_id) : null;
+  const chiE = medicoVisita?.nome || visita?.chi || '';
   type Voce = { tit: string; tipo: 'esame' | 'imaging' | 'visita'; entro: string };
-  const [voci, setVoci] = useState<Voce[]>([{ tit: '', tipo: 'esame', entro: '' }, { tit: '', tipo: 'esame', entro: '' }]);
+  const [scelte, setScelte] = useState<Set<Scelta>>(new Set());
+  const [esami, setEsami] = useState<Voce[]>([{ tit: '', tipo: 'esame', entro: '' }]);
+  const [visite, setVisite] = useState<Voce[]>([{ tit: '', tipo: 'visita', entro: '' }]);
+  const [ricettaDa, setRicettaDa] = useState(() => d.medici.find((m) => /medic\w* di base|mmg|famiglia/i.test(`${m.specialita} ${m.nome}`))?.id ?? '');
+  const [controllo, setControllo] = useState({ tit: `Controllo${chiE ? ` da ${chiE}` : ''}`, entro: '' });
   const [canale, setCanale] = useState<'' | 'pubblico' | 'privato'>('');
   const [priorita, setPriorita] = useState('');
   const [errore, setErrore] = useState<string>();
   const [invio, setInvio] = useState(false);
-  const metti = (i: number, k: keyof Voce, x: string) => setVoci(voci.map((v, j) => (j === i ? { ...v, [k]: x } : v)));
+  const ha = (x: Scelta) => scelte.has(x);
+  const tocca = (x: Scelta) => {
+    const n = new Set(scelte);
+    if (n.has(x)) n.delete(x);
+    else if (x === 'parere') { n.clear(); n.add(x); }
+    else { n.delete('parere'); n.add(x); }
+    setScelte(n);
+  };
+  const metti = (lista: Voce[], set: (v: Voce[]) => void, i: number, k: keyof Voce, x: string) => set(lista.map((v, j) => (j === i ? { ...v, [k]: x } : v)));
+  const daCreare = [
+    ...(ha('esame') ? esami.filter((v) => v.tit.trim()) : []),
+    ...(ha('visita') ? visite.filter((v) => v.tit.trim()) : []),
+    ...(ha('controllo') && controllo.tit.trim() ? [{ tit: controllo.tit, tipo: 'visita' as const, entro: controllo.entro }] : []),
+  ];
+  const ricettaMedico = ha('ricetta') ? d.medici.find((m) => m.id === ricettaDa) : undefined;
+
   async function salva(ev: FormEvent) {
     ev.preventDefault();
-    const buone = voci.filter((v) => v.tit.trim());
-    if (!buone.length) { setErrore('Scrivi almeno una cosa prescritta'); return; }
+    if (!scelte.size) { setErrore('Scegli almeno una cosa (anche «solo un parere»)'); return; }
+    if ((ha('esame') || ha('visita')) && !daCreare.length) { setErrore('Scrivi cosa ha prescritto'); return; }
+    if (ha('ricetta') && !ricettaMedico) { setErrore('Scegli chi fa la ricetta'); return; }
     setInvio(true); setErrore(undefined);
     try {
-      for (const v of buone) {
-        await azioni.nuovo(personaId, 'agenda', { tit: v.tit.trim(), tipo: v.tipo, entro: v.entro || null, origine_id: visita?.id ?? null,
-          aree: visita?.aree ?? [], priorita, ...(canale ? { canale } : {}) });
+      for (const v of daCreare) {
+        const creato = Impegno.parse(await azioni.nuovo(personaId, 'agenda', { tit: v.tit.trim(), tipo: v.tipo, entro: v.entro || null, origine_id: visita?.id ?? null,
+          aree: visita?.aree ?? [], priorita, ...(ricettaMedico ? { canale: 'pubblico' } : canale ? { canale } : {}) }));
+        // la ricetta la fa un altro medico: si scrive sul passaggio dell'impegnativa (o se ne aggiunge uno in cima)
+        if (ricettaMedico && v.tit !== controllo.tit) {
+          const imp = creato.passaggi.find((x) => x.chiave === 'impegnativa');
+          if (imp) await azioni.passaggio(imp.id, { medico_id: ricettaMedico.id });
+          else await azioni.nuovoPassaggio(creato.id, { chiave: 'impegnativa', medico_id: ricettaMedico.id, prima: creato.passaggi[0]?.id ?? null });
+        }
       }
-      await salvato();
+      if (ha('medicina')) cambia({ cosa: `farmaci:da:${visita?.id ?? ''}`, id: null });
+      else await salvato();
     } catch (x) { setErrore(messaggio(x)); } finally { setInvio(false); }
   }
+  /* una funzione, non un componente: ricreato a ogni battuta, l'input perderebbe il cursore */
+  const righe = (lista: Voce[], set: (v: Voce[]) => void, tipi: boolean) => (
+    <div className="ch-righe">
+      {lista.map((v, i) => (
+        <div key={i} className="ch-riga">
+          <input value={v.tit} onChange={(e) => metti(lista, set, i, 'tit', e.target.value)} aria-label="Cosa" placeholder={tipi ? 'es. Risonanza alla spalla, Esami del sangue' : 'es. Visita fisiatrica'} />
+          <div className="ch-riga-sotto">
+            {tipi && <select value={v.tipo} aria-label="Tipo" onChange={(e) => metti(lista, set, i, 'tipo', e.target.value)}><option value="esame">esame</option><option value="imaging">immagini (eco, RX, TAC, RM)</option></select>}
+            <label>entro <input type="date" value={v.entro} onChange={(e) => metti(lista, set, i, 'entro', e.target.value)} /></label>
+          </div>
+        </div>
+      ))}
+      <button type="button" className="tf-link" onClick={() => set([...lista, { tit: '', tipo: tipi ? 'esame' : 'visita', entro: '' }])}>＋ un altro</button>
+    </div>
+  );
   return (
     <form onSubmit={salva}>
-      <Testa tit="Cosa ha prescritto?" chiudi={chiudi} />
-      <div className="mbody">
-        {visita && <p style={{ fontSize: 13, color: 'var(--ink-3)', margin: '0 0 10px' }}>Dalla visita «{visita.tit}» del {corto(visita.data)}. Ogni riga diventa un impegno con i suoi passaggi.</p>}
-        {voci.map((v, i) => (
-          <div key={i} className="f2" style={{ marginBottom: 8 }}>
-            <div className="f" style={{ gridColumn: '1 / -1' }}><label>{i + 1}. Cosa</label><input value={v.tit} onChange={(e) => metti(i, 'tit', e.target.value)} placeholder="es. Esami del sangue, Risonanza encefalo, Controllo fra 3 mesi" /></div>
-            <div className="f"><label>Tipo</label><select value={v.tipo} onChange={(e) => metti(i, 'tipo', e.target.value)}>
-              <option value="esame">esame</option><option value="imaging">immagini (eco, RX, TAC, RM)</option><option value="visita">visita o controllo</option></select></div>
-            <div className="f"><label>Entro (se indicato)</label><input type="date" value={v.entro} onChange={(e) => metti(i, 'entro', e.target.value)} /></div>
-          </div>
-        ))}
-        <p><button type="button" className="mini" onClick={() => setVoci([...voci, { tit: '', tipo: 'esame', entro: '' }])}>＋ un'altra</button></p>
-        <div className="f2">
-          <div className="f"><label>Dove si fanno</label><select value={canale} onChange={(e) => setCanale(e.target.value as '' | 'pubblico' | 'privato')}>
-            <option value="">come le altre volte</option><option value="pubblico">servizio pubblico</option><option value="privato">privato</option></select></div>
-          <div className="f"><label>Priorita' sull'impegnativa</label><select value={priorita} onChange={(e) => setPriorita(e.target.value)}>
-            <option value="">non indicata</option>{PRIORITA.map((p) => <option key={p} value={p}>{NOMI_PRIORITA[p]}</option>)}</select></div>
+      <Testa tit="Cosa ha detto il medico?" chiudi={chiudi} />
+      <div className="mbody ch">
+        {visita && <p className="tf-lab ch-di">{[chiE || visita.tit, medicoVisita?.specialita, NOMI_MODALITA[visita.modalita], corto(visita.data)].filter(Boolean).join(' · ')}</p>}
+        <h3 className="ch-h">Puoi scegliere piu' cose</h3>
+        <div className="ch-scelte" role="group" aria-label="Cosa ha detto">
+          {SCELTE.map(([k, ico, eti]) => (
+            <button key={k} type="button" className="ch-scelta" aria-pressed={ha(k)} onClick={() => tocca(k)}>
+              <span aria-hidden="true">{ico}</span> <b>{eti}</b>
+              {k === 'esame' && ha(k) && esami[0]?.tit && <small>{esami.filter((x) => x.tit).map((x) => x.tit).join(', ')}</small>}
+              {k === 'ricetta' && ha(k) && ricettaMedico && <small>{ricettaMedico.nome}</small>}
+            </button>
+          ))}
         </div>
+        {ha('esame') && <section className="ch-sez"><h3 className="ch-h">Quali esami</h3>{righe(esami, setEsami, true)}</section>}
+        {ha('visita') && <section className="ch-sez"><h3 className="ch-h">Quali visite</h3>{righe(visite, setVisite, false)}</section>}
+        {ha('controllo') && <section className="ch-sez"><h3 className="ch-h">Il controllo</h3>
+          <div className="ch-riga"><input value={controllo.tit} aria-label="Controllo" onChange={(e) => setControllo({ ...controllo, tit: e.target.value })} />
+            <div className="ch-riga-sotto"><label>verso <input type="date" value={controllo.entro} onChange={(e) => setControllo({ ...controllo, entro: e.target.value })} /></label></div></div>
+        </section>}
+        {ha('ricetta') && <section className="ch-sez"><h3 className="ch-h">Chi fa la ricetta <small>dalla rubrica</small></h3>
+          <select value={ricettaDa} aria-label="Medico che fa la ricetta" onChange={(e) => setRicettaDa(e.target.value)}>
+            <option value="">— scegli —</option>
+            {d.medici.map((m) => <option key={m.id} value={m.id}>👤 {m.nome}{m.specialita ? ` · ${m.specialita}` : ''}</option>)}
+          </select>
+          {!d.medici.length && <p className="ch-nota">La rubrica e' vuota: aggiungi il medico di base da «Medici», poi torna qui.</p>}
+        </section>}
+        {(ha('esame') || ha('visita') || ha('controllo')) && !ha('ricetta') && <details className="ch-sez"><summary>Dove si fanno, priorita'</summary>
+          <div className="f2" style={{ marginTop: 8 }}>
+            <div className="f"><label>Dove si fanno</label><select value={canale} onChange={(e) => setCanale(e.target.value as '' | 'pubblico' | 'privato')}>
+              <option value="">come le altre volte</option><option value="pubblico">servizio pubblico</option><option value="privato">privato</option></select></div>
+            <div className="f"><label>Priorita' sull'impegnativa</label><select value={priorita} onChange={(e) => setPriorita(e.target.value)}>
+              <option value="">non indicata</option>{PRIORITA.map((p) => <option key={p} value={p}>{NOMI_PRIORITA[p]}</option>)}</select></div>
+          </div>
+        </details>}
+        {(daCreare.length > 0 || ha('medicina')) && <section className="ch-sez"><h3 className="ch-h">Si crea</h3>
+          {daCreare.map((v, i) => (
+            <div key={i} className="ch-crea" style={{ ['--c' as string]: TIPI_EVENTO[v.tipo]?.colore }}>
+              <span aria-hidden="true">{TIPI_EVENTO[v.tipo]?.icona}</span>
+              <span><b>{v.tit}</b><small>{v.entro ? `entro ${corto(v.entro)}` : 'da fissare'}{visita ? ` · nasce da «${visita.tit}»` : ''}</small>
+                {ricettaMedico && v.tit !== controllo.tit && <small>primo passo: ricetta da {ricettaMedico.nome}</small>}</span>
+            </div>
+          ))}
+          {ha('medicina') && <div className="ch-crea" style={{ ['--c' as string]: 'var(--terapia)' }}><span aria-hidden="true">💊</span><span><b>una medicina</b><small>dopo il salvataggio si apre la sua scheda</small></span></div>}
+        </section>}
         {errore && <p className="alrt" role="alert" style={{ marginTop: 10 }}>{errore}</p>}
       </div>
       <div className="mfoot">
-        <button className="primary" disabled={invio}>{invio ? 'Salvo…' : 'Crea gli impegni'}</button>
+        <button className="primary" disabled={invio}>{invio ? 'Salvo…' : 'Salva'}</button>
         <button type="button" className="ghost" onClick={chiudi}>Annulla</button>
       </div>
     </form>

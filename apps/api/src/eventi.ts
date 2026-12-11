@@ -178,6 +178,12 @@ eventi.patch('/eventi/:id', limiteJson, async (c) => {
     [...new Set(m.aree)].forEach((a, i) =>
       istruzioni.push(c.env.DB.prepare('INSERT INTO eventi_aree (evento_id, persona_id, area_id, ordine) VALUES (?, ?, ?, ?)').bind(id, acc.personaId, a, i)));
   }
+  // una richiesta (cosa chiedeva un medico) vive finche' il suo passo resta un'origine dell'esame
+  if (m.origine_id !== undefined || m.anche_da) {
+    istruzioni.push(c.env.DB.prepare(`DELETE FROM richieste_valori WHERE evento_id = ?
+      AND da_id NOT IN (SELECT origine_id FROM eventi WHERE id = ? AND origine_id IS NOT NULL)
+      AND da_id NOT IN (SELECT da_id FROM provenienze WHERE evento_id = ?)`).bind(id, id, id));
+  }
   istruzioni.push(voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'eventi/' + id, dettaglio: { campi: [...campi, ...(m.aree ? ['aree'] : []), ...(m.anche_da ? ['anche_da'] : [])].join(',') } }));
   await c.env.DB.batch(istruzioni);
   const [ev] = await caricaEventi(c.env.DB, acc.personaId, id);
