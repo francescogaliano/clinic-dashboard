@@ -9,11 +9,10 @@ import type { Evento, Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto, fraQuanto, gg } from './comuni';
 import type { Comuni } from './Quadro';
 import { azioni, type Dati } from './dati';
-import { albero, mossaDi, nomeDi, percorsi, percorsoDi, stato, tutti, coloreDi, type Percorso } from './Percorsi';
+import { Percorsi, albero, nomeDi, percorsi, percorsoDi, stato, tutti, coloreDi, type Percorso } from './Percorsi';
 import { passoBreve } from './Agenda';
 import { Data } from './Telefono';
 
-type Fermata = { id: string; colore: string; fatto: boolean };
 
 /**
  * I passi di un percorso in ordine: eventi (fatti) per data, poi gli impegni aperti. Ci sono anche
@@ -30,90 +29,85 @@ export function passiDi(p: Percorso, d: Dati): { eventi: Evento[]; aperti: Impeg
   return { eventi, aperti };
 }
 
-function MiniLinea({ f }: { f: Fermata[] }) {
-  const viste = f.length > 8 ? [...f.slice(0, 3), null, ...f.slice(-4)] : f;
+
+/**
+ * La linea di un percorso, in orizzontale: i passi fatti (pallini pieni, colore del tipo), «oggi»
+ * (tratteggio), il prossimo passo (cerchio giallo, rosso se in ritardo) e quelli dopo (vuoti).
+ * Sotto: l'ultimo passo e il prossimo, cosi' lo stato si legge senza aprire niente.
+ */
+function LineaMetro({ p, c, apri, spento }: { p: Percorso; c: Comuni; apri: (id: string) => void; spento?: boolean }) {
+  const { d } = c;
+  const { eventi, aperti } = passiDi(p, d);
+  const nome = d.nomiPercorso.get(p.radice.id);
+  const ultimo = eventi.at(-1);
+  const prossimo = aperti[0];
+  const tardi = prossimo?.data ? gg(prossimo.data) < 0 : false;
+  const fatti = eventi.length > 6 ? eventi.slice(-5) : eventi;
+  const prima = eventi.length - fatti.length;
+  const di = percorsoDi(percorsi(d));
+  /* gli incroci: passi in comune con altri percorsi (nasce anche da, o fa nascere anche li') */
+  const incroci = new Set<string>();
+  // percorsi() rifa' gli oggetti a ogni chiamata: si confronta la radice, non l'oggetto
+  const altro = (q?: Percorso): q is Percorso => Boolean(q && q.radice.id !== p.radice.id && q.membri.length > 1);
+  for (const e of eventi) for (const o of [e.origine_id, ...e.anche_da]) { const q = o ? di.get(o) : undefined; if (altro(q)) incroci.add(nomeDi(q, d)); }
+  for (const x of d.eventi) if (eventi.some((e) => x.anche_da.includes(e.id))) { const q = di.get(x.id); if (altro(q)) incroci.add(nomeDi(q, d)); }
+  const quando = (x: Impegno) => (x.data ? `${corto(x.data)} · ${tardi ? `in ritardo di ${-gg(x.data)} ${-gg(x.data) === 1 ? 'giorno' : 'giorni'}` : fraQuanto(x.data)}`
+    : x.entro ? `verso ${corto(x.entro)} · da fissare` : 'da fissare');
+  const colTipo = (t: string) => TIPI_EVENTO[t]?.colore ?? 'var(--ink-3)';
   return (
-    <span className="mini-linea" aria-hidden="true">
-      {viste.map((x, i) => x === null
-        ? <em key={'…' + i}>…</em>
-        : <span key={x.id}>{i > 0 && <u />}<i className={x.fatto ? '' : 'vuoto'} style={{ ['--c' as string]: x.colore }} /></span>)}
-    </span>
+    <button type="button" className={`ml${spento ? ' spento' : ''}`} style={{ ['--c' as string]: coloreDi(p, c) }} onClick={() => apri(p.radice.id)}>
+      <span className="ml-testa">{nome ? <b>{nome}</b> : <b className="tf-senzanome">Senza nome · nasce da {p.radice.tit}</b>}
+        <small>{eventi.length + aperti.length} passi · dal {corto(p.dal)} ›</small></span>
+      <span className="ml-linea" aria-hidden="true">
+        {prima > 0 && <><em>…{prima}</em><u /></>}
+        {fatti.map((e, i) => <span key={e.id} className="ml-tr">{i > 0 && <u />}<i style={{ ['--s' as string]: colTipo(e.tipo) }} /></span>)}
+        {aperti.length > 0 && <><u className="f" /><span className="ml-oggi" /><u className="f" /></>}
+        {aperti.slice(0, 3).map((x, i) => <span key={x.id} className="ml-tr">{i > 0 && <u className="f" />}<i className={i === 0 ? (tardi ? 'ora rit' : 'ora') : 'v'} style={{ ['--s' as string]: colTipo(x.tipo) }} /></span>)}
+        {aperti.length > 3 && <><u className="f" /><em>+{aperti.length - 3}</em></>}
+      </span>
+      <span className="ml-cap">
+        <span>{ultimo ? <>ultimo<b>{ultimo.tit || TIPI_EVENTO[ultimo.tipo]?.eti} · {corto(ultimo.data)}</b></> : null}</span>
+        {prossimo ? <span className={tardi ? 'rit' : 'pr'}>prossimo<b>{prossimo.tit} · {quando(prossimo)}</b></span> : !spento ? <span>niente in programma</span> : <span />}
+      </span>
+      {incroci.size > 0 && <span className="ml-inc">⇄ incrocia {[...incroci].map((x) => `«${x}»`).join(', ')}</span>}
+    </button>
   );
 }
 
-function fermate(p: Percorso, c: Comuni): Fermata[] {
-  const { eventi, aperti } = passiDi(p, c.d);
-  return [
-    ...eventi.map((e) => ({ id: e.id, colore: TIPI_EVENTO[e.tipo]?.colore ?? 'var(--ink-3)', fatto: true })),
-    ...aperti.map((s) => ({ id: s.id, colore: TIPI_EVENTO[s.tipo]?.colore ?? 'var(--terapia)', fatto: false })),
-  ];
-}
-
-export function PercorsiElenco({ c, apri }: { c: Comuni; apri: (radice: string) => void }) {
-  const { d, vai, nuovo, puoScrivere } = c;
+/** La scheda «Percorsi»: le linee della metropolitana; «Mappa» e' la vista d'insieme di prima. */
+export function PercorsiElenco({ c, apri, mappa, scegli }: { c: Comuni; apri: (radice: string) => void; mappa: boolean; scegli: (mappa: boolean) => void }) {
+  const { d, vai } = c;
   const [chiusiAperti, setChiusiAperti] = useState(false);
   const ps = percorsi(d).filter((p) => p.membri.length > 1 || p.attesa.length > 0 || p.ter.length > 0);
-  const conStato = ps.map((p) => ({ p, st: stato(p, albero(d, p.radice)), m: mossaDi(albero(d, p.radice)) }));
-  const aperti = conStato.filter((x) => x.st.daFare > 0);
-  const chiusi = conStato.filter((x) => x.st.daFare === 0);
-  const di = percorsoDi(percorsi(d));
-
-  /* da fare adesso: gli impegni aperti piu' urgenti, di qualsiasi percorso (o di nessuno) */
-  const urgenza = (s: Impegno) => (s.data ? gg(s.data) : s.entro ? gg(s.entro) + 1000 : 5000);
-  const adesso = d.agenda.filter((s) => !s.fatto && (!s.data || gg(s.data) <= 30)).sort((a, b) => urgenza(a) - urgenza(b)).slice(0, 4);
-  const altri = d.agenda.filter((s) => !s.fatto).length - adesso.length;
-
-  const Riga = ({ p, st, m, spento }: (typeof conStato)[number] & { spento?: boolean }) => {
-    const nome = d.nomiPercorso.get(p.radice.id);
-    const prossimo = m ? passoBreve(m.s) ?? m.s.tit : null;
-    const fp = passiDi(p, d); const n = fp.eventi.length + fp.aperti.length; void st;
-    return (
-      <button type="button" className={`tf-riga${spento ? ' tf-spento' : ''}`} style={{ ['--c' as string]: coloreDi(p, c) }} onClick={() => apri(p.radice.id)}>
-        <span className="tf-t">
-          {nome ? <b>{nome}</b> : <b className="tf-senzanome">Senza nome · nasce da {p.radice.tit}</b>}
-          <small>{n} {n === 1 ? 'passo' : 'passi'} · dal {corto(p.dal)}{spento ? ` · ultimo ${corto(p.al)}` : prossimo ? ` · prossimo: ${prossimo}` : ''}</small>
-          <MiniLinea f={fermate(p, c)} />
-        </span>
-        <span className="tf-vai" aria-hidden="true">›</span>
-      </button>
-    );
-  };
-
+  const conStato = ps.map((p) => ({ p, st: stato(p, albero(d, p.radice)) }));
+  const aperti = conStato.filter((x) => x.st.daFare > 0).map((x) => x.p);
+  const chiusi = conStato.filter((x) => x.st.daFare === 0).map((x) => x.p);
+  /* gli impegni che non stanno in nessun percorso: stanno solo in «Tempo» */
+  const dentro = new Set(ps.flatMap((p) => passiDi(p, d).aperti.map((x) => x.id)));
+  const fuori = d.agenda.filter((x) => !x.fatto && !dentro.has(x.id));
+  const interruttore = (
+    <span className="tf-vista" role="tablist" aria-label="Come vedere i percorsi">
+      <button type="button" role="tab" aria-selected={!mappa} onClick={() => scegli(false)}>Linee</button> · <button type="button" role="tab" aria-selected={mappa} onClick={() => scegli(true)}>Mappa</button>
+    </span>
+  );
+  if (mappa) return <><div className="tf tf-flt cammino-flt"><span className="tf-lab">Tutti i percorsi, con gli incroci</span>{interruttore}</div><Percorsi {...c} /></>;
   return (
     <div className="tf cammino">
       <section>
-        <div className="tf-sez"><span className="tf-lab">Da fare adesso · {adesso.length}</span>
-          {puoScrivere && <button type="button" className="tf-link" onClick={() => nuovo('agenda')}>＋ impegno</button>}</div>
-        {!adesso.length && <p className="empty">Niente in scadenza.</p>}
-        {adesso.map((s) => {
-          const t = TIPI_EVENTO[s.tipo] ?? TIPI_EVENTO.altro!;
-          const p = s.origine_id ? di.get(s.origine_id) : undefined;
-          const passo = passoBreve(s);
-          const tardi = s.data ? gg(s.data) < 0 : false;
-          return (
-            <button type="button" key={s.id} className="tf-riga" style={{ ['--c' as string]: tardi ? 'var(--male)' : t.colore }} onClick={() => vai('agenda', s.id)}>
-              {s.data ? <Data iso={s.data} rosso={tardi} /> : <span className="tf-ico" aria-hidden="true">{t.icona}</span>}
-              <span className="tf-t"><b>{s.tit}</b>
-                <small>{t.eti} · {s.data ? (tardi ? `in ritardo di ${-gg(s.data)} giorni` : [s.ora, s.dove].filter(Boolean).join(' · ') || fraQuanto(s.data)) : passo ? `da fare: ${passo}` : 'da fissare'}</small>
-                {p && <em>🧭 {nomeDi(p, d)}</em>}
-              </span>
-              <span className="tf-vai" aria-hidden="true">›</span>
-            </button>
-          );
-        })}
-        {altri > 0 && <button type="button" className="tf-riga tf-fatti" onClick={() => vai('agenda')}><span className="tf-t"><b>tutta l'agenda · altri {altri}</b></span><span className="tf-vai">›</span></button>}
-      </section>
-      <section>
-        <div className="tf-sez"><span className="tf-lab">Percorsi aperti · {aperti.length}</span></div>
+        <div className="tf-sez"><span className="tf-lab">Aperti · {aperti.length}</span>{interruttore}</div>
         {!aperti.length && <p className="empty">Nessun percorso aperto. Un percorso nasce quando un passo «nasce da» un altro: per esempio un esame prescritto da una visita.</p>}
-        {aperti.map((x) => <Riga key={x.p.radice.id} {...x} />)}
+        {aperti.map((p) => <LineaMetro key={p.radice.id} p={p} c={c} apri={apri} />)}
       </section>
       {chiusi.length > 0 && <section>
         <button type="button" className="tf-riga tf-fatti" aria-expanded={chiusiAperti} onClick={() => setChiusiAperti(!chiusiAperti)}>
-          <span className="tf-ico" aria-hidden="true">✓</span><span className="tf-t"><b>Percorsi chiusi · {chiusi.length}</b></span><span className="tf-vai" aria-hidden="true">{chiusiAperti ? '▾' : '›'}</span>
+          <span className="tf-ico" aria-hidden="true">✓</span><span className="tf-t"><b>Chiusi · {chiusi.length}</b></span><span className="tf-vai" aria-hidden="true">{chiusiAperti ? '▾' : '›'}</span>
         </button>
-        {chiusiAperti && chiusi.map((x) => <Riga key={x.p.radice.id} {...x} spento />)}
+        {chiusiAperti && chiusi.map((p) => <LineaMetro key={p.radice.id} p={p} c={c} apri={apri} spento />)}
       </section>}
+      {fuori.length > 0 && <button type="button" className="tf-riga tf-fatti" onClick={() => vai('percorsi', 'vista:tempo')}>
+        <span className="tf-ico" aria-hidden="true">📅</span><span className="tf-t"><b>Fuori dai percorsi · {fuori.length} {fuori.length === 1 ? 'impegno' : 'impegni'}</b>
+          <small>{fuori.slice(0, 3).map((x) => x.tit).join(', ')}{fuori.length > 3 ? '…' : ''} · tutto in «Tempo»</small></span><span className="tf-vai" aria-hidden="true">›</span>
+      </button>}
     </div>
   );
 }

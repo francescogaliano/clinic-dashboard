@@ -13,6 +13,7 @@ import { azioni } from './dati';
 import { impegniAperti } from './Panoramica';
 import { Passaggi, prossimaMossa } from './Passaggi';
 import { Data, useTelefono } from './Telefono';
+import { coloreDi, nomeDi, percorsi, percorsoDi } from './Percorsi';
 
 function ics(s: Impegno) {
   const giorno = s.data!.replace(/-/g, '');
@@ -108,11 +109,19 @@ export function passoBreve(s: Impegno): string | null {
   }
 }
 
-function AgendaTelefono(c: Comuni) {
+function AgendaTelefono(c: Comuni) { return <AgendaRighe c={c} area="tutte" conFatti />; }
+
+/**
+ * L'agenda a righe: in ritardo, entro un mese, piu' avanti, da fissare. E' la parte «da fare» della
+ * scheda «Tempo» (sopra la riga «oggi»): ogni riga dice anche a quale percorso appartiene.
+ */
+export function AgendaRighe({ c, area, conFatti = false }: { c: Comuni; area: string; conFatti?: boolean }) {
   const { d, aree, nuovo, fuoco, vai, puoScrivere } = c;
   const [mostraFatti, setMostraFatti] = useState(false);
   useEffect(() => { if (fuoco) document.getElementById(`imp-${fuoco}`)?.scrollIntoView({ block: 'center' }); }, [fuoco]);
-  const ap = impegniAperti(d.agenda);
+  const di = percorsoDi(percorsi(d));
+  const percorsoDel = (s: Impegno) => { const q = s.origine_id ? di.get(s.origine_id) : undefined; return q && q.membri.length > 1 ? q : null; };
+  const ap = impegniAperti(d.agenda).filter((s) => area === 'tutte' || s.aree.includes(area));
   const blocco = (s: Impegno) => (!s.data ? 'dafissare' : gg(s.data) < 0 ? 'late' : gg(s.data) <= 30 ? 'm1' : 'dopo');
   /* chi serve per un altro impegno dello stesso blocco gli sta sotto, rientrato (un livello solo) */
   const padre = (s: Impegno) => { const p = s.per_id ? ap.find((x) => x.id === s.per_id) : null; return p && blocco(p) === blocco(s) && !p.per_id ? p : null; };
@@ -142,6 +151,7 @@ function AgendaTelefono(c: Comuni) {
           <small>{t.eti} · {s.data && g < 0 ? <span style={{ color: 'var(--male)' }}>in ritardo di {-g} {-g === 1 ? 'giorno' : 'giorni'}</span> : quando}</small>
           {sotto && <em>{sotto}</em>}
           {passo && <span className="tf-passo">Prossimo passo: <b>{passo}</b>{s.canale && <> · {s.canale === 'privato' ? 'privato' : 'servizio pubblico'}</>}</span>}
+          {(() => { const q = percorsoDel(s); return q ? <span className="tf-perc" style={{ ['--p' as string]: coloreDi(q, c) }}><i />{nomeDi(q, d)}</span> : null; })()}
         </span>
         <span className="tf-vai" aria-hidden="true">›</span>
       </button>
@@ -162,7 +172,7 @@ function AgendaTelefono(c: Comuni) {
           </section>
         );
       })}
-      {fatti.length > 0 && <>
+      {conFatti && fatti.length > 0 && <>
         <button type="button" className="tf-riga tf-fatti" aria-expanded={mostraFatti} onClick={() => setMostraFatti(!mostraFatti)}>
           <span className="tf-ico" aria-hidden="true">✓</span><span className="tf-t"><b>Fatti · {fatti.length}</b></span><span className="tf-vai" aria-hidden="true">{mostraFatti ? '▾' : '›'}</span>
         </button>

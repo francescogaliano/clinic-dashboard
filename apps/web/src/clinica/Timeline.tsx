@@ -58,7 +58,7 @@ export function Filo({ c, area }: { c: Comuni; area: string }) {
 }
 
 /** Il filo sul telefono: righe con la data a sinistra, il colore del tipo sulla barra, area e allegati in piccolo. */
-export function FiloTelefono({ c, area }: { c: Comuni; area: string }) {
+export function FiloTelefono({ c, area, senzaArrivo = false }: { c: Comuni; area: string; senzaArrivo?: boolean }) {
   const { d, aree, vai } = c;
   const [tutto, setTutto] = useState(false);
   const ok = (x: { aree: string[] }) => area === 'tutte' || x.aree.includes(area);
@@ -70,7 +70,7 @@ export function FiloTelefono({ c, area }: { c: Comuni; area: string }) {
   const piccolo = (x: { aree: string[] }, extra: (string | false)[]) => [x.aree[0] ? `${aree.icona(x.aree[0])} ${aree.nome(x.aree[0])}` : '', ...extra].filter(Boolean).join(' · ');
   return (
     <div className="tf">
-      {arrivo.length > 0 && <section>
+      {!senzaArrivo && arrivo.length > 0 && <section>
         <div className="tf-sez"><span className="tf-lab">In arrivo · {arrivo.length}</span></div>
         {arrivo.slice(0, 5).map((s) => {
           const t = TIPI_EVENTO[s.tipo] ?? TIPI_EVENTO.nota!;

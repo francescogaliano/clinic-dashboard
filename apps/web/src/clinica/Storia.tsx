@@ -7,13 +7,13 @@ import { ICONE_MODALITA, NOMI_MODALITA, type Evento, type Impegno } from '@quadr
 import { TIPI_EVENTO, corto, gg, giorno, type Aree } from './comuni';
 import type { Comuni } from './Quadro';
 import { azioni, type Dati } from './dati';
-import { Percorsi, nomeDi, percorsi, percorsoDi } from './Percorsi';
+import { nomeDi, percorsi, percorsoDi } from './Percorsi';
 import { PercorsiElenco, PercorsoPagina, passiDi } from './Cammino';
-import { Agenda } from './Agenda';
+import { AgendaRighe } from './Agenda';
 import { CollegatoA, RichiestoDa, ValoriRichiesti } from './Legami';
 import { Esami } from './Esami';
 import { Documenti, LinkDoc } from './Documenti';
-import { Corsie, Filo, FiloTelefono } from './Timeline';
+import { Corsie, FiloTelefono } from './Timeline';
 import { FiltroArea, useTelefono } from './Telefono';
 
 const TIPI_STORIA = ['visita', 'esame', 'imaging', 'terapia', 'nota'] as const;
@@ -22,9 +22,9 @@ const tipoStoria = (t: string) => ((TIPI_STORIA as readonly string[]).includes(t
 
 /* Due sezioni condividono questo contenitore: «Percorsi» (elenco, mappa, agenda, cronologia: cio' che
    succede e cosa viene dopo) e «Archivio» (visite ed esami, documenti: cio' che si e' conservato). */
-type Vista = 'elenco' | 'mappa' | 'agenda' | 'cronologia' | 'esami' | 'documenti';
+type Vista = 'elenco' | 'mappa' | 'tempo' | 'esami' | 'documenti';
 const VISTE = {
-  percorsi: [['elenco', '🧭', 'Percorsi'], ['mappa', '🚇', 'Mappa'], ['agenda', '📅', 'Agenda'], ['cronologia', '📈', 'Cronologia']],
+  percorsi: [['elenco', '🚇', 'Percorsi'], ['tempo', '🕰', 'Tempo']],
   archivio: [['esami', '🩻', 'Visite ed esami'], ['documenti', '📄', 'Documenti']],
 } as const;
 export type Gruppo = keyof typeof VISTE;
@@ -32,9 +32,10 @@ export type Gruppo = keyof typeof VISTE;
 export function Storia(c: Comuni & { gruppo: Gruppo }) {
   const { d, aree, vai, modifica, fuoco, gruppo } = c;
   const vistaDa = (f?: string): Vista => {
-    if (f?.startsWith('vista:')) { const v = f.slice(6); return (v === 'percorsi' ? 'elenco' : v) as Vista; }
+    /* «agenda» e «cronologia» sono le due meta' della scheda «Tempo» (sopra e sotto «oggi») */
+    if (f?.startsWith('vista:')) { const v = f.slice(6); return (v === 'percorsi' ? 'elenco' : v === 'agenda' || v === 'cronologia' ? 'tempo' : v) as Vista; }
     if (f?.startsWith('doc:')) return 'documenti';
-    if (f && !f.includes(':')) return gruppo === 'percorsi' ? 'cronologia' : 'esami';
+    if (f && !f.includes(':')) return gruppo === 'percorsi' ? 'tempo' : 'esami';
     return VISTE[gruppo][0][0];
   };
   const [vista, setVista] = useState<Vista>(vistaDa(fuoco));
@@ -64,13 +65,11 @@ export function Storia(c: Comuni & { gruppo: Gruppo }) {
   const scambio = (
     <div className="viste-storia" role="tablist" aria-label={gruppo === 'percorsi' ? 'Viste dei percorsi' : "Viste dell'archivio"}>
       {VISTE[gruppo].map(([v, ico, eti]) => (
-        <button key={v} role="tab" aria-selected={vista === v} onClick={() => setVista(v)}><span className="vs-ico" aria-hidden="true">{ico} </span>{eti}</button>
+        <button key={v} role="tab" aria-selected={vista === v || (v === 'elenco' && vista === 'mappa')} onClick={() => setVista(v)}><span className="vs-ico" aria-hidden="true">{ico} </span>{eti}</button>
       ))}
     </div>
   );
-  if (vista === 'elenco') return <>{scambio}<PercorsiElenco c={c} apri={(id) => vai('percorso', id)} /></>;
-  if (vista === 'mappa') return <>{scambio}<Percorsi {...c} /></>;
-  if (vista === 'agenda') return <>{scambio}<Agenda {...c} /></>;
+  if (vista === 'elenco' || vista === 'mappa') return <>{scambio}<PercorsiElenco c={c} apri={(id) => vai('percorso', id)} mappa={vista === 'mappa'} scegli={(m) => setVista(m ? 'mappa' : 'elenco')} /></>;
   if (vista === 'esami') return <>{scambio}<Esami {...c} /></>;
   if (vista === 'documenti') return <>{scambio}<Documenti {...c} fuoco={fuoco?.startsWith('doc:') ? fuoco.slice(4) : undefined} /></>;
   // timeline: «filo del tempo» (telefono) o «corsie per area» (schermo largo); l'interruttore la cambia
@@ -92,10 +91,10 @@ export function Storia(c: Comuni & { gruppo: Gruppo }) {
         <div className="tf tf-flt">
           <FiltroArea aree={aree} conta={conta} valore={area} scegli={setArea} />
           <span className="tf-vista" role="tablist" aria-label="Come vedere la storia">
-            <button type="button" role="tab" aria-selected={vistaT === 'filo'} onClick={() => scegliT('filo')}>Filo</button> · <button type="button" role="tab" aria-selected={vistaT === 'corsie'} onClick={() => scegliT('corsie')}>Corsie</button>
+            <button type="button" role="tab" aria-selected={vistaT === 'filo'} onClick={() => scegliT('filo')}>Elenco</button> · <button type="button" role="tab" aria-selected={vistaT === 'corsie'} onClick={() => scegliT('corsie')}>Corsie</button>
           </span>
         </div>
-        {vistaT === 'filo' ? <FiloTelefono c={c} area={area} /> : <Corsie c={c} area={area} anno={zoom === 'anno'} />}
+        {vistaT === 'filo' ? <AsseTempo c={c} area={area} /> : <Corsie c={c} area={area} anno={zoom === 'anno'} />}
       </>
     );
   }
@@ -104,7 +103,7 @@ export function Storia(c: Comuni & { gruppo: Gruppo }) {
       {scambio}
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
         <div className="vista-scelta" role="tablist" aria-label="Come vedere la storia">
-          <button role="tab" aria-selected={vistaT === 'filo'} onClick={() => scegliT('filo')}>🧵 Filo del tempo</button>
+          <button role="tab" aria-selected={vistaT === 'filo'} onClick={() => scegliT('filo')}>🧵 Elenco</button>
           <button role="tab" aria-selected={vistaT === 'corsie'} onClick={() => scegliT('corsie')}>🛤 Corsie per area</button>
         </div>
         {vistaT === 'corsie' && <span className="zoom" style={{ marginBottom: 12 }}>
@@ -113,8 +112,20 @@ export function Storia(c: Comuni & { gruppo: Gruppo }) {
         </span>}
       </div>
       {filtri}
-      {vistaT === 'filo' ? <Filo c={c} area={area} /> : <Corsie c={c} area={area} anno={zoom === 'anno'} />}
+      {vistaT === 'filo' ? <AsseTempo c={c} area={area} /> : <Corsie c={c} area={area} anno={zoom === 'anno'} />}
     </>
+  );
+}
+
+/** La scheda «Tempo» in elenco: sopra la riga «oggi» cio' che c'e' da fare, sotto cio' che e' successo. */
+function AsseTempo({ c, area }: { c: Comuni; area: string }) {
+  const oggi = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+  return (
+    <div className="tempo">
+      <AgendaRighe c={c} area={area} />
+      <div className="tempo-oggi" role="separator">oggi · {oggi}</div>
+      <FiloTelefono c={c} area={area} senzaArrivo />
+    </div>
   );
 }
 
