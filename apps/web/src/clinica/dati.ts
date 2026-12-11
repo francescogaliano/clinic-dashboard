@@ -63,6 +63,8 @@ export const azioni = {
   /** l'evento registrato per sbaglio torna un impegno da fare (riaperto o creato) e sparisce */
   daFare: (evento: string) => chiama(Impegno, `/api/eventi/${evento}/da-fare`, post()),
   /** «l'appuntamento è saltato»: via la data, la prenotazione torna da fare */
+  /** l'impegno era chiuso con la visita/esame sbagliato: torna da fare, la visita resta */
+  scollegaImpegno: (id: string) => chiama(Impegno, `/api/agenda/${id}/scollega`, post()),
   sfissa: (id: string) => chiama(Impegno, `/api/agenda/${id}/sfissa`, post()),
   /** «non è stato fatto»: se c'è l'evento registrato torna tutto da fare (e l'evento sparisce), se no si riapre */
   nonFatto: (s: { id: string; evento_id: string | null }) => (s.evento_id ? azioni.daFare(s.evento_id) : azioni.riapri(s.id)),

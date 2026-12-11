@@ -102,8 +102,8 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
   /* lo stato in un'etichetta colorata: è la prima cosa che l'occhio cerca */
   const statoChip = st.tipo === 'concluso' ? { cl: 'chiuso', t: 'Concluso' }
     : tardi ? { cl: 'tardi', t: 'In ritardo' }
-    : st.tipo === 'attesa' ? { cl: 'attesa', t: '⏳ In attesa' }
     : attese.length ? { cl: 'esito', t: 'Aspetta un esito' }
+    : st.tipo === 'attesa' ? { cl: 'attesa', t: '⏳ In attesa' }
     : { cl: 'ok', t: 'In corso' };
   /* ogni fermata ha la sua icona; toccandola (o passandoci sopra col mouse) si vede cos'è.
      Sul telefono non c'è «hover»: il tocco sulla fermata apre il fumetto, il tocco altrove apre il percorso */

@@ -158,10 +158,10 @@ eventi.patch('/eventi/:id', limiteJson, async (c) => {
   if (m.data) {
     /* la data nuova sta fra cio' da cui nasce e cio' che ne è nato (l'ordine del percorso non si rovescia) */
     const lim = await c.env.DB.prepare(`SELECT
-        (SELECT MAX(data) FROM eventi WHERE id = COALESCE(?2, (SELECT origine_id FROM eventi WHERE id = ?1))
+        (SELECT MAX(data) FROM eventi WHERE id = CASE WHEN ?3 = 1 THEN ?2 ELSE (SELECT origine_id FROM eventi WHERE id = ?1) END
            OR id IN (SELECT da_id FROM provenienze WHERE evento_id = ?1)) AS prima,
         (SELECT MIN(data) FROM eventi WHERE origine_id = ?1 OR id IN (SELECT evento_id FROM provenienze WHERE da_id = ?1)) AS dopo`)
-      .bind(id, m.origine_id ?? null).first<{ prima: string | null; dopo: string | null }>();
+      .bind(id, m.origine_id ?? null, m.origine_id !== undefined ? 1 : 0).first<{ prima: string | null; dopo: string | null }>();
     const it = (x: string) => x.split('-').reverse().join('/');
     if (lim?.prima && m.data < lim.prima) return c.json({ errore: `Non può essere prima del ${it(lim.prima)}: è il giorno di cio' da cui nasce` }, 400);
     if (lim?.dopo && m.data > lim.dopo) return c.json({ errore: `Non può essere dopo il ${it(lim.dopo)}: è il giorno di un passo che nasce da qui` }, 400);
@@ -188,6 +188,19 @@ eventi.patch('/eventi/:id', limiteJson, async (c) => {
   }
   if (campi.length) {
     istruzioni.push(c.env.DB.prepare(`UPDATE eventi SET ${campi.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).bind(...campi.map((k) => m[k] ?? null), id));
+  }
+  if (m.data) {
+    // il giorno corretto vale anche per l'impegno che questo evento chiude: la sua data e i suoi passi
+    // (ricetta e prenotazione non restano dopo il giorno in cui e' stato fatto)
+    istruzioni.push(
+      c.env.DB.prepare('UPDATE scadenze SET data = ?, entro = NULL WHERE evento_id = ?').bind(m.data, id),
+      c.env.DB.prepare(`UPDATE passaggi SET fatto_il = ?1 WHERE chiave = 'fatto' AND stato = 'fatto' AND scadenza_id IN (SELECT id FROM scadenze WHERE evento_id = ?2)`).bind(m.data, id),
+      c.env.DB.prepare(`UPDATE passaggi SET fatto_il = ?1 WHERE chiave IN ('impegnativa', 'prenotazione', 'ticket') AND stato = 'fatto' AND fatto_il > ?1
+        AND scadenza_id IN (SELECT id FROM scadenze WHERE evento_id = ?2)`).bind(m.data, id));
+  }
+  if (m.tipo && m.tipo !== 'esame' && m.tipo !== 'imaging') {
+    // non e' piu' un esame: niente piu' esito da aspettare
+    istruzioni.push(c.env.DB.prepare('DELETE FROM esiti_evento WHERE evento_id = ?').bind(id));
   }
   if (m.aree) {
     istruzioni.push(c.env.DB.prepare('DELETE FROM eventi_aree WHERE evento_id = ?').bind(id));
@@ -312,6 +325,12 @@ eventi.post('/eventi/:id/fondi', limiteJson, async (c) => {
   /* un evento chiude al massimo un impegno: se tutti e due ne chiudono uno, unirli li confonderebbe */
   const chiusi = await db.prepare('SELECT COUNT(DISTINCT evento_id) AS n FROM scadenze WHERE evento_id IN (?, ?)').bind(id, da).first<{ n: number }>();
   if ((chiusi?.n ?? 0) > 1) return c.json({ errore: "Tutti e due chiudono un impegno in agenda: non sono la stessa cosa. Se uno è sbagliato, rimettilo da fare prima di unirli." }, 409);
+  /* chi nasce dall'evento tolto passera' a nascere da chi resta: non puo' venire prima di lui */
+  const date = await db.prepare(`SELECT (SELECT data FROM eventi WHERE id = ?1) AS resta,
+      (SELECT MIN(data) FROM eventi WHERE origine_id = ?2 OR id IN (SELECT evento_id FROM provenienze WHERE da_id = ?2)) AS figli`).bind(id, da)
+    .first<{ resta: string; figli: string | null }>();
+  if (date?.figli && date.figli < date.resta)
+    return c.json({ errore: `Non si possono unire: da quello da togliere nasce un passo del ${date.figli.split('-').reverse().join('/')}, prima di questo. Tieni quello piu' vecchio e unisci l'altro dentro.` }, 409);
   /* la nuova origine di chi resta: mai un passo che nasce da lui (niente giri) */
   const origineDi = async (x: string) => (await db.prepare('SELECT origine_id FROM eventi WHERE id = ?').bind(x).first<{ origine_id: string | null }>())?.origine_id ?? null;
   const mia = await origineDi(id), sua = await origineDi(da);

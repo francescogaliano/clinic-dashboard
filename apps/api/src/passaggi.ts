@@ -120,6 +120,10 @@ passaggi.patch('/passaggi/:id', limiteJson, async (c) => {
   if (m.stato !== undefined) {
     /* «fatto» è lo stato dell'impegno: si cambia segnandolo fatto (o rimettendolo da fare), non spuntando il passaggio */
     const p = await c.env.DB.prepare('SELECT chiave FROM passaggi WHERE id = ?').bind(id).first<{ chiave: string }>();
+    if (p?.chiave === 'prenotazione' && m.stato === 'da_fare') {
+      const s = await c.env.DB.prepare('SELECT s.data FROM scadenze s JOIN passaggi p ON p.scadenza_id = s.id WHERE p.id = ?').bind(id).first<{ data: string | null }>();
+      if (s?.data) return c.json({ errore: "C'è un giorno fissato: se l'appuntamento è saltato, usa «l'appuntamento è saltato»" }, 400);
+    }
     if (p?.chiave === 'fatto') return c.json({ errore: "Per dire che è stato fatto (o no) usa «segna fatto» o «non è stato fatto»" }, 400);
   }
   if (m.allegato_id && !(await dellaPersona(c.env.DB, 'allegati', m.allegato_id, acc.personaId))) return c.json({ errore: 'Documento non valido' }, 400);

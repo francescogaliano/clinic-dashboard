@@ -154,7 +154,9 @@ agenda.patch('/agenda/:id', limiteJson, async (c) => {
   const istruzioni: D1PreparedStatement[] = [];
   // la data cambiata qui tiene coerente la prenotazione, come «fissa» e «saltato»
   if (m.data !== undefined && prima && !prima.fatto) {
-    if (m.data && !prima.data) istruzioni.push(istruzioneSpunta(c.env.DB, { scadenzaId: id }, 'prenotazione', null));
+    if (m.data && m.data !== prima.data && m.data < oggiRoma())
+      return c.json({ errore: "Quel giorno è già passato: se è stato fatto, segnalo fatto; se è stato spostato, metti il giorno nuovo" }, 400);
+    if (m.data && !prima.data) istruzioni.push(...(['prenotazione', 'impegnativa', 'ticket'] as const).map((k) => istruzioneSpunta(c.env.DB, { scadenzaId: id }, k, null)));
     if (!m.data && prima.data) istruzioni.push(c.env.DB.prepare(`UPDATE passaggi SET stato = 'da_fare', fatto_il = NULL WHERE scadenza_id = ? AND chiave = 'prenotazione'`).bind(id));
   }
   if (campi.length) istruzioni.push(c.env.DB.prepare(`UPDATE scadenze SET ${campi.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).bind(...campi.map((k) => m[k] ?? null), id));
@@ -163,6 +165,16 @@ agenda.patch('/agenda/:id', limiteJson, async (c) => {
     const principale = m.origine_id !== undefined ? m.origine_id
       : (await c.env.DB.prepare('SELECT origine_id FROM scadenze WHERE id = ?').bind(id).first<{ origine_id: string | null }>())?.origine_id ?? null;
     istruzioni.push(...istruzioniProvenienze(c.env.DB, acc.personaId, { scadenza_id: id }, m.anche_da, principale));
+  }
+  if (m.tipo && !m.canale) {
+    // diventa una visita o un esame: se non ha ancora i passi (ricetta, prenotazione…), nascono ora
+    const ha = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM passaggi WHERE scadenza_id = ?').bind(id).first<{ n: number }>();
+    const ora = await c.env.DB.prepare('SELECT disciplina, canale, data FROM scadenze WHERE id = ?').bind(id).first<{ disciplina: string; canale: string; data: string | null }>();
+    if (!ha?.n && ora) {
+      const canale = (ora.canale || await canaleAbituale(c.env.DB, acc.personaId, m.tipo, ora.disciplina)) as Parameters<typeof istruzioniModello>[5];
+      const passi = await istruzioniModello(c.env.DB, acc.personaId, id, m.tipo, ora.disciplina, canale, Boolean(m.data ?? ora.data));
+      if (passi.length) istruzioni.push(...passi, c.env.DB.prepare('UPDATE scadenze SET canale = ? WHERE id = ?').bind(canale, id));
+    }
   }
   if (m.canale) {
     // cambio di canale: i passaggi del modello non ancora fatti si adeguano; il resto resta
@@ -200,6 +212,8 @@ agenda.post('/agenda/:id/fissa', limiteJson, async (c) => {
                         indirizzo = COALESCE(?, indirizzo), telefono = COALESCE(?, telefono), codice = COALESCE(?, codice) WHERE id = ?`)
       .bind(f.data, f.ora, f.dove ?? null, f.chi ?? null, f.medico_id ?? null, f.indirizzo ?? null, f.telefono ?? null, f.codice ?? null, id),
     istruzioneSpunta(c.env.DB, { scadenzaId: id }, 'prenotazione', null), // fissare = prenotato oggi
+    istruzioneSpunta(c.env.DB, { scadenzaId: id }, 'impegnativa', null), // e la ricetta, se serviva, c'era
+    istruzioneSpunta(c.env.DB, { scadenzaId: id }, 'ticket', null),
     voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'agenda/' + id, dettaglio: { fissato: true } }),
   ]);
   const [agg] = await caricaImpegni(c.env.DB, acc.personaId, { soloId: id, stato: 'tutti' });
@@ -240,10 +254,15 @@ agenda.post('/agenda/:id/fatto', limiteJson, async (c) => {
     if (ev?.usato) return c.json({ errore: "Quella visita (o esame) chiude già un altro impegno" }, 400);
     if (ev && ev.data > oggi) return c.json({ errore: 'Quella visita (o esame) ha una data nel futuro: correggila prima' }, 400);
     if (ev) dataFatto = ev.data;
-    // una visita si chiude con una visita, un esame con un esame (o un'immagine)
-    const gruppo = (t: string) => (t === 'visita' ? 'v' : t === 'esame' || t === 'imaging' ? 'e' : t);
-    if (ev && s1 && ['visita', 'esame', 'imaging'].includes(s1.tipo) && gruppo(ev.tipo) !== gruppo(s1.tipo))
-      return c.json({ errore: s1.tipo === 'visita' ? 'Una visita si chiude con una visita registrata' : "Un esame si chiude con un esame (o un'immagine) registrato" }, 400);
+    // una visita (o «sentire il medico») si chiude con una visita, un esame con un esame (o un'immagine)
+    const gruppo = (t: string) => (t === 'visita' || t === 'sentire' ? 'v' : t === 'esame' || t === 'imaging' ? 'e' : t);
+    if (ev && s1 && ['visita', 'esame', 'imaging', 'sentire'].includes(s1.tipo) && gruppo(ev.tipo) !== gruppo(s1.tipo))
+      return c.json({ errore: s1.tipo === 'visita' || s1.tipo === 'sentire' ? 'Una visita si chiude con una visita registrata' : "Un esame si chiude con un esame (o un'immagine) registrato" }, 400);
+    // non prima di cio' che l'ha prescritto
+    const orig = await c.env.DB.prepare(`SELECT MAX(data) AS ultima FROM eventi WHERE id = (SELECT origine_id FROM scadenze WHERE id = ?)
+      OR id IN (SELECT da_id FROM provenienze WHERE scadenza_id = ?)`).bind(id, id).first<{ ultima: string | null }>();
+    if (ev && orig?.ultima && ev.data < orig.ultima)
+      return c.json({ errore: `Quella visita (o esame) è del ${ev.data.split('-').reverse().join('/')}, prima di quando è stato prescritto (${orig.ultima.split('-').reverse().join('/')})` }, 400);
   }
   /* una visita o un esame chiusi senza dire con quale evento: si registrano comunque (alla data fissata, se
      è già passata; se no oggi), così non resta mai «fatto» senza niente nell'archivio ne' sulla linea */
@@ -331,8 +350,8 @@ agenda.post('/eventi/:id/da-fare', async (c) => {
   const acc = await accessoRiga(c, 'eventi', id, 'scrivere');
   if (acc instanceof Response) return acc;
   const db = c.env.DB;
-  const e = await db.prepare('SELECT tit, tipo, data, ora, dove, chi, disciplina, medico_id, origine_id, testo FROM eventi WHERE id = ?').bind(id)
-    .first<{ tit: string; tipo: string; data: string; ora: string; dove: string; chi: string; disciplina: string; medico_id: string | null; origine_id: string | null; testo: string }>();
+  const e = await db.prepare('SELECT tit, tipo, data, ora, dove, chi, disciplina, medico_id, origine_id, testo, modalita FROM eventi WHERE id = ?').bind(id)
+    .first<{ tit: string; tipo: string; data: string; ora: string; dove: string; chi: string; disciplina: string; medico_id: string | null; origine_id: string | null; testo: string; modalita: string }>();
   if (!e) return c.json({ errore: 'Evento non trovato' }, 404);
   const n = await db.prepare(`SELECT
       (SELECT COUNT(*) FROM eventi WHERE origine_id = ?1) + (SELECT COUNT(*) FROM provenienze WHERE da_id = ?1)
@@ -370,7 +389,8 @@ agenda.post('/eventi/:id/da-fare', async (c) => {
     ]);
   } else {
     impegnoId = nuovoId('ag');
-    const tipo = ['visita', 'esame', 'imaging', 'terapia'].includes(e.tipo) ? e.tipo : 'altro';
+    const tipo = e.tipo === 'visita' && ['telefono', 'email', 'messaggio', 'video'].includes(e.modalita) ? 'sentire'
+      : ['visita', 'esame', 'imaging', 'terapia'].includes(e.tipo) ? e.tipo : 'altro';
     const data = e.data > oggi ? e.data : null;
     const canale = await canaleAbituale(db, acc.personaId, tipo, e.disciplina);
     const passi = await istruzioniModello(db, acc.personaId, impegnoId, tipo, e.disciplina, canale, Boolean(data));
@@ -386,6 +406,25 @@ agenda.post('/eventi/:id/da-fare', async (c) => {
     ]);
   }
   const [agg] = await caricaImpegni(db, acc.personaId, { soloId: impegnoId, stato: 'tutti' });
+  return c.json(agg);
+});
+
+/**
+ * «Scollega»: l'impegno era stato chiuso con la visita (o l'esame) sbagliata. L'impegno torna da fare
+ * (con i passi «fatto» e «referto» da fare), la visita registrata resta com'e' nell'archivio.
+ */
+agenda.post('/agenda/:id/scollega', async (c) => {
+  const id = c.req.param('id');
+  const acc = await accessoRiga(c, 'scadenze', id, 'scrivere');
+  if (acc instanceof Response) return acc;
+  const s = await c.env.DB.prepare('SELECT evento_id FROM scadenze WHERE id = ?').bind(id).first<{ evento_id: string | null }>();
+  if (!s?.evento_id) return c.json({ errore: 'Non è collegato a nessuna visita o esame' }, 400);
+  await c.env.DB.batch([
+    c.env.DB.prepare(`UPDATE passaggi SET stato = 'da_fare', fatto_il = NULL, allegato_id = NULL WHERE scadenza_id = ? AND chiave IN ('fatto', 'referto')`).bind(id),
+    c.env.DB.prepare('UPDATE scadenze SET fatto = 0, evento_id = NULL WHERE id = ?').bind(id),
+    voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'agenda/' + id, dettaglio: { scollegato: true } }),
+  ]);
+  const [agg] = await caricaImpegni(c.env.DB, acc.personaId, { soloId: id, stato: 'tutti' });
   return c.json(agg);
 });
 

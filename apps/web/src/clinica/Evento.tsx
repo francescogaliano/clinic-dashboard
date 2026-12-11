@@ -353,6 +353,8 @@ function FoglioFatto({ e, c, cambia, chiudi }: { e: Evento; c: Comuni; cambia: (
           </button>
         </div>
         {errore && err(errore)}
+        {errore && chiuso && c.puoScrivere && <button type="button" className="tf-link im-indietro" onClick={() => { void c.esegui(azioni.scollegaImpegno(chiuso.id)).then(chiudi); }}>
+          ⛓ è stat{e.tipo === 'visita' ? 'a fatta' : 'o fatto'}, ma per un altro appuntamento: scollega «{chiuso.tit}» (torna da fare, questa registrazione resta)</button>}
       </div>
     </FoglioBasso>
   );

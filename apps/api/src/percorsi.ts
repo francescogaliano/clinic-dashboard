@@ -111,11 +111,15 @@ percorsi.put('/persone/:id/esiti/:evento', limiteJson, async (c) => {
           ON CONFLICT (evento_id) DO UPDATE SET stato = excluded.stato, segnato = excluded.segnato`).bind(evento, acc.personaId, d.data.stato, new Date().toISOString())
       : db.prepare('DELETE FROM esiti_evento WHERE evento_id = ? AND persona_id = ?').bind(evento, acc.personaId),
     // il passaggio «referto» dell'impegno chiuso da questo esame segue l'esito (arrivato: fatto; non arriva: saltato)
+    // (se c'e' gia' un documento o dei valori, il referto e' arrivato comunque e non si tocca)
     d.data.stato
-      ? db.prepare(`UPDATE passaggi SET stato = ?, fatto_il = ? WHERE chiave = 'referto' AND stato = 'da_fare'
-          AND scadenza_id IN (SELECT id FROM scadenze WHERE evento_id = ?)`).bind(d.data.stato === 'ricevuto' ? 'fatto' : 'saltato', d.data.stato === 'ricevuto' ? oggiRoma() : null, evento)
+      ? db.prepare(`UPDATE passaggi SET stato = ?1, fatto_il = ?2 WHERE chiave = 'referto' AND allegato_id IS NULL
+          AND scadenza_id IN (SELECT id FROM scadenze WHERE evento_id = ?3)
+          AND NOT EXISTS (SELECT 1 FROM misure WHERE evento_id = ?3) AND NOT EXISTS (SELECT 1 FROM allegati WHERE evento_id = ?3)`)
+        .bind(d.data.stato === 'ricevuto' ? 'fatto' : 'saltato', d.data.stato === 'ricevuto' ? oggiRoma() : null, evento)
       : db.prepare(`UPDATE passaggi SET stato = 'da_fare', fatto_il = NULL WHERE chiave = 'referto' AND allegato_id IS NULL
-          AND scadenza_id IN (SELECT id FROM scadenze WHERE evento_id = ?)`).bind(evento),
+          AND scadenza_id IN (SELECT id FROM scadenze WHERE evento_id = ?1)
+          AND NOT EXISTS (SELECT 1 FROM misure WHERE evento_id = ?1) AND NOT EXISTS (SELECT 1 FROM allegati WHERE evento_id = ?1)`).bind(evento),
     voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: `eventi/${evento}/esito` }),
   ]);
   return c.json(await stato(db, acc.personaId));

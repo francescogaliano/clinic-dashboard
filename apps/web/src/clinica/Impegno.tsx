@@ -24,7 +24,8 @@ import { CollegaA, CollegatoA, collegatiA } from './Legami';
 import { Apri, Modifichi } from './Apri';
 import { LinkDoc } from './Documenti';
 import { coloreDi, iconaDi, nomeDi, percorsi, percorsoDi } from './Percorsi';
-import { statoEvento } from './Evento';
+import { statoEsito, statoEvento } from './Evento';
+const conEsitoTipo = (t: string) => t === 'esame' || t === 'imaging';
 
 export const TIPI_SCHEDA = ['visita', 'esame', 'imaging'];
 
@@ -86,6 +87,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
   const prima = d.agenda.filter((x) => x.per_id === s.id);
   const nLegati = collegatiA(d, { tipo: 'impegno', id: s.id }).length, legati = nLegati > 0;
   const att = ev ? esitoAtteso(ev, d) : null;
+  const esitoSt = ev && conEsitoTipo(ev.tipo) ? statoEsito(ev, d) : null;
   const conEsito = s.tipo !== 'visita';
   const lim = limitePriorita(s);
   /* il referto va sotto l'esame registrato, se c'è; tutto il resto sotto l'impegno */
@@ -102,7 +104,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
     { n: s.tipo === 'visita' ? 'Visita fatta' : 'Esame fatto', st: s.fatto ? 'ok' : ['domani', 'oggi', 'ritardo'].includes(fase) ? 'ora' : '',
       fai: !s.fatto ? (s.data ? () => setFatto(true) : undefined) : () => setFoglio('fattoGia'), aiuto: s.fatto ? 'vedi o annulla' : s.data ? 'segnalo quando è fatto' : 'prima va prenotato' },
     ...(conEsito
-      ? [{ n: 'Esito', st: fase === 'fatto' ? 'ok' : fase === 'esito' ? 'ora' : '', fai: ev ? () => modifica('eventi', ev.id) : undefined, aiuto: 'carica il referto' } as Passo]
+      ? [{ n: 'Esito', st: esitoSt === 'arrivato' || esitoSt === 'non_arriva' ? 'ok' : s.fatto ? 'ora' : '', fai: ev ? () => vai('storia', ev.id) : undefined, aiuto: 'vedi o carica il referto' } as Passo]
       : [{ n: 'Cosa ha detto', st: scritto ? 'ok' : s.fatto ? 'ora' : '', fai: ev ? () => modifica('prescrizioni', ev.id) : undefined, aiuto: 'esami, medicine, controlli' } as Passo]),
   ];
 
@@ -126,6 +128,9 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
       altri: [["arrivato, niente da caricare", () => void esegui(azioni.esito(d.profilo.id, ev!.id, 'ricevuto'))]] }
     : ev && !conEsito && !scritto ? { cl: 'ambra', tit: `Visita fatta ${giorno(ev.data, !quest(ev.data))}: cosa ha detto il medico?`,
       nota: 'scrivi gli esami, le medicine e i controlli che ha chiesto: diventano i prossimi passi', btn: ['✍ Scrivi cosa ha detto il medico', () => modifica('prescrizioni', ev.id)] }
+    : ev && esitoSt === 'non_arriva' ? { cl: 'verde', tit: "L'esito non arriverà", nota: 'segnato così; se invece arriva, caricalo nell\'esame', btn: ["📄 Apri l'esame", () => vai('storia', ev.id)] }
+    : ev && esitoSt === 'sconosciuto' ? { cl: 'ambra', tit: "C'è il referto?", nota: "è passato molto tempo e qui non c'è niente: se ce l'hai caricalo, se non arriverà segnalo",
+      btn: ['📄 Carica il referto', () => c.nuovo(`documento:referto:e:${ev.id}`)], altri: [["apri l'esame", () => vai('storia', ev.id)]] }
     : ev ? { cl: 'verde', tit: `Fatto ${giorno(ev.data, !quest(ev.data))}`, nota: conEsito ? "c'è l'esito: lo trovi nell'esame" : 'i prossimi passi sono nel percorso', btn: [conEsito ? "📄 Apri l'esame" : '📄 Apri la visita', () => vai('storia', ev.id)] }
     : { cl: 'verde', tit: 'Fatto' };
 
@@ -467,6 +472,8 @@ function FoglioGiaFatto({ s, ev, c, chiudi }: { s: Impegno; ev: Evento | null; c
         {c.puoScrivere && <button type="button" className="tf-link im-indietro" onClick={() => void indietro()}>↩ non è stat{s.tipo === 'visita' ? 'a fatta' : 'o fatto'}: rimetti da fare</button>}
         {errore && err(errore)}
         {errore && ev && <p className="im-nota">Se invece è giusto che sia fatto ma qualcosa è sbagliato, apri {la} registrat{s.tipo === 'visita' ? 'a' : 'o'} qui sopra e correggi da lì.</p>}
+        {errore && ev && c.puoScrivere && <button type="button" className="tf-link im-indietro" onClick={() => { void c.esegui(azioni.scollegaImpegno(s.id)).then(chiudi); }}>
+          ⛓ è collegat{s.tipo === 'visita' ? 'a' : 'o'} alla registrazione sbagliata: scollega (la registrazione resta nell'archivio, questo torna da fare)</button>}
         {!errore && ev && <p className="im-nota">Tornando indietro, anche {s.tipo === 'visita' ? 'la visita registrata' : 'l\'esame registrato'} si toglie dall'archivio. Se c'è già qualcosa di suo (testo, valori, documenti, passi nati) non si tocca, e qui ti dico cosa.</p>}
       </div>
     </FoglioBasso>
