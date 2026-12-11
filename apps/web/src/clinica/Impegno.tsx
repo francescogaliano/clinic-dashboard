@@ -10,9 +10,10 @@
  * Vedi doc 10 (mappatura dei pannelli), sezione 2a. Regola 5: solo organizzazione.
  */
 import { useState, type FormEvent, type ReactNode } from 'react';
-import type { Evento, Impegno } from '@quadro/shared';
+import { Impegno, type Evento } from '@quadro/shared';
 import { TIPI_EVENTO, corto, fraQuanto, gg, oggiIso } from './comuni';
 import { azioni } from './dati';
+import { messaggio } from '../api';
 import type { Comuni } from './Quadro';
 import type { Banda } from './Pannello';
 import { FoglioBasso } from './Telefono';
@@ -67,7 +68,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
   const [collega, setCollega] = useState(false);
   const [fatto, setFatto] = useState(false);
   /* un foglio per volta: ricetta, quando e dove, da sapere, nome, «fatto» gia' segnato */
-  const [foglio, setFoglio] = useState<'ricetta' | 'sapere' | 'nome' | 'fattoGia' | 'prima' | null>(null);
+  const [foglio, setFoglio] = useState<'ricetta' | 'sapere' | 'nome' | 'fattoGia' | 'prima' | 'dopo' | null>(null);
   const t = TIPI_EVENTO[s.tipo] ?? TIPI_EVENTO.altro!;
   const { fase, ev } = faseImpegno(s, d);
   const medico = s.medico_id ? d.medici.find((m) => m.id === s.medico_id) : undefined;
@@ -186,7 +187,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
       )}
 
       {(p || origine || serve || prima.length > 0 || ev || legati) && (
-        <Apri ico="🔗" tit="Collegato a" n={nColl} sotto={[p && 'percorso', origine && 'chi l\'ha prescritto', ev && (s.tipo === 'visita' ? 'la visita registrata' : 'l\'esame registrato'), (serve || prima.length) && 'cosa serve prima o dopo'].filter(Boolean).join(' · ') || 'altre cose collegate'}>
+        <Apri ico="🔗" tit="Collegato a" n={nColl} sotto={[p && 'percorso', origine && 'chi l\'ha prescritto', ev && (s.tipo === 'visita' ? 'la visita registrata' : 'l\'esame registrato'), (serve || prima.length) && 'cosa serve prima', nLegati && `${nLegati} ${nLegati === 1 ? 'altra cosa' : 'altre cose'}`].filter(Boolean).join(' · ') || 'altre cose collegate'}>
           {p && <Riga ico={iconaDi(p, c)} tit={`Percorso «${nomeDi(p, d)}»`} sotto="tutti i passi, dall'inizio" onClick={() => vai('percorso', p.radice.id)} />}
           {origine && <Riga ico={TIPI_EVENTO[origine.tipo]?.icona ?? '•'} tit={`Prescritto in: ${origine.tit}`} sotto={`${corto(origine.data)}${chiDiOrigine ? ` · ${chiDiOrigine}` : ''}`} onClick={() => vai('storia', origine.id)} />}
           {serve && <Riga ico="📋" tit={`Serve per: ${serve.tit}`} sotto={serve.data ? corto(serve.data) : 'da fissare'} onClick={() => vai('agenda', serve.id)} />}
@@ -207,14 +208,15 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
           {haRicetta && <Riga ico="🧾" tit="La ricetta" sotto={s.nre ? `NRE ${s.nre}` : fase === 'ricetta' ? 'non ancora avuta' : 'avuta'} onClick={() => setFoglio('ricetta')} />}
         </section>
         <section className="im-sez"><h3>Aggiungi</h3>
-          {!s.fatto && <Riga ico="⬅" tit="Una cosa da fare prima" sotto="per esempio gli esami da portare alla visita" onClick={() => setFoglio('prima')} />}
+          {!s.fatto && <Riga ico="⬅" tit="Una cosa da fare prima" sotto="esami da portare, una ricetta da chiedere, una medicina da sospendere…" onClick={() => setFoglio('prima')} />}
+          <Riga ico="➡" tit="Una cosa da fare dopo" sotto="ritirare il referto, portarlo al medico, un controllo…" onClick={() => setFoglio('dopo')} />
           <Riga ico="🔗" tit="Un collegamento" sotto="a un documento, una medicina o una visita che c'è già" onClick={() => setCollega(true)} />
           {!s.fatto && <Riga ico="🖨" tit="Il foglio da portare" sotto="da stampare: dove, quando, cosa portare, domande" onClick={() => c.nuovo(`foglio:${s.id}`)} />}
         </section>
-        <section className="im-sez"><h3>Se è cambiato qualcosa</h3>
+        {(s.fatto || s.data) && <section className="im-sez"><h3>Se è cambiato qualcosa</h3>
           {!s.fatto && s.data && <Riga ico="✕" tit="L'appuntamento è saltato" sotto="togli la data: torna da prenotare" onClick={() => void esegui(azioni.sfissa(s.id))} />}
           {s.fatto && <Riga ico="↩" tit="Non è stato fatto" sotto="rimettilo da fare" onClick={() => setFoglio('fattoGia')} />}
-        </section>
+        </section>}
         {(s.passaggi.length > 0 || !s.fatto) && <section className="im-sez"><h3>Tutti i passi, uno per uno</h3><div className="im-det-sez"><Passaggi s={s} c={c} prenota={() => setPrenota(true)} chiudi={() => setFatto(true)} soloElenco /></div></section>}
         <button type="button" className="tf-link im-tutto" onClick={() => modifica('agenda', s.id)}>oppure apri il modulo con tutti i campi insieme</button>
       </Apri>}
@@ -225,7 +227,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
       {foglio === 'ricetta' && <FoglioRicetta s={s} c={c} chiudi={() => setFoglio(null)} />}
       {foglio === 'sapere' && <FoglioSapere s={s} c={c} chiudi={() => setFoglio(null)} />}
       {foglio === 'nome' && <FoglioNome s={s} c={c} chiudi={() => setFoglio(null)} />}
-      {foglio === 'prima' && <FoglioPrima s={s} c={c} chiudi={() => setFoglio(null)} />}
+      {(foglio === 'prima' || foglio === 'dopo') && <FoglioPrimaDopo s={s} c={c} quando={foglio} chiudi={() => setFoglio(null)} />}
       {foglio === 'fattoGia' && <FoglioGiaFatto s={s} ev={ev} c={c} chiudi={() => setFoglio(null)} />}
     </div>
   );
@@ -346,28 +348,58 @@ function FoglioSapere({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: () => v
   );
 }
 
-/** «Una cosa da fare prima» (gli esami da portare alla visita): che cosa, che tipo, entro quando. */
-function FoglioPrima({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: () => void }) {
+/* i tipi di cosa da fare, detti come li direbbe una persona */
+const COSE: [string, string, string, string][] = [
+  ['esame', '🧪', 'Un esame', 'del sangue, delle urine, un elettrocardiogramma…'],
+  ['imaging', '🩻', 'Un esame per immagini', 'ecografia, radiografia, risonanza, TAC…'],
+  ['visita', '🩺', 'Una visita', 'un controllo, uno specialista'],
+  ['terapia', '💊', 'Una medicina', 'da iniziare, sospendere o cambiare'],
+  ['certificato', '📑', 'Un documento', 'una ricetta da chiedere, un certificato, una pratica'],
+  ['vaccino', '💉', 'Un vaccino', ''],
+  ['altro', '📌', 'Altro', 'una telefonata, ritirare un referto…'],
+];
+
+/**
+ * «Una cosa da fare prima» (gli esami da portare alla visita) o «dopo» (ritirare il referto, un
+ * controllo): che cosa, che tipo, entro quando. Prima: legata a questo impegno («serve per»), entro il
+ * giorno dell'appuntamento. Dopo: nello stesso percorso e collegata a questo, non prima dell'appuntamento.
+ */
+function FoglioPrimaDopo({ s, c, quando, chiudi }: { s: Impegno; c: Comuni; quando: 'prima' | 'dopo'; chiudi: () => void }) {
   const [errore, setErrore] = useState<string>();
+  const [tipo, setTipo] = useState<string | null>(null);
+  const prima = quando === 'prima';
+  const oggi = oggiIso();
   const vigilia = s.data ? new Date(Date.parse(`${s.data}T12:00:00`) - 86400000).toISOString().slice(0, 10) : '';
+  const minimo = !prima && s.data && s.data > oggi ? s.data : oggi;
   async function salva(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const v = (k: string) => String(f.get(k) ?? '').trim();
-    if (!v('tit')) { setErrore('Scrivi che cosa va fatto prima, per esempio «Esami del sangue».'); return; }
-    if (v('entro') && v('entro') < oggiIso()) { setErrore('La data «entro» è già passata: metti un giorno da oggi in avanti.'); return; }
-    if (v('entro') && s.data && v('entro') > s.data) { setErrore(`Deve essere pronto prima di ${giorno(s.data)}: metti una data entro quel giorno.`); return; }
-    await c.esegui(azioni.nuovo(c.d.profilo.id, 'agenda', { tit: v('tit'), tipo: v('tipo'), entro: v('entro') || null, per_id: s.id, origine_id: s.origine_id, aree: s.aree }));
-    chiudi();
+    if (!tipo) { setErrore('Scegli che cosa è.'); return; }
+    if (!v('tit')) { setErrore(prima ? 'Scrivi che cosa va fatto prima, per esempio «Esami del sangue».' : 'Scrivi che cosa va fatto dopo, per esempio «Ritirare il referto».'); return; }
+    if (v('entro') && v('entro') < oggi) { setErrore('La data è già passata: metti un giorno da oggi in avanti.'); return; }
+    if (prima && v('entro') && s.data && v('entro') > s.data) { setErrore(`Deve essere pronto prima di ${giorno(s.data)}: metti una data entro quel giorno.`); return; }
+    if (!prima && v('entro') && s.data && v('entro') < s.data) { setErrore(`Viene dopo ${giorno(s.data)}: metti una data da quel giorno in poi.`); return; }
+    try {
+      const nuovo = Impegno.parse(await azioni.nuovo(c.d.profilo.id, 'agenda', { tit: v('tit'), tipo, entro: v('entro') || null,
+        per_id: prima ? s.id : null, origine_id: s.origine_id, aree: s.aree }));
+      if (!prima) await azioni.collegaA(c.d.profilo.id, { tipo: 'impegno', id: s.id }, { tipo: 'impegno', id: nuovo.id });
+      await c.esegui(Promise.resolve());
+      chiudi();
+    } catch (x) { setErrore(messaggio(x)); }
   }
   return (
-    <FoglioBasso titolo="Una cosa da fare prima" chiudi={chiudi}>
+    <FoglioBasso titolo={prima ? 'Una cosa da fare prima' : 'Una cosa da fare dopo'} chiudi={chiudi}>
       <form className="im-form" onSubmit={(e) => void salva(e)} noValidate>
-        <p className="tf-foglio-sotto">Prima di <b>{s.tit}</b>{s.data ? ` (${giorno(s.data)})` : ''}: comparirà in agenda e nei passi, collegata a questo.</p>
-        <label>Che cosa *<input name="tit" placeholder="es. Esami del sangue, ritirare il referto…" autoFocus /></label>
-        <div className="im-due"><label>Che cos'è<select name="tipo" defaultValue="esame">
-          <option value="esame">Esame</option><option value="imaging">Esame per immagini</option><option value="visita">Visita</option><option value="altro">Altro (un documento, una pratica…)</option></select></label>
-          <label>Entro il<input type="date" name="entro" min={oggiIso()} max={s.data ?? undefined} defaultValue={vigilia && vigilia >= oggiIso() ? vigilia : ''} /></label></div>
+        <p className="tf-foglio-sotto">{prima ? 'Prima' : 'Dopo'} di <b>{s.tit}</b>{s.data ? ` (${giorno(s.data)})` : ''}: comparirà in agenda e nel percorso, collegata a questo.</p>
+        <span className="tf-lab">Che cos'è *</span>
+        <div className="im-scelte tipi" role="radiogroup">
+          {COSE.map(([k, ico, t, sotto]) => (
+            <button key={k} type="button" role="radio" aria-checked={tipo === k} className={`im-scelta${tipo === k ? ' on' : ''}`} onClick={() => { setTipo(k); setErrore(undefined); }}>
+              <span aria-hidden="true">{ico}</span><span><b>{t}</b>{sotto && <small>{sotto}</small>}</span></button>))}
+        </div>
+        <label>Che cosa, in breve *<input name="tit" placeholder={prima ? 'es. Esami del sangue, chiedere la ricetta…' : 'es. Ritirare il referto, controllo tra 3 mesi…'} /></label>
+        <label>{prima ? 'Entro il' : 'Verso il'}<input type="date" name="entro" min={minimo} max={prima ? s.data ?? undefined : undefined} defaultValue={prima && vigilia >= oggi ? vigilia : ''} /></label>
         {errore && err(errore)}
         <button className="im-btn">Aggiungi</button>
       </form>

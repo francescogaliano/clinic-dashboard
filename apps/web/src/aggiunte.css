@@ -1381,3 +1381,8 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .ap-c{padding:2px 0 8px}
 .ap-c > .im-sez:first-child > h3{margin-top:6px}
 @media (prefers-reduced-motion: reduce){ .ap-v{transition:none} }
+.ap-c .im-det-sez{margin:0}
+.ap-c .im-det-sez .pas{padding:0 16px; margin:0}
+.ap-c > .tf-link.im-tutto{display:block; margin:10px 16px 4px}
+.im-scelte.tipi{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+@media (max-width:420px){ .im-scelte.tipi{grid-template-columns:1fr} }
