@@ -23,6 +23,7 @@ import { passaggi } from './passaggi';
 import { passkey } from './passkey';
 import { percorsi } from './percorsi';
 import { legami } from './legami';
+import { fileDiAmbiente } from './ambiente';
 import { stessaOrigine } from './sicurezza';
 
 export const app = new Hono<Contesto>();
@@ -110,7 +111,7 @@ app.route('/api', passaggi);
 /* Qualunque altro /api/... non esiste: 404 in JSON, mai la pagina dell'app. */
 app.all('/api/*', (c) => c.json({ errore: 'non trovato' }, 404));
 
-/* Tutto il resto e' l'app: lo servono gli asset statici. */
-app.all('*', (c) => c.env.ASSETS.fetch(c.req.raw));
+/* Tutto il resto e' l'app: lo servono gli asset statici (in dev e staging con nome e icona dell'ambiente). */
+app.all('*', async (c) => (await fileDiAmbiente(c)) ?? c.env.ASSETS.fetch(c.req.raw));
 
 export default app;
