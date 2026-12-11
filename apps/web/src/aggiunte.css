@@ -1097,3 +1097,16 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 .esito-scelte{padding:4px 0 8px}
 .ml-esito{display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; margin-left:-6px; margin-top:-16px; border-radius:50%;
   border:1.5px dashed #E9B949; background:var(--paper); font-size:10px; font-weight:400; position:relative; z-index:1}
+
+/* legenda delle linee e della mappa: un link piccolo sotto l'interruttore */
+.leg-riga{display:flex; justify-content:flex-end; margin:-6px 0 4px}
+.leg-btn{border:0; background:none; font:inherit; font-size:13px; color:var(--ink-3); padding:8px 2px; min-height:36px; cursor:pointer}
+.leg-btn:hover{color:var(--ink)}
+.leg{padding:4px 18px 18px}
+.leg .tf-lab{display:block; margin:12px 0 4px}
+.leg p{display:flex; align-items:center; gap:10px; margin:6px 0; font-size:14.5px}
+.leg-f{flex:none; width:22px; height:22px; box-sizing:border-box; border-radius:50%; border:3px solid var(--s); background:var(--paper)}
+.leg-f.v{border-style:dashed; border-width:2px}
+.leg-f.ora{border:3px solid #E9B949}
+.leg-ico{flex:none; width:22px; text-align:center; font-size:16px}
+.leg-oggi{width:auto; font-family:var(--mono, monospace); font-size:11px; color:var(--visita); border-left:2px dashed var(--visita); padding-left:4px}

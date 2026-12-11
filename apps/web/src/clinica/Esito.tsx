@@ -40,7 +40,7 @@ export function PassoEsito({ a, c }: { a: Attesa; c: Comuni }) {
   return (
     <>
       <button type="button" className={`esito-passo${a.ritardo ? ' tardi' : ''}`} onClick={(e) => { e.stopPropagation(); setFoglio(true); }}>
-        <span className="esito-ico" aria-hidden="true">📥</span>
+        <span className="esito-ico" aria-hidden="true">📬</span>
         <span className="esito-t"><b>Esito da ricevere</b><small>{testoAttesa(a)}</small></span>
         <span className="esito-vai" aria-hidden="true">›</span>
       </button>
