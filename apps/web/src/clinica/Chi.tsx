@@ -32,7 +32,7 @@ export function Chi(p: Props) {
   return (
     <div className="ov" onClick={(e) => { if (e.target === e.currentTarget) p.chiudi(); }} role="dialog" aria-modal="true" aria-label={tit}>
       <div className="modal chi" style={{ maxWidth: 560 }}>
-        <div className="mhead"><h2>{tit}</h2><button type="button" className="icon" onClick={p.chiudi}>chiudi</button></div>
+        <div className="mhead"><h2>{tit}</h2><button type="button" className="icon" onClick={p.chiudi} aria-label="chiudi" title="chiudi">✕</button></div>
         <div className="mbody"><Scheda {...p} /></div>
       </div>
     </div>
