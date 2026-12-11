@@ -7,7 +7,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-export type Voce = { cosa: 'evento' | 'impegno' | 'percorso' | 'collega' | 'valore' | 'diario'; id: string };
+export type Voce = { cosa: 'evento' | 'impegno' | 'percorso' | 'collega' | 'valore' | 'diario' | 'farmaco'; id: string };
 export const chiaveVoce = (v: Voce) => `${v.cosa}:${v.id}`;
 
 /** Riporta in cima il contenuto del pannello (o la pagina, se il pannello non c'e'). */

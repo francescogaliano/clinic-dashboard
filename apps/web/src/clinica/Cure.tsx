@@ -3,7 +3,7 @@
  * di oggi da spuntare. Regola 5: si registra cio' che e' stato prescritto e
  * preso; nessun calcolo di dose, nessun consiglio («parlane col medico»).
  */
-import { useEffect, useState } from 'react';
+
 import type { Farmaco } from '@quadro/shared';
 import { corto, oggiIso } from './comuni';
 import type { Comuni } from './Quadro';
@@ -49,15 +49,14 @@ export function DoseOggi({ c, compatta = false }: { c: Comuni; compatta?: boolea
 }
 
 export function Cure(c: Comuni) {
-  const { d, nuovo, modifica, fuoco, puoScrivere } = c;
-  const [aperta, setAperta] = useState<string | null>(fuoco ?? null);
-  useEffect(() => { if (fuoco) setAperta(fuoco); }, [fuoco]);
+  const { d, nuovo, modifica, puoScrivere } = c;
   const prev = dosiPreviste(d.farmaci, 30);
   const prese = d.dosi.filter((x) => !x.slot.startsWith('bisogno') && x.giorno >= giorniIndietro(30)[0]!).length;
   const attivi = d.farmaci.filter((f) => !f.sospeso).sort((a, b) => a.nome.localeCompare(b.nome, 'it'));
   const gruppi = [...new Set(attivi.map((f) => f.trattamento.trim()))].sort((a, b) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b, 'it')));
   const sospese = d.farmaci.filter((f) => f.sospeso);
-  const scheda = (f: Farmaco) => <Scheda key={f.id} f={f} c={c} aperta={aperta === f.id} apri={() => setAperta(aperta === f.id ? null : f.id)} />;
+  /* il dettaglio di un farmaco si apre nel pannello, come tutto il resto */
+  const scheda = (f: Farmaco) => <Scheda key={f.id} f={f} c={c} aperta={false} apri={() => c.vai('farmaco', f.id)} />;
   return (
     <>
       <DoseOggi c={c} />
@@ -87,7 +86,12 @@ export function Cure(c: Comuni) {
   );
 }
 
-function Scheda({ f, c, aperta, apri }: { f: Farmaco; c: Comuni; aperta: boolean; apri: () => void }) {
+/** Il farmaco nel pannello dei dettagli: la stessa scheda, gia' aperta, senza la freccia. */
+export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
+  return <div className="fcard-pannello"><Scheda f={f} c={c} aperta apri={() => undefined} nelPannello /></div>;
+}
+
+function Scheda({ f, c, aperta, apri, nelPannello }: { f: Farmaco; c: Comuni; aperta: boolean; apri: () => void; nelPannello?: boolean }) {
   const { d, aree, modifica, esegui, puoScrivere } = c;
   const r = residuo(f, d.dosi), aut = autonomia(f, d.dosi);
   const bassa = !f.sospeso && aut !== null && aut <= 7;
@@ -112,12 +116,12 @@ function Scheda({ f, c, aperta, apri }: { f: Farmaco; c: Comuni; aperta: boolean
   const fasi = [...f.fasi].sort((a, b) => (a.dal < b.dal ? -1 : 1));
   return (
     <div className={`fcard${f.sospeso ? ' sosp' : ''}`}>
-      <button className="fcard-head" onClick={apri} aria-expanded={aperta} style={{ width: '100%', textAlign: 'left' }}>
+      <button type="button" className="fcard-head" onClick={apri} aria-expanded={nelPannello ? undefined : aperta} disabled={nelPannello} style={{ width: '100%', textAlign: 'left' }}>
         <div className="fcard-ico">{f.aree[0] ? aree.icona(f.aree[0]) : '💊'}</div>
         <div className="fcard-main"><h3>{f.nome}</h3>{sotto && <div className="fcard-sub">{sotto}</div>}</div>
         {f.sospeso ? <span className="fcard-bdg" style={{ background: 'var(--line-soft)', color: 'var(--ink-3)' }}>sospesa</span>
           : bassa && <span className="fcard-bdg" style={{ background: 'var(--male-bg)', color: 'var(--male)' }}>scorta bassa</span>}
-        <span className="fcard-chev" style={aperta ? { transform: 'rotate(180deg)' } : undefined}>▾</span>
+        {nelPannello ? null : <span className="fcard-chev">›</span>}
       </button>
       {aperta && (
         <div className="fcard-body">
