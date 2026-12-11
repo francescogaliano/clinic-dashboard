@@ -361,7 +361,9 @@ export function FoglioFatto({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: (
   const data = quando === 'oggi' ? oggi : quando === 'fissata' ? fissata! : altro;
   const vicino = (x: string) => Math.abs((Date.parse(x) - Date.parse(data)) / 86400000) <= 14;
   const usati = new Set(c.d.agenda.flatMap((x) => (x.evento_id && x.id !== s.id ? [x.evento_id] : [])));
-  const giaFatti = c.d.eventi.filter((e) => e.tipo === s.tipo && e.data <= oggi && !usati.has(e.id) && vicino(e.data)).sort((a, b) => (a.data < b.data ? 1 : -1)).slice(0, 4);
+  const gruppo = (t: string) => (t === 'visita' || t === 'sentire' ? 'v' : t === 'esame' || t === 'imaging' ? 'e' : t);
+  const prescritto = s.origine_id ? c.d.eventi.find((e) => e.id === s.origine_id)?.data ?? '' : '';
+  const giaFatti = c.d.eventi.filter((e) => gruppo(e.tipo) === gruppo(s.tipo) && e.data <= oggi && e.data >= prescritto && !usati.has(e.id) && vicino(e.data)).sort((a, b) => (a.data < b.data ? 1 : -1)).slice(0, 4);
   const t = TIPI_EVENTO[s.tipo];
   const [errore, setErrore] = useState<string>();
   const fai = (evento?: string) => {

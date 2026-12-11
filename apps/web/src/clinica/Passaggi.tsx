@@ -31,7 +31,10 @@ export type Mossa = { p: Passaggio; titolo: string; nota: string; quando: string
 export function prossimaMossa(s: Impegno): Mossa | null {
   if (s.fatto && !s.passaggi.some((p) => p.stato === 'da_fare' && (p.chiave === 'referto' || p.chiave === 'riportato' || p.chiave === 'fattura'))) return null;
   // per una visita il «referto» non è un passo da inseguire: cosa ha detto il medico si scrive nella visita
-  const p = s.passaggi.find((x) => x.stato === 'da_fare' && !(s.tipo === 'visita' && x.chiave === 'referto')
+  // il referto si insegue solo per esami e immagini; ricetta e ticket non servono piu' se e' gia' prenotato
+  const conReferto = s.tipo === 'esame' || s.tipo === 'imaging';
+  const p = s.passaggi.find((x) => x.stato === 'da_fare' && !(x.chiave === 'referto' && !conReferto)
+    && !(s.data && (x.chiave === 'impegnativa' || x.chiave === 'ticket'))
     && (!s.fatto || x.chiave === 'referto' || x.chiave === 'riportato' || x.chiave === 'fattura'));
   if (!p) return null;
   const pr = s.priorita as Priorita | '';

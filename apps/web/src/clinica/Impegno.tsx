@@ -345,7 +345,7 @@ function FoglioRicetta({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: () => 
         </>}
         {errore && err(errore)}
         <button className="im-btn">{come === 'carta' ? '📎 Carica la foto o il PDF' : 'Salva'}</button>
-        {p && p.stato !== 'da_fare' && <button type="button" className="tf-link im-indietro" onClick={() => { void c.esegui(Promise.all([azioni.passaggio(p.id, { stato: 'da_fare' }), ...(s.nre || s.nre_scade ? [azioni.modifica('agenda', s.id, { nre: '', nre_scade: null })] : [])])); chiudi(); }}>↩ non ce l'ho ancora (torna indietro)</button>}
+        {p && p.stato !== 'da_fare' && !s.data && <button type="button" className="tf-link im-indietro" onClick={() => { void c.esegui(Promise.all([azioni.passaggio(p.id, { stato: 'da_fare' }), ...(s.nre || s.nre_scade ? [azioni.modifica('agenda', s.id, { nre: '', nre_scade: null })] : [])])); chiudi(); }}>↩ non ce l'ho ancora (torna indietro)</button>}
       </form>
     </FoglioBasso>
   );
@@ -487,7 +487,7 @@ function FoglioGiaFatto({ s, ev, c, chiudi }: { s: Impegno; ev: Evento | null; c
         {c.puoScrivere && <button type="button" className="tf-link im-indietro" onClick={() => void indietro()}>↩ non è stat{s.tipo === 'visita' ? 'a fatta' : 'o fatto'}: rimetti da fare</button>}
         {errore && err(errore)}
         {errore && ev && <p className="im-nota">Se invece è giusto che sia fatto ma qualcosa è sbagliato, apri {la} registrat{s.tipo === 'visita' ? 'a' : 'o'} qui sopra e correggi da lì.</p>}
-        {errore && ev && c.puoScrivere && <button type="button" className="tf-link im-indietro" onClick={() => { void c.esegui(azioni.scollegaImpegno(s.id)).then(chiudi); }}>
+        {ev && c.puoScrivere && <button type="button" className="tf-link im-indietro" onClick={() => { void c.esegui(azioni.scollegaImpegno(s.id)).then(chiudi); }}>
           ⛓ è collegat{s.tipo === 'visita' ? 'a' : 'o'} alla registrazione sbagliata: scollega (la registrazione resta nell'archivio, questo torna da fare)</button>}
         {!errore && ev && <p className="im-nota">Tornando indietro, anche {s.tipo === 'visita' ? 'la visita registrata' : 'l\'esame registrato'} si toglie dall'archivio. Se c'è già qualcosa di suo (testo, valori, documenti, passi nati) non si tocca, e qui ti dico cosa.</p>}
       </div>

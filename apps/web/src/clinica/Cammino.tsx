@@ -55,7 +55,7 @@ export function statoDi(p: Percorso, d: Dati): StatoP {
   for (const s of d.agenda) {
     if (!(s.origine_id && dentro.has(s.origine_id)) && !(s.evento_id && dentro.has(s.evento_id))) continue;
     // solo cio' che resta dopo il «fatto» (referto, riportato, fattura); per una visita il referto non si insegue
-    const manca = s.fatto ? s.passaggi.find((x) => x.stato === 'da_fare' && ['referto', 'riportato', 'fattura'].includes(x.chiave) && !(s.tipo === 'visita' && x.chiave === 'referto')) : undefined;
+    const manca = s.fatto ? s.passaggi.find((x) => x.stato === 'da_fare' && ['referto', 'riportato', 'fattura'].includes(x.chiave) && !(x.chiave === 'referto' && s.tipo !== 'esame' && s.tipo !== 'imaging')) : undefined;
     if (manca) return { tipo: 'attesa', motivo: `per «${s.tit}» manca: ${etichetta(manca, s).toLowerCase()}` };
   }
   return { tipo: 'attesa', motivo: 'niente in programma' };

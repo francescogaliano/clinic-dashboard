@@ -467,3 +467,28 @@ describe('secondo giro dell\'analisi (11/12)', () => {
     expect((await a.c.patch(`/api/eventi/${figlio.id}`, { data: '2026-08-01', origine_id: null })).status).toBe(200);
   });
 });
+
+describe('terzo giro dell\'analisi (11/12)', () => {
+  const ev = async (c: ReturnType<typeof client>, p: string, corpo: Record<string, unknown>) => Evento.parse(await (await c.post(`/api/persone/${p}/eventi`, corpo)).json());
+
+  it('un promemoria fatto non diventa un episodio; cambiare tipo toglie i passi che non servono; l\'evento che chiude un impegno non cambia genere; la data non va prima della prescrizione', async () => {
+    const a = await prepara(await entraConConsensi(b, 'anna@esempio.it'));
+    const P = a.persona.id;
+    const cert = await a.nuovo({ tit: 'Chiedere il certificato', tipo: 'certificato' });
+    const f = Impegno.parse(await (await a.c.post(`/api/agenda/${cert.id}/fatto`, { crea: { data: '2026-12-09' } })).json());
+    expect(f).toMatchObject({ fatto: true, evento_id: null });
+    expect(Evento.array().parse(await (await a.c.get(`/api/persone/${P}/eventi`)).json()).some((e) => e.tit === 'Chiedere il certificato')).toBe(false);
+    // visita -> sentire: via ricetta, prenotazione, referto
+    const v = await a.nuovo({ tit: 'Controllo', tipo: 'visita', canale: 'pubblico' });
+    expect(v.passaggi.some((p) => p.chiave === 'impegnativa')).toBe(true);
+    const sv = Impegno.parse(await (await a.c.patch(`/api/agenda/${v.id}`, { tipo: 'sentire' })).json());
+    expect(sv.passaggi.filter((p) => p.stato === 'da_fare')).toEqual([]);
+    // un esame fatto non diventa una visita
+    const es = await a.nuovo({ tit: 'Prelievo', tipo: 'esame', origine_id: a.visita.id });
+    const fe = Impegno.parse(await (await a.c.post(`/api/agenda/${es.id}/fatto`, { crea: { data: '2026-11-10' } })).json());
+    expect((await a.c.patch(`/api/eventi/${fe.evento_id}`, { tipo: 'visita' })).status).toBe(400);
+    // e non si sposta prima della visita che l'ha prescritto (03/09)
+    expect((await a.c.patch(`/api/eventi/${fe.evento_id}`, { data: '2026-01-10' })).status).toBe(400);
+    expect((await a.c.patch(`/api/eventi/${fe.evento_id}`, { data: '2026-11-11' })).status).toBe(200);
+  });
+});

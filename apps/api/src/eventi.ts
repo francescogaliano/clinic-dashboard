@@ -159,7 +159,10 @@ eventi.patch('/eventi/:id', limiteJson, async (c) => {
     /* la data nuova sta fra cio' da cui nasce e cio' che ne è nato (l'ordine del percorso non si rovescia) */
     const lim = await c.env.DB.prepare(`SELECT
         (SELECT MAX(data) FROM eventi WHERE id = CASE WHEN ?3 = 1 THEN ?2 ELSE (SELECT origine_id FROM eventi WHERE id = ?1) END
-           OR id IN (SELECT da_id FROM provenienze WHERE evento_id = ?1)) AS prima,
+           OR id IN (SELECT da_id FROM provenienze WHERE evento_id = ?1)
+           -- e non prima di cio' che ha prescritto l'impegno che questo evento chiude
+           OR id IN (SELECT origine_id FROM scadenze WHERE evento_id = ?1)
+           OR id IN (SELECT p.da_id FROM provenienze p JOIN scadenze s ON s.id = p.scadenza_id WHERE s.evento_id = ?1)) AS prima,
         (SELECT MIN(data) FROM eventi WHERE origine_id = ?1 OR id IN (SELECT evento_id FROM provenienze WHERE da_id = ?1)) AS dopo`)
       .bind(id, m.origine_id ?? null, m.origine_id !== undefined ? 1 : 0).first<{ prima: string | null; dopo: string | null }>();
     const it = (x: string) => x.split('-').reverse().join('/');
@@ -197,6 +200,13 @@ eventi.patch('/eventi/:id', limiteJson, async (c) => {
       c.env.DB.prepare(`UPDATE passaggi SET fatto_il = ?1 WHERE chiave = 'fatto' AND stato = 'fatto' AND scadenza_id IN (SELECT id FROM scadenze WHERE evento_id = ?2)`).bind(m.data, id),
       c.env.DB.prepare(`UPDATE passaggi SET fatto_il = ?1 WHERE chiave IN ('impegnativa', 'prenotazione', 'ticket') AND stato = 'fatto' AND fatto_il > ?1
         AND scadenza_id IN (SELECT id FROM scadenze WHERE evento_id = ?2)`).bind(m.data, id));
+  }
+  if (m.tipo) {
+    // l'evento chiude un impegno: non puo' cambiare genere (una visita resta visita, un esame resta esame)
+    const gruppo = (t: string) => (t === 'visita' || t === 'sentire' ? 'v' : t === 'esame' || t === 'imaging' ? 'e' : t);
+    const chiude = await c.env.DB.prepare('SELECT tipo FROM scadenze WHERE evento_id = ? LIMIT 1').bind(id).first<{ tipo: string }>();
+    if (chiude && ['visita', 'esame', 'imaging', 'sentire'].includes(chiude.tipo) && gruppo(chiude.tipo) !== gruppo(m.tipo))
+      return c.json({ errore: "Chiude un appuntamento in agenda di un altro tipo: prima scollegalo, poi cambia il tipo" }, 400);
   }
   if (m.tipo && m.tipo !== 'esame' && m.tipo !== 'imaging') {
     // non e' piu' un esame: niente piu' esito da aspettare

@@ -3,7 +3,7 @@
  * packages/shared per le regole (data contro entro, note contro porta, per_id).
  */
 import { Hono } from 'hono';
-import { ChiudiImpegno, FissaImpegno, ModificaImpegno, NuovoImpegno, type Allegato, type Impegno } from '@quadro/shared';
+import { ChiudiImpegno, FissaImpegno, ModificaImpegno, NuovoImpegno, TIPI_CON_PASSAGGI, type Allegato, type Impegno } from '@quadro/shared';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { nuovoId } from './cripto';
@@ -166,6 +166,10 @@ agenda.patch('/agenda/:id', limiteJson, async (c) => {
       : (await c.env.DB.prepare('SELECT origine_id FROM scadenze WHERE id = ?').bind(id).first<{ origine_id: string | null }>())?.origine_id ?? null;
     istruzioni.push(...istruzioniProvenienze(c.env.DB, acc.personaId, { scadenza_id: id }, m.anche_da, principale));
   }
+  if (m.tipo && !(TIPI_CON_PASSAGGI as readonly string[]).includes(m.tipo)) {
+    // non e' piu' una visita o un esame: via i passi del modello non ancora fatti (ricetta, prenotazione, referto…)
+    istruzioni.push(c.env.DB.prepare(`DELETE FROM passaggi WHERE scadenza_id = ? AND aggiunto = 0 AND stato = 'da_fare'`).bind(id));
+  }
   if (m.tipo && !m.canale) {
     // diventa una visita o un esame: se non ha ancora i passi (ricetta, prenotazione…), nascono ora
     const ha = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM passaggi WHERE scadenza_id = ?').bind(id).first<{ n: number }>();
@@ -272,6 +276,13 @@ agenda.post('/agenda/:id/fatto', limiteJson, async (c) => {
   }
   /* «Segna fatto il …»: l'impegno diventa un evento dell'archivio (stessi dati, stesse origini, stesse
      aree), così entra nel percorso e, se è un esame, aspetta l'esito. Mai nel futuro. */
+  /* un promemoria, un certificato, un vaccino: fatto e basta, senza un evento nell'archivio (non e' un
+     episodio da diario ne' una tappa del percorso) */
+  if (!d.data.evento_id && d.data.crea && s1 && !['visita', 'esame', 'imaging', 'sentire', 'terapia'].includes(s1.tipo)) {
+    if (d.data.crea.data > oggi) return c.json({ errore: 'Non si puo\' segnare fatto nel futuro' }, 400);
+    dataFatto = d.data.crea.data; // il giorno detto resta sul passo «fatto»
+    d.data.crea = undefined;
+  }
   let eventoId = d.data.evento_id;
   const nuovo: D1PreparedStatement[] = [];
   if (!eventoId && d.data.crea) {
@@ -309,7 +320,7 @@ agenda.post('/agenda/:id/fatto', limiteJson, async (c) => {
     // se l'evento ha già il suo referto, anche il referto
     // il giorno in cui è stato fatto: quello detto, o quello dell'evento collegato, altrimenti oggi
     c.env.DB.prepare(`UPDATE passaggi SET stato = 'fatto', fatto_il = COALESCE(?, (SELECT data FROM eventi WHERE id = ?), ?)
-                      WHERE scadenza_id = ? AND chiave = 'fatto' AND stato = 'da_fare'`).bind(d.data.crea?.data ?? null, eventoId ?? null, oggi, id),
+                      WHERE scadenza_id = ? AND chiave = 'fatto' AND stato = 'da_fare'`).bind(d.data.crea?.data ?? null, eventoId ?? null, dataFatto, id),
     ...(d.data.evento_id ? [c.env.DB.prepare(`UPDATE passaggi SET stato = 'fatto', fatto_il = ?, allegato_id = COALESCE(allegato_id,
         (SELECT a.id FROM allegati a WHERE a.evento_id = ? AND a.tipo_doc IN ('referto', 'lettera_dimissione') ORDER BY a.ordine LIMIT 1))
       WHERE scadenza_id = ? AND chiave = 'referto' AND stato = 'da_fare'
