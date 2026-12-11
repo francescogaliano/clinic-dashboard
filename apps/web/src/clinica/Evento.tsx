@@ -1,0 +1,366 @@
+/*
+ * Il pannello di una visita, di un esame o di un'immagine GIA' FATTI. Stesso schema dell'impegno
+ * (Impegno.tsx), per chi apre e non sa niente:
+ *   testata a banda (colore del percorso, titolo, stato in un'etichetta)
+ *   → la linea dei passi, tutti toccabili:
+ *       visita:  Fatta → Cosa ha detto → Prossimi passi
+ *       esame:   Fatto → Esito → Al medico
+ *   → «quando e dove» (si cambia con ✎)
+ *   → «Adesso»: una frase e UN pulsante, secondo il punto in cui si e'
+ *   → il contenuto: cosa ha detto il medico / i valori come stampati / il referto scritto
+ *   → cosa ne e' nato (con lo stato), documenti, collegato a
+ *   → dettagli chiusi: modifiche a pezzi, ognuna con i suoi controlli; il modulo intero solo come link.
+ * Regola 5: i valori si mostrano come stampati, senza colori o giudizi; l'intervallo e' quello del referto.
+ */
+import { useState, type FormEvent, type ReactNode } from 'react';
+import type { Evento } from '@quadro/shared';
+import { TIPI_EVENTO, corto, gg, numero, oggiIso } from './comuni';
+import { azioni } from './dati';
+import type { Comuni } from './Quadro';
+import type { Banda } from './Pannello';
+import { FoglioBasso } from './Telefono';
+import { esitoAtteso, testoAttesa, fonteAttesa } from './Esito';
+import { CollegatoA, RichiestoDa, ValoriRichiesti } from './Legami';
+import { LinkDoc } from './Documenti';
+import { coloreDi, iconaDi, nomeDi, percorsi, percorsoDi } from './Percorsi';
+import { serie } from './Valori';
+import { Legami } from './Storia';
+import { TIPI_SCHEDA } from './Impegno';
+
+const giorno = (x: string) => new Date(`${x.slice(0, 10)}T12:00:00`).toLocaleDateString('it-IT', {
+  weekday: 'long', day: 'numeric', month: 'long', ...(new Date(`${x.slice(0, 10)}T12:00:00`).getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
+const err = (m: string) => <p className="im-err" role="alert">{m}</p>;
+
+/** Che cosa ne e' gia' nato: eventi figli, impegni prescritti ancora aperti, terapie, condizioni. */
+function nati(e: Evento, d: Comuni['d']) {
+  const figli = d.eventi.filter((x) => x.origine_id === e.id || x.anche_da.includes(e.id)).sort((a, b) => (a.data < b.data ? -1 : 1));
+  const prescritti = d.agenda.filter((x) => (x.origine_id === e.id || x.anche_da.includes(e.id)) && !x.evento_id);
+  const terapie = d.farmaci.filter((f) => f.origine_id === e.id);
+  const condizioni = d.condizioni.filter((x) => x.origine_id === e.id);
+  return { figli, prescritti, terapie, condizioni, tanti: figli.length + prescritti.length + terapie.length + condizioni.length };
+}
+
+type Stato = { chip: NonNullable<Banda['chip']>; scritto: boolean; esito: boolean; portato: boolean };
+/** A che punto e' un evento fatto, detto come lo direbbe una persona. */
+export function statoEvento(e: Evento, d: Comuni['d']): Stato {
+  const n = nati(e, d);
+  if (e.tipo === 'visita') {
+    const scritto = Boolean(e.testo.trim()) || n.tanti > 0;
+    return { chip: scritto ? { t: 'Fatta', cl: 'ok' } : { t: 'Cosa ha detto?', cl: 'attesa' }, scritto, esito: true, portato: n.tanti > 0 };
+  }
+  const att = esitoAtteso(e, d);
+  if (att) return { chip: att.ritardo ? { t: 'Esito in ritardo', cl: 'tardi' } : { t: "Aspetta l'esito", cl: 'esito' }, scritto: false, esito: false, portato: false };
+  const portato = n.tanti > 0;
+  return { chip: portato ? { t: 'Fatto', cl: 'ok' } : { t: 'Esito arrivato', cl: 'ok' }, scritto: true, esito: true, portato };
+}
+
+/** La testata del pannello per un evento fatto. */
+export function bandaEvento(e: Evento, c: Comuni): { titolo: string; sotto: string; banda: Banda } {
+  const t = TIPI_EVENTO[e.tipo] ?? TIPI_EVENTO.nota!;
+  const p = percorsoDi(percorsi(c.d)).get(e.id);
+  const nelP = p && (p.membri.length > 1 || p.attesa.length > 0) ? p : undefined;
+  return { titolo: e.tit || t.eti, sotto: `${t.eti} · ${corto(e.data)}`,
+    banda: { colore: nelP ? coloreDi(nelP, c) : t.colore, icona: nelP ? iconaDi(nelP, c) : t.icona, chip: statoEvento(e, c.d).chip } };
+}
+
+function Riga({ ico, tit, sotto, dopo, onClick, cl }: { ico: string; tit: ReactNode; sotto?: ReactNode; dopo?: ReactNode; onClick?: () => void; cl?: string }) {
+  const dentro = <><i aria-hidden="true">{ico}</i><span><b>{tit}</b>{sotto && <span className="im-s">{sotto}</span>}</span>{dopo ?? (onClick ? <em aria-hidden="true">›</em> : <span />)}</>;
+  return onClick ? <button type="button" className={`im-r${cl ? ` ${cl}` : ''}`} onClick={onClick}>{dentro}</button> : <div className={`im-r${cl ? ` ${cl}` : ''}`}>{dentro}</div>;
+}
+
+type Foglio = 'quando' | 'detto' | 'esito' | 'nome' | 'aree' | null;
+
+export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
+  const { d, vai, modifica, nuovo, puoScrivere, esegui } = c;
+  const [foglio, setFoglio] = useState<Foglio>(null);
+  const t = TIPI_EVENTO[e.tipo] ?? TIPI_EVENTO.nota!;
+  const visita = e.tipo === 'visita';
+  const imaging = e.tipo === 'imaging';
+  const st = statoEvento(e, d);
+  const n = nati(e, d);
+  const att = esitoAtteso(e, d);
+  const medico = e.medico_id ? d.medici.find((m) => m.id === e.medico_id) : undefined;
+  const chi = medico?.nome || e.chi;
+  const padre = e.origine_id ? d.eventi.find((x) => x.id === e.origine_id) : undefined;
+  const ancheDa = e.anche_da.map((id) => d.eventi.find((x) => x.id === id)).filter((x): x is Evento => Boolean(x));
+  const chiDi = (x: Evento) => (x.medico_id ? d.medici.find((m) => m.id === x.medico_id)?.nome : '') || x.chi;
+  const chiHaChiesto = padre ? chiDi(padre) : ancheDa[0] ? chiDi(ancheDa[0]) : '';
+  const chiuso = d.agenda.find((x) => x.evento_id === e.id);
+  const pp = percorsoDi(percorsi(d)).get(e.id);
+  const perc = pp && (pp.membri.length > 1 || pp.attesa.length > 0) ? pp : undefined;
+  /* la prossima visita gia' in agenda nello stesso percorso: e' li' che si porta l'esito */
+  const pm = percorsoDi(percorsi(d));
+  const visitaDopo = !visita && pp ? d.agenda.filter((x) => x.tipo === 'visita' && !x.fatto && x.origine_id && pm.get(x.origine_id) === pp)
+    .sort((a, b) => ((a.data ?? '9') < (b.data ?? '9') ? -1 : 1))[0] : undefined;
+  const misure = d.misure.filter((m) => m.evento_id === e.id);
+  const valori = serie(d.analiti, misure);
+  const conRichieste = d.richieste.some((r) => r.evento_id === e.id);
+  const docs = [...e.allegati];
+  const segnato = d.statoPercorsi.esiti.find((x) => x.evento_id === e.id);
+  const carica = () => nuovo(`documento:referto:e:${e.id}`);
+  const prossimo = () => modifica('riunisci:', e.id);
+  const prescrivi = () => modifica('prescrizioni', e.id);
+
+  /* la linea dei passi: tutti, fino in fondo, e ognuno si tocca */
+  type Passo = { n: string; st: 'ok' | 'ora' | ''; fai: () => void; aiuto: string };
+  const passi: Passo[] = visita ? [
+    { n: 'Visita fatta', st: 'ok', fai: () => setFoglio('quando'), aiuto: 'giorno, posto, medico' },
+    { n: 'Cosa ha detto', st: st.scritto ? 'ok' : 'ora', fai: () => setFoglio('detto'), aiuto: 'scrivi o correggi' },
+    { n: 'Prossimi passi', st: n.tanti > 0 ? 'ok' : e.testo.trim() ? 'ora' : '', fai: prescrivi, aiuto: 'esami, medicine, controlli chiesti' },
+  ] : [
+    { n: imaging ? 'Fatto' : 'Esame fatto', st: 'ok', fai: () => setFoglio('quando'), aiuto: 'giorno, posto' },
+    { n: 'Esito', st: st.esito ? 'ok' : 'ora', fai: () => setFoglio('esito'), aiuto: st.esito ? 'vedi o torna indietro' : 'carica il referto' },
+    { n: 'Al medico', st: st.portato ? 'ok' : st.esito ? 'ora' : '', fai: prossimo, aiuto: 'la visita in cui l\'hai portato' },
+  ];
+
+  /* «Adesso»: una frase e un pulsante */
+  const adesso: { cl: string; tit: string; nota?: string; btn?: [string, () => void]; altri?: [string, () => void][] } =
+    visita && !st.scritto ? { cl: 'ambra', tit: 'Cosa ha detto il medico?', nota: 'scrivilo con parole tue: come sta, cosa cambia, cosa ha chiesto di fare',
+      btn: ['✍ Scrivi cosa ha detto', () => setFoglio('detto')], altri: [['ha chiesto esami, medicine o un controllo', prescrivi]] }
+    : visita && n.tanti === 0 ? { cl: 'verde', tit: 'Ha chiesto altro?', nota: 'esami, medicine o un controllo: aggiungili e diventano i prossimi passi da fare',
+      btn: ['＋ Esami, medicine, controlli', prescrivi] }
+    : visita ? { cl: 'verde', tit: 'Tutto segnato', nota: `${n.tanti} ${n.tanti === 1 ? 'cosa nata' : 'cose nate'} da questa visita: sono qui sotto` }
+    : att ? { cl: att.ritardo ? 'rosso' : 'ambra', tit: att.ritardo ? 'L\'esito è in ritardo' : 'Esito da ricevere', nota: testoAttesa(att),
+      btn: ['📄 Carica il referto', carica], altri: [['arrivato, niente da caricare', () => void esegui(azioni.esito(d.profilo.id, e.id, 'ricevuto'))], ['non arriverà', () => void esegui(azioni.esito(d.profilo.id, e.id, 'non_arriva'))]] }
+    : !st.portato && visitaDopo ? { cl: 'verde', tit: `Esito arrivato: portalo alla visita ${visitaDopo.data ? `di ${giorno(visitaDopo.data)}` : 'da prenotare'}`,
+      nota: `«${visitaDopo.tit}»${visitaDopo.dove ? `, ${visitaDopo.dove}` : ''}`,
+      btn: ['Apri la visita', () => vai('agenda', visitaDopo.id)], altri: [['l\'ha già visto un medico: segna il passo', prossimo]] }
+    : !st.portato ? { cl: 'verde', tit: `Esito arrivato: portalo ${chiHaChiesto ? `a ${chiHaChiesto}` : 'al medico'}`, nota: 'quando c\'è la visita in cui lo vede, segnala: così il percorso va avanti',
+      btn: ['＋ Segna il passo dopo', prossimo] }
+    : { cl: 'verde', tit: 'Fatto e visto', nota: 'il seguito è qui sotto, in «Cosa ne è nato»' };
+
+  const statoImpegno = (s: (typeof n.prescritti)[number]) => (s.data ? (gg(s.data) < 0 ? 'passato: fatto?' : `fissato ${corto(s.data)}`) : `da prenotare${s.entro ? ` entro ${corto(s.entro)}` : ''}`);
+
+  return (
+    <div className="im" style={{ ['--t' as string]: t.colore }}>
+      <ol className="im-fasi" aria-label="A che punto è">
+        {passi.map((x) => <li key={x.n} className={x.st}>
+          <button type="button" disabled={!puoScrivere} onClick={x.fai} title={x.aiuto}><i aria-hidden="true">{x.st === 'ok' ? '✓' : ''}</i>{x.n}</button></li>)}
+      </ol>
+
+      <div className="im-quando">
+        <span className="im-cal" aria-hidden="true"><small>{new Date(`${e.data}T12:00:00`).toLocaleDateString('it-IT', { month: 'short' })}</small><b>{Number(e.data.slice(8, 10))}</b>
+          <span>{new Date(`${e.data}T12:00:00`).getFullYear()}</span></span>
+        <button type="button" className="im-q" disabled={!puoScrivere} onClick={() => setFoglio('quando')} aria-label="Cambia giorno, posto o medico">
+          <b>{gg(e.data) === 0 ? 'Oggi' : gg(e.data) === -1 ? 'Ieri' : giorno(e.data)}{e.ora ? ` alle ${e.ora}` : ''}</b>
+          {(e.dove || chi) && <span>{[e.dove, chi].filter(Boolean).join(' · ')}</span>}
+        </button>
+        {puoScrivere && <button type="button" className="im-mod" onClick={() => setFoglio('quando')} aria-label="Cambia giorno, posto o medico">✎</button>}
+      </div>
+
+      <div className={`im-adesso ${adesso.cl}`}>
+        <small>Adesso</small><b>{adesso.tit}</b>{adesso.nota && <span>{adesso.nota}</span>}
+        {puoScrivere && adesso.btn && <button type="button" className="im-btn" onClick={adesso.btn[1]}>{adesso.btn[0]}</button>}
+        {puoScrivere && adesso.altri?.map(([x, f]) => <button key={x} type="button" className="tf-link im-altro" onClick={f}>{x}</button>)}
+      </div>
+
+      {e.testo.trim() && (
+        <section className="im-sez"><h3>{visita ? 'Cosa ha detto il medico' : imaging ? 'Il referto' : 'Note'}
+          {puoScrivere && <button type="button" className="im-mod-t" onClick={() => setFoglio('detto')}>✎ cambia</button>}</h3>
+          <p className="ev-testo">{e.testo}</p>
+        </section>
+      )}
+
+      {valori.length > 0 && (
+        <section className="im-sez"><h3>I valori <span className="ev-n">{valori.length}, come scritti sul referto</span></h3>
+          <div className="ev-valori">
+            {valori.slice(0, 12).map((s) => { const m = s.misure[0]!; const o = m.orig ?? m;
+              const rif = o.min !== null && o.max !== null ? `${numero(o.min)}–${numero(o.max)}` : o.min !== null ? `≥ ${numero(o.min)}` : o.max !== null ? `≤ ${numero(o.max)}` : '';
+              return (
+                <button key={s.chiave} type="button" className="ev-v" onClick={() => vai('valore', s.chiave)}>
+                  <span className="ev-v-n">{s.a.nome}{s.spec && <small> · {s.spec}</small>}</span>
+                  <b>{o.valore !== null ? numero(o.valore) : m.testo} <small>{o.um}</small></b>
+                  <span className="ev-v-r">{rif && `rif. ${rif}`}</span>
+                </button>); })}
+          </div>
+          {valori.length > 12 && <button type="button" className="tf-link" onClick={() => vai('valori', `evento:${e.id}`)}>tutti i {valori.length} valori ›</button>}
+        </section>
+      )}
+
+      {(padre || ancheDa.length > 0) && !visita && <RichiestoDa e={e} c={c} />}
+      {!conRichieste ? null : <ValoriRichiesti e={e} c={c} />}
+
+      {n.tanti > 0 && (
+        <section className="im-sez"><h3>Cosa ne è nato</h3>
+          {n.figli.map((x) => <Riga key={x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '•'} tit={x.tit || TIPI_EVENTO[x.tipo]?.eti} sotto={`${TIPI_EVENTO[x.tipo]?.eti ?? ''} · fatto ${corto(x.data)}`}
+            dopo={<span className="ml-chip ok">fatto</span>} onClick={() => vai('storia', x.id)} />)}
+          {n.prescritti.map((x) => <Riga key={x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '⏳'} tit={x.tit} sotto={statoImpegno(x)}
+            dopo={<span className={`ml-chip ${x.data && gg(x.data) < 0 ? 'tardi' : 'attesa'}`}>da fare</span>} onClick={() => vai('agenda', x.id)} />)}
+          {n.terapie.map((f) => <Riga key={f.id} ico="💊" tit={f.nome} sotto={[f.dose, f.freq].filter(Boolean).join(' · ') || 'terapia'}
+            dopo={<span className={`ml-chip ${f.sospeso ? '' : 'ok'}`}>{f.sospeso ? 'sospesa' : 'in corso'}</span>} onClick={() => vai('farmaco', f.id)} />)}
+          {n.condizioni.map((x) => <Riga key={x.id} ico="⚕" tit={x.nome} sotto="condizione emersa" onClick={() => modifica('condizioni', x.id)} />)}
+          {puoScrivere && <button type="button" className="tf-link im-altro" onClick={visita ? prescrivi : prossimo}>＋ {visita ? 'altri esami, medicine, controlli' : 'un altro passo'}</button>}
+        </section>
+      )}
+
+      {docs.length > 0 && <section className="im-sez"><h3>Documenti{puoScrivere && <button type="button" className="im-mod-t" onClick={carica}>＋ aggiungi</button>}</h3>
+        <div className="dt-lista">{docs.map((a) => <LinkDoc key={a.id} a={a} className="dt-doc" />)}</div></section>}
+
+      {(perc || (visita && (padre || ancheDa.length > 0)) || chiuso) && (
+        <section className="im-sez"><h3>Collegato a</h3>
+          {perc && <Riga ico={iconaDi(perc, c)} tit={`Percorso «${nomeDi(perc, d)}»`} sotto="tutti i passi, dall'inizio" onClick={() => vai('percorso', perc.radice.id)} />}
+          {visita && padre && <Riga ico={TIPI_EVENTO[padre.tipo]?.icona ?? '•'} tit={`${visita ? 'Viene da' : 'Chiesto in'}: ${padre.tit}`} sotto={[corto(padre.data), chiDi(padre)].filter(Boolean).join(' · ')} onClick={() => vai('storia', padre.id)} />}
+          {visita && ancheDa.map((x) => <Riga key={x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '•'} tit={`Anche da: ${x.tit}`} sotto={corto(x.data)} onClick={() => vai('storia', x.id)} />)}
+          {chiuso && <Riga ico="📅" tit={`Era in agenda: ${chiuso.tit}`} sotto="ricetta, prenotazione, cosa portare" onClick={() => vai('agenda', chiuso.id)} />}
+        </section>
+      )}
+
+      <details className="im-det">
+        <summary>Dettagli e modifiche</summary>
+        {e.aree.length > 0 && <div className="dt-aree">{e.aree.map((a) => <span key={a} className="fchip a" style={{ ['--c' as string]: c.aree.colore(a) }}>{c.aree.icona(a)} {c.aree.nome(a)}</span>)}</div>}
+        <CollegatoA x={{ tipo: 'evento', id: e.id }} c={c} propri={e.allegati.map((a) => `documento:${a.id}`)} />
+        {puoScrivere && <div className="im-det-az">
+          <button type="button" className="mini" onClick={() => setFoglio('quando')}>✎ quando, dove, medico</button>
+          <button type="button" className="mini" onClick={() => setFoglio('detto')}>✎ {visita ? 'cosa ha detto' : imaging ? 'testo del referto' : 'note'}</button>
+          <button type="button" className="mini" onClick={() => setFoglio('nome')}>✎ nome e tipo</button>
+          <button type="button" className="mini" onClick={() => setFoglio('aree')}>✎ aree del corpo</button>
+          {!visita && <button type="button" className="mini" onClick={() => setFoglio('esito')}>📄 esito</button>}
+          <button type="button" className="mini" onClick={carica}>📎 aggiungi un documento</button>
+          <button type="button" className="mini" onClick={prossimo}>＋ prossimo passo</button>
+          <Legami e={e} d={d} esegui={esegui} />
+          <button type="button" className="tf-link im-tutto" onClick={() => modifica('eventi', e.id)}>tutti i campi insieme</button>
+        </div>}
+      </details>
+
+      {foglio === 'quando' && <FoglioQuando e={e} c={c} chiudi={() => setFoglio(null)} />}
+      {foglio === 'detto' && <FoglioDetto e={e} c={c} chiudi={() => setFoglio(null)} />}
+      {foglio === 'nome' && <FoglioNome e={e} c={c} chiudi={() => setFoglio(null)} />}
+      {foglio === 'aree' && <FoglioAree e={e} c={c} chiudi={() => setFoglio(null)} />}
+      {foglio === 'esito' && <FoglioEsitoFatto e={e} c={c} segnato={segnato?.stato ?? null} carica={carica} chiudi={() => setFoglio(null)} />}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ fogli: un pezzo per volta, con i controlli */
+
+function FoglioQuando({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi: () => void }) {
+  const [errore, setErrore] = useState<string>();
+  async function salva(ev: FormEvent<HTMLFormElement>) {
+    ev.preventDefault();
+    const f = new FormData(ev.currentTarget);
+    const v = (k: string) => String(f.get(k) ?? '').trim();
+    if (!v('data')) { setErrore('Manca il giorno.'); return; }
+    if (v('data') > oggiIso()) { setErrore('Il giorno è nel futuro: una cosa fatta ha una data passata. Se è ancora da fare, va in agenda.'); return; }
+    if (v('ora') && !/^([01]\d|2[0-3]):[0-5]\d$/.test(v('ora'))) { setErrore('L\'ora va scritta come 08:30.'); return; }
+    const medico_id = v('medico') || null;
+    const nomeMedico = medico_id ? c.d.medici.find((m) => m.id === medico_id)?.nome ?? '' : '';
+    await c.esegui(azioni.modifica('eventi', e.id, { data: v('data'), ora: v('ora'), dove: v('dove'), medico_id, chi: medico_id ? nomeMedico : v('chi') }));
+    chiudi();
+  }
+  return (
+    <FoglioBasso titolo="Quando, dove, con chi" chiudi={chiudi}>
+      <form className="im-form" onSubmit={(x) => void salva(x)} noValidate>
+        <p className="tf-foglio-sotto"><b>{e.tit}</b></p>
+        <div className="im-due"><label>Che giorno *<input type="date" name="data" max={oggiIso()} defaultValue={e.data} /></label>
+          <label>A che ora<input type="time" name="ora" defaultValue={e.ora} /></label></div>
+        <label>Dove<input name="dove" defaultValue={e.dove} placeholder="es. Ospedale San Carlo, ambulatorio 3" /></label>
+        <div className="im-due"><label>Medico (dalla rubrica)<select name="medico" defaultValue={e.medico_id ?? ''}><option value="">—</option>{c.d.medici.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}</select></label>
+          <label>Oppure scritto a mano<input name="chi" defaultValue={e.medico_id ? '' : e.chi} placeholder="nome come sul referto" /></label></div>
+        {errore && err(errore)}
+        <button className="im-btn">Salva</button>
+      </form>
+    </FoglioBasso>
+  );
+}
+
+function FoglioDetto({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi: () => void }) {
+  const [errore, setErrore] = useState<string>();
+  const visita = e.tipo === 'visita';
+  async function salva(ev: FormEvent<HTMLFormElement>) {
+    ev.preventDefault();
+    const testo = String(new FormData(ev.currentTarget).get('testo') ?? '').trim();
+    if (!testo && !e.testo.trim()) { setErrore(visita ? 'Scrivi almeno una frase: anche solo «tutto stabile, controllo tra 6 mesi».' : 'Scrivi il testo, o chiudi senza salvare.'); return; }
+    await c.esegui(azioni.modifica('eventi', e.id, { testo }));
+    chiudi();
+    if (visita && !e.testo.trim() && testo) c.modifica('prescrizioni', e.id);
+  }
+  return (
+    <FoglioBasso titolo={visita ? 'Cosa ha detto il medico' : e.tipo === 'imaging' ? 'Il testo del referto' : 'Note sull\'esame'} chiudi={chiudi}>
+      <form className="im-form" onSubmit={(x) => void salva(x)} noValidate>
+        <p className="tf-foglio-sotto"><b>{e.tit}</b> · {corto(e.data)}</p>
+        <label>{visita ? 'Con parole tue' : e.tipo === 'imaging' ? 'Copia le conclusioni come sono scritte' : 'Quello che vuoi ricordare'}
+          <textarea name="testo" rows={7} defaultValue={e.testo} autoFocus
+            placeholder={visita ? 'es. Pressione buona. Continua la terapia. Rifare gli esami del sangue tra 3 mesi, poi controllo.' : ''} /></label>
+        {visita && !e.testo.trim() && <p className="im-nota">Dopo il salvataggio ti chiedo se ha prescritto esami, medicine o controlli: diventano i prossimi passi.</p>}
+        {errore && err(errore)}
+        <button className="im-btn">Salva</button>
+      </form>
+    </FoglioBasso>
+  );
+}
+
+function FoglioNome({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi: () => void }) {
+  const [errore, setErrore] = useState<string>();
+  async function salva(ev: FormEvent<HTMLFormElement>) {
+    ev.preventDefault();
+    const f = new FormData(ev.currentTarget);
+    const tit = String(f.get('tit') ?? '').trim();
+    if (!tit) { setErrore('Serve un nome, per esempio «Ecocardiogramma».'); return; }
+    await c.esegui(azioni.modifica('eventi', e.id, { tit, tipo: String(f.get('tipo')) }));
+    chiudi();
+  }
+  return (
+    <FoglioBasso titolo="Nome e tipo" chiudi={chiudi}>
+      <form className="im-form" onSubmit={(x) => void salva(x)} noValidate>
+        <label>Come si chiama *<input name="tit" defaultValue={e.tit} /></label>
+        <label>Che cos'è<select name="tipo" defaultValue={e.tipo}>{[...TIPI_SCHEDA, 'nota'].map((x) => <option key={x} value={x}>{TIPI_EVENTO[x]?.eti ?? x}</option>)}</select></label>
+        {errore && err(errore)}
+        <button className="im-btn">Salva</button>
+      </form>
+    </FoglioBasso>
+  );
+}
+
+function FoglioAree({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi: () => void }) {
+  const [sel, setSel] = useState(new Set(e.aree));
+  const [errore, setErrore] = useState<string>();
+  async function salva(ev: FormEvent<HTMLFormElement>) {
+    ev.preventDefault();
+    if (!sel.size) { setErrore('Scegli almeno un\'area: serve per trovarlo e metterlo nel percorso giusto.'); return; }
+    await c.esegui(azioni.modifica('eventi', e.id, { aree: [...sel] }));
+    chiudi();
+  }
+  return (
+    <FoglioBasso titolo="Aree del corpo" chiudi={chiudi}>
+      <form className="im-form" onSubmit={(x) => void salva(x)} noValidate>
+        <p className="tf-foglio-sotto">Di cosa si occupa <b>{e.tit}</b>? Puoi sceglierne più di una.</p>
+        <div className="im-scelte">
+          {c.aree.tutte.map((a) => { const on = sel.has(a.id); return (
+            <button key={a.id} type="button" role="checkbox" aria-checked={on} className={`im-scelta${on ? ' on' : ''}`}
+              onClick={() => { const s = new Set(sel); if (on) s.delete(a.id); else s.add(a.id); setSel(s); setErrore(undefined); }}>
+              <span aria-hidden="true">{c.aree.icona(a.id)}</span><span><b>{a.nome}</b></span></button>); })}
+        </div>
+        {errore && err(errore)}
+        <button className="im-btn">Salva</button>
+      </form>
+    </FoglioBasso>
+  );
+}
+
+/** L'esito: caricarlo, segnarlo arrivato o perso, e tornare indietro se era sbagliato. */
+function FoglioEsitoFatto({ e, c, segnato, carica, chiudi }: { e: Evento; c: Comuni; segnato: string | null; carica: () => void; chiudi: () => void }) {
+  const att = esitoAtteso(e, c.d);
+  const haValori = c.d.misure.some((m) => m.evento_id === e.id);
+  const haTesto = e.tipo === 'imaging' && Boolean(e.testo.trim());
+  const haDoc = e.allegati.length > 0 || c.d.documenti.some((x) => x.evento_id === e.id) || haTesto;
+  const fai = (stato: 'ricevuto' | 'non_arriva' | null) => { chiudi(); void c.esegui(azioni.esito(c.d.profilo.id, e.id, stato)); };
+  return (
+    <FoglioBasso titolo="L'esito" chiudi={chiudi}>
+      <div className="im-form">
+        <p className="tf-foglio-sotto"><b>{e.tit}</b> del {corto(e.data)}{e.dove ? `, ${e.dove}` : ''}
+          {att && <><br />{testoAttesa(att).replace(/^f/, 'F')}.<br /><small className="esito-fonte">{fonteAttesa(att)}</small></>}</p>
+        <div className="esito-scelte">
+          <button type="button" className="tf-riga" onClick={() => { chiudi(); carica(); }}>
+            <span className="tf-ico" aria-hidden="true">📄</span><span className="tf-t"><b>{haDoc ? 'Aggiungi un altro documento' : 'È arrivato: carico il referto'}</b><small>foto o PDF; i valori si possono trascrivere dopo</small></span><span className="tf-vai" aria-hidden="true">›</span>
+          </button>
+          {!haValori && !haDoc && segnato !== 'ricevuto' && <button type="button" className="tf-riga" disabled={!c.puoScrivere} onClick={() => fai('ricevuto')}>
+            <span className="tf-ico" aria-hidden="true">✓</span><span className="tf-t"><b>Arrivato, niente da caricare</b><small>per esempio letto sul portale</small></span></button>}
+          {!haValori && !haDoc && segnato !== 'non_arriva' && <button type="button" className="tf-riga" disabled={!c.puoScrivere} onClick={() => fai('non_arriva')}>
+            <span className="tf-ico" aria-hidden="true">✕</span><span className="tf-t"><b>Non arriverà</b><small>per esempio un esame annullato</small></span></button>}
+          {segnato && !haValori && !haDoc && <button type="button" className="tf-link im-indietro" disabled={!c.puoScrivere} onClick={() => fai(null)}>↩ non è ancora arrivato (torna indietro)</button>}
+        </div>
+        {(haValori || haDoc) && <p className="im-nota">{haValori ? 'Ci sono già i valori' : haTesto ? 'Il referto è già scritto nel testo' : 'C\'è già un documento'}: l'esito risulta arrivato.{!haTesto && ' Per tornare indietro si toglie il documento.'}</p>}
+      </div>
+    </FoglioBasso>
+  );
+}

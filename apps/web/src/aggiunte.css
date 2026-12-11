@@ -1346,3 +1346,15 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .im-scelta.on{background:color-mix(in srgb, var(--visita) 12%, var(--panel)); box-shadow:inset 4px 0 0 var(--visita)}
 .im-due{display:grid; grid-template-columns:1fr 1fr; gap:10px}
 .im-form textarea, .im-form input, .im-form select{font:inherit; font-size:15px}
+
+/* ------------------------------------------------ pannello di una visita / esame gia' fatti (Evento.tsx) */
+.ev-testo{margin:0; padding:4px 16px 10px; font-size:15.5px; line-height:1.55; white-space:pre-line; max-width:66ch}
+.ev-n{font:inherit; font-weight:400; text-transform:none; letter-spacing:0; color:var(--ink-3); margin-left:6px; font-size:12px}
+.ev-valori{display:flex; flex-direction:column}
+.ev-v{display:grid; grid-template-columns:1fr auto; grid-template-areas:"n v" "n r"; column-gap:12px; align-items:center; width:100%; text-align:left;
+  font:inherit; color:var(--ink); background:none; border:0; border-top:1px solid var(--line-soft); padding:7px 16px; min-height:44px; cursor:pointer}
+.ev-v:hover{background:var(--line-soft)}
+.ev-v-n{grid-area:n; font-size:14.5px} .ev-v-n small{color:var(--ink-3)}
+.ev-v b{grid-area:v; text-align:right; font-variant-numeric:tabular-nums; font-size:15px} .ev-v b small{font-weight:400; color:var(--ink-3); font-size:12px}
+.ev-v-r{grid-area:r; text-align:right; font-size:11.5px; color:var(--ink-3); font-variant-numeric:tabular-nums}
+.im-sez > .tf-link{margin:6px 16px 4px}

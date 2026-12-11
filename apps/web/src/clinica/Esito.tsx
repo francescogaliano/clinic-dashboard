@@ -67,6 +67,8 @@ export function esitoAtteso(e: Evento, d: Dati): Attesa | null {
   const giorni = -gg(e.data);
   if (giorni < 0 || giorni > 120) return null;
   if (d.misure.some((m) => m.evento_id === e.id)) return null;
+  /* un'immagine con il referto gia' trascritto nel testo ha il suo esito */
+  if (e.tipo === 'imaging' && e.testo.trim()) return null;
   if (e.allegati.length > 0 || d.documenti.some((x) => x.evento_id === e.id)) return null;
   if (d.statoPercorsi.esiti.some((x) => x.evento_id === e.id)) return null;
   const t = giorniTipici(e, d);
