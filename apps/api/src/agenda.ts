@@ -10,7 +10,7 @@ import { nuovoId } from './cripto';
 import { accessoPersona, accessoRiga, dellaPersona, leggiJson, limiteJson, oggiRoma, primoErrore } from './comuni';
 import { COLONNE_ALLEGATO, limiteAllegato, salvaAllegato } from './eventi';
 import { registra, voceRegistro } from './registro';
-import { caricaPassaggi, canaleAbituale, istruzioneSpunta, istruzioniCambioCanale, istruzioniModello } from './passaggi';
+import { annullaFatto, caricaPassaggi, canaleAbituale, istruzioneSpunta, istruzioniCambioCanale, istruzioniModello } from './passaggi';
 
 import { caricaProvenienze, controllaOrigini, istruzioniProvenienze } from './provenienze';
 export const agenda = new Hono<Contesto>();
@@ -276,9 +276,10 @@ agenda.post('/agenda/:id/fatto', limiteJson, async (c) => {
   }
   /* «Segna fatto il …»: l'impegno diventa un evento dell'archivio (stessi dati, stesse origini, stesse
      aree), così entra nel percorso e, se è un esame, aspetta l'esito. Mai nel futuro. */
-  /* un promemoria, un certificato, un vaccino: fatto e basta, senza un evento nell'archivio (non e' un
+  /* un promemoria, un certificato, un vaccino, una medicina da iniziare: fatto e basta (la medicina vive
+     nelle Cure, non diventa una visita ne' un evento a parte), senza un evento nell'archivio (non e' un
      episodio da diario ne' una tappa del percorso) */
-  if (!d.data.evento_id && d.data.crea && s1 && !['visita', 'esame', 'imaging', 'sentire', 'terapia'].includes(s1.tipo)) {
+  if (!d.data.evento_id && d.data.crea && s1 && !['visita', 'esame', 'imaging', 'sentire'].includes(s1.tipo)) {
     if (d.data.crea.data > oggi) return c.json({ errore: 'Non si puo\' segnare fatto nel futuro' }, 400);
     dataFatto = d.data.crea.data; // il giorno detto resta sul passo «fatto»
     d.data.crea = undefined;
@@ -298,7 +299,7 @@ agenda.post('/agenda/:id/fatto', limiteJson, async (c) => {
       return c.json({ errore: `Non può essere stato fatto prima del ${origini.ultima.split('-').reverse().join('/')}, quando è stato prescritto` }, 400);
     eventoId = nuovoId('ev');
     // «sentire il medico», fatto, è una visita a distanza
-    const tipo = s.tipo === 'sentire' ? 'visita' : ['visita', 'esame', 'imaging', 'terapia'].includes(s.tipo) ? s.tipo : 'nota';
+    const tipo = s.tipo === 'sentire' ? 'visita' : s.tipo;
     nuovo.push(
       c.env.DB.prepare(`INSERT INTO eventi (id, persona_id, data, ora, tipo, tit, dove, chi, disciplina, origine_id, medico_id, modalita)
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
@@ -314,7 +315,9 @@ agenda.post('/agenda/:id/fatto', limiteJson, async (c) => {
     ...nuovo,
     c.env.DB.prepare('UPDATE scadenze SET fatto = 1, evento_id = ? WHERE id = ?').bind(eventoId, id),
     // fatto vuol dire che ricetta e prenotazione c'erano: si chiudono, mai con una data dopo quella in cui è stato fatto
-    c.env.DB.prepare(`UPDATE passaggi SET stato = 'fatto', fatto_il = CASE WHEN fatto_il IS NULL OR fatto_il > ?1 THEN ?1 ELSE fatto_il END
+    // quelli ancora da fare si segnano «automatici», così tornano da fare se l'impegno si riapre
+    c.env.DB.prepare(`UPDATE passaggi SET automatico = CASE WHEN stato = 'da_fare' THEN 1 ELSE automatico END, stato = 'fatto',
+                        fatto_il = CASE WHEN fatto_il IS NULL OR fatto_il > ?1 THEN ?1 ELSE fatto_il END
                       WHERE scadenza_id = ?2 AND chiave IN ('impegnativa', 'prenotazione', 'ticket') AND stato <> 'saltato'`).bind(d.data.crea?.data ?? dataFatto, id),
     // chiuso = fatto: nel giorno detto («segna fatto il …»), altrimenti nel giorno fissato, altrimenti oggi;
     // se l'evento ha già il suo referto, anche il referto
@@ -339,9 +342,10 @@ agenda.post('/agenda/:id/riapri', async (c) => {
   const s0 = await c.env.DB.prepare('SELECT evento_id FROM scadenze WHERE id = ?').bind(id).first<{ evento_id: string | null }>();
   if (s0?.evento_id) return c.json({ errore: "È chiuso con una visita o un esame registrato: per rimetterlo da fare usa «non è stato fatto» su quello" }, 409);
   await c.env.DB.batch([
+    // riaperto: «fatto» e «referto» tornano da fare, altrimenti la linea dei passi direbbe ancora «fatto»;
+    // ricetta, prenotazione e ticket chiusi insieme al «fatto» tornano com'erano
+    ...annullaFatto(c.env.DB, 'id = ?', id),
     c.env.DB.prepare('UPDATE scadenze SET fatto = 0, evento_id = NULL WHERE id = ?').bind(id),
-    // riaperto: «fatto» e «referto» tornano da fare, altrimenti la linea dei passi direbbe ancora «fatto»
-    c.env.DB.prepare(`UPDATE passaggi SET stato = 'da_fare', fatto_il = NULL, allegato_id = NULL WHERE scadenza_id = ? AND chiave IN ('fatto', 'referto')`).bind(id),
     voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'agenda/' + id, dettaglio: { riaperto: true } }),
   ]);
   const [agg] = await caricaImpegni(c.env.DB, acc.personaId, { soloId: id, stato: 'tutti' });
@@ -379,7 +383,7 @@ agenda.post('/eventi/:id/da-fare', async (c) => {
   const ha = [e.testo.trim() ? 'il testo scritto' : '', n?.valori ? `${n.valori} valori` : '', n?.documenti ? `${n.documenti} documenti` : '',
     n?.nati ? 'qualcosa che è nato da qui' : '', n?.esito ? "l'esito segnato" : '', n?.legami ? 'dei collegamenti' : '',
     n?.percorso ? 'il nome del percorso' : '', n?.richieste ? 'cosa chiedeva il medico' : ''].filter(Boolean);
-  if (ha.length) return c.json({ errore: `Non si può rimettere da fare: c'è già ${ha.join(', ').replace(/, ([^,]*)$/, ' e $1')}. Se è stato fatto davvero, lascialo così; se è sbagliato solo il giorno, correggilo con «Giorno, posto, medico».` }, 409);
+  if (ha.length) return c.json({ errore: `Non si può rimettere da fare: c'è già ${ha.join(', ').replace(/, ([^,]*)$/, ' e $1')}. Se è stato fatto davvero, lascialo così; se è sbagliato solo il giorno, correggilo con «Giorno, posto, medico».${n?.esito && ha.length === 1 ? " Se l'esito è stato segnato per sbaglio, toglilo prima: apri «Esito» e scegli «non è ancora arrivato»." : ''}` }, 409);
 
   const oggi = oggiRoma();
   const chiuso = await db.prepare('SELECT id FROM scadenze WHERE evento_id = ? ORDER BY id LIMIT 1').bind(id).first<{ id: string }>();
@@ -392,8 +396,7 @@ agenda.post('/eventi/:id/da-fare', async (c) => {
     impegnoId = chiuso.id;
     await db.batch([
       // tutti gli impegni che questo evento chiudeva (di regola uno solo) tornano da fare
-      db.prepare(`UPDATE passaggi SET stato = 'da_fare', fatto_il = NULL, allegato_id = NULL
-                  WHERE chiave IN ('fatto', 'referto') AND scadenza_id IN (SELECT id FROM scadenze WHERE evento_id = ?)`).bind(id),
+      ...annullaFatto(db, 'evento_id = ?', id),
       db.prepare('UPDATE scadenze SET fatto = 0, evento_id = NULL WHERE evento_id = ?').bind(id),
       voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'agenda/' + impegnoId, dettaglio: { riaperto: true } }),
       ...fine,
@@ -431,7 +434,7 @@ agenda.post('/agenda/:id/scollega', async (c) => {
   const s = await c.env.DB.prepare('SELECT evento_id FROM scadenze WHERE id = ?').bind(id).first<{ evento_id: string | null }>();
   if (!s?.evento_id) return c.json({ errore: 'Non è collegato a nessuna visita o esame' }, 400);
   await c.env.DB.batch([
-    c.env.DB.prepare(`UPDATE passaggi SET stato = 'da_fare', fatto_il = NULL, allegato_id = NULL WHERE scadenza_id = ? AND chiave IN ('fatto', 'referto')`).bind(id),
+    ...annullaFatto(c.env.DB, 'id = ?', id),
     c.env.DB.prepare('UPDATE scadenze SET fatto = 0, evento_id = NULL WHERE id = ?').bind(id),
     voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'agenda/' + id, dettaglio: { scollegato: true } }),
   ]);

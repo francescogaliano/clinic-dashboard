@@ -1419,3 +1419,6 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .lead .act, button.mini{min-height:36px}
 .im-mod-t{min-height:32px; padding:4px 10px}
 .im-fasi button{min-height:44px}
+
+/* matitina e piccoli pulsanti a icona: almeno 44px da toccare col pollice */
+.icon.tocco{min-width:44px; min-height:44px; display:inline-flex; align-items:center; justify-content:center; font-size:14px}

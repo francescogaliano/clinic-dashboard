@@ -82,6 +82,11 @@ function Riga({ ico, tit, sotto, dopo, onClick, cl }: { ico: string; tit: ReactN
 
 type Foglio = 'quando' | 'detto' | 'esito' | 'nome' | 'aree' | 'fatto' | 'doppione' | 'passo' | null;
 
+/** Come si chiama il «fatto» di un evento: una visita al telefono o per messaggio è «sentito il medico». */
+const DISTANZA = ['telefono', 'email', 'messaggio', 'video'];
+export const nomeFattoEvento = (e: Evento) =>
+  e.tipo === 'visita' ? (DISTANZA.includes(e.modalita) ? 'Sentito il medico' : 'Visita fatta') : e.tipo === 'esame' ? 'Esame fatto' : 'Fatto';
+
 export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
   const { d, vai, modifica, nuovo, puoScrivere, esegui } = c;
   const [foglio, setFoglio] = useState<Foglio>(null);
@@ -121,13 +126,15 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
   /* la linea dei passi: tutti, fino in fondo, e ognuno si tocca */
   type Passo = { n: string; st: 'ok' | 'ora' | ''; fai: () => void; aiuto: string };
   const passi: Passo[] = visita ? [
-    { n: 'Visita fatta', st: 'ok', fai: () => setFoglio('fatto'), aiuto: 'cambia, o rimettila da fare' },
+    { n: nomeFattoEvento(e), st: 'ok', fai: () => setFoglio('fatto'), aiuto: 'cambia, o rimettila da fare' },
     { n: 'Cosa ha detto', st: st.scritto ? 'ok' : 'ora', fai: () => setFoglio('detto'), aiuto: 'scrivi o correggi' },
     { n: 'Prossimi passi', st: n.tanti > 0 ? 'ok' : e.testo.trim() ? 'ora' : '', fai: () => { if (!apriEVai(`nato-${e.id}`)) prescrivi(); }, aiuto: n.tanti > 0 ? 'vedi i prossimi passi e aggiungine' : 'esami, medicine, controlli chiesti' },
   ] : [
-    { n: imaging ? 'Fatto' : 'Esame fatto', st: 'ok', fai: () => setFoglio('fatto'), aiuto: 'cambia, o rimettilo da fare' },
+    { n: nomeFattoEvento(e), st: 'ok', fai: () => setFoglio('fatto'), aiuto: 'cambia, o rimettilo da fare' },
     { n: st.esitoStato === 'non_arriva' ? 'Non arriva' : 'Esito', st: st.esito ? 'ok' : 'ora', fai: () => setFoglio('esito'), aiuto: st.esito ? 'vedi o torna indietro' : 'carica il referto' },
-    { n: 'Al medico', st: st.portato ? 'ok' : st.esito && st.esitoStato !== 'non_arriva' ? 'ora' : '', fai: () => { if (!apriEVai(`nato-${e.id}`)) prossimo(); }, aiuto: 'la visita in cui l\'hai portato' },
+    // se l'esito non arriverà, non c'è niente da portare al medico: il passo non si mostra
+    ...(st.esitoStato === 'non_arriva' && !st.portato ? [] : [
+      { n: 'Al medico', st: st.portato ? 'ok' : st.esito ? 'ora' : '', fai: () => { if (!apriEVai(`nato-${e.id}`)) prossimo(); }, aiuto: 'la visita in cui l\'hai portato' } as Passo]),
   ];
 
   /* «Adesso»: una frase e un pulsante */
@@ -166,7 +173,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
         <span className="im-cal" aria-hidden="true"><small>{new Date(`${e.data}T12:00:00`).toLocaleDateString('it-IT', { month: 'short' })}</small><b>{Number(e.data.slice(8, 10))}</b>
           <span>{new Date(`${e.data}T12:00:00`).getFullYear()}</span></span>
         <button type="button" className="im-q" disabled={!puoScrivere} onClick={() => setFoglio('quando')} aria-label="Cambia giorno, posto o medico">
-          <small className="im-q-eti">{visita ? 'Visita fatta' : imaging ? 'Fatto' : 'Esame fatto'}</small>
+          <small className="im-q-eti">{nomeFattoEvento(e)}</small>
           <b>{gg(e.data) === 0 ? 'Oggi' : gg(e.data) === -1 ? 'Ieri' : giorno(e.data)}{e.ora ? ` alle ${e.ora}` : ''}</b>
           {(e.dove || chi) && <span>{[e.dove, chi].filter(Boolean).join(' · ')}</span>}
           {!visita && arrivo && <span className="im-q-esito">esito arrivato il {corto(arrivo)}</span>}
@@ -340,7 +347,7 @@ function FoglioFatto({ e, c, cambia, chiudi }: { e: Evento; c: Comuni; cambia: (
     } catch (x) { setErrore(messaggio(x)); setLavoro(false); }
   }
   return (
-    <FoglioBasso titolo={e.tipo === 'visita' ? 'Visita fatta' : 'Esame fatto'} chiudi={chiudi}>
+    <FoglioBasso titolo={nomeFattoEvento(e)} chiudi={chiudi}>
       <div className="im-form">
         <Modifichi di={e.tit} cosa={`se è stat${e.tipo === 'visita' ? 'a fatta' : 'o fatto'} davvero (segnato ${giorno(e.data)})`} />
         <div className="esito-scelte">

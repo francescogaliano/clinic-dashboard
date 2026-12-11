@@ -56,7 +56,8 @@ describe('passaggi', () => {
     const anna = await entraConConsensi(b, 'anna@esempio.it');
     const { impegno } = await prepara(anna);
     const p1 = await impegno({ tit: 'Visita oculistica', tipo: 'visita', disciplina: 'oculistica', canale: 'privato' });
-    expect(stato(p1)).toEqual(['prenotazione:da_fare', 'fatto:da_fare', 'referto:da_fare']);
+    // una visita non ha il passo «referto»: cosa ha detto il medico si scrive nella visita
+    expect(stato(p1)).toEqual(['prenotazione:da_fare', 'fatto:da_fare']);
     const p2 = await impegno({ tit: 'Controllo oculistico', tipo: 'visita', disciplina: 'oculistica' });
     expect(p2.canale).toBe('privato');
     const altra = await impegno({ tit: 'Visita cardiologica', tipo: 'visita', disciplina: 'cardiologia' });

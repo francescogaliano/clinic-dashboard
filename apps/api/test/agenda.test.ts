@@ -492,3 +492,61 @@ describe('terzo giro dell\'analisi (11/12)', () => {
     expect((await a.c.patch(`/api/eventi/${fe.evento_id}`, { data: '2026-11-11' })).status).toBe(200);
   });
 });
+
+describe('collaudo, terzo giro (11/12): tornare da fare rimette le cose come erano', () => {
+  const stato = (i: { passaggi: { chiave: string; stato: string }[] }, k: string) => i.passaggi.find((p) => p.chiave === k)?.stato;
+
+  it('una visita mai prenotata, segnata fatta e poi scollegata, torna da prenotare e senza giorno', async () => {
+    const a = await prepara(await entraConConsensi(b, 'anna@esempio.it'));
+    const i = await a.nuovo({ tit: 'Dermatologo', tipo: 'visita', canale: 'pubblico' });
+    expect(i.data).toBeNull();
+    expect(stato(i, 'prenotazione')).toBe('da_fare');
+    const f = Impegno.parse(await (await a.c.post(`/api/agenda/${i.id}/fatto`, { crea: { data: '2026-12-05' } })).json());
+    expect(stato(f, 'prenotazione')).toBe('fatto');
+    expect(stato(f, 'impegnativa')).toBe('fatto');
+    // correggere il giorno della visita non da' un giorno all'impegno che non l'aveva
+    expect((await a.c.patch(`/api/eventi/${f.evento_id}`, { data: '2026-12-03' })).status).toBe(200);
+    const sc = Impegno.parse(await (await a.c.post(`/api/agenda/${i.id}/scollega`)).json());
+    expect(sc).toMatchObject({ fatto: false, evento_id: null, data: null });
+    expect(stato(sc, 'prenotazione')).toBe('da_fare');
+    expect(stato(sc, 'impegnativa')).toBe('da_fare');
+    expect(stato(sc, 'fatto')).toBe('da_fare');
+  });
+
+  it('rimettere da fare (riapri, «non è stato fatto», visita eliminata) riapre solo cio\' che si era chiuso da solo', async () => {
+    const a = await prepara(await entraConConsensi(b, 'anna@esempio.it'));
+    // ricetta spuntata a mano: resta; prenotazione chiusa dal «fatto»: torna da fare
+    const i = await a.nuovo({ tit: 'Cardiologo', tipo: 'visita', canale: 'pubblico' });
+    const ric = i.passaggi.find((p) => p.chiave === 'impegnativa')!;
+    expect((await a.c.patch(`/api/passaggi/${ric.id}`, { stato: 'fatto', fatto_il: '2026-11-20' })).status).toBe(200);
+    const f = Impegno.parse(await (await a.c.post(`/api/agenda/${i.id}/fatto`, {})).json());
+    const r = await a.c.post(`/api/eventi/${f.evento_id}/da-fare`);
+    expect(r.status).toBe(200);
+    const g = Impegno.parse(await r.json());
+    expect(g).toMatchObject({ id: i.id, fatto: false, data: null });
+    expect(stato(g, 'impegnativa')).toBe('fatto');
+    expect(g.passaggi.find((p) => p.chiave === 'impegnativa')?.fatto_il).toBe('2026-11-20');
+    expect(stato(g, 'prenotazione')).toBe('da_fare');
+    // prenotata con un giorno: eliminare la visita fatta lascia la prenotazione e il giorno
+    const j = await a.nuovo({ tit: 'Eco', tipo: 'esame', data: '2026-12-01', canale: 'pubblico' });
+    expect(stato(j, 'prenotazione')).toBe('fatto');
+    const fj = Impegno.parse(await (await a.c.post(`/api/agenda/${j.id}/fatto`, {})).json());
+    expect((await a.c.del(`/api/eventi/${fj.evento_id}`)).status).toBeLessThan(300);
+    const dj = Impegno.array().parse(await (await a.c.get(`/api/persone/${a.persona.id}/agenda?stato=tutti`)).json()).find((x) => x.id === j.id)!;
+    expect(dj).toMatchObject({ fatto: false, data: '2026-12-01' });
+    expect(stato(dj, 'prenotazione')).toBe('fatto');
+    // un promemoria fatto e riaperto: torna com'era
+    const p = await a.nuovo({ tit: 'Chiamare il CUP', tipo: 'altro' });
+    await a.c.post(`/api/agenda/${p.id}/fatto`, {});
+    const rp = Impegno.parse(await (await a.c.post(`/api/agenda/${p.id}/riapri`)).json());
+    expect(rp).toMatchObject({ fatto: false, data: null });
+  });
+
+  it('una medicina da iniziare, segnata fatta, non diventa un evento dell\'archivio', async () => {
+    const a = await prepara(await entraConConsensi(b, 'anna@esempio.it'));
+    const t = await a.nuovo({ tit: 'Iniziare la cura nuova', tipo: 'terapia' });
+    const f = Impegno.parse(await (await a.c.post(`/api/agenda/${t.id}/fatto`, { crea: { data: '2026-12-09' } })).json());
+    expect(f).toMatchObject({ fatto: true, evento_id: null });
+    expect(Evento.array().parse(await (await a.c.get(`/api/persone/${a.persona.id}/eventi`)).json()).some((e) => e.tit === 'Iniziare la cura nuova')).toBe(false);
+  });
+});

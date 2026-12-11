@@ -21,7 +21,7 @@ import { nuovoId } from './cripto';
 import type { Capacita } from './permessi';
 import { NON_TROVATO, accessoPersona, accessoRiga, dellaPersona, leggiJson, limiteJson, oggiRoma, primoErrore } from './comuni';
 import { registra, voceRegistro } from './registro';
-import { PASSAGGIO_DEL_DOCUMENTO, istruzioneSpunta } from './passaggi';
+import { PASSAGGIO_DEL_DOCUMENTO, annullaFatto, istruzioneSpunta } from './passaggi';
 import { caricaProvenienze, controllaOrigini, istruzioniProvenienze } from './provenienze';
 
 export const eventi = new Hono<Contesto>();
@@ -196,7 +196,8 @@ eventi.patch('/eventi/:id', limiteJson, async (c) => {
     // il giorno corretto vale anche per l'impegno che questo evento chiude: la sua data e i suoi passi
     // (ricetta e prenotazione non restano dopo il giorno in cui e' stato fatto)
     istruzioni.push(
-      c.env.DB.prepare('UPDATE scadenze SET data = ?, entro = NULL WHERE evento_id = ?').bind(m.data, id),
+      // il giorno dell'impegno segue la visita solo se l'impegno ne aveva uno (era prenotato)
+      c.env.DB.prepare('UPDATE scadenze SET data = ?, entro = NULL WHERE evento_id = ? AND data IS NOT NULL').bind(m.data, id),
       c.env.DB.prepare(`UPDATE passaggi SET fatto_il = ?1 WHERE chiave = 'fatto' AND stato = 'fatto' AND scadenza_id IN (SELECT id FROM scadenze WHERE evento_id = ?2)`).bind(m.data, id),
       c.env.DB.prepare(`UPDATE passaggi SET fatto_il = ?1 WHERE chiave IN ('impegnativa', 'prenotazione', 'ticket') AND stato = 'fatto' AND fatto_il > ?1
         AND scadenza_id IN (SELECT id FROM scadenze WHERE evento_id = ?2)`).bind(m.data, id));
@@ -242,8 +243,7 @@ eventi.delete('/eventi/:id', async (c) => {
   const chiavi = (await c.env.DB.prepare('SELECT chiave FROM allegati WHERE evento_id = ? AND chiave IS NOT NULL').bind(id).all<{ chiave: string }>()).results.map((r) => r.chiave);
   await c.env.DB.batch([
     // l'impegno che questo evento chiudeva torna da fare (prima di eliminare: poi evento_id sarebbe già NULL)
-    c.env.DB.prepare(`UPDATE passaggi SET stato = 'da_fare', fatto_il = NULL, allegato_id = NULL
-                      WHERE chiave IN ('fatto', 'referto') AND scadenza_id IN (SELECT id FROM scadenze WHERE evento_id = ?)`).bind(id),
+    ...annullaFatto(c.env.DB, 'evento_id = ?', id),
     c.env.DB.prepare('UPDATE scadenze SET fatto = 0, evento_id = NULL WHERE evento_id = ?').bind(id),
     c.env.DB.prepare('DELETE FROM eventi WHERE id = ?').bind(id),
     voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'eliminazione', risorsa: 'eventi/' + id, dettaglio: { file: chiavi.length } }),

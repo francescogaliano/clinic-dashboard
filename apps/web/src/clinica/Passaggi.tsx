@@ -14,7 +14,7 @@ import { FoglioBasso } from './Telefono';
 
 export function etichetta(p: Passaggio, s: Impegno): string {
   if (p.chiave === 'altro') return p.etichetta;
-  if (p.chiave === 'fatto') return s.tipo === 'visita' ? 'Visita fatta' : 'Esame fatto';
+  if (p.chiave === 'fatto') return s.tipo === 'visita' ? 'Visita fatta' : s.tipo === 'sentire' ? 'Sentito il medico' : s.tipo === 'esame' || s.tipo === 'imaging' ? 'Esame fatto' : 'Fatto';
   return p.etichetta || PASSAGGI[p.chiave].eti;
 }
 const piu = (data: string, giorni: number) => { const t = new Date(`${data}T12:00:00`); t.setDate(t.getDate() + giorni); return t.toISOString().slice(0, 10); };
@@ -123,7 +123,7 @@ export function Passaggi({ s, c, prenota, chiudi, soloElenco = false }: { s: Imp
     const x = doc(p);
     const base = p.stato === 'fatto' ? [corto(p.fatto_il), NOMI_MODALITA[p.modalita]].filter(Boolean).join(' · ')
       : p.stato === 'saltato' ? 'saltato'
-      : [m?.p.id === p.id ? 'adesso' : '', NOMI_MODALITA[p.modalita]].filter(Boolean).join(' · ') || 'da fare';
+      : [m?.p.id === p.id ? (p.chiave === 'fatto' && s.data && gg(s.data) > 0 ? fraQuanto(s.data) : 'adesso') : '', NOMI_MODALITA[p.modalita]].filter(Boolean).join(' · ') || 'da fare';
     return <>{base}{x && <> · 📎 {x.etichetta || 'documento'}</>}</>;
   };
 
@@ -150,7 +150,7 @@ export function Passaggi({ s, c, prenota, chiudi, soloElenco = false }: { s: Imp
         {puoScrivere && <button type="button" className="tf-link" onClick={() => setFoglio('nuovo')}>＋ un passo</button>}
       </div>
       <ol className="pas-elenco">
-        {s.passaggi.map((p) => (
+        {s.passaggi.filter((p) => p.chiave !== 'referto' || s.tipo === 'esame' || s.tipo === 'imaging' || p.stato !== 'da_fare').map((p) => (
           <li key={p.id} className={`pas-r ${p.stato}${m?.p.id === p.id ? ' ora' : ''}`}>
             <button type="button" className="pas-pallino" disabled={!puoScrivere} aria-label={`${etichetta(p, s)}: ${p.stato === 'fatto' ? 'segna da fare' : 'segna fatto'}`}
               onClick={() => tocca(p)}>{p.stato === 'fatto' ? '✓' : p.stato === 'saltato' ? '–' : ''}</button>

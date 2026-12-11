@@ -33,7 +33,7 @@ export function Guscio({ children }: { children: ReactNode }) {
       <aside className="acc-marchio" aria-label="Quadro Clinico">
         <Logo />
         <h1 className="tit">La salute di chi ami,<br />in un posto solo.</h1>
-        <p className="lead">Referti, esami, medicine e appuntamenti di tuo padre, di tua madre o di chi segui. In ordine, e condivisi con chi ti da' una mano.</p>
+        <p className="lead">Referti, esami, medicine e appuntamenti di tuo padre, di tua madre o di chi segui. In ordine, e condivisi con chi ti dà una mano.</p>
         <div className="rassic">
           <div><i aria-hidden="true">🇪🇺</i><span><b>I dati restano in Europa</b><small>Server nell'Unione europea, nessuna pubblicita', niente venduto a nessuno.</small></span></div>
           <div><i aria-hidden="true">🔑</i><span><b>Niente password da ricordare</b><small>Entri con un codice che arriva alla tua email.</small></span></div>

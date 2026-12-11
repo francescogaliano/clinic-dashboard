@@ -73,8 +73,11 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
   /* Tasto indietro del telefono e del browser: ogni sezione e ogni finestra aperta sono un passo
      nella cronologia, così «indietro» chiude la finestra o torna alla sezione di prima. */
   useEffect(() => {
-    const h = location.hash.slice(1) || 'oggi';
-    const [iniziale, f] = VECCHIE[h] ?? [SEZIONI.some(([id]) => id === h) ? (h as Sezione) : 'oggi', undefined];
+    const dalHash = (): [Sezione, string | undefined] => {
+      const h = location.hash.slice(1) || 'oggi';
+      return VECCHIE[h] ?? [SEZIONI.some(([id]) => id === h) ? (h as Sezione) : 'oggi', undefined];
+    };
+    const [iniziale, f] = dalHash();
     setTab(iniziale); setFuoco(f);
     history.replaceState({ tab: iniziale, fuoco: f }, '', `#${iniziale}`);
     /* ogni passo della cronologia ricorda sezione, punto (fuoco) e pagina di dettaglio aperta;
@@ -83,6 +86,13 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
       const st = (e.state ?? {}) as Stato;
       /* la chiusura del pannello l'abbiamo chiesta noi (con history.back) */
       if (saltaPop.current) { saltaPop.current = false; return; }
+      /* indirizzo cambiato a mano (#cure, un collegamento): nessuno stato salvato, vale l'indirizzo;
+         finestre e pannelli aperti si chiudono */
+      if (!e.state) {
+        const [t, f2] = dalHash();
+        setModulo(null); if (pilaRif.current.length) chiudiSubito();
+        setTab(t); setFuoco(f2); history.replaceState({ tab: t, fuoco: f2 } satisfies Stato, '', `#${t}`); return;
+      }
       /* un foglio aperto sopra il pannello: «indietro» chiude solo il foglio (e se c'è scritto qualcosa, prima chiede) */
       if (document.querySelector('.tf-foglio')) {
         history.pushState(e.state, '', location.hash);

@@ -151,7 +151,7 @@ function Tu({ io, mancanti, passi, onFatto }: { io: Io; mancanti: Mancante[]; pa
             </details>
           ))}
         </div>
-        <p className="acc-nota">In breve: i dati sono tuoi, restano in Europa e li vede solo chi inviti. Quadro non da' pareri medici. Puoi cancellare tutto quando vuoi.</p>
+        <p className="acc-nota">In breve: i dati sono tuoi, restano in Europa e li vede solo chi inviti. Quadro non dà pareri medici. Puoi cancellare tutto quando vuoi.</p>
         <label className="acc-spunta"><input type="checkbox" required />
           <span>Ho letto e accetto {mancanti.map((t) => DOCUMENTI[t].titolo.toLowerCase()).join(' e ')}.</span></label>
       </>}

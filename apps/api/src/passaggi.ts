@@ -52,21 +52,25 @@ export async function istruzioniModello(db: D1Database, personaId: string, scade
     saltati = inEntrambi((r) => r.stato === 'saltato');
     aggiunti = [...inEntrambi((r) => r.aggiunto === 1)].filter((k) => !MODELLI_PASSAGGI[canale].includes(k));
   }
-  const ordine = [...MODELLI_PASSAGGI[canale], ...aggiunti].sort((a, b) => CHIAVI_PASSAGGIO.indexOf(a) - CHIAVI_PASSAGGIO.indexOf(b));
+  // il referto si ritira per esami e immagini; per una visita cosa ha detto il medico si scrive nella visita
+  const conReferto = tipo === 'esame' || tipo === 'imaging';
+  const ordine = [...MODELLI_PASSAGGI[canale], ...aggiunti].filter((k) => k !== 'referto' || conReferto)
+    .sort((a, b) => CHIAVI_PASSAGGIO.indexOf(a) - CHIAVI_PASSAGGIO.indexOf(b));
   // scritto con la data già fissata: la prenotazione c'è, e con lei cio' che la precede (impegnativa, ticket)
   const finoA = giaPrenotato ? ordine.indexOf('prenotazione') : -1;
   return ordine.map((k, i) => {
     const st = saltati.has(k) ? 'saltato' : i <= finoA ? 'fatto' : 'da_fare';
     return db.prepare(
       `INSERT INTO passaggi (id, persona_id, scadenza_id, ordine, chiave, stato, fatto_il, aggiunto) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).bind(nuovoId('pas'), personaId, scadenzaId, (i + 1) * PASSO, k, st, st === 'fatto' ? oggi() : null, aggiunti.includes(k) ? 1 : 0);
+    // già prenotato quando lo scrivi: fatto, ma non sappiamo quando (non oggi)
+    ).bind(nuovoId('pas'), personaId, scadenzaId, (i + 1) * PASSO, k, st, null, aggiunti.includes(k) ? 1 : 0);
   });
 }
 
 /** Cambio di canale: i passaggi del modello non ancora fatti lasciano il posto a quelli del nuovo modello. */
 export async function istruzioniCambioCanale(db: D1Database, personaId: string, scadenzaId: string, tipo: string, canale: Canale): Promise<D1PreparedStatement[]> {
   if (!(TIPI_CON_PASSAGGI as readonly string[]).includes(tipo)) return [];
-  const modello = MODELLI_PASSAGGI[canale];
+  const modello = MODELLI_PASSAGGI[canale].filter((k) => k !== 'referto' || tipo === 'esame' || tipo === 'imaging');
   const esistenti = (await db.prepare('SELECT chiave FROM passaggi WHERE scadenza_id = ?').bind(scadenzaId).all<{ chiave: ChiavePassaggio }>()).results.map((r) => r.chiave);
   return [
     db.prepare(`DELETE FROM passaggi WHERE scadenza_id = ? AND aggiunto = 0 AND stato = 'da_fare' AND chiave NOT IN (${modello.map(() => '?').join(', ')})`).bind(scadenzaId, ...modello),
@@ -130,7 +134,7 @@ passaggi.patch('/passaggi/:id', limiteJson, async (c) => {
   if (m.medico_id && !(await dellaPersona(c.env.DB, 'medici', m.medico_id, acc.personaId))) return c.json({ errore: 'Medico non valido' }, 400);
   const set: string[] = [], val: (string | null)[] = [];
   if (m.stato !== undefined) {
-    set.push('stato = ?', 'fatto_il = ?');
+    set.push('stato = ?', 'fatto_il = ?', 'automatico = 0'); // deciso a mano: non torna indietro da solo
     val.push(m.stato, m.stato === 'fatto' ? m.fatto_il ?? oggi() : null);
   } else if (m.fatto_il !== undefined) { set.push("fatto_il = CASE WHEN stato = 'fatto' THEN ? ELSE NULL END"); val.push(m.fatto_il); }
   if (m.etichetta !== undefined) { set.push('etichetta = ?'); val.push(m.etichetta); }
@@ -198,3 +202,20 @@ passaggi.delete('/passaggi/:id', async (c) => {
   await c.env.DB.batch([voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'eliminazione', risorsa: 'passaggi/' + id })]);
   return c.json({ eliminato: true });
 });
+
+/**
+ * Un impegno che torna da fare (riaperto, scollegato, o la sua visita tolta): i passi «fatto» e
+ * «referto» tornano da fare; ricetta, prenotazione e ticket chiusi in automatico insieme al «fatto»
+ * tornano da fare; se la prenotazione era automatica, l'impegno non era mai stato prenotato e il
+ * giorno (preso dalla visita) si toglie. Va eseguito PRIMA di azzerare evento_id. `dove` sceglie gli
+ * impegni: 'id = ?' oppure 'evento_id = ?'.
+ */
+export function annullaFatto(db: D1Database, dove: 'id = ?' | 'evento_id = ?', val: string): D1PreparedStatement[] {
+  const impegni = `SELECT id FROM scadenze WHERE ${dove}`;
+  return [
+    db.prepare(`UPDATE scadenze SET data = NULL, ora = '' WHERE id IN (${impegni})
+                AND EXISTS (SELECT 1 FROM passaggi p WHERE p.scadenza_id = scadenze.id AND p.chiave = 'prenotazione' AND p.automatico = 1)`).bind(val),
+    db.prepare(`UPDATE passaggi SET stato = 'da_fare', fatto_il = NULL, automatico = 0 WHERE automatico = 1 AND scadenza_id IN (${impegni})`).bind(val),
+    db.prepare(`UPDATE passaggi SET stato = 'da_fare', fatto_il = NULL, allegato_id = NULL WHERE chiave IN ('fatto', 'referto') AND scadenza_id IN (${impegni})`).bind(val),
+  ];
+}

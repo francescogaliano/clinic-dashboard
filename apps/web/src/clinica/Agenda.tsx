@@ -98,7 +98,7 @@ function AgendaLarga(c: Comuni) {
 /** Il prossimo passo in poche parole: «prenotare», «chiedere l'impegnativa»… (null se non c'è niente da fare ora). */
 export function passoBreve(s: Impegno): string | null {
   const m = prossimaMossa(s);
-  if (!m) return s.fatto ? null : !s.data ? (s.tipo === 'sentire' ? 'chiamare o scrivere al medico' : ['visita', 'esame', 'imaging'].includes(s.tipo) ? 'prendere appuntamento' : 'da fare') : gg(s.data) < 0 ? 'segnare se è stato fatto' : null;
+  if (!m) return s.fatto ? null : !s.data ? (s.tipo === 'sentire' ? 'chiamare o scrivere al medico' : ['visita', 'esame', 'imaging'].includes(s.tipo) ? 'prendere appuntamento' : s.entro ? `entro il ${corto(s.entro)}` : null) : gg(s.data) < 0 ? 'segnare se è stato fatto' : null;
   switch (m.p.chiave) {
     case 'impegnativa': return "chiedere l'impegnativa";
     case 'prenotazione': return 'prenotare';

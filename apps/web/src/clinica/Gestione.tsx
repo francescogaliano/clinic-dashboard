@@ -539,7 +539,7 @@ function Privacy({ c }: { c: Comune }) {
   useEffect(() => { api.consensi().then(setConsensi).catch(() => setConsensi([])); }, []);
   const persone = useMemo(() => new Map(c.famiglie.flatMap((f) => f.persone).map((x) => [x.id, x.nome])), [c.famiglie]);
   return <>
-    <Titolo t="Privacy e consensi" sub="I dati restano in Europa e li vede solo chi fa parte del gruppo. Quadro non da' pareri medici. Ogni lettura e modifica resta registrata." />
+    <Titolo t="Privacy e consensi" sub="I dati restano in Europa e li vede solo chi fa parte del gruppo. Quadro non dà pareri medici. Ogni lettura e modifica resta registrata." />
     <p className="ges-sez">Consensi che hai dato</p>
     <div className="ges-righe">
       {consensi === null && <p className="ges-vuoto">Carico…</p>}

@@ -122,7 +122,7 @@ export function Panoramica(props: Props) {
                         <span style={{ fontSize: 11, color: 'var(--ink-3)' }}>⚕</span>
                         <span style={{ flex: 1, fontSize: 13, color: 'var(--ink-2)' }}>{p.nome}</span>
                         <span style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em', color: p.stato === 'attivo' ? 'var(--male)' : 'var(--ink-3)' }}>{ETI_STATO[p.stato]}</span>
-                        <button className="icon" style={{ fontSize: 11, color: 'var(--ink-3)' }} onClick={() => modifica('condizioni', p.id)} title="modifica">✏</button>
+                        <button className="icon tocco" style={{ color: 'var(--ink-3)' }} onClick={() => modifica('condizioni', p.id)} title="modifica" aria-label="modifica">✏</button>
                       </div>
                     ))}
                     <div style={{ marginTop: 6 }}><button className="ghost" style={{ fontSize: 12, padding: '4px 10px' }} onClick={() => vai('valori', a.id)}>Vai ai valori di {a.nome} ›</button></div>
@@ -135,7 +135,7 @@ export function Panoramica(props: Props) {
       </>}
 
       <details className="box" style={{ marginTop: 28 }}>
-        <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 14, color: 'var(--ink-2)' }}>📋 Riepilogo da leggere al medico</summary>
+        <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 14, color: 'var(--ink-2)', minHeight: 44, display: 'flex', alignItems: 'center' }}>📋 Riepilogo da leggere al medico</summary>
         {comeStaAndando(d).map((x, i) => (
           <p key={i} style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--ink-2)', margin: 0, borderTop: '1px solid var(--line-soft)', paddingTop: 10, marginTop: 10 }}>{x}</p>
         ))}
@@ -215,7 +215,7 @@ export function ElencoCondizioni({ d, aree, vai, modifica }: Pick<Props, 'd' | '
             {p.note && ` — ${p.note}`}</small>
           {origine && <small style={{ display: 'block', marginTop: 1 }}><button className="icon" style={{ fontSize: 11, color: 'var(--acc)', textDecoration: 'underline' }} onClick={() => vai('storia', origine.id)}>🔗 origine: {origine.tit} ({corto(origine.data)})</button></small>}
         </span>
-        <button className="icon" onClick={() => modifica('condizioni', p.id)} title="modifica">✏</button>
+        <button className="icon tocco" onClick={() => modifica('condizioni', p.id)} title="modifica" aria-label="modifica">✏</button>
       </div>
     );
   };
