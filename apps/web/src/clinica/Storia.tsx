@@ -87,8 +87,8 @@ export function Storia(c: Comuni & { gruppo: Gruppo }) {
     <>
       {scambio}
       <BarraVista eti="Come vedere il tempo" valore={vistaT} scegli={scegliT}
-        sinistra={<FiltroArea aree={aree} conta={conta} valore={area} scegli={setArea} />}
-        opzioni={[['filo', '📋', 'Elenco'], ['corsie', '🛤', 'Corsie per area']]} />
+        accanto={<FiltroArea aree={aree} conta={conta} valore={area} scegli={setArea} compatto />}
+        opzioni={[['filo', '📋', 'Elenco'], ['corsie', '🛤', 'Corsie']]} />
       {vistaT === 'corsie' && !telefono && <BarraVista eti="Quanto tempo" valore={zoom} scegli={setZoom} piccolo
         opzioni={[['anno', '', 'Ultimo anno'], ['tutto', '', 'Tutto']]} />}
       {vistaT === 'filo' ? <AsseTempo c={c} area={area} /> : <Corsie c={c} area={area} anno={zoom === 'anno'} />}

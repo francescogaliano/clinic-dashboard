@@ -921,14 +921,17 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
   .metro-testa .riunisci-btn{order:4; margin-left:0}
 }
 
-/* ===================== schede come bottoni grandi con l'icona; vista come interruttore a segmenti (bozza A) */
-.viste-storia{display:flex !important; gap:8px !important; border-bottom:0 !important; overflow:visible !important; margin:0 0 4px !important; padding:4px 0 6px !important; max-width:760px}
+/* ===================== schede come linguette di un pannello: quella aperta si unisce a cio' che sta sotto */
+.viste-storia{display:flex !important; gap:6px !important; overflow:visible !important; margin:0 0 12px !important; padding:6px 0 0 !important;
+  border-bottom:1px solid var(--line) !important; max-width:760px}
 .viste-storia button{flex:1 1 0 !important; display:flex; align-items:center; justify-content:center; gap:8px; padding:11px 8px !important; font-size:15px !important;
-  font-weight:600; color:var(--ink-2, var(--ink-3)) !important; border:1px solid var(--line) !important; border-radius:12px; background:none; margin:0 !important;
-  white-space:nowrap !important; min-height:46px; cursor:pointer}
-.viste-storia button[aria-selected="true"]{background:var(--ink) !important; color:var(--paper) !important; border-color:var(--ink) !important}
+  font-weight:600; color:var(--ink-3) !important; background:var(--line-soft); border:1px solid var(--line) !important; border-bottom:0 !important;
+  border-radius:12px 12px 0 0; margin:0 0 -1px !important; white-space:nowrap !important; min-height:46px; cursor:pointer; position:relative}
+.viste-storia button[aria-selected="true"]{background:var(--paper) !important; color:var(--ink) !important; border-color:var(--line) !important}
+.viste-storia button[aria-selected="true"]:after{content:""; position:absolute; left:0; right:0; bottom:-1px; height:2px; background:var(--paper)}
+.viste-storia button[aria-selected="true"]:before{content:""; position:absolute; left:14px; right:14px; top:-1px; height:3px; border-radius:0 0 3px 3px; background:var(--visita)}
 .viste-storia .vs-ico{display:inline !important; font-size:18px}
-@media (max-width:640px){ .viste-storia{margin-left:0 !important; margin-right:0 !important; padding:8px 0 4px !important} }
+@media (max-width:640px){ .viste-storia{margin-left:0 !important; margin-right:0 !important} }
 .barra-vista{max-width:760px; padding:6px 0 10px}
 .bv-sopra{margin-bottom:8px}
 .segmenti{display:flex; padding:3px; border-radius:12px; background:var(--line-soft); border:1px solid var(--line)}
@@ -940,3 +943,12 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 .barra-vista.piccola .segmenti button{min-height:34px; padding:6px 4px; font-size:13px}
 .barra-vista .tf-sel{min-height:40px}
 .cammino-insieme{padding-top:6px}
+
+.bv-riga{display:flex; gap:8px; align-items:stretch}
+.bv-riga .segmenti{flex:1 1 auto; min-width:0}
+.filtro-q{flex:none; width:56px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; border:1px solid var(--line);
+  border-radius:12px; background:var(--line-soft); color:var(--ink-3); font:inherit; cursor:pointer; position:relative}
+.filtro-q span{font-size:15px; line-height:1.1}
+.filtro-q small{font-size:10.5px}
+.filtro-q.attivo{border-color:var(--visita); color:var(--ink)}
+.filtro-q.attivo:after{content:""; position:absolute; top:6px; right:7px; width:7px; height:7px; border-radius:50%; background:var(--visita)}

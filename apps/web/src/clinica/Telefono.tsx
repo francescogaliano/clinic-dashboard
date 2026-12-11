@@ -40,14 +40,19 @@ export function FoglioBasso({ titolo, chiudi, children }: { titolo: string; chiu
 }
 
 /** «Area: tutte ▾»: un tasto solo; le aree (solo quelle con qualcosa, con quante cose) in un foglio dal basso. */
-export function FiltroArea({ aree, conta, valore, scegli }: { aree: Aree; conta: Map<string, number>; valore: string; scegli: (id: string) => void }) {
+export function FiltroArea({ aree, conta, valore, scegli, compatto }: { aree: Aree; conta: Map<string, number>; valore: string; scegli: (id: string) => void; compatto?: boolean }) {
   const [aperto, setAperto] = useState(false);
   const usate = aree.tutte.filter((a) => (conta.get(a.id) ?? 0) > 0);
   const totale = [...conta.values()].reduce((n, x) => n + x, 0);
   const nome = valore === 'tutte' ? 'tutte' : `${aree.icona(valore)} ${aree.nome(valore)}`;
   return (
     <>
-      <button type="button" className="tf-sel" onClick={() => setAperto(true)} aria-haspopup="dialog">Area: <b>{nome}</b></button>
+      {compatto
+        /* un bottone quadrato accanto alla vista: l'imbuto, o l'icona dell'area scelta (con un punto) */
+        ? <button type="button" className={`filtro-q${valore !== 'tutte' ? ' attivo' : ''}`} onClick={() => setAperto(true)} aria-haspopup="dialog"
+            aria-label={`Area: ${valore === 'tutte' ? 'tutte' : aree.nome(valore)}`} title={`Area: ${valore === 'tutte' ? 'tutte' : aree.nome(valore)}`}>
+            <span aria-hidden="true">{valore === 'tutte' ? '⏷' : aree.icona(valore)}</span><small>{valore === 'tutte' ? 'Aree' : 'Area'}</small></button>
+        : <button type="button" className="tf-sel" onClick={() => setAperto(true)} aria-haspopup="dialog">Area: <b>{nome}</b></button>}
       {aperto && (
         <FoglioBasso titolo="Mostra l'area" chiudi={() => setAperto(false)}>
           <div role="radiogroup" aria-label="Area">
@@ -88,16 +93,19 @@ export function Data({ iso, rosso }: { iso: string; rosso?: boolean }) {
  * Come guardare una scheda: un interruttore a segmenti con icona e nome («🚇 Linee · 🗂 Schede ·
  * 🗺 Mappa»), largo quanto la pagina. Se serve, sopra c'e' cosa si guarda (es. il filtro per area).
  */
-export function BarraVista<T extends string>({ sinistra, valore, opzioni, scegli, eti, piccolo }: {
-  sinistra?: ReactNode; valore: T; opzioni: [T, string, string][]; scegli: (v: T) => void; eti: string; piccolo?: boolean;
+export function BarraVista<T extends string>({ sinistra, accanto, valore, opzioni, scegli, eti, piccolo }: {
+  sinistra?: ReactNode; accanto?: ReactNode; valore: T; opzioni: [T, string, string][]; scegli: (v: T) => void; eti: string; piccolo?: boolean;
 }) {
   return (
     <div className={`barra-vista${piccolo ? ' piccola' : ''}`}>
       {sinistra && <div className="bv-sopra">{sinistra}</div>}
-      <div className="segmenti" role="tablist" aria-label={eti}>
-        {opzioni.map(([v, ico, t]) => (
-          <button key={v} type="button" role="tab" aria-selected={valore === v} onClick={() => scegli(v)}><span aria-hidden="true">{ico}</span>{t}</button>
-        ))}
+      <div className="bv-riga">
+        <div className="segmenti" role="tablist" aria-label={eti}>
+          {opzioni.map(([v, ico, t]) => (
+            <button key={v} type="button" role="tab" aria-selected={valore === v} onClick={() => scegli(v)}><span aria-hidden="true">{ico}</span>{t}</button>
+          ))}
+        </div>
+        {accanto}
       </div>
     </div>
   );
