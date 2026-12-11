@@ -4,6 +4,7 @@
  * si apre la sua pagina: la linea in verticale, i passi fatti sopra, «oggi», i passi
  * da fare sotto. Il nome di un percorso e' facoltativo.
  */
+import { inCima } from './Pannello';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ICONE_MODALITA, type Evento, type Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto, fraQuanto, gg } from './comuni';
@@ -190,12 +191,12 @@ export function PercorsiElenco({ c, apri, modo, scegli }: { c: Comuni; apri: (ra
 }
 
 /** La pagina di un percorso: nome, linea verticale, «oggi», «＋ prossimo passo». */
-export function PercorsoPagina({ c, radice, chiudi }: { c: Comuni; radice: string; chiudi: () => void }) {
+export function PercorsoPagina({ c, radice, chiudi, nelPannello }: { c: Comuni; radice: string; chiudi: () => void; nelPannello?: boolean }) {
   const { d, vai, modifica, esegui, puoScrivere } = c;
   const ps = percorsi(d);
   const p = ps.find((x) => x.radice.id === radice);
   const [nome, setNome] = useState<string | null>(null);
-  useEffect(() => { window.scrollTo({ top: 0 }); }, [radice]);
+  useEffect(() => { inCima(); }, [radice]);
   if (!p) return <div className="tf tf-pagina"><button type="button" className="tf-link" onClick={chiudi}>‹ Percorsi</button><p className="empty">Questo percorso non c'e' piu'.</p></div>;
   const di = percorsoDi(ps);
   const { eventi, aperti } = passiDi(p, c.d);
@@ -225,7 +226,7 @@ export function PercorsoPagina({ c, radice, chiudi }: { c: Comuni; radice: strin
   return (
     <div className="tf tf-pagina perc-pag" style={{ ['--c' as string]: col }}>
       <div className="tf-pagina-testa">
-        <button type="button" className="tf-link" onClick={chiudi}>‹ Percorsi</button>
+        {!nelPannello && <button type="button" className="tf-link" onClick={chiudi}>‹ Percorsi</button>}
         <button type="button" className="tf-link tf-grigio" onClick={() => vai('percorsi', 'vista:mappa')}>sulla mappa</button>
       </div>
       <span className="tf-lab">Percorso · {eventi.length + aperti.length} passi · dal {corto(p.dal)}</span>
@@ -320,13 +321,13 @@ export function CollegaPercorso({ c, radice, chiudi }: { c: Comuni; radice: stri
   const [nome, setNome] = useState<string>('');
   const [libero, setLibero] = useState('');
   const [errore, setErrore] = useState<string>();
-  useEffect(() => { window.scrollTo({ top: 0 }); }, [fase]);
+  useEffect(() => { inCima(); }, [fase]);
   if (!p) return <div className="tf tf-pagina"><button type="button" className="tf-link" onClick={chiudi}>‹ indietro</button><p className="empty">Questo percorso non c'e' piu'.</p></div>;
   const q = ps.find((x) => x.radice.id === altro);
   const titolo = (x: Percorso) => d.nomiPercorso.get(x.radice.id) ?? `${x.radice.tit} (senza nome)`;
   const testa = (
     <>
-      <div className="tf-pagina-testa"><button type="button" className="tf-link" onClick={fase === 'avanti' ? () => setFase('scegli') : chiudi}>‹ {fase === 'avanti' ? 'indietro' : titolo(p)}</button></div>
+      {fase === 'avanti' && <div className="tf-pagina-testa"><button type="button" className="tf-link" onClick={() => setFase('scegli')}>‹ indietro</button></div>}
     </>
   );
 

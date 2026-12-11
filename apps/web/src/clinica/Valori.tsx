@@ -21,9 +21,9 @@ import { FiltroArea, useTelefono } from './Telefono';
 
 /** Una misura nell'unita' della serie; `orig` c'e' solo se e' stata convertita. */
 type Punto = Misura & { orig: { valore: number | null; min: number | null; max: number | null; um: string } | null };
-type Serie = { chiave: string; a: Analita; spec: string; um: string; misure: Punto[] };
+export type Serie = { chiave: string; a: Analita; spec: string; um: string; misure: Punto[] };
 
-function serie(analiti: Analita[], misure: Misura[]): Serie[] {
+export function serie(analiti: Analita[], misure: Misura[]): Serie[] {
   const per = new Map(analiti.map((a) => [a.id, a]));
   const m = new Map<string, { a: Analita; spec: string; g: string | null; misure: Misura[] }>();
   for (const x of misure) {
@@ -68,25 +68,16 @@ function ValoriTelefono(c: Comuni) {
   const [area, setArea] = useState('tutte');
   const [evento, setEvento] = useState<string | null>(null);
   const [aperte, setAperte] = useState<Set<string>>(new Set());
-  const [pagina, setPagina] = useState<string | null>(null);
   const { coda, ignora } = useDaSistemare(c);
   const [sistemare, setSistemare] = useState(false);
   useEffect(() => {
     if (fuoco?.startsWith('evento:')) { setEvento(fuoco.slice(7)); setArea('tutte'); }
     else if (fuoco) { setArea(fuoco); setEvento(null); }
   }, [fuoco]);
-  /* la pagina di un valore e' un passo nella cronologia: «indietro» torna all'elenco */
-  useEffect(() => {
-    const indietro = (e: PopStateEvent) => { if (!(e.state as { valore?: string } | null)?.valore) setPagina(null); };
-    window.addEventListener('popstate', indietro);
-    return () => window.removeEventListener('popstate', indietro);
-  }, []);
-  const apri = (k: string) => { history.pushState({ ...(history.state ?? {}), valore: k }, '', location.hash); setPagina(k); window.scrollTo({ top: 0 }); };
-  const chiudi = () => { if ((history.state as { valore?: string } | null)?.valore) history.back(); else setPagina(null); };
+  /* la pagina di un valore si apre nel pannello dei dettagli */
+  const apri = (k: string) => c.vai('valore', k);
 
   const tutte = serie(d.analiti, evento ? d.misure.filter((m) => m.evento_id === evento) : d.misure);
-  const aperta = pagina ? tutte.find((x) => x.chiave === pagina) : null;
-  if (aperta) return <ValorePagina s={aperta} c={c} chiudi={chiudi} />;
 
   const q = cerca.toLowerCase().trim();
   const trovate = tutte.filter((x) => !q || [x.a.nome, x.a.comune, x.a.disciplina, x.um, ...x.a.alias].join(' ').toLowerCase().includes(q));
@@ -151,7 +142,7 @@ function RigaValore({ s, apri }: { s: Serie; apri: () => void }) {
   );
 }
 
-function ValorePagina({ s, c, chiudi }: { s: Serie; c: Comuni; chiudi: () => void }) {
+export function ValorePagina({ s, c, chiudi, nelPannello }: { s: Serie; c: Comuni; chiudi: () => void; nelPannello?: boolean }) {
   const { aree, puoScrivere } = c;
   const unioni = useFusioni(c).filter((f) => f.verso_id === s.a.id);
   const u = s.misure.at(-1)!;
@@ -161,7 +152,7 @@ function ValorePagina({ s, c, chiudi }: { s: Serie; c: Comuni; chiudi: () => voi
   return (
     <div className="tf tf-pagina">
       <div className="tf-pagina-testa">
-        <button type="button" className="tf-link" onClick={chiudi}>‹ Valori</button>
+        {!nelPannello && <button type="button" className="tf-link" onClick={chiudi}>‹ Valori</button>}
         {puoScrivere && <button type="button" className="tf-link tf-grigio" onClick={() => c.modifica('analiti', s.a.id)}>modifica parametro</button>}
       </div>
       <span className="tf-lab">{[area ? `${aree.icona(area)} ${aree.nome(area)}` : '', pannello ? pannello.umano || pannello.nome : '', s.spec].filter(Boolean).join(' · ')}</span>

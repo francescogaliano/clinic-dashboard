@@ -1032,3 +1032,35 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 /* toccare una fermata non accende tutta la riga del percorso (solo la fermata) */
 .ml{-webkit-tap-highlight-color:transparent}
 .ml:active:has(.ml-linea i:active, .ml-fumetto:active){background:none}
+
+/* ===== pannello dei dettagli: uno solo per tutta l'app (Pannello.tsx)
+   telefono: sale dal basso, 88% dell'altezza; computer: entra da destra. Scorre solo il corpo. */
+.pn{position:fixed; inset:0; z-index:60}
+.pn-velo{position:absolute; inset:0; background:rgba(0,0,0,.5); opacity:0; transition:opacity .25s ease}
+.pn.on .pn-velo{opacity:1}
+.pn-p{position:absolute; left:0; right:0; bottom:0; height:88dvh; display:flex; flex-direction:column; background:var(--paper);
+  border-radius:18px 18px 0 0; box-shadow:0 -8px 30px rgba(0,0,0,.18); transform:translateY(100%); transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.pn.on .pn-p{transform:none}
+.pn-testa{flex:none; border-bottom:1px solid var(--line); padding:6px 10px 8px; touch-action:none}
+.pn-maniglia{display:block; width:42px; height:5px; border-radius:3px; background:var(--line); margin:2px auto 6px}
+.pn-riga{display:flex; align-items:center; gap:6px; min-height:44px}
+.pn-tt{flex:1; min-width:0}
+.pn-t{font-weight:700; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.pn-s{font-size:13px; color:var(--ink-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.pn-ind, .pn-x, .pn-grande{flex:none; width:44px; height:44px; border:0; border-radius:50%; background:none; color:var(--ink); font:inherit; font-size:26px; line-height:1; cursor:pointer}
+.pn-ind:hover, .pn-x:hover, .pn-grande:hover{background:var(--panel)}
+.pn-grande{display:none; font-size:18px}
+.pn-corpo{flex:1; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:14px 0 calc(28px + env(safe-area-inset-bottom))}
+.pn-dentro{max-width:860px; margin:0 auto}
+.pn-dentro > .dt, .pn-dentro > .empty{padding:0 16px}
+.pn .dt-az .icon{display:none}
+.pn .tf-pagina-testa:empty{display:none}
+@media (min-width:900px){
+  .pn-p{left:auto; top:0; height:auto; width:min(62vw, 900px); border-radius:0; transform:translateX(100%); box-shadow:-8px 0 30px rgba(0,0,0,.18)}
+  .pn.largo .pn-p{width:100vw}
+  .pn-maniglia{display:none}
+  .pn-grande{display:block}
+  .pn-testa{padding:8px 12px}
+}
+@media (prefers-reduced-motion: reduce){ .pn-p, .pn-velo{transition:none} }
+.pn-dentro > .tf, .pn-dentro > .dt{padding-left:16px; padding-right:16px; margin-left:0; margin-right:0; max-width:none}

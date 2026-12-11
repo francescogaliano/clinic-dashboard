@@ -3,7 +3,7 @@
  * (legacy/, funzione render) con i dati presi dall'API.
  */
 import { ImportaVecchiaApp } from './Importa';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { tuo, type Io, type PersonaSeguita } from '@quadro/shared';
 import { Avatar, Chi, COSE_CHI } from './Chi';
 import { Gestione } from './Gestione';
@@ -19,6 +19,10 @@ import { Cure } from './Cure';
 import { DettaglioImpegno } from './Agenda';
 import { Ricerca } from './Ricerca';
 import { Modulo, type Richiesta } from './Modulo';
+import { Pannello, chiaveVoce, type Voce } from './Pannello';
+import { CollegaPercorso, PercorsoPagina } from './Cammino';
+import { ValorePagina, serie } from './Valori';
+import { TIPI_EVENTO, corto } from './comuni';
 
 /* Cinque sezioni, sempre visibili (sul telefono in una barra in basso). «Percorsi» tiene insieme cio'
    che succede e cosa viene dopo (percorsi, mappa, agenda, cronologia); «Archivio» cio' che si conserva
@@ -28,8 +32,8 @@ const SEZIONI = [['oggi', '🏠', 'Oggi'], ['percorsi', '🧭', 'Percorsi'], ['a
 const VECCHIE: Record<string, [Sezione, string]> = {
   agenda: ['percorsi', 'vista:agenda'], storia: ['percorsi', 'vista:cronologia'], esami: ['archivio', 'vista:esami'], documenti: ['archivio', 'vista:documenti'],
 };
-type Stato = { tab?: Sezione; fuoco?: string; modulo?: Richiesta | boolean };
-const dettaglio = (r: unknown): r is Richiesta => typeof r === 'object' && r !== null && ['evento', 'impegno'].includes((r as Richiesta).cosa);
+/* pannello: c'e' un pannello di dettaglio aperto (una sola voce di cronologia, qualunque cosa mostri) */
+type Stato = { tab?: Sezione; fuoco?: string; modulo?: boolean; pannello?: boolean };
 export type Sezione = (typeof SEZIONI)[number][0];
 
 type Props = { io: Io; seguite: PersonaSeguita[]; persona: PersonaSeguita; scegliPersona: (id: string) => void; ricaricaSeguite: () => Promise<void>; esci: () => void; ioCambiato: (io: Io) => void };
@@ -72,8 +76,22 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
        i moduli invece non si riaprono tornando avanti o indietro */
     const indietro = (e: PopStateEvent) => {
       const st = (e.state ?? {}) as Stato;
-      setModulo(dettaglio(st.modulo) ? st.modulo : null);
-      if (!st.modulo || dettaglio(st.modulo)) { setTab(st.tab ?? 'oggi'); setFuoco(st.fuoco); }
+      /* la chiusura del pannello l'abbiamo chiesta noi (con history.back) */
+      if (saltaPop.current) { saltaPop.current = false; return; }
+      setModulo(null);
+      if (pilaRif.current.length) {
+        // si torna al pannello da un modulo aperto sopra: il pannello resta com'e'
+        if (st.pannello) return;
+        // si lascia la voce del pannello: un passo indietro dentro, se c'e', e la voce si rimette
+        if (pilaRif.current.length > 1) {
+          passoIndietro();
+          history.pushState({ ...st, pannello: true } satisfies Stato, '', location.hash);
+          return;
+        }
+        chiudiSubito();
+        return;
+      }
+      if (!st.modulo) { setTab(st.tab ?? 'oggi'); setFuoco(st.fuoco); }
     };
     window.addEventListener('popstate', indietro);
     return () => window.removeEventListener('popstate', indietro);
@@ -84,43 +102,79 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
     history.pushState({ tab: 'oggi', modulo: true }, '', location.hash);
     setModulo({ cosa, id: null });
   }, []);
+  /* ---- il pannello dei dettagli: pila «indietro» e pila «avanti», azzerate alla chiusura */
+  const [pila, setPila] = useState<Voce[]>([]);
+  const [avantiP, setAvantiP] = useState<Voce[]>([]);
+  const pilaRif = useRef<Voce[]>([]); pilaRif.current = pila;
+  const avantiRif = useRef<Voce[]>([]); avantiRif.current = avantiP;
+  const saltaPop = useRef(false);
+  const yPagina = useRef(0);
+  const voce = pila.at(-1) ?? null;
+  function apriVoce(v: Voce) {
+    const ora = pilaRif.current;
+    if (!ora.length) {
+      yPagina.current = window.scrollY;
+      history.pushState({ ...((history.state ?? {}) as Stato), modulo: false, pannello: true } satisfies Stato, '', location.hash);
+      pilaRif.current = [v]; setPila([v]);
+    } else if (chiaveVoce(ora.at(-1)!) !== chiaveVoce(v)) { pilaRif.current = [...ora, v]; setPila(pilaRif.current); }
+    avantiRif.current = []; setAvantiP([]);
+  }
+  function passoIndietro() {
+    const ora = pilaRif.current; if (ora.length < 2) return;
+    avantiRif.current = [ora.at(-1)!, ...avantiRif.current]; setAvantiP(avantiRif.current);
+    pilaRif.current = ora.slice(0, -1); setPila(pilaRif.current);
+  }
+  function passoAvanti() {
+    const [v, ...resto] = avantiRif.current; if (!v) return;
+    avantiRif.current = resto; setAvantiP(resto);
+    pilaRif.current = [...pilaRif.current, v]; setPila(pilaRif.current);
+  }
+  /* chiude senza toccare la cronologia; la pagina sotto torna esattamente dov'era */
+  function chiudiSubito() {
+    pilaRif.current = []; avantiRif.current = []; setPila([]); setAvantiP([]);
+    const y = yPagina.current;
+    const rimetti = () => window.scrollTo({ top: y });
+    rimetti(); requestAnimationFrame(rimetti); setTimeout(rimetti, 60);
+  }
+  /* ×, velo, Esc, trascinamento: consuma la voce di cronologia aggiunta all'apertura */
+  function chiudiPannello() {
+    if (!pilaRif.current.length) return;
+    if ((history.state as Stato | null)?.pannello) { saltaPop.current = true; history.back(); }
+    chiudiSubito();
+  }
+
   const vai = (t: string, id?: string) => {
-    // un evento o un impegno preciso si apre come pagina di dettaglio, da ovunque
-    if (id && d && t === 'storia' && d.eventi.some((e) => e.id === id)) { apri({ cosa: 'evento', id }); return; }
-    if (id && d && t === 'agenda' && d.agenda.some((s) => s.id === id)) { apri({ cosa: 'impegno', id }); return; }
+    // un dettaglio preciso si apre nel pannello, da ovunque (anche da un altro pannello)
+    if (id && d && t === 'storia' && d.eventi.some((e) => e.id === id)) { apriVoce({ cosa: 'evento', id }); return; }
+    if (id && d && t === 'agenda' && d.agenda.some((s) => s.id === id)) { apriVoce({ cosa: 'impegno', id }); return; }
+    if (id && t === 'percorso') { apriVoce({ cosa: 'percorso', id }); return; }
+    if (id && t === 'valore') { apriVoce({ cosa: 'valore', id }); return; }
+    if (t === 'percorsi' && id?.startsWith('percorso:')) { apriVoce({ cosa: 'percorso', id: id.slice(9) }); return; }
+    if (t === 'percorsi' && id?.startsWith('collega:')) { apriVoce({ cosa: 'collega', id: id.slice(8) }); return; }
     let sez = t as Sezione, f = id;
-    if (t === 'percorso') { sez = 'percorsi'; f = `percorso:${id}`; }
-    else if (t === 'documenti') { sez = 'archivio'; f = id ? `doc:${id}` : 'vista:documenti'; }
+    if (t === 'documenti') { sez = 'archivio'; f = id ? `doc:${id}` : 'vista:documenti'; }
     else if (VECCHIE[t]) { sez = VECCHIE[t]![0]; f = id ?? VECCHIE[t]![1]; }
-    setCerca(''); setModulo(null); setTab(sez); setFuoco(f); window.scrollTo({ top: 0 });
-    history.pushState({ tab: sez, fuoco: f } satisfies Stato, '', `#${sez}`);
+    setCerca(''); setModulo(null); setTab(sez); setFuoco(f);
+    /* si va altrove da un pannello: si chiude, e la sua voce di cronologia diventa la sezione nuova */
+    if (pilaRif.current.length) { pilaRif.current = []; avantiRif.current = []; setPila([]); setAvantiP([]); history.replaceState({ tab: sez, fuoco: f } satisfies Stato, '', `#${sez}`); }
+    else history.pushState({ tab: sez, fuoco: f } satisfies Stato, '', `#${sez}`);
+    window.scrollTo({ top: 0 });
   };
-  /* una pagina di dettaglio e' un passo nella cronologia (anche aprendone un'altra da li');
-     un modulo aperto sopra un modulo no: si sostituisce */
+  /* un modulo e' un passo nella cronologia; un modulo aperto sopra un modulo no: si sostituisce */
   const apri = (r: Richiesta) => {
+    if (r.cosa === 'evento' && r.id) { apriVoce({ cosa: 'evento', id: r.id }); return; }
+    if (r.cosa === 'impegno' && r.id) { apriVoce({ cosa: 'impegno', id: r.id }); return; }
     const st = history.state as Stato | null;
-    if (!st?.modulo || dettaglio(st.modulo) || dettaglio(r)) history.pushState({ tab, fuoco, modulo: dettaglio(r) ? r : true } satisfies Stato, '', location.hash);
+    if (!st?.modulo) history.pushState({ tab, fuoco, modulo: true } satisfies Stato, '', location.hash);
     setModulo(r);
-    // una pagina di dettaglio prende il posto anche dei risultati della ricerca
-    if (dettaglio(r)) { setCerca(''); window.scrollTo({ top: 0 }); }
   };
   const chiudiModulo = () => { if ((history.state as Stato | null)?.modulo) history.back(); else setModulo(null); };
-  /* le schede di dettaglio si chiudono anche con Esc (i moduli lo gestiscono da se': chiedono se salvare) */
-  useEffect(() => {
-    if (modulo?.cosa !== 'evento' && modulo?.cosa !== 'impegno') return;
-    const tasto = (e: KeyboardEvent) => { if (e.key === 'Escape') chiudiModulo(); };
-    window.addEventListener('keydown', tasto);
-    return () => window.removeEventListener('keydown', tasto);
-  });
   const nuovo = (cosa: string) => apri({ cosa, id: null });
   const modifica = (cosa: string, id: string) => apri({ cosa, id });
   const fatto = (id: string) => void esegui(azioni.fatto(id));
   const comuni = d ? { d, aree, vai, nuovo, modifica, esegui, fuoco, puoScrivere, nomi } : null;
 
   const nomeCompleto = [persona.nome, persona.cognome].filter(Boolean).join(' ');
-  /* la pagina di dettaglio resta sotto un modulo aperto da li' (es. «modifica»): si torna a lei */
-  const [pagina, setPagina] = useState<Richiesta | null>(null);
-  useEffect(() => { if (dettaglio(modulo)) setPagina(modulo); else if (!modulo) setPagina(null); }, [modulo]);
   const foglioChi = modulo && (COSE_CHI as readonly string[]).includes(modulo.cosa);
   /* la scheda di un'altra persona: si passa a lei e la scheda si apre appena il suo quadro e' pronto */
   const apriScheda = (id: string) => {
@@ -161,15 +215,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
         {errore && <div className="alrt" role="alert">{errore}</div>}
         {!d && !errore && <p className="empty">Carico il quadro…</p>}
         {comuni && cerca && <Ricerca {...comuni} testo={cerca} />}
-        {comuni && !cerca && pagina && (
-          <div className="pagina-dett">
-            <button type="button" className="tf-link pagina-indietro" onClick={chiudiModulo}>‹ indietro</button>
-            {pagina.cosa === 'evento'
-              ? (() => { const e = comuni.d.eventi.find((x) => x.id === pagina.id); return e ? <DettaglioEvento e={e} c={comuni} chiudi={chiudiModulo} /> : <p className="empty">Non c'e' piu'.</p>; })()
-              : (() => { const s = comuni.d.agenda.find((x) => x.id === pagina.id); return s ? <DettaglioImpegno s={s} c={comuni} chiudiFoglio={chiudiModulo} /> : <p className="empty">Non c'e' piu'.</p>; })()}
-          </div>
-        )}
-        {comuni && !cerca && !pagina && <>
+        {comuni && !cerca && <>
           {vuoto(comuni.d) && (
             <div className="box" style={{ marginBottom: 18 }}>
               <p style={{ margin: 0 }}>Il quadro di {persona.nome} è ancora vuoto. Comincia dal <b>＋</b>: una visita, un referto, una medicina o un appuntamento.</p>
@@ -198,10 +244,36 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
       {puoScrivere && <button id="fab" aria-label="Aggiungi" onClick={() => apri({ cosa: 'scegli', id: null })}>＋</button>}
       {foglioChi && <Chi seguita={persona} d={d} chiudi={chiudiModulo}
         apriModulo={(c) => setModulo({ cosa: c, id: null })} ricaricaSeguite={ricaricaSeguite} ricaricaQuadro={ricarica} />}
-      {modulo && d && !foglioChi && modulo.cosa !== 'evento' && modulo.cosa !== 'impegno' && <Modulo richiesta={modulo} d={d} aree={aree} personaId={persona.id} chiudi={chiudiModulo}
+      {comuni && (() => { const t = testaVoce(voce, comuni.d); return (
+        <Pannello voce={voce} titolo={t.titolo} sotto={t.sotto} puoIndietro={pila.length > 1} puoAvanti={avantiP.length > 0}
+          indietro={passoIndietro} avanti={passoAvanti} chiudi={chiudiPannello} coperto={Boolean(modulo) || Boolean(foglioChi)}>
+          {voce && <ContenutoVoce v={voce} c={comuni} chiudi={pila.length > 1 ? passoIndietro : chiudiPannello} />}
+        </Pannello>); })()}
+      {modulo && d && !foglioChi && <Modulo richiesta={modulo} d={d} aree={aree} personaId={persona.id} chiudi={chiudiModulo}
         cambia={setModulo} salvato={async () => { chiudiModulo(); await ricarica(); }} ricarica={ricarica} />}
     </>
   );
+}
+
+/* testata del pannello: che cosa c'e' dentro (il titolo grande resta nel contenuto) */
+function testaVoce(v: Voce | null, d: Dati): { titolo: string; sotto?: string } {
+  if (!v) return { titolo: '' };
+  if (v.cosa === 'evento') { const e = d.eventi.find((x) => x.id === v.id); return { titolo: e ? `${TIPI_EVENTO[e.tipo]?.eti ?? 'Evento'} · ${corto(e.data)}` : 'Evento' }; }
+  if (v.cosa === 'impegno') { const s = d.agenda.find((x) => x.id === v.id); return { titolo: s ? `${TIPI_EVENTO[s.tipo]?.eti ?? 'Impegno'} · ${s.fatto ? 'fatto' : s.data ? corto(s.data) : 'da fissare'}` : 'Impegno' }; }
+  const nomeP = d.nomiPercorso.get(v.id) ?? d.eventi.find((x) => x.id === v.id)?.tit ?? '';
+  if (v.cosa === 'percorso') return { titolo: 'Percorso', sotto: nomeP };
+  if (v.cosa === 'collega') return { titolo: 'Collega a un altro percorso', sotto: nomeP };
+  return { titolo: 'Valore' };
+}
+
+function ContenutoVoce({ v, c, chiudi }: { v: Voce; c: Comuni; chiudi: () => void }) {
+  const via = <p className="empty">Non c'e' piu'.</p>;
+  if (v.cosa === 'evento') { const e = c.d.eventi.find((x) => x.id === v.id); return e ? <DettaglioEvento e={e} c={c} chiudi={chiudi} /> : via; }
+  if (v.cosa === 'impegno') { const s = c.d.agenda.find((x) => x.id === v.id); return s ? <DettaglioImpegno s={s} c={c} chiudiFoglio={chiudi} /> : via; }
+  if (v.cosa === 'percorso') return <PercorsoPagina c={c} radice={v.id} chiudi={chiudi} nelPannello />;
+  if (v.cosa === 'collega') return <CollegaPercorso c={c} radice={v.id} chiudi={chiudi} />;
+  const s = serie(c.d.analiti, c.d.misure).find((x) => x.chiave === v.id);
+  return s ? <ValorePagina s={s} c={c} chiudi={chiudi} nelPannello /> : via;
 }
 
 const vuoto = (d: Dati) => !d.eventi.length && !d.agenda.length && !d.farmaci.length && !d.misure.length && !d.condizioni.length;
