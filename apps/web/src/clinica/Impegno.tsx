@@ -33,6 +33,8 @@ type Fase = 'ricetta' | 'prenotare' | 'prenotato' | 'domani' | 'oggi' | 'ritardo
 /** In che fase e' l'impegno, detto come lo direbbe una persona. */
 export function faseImpegno(s: Impegno, d: Comuni['d']): { fase: Fase; chip: NonNullable<Banda['chip']>; ev: Evento | null } {
   const ev = s.evento_id ? d.eventi.find((e) => e.id === s.evento_id) ?? null : null;
+  if (s.fatto && ev && s.tipo === 'visita' && !(ev.testo.trim() || d.eventi.some((x) => x.origine_id === ev.id || x.anche_da.includes(ev.id)) || d.agenda.some((x) => x.origine_id === ev.id)))
+    return { fase: 'fatto', chip: { t: 'Cosa ha detto?', cl: 'attesa' }, ev };
   if (s.fatto) return ev && esitoAtteso(ev, d) ? { fase: 'esito', chip: { t: "Aspetta l'esito", cl: 'esito' }, ev } : { fase: 'fatto', chip: { t: 'Fatto', cl: 'ok' }, ev };
   if (s.passaggi.some((p) => p.chiave === 'impegnativa' && p.stato === 'da_fare')) return { fase: 'ricetta', chip: { t: 'Serve la ricetta', cl: 'attesa' }, ev };
   if (!s.data) return s.entro && s.entro < oggiIso() ? { fase: 'prenotare', chip: { t: 'Da prenotare, in ritardo', cl: 'tardi' }, ev } : { fase: 'prenotare', chip: { t: 'Da prenotare', cl: 'attesa' }, ev };
@@ -76,37 +78,46 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
   const conEsito = s.tipo !== 'visita';
   const lim = limitePriorita(s);
 
-  /* la linea delle fasi */
+  /* la linea delle fasi: TUTTI i passi fino in fondo, e ognuno si tocca per farlo */
   const haRicetta = s.passaggi.some((x) => x.chiave === 'impegnativa' && x.stato !== 'saltato');
-  const passi: [string, 'ok' | 'ora' | ''][] = [
-    ...(haRicetta ? [['Ricetta', fase === 'ricetta' ? 'ora' : 'ok'] as [string, 'ok' | 'ora' | '']] : []),
-    ['Prenotato', fase === 'prenotare' ? 'ora' : fase === 'ricetta' ? '' : 'ok'],
-    [s.tipo === 'visita' ? 'Visita fatta' : 'Fatto', s.fatto ? 'ok' : ['prenotato', 'domani', 'oggi', 'ritardo'].includes(fase) ? 'ora' : ''],
-    ...(conEsito ? [['Esito', fase === 'fatto' ? 'ok' : fase === 'esito' ? 'ora' : ''] as [string, 'ok' | 'ora' | '']] : []),
+  const ricetta = () => { const x = s.passaggi.find((q) => q.chiave === 'impegnativa'); if (x) void esegui(azioni.passaggio(x.id, { stato: 'fatto' })); };
+  const scritto = Boolean(ev && (ev.testo.trim() || d.eventi.some((x) => x.origine_id === ev.id || x.anche_da.includes(ev.id)) || d.agenda.some((x) => x.origine_id === ev.id)));
+  type Passo = { n: string; st: 'ok' | 'ora' | ''; fai?: () => void; aiuto: string };
+  const passi: Passo[] = [
+    ...(haRicetta ? [{ n: 'Ricetta', st: fase === 'ricetta' ? 'ora' : 'ok', fai: fase === 'ricetta' ? ricetta : undefined, aiuto: "l'impegnativa del medico" } as Passo] : []),
+    { n: 'Prenotato', st: fase === 'prenotare' ? 'ora' : fase === 'ricetta' ? '' : 'ok', fai: !s.fatto ? () => setPrenota(true) : undefined, aiuto: s.data ? 'cambia giorno o ora' : 'segna giorno e ora' },
+    { n: s.tipo === 'visita' ? 'Visita fatta' : 'Esame fatto', st: s.fatto ? 'ok' : ['prenotato', 'domani', 'oggi', 'ritardo'].includes(fase) ? 'ora' : '',
+      fai: !s.fatto ? () => setFatto(true) : ev ? () => vai('storia', ev.id) : undefined, aiuto: s.fatto ? 'apri' : 'segnalo quando è fatto' },
+    ...(conEsito
+      ? [{ n: 'Esito', st: fase === 'fatto' ? 'ok' : fase === 'esito' ? 'ora' : '', fai: ev ? () => modifica('eventi', ev.id) : undefined, aiuto: 'carica il referto' } as Passo]
+      : [{ n: 'Cosa ha detto', st: scritto ? 'ok' : s.fatto ? 'ora' : '', fai: ev ? () => modifica('prescrizioni', ev.id) : undefined, aiuto: 'esami, medicine, controlli' } as Passo]),
   ];
 
-  /* «Adesso»: una frase e un pulsante */
+  /* «Adesso»: una frase e un pulsante; sempre anche «è già fatto?» se il giorno non e' ancora arrivato */
   const ora = s.ora ? ` alle ${s.ora}` : '';
+  const giaFatto: [string, () => void] = [s.tipo === 'visita' ? '✓ la visita è già stata fatta' : '✓ l\'esame è già stato fatto', () => setFatto(true)];
   const adesso: { cl: string; tit: string; nota?: string; btn?: [string, () => void]; altri?: [string, () => void][] } | null =
-    fase === 'ricetta' ? { cl: 'ambra', tit: 'Serve la ricetta del medico', nota: "l'impegnativa: senza, non si può prenotare. Di solito la fa il medico di base.",
-      btn: ['📝 Ho la ricetta', () => { const x = s.passaggi.find((q) => q.chiave === 'impegnativa'); if (x) void esegui(azioni.passaggio(x.id, { stato: 'fatto' })); }] }
+    fase === 'ricetta' ? { cl: 'ambra', tit: 'Serve la ricetta del medico', nota: "l'impegnativa: senza, non si può prenotare. Di solito la fa il medico di base.", btn: ['📝 Ho la ricetta', ricetta] }
     : fase === 'prenotare' ? { cl: s.entro && s.entro < oggiIso() ? 'rosso' : 'ambra',
       tit: s.entro ? `Da prenotare entro ${giorno(s.entro, !quest(s.entro))}` : 'Da prenotare',
       nota: s.priorita ? `priorità ${s.priorita} sulla ricetta${lim ? `: va fatto entro il ${corto(lim)}` : ''}` : s.canale === 'privato' ? 'privatamente: chiama il centro' : 'al CUP, in farmacia o dal centro',
-      btn: ['📌 Ho prenotato', () => setPrenota(true)] }
+      btn: ['📌 Ho prenotato', () => setPrenota(true)], altri: [giaFatto] }
     : fase === 'prenotato' ? { cl: 'verde', tit: `È prenotato: ${fraQuanto(s.data)}`, nota: `mettilo nel calendario del telefono, così arriva il promemoria${s.codice ? ` · codice ${s.codice}` : ''}`,
-      btn: ['📅 Aggiungi al calendario del telefono', () => ics(s)] }
+      btn: ['📅 Aggiungi al calendario del telefono', () => ics(s)], altri: [giaFatto, ['cambia giorno o ora', () => setPrenota(true)]] }
     : fase === 'domani' ? { cl: 'ambra', tit: `Domani${ora}: prepararsi`, nota: s.preparazione ? 'guarda la preparazione e cosa portare qui sotto' : 'guarda cosa portare qui sotto',
-      btn: ['📅 Aggiungi al calendario del telefono', () => ics(s)] }
-    : fase === 'oggi' ? { cl: 'ambra', tit: `Oggi${ora}`, nota: 'quando è fatto, segnalo qui', btn: ['✓ Fatto', () => setFatto(true)] }
+      btn: ['📅 Aggiungi al calendario del telefono', () => ics(s)], altri: [giaFatto] }
+    : fase === 'oggi' ? { cl: 'ambra', tit: `Oggi${ora}`, nota: 'quando è fatto, segnalo qui', btn: [s.tipo === 'visita' ? '✓ La visita è fatta' : '✓ L\'esame è fatto', () => setFatto(true)] }
     : fase === 'ritardo' ? { cl: 'rosso', tit: `Era ${giorno(s.data!)}: com'è andata?`, nota: 'se è stato fatto, segnalo; se è saltato, sposta la data',
       btn: ['✓ Sì, è stato fatto', () => setFatto(true)], altri: [['sposta la data', () => setPrenota(true)]] }
-    : fase === 'esito' && att ? { cl: att.ritardo ? 'rosso' : 'ambra', tit: 'Esito da ricevere', nota: testoAttesa(att), btn: ['📄 Carica il referto', () => modifica('eventi', ev!.id)] }
-    : ev ? { cl: 'verde', tit: `Fatto ${giorno(ev.data, !quest(ev.data))}`, nota: conEsito ? "c'è l'esito: lo trovi nell'esame" : undefined, btn: [conEsito ? "📄 Apri l'esame" : '📄 Apri la visita', () => vai('storia', ev.id)] }
+    : fase === 'esito' && att ? { cl: att.ritardo ? 'rosso' : 'ambra', tit: 'Esito da ricevere', nota: testoAttesa(att), btn: ['📄 Carica il referto', () => modifica('eventi', ev!.id)],
+      altri: [["arrivato, niente da caricare", () => void esegui(azioni.esito(d.profilo.id, ev!.id, 'ricevuto'))]] }
+    : ev && !conEsito && !scritto ? { cl: 'ambra', tit: `Visita fatta ${giorno(ev.data, !quest(ev.data))}: cosa ha detto il medico?`,
+      nota: 'scrivi gli esami, le medicine e i controlli che ha chiesto: diventano i prossimi passi', btn: ['✍ Scrivi cosa ha detto il medico', () => modifica('prescrizioni', ev.id)] }
+    : ev ? { cl: 'verde', tit: `Fatto ${giorno(ev.data, !quest(ev.data))}`, nota: conEsito ? "c'è l'esito: lo trovi nell'esame" : 'i prossimi passi sono nel percorso', btn: [conEsito ? "📄 Apri l'esame" : '📄 Apri la visita', () => vai('storia', ev.id)] }
     : { cl: 'verde', tit: 'Fatto' };
 
   /* da portare: una riga per cosa, «✓ » davanti = gia' preso */
-  const righePorta = s.porta.split(/\n|;/).map((x) => x.trim()).filter(Boolean);
+  const righePorta = s.porta.split(/\n|;|,(?![^(]*\))/).map((x) => x.trim()).filter(Boolean);
   const spunta = (i: number) => {
     const nuove = righePorta.map((x, j) => (j !== i ? x : x.startsWith('✓ ') ? x.slice(2) : `✓ ${x}`));
     void esegui(azioni.modifica('agenda', s.id, { porta: nuove.join('\n') }));
@@ -116,7 +127,8 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
   return (
     <div className="im" style={{ ['--t' as string]: t.colore }}>
       <ol className="im-fasi" aria-label="A che punto è">
-        {passi.map(([n, st]) => <li key={n} className={st}><i aria-hidden="true">{st === 'ok' ? '✓' : ''}</i>{n}</li>)}
+        {passi.map((x) => <li key={x.n} className={x.st}>
+          <button type="button" disabled={!puoScrivere || !x.fai} onClick={x.fai} title={x.aiuto}><i aria-hidden="true">{x.st === 'ok' ? '✓' : ''}</i>{x.n}</button></li>)}
       </ol>
 
       {s.data && !s.fatto && (
