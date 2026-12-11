@@ -78,7 +78,7 @@ function AgendaLarga(c: Comuni) {
               const ev = s.evento_id ? d.eventi.find((e) => e.id === s.evento_id) : null;
               return (
                 <div key={s.id} className="r" style={{ padding: '8px 14px', opacity: 0.75 }}>
-                  <span className="w">{corto(s.data ?? s.entro)}</span>
+                  <span className="w">{corto(s.fatto_il ?? s.data ?? s.entro)}</span>
                   <span className="m">{s.tit}{ev && <small>✓ {ev.tit} del {corto(ev.data)}</small>}</span>
                   {c.puoScrivere && <button className="mini" onClick={() => void c.esegui(azioni.nonFatto(s))}>↩ non è stato fatto</button>}
                 </div>
@@ -134,7 +134,7 @@ export function AgendaRighe({ c, area, conFatti = false }: { c: Comuni; area: st
     ['Più avanti', ap.filter((s) => blocco(s) === 'dopo')],
     ['Da fissare', ap.filter((s) => !s.data).sort((a, b) => (a.entro ?? '9999').localeCompare(b.entro ?? '9999'))],
   ];
-  const fatti = d.agenda.filter((s) => s.fatto).sort((a, b) => ((b.data ?? b.entro ?? '') < (a.data ?? a.entro ?? '') ? -1 : 1));
+  const fatti = d.agenda.filter((s) => s.fatto).sort((a, b) => ((b.fatto_il ?? b.data ?? b.entro ?? '') < (a.fatto_il ?? a.data ?? a.entro ?? '') ? -1 : 1));
 
   const Riga = ({ s, rientro }: { s: Impegno; rientro?: boolean }) => {
     const t = TIPI_EVENTO[s.tipo] ?? TIPI_EVENTO.altro!;
@@ -181,7 +181,7 @@ export function AgendaRighe({ c, area, conFatti = false }: { c: Comuni; area: st
         {mostraFatti && fatti.map((s) => (
           <button type="button" key={s.id} className="tf-riga tf-spento" onClick={() => vai('agenda', s.id)}>
             <span className="tf-ico" aria-hidden="true">{(TIPI_EVENTO[s.tipo] ?? TIPI_EVENTO.altro!).icona}</span>
-            <span className="tf-t"><b>{s.tit}</b><small>{corto(s.data ?? s.entro)}</small></span><span className="tf-vai" aria-hidden="true">›</span>
+            <span className="tf-t"><b>{s.tit}</b><small>{s.fatto_il ? `fatto il ${corto(s.fatto_il)}` : corto(s.data ?? s.entro)}</small></span><span className="tf-vai" aria-hidden="true">›</span>
           </button>
         ))}
       </>}

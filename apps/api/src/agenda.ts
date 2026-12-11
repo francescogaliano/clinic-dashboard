@@ -28,7 +28,7 @@ async function caricaImpegni(db: D1Database, personaId: string, opz: { soloId?: 
   const [base, aree, all] = await db.batch([
     // aperti: prima i più vicini (data fissata o finestra), senza data in fondo; fatti: dal più recente
     db.prepare(`SELECT s.id, s.tit, s.tipo, s.disciplina, s.data, s.entro, s.ora, s.dove, s.chi, s.note, s.porta, s.domande,
-                s.origine_id, s.per_id, s.medico_id, s.fatto, s.evento_id, s.canale, s.priorita,
+                s.origine_id, s.per_id, s.medico_id, s.fatto, s.evento_id, s.fatto_il, s.canale, s.priorita,
                 s.preparazione, s.indirizzo, s.telefono, s.codice, s.nre, s.nre_scade, s.accompagna, s.costo_cent FROM scadenze s WHERE ${w}
                 ORDER BY s.fatto, CASE WHEN s.fatto = 0 THEN COALESCE(s.data, s.entro) IS NULL END,
                          CASE WHEN s.fatto = 0 THEN COALESCE(s.data, s.entro) END,
@@ -170,17 +170,19 @@ agenda.patch('/agenda/:id', limiteJson, async (c) => {
     // non e' piu' una visita o un esame: via i passi del modello non ancora fatti (ricetta, prenotazione, referto…)
     istruzioni.push(c.env.DB.prepare(`DELETE FROM passaggi WHERE scadenza_id = ? AND aggiunto = 0 AND stato = 'da_fare'`).bind(id));
   }
-  if (m.tipo && !m.canale) {
-    // diventa una visita o un esame: se non ha ancora i passi (ricetta, prenotazione…), nascono ora
+  let nati = false;
+  if (m.tipo) {
+    // diventa una visita o un esame: se non ha ancora i passi (ricetta, prenotazione…), nascono ora dal
+    // modello del canale detto (o abituale), già spuntati fino alla prenotazione se c'è un giorno fissato
     const ha = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM passaggi WHERE scadenza_id = ?').bind(id).first<{ n: number }>();
     const ora = await c.env.DB.prepare('SELECT disciplina, canale, data FROM scadenze WHERE id = ?').bind(id).first<{ disciplina: string; canale: string; data: string | null }>();
     if (!ha?.n && ora) {
-      const canale = (ora.canale || await canaleAbituale(c.env.DB, acc.personaId, m.tipo, ora.disciplina)) as Parameters<typeof istruzioniModello>[5];
+      const canale = (m.canale || ora.canale || await canaleAbituale(c.env.DB, acc.personaId, m.tipo, ora.disciplina)) as Parameters<typeof istruzioniModello>[5];
       const passi = await istruzioniModello(c.env.DB, acc.personaId, id, m.tipo, ora.disciplina, canale, Boolean(m.data ?? ora.data));
-      if (passi.length) istruzioni.push(...passi, c.env.DB.prepare('UPDATE scadenze SET canale = ? WHERE id = ?').bind(canale, id));
+      if (passi.length) { istruzioni.push(...passi, c.env.DB.prepare('UPDATE scadenze SET canale = ? WHERE id = ?').bind(canale, id)); nati = true; }
     }
   }
-  if (m.canale) {
+  if (m.canale && !nati) {
     // cambio di canale: i passaggi del modello non ancora fatti si adeguano; il resto resta
     const ora = await c.env.DB.prepare('SELECT tipo, canale FROM scadenze WHERE id = ?').bind(id).first<{ tipo: string; canale: string }>();
     if (ora && (ora.canale !== m.canale || m.tipo)) istruzioni.push(...await istruzioniCambioCanale(c.env.DB, acc.personaId, id, m.tipo ?? ora.tipo, m.canale));
@@ -313,12 +315,12 @@ agenda.post('/agenda/:id/fatto', limiteJson, async (c) => {
   }
   await c.env.DB.batch([
     ...nuovo,
-    c.env.DB.prepare('UPDATE scadenze SET fatto = 1, evento_id = ? WHERE id = ?').bind(eventoId, id),
-    // fatto vuol dire che ricetta e prenotazione c'erano: si chiudono, mai con una data dopo quella in cui è stato fatto
-    // quelli ancora da fare si segnano «automatici», così tornano da fare se l'impegno si riapre
-    c.env.DB.prepare(`UPDATE passaggi SET automatico = CASE WHEN stato = 'da_fare' THEN 1 ELSE automatico END, stato = 'fatto',
-                        fatto_il = CASE WHEN fatto_il IS NULL OR fatto_il > ?1 THEN ?1 ELSE fatto_il END
-                      WHERE scadenza_id = ?2 AND chiave IN ('impegnativa', 'prenotazione', 'ticket') AND stato <> 'saltato'`).bind(d.data.crea?.data ?? dataFatto, id),
+    // il giorno in cui è stato fatto sta sull'impegno; «data» (il giorno prenotato) non si tocca
+    c.env.DB.prepare('UPDATE scadenze SET fatto = 1, evento_id = ?, fatto_il = ? WHERE id = ?').bind(eventoId, d.data.crea?.data ?? dataFatto, id),
+    // fatto vuol dire che ricetta e prenotazione c'erano: quelle ancora da fare si chiudono quel giorno e si
+    // segnano «automatiche», così tornano da fare se l'impegno si riapre; quelle già decise non si toccano
+    c.env.DB.prepare(`UPDATE passaggi SET automatico = 1, stato = 'fatto', fatto_il = ?1
+                      WHERE scadenza_id = ?2 AND chiave IN ('impegnativa', 'prenotazione', 'ticket') AND stato = 'da_fare'`).bind(d.data.crea?.data ?? dataFatto, id),
     // chiuso = fatto: nel giorno detto («segna fatto il …»), altrimenti nel giorno fissato, altrimenti oggi;
     // se l'evento ha già il suo referto, anche il referto
     // il giorno in cui è stato fatto: quello detto, o quello dell'evento collegato, altrimenti oggi

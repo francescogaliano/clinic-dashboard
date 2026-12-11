@@ -193,13 +193,11 @@ eventi.patch('/eventi/:id', limiteJson, async (c) => {
     istruzioni.push(c.env.DB.prepare(`UPDATE eventi SET ${campi.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).bind(...campi.map((k) => m[k] ?? null), id));
   }
   if (m.data) {
-    // il giorno corretto vale anche per l'impegno che questo evento chiude: la sua data e i suoi passi
-    // (ricetta e prenotazione non restano dopo il giorno in cui e' stato fatto)
+    // il giorno corretto vale anche per l'impegno che questo evento chiude: il giorno del fatto e i passi
+    // chiusi insieme al fatto. Il giorno prenotato («data») resta: se poi si torna indietro, è ancora lì
     istruzioni.push(
-      // il giorno dell'impegno segue la visita solo se l'impegno ne aveva uno (era prenotato)
-      c.env.DB.prepare('UPDATE scadenze SET data = ?, entro = NULL WHERE evento_id = ? AND data IS NOT NULL').bind(m.data, id),
-      c.env.DB.prepare(`UPDATE passaggi SET fatto_il = ?1 WHERE chiave = 'fatto' AND stato = 'fatto' AND scadenza_id IN (SELECT id FROM scadenze WHERE evento_id = ?2)`).bind(m.data, id),
-      c.env.DB.prepare(`UPDATE passaggi SET fatto_il = ?1 WHERE chiave IN ('impegnativa', 'prenotazione', 'ticket') AND stato = 'fatto' AND fatto_il > ?1
+      c.env.DB.prepare('UPDATE scadenze SET fatto_il = ? WHERE evento_id = ?').bind(m.data, id),
+      c.env.DB.prepare(`UPDATE passaggi SET fatto_il = ?1 WHERE stato = 'fatto' AND (chiave = 'fatto' OR automatico = 1)
         AND scadenza_id IN (SELECT id FROM scadenze WHERE evento_id = ?2)`).bind(m.data, id));
   }
   if (m.tipo) {
@@ -375,7 +373,10 @@ eventi.post('/eventi/:id/fondi', limiteJson, async (c) => {
       SELECT persona_id, ?1, evento_id, scadenza_id FROM provenienze WHERE da_id = ?2 AND (evento_id IS NULL OR evento_id <> ?1) ON CONFLICT DO NOTHING`).bind(id, da),
     db.prepare(`INSERT INTO provenienze (persona_id, da_id, evento_id)
       SELECT persona_id, da_id, ?1 FROM provenienze WHERE evento_id = ?2 AND da_id <> ?1 ON CONFLICT DO NOTHING`).bind(id, da),
-    db.prepare('UPDATE scadenze SET evento_id = ?1 WHERE evento_id = ?2').bind(id, da),
+    // l'impegno chiuso da `da` ora è chiuso da `id`: il giorno del fatto (e dei passi chiusi con lui) è il suo
+    db.prepare(`UPDATE passaggi SET fatto_il = (SELECT data FROM eventi WHERE id = ?1) WHERE stato = 'fatto' AND (chiave = 'fatto' OR automatico = 1)
+      AND scadenza_id IN (SELECT id FROM scadenze WHERE evento_id = ?2)`).bind(id, da),
+    db.prepare('UPDATE scadenze SET evento_id = ?1, fatto_il = (SELECT data FROM eventi WHERE id = ?1) WHERE evento_id = ?2').bind(id, da),
     // cio' che dell'evento tolto non si deve perdere: esito segnato, collegamenti, richieste, nome e
     // «concluso» del percorso, unioni di percorsi (quello che c'è già su chi resta vince)
     db.prepare(`INSERT INTO esiti_evento (evento_id, persona_id, stato, segnato)

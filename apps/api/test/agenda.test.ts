@@ -436,9 +436,12 @@ describe('secondo giro dell\'analisi (11/12)', () => {
     const f = Impegno.parse(await (await a.c.post(`/api/agenda/${i.id}/fatto`, {})).json());
     expect((await a.c.patch(`/api/eventi/${f.evento_id}`, { data: '2026-12-03' })).status).toBe(200);
     const dopo = Impegno.array().parse(await (await a.c.get(`/api/persone/${P}/agenda?stato=tutti`)).json()).find((x) => x.id === i.id)!;
-    expect(dopo.data).toBe('2026-12-03');
+    // il giorno del fatto segue la visita; il giorno prenotato resta (se si torna indietro, è ancora lì)
+    expect(dopo.fatto_il).toBe('2026-12-03');
+    expect(dopo.data).toBe('2026-12-05');
     expect(dopo.passaggi.find((p) => p.chiave === 'fatto')?.fatto_il).toBe('2026-12-03');
-    expect(dopo.passaggi.find((p) => p.chiave === 'prenotazione')?.fatto_il).toBe('2026-12-03');
+    // prenotato quando l'ha scritto: la prenotazione resta com'era (fatta, giorno non noto)
+    expect(dopo.passaggi.find((p) => p.chiave === 'prenotazione')).toMatchObject({ stato: 'fatto', fatto_il: null });
     const j = await a.nuovo({ tit: 'Eco', tipo: 'esame' });
     expect((await a.c.patch(`/api/agenda/${j.id}`, { data: '2020-01-01' })).status).toBe(400);
     // scollega
@@ -548,5 +551,60 @@ describe('collaudo, terzo giro (11/12): tornare da fare rimette le cose come era
     const f = Impegno.parse(await (await a.c.post(`/api/agenda/${t.id}/fatto`, { crea: { data: '2026-12-09' } })).json());
     expect(f).toMatchObject({ fatto: true, evento_id: null });
     expect(Evento.array().parse(await (await a.c.get(`/api/persone/${a.persona.id}/eventi`)).json()).some((e) => e.tit === 'Iniziare la cura nuova')).toBe(false);
+  });
+});
+
+describe('analisi della logica, quarto giro (11/12): il ritorno non perde niente', () => {
+  const passo = (i: { passaggi: { id: string; chiave: string; stato: string; fatto_il: string | null }[] }, k: string) => i.passaggi.find((p) => p.chiave === k);
+  const rileggi = async (a: Awaited<ReturnType<typeof prepara>>, id: string) =>
+    Impegno.array().parse(await (await a.c.get(`/api/persone/${a.persona.id}/agenda?stato=tutti`)).json()).find((x) => x.id === id)!;
+
+  it('F1: prenotato prima, fatto, giorno della visita corretto, poi scollegato: tornano giorno prenotato e date dei passi', async () => {
+    const a = await prepara(await entraConConsensi(b, 'anna@esempio.it'));
+    const i = await a.nuovo({ tit: 'Eco addome', tipo: 'esame', canale: 'pubblico' });
+    const ric = passo(i, 'impegnativa')!;
+    await a.c.patch(`/api/passaggi/${ric.id}`, { stato: 'fatto', fatto_il: '2026-12-10' });
+    expect((await a.c.post(`/api/agenda/${i.id}/fissa`, { data: '2026-12-20', ora: '09:00' })).status).toBe(200);
+    const prima = await rileggi(a, i.id);
+    const f = Impegno.parse(await (await a.c.post(`/api/agenda/${i.id}/fatto`, { crea: { data: '2026-12-08' } })).json());
+    expect(f).toMatchObject({ fatto: true, fatto_il: '2026-12-08', data: '2026-12-20' });
+    expect((await a.c.patch(`/api/eventi/${f.evento_id}`, { data: '2026-12-07' })).status).toBe(200);
+    expect((await rileggi(a, i.id)).fatto_il).toBe('2026-12-07');
+    const sc = Impegno.parse(await (await a.c.post(`/api/agenda/${i.id}/scollega`)).json());
+    expect(sc).toMatchObject({ fatto: false, fatto_il: null, data: '2026-12-20', ora: '09:00' });
+    for (const k of ['impegnativa', 'prenotazione', 'ticket']) expect(passo(sc, k)).toEqual(passo(prima, k));
+  });
+
+  it('F2: da «altro» a visita con canale e giorno: i passi nascono già prenotati, e il ritorno non toglie il giorno', async () => {
+    const a = await prepara(await entraConConsensi(b, 'anna@esempio.it'));
+    const i = await a.nuovo({ tit: 'Controllo', tipo: 'altro', data: '2026-12-20' });
+    const v = Impegno.parse(await (await a.c.patch(`/api/agenda/${i.id}`, { tipo: 'visita', canale: 'pubblico' })).json());
+    expect(passo(v, 'prenotazione')?.stato).toBe('fatto');
+    const f = Impegno.parse(await (await a.c.post(`/api/agenda/${i.id}/fatto`, { crea: { data: '2026-12-09' } })).json());
+    const r = Impegno.parse(await (await a.c.post(`/api/eventi/${f.evento_id}/da-fare`)).json());
+    expect(r).toMatchObject({ fatto: false, data: '2026-12-20' });
+    expect(passo(r, 'prenotazione')?.stato).toBe('fatto');
+  });
+
+  it('F3: un vaccino fatto «il …» conserva il giorno; riaperto lo perde', async () => {
+    const a = await prepara(await entraConConsensi(b, 'anna@esempio.it'));
+    const i = await a.nuovo({ tit: 'Antinfluenzale', tipo: 'vaccino', entro: '2026-12-30' });
+    const f = Impegno.parse(await (await a.c.post(`/api/agenda/${i.id}/fatto`, { crea: { data: '2026-12-03' } })).json());
+    expect(f).toMatchObject({ fatto: true, evento_id: null, fatto_il: '2026-12-03' });
+    const r = Impegno.parse(await (await a.c.post(`/api/agenda/${i.id}/riapri`)).json());
+    expect(r).toMatchObject({ fatto: false, fatto_il: null, entro: '2026-12-30' });
+  });
+
+  it('F4 e F5: un passo chiuso dal «fatto» ma poi provato con un documento, o corretto a mano, non torna da fare', async () => {
+    const a = await prepara(await entraConConsensi(b, 'anna@esempio.it'));
+    const i = await a.nuovo({ tit: 'Holter', tipo: 'esame', canale: 'pubblico' });
+    await a.c.post(`/api/agenda/${i.id}/fatto`, { crea: { data: '2026-12-08' } });
+    expect((await a.c.carica(`/api/agenda/${i.id}/allegati?nome=impegnativa.pdf&etichetta=Impegnativa`, PDF)).status).toBe(201);
+    const pren = passo(await rileggi(a, i.id), 'prenotazione')!;
+    expect((await a.c.patch(`/api/passaggi/${pren.id}`, { fatto_il: '2026-11-30' })).status).toBe(200);
+    const sc = Impegno.parse(await (await a.c.post(`/api/agenda/${i.id}/scollega`)).json());
+    expect(passo(sc, 'prenotazione')).toMatchObject({ stato: 'fatto', fatto_il: '2026-11-30' });
+    expect(passo(sc, 'impegnativa')).toMatchObject({ stato: 'fatto', fatto_il: '2026-12-08' });
+    expect(passo(sc, 'fatto')?.stato).toBe('da_fare');
   });
 });

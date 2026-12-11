@@ -857,6 +857,7 @@ export const Impegno = z.object({
   origine_id: z.string().nullable(), per_id: z.string().nullable(), medico_id: z.string().nullable(),
   anche_da: z.array(z.string()),
   fatto: z.boolean(), evento_id: z.string().nullable(),
+  fatto_il: z.string().nullable(), // il giorno in cui è stato fatto (data resta il giorno prenotato)
   allegati: z.array(Allegato),
   canale: z.enum(['', ...CANALI]), priorita: z.enum(['', ...PRIORITA]), passaggi: z.array(Passaggio),
   preparazione: z.string(), indirizzo: z.string(), telefono: z.string(), codice: z.string(),
