@@ -21,7 +21,7 @@ import { esitoAtteso, testoAttesa } from './Esito';
 import { Passaggi, limitePriorita } from './Passaggi';
 import { FoglioFatto, ics } from './Agenda';
 import { CollegaA, CollegatoA, collegatiA } from './Legami';
-import { Apri } from './Apri';
+import { Apri, Modifichi } from './Apri';
 import { LinkDoc } from './Documenti';
 import { coloreDi, iconaDi, nomeDi, percorsi, percorsoDi } from './Percorsi';
 
@@ -144,6 +144,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
           <span className="im-cal" aria-hidden="true"><small>{new Date(`${s.data}T12:00:00`).toLocaleDateString('it-IT', { month: 'short' })}</small><b>{Number(s.data.slice(8, 10))}</b>
             <span>{new Date(`${s.data}T12:00:00`).toLocaleDateString('it-IT', { weekday: 'short' })}</span></span>
           <button type="button" className="im-q" disabled={!puoScrivere} onClick={() => setPrenota(true)} aria-label="Cambia giorno, ora o posto">
+            <small className="im-q-eti">Appuntamento</small>
             <b>{gg(s.data) === 0 ? 'Oggi' : gg(s.data) === 1 ? 'Domani' : giorno(s.data, !quest(s.data))}{ora}</b>
             {s.dove && <span>{s.dove}</span>}
             {(indirizzo || telefono) && <span className="im-q-az">
@@ -262,7 +263,7 @@ function FoglioPrenotato({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: () =
   return (
     <FoglioBasso titolo={s.data ? 'Giorno, ora e posto' : 'Ho prenotato'} chiudi={chiudi}>
       <form className="im-form" onSubmit={(e) => void salva(e)} noValidate>
-        <p className="tf-foglio-sotto"><b>{s.tit}</b></p>
+        <Modifichi di={s.tit} cosa="l'appuntamento: giorno, ora e posto" solo="quando e dove (non la ricetta né cosa portare)" />
         <div className="im-due"><label>Che giorno *<input type="date" name="data" defaultValue={s.data ?? ''} /></label>
           <label>A che ora<input type="time" name="ora" defaultValue={s.ora} /></label></div>
         <label>Dove (il nome del posto) *<input name="dove" defaultValue={s.dove} placeholder="es. Laboratorio Sant'Anna" /></label>
@@ -305,7 +306,7 @@ function FoglioRicetta({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: () => 
   return (
     <FoglioBasso titolo="La ricetta del medico" chiudi={chiudi}>
       <form className="im-form" onSubmit={(e) => void salva(e)} noValidate>
-        <p className="tf-foglio-sotto">L'impegnativa per <b>{s.tit}</b>. Come l'hai avuta?</p>
+        <Modifichi di={s.tit} cosa="la ricetta (impegnativa): come l'hai avuta" />
         <div className="im-scelte" role="radiogroup">
           {([['nre', '📱', 'Ricetta elettronica', 'ho il numero (NRE), per messaggio o sul promemoria'], ['carta', '📄', 'Su carta o in foto', 'la carico qui: foto o PDF'],
             ['no', '🚫', 'Non serve', 'privato, o prenotabile senza ricetta']] as const).map(([k, ico, t, sotto]) => (
@@ -341,6 +342,7 @@ function FoglioSapere({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: () => v
   return (
     <FoglioBasso titolo="Da sapere" chiudi={chiudi}>
       <form className="im-form" onSubmit={(e) => void salva(e)} noValidate>
+        <Modifichi di={s.tit} cosa="le cose da sapere" solo="preparazione, cosa portare, perché, domande, chi accompagna e costo" />
         <label>Preparazione<textarea name="preparazione" rows={2} defaultValue={s.preparazione} placeholder="digiuno, farmaci da sospendere… come scritto dal medico o dal centro" /></label>
         <label>Da portare (una cosa per riga)<textarea name="porta" rows={3} defaultValue={s.porta.split('\n').map((x) => x.replace(/^✓ /, '')).join('\n')} placeholder={'Tessera sanitaria\nImpegnativa'} /></label>
         <label>Perché si fa<textarea name="note" rows={2} defaultValue={s.note} /></label>
@@ -427,6 +429,7 @@ function FoglioNome({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: () => voi
   return (
     <FoglioBasso titolo="Nome e tipo" chiudi={chiudi}>
       <form className="im-form" onSubmit={(e) => void salva(e)} noValidate>
+        <Modifichi di={s.tit} cosa="il nome e il tipo" solo="come si chiama e che cos'è" />
         <label>Come si chiama *<input name="tit" defaultValue={s.tit} /></label>
         <label>Che cos'è<select name="tipo" defaultValue={s.tipo}>{TIPI_SCHEDA.map((t) => <option key={t} value={t}>{TIPI_EVENTO[t]?.eti ?? t}</option>)}</select></label>
         {errore && err(errore)}

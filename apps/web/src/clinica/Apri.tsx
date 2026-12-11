@@ -18,3 +18,18 @@ export function Apri({ ico, tit, sotto, n, aperto = false, children }: { ico: st
     </details>
   );
 }
+
+/**
+ * In cima a ogni foglio di modifica: che cosa si sta cambiando, di quale visita o esame, e che il
+ * resto si cambia altrove. Cosi' non ci si chiede mai «sto toccando il fatto o l'esito?».
+ */
+export function Modifichi({ di, cosa, solo }: { di: string; cosa: string; solo?: string }) {
+  return (
+    <div className="im-cosa">
+      <small>Stai modificando</small>
+      <b>{cosa}</b>
+      <span>di «{di}»</span>
+      {solo && <em>Qui cambi solo {solo}. Il resto è in «✎ Modifica o aggiungi», in fondo al pannello.</em>}
+    </div>
+  );
+}

@@ -23,7 +23,7 @@ import { FoglioBasso } from './Telefono';
 import { esitoAtteso, testoAttesa, fonteAttesa } from './Esito';
 import { CollegaA, CollegatoA, RichiestoDa, ValoriRichiesti, collegatiA } from './Legami';
 import { LinkDoc } from './Documenti';
-import { Apri } from './Apri';
+import { Apri, Modifichi } from './Apri';
 import { coloreDi, iconaDi, nomeDi, percorsi, percorsoDi } from './Percorsi';
 import { serie } from './Valori';
 import { TIPI_SCHEDA } from './Impegno';
@@ -100,6 +100,9 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
   const conRichieste = d.richieste.some((r) => r.evento_id === e.id);
   const docs = [...e.allegati];
   const segnato = d.statoPercorsi.esiti.find((x) => x.evento_id === e.id);
+  /* quando e' arrivato l'esito: la data sul referto, o quando e' stato caricato, o quando e' stato segnato */
+  const arrivo = [...e.allegati, ...d.documenti.filter((x) => x.evento_id === e.id)].map((x) => x.data_doc ?? x.caricato?.slice(0, 10)).filter((x): x is string => Boolean(x)).sort()[0]
+    ?? (segnato?.stato === 'ricevuto' ? segnato.segnato.slice(0, 10) : undefined);
   const carica = () => nuovo(e.tipo === 'visita' ? `documento::e:${e.id}` : `documento:referto:e:${e.id}`);
   const prossimo = () => modifica('riunisci:', e.id);
   const prescrivi = () => modifica('prescrizioni', e.id);
@@ -148,8 +151,10 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
         <span className="im-cal" aria-hidden="true"><small>{new Date(`${e.data}T12:00:00`).toLocaleDateString('it-IT', { month: 'short' })}</small><b>{Number(e.data.slice(8, 10))}</b>
           <span>{new Date(`${e.data}T12:00:00`).getFullYear()}</span></span>
         <button type="button" className="im-q" disabled={!puoScrivere} onClick={() => setFoglio('quando')} aria-label="Cambia giorno, posto o medico">
+          <small className="im-q-eti">{visita ? 'Visita fatta' : imaging ? 'Fatto' : 'Esame fatto'}</small>
           <b>{gg(e.data) === 0 ? 'Oggi' : gg(e.data) === -1 ? 'Ieri' : giorno(e.data)}{e.ora ? ` alle ${e.ora}` : ''}</b>
           {(e.dove || chi) && <span>{[e.dove, chi].filter(Boolean).join(' · ')}</span>}
+          {!visita && arrivo && <span className="im-q-esito">esito arrivato il {corto(arrivo)}</span>}
         </button>
         {puoScrivere && <button type="button" className="im-mod" onClick={() => setFoglio('quando')} aria-label="Cambia giorno, posto o medico">✎</button>}
       </div>
@@ -294,7 +299,7 @@ function FoglioFatto({ e, c, cambia, chiudi }: { e: Evento; c: Comuni; cambia: (
   return (
     <FoglioBasso titolo={e.tipo === 'visita' ? 'Visita fatta' : 'Esame fatto'} chiudi={chiudi}>
       <div className="im-form">
-        <p className="tf-foglio-sotto"><b>{e.tit}</b> · segnato fatto {giorno(e.data)}{e.dove ? `, ${e.dove}` : ''}</p>
+        <Modifichi di={e.tit} cosa={`se è stat${e.tipo === 'visita' ? 'a fatta' : 'o fatto'} davvero (segnato ${giorno(e.data)})`} />
         <div className="esito-scelte">
           <button type="button" className="tf-riga" onClick={() => { chiudi(); cambia(); }}>
             <span className="tf-ico" aria-hidden="true">✎</span><span className="tf-t"><b>È fatto, ma correggo giorno, posto o medico</b><small>i dati restano, cambia solo quello che correggi</small></span><span className="tf-vai" aria-hidden="true">›</span>
@@ -325,9 +330,9 @@ function FoglioQuando({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi: () => vo
     chiudi();
   }
   return (
-    <FoglioBasso titolo="Quando, dove, con chi" chiudi={chiudi}>
+    <FoglioBasso titolo={`Quando e dove è stat${e.tipo === 'visita' ? 'a fatta la visita' : 'o fatto l\'esame'}`} chiudi={chiudi}>
       <form className="im-form" onSubmit={(x) => void salva(x)} noValidate>
-        <p className="tf-foglio-sotto"><b>{e.tit}</b></p>
+        <Modifichi di={e.tit} cosa={`il giorno in cui è stat${e.tipo === 'visita' ? 'a fatta' : 'o fatto'}, il posto e il medico`} solo="giorno, ora, posto e medico (non l'esito)" />
         <div className="im-due"><label>Che giorno *<input type="date" name="data" max={oggiIso()} defaultValue={e.data} /></label>
           <label>A che ora<input type="time" name="ora" defaultValue={e.ora} /></label></div>
         <label>Dove<input name="dove" defaultValue={e.dove} placeholder="es. Ospedale San Carlo, ambulatorio 3" /></label>
@@ -354,7 +359,7 @@ function FoglioDetto({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi: () => voi
   return (
     <FoglioBasso titolo={visita ? 'Cosa ha detto il medico' : e.tipo === 'imaging' ? 'Il testo del referto' : 'Note sull\'esame'} chiudi={chiudi}>
       <form className="im-form" onSubmit={(x) => void salva(x)} noValidate>
-        <p className="tf-foglio-sotto"><b>{e.tit}</b> · {corto(e.data)}</p>
+        <Modifichi di={e.tit} cosa={visita ? 'cosa ha detto il medico' : e.tipo === 'imaging' ? 'il testo del referto' : 'le note'} solo="questo testo" />
         <label>{visita ? 'Con parole tue' : e.tipo === 'imaging' ? 'Copia le conclusioni come sono scritte' : 'Quello che vuoi ricordare'}
           <textarea name="testo" rows={7} defaultValue={e.testo} autoFocus
             placeholder={visita ? 'es. Pressione buona. Continua la terapia. Rifare gli esami del sangue tra 3 mesi, poi controllo.' : ''} /></label>
@@ -379,6 +384,7 @@ function FoglioNome({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi: () => void
   return (
     <FoglioBasso titolo="Nome e tipo" chiudi={chiudi}>
       <form className="im-form" onSubmit={(x) => void salva(x)} noValidate>
+        <Modifichi di={e.tit} cosa="il nome e il tipo" solo="come si chiama e che cos'è" />
         <label>Come si chiama *<input name="tit" defaultValue={e.tit} /></label>
         <label>Che cos'è<select name="tipo" defaultValue={e.tipo}>{[...TIPI_SCHEDA, 'nota'].map((x) => <option key={x} value={x}>{TIPI_EVENTO[x]?.eti ?? x}</option>)}</select></label>
         {errore && err(errore)}
@@ -400,7 +406,7 @@ function FoglioAree({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi: () => void
   return (
     <FoglioBasso titolo="Aree del corpo" chiudi={chiudi}>
       <form className="im-form" onSubmit={(x) => void salva(x)} noValidate>
-        <p className="tf-foglio-sotto">Di cosa si occupa <b>{e.tit}</b>? Puoi sceglierne più di una.</p>
+        <Modifichi di={e.tit} cosa="le aree del corpo" solo="le aree: servono a metterla nel percorso giusto. Puoi sceglierne più di una" />
         <div className="im-scelte">
           {c.aree.tutte.map((a) => { const on = sel.has(a.id); return (
             <button key={a.id} type="button" role="checkbox" aria-checked={on} className={`im-scelta${on ? ' on' : ''}`}
@@ -424,7 +430,8 @@ function FoglioEsitoFatto({ e, c, segnato, carica, chiudi }: { e: Evento; c: Com
   return (
     <FoglioBasso titolo="L'esito" chiudi={chiudi}>
       <div className="im-form">
-        <p className="tf-foglio-sotto"><b>{e.tit}</b> del {corto(e.data)}{e.dove ? `, ${e.dove}` : ''}
+        <Modifichi di={e.tit} cosa="l'esito: se è arrivato, e il referto" />
+        <p className="tf-foglio-sotto">Fatto il {corto(e.data)}{e.dove ? `, ${e.dove}` : ''}
           {att && <><br />{testoAttesa(att).replace(/^f/, 'F')}.<br /><small className="esito-fonte">{fonteAttesa(att)}</small></>}</p>
         <div className="esito-scelte">
           <button type="button" className="tf-riga" onClick={() => { chiudi(); carica(); }}>
