@@ -7,7 +7,7 @@
 import { PassoEsito, esitoAtteso } from './Esito';
 import { statoDi } from './Cammino';
 import { Punti } from './Passaggi';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { prossimaMossa } from './Passaggi';
 import { ICONE_MODALITA, NOMI_MODALITA, type Condizione, type Evento, type Farmaco, type Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto } from './comuni';
@@ -341,6 +341,19 @@ function Metro({ p, c }: { p: Percorso; c: Comuni }) {
   const confluenze = f.flatMap((x) => ((x.n.tipo === 'evento' || x.n.tipo === 'impegno') && x.n.ospite ? [] : x.n.tipo === 'evento' ? x.n.ev.anche_da : x.n.tipo === 'impegno' ? x.n.s.anche_da : [])
     .map((da) => pos.get(da)).filter((a): a is Fermata => Boolean(a)).map((a) => ({ a, x })));
   const corto20 = (t: string) => (t.length > 24 ? `${t.slice(0, 23)}…` : t);
+  /* «oggi»: fra l'ultimo passo fatto e il primo da fare (o subito dopo l'ultimo fatto, se non c'e' futuro) */
+  const fattiX = f.filter((x) => !x.fut).map((x) => x.x), futX = f.filter((x) => x.fut).map((x) => x.x);
+  const ultimoX = fattiX.length ? Math.max(...fattiX) : M0 - PX / 2;
+  const dopo = futX.filter((x) => x > ultimoX);
+  const oggiX = dopo.length ? (ultimoX + Math.min(...dopo)) / 2 : ultimoX + PX / 2;
+  /* il prossimo passo (lampeggia): il primo da fare in ordine di data */
+  const prossimoK = f.filter((x) => x.fut && x.n.tipo === 'impegno').sort((a, b) => {
+    const da = a.n.tipo === 'impegno' ? a.n.s.data ?? a.n.s.entro ?? '9' : '9', db = b.n.tipo === 'impegno' ? b.n.s.data ?? b.n.s.entro ?? '9' : '9';
+    return da < db ? -1 : 1; })[0]?.n.k;
+  /* all'apertura la tela scorre per avere «oggi» al centro: si vede subito dove si e' */
+  const tela = useRef<HTMLDivElement>(null);
+  useEffect(() => { const t = tela.current; if (t) t.scrollLeft = Math.max(0, oggiX - t.clientWidth / 2); }, [oggiX]);
+  const W = Math.max(w, oggiX + 420); // spazio a destra perche' «oggi» possa stare al centro
   return (
     <div className="metro" style={{ ['--c' as string]: col }}>
       <div className="metro-testa">
@@ -350,8 +363,12 @@ function Metro({ p, c }: { p: Percorso; c: Comuni }) {
         {m && <button className="metro-mossa" onClick={() => c.vai('agenda', m.s.id)}><b>prossimo passo</b><span>{m.testo}</span></button>}
         <button className="riunisci-btn" onClick={() => c.vai('percorso', p.radice.id)}>Apri ›</button>
       </div>
-      <div className="metro-tela">
-        <svg width={w} height={h} role="img" aria-label={`Linea del percorso ${p.radice.tit}`}>
+      <div className="metro-tela" ref={tela}>
+        <svg width={W} height={h + 16} role="img" aria-label={`Linea del percorso ${p.radice.tit}`}>
+          <g className="metro-oggi" aria-hidden="true">
+            <line x1={oggiX} x2={oggiX} y1={4} y2={h + 2} />
+            <text x={oggiX} y={h + 14} textAnchor="middle">OGGI</text>
+          </g>
           {f.filter((x) => x.da).map((x) => {
             // le diramazioni scendono a meta' strada fra le due fermate, lontano dalle scritte
             const a = x.da!, sx = a.x + PX / 2;
@@ -381,8 +398,9 @@ function Metro({ p, c }: { p: Percorso; c: Comuni }) {
             const et = n.figli.filter((y) => y.tipo === 'terapia' || y.tipo === 'condizione');
             const apri = () => (n.tipo === 'evento' ? c.vai('storia', n.ev.id) : n.tipo === 'impegno' ? c.vai('agenda', n.s.id) : undefined);
             return (
-              <g key={x.n.k} className="metro-f" onClick={apri} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') apri(); }}>
-                <circle cx={x.x} cy={x.y} r={x.da ? 13 : 15} fill="var(--panel)" stroke={col} strokeWidth={x.da ? 3.5 : 4.5} strokeDasharray={x.fut ? '3 3' : undefined} />
+              <g key={x.n.k} className={`metro-f${x.n.k === prossimoK ? ' ora' : ''}`} onClick={apri} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') apri(); }}>
+                {x.n.k === prossimoK && <circle className="metro-pulsa" cx={x.x} cy={x.y} r={15} />}
+                <circle cx={x.x} cy={x.y} r={x.da ? 13 : 15} fill="var(--panel)" stroke={x.n.k === prossimoK ? '#E9B949' : col} strokeWidth={x.da ? 3.5 : 4.5} strokeDasharray={x.fut ? '3 3' : undefined} />
                 {/* l'icona dell'area della tappa (o del tipo, se non ha area) */}
                 <text x={x.x} y={x.y + 0.5} textAnchor="middle" dominantBaseline="central" className="metro-ico" opacity={x.fut ? 0.75 : 1}>{iconaNodo(n, c)}</text>
                 <text x={x.x} y={x.y - 22} textAnchor="middle" className="metro-d">{dt}</text>

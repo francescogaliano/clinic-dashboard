@@ -1189,3 +1189,26 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 .tf.cammino{padding-bottom:88px}
 .leg-r .leg-ico-r{display:block; padding:0; border:0; background:none !important}
 .leg-r .leg-ico-r > i{width:28px; height:28px; border-radius:50%; display:grid; place-items:center; font-style:normal; font-weight:700; font-size:14px}
+
+/* Linee: «oggi» sempre a meta' del riquadro (passato a sinistra, futuro a destra); il prossimo passo lampeggia */
+.ml-linea{display:flex; align-items:center}
+.ml-passato, .ml-futuro{flex:1 1 0; min-width:0; display:flex; align-items:center}
+.ml-passato > u:last-child{flex:1}
+.ml-futuro > u.f:first-child{flex:0 0 14px}
+.ml-futuro > u.coda{flex:1; opacity:.35}
+.ml-futuro:not(:has(i)) > u{flex:1; opacity:.35}
+.ml-passato .ml-tr, .ml-futuro .ml-tr{flex:1 1 auto}
+.ml-passato .ml-tr:first-of-type, .ml-futuro .ml-tr:first-of-type{flex:0 0 auto}
+.ml-oggi{flex:none}
+@keyframes ml-pulsa{0%,100%{box-shadow:0 0 0 3px var(--paper), 0 0 0 3px rgba(233,185,73,.0)} 50%{box-shadow:0 0 0 3px var(--paper), 0 0 0 9px rgba(233,185,73,.45)}}
+@keyframes ml-pulsa-r{0%,100%{box-shadow:0 0 0 3px var(--paper), 0 0 0 3px rgba(200,60,40,0)} 50%{box-shadow:0 0 0 3px var(--paper), 0 0 0 9px rgba(200,60,40,.4)}}
+.ml-linea i.ora{animation:ml-pulsa 1.6s ease-in-out infinite}
+.ml-linea i.ora.rit{animation-name:ml-pulsa-r}
+@media (prefers-reduced-motion: reduce){ .ml-linea i.ora{animation:none} }
+/* Mappa: la riga «oggi» e il prossimo passo che lampeggia */
+.metro-oggi line{stroke:var(--visita); stroke-width:2; stroke-dasharray:5 5}
+.metro-oggi text{fill:var(--visita); font:500 10.5px 'JetBrains Mono', ui-monospace, monospace; letter-spacing:.06em}
+@keyframes metro-pulsa{0%,100%{r:15px; opacity:.0} 50%{r:24px; opacity:.45}}
+.metro-pulsa{fill:#E9B949; animation:metro-pulsa 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){ .metro-pulsa{animation:none; opacity:.3} }
+.ml-fumetto{margin:-10px 12px 12px}
