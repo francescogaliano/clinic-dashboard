@@ -86,6 +86,13 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
   const quando = (x: Impegno) => (x.data ? `${corto(x.data)} · ${tardi ? `in ritardo di ${-gg(x.data)} ${-gg(x.data) === 1 ? 'giorno' : 'giorni'}` : fraQuanto(x.data)}`
     : x.entro ? `verso ${corto(x.entro)} · da fissare` : 'da fissare');
   const colTipo = (t: string) => TIPI_EVENTO[t]?.colore ?? 'var(--ink-3)';
+  const attese = eventi.map((e) => esitoAtteso(e, d)).filter((x): x is NonNullable<typeof x> => x !== null);
+  /* lo stato in un'etichetta colorata: e' la prima cosa che l'occhio cerca */
+  const statoChip = st.tipo === 'concluso' ? { cl: 'chiuso', t: 'Concluso' }
+    : tardi ? { cl: 'tardi', t: 'In ritardo' }
+    : st.tipo === 'attesa' ? { cl: 'attesa', t: '⏳ In attesa' }
+    : attese.length ? { cl: 'esito', t: 'Aspetta un esito' }
+    : { cl: 'ok', t: 'In corso' };
   /* ogni fermata ha la sua icona; toccandola (o passandoci sopra col mouse) si vede cos'e'.
      Sul telefono non c'e' «hover»: il tocco sulla fermata apre il fumetto, il tocco altrove apre il percorso */
   const scelta = scelto !== undefined;
@@ -100,9 +107,14 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
   return (
     <div role="button" tabIndex={0} aria-pressed={scelto} className={`ml${spento ? ' spento' : ''}${scelto ? ' scelto' : ''}`} style={{ ['--c' as string]: coloreDi(p, c) }}
       onClick={() => apri(p.radice.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); apri(p.radice.id); } }}>
-      <span className="ml-testa"><b>{nome ?? p.radice.tit}</b>
-        {scelto !== undefined ? <small className={scelto ? 'ml-scelto' : ''}>{scelto ? '✓ scelto' : 'tocca per sceglierlo'}</small> : <span className="ml-vai" aria-hidden="true">›</span>}</span>
-      <span className="ml-sotto">{[c.aree.nome(p.radice.aree[0] ?? '') || null, `${eventi.length + aperti.length} ${eventi.length + aperti.length === 1 ? 'passo' : 'passi'} da ${mese(p.dal)}`].filter(Boolean).join(' · ')}</span>
+      {/* testata: banda nel colore del percorso, icona dell'area, titolo, stato a colpo d'occhio */}
+      <span className="ml-banda">
+        <span className="ml-area" aria-hidden="true">{p.radice.aree[0] ? c.aree.icona(p.radice.aree[0]) : TIPI_EVENTO[p.radice.tipo]?.icona}</span>
+        <span className="ml-tt"><b>{nome ?? p.radice.tit}</b>
+          <small>{[c.aree.nome(p.radice.aree[0] ?? '') || null, `${eventi.length + aperti.length} ${eventi.length + aperti.length === 1 ? 'passo' : 'passi'} da ${mese(p.dal)}`].filter(Boolean).join(' · ')}</small></span>
+        {scelto !== undefined ? <small className={`ml-chip${scelto ? ' ok' : ''}`}>{scelto ? '✓ scelto' : 'tocca per sceglierlo'}</small>
+          : <span className={`ml-chip ${statoChip.cl}`}>{statoChip.t}</span>}
+      </span>
       <span className="ml-linea">
         {prima > 0 && <><em>…{prima}</em><u /></>}
         {fatti.map((e, i) => <span key={e.id} className="ml-tr">{i > 0 && <u />}{fermata(e.id, e, '', false)}{esitoAtteso(e, d) && <b className="ml-esito" title="Esito da ricevere" aria-label="esito da ricevere">📄</b>}</span>)}
@@ -110,14 +122,17 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
         {aperti.slice(0, 3).map((x, i) => <span key={x.id} className="ml-tr">{i > 0 && <u className="f" />}{fermata(x.id, x, i === 0 ? (tardi ? 'ora rit' : 'ora') : 'v', true)}</span>)}
         {aperti.length > 3 && <><u className="f" /><em>+{aperti.length - 3}</em></>}
       </span>
-      <p className="ml-frase">
-        {ultimo && <span>Ultimo: <b>{ultimo.tit || TIPI_EVENTO[ultimo.tipo]?.eti}</b> {ilGiorno(ultimo.data)}.</span>}
-        {prossimo ? <span className={tardi ? 'rit' : ''}>Prossimo: <b>{prossimo.tit}</b>{prossimo.data
-          ? (tardi ? <>, era {ilGiorno(prossimo.data)}: <em>in ritardo di {-gg(prossimo.data)} {-gg(prossimo.data) === 1 ? 'giorno' : 'giorni'}</em>.</> : <> {ilGiorno(prossimo.data)}, {fraQuanto(prossimo.data)}.</>)
-          : prossimo.entro ? <>, da fissare entro {lungo(prossimo.entro)}.</> : <>, ancora da fissare.</>}</span>
-          : st.tipo === 'concluso' ? <span>Concluso {ilGiorno(st.concluso)}.</span> : <span>Niente in programma.</span>}
-      </p>
-      {st.tipo === 'attesa' && <span className="ml-attesa">⏳ In attesa{st.motivo !== 'niente in programma' ? `: ${st.motivo}` : ''}</span>}
+      {/* in fondo: una riga per cosa, ciascuna con la sua icona e il suo colore */}
+      <span className="ml-righe">
+        {ultimo && (() => { const att = attese.find((x) => x.e.id === ultimo.id); return (
+          <span className="ml-r fatto"><i aria-hidden="true">✓</i><span><small>Ultimo</small><b>{ultimo.tit || TIPI_EVENTO[ultimo.tipo]?.eti}</b></span>
+            <em>{lungo(ultimo.data)}{att && <><br /><span className={`ml-esito-t${att.ritardo ? ' tardi' : ''}`}>📄 {att.ritardo ? 'esito in ritardo' : 'aspetta l\'esito'}</span></>}</em></span>); })()}
+        {attese.filter((a) => a.e.id !== ultimo?.id).map((a) => <span key={a.e.id} className={`ml-r esito${a.ritardo ? ' tardi' : ''}`}><i aria-hidden="true">📄</i><span><small>Esito da ricevere</small><b>{a.e.tit}</b></span><em>{a.ritardo ? 'in ritardo' : `da ${a.giorni} gg`}</em></span>)}
+        {prossimo ? <span className={`ml-r prossimo${tardi ? ' tardi' : ''}`}><i aria-hidden="true">{tardi ? '!' : '→'}</i><span><small>Prossimo</small><b>{prossimo.tit}</b></span>
+          <em>{prossimo.data ? (tardi ? `in ritardo di ${-gg(prossimo.data)} gg` : <>{lungo(prossimo.data)}<br />{fraQuanto(prossimo.data)}</>) : prossimo.entro ? <>da fissare<br />entro {lungo(prossimo.entro)}</> : 'da fissare'}</em></span>
+          : st.tipo === 'concluso' ? <span className="ml-r chiuso"><i aria-hidden="true">■</i><span><small>Concluso</small><b>{lungo(st.concluso)}</b></span></span>
+          : <span className="ml-r vuoto"><i aria-hidden="true">·</i><span><small>Prossimo</small><b>niente in programma</b></span></span>}
+      </span>
       {fumetto && (() => {
         const x = fumetto.x, t = TIPI_EVENTO[x.tipo] ?? TIPI_EVENTO.altro!;
         const quandoF = fumetto.futuro ? quando(x as Impegno) : corto((x as Evento).data);
@@ -129,7 +144,7 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
           </span>
         );
       })()}
-      {incroci.size > 0 && <span className="ml-inc">⇄ incrocia {[...incroci].map((x) => `«${x}»`).join(', ')}</span>}
+      {incroci.size > 0 && <span className="ml-inc"><i aria-hidden="true">⇄</i> incrocia {[...incroci].map((x) => `«${x}»`).join(', ')}</span>}
     </div>
   );
 }
