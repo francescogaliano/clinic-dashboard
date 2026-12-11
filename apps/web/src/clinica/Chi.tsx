@@ -77,13 +77,13 @@ function Scheda({ seguita, d, apriModulo, ricaricaSeguite, ricaricaQuadro, chiud
       </div>
       <p className="chi-sez">Dati e consenso</p>
       <div className="chi-lista">
-        {seguita.ruolo !== 'lettore' && <Riga sinistra={<span className="chi-ico">🗂</span>} tit="Aree e discipline" sotto="rinomina un'area (anche «multi»), cambia colore, aggiungi specialita'" onClick={() => apriModulo('aree')} />}
+        {seguita.ruolo !== 'lettore' && <Riga sinistra={<span className="chi-ico">🗂</span>} tit="Aree e discipline" sotto="rinomina un'area (anche «multi»), cambia colore, aggiungi specialità" onClick={() => apriModulo('aree')} />}
         <Riga sinistra={<span className="chi-ico">📄</span>} tit="Base del trattamento" sotto={seguita.base_giuridica ? ETICHETTA_BASE[seguita.base_giuridica] : 'non indicata'} />
         {resp && vuota && <div className="chi-riga" style={{ display: 'block' }}><ImportaVecchiaApp personaId={seguita.id} nome={seguita.nome} fatto={async () => { await ricaricaQuadro(); chiudi(); }} /></div>}
       </div>
       {resp && <div className="chi-pericolo">
         <b>Elimina {seguita.nome} e tutti i suoi dati</b>
-        <span>referti, valori, documenti: non si torna indietro. Lo puo' fare solo il responsabile.</span>
+        <span>referti, valori, documenti: non si torna indietro. Lo può fare solo il responsabile.</span>
         <button type="button" className="mini" onClick={() => void elimina()}>Elimina…</button>
       </div>}
       {errore && <p role="alert" className="chi-errore">{errore}</p>}

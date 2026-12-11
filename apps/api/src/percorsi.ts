@@ -63,7 +63,7 @@ async function stato(db: D1Database, personaId: string): Promise<StatoPercorsi> 
   return {
     conclusi: conclusi.results,
     esiti: esiti.results,
-    // si puo' separare entro 30 giorni e solo se il ramo nasce ancora da li'
+    // si può separare entro 30 giorni e solo se il ramo nasce ancora da li'
     unioni: unioni.results.map(({ ora, ...u }) => ({ ...u, separabile: ora === u.attacco_id && Date.parse(u.creato) >= limite })),
   };
 }
@@ -74,14 +74,14 @@ percorsi.get('/persone/:id/percorsi/stato', async (c) => {
   return c.json(await stato(c.env.DB, acc.personaId));
 });
 
-/** «Il percorso e' concluso» (o riaperto): solo sul passo da cui parte un percorso. */
+/** «Il percorso è concluso» (o riaperto): solo sul passo da cui parte un percorso. */
 percorsi.put('/persone/:id/percorsi/:radice/concluso', limiteJson, async (c) => {
   const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
   if (acc instanceof Response) return acc;
   const radice = c.req.param('radice');
   const ev = await c.env.DB.prepare('SELECT origine_id FROM eventi WHERE id = ? AND persona_id = ?').bind(radice, acc.personaId).first<{ origine_id: string | null }>();
   if (!ev) return c.json(NON_TROVATO, 404);
-  if (ev.origine_id) return c.json({ errore: "Questo passo non e' l'inizio di un percorso" }, 400);
+  if (ev.origine_id) return c.json({ errore: "Questo passo non è l'inizio di un percorso" }, 400);
   const d = PercorsoConcluso.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const db = c.env.DB;
@@ -172,10 +172,10 @@ percorsi.post('/unioni-percorso/:id/separa', async (c) => {
   if (!u) return c.json(NON_TROVATO, 404);
   const acc = await accessoPersona(c, u.persona_id, 'scrivere');
   if (acc instanceof Response) return acc;
-  if (u.separato) return c.json({ errore: "Sono gia' stati separati" }, 409);
+  if (u.separato) return c.json({ errore: "Sono già stati separati" }, 409);
   if (Date.parse(u.creato) < Date.now() - GIORNI_SEPARA * 86400000) return c.json({ errore: `Si possono separare solo entro ${GIORNI_SEPARA} giorni` }, 409);
   const ramo = await db.prepare('SELECT origine_id FROM eventi WHERE id = ?').bind(u.ramo_id).first<{ origine_id: string | null }>();
-  if (ramo?.origine_id !== u.attacco_id) return c.json({ errore: "Il percorso e' cambiato dopo l'unione: separali a mano da «Nasce da»" }, 409);
+  if (ramo?.origine_id !== u.attacco_id) return c.json({ errore: "Il percorso è cambiato dopo l'unione: separali a mano da «Nasce da»" }, 409);
   const ora = new Date().toISOString();
   const nome = (id: string, n: string | null) => (n
     ? db.prepare(`INSERT INTO nomi_percorso (radice_id, persona_id, nome, modificato) VALUES (?, ?, ?, ?)

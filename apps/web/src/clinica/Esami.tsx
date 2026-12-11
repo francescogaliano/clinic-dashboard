@@ -6,7 +6,6 @@ import { useEffect, useState } from 'react';
 import type { Evento } from '@quadro/shared';
 import { TIPI_EVENTO, corto } from './comuni';
 import type { Comuni } from './Quadro';
-import { CartaEvento } from './Storia';
 
 const CATEGORIE = [
   { tipo: 'visita', eti: 'Visite specialistiche', icona: '🏥' },
@@ -20,12 +19,13 @@ export function RigaEvento({ e, c, aperta, apri }: { e: Evento; c: Comuni; apert
   const area = e.aree[0];
   const medico = e.medico_id ? d.medici.find((m) => m.id === e.medico_id)?.nome : e.chi;
   const sotto = [medico && !(e.tit || '').includes(medico) ? medico : '', e.dove].filter(Boolean).join(' · ');
-  if (aperta) return <div style={{ marginBottom: 6 }}><CartaEvento e={e} aperta apri={apri} aree={aree} d={d} vai={c.vai} modifica={c.modifica} esegui={c.esegui} puoScrivere={c.puoScrivere} /></div>;
+  // si apre sempre nel pannello (lo stesso ovunque), mai la vecchia scheda in linea
+  void aperta; void apri;
   return (
     <div className="evbox" style={{ marginBottom: 6 }}>
       <span className="evbox-band" style={{ background: aree.colore(area) }} title={aree.nome(area)} />
       <div className="evbox-body">
-        <button onClick={apri} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '11px 14px', width: '100%', textAlign: 'left' }}>
+        <button onClick={() => c.vai('storia', e.id)} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '11px 14px', width: '100%', textAlign: 'left' }}>
           <span style={{ fontSize: 19, flexShrink: 0, lineHeight: 1 }}>{area ? aree.icona(area) : TIPI_EVENTO[e.tipo]?.icona}</span>
           <span style={{ fontSize: 12, color: 'var(--ink-3)', minWidth: 72, flexShrink: 0 }}>{corto(e.data)}{e.ora && <><br />{e.ora}</>}</span>
           <span style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>

@@ -51,7 +51,7 @@ export function Filo({ c, area }: { c: Comuni; area: string }) {
             {evs.map((e) => <SchedaEvento key={e.id} e={e} c={c} />)}
           </div>
         ))}
-        {!tutto && passati.length > visibili.length && <button className="mini" style={{ margin: '14px 0 0' }} onClick={() => setTutto(true)}>mostra anche il resto ({passati.length - visibili.length} piu' vecchi)</button>}
+        {!tutto && passati.length > visibili.length && <button className="mini" style={{ margin: '14px 0 0' }} onClick={() => setTutto(true)}>mostra anche il resto ({passati.length - visibili.length} più vecchi)</button>}
       </div>
     </div>
   );
@@ -103,7 +103,7 @@ export function FiloTelefono({ c, area, senzaArrivo = false }: { c: Comuni; area
           })}
         </section>
       ))}
-      {!tutto && passati.length > visibili.length && <button type="button" className="tf-riga tf-fatti" onClick={() => setTutto(true)}><span className="tf-t"><b>Mostra anche i {passati.length - visibili.length} piu' vecchi</b></span><span className="tf-vai">›</span></button>}
+      {!tutto && passati.length > visibili.length && <button type="button" className="tf-riga tf-fatti" onClick={() => setTutto(true)}><span className="tf-t"><b>Mostra anche i {passati.length - visibili.length} più vecchi</b></span><span className="tf-vai">›</span></button>}
     </div>
   );
 }
@@ -166,7 +166,7 @@ export function Corsie({ c, area, anno }: { c: Comuni; area: string; anno: boole
   const X0 = 150;
   const px = (data: string) => X0 + ((gg(data) - g0) / (g1 - g0)) * (W - X0 - 20);
 
-  // corsie: la prima area di ogni voce (cosi' nessuna compare due volte); senza area in fondo
+  // corsie: la prima area di ogni voce (così nessuna compare due volte); senza area in fondo
   const chiave = (x: { aree: string[] }) => x.aree[0] ?? '';
   const ids = [...new Set([...evs, ...fut].map(chiave))];
   const conta = (k: string) => evs.filter((e) => chiave(e) === k).length + fut.filter((s) => chiave(s) === k).length;

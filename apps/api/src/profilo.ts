@@ -65,7 +65,7 @@ profilo.get('/persone/:id/aree', async (c) => {
 const leggiArea = (db: D1Database, personaId: string, id: string) =>
   db.prepare('SELECT id, nome, colore, gruppo FROM aree WHERE persona_id = ? AND id = ?').bind(personaId, id).first<Area>();
 
-/** Un'area in piu'. L'identificativo nasce dal nome (minuscole, senza accenti) e non cambia piu'. */
+/** Un'area in più. L'identificativo nasce dal nome (minuscole, senza accenti) e non cambia più. */
 profilo.post('/persone/:id/aree', limiteJson, async (c) => {
   const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
   if (acc instanceof Response) return acc;
@@ -73,7 +73,7 @@ profilo.post('/persone/:id/aree', limiteJson, async (c) => {
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const db = c.env.DB;
   const esistenti = (await db.prepare('SELECT id, nome FROM aree WHERE persona_id = ?').bind(acc.personaId).all<{ id: string; nome: string }>()).results;
-  if (esistenti.some((a) => normalizzaNome(a.nome) === normalizzaNome(d.data.nome))) return c.json({ errore: "Esiste gia' un'area con questo nome" }, 409);
+  if (esistenti.some((a) => normalizzaNome(a.nome) === normalizzaNome(d.data.nome))) return c.json({ errore: "Esiste già un'area con questo nome" }, 409);
   const base = normalizzaNome(d.data.nome).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 30) || 'area';
   let id = base;
   for (let i = 2; esistenti.some((a) => a.id === id); i++) id = `${base}_${i}`;
@@ -95,7 +95,7 @@ profilo.patch('/persone/:id/aree/:area', limiteJson, async (c) => {
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   if (d.data.nome) {
     const altre = (await db.prepare('SELECT id, nome FROM aree WHERE persona_id = ? AND id <> ?').bind(acc.personaId, area).all<{ id: string; nome: string }>()).results;
-    if (altre.some((a) => normalizzaNome(a.nome) === normalizzaNome(d.data.nome!))) return c.json({ errore: "Esiste gia' un'area con questo nome" }, 409);
+    if (altre.some((a) => normalizzaNome(a.nome) === normalizzaNome(d.data.nome!))) return c.json({ errore: "Esiste già un'area con questo nome" }, 409);
   }
   const campi = (['nome', 'colore', 'gruppo'] as const).filter((k) => d.data[k] !== undefined);
   await db.batch([

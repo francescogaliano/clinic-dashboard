@@ -1,8 +1,8 @@
 /*
  * Dev e staging si riconoscono a colpo d'occhio: sul telefono l'app installata si chiama «Quadro DEV»
  * o «Quadro STAGING» e ha un nastro nell'angolo dell'icona (scripts/icone-ambiente.py). Lo fa il Worker
- * al momento di servire i file, cosi' la build dell'app resta una sola per tutti gli ambienti.
- * In produzione non cambia niente: i file passano cosi' come sono.
+ * al momento di servire i file, così la build dell'app resta una sola per tutti gli ambienti.
+ * In produzione non cambia niente: i file passano così come sono.
  */
 import type { Context } from 'hono';
 import type { Contesto } from './env';
@@ -13,7 +13,7 @@ const NOMI: Record<string, string> = { dev: 'Quadro DEV', staging: 'Quadro STAGI
 /** Percorsi che il Worker deve vedere prima degli asset (vanno anche in wrangler.jsonc, run_worker_first). */
 export const PERCORSI_AMBIENTE = ['/', '/index.html', '/manifest.webmanifest', ...ICONE];
 
-/** La risposta per dev e staging, o null se il file va servito com'e'. */
+/** La risposta per dev e staging, o null se il file va servito com'è. */
 export async function fileDiAmbiente(c: Context<Contesto>): Promise<Response | null> {
   const nome = NOMI[c.env.AMBIENTE];
   if (!nome || c.req.method !== 'GET') return null;

@@ -1,5 +1,5 @@
 /*
- * Agenda (vecchia app: vistaImpegni): in ritardo, entro un mese, piu' avanti,
+ * Agenda (vecchia app: vistaImpegni): in ritardo, entro un mese, più avanti,
  * da fissare, fatti. Un impegno che ne prepara un altro nello stesso blocco
  * compare annidato sotto di lui (un solo livello, mai catene).
  */
@@ -93,10 +93,10 @@ function AgendaLarga(c: Comuni) {
    Una riga per impegno: titolo, tipo e quando, e solo il prossimo passo. Tutto il resto
    (passaggi, canale, cosa portare, «fatto») sta nel foglio che si apre toccando la riga. */
 
-/** Il prossimo passo in poche parole: «prenotare», «chiedere l'impegnativa»… (null se non c'e' niente da fare ora). */
+/** Il prossimo passo in poche parole: «prenotare», «chiedere l'impegnativa»… (null se non c'è niente da fare ora). */
 export function passoBreve(s: Impegno): string | null {
   const m = prossimaMossa(s);
-  if (!m) return s.fatto ? null : !s.data ? 'prendere appuntamento' : gg(s.data) < 0 ? 'segnare se e\' stato fatto' : null;
+  if (!m) return s.fatto ? null : !s.data ? (s.tipo === 'sentire' ? 'chiamare o scrivere al medico' : ['visita', 'esame', 'imaging'].includes(s.tipo) ? 'prendere appuntamento' : 'da fare') : gg(s.data) < 0 ? 'segnare se è stato fatto' : null;
   switch (m.p.chiave) {
     case 'impegnativa': return "chiedere l'impegnativa";
     case 'prenotazione': return 'prenotare';
@@ -112,7 +112,7 @@ export function passoBreve(s: Impegno): string | null {
 function AgendaTelefono(c: Comuni) { return <AgendaRighe c={c} area="tutte" conFatti />; }
 
 /**
- * L'agenda a righe: in ritardo, entro un mese, piu' avanti, da fissare. E' la parte «da fare» della
+ * L'agenda a righe: in ritardo, entro un mese, più avanti, da fissare. È la parte «da fare» della
  * scheda «Calendario» (sopra la riga «oggi»): ogni riga dice anche a quale percorso appartiene.
  */
 export function AgendaRighe({ c, area, conFatti = false }: { c: Comuni; area: string; conFatti?: boolean }) {
@@ -140,7 +140,7 @@ export function AgendaRighe({ c, area, conFatti = false }: { c: Comuni; area: st
     const g = gg(s.data);
     const passo = passoBreve(s);
     const per = s.per_id ? d.agenda.find((x) => x.id === s.per_id) : null;
-    const quando = !s.data ? (s.entro ? `verso ${mese(s.entro)} · ${fraQuanto(s.entro)}` : 'senza data')
+    const quando = !s.data ? (s.entro ? `entro ${mese(s.entro)} · ${fraQuanto(s.entro)}` : 'senza data')
       : [s.ora, s.dove].filter(Boolean).join(' · ') || fraQuanto(s.data);
     const sotto = [s.porta && `Da portare: ${s.porta}`, s.allegati.length > 0 && `📎 ${s.allegati.length === 1 ? '1 documento' : `${s.allegati.length} documenti`}`, per && `serve per ${per.tit}`].filter(Boolean).join(' · ');
     return (
@@ -198,7 +198,7 @@ export function Carta({ s, cl, c, figlio = false }: { s: Impegno; cl: string; c:
   const noData = !s.data;
   const g = gg(s.data);
   const q1 = noData ? <b>da fissare</b> : <>{corto(s.data)}{s.ora && ` · ore ${s.ora}`}</>;
-  const q2 = noData ? (s.entro ? `verso ${mese(s.entro)} · ${fraQuanto(s.entro)}` : 'quando non indicato') : g < 0 ? `in ritardo di ${-g} gg` : fraQuanto(s.data);
+  const q2 = noData ? (s.entro ? `entro ${mese(s.entro)} · ${fraQuanto(s.entro)}` : 'quando non indicato') : g < 0 ? `in ritardo di ${-g} gg` : fraQuanto(s.data);
   const parti = [s.dove, medico, s.note].filter(Boolean) as string[];
   const gruppo = (t: string) => (t === 'esame' || t === 'imaging' ? 'e' : t);
   const usati = new Set(d.agenda.flatMap((x) => (x.evento_id && x.id !== s.id ? [x.evento_id] : [])));
@@ -268,7 +268,7 @@ export function DettaglioImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni
   const medico = s.medico_id ? d.medici.find((m) => m.id === s.medico_id)?.nome : s.chi;
   const g = gg(s.data);
   const quando = s.fatto ? `fatto${s.data ? ` · ${corto(s.data)}` : ''}`
-    : !s.data ? (s.entro ? `da fissare · verso ${mese(s.entro)} · ${fraQuanto(s.entro)}` : 'da fissare')
+    : !s.data ? (s.entro ? `da fissare · entro ${mese(s.entro)} · ${fraQuanto(s.entro)}` : 'da fissare')
     : `${corto(s.data)}${s.ora ? ` · ore ${s.ora}` : ''} · ${g < 0 ? `in ritardo di ${-g} gg` : fraQuanto(s.data)}`;
   const origine = s.origine_id ? d.eventi.find((e) => e.id === s.origine_id) : null;
   const prepara = s.per_id ? d.agenda.find((x) => x.id === s.per_id) : null;
@@ -346,14 +346,15 @@ export function DettaglioImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni
 }
 
 /**
- * «Fatto»: un foglio dal basso, subito in vista. Quando (oggi gia' scelto), poi un solo pulsante.
- * Se nell'archivio c'e' gia' la visita o l'esame, si puo' collegare: solo quelli plausibili (stesso
+ * «Fatto»: un foglio dal basso, subito in vista. Quando (oggi già scelto), poi un solo pulsante.
+ * Se nell'archivio c'è già la visita o l'esame, si può collegare: solo quelli plausibili (stesso
  * tipo, date vicine), non tutto l'archivio.
  */
 export function FoglioFatto({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: () => void }) {
   const oggi = oggiIso();
   const fissata = s.data && s.data !== oggi && s.data < oggi ? s.data : null;
-  const [quando, setQuando] = useState<'oggi' | 'fissata' | 'altro'>('oggi');
+  // un appuntamento già passato: di solito è stato fatto quel giorno
+  const [quando, setQuando] = useState<'oggi' | 'fissata' | 'altro'>(fissata ? 'fissata' : 'oggi');
   const [altro, setAltro] = useState(oggi);
   const data = quando === 'oggi' ? oggi : quando === 'fissata' ? fissata! : altro;
   const vicino = (x: string) => Math.abs((Date.parse(x) - Date.parse(data)) / 86400000) <= 14;
@@ -379,7 +380,7 @@ export function FoglioFatto({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: (
       <button type="button" className="ff-ok" onClick={() => fai()}>✓ Segna fatto {data ? `il ${corto(data)}` : ''}
         <small>{['esame', 'imaging'].includes(s.tipo) ? "va nell'archivio e nel percorso; poi aspetta l'esito" : "va nell'archivio e nel percorso"}</small></button>
       {giaFatti.length > 0 && <div className="ff-gia">
-        <span className="tf-lab">Oppure: e' gia' nell'archivio?</span>
+        <span className="tf-lab">Oppure: è già nell'archivio?</span>
         {giaFatti.map((e) => <button key={e.id} type="button" className="tf-riga" onClick={() => fai(e.id)}>
           <span className="tf-ico" aria-hidden="true">{t?.icona ?? '•'}</span><span className="tf-t"><b>{e.tit}</b><small>{corto(e.data)}{e.dove ? ` · ${e.dove}` : ''} · collega questo</small></span>
         </button>)}

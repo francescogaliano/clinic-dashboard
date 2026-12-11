@@ -1,7 +1,7 @@
 /*
  * L'involucro di accesso e registrazione: a sinistra (schermo largo) il
- * marchio e il perche' fidarsi, a destra il passo da fare. Sul telefono una
- * barra in alto con il marchio e l'aiuto. Stessa identita' del sito www.
+ * marchio e il perché fidarsi, a destra il passo da fare. Sul telefono una
+ * barra in alto con il marchio e l'aiuto. Stessa identità del sito www.
  */
 import type { ReactNode } from 'react';
 import '@fontsource/fraunces/600.css';
@@ -39,7 +39,7 @@ export function Guscio({ children }: { children: ReactNode }) {
           <div><i aria-hidden="true">🔑</i><span><b>Niente password da ricordare</b><small>Entri con un codice che arriva alla tua email.</small></span></div>
           <div><i aria-hidden="true">👥</i><span><b>Vede solo chi inviti tu</b><small>E ogni lettura resta registrata.</small></span></div>
         </div>
-        {/* un esempio con dati inventati, per far capire cosa c'e' dentro */}
+        {/* un esempio con dati inventati, per far capire cosa c'è dentro */}
         <div className="acc-anteprima" aria-hidden="true">
           <div className="k">Oggi · per esempio</div>
           <div className="r"><span>08:00 Ramipril 5 mg</span><span style={{ color: '#7FD1AE' }}>presa</span></div>

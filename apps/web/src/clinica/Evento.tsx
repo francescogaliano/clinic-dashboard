@@ -1,16 +1,16 @@
 /*
- * Il pannello di una visita, di un esame o di un'immagine GIA' FATTI. Stesso schema dell'impegno
+ * Il pannello di una visita, di un esame o di un'immagine GIÀ FATTI. Stesso schema dell'impegno
  * (Impegno.tsx), per chi apre e non sa niente:
  *   testata a banda (colore del percorso, titolo, stato in un'etichetta)
  *   → la linea dei passi, tutti toccabili:
  *       visita:  Fatta → Cosa ha detto → Prossimi passi
  *       esame:   Fatto → Esito → Al medico
  *   → «quando e dove» (si cambia con ✎)
- *   → «Adesso»: una frase e UN pulsante, secondo il punto in cui si e'
+ *   → «Adesso»: una frase e UN pulsante, secondo il punto in cui si è
  *   → il contenuto: cosa ha detto il medico / i valori come stampati / il referto scritto
- *   → cosa ne e' nato (con lo stato), documenti, collegato a
+ *   → cosa ne è nato (con lo stato), documenti, collegato a
  *   → dettagli chiusi: modifiche a pezzi, ognuna con i suoi controlli; il modulo intero solo come link.
- * Regola 5: i valori si mostrano come stampati, senza colori o giudizi; l'intervallo e' quello del referto.
+ * Regola 5: i valori si mostrano come stampati, senza colori o giudizi; l'intervallo è quello del referto.
  */
 import { useState, type FormEvent, type ReactNode } from 'react';
 import type { Evento } from '@quadro/shared';
@@ -32,7 +32,7 @@ const giorno = (x: string) => new Date(`${x.slice(0, 10)}T12:00:00`).toLocaleDat
   weekday: 'long', day: 'numeric', month: 'long', ...(new Date(`${x.slice(0, 10)}T12:00:00`).getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
 const err = (m: string) => <p className="im-err" role="alert">{m}</p>;
 
-/** Che cosa ne e' gia' nato: eventi figli, impegni prescritti ancora aperti, terapie, condizioni. */
+/** Che cosa ne è già nato: eventi figli, impegni prescritti ancora aperti, terapie, condizioni. */
 function nati(e: Evento, d: Comuni['d']) {
   const figli = d.eventi.filter((x) => x.origine_id === e.id || x.anche_da.includes(e.id)).sort((a, b) => (a.data < b.data ? -1 : 1));
   const prescritti = d.agenda.filter((x) => (x.origine_id === e.id || x.anche_da.includes(e.id)) && !x.evento_id);
@@ -51,7 +51,7 @@ export function statoEsito(e: Evento, d: Comuni['d']): StatoEsito {
     || (e.tipo === 'imaging' && e.testo.trim())) return 'arrivato';
   return esitoAtteso(e, d) ? 'atteso' : 'sconosciuto';
 }
-/** A che punto e' un evento fatto, detto come lo direbbe una persona. */
+/** A che punto è un evento fatto, detto come lo direbbe una persona. */
 export function statoEvento(e: Evento, d: Comuni['d']): Stato {
   const n = nati(e, d);
   if (e.tipo === 'visita') {
@@ -102,7 +102,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
   const nLegati = collegatiA(d, { tipo: 'evento', id: e.id }).length, legati = nLegati > 0;
   const pp = percorsoDi(percorsi(d)).get(e.id);
   const perc = pp && (pp.membri.length > 1 || pp.attesa.length > 0) ? pp : undefined;
-  /* la prossima visita gia' in agenda nello stesso percorso: e' li' che si porta l'esito */
+  /* la prossima visita già in agenda nello stesso percorso: è lì che si porta l'esito */
   const pm = percorsoDi(percorsi(d));
   const visitaDopo = !visita && pp ? d.agenda.filter((x) => x.tipo === 'visita' && !x.fatto && x.origine_id && pm.get(x.origine_id) === pp)
     .sort((a, b) => ((a.data ?? '9') < (b.data ?? '9') ? -1 : 1))[0] : undefined;
@@ -111,7 +111,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
   const conRichieste = d.richieste.some((r) => r.evento_id === e.id);
   const docs = [...e.allegati];
   const segnato = d.statoPercorsi.esiti.find((x) => x.evento_id === e.id);
-  /* quando e' arrivato l'esito: la data sul referto, o quando e' stato caricato, o quando e' stato segnato */
+  /* quando è arrivato l'esito: la data sul referto, o quando è stato caricato, o quando è stato segnato */
   const arrivo = [...e.allegati, ...d.documenti.filter((x) => x.evento_id === e.id)].map((x) => x.data_doc ?? x.caricato?.slice(0, 10)).filter((x): x is string => Boolean(x)).sort()[0]
     ?? (segnato?.stato === 'ricevuto' ? segnato.segnato.slice(0, 10) : undefined);
   const carica = () => nuovo(e.tipo === 'visita' ? `documento::e:${e.id}` : `documento:referto:e:${e.id}`);
@@ -136,7 +136,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
       nota: visita ? 'se la visita è ancora da fare, spostala in agenda: resta prenotata per quel giorno' : 'se è ancora da fare, spostalo in agenda: resta prenotato per quel giorno',
       btn: ['📅 È da fare: spostala in agenda', () => setFoglio('fatto')], altri: [['è già stata fatta: correggi la data', () => setFoglio('quando')]] }
     : visita && !st.scritto ? { cl: 'ambra', tit: 'Cosa ha detto il medico?', nota: 'scrivilo con parole tue: come sta, cosa cambia, cosa ha chiesto di fare',
-      btn: ['✍ Scrivi cosa ha detto', () => setFoglio('detto')], altri: [['ha chiesto esami, medicine o un controllo', prescrivi]] }
+      btn: ['✍ Scrivi cosa ha detto', prescrivi] }
     : visita && n.tanti === 0 ? { cl: 'verde', tit: 'Ha chiesto altro?', nota: 'esami, medicine o un controllo: aggiungili e diventano i prossimi passi da fare',
       btn: ['＋ Esami, medicine, controlli', prescrivi] }
     : visita ? { cl: 'verde', tit: 'Tutto segnato', nota: `${n.tanti} ${n.tanti === 1 ? 'prossimo passo deciso' : 'prossimi passi decisi'} in questa visita: sono qui sotto` }
@@ -235,7 +235,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
         </Apri>
       )}
 
-      {/* modificare: una riga per cosa, con quello che c'e' adesso; niente pulsanti sparsi */}
+      {/* modificare: una riga per cosa, con quello che c'è adesso; niente pulsanti sparsi */}
       {puoScrivere && <Apri ico="✎" tit="Modifica o aggiungi" sotto="correggi, aggiungi qualcosa, se è sbagliato">
         <section className="im-sez"><h3>Correggi</h3>
           <Riga ico="📅" tit="Giorno, posto, medico" sotto={[corto(e.data), e.ora && `ore ${e.ora}`, e.dove, chi].filter(Boolean).join(' · ')} onClick={() => setFoglio('quando')} />
@@ -271,7 +271,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
 
 /* ------------------------------------------------------------------ fogli: un pezzo per volta, con i controlli */
 
-/** «Aggiungi un prossimo passo»: le scelte piu' comuni in chiaro, poi tutte le altre. */
+/** «Aggiungi un prossimo passo»: le scelte più comuni in chiaro, poi tutte le altre. */
 function FoglioPasso({ e, c, prescrivi, prossimo, chiudi }: { e: Evento; c: Comuni; prescrivi: () => void; prossimo: () => void; chiudi: () => void }) {
   const visita = e.tipo === 'visita';
   const nasce = (che: string) => { chiudi(); c.nuovo(`nasce:${che}:${e.id}`); };

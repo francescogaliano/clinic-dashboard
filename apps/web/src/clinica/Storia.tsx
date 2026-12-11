@@ -22,7 +22,7 @@ type Voce = { data: string; tit: string; t: string; fut: boolean; ev?: Evento; s
 const tipoStoria = (t: string) => ((TIPI_STORIA as readonly string[]).includes(t) ? t : 'nota');
 
 /* Due sezioni condividono questo contenitore: «Percorsi» (elenco, mappa, agenda, cronologia: cio' che
-   succede e cosa viene dopo) e «Archivio» (visite ed esami, documenti: cio' che si e' conservato). */
+   succede e cosa viene dopo) e «Archivio» (visite ed esami, documenti: cio' che si è conservato). */
 type Vista = 'elenco' | 'mappa' | 'tempo' | 'esami' | 'documenti';
 const VISTE = {
   percorsi: [['elenco', '🧭', 'Percorsi'], ['tempo', '📅', 'Calendario']],
@@ -33,7 +33,7 @@ export type Gruppo = keyof typeof VISTE;
 export function Storia(c: Comuni & { gruppo: Gruppo }) {
   const { d, aree, vai, modifica, fuoco, gruppo } = c;
   const vistaDa = (f?: string): Vista => {
-    /* «agenda» e «cronologia» sono le due meta' della scheda «Calendario» (sopra e sotto «oggi») */
+    /* «agenda» e «cronologia» sono le due metà della scheda «Calendario» (sopra e sotto «oggi») */
     if (f?.startsWith('vista:')) { const v = f.slice(6); return (v === 'percorsi' ? 'elenco' : v === 'agenda' || v === 'cronologia' || v === 'calendario' ? 'tempo' : v) as Vista; }
     if (f?.startsWith('doc:')) return 'documenti';
     if (f && !f.includes(':')) return gruppo === 'percorsi' ? 'tempo' : 'esami';
@@ -51,7 +51,7 @@ export function Storia(c: Comuni & { gruppo: Gruppo }) {
   /* la mappa ricorda se si guardava a schede o a linee della metro */
   const [zoom, setZoom] = useState<'anno' | 'tutto'>('anno');
   const [sel, setSel] = useState<string | null>(fuoco ?? null);
-  // il grafico e' un di piu': si parte dall'elenco per mese, che si legge
+  // il grafico è un di più: si parte dall'elenco per mese, che si legge
   const [grafico, setGrafico] = useState(() => { try { return localStorage.getItem('quadro-grafico') === '1'; } catch { return false; } });
   useEffect(() => { if (fuoco && !fuoco.includes(':')) { setSel(fuoco); setZoom('tutto'); } }, [fuoco]);
 
@@ -95,7 +95,7 @@ export function Storia(c: Comuni & { gruppo: Gruppo }) {
   );
 }
 
-/** Il «Calendario» in elenco: sopra la riga «oggi» cio' che c'e' da fare, sotto cio' che e' successo. */
+/** Il «Calendario» in elenco: sopra la riga «oggi» cio' che c'è da fare, sotto cio' che è successo. */
 function AsseTempo({ c, area }: { c: Comuni; area: string }) {
   const oggi = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
   return (
@@ -233,7 +233,7 @@ export function CartaEvento({ e, aperta, apri, aree, d, vai, modifica, esegui, p
 
 /* ------------------------------------------------------------------ dettaglio
    La scheda di un evento nel foglio sopra la pagina: testata con tipo, data e titolo; poi sezioni
-   con un'etichetta ciascuna (cosa e' successo, documenti, valori, da dove viene, cosa ne e' nato);
+   con un'etichetta ciascuna (cosa è successo, documenti, valori, da dove viene, cosa ne è nato);
    le azioni in fondo. Ogni rimando apre un altro dettaglio nello stesso foglio. */
 export function DettaglioEvento({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi: () => void }) {
   const { d, aree, vai, modifica, esegui, puoScrivere } = c;
@@ -280,7 +280,7 @@ export function DettaglioEvento({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi
         <span aria-hidden="true">🧭</span><span className="dt-perc-t">Nel percorso <b>«{nomeDi(nelPercorso, d)}»</b> · {passiTot} {passiTot === 1 ? 'passo' : 'passi'}</span><span className="dt-vai" aria-hidden="true">›</span>
       </button>}
 
-      {e.testo && <section className="dt-sez"><h3>Cosa e' successo</h3><p className="dt-testo">{e.testo}</p></section>}
+      {e.testo && <section className="dt-sez"><h3>Cosa è successo</h3><p className="dt-testo">{e.testo}</p></section>}
 
       {(e.allegati.length > 0 || (valori.length > 0 && !conRichieste)) && <section className="dt-sez"><h3>{conRichieste ? 'Documenti' : 'Documenti e valori'}</h3>
         <div className="dt-lista">

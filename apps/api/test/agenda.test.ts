@@ -380,6 +380,18 @@ describe('fatto e da fare: niente stati a meta\' (analisi dei flussi, 11/12)', (
     expect(s.passaggi.find((p) => p.chiave === 'prenotazione')?.stato).toBe('da_fare');
   });
 
+  it("segnato fatto senza passare da «prenotato»: ricetta e prenotazione si chiudono, mai dopo il giorno in cui e' stato fatto; «sentire il medico» diventa una visita a distanza", async () => {
+    const a = await prepara(await entraConConsensi(b, 'anna@esempio.it'));
+    const P = a.persona.id;
+    const i = await a.nuovo({ tit: 'Biopsia', tipo: 'esame', canale: 'pubblico' });
+    const f = Impegno.parse(await (await a.c.post(`/api/agenda/${i.id}/fatto`, { crea: { data: '2026-12-05' } })).json());
+    for (const k of ['impegnativa', 'prenotazione']) expect(f.passaggi.find((p) => p.chiave === k)).toMatchObject({ stato: 'fatto', fatto_il: '2026-12-05' });
+    const sm = await a.nuovo({ tit: 'Sentire il medico', tipo: 'sentire' });
+    const fs = Impegno.parse(await (await a.c.post(`/api/agenda/${sm.id}/fatto`, {})).json());
+    const evs = Evento.array().parse(await (await a.c.get(`/api/persone/${P}/eventi`)).json());
+    expect(evs.find((e) => e.id === fs.evento_id)).toMatchObject({ tipo: 'visita', modalita: 'telefono', tit: 'Sentire il medico' });
+  });
+
   it('le date degli eventi non rovesciano il percorso; un passaggio non e\' fatto nel futuro; l\'esito chiude il referto', async () => {
     const a = await prepara(await entraConConsensi(b, 'anna@esempio.it'));
     const P = a.persona.id;

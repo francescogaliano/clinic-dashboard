@@ -2,7 +2,7 @@
  * Aiuti comuni alle viste cliniche: date, icone e colori delle aree e dei tipi.
  * Riprendono la vecchia app (legacy/), che resta la specifica.
  *
- * Regola 5: qui non c'e' nessuna funzione che giudica un valore (dentro/fuori,
+ * Regola 5: qui non c'è nessuna funzione che giudica un valore (dentro/fuori,
  * migliora/peggiora). Si mostrano il dato e l'intervallo stampato dal laboratorio.
  */
 import type { Area } from '@quadro/shared';
@@ -20,6 +20,7 @@ export const TIPI_EVENTO: Record<string, { eti: string; colore: string; icona: s
   nota: { eti: 'Sintomo o nota', colore: 'var(--nota)', icona: '📝' },
   certificato: { eti: 'Certificato', colore: 'var(--nota)', icona: '📑' },
   vaccino: { eti: 'Vaccino', colore: 'var(--esame)', icona: '💉' },
+  sentire: { eti: 'Sentire il medico', colore: 'var(--visita)', icona: '📞' },
   altro: { eti: 'Altro', colore: 'var(--nota)', icona: '📌' },
 };
 

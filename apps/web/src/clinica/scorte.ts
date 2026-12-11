@@ -50,7 +50,7 @@ export function residuo(f: Farmaco, dosi: Dose[]): number | null {
   return Math.max(0, f.scorta_quantita - usate);
 }
 
-/** Giorni di autonomia della scorta (null se la scorta non e' indicata). */
+/** Giorni di autonomia della scorta (null se la scorta non è indicata). */
 export function autonomia(f: Farmaco, dosi: Dose[]): number | null {
   const r = residuo(f, dosi);
   if (r === null) return null;

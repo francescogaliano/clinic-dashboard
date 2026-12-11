@@ -2,7 +2,7 @@
  * «Da sistemare»: le proposte del catalogo sui parametri della persona
  * (collegare, unire i doppioni, separare grandezze diverse). Quadro propone,
  * l'utente conferma: niente si applica da solo (CLAUDE.md).
- * «Non sono lo stesso» / «lascia cosi'» si ricordano solo in questo browser.
+ * «Non sono lo stesso» / «lascia così» si ricordano solo in questo browser.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Analita, DaSistemare, FusioneFatta, GIORNI_ANNULLA_FUSIONE, GRANDEZZE, VOCI, grandezzaDi, type Grandezza, type Misura } from '@quadro/shared';
@@ -41,7 +41,7 @@ export function AvvisoSistemare({ n, apri }: { n: number; apri: () => void }) {
   return (
     <button className="coda-avviso" onClick={apri}>
       <span aria-hidden="true">🧩</span>
-      <span className="t"><b>{n === 1 ? '1 cosa da sistemare' : `${n} cose da sistemare`}</b><small>nomi doppi e unita' da mettere in ordine</small></span>
+      <span className="t"><b>{n === 1 ? '1 cosa da sistemare' : `${n} cose da sistemare`}</b><small>nomi doppi e unità da mettere in ordine</small></span>
       <span className="vai" aria-hidden="true">›</span>
     </button>
   );
@@ -51,13 +51,13 @@ const nomeVoce = (id: string | null) => (id ? VOCI.get(id)?.nome ?? id : '');
 const loincVoce = (id: string) => VOCI.get(id)?.loinc[0];
 const quante = (n: number) => (n === 1 ? '1 misura' : `${n} misure`);
 
-/* resta il parametro con piu' misure (poi quello gia' collegato): il nome che si vede e' quello che ha i valori */
+/* resta il parametro con più misure (poi quello già collegato): il nome che si vede è quello che ha i valori */
 function ordinaPerResta(ids: string[], per: Map<string, Analita>): Analita[] {
   return ids.map((id) => per.get(id)).filter((a): a is Analita => Boolean(a))
     .sort((a, b) => b.misure - a.misure || Number(Boolean(b.catalogo)) - Number(Boolean(a.catalogo)));
 }
 
-/** Le misure di un parametro, dalla piu' recente. */
+/** Le misure di un parametro, dalla più recente. */
 function misureDi(c: Comuni, id: string): Misura[] {
   return c.d.misure.filter((m) => m.analita_id === id).sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : 0));
 }
@@ -97,7 +97,7 @@ export function FoglioSistemare({ c, coda, ignora, chiudi }: { c: Comuni; coda: 
   const fai = async (p: () => Promise<unknown>) => {
     setErrore(undefined); setLavoro(true);
     try { await p(); } catch (x) { setErrore(messaggio(x)); }
-    await c.esegui(Promise.resolve()); // ricarica i dati anche dopo un errore a meta'
+    await c.esegui(Promise.resolve()); // ricarica i dati anche dopo un errore a metà
     setLavoro(false);
   };
 
@@ -128,7 +128,7 @@ export function FoglioSistemare({ c, coda, ignora, chiudi }: { c: Comuni; coda: 
     setAppena(null);
   });
 
-  /* separa: resta la grandezza della voce gia' collegata, altrimenti quella con piu' misure; le altre si spostano */
+  /* separa: resta la grandezza della voce già collegata, altrimenti quella con più misure; le altre si spostano */
   const restaDi = (x: (typeof separa)[number]) => {
     const a = per.get(x.analita_id);
     const propria = a?.catalogo ? VOCI.get(a.catalogo)?.grandezza : undefined;
@@ -147,7 +147,7 @@ export function FoglioSistemare({ c, coda, ignora, chiudi }: { c: Comuni; coda: 
 
   const unitaUguali = (xs: Analita[]) => {
     const us = [...new Set(xs.flatMap((a) => a.unita))];
-    if (us.length <= 1) return us[0] ? `Stessa unita' (${us[0]})` : null;
+    if (us.length <= 1) return us[0] ? `Stessa unità (${us[0]})` : null;
     const gs = new Set(us.map((u) => grandezzaDi(u)));
     return gs.size === 1 && !gs.has(null) ? `Unita' diverse ma convertibili (${us.join(', ')})` : null;
   };
@@ -157,7 +157,7 @@ export function FoglioSistemare({ c, coda, ignora, chiudi }: { c: Comuni; coda: 
       <div className="modal sistemare" style={{ maxWidth: 640 }}>
         <div className="mhead"><h2>Da sistemare</h2><button className="icon" onClick={chiudi} aria-label="Chiudi">✕</button></div>
         <div className="mbody">
-          <p className="sis-nota">Quadro raccoglie in un tocco solo cio' che e' sicuro e ti chiede solo i casi veri, con le prove davanti. Nel dubbio lascia cosi': non succede niente di male.</p>
+          <p className="sis-nota">Quadro raccoglie in un tocco solo cio' che è sicuro e ti chiede solo i casi veri, con le prove davanti. Nel dubbio lascia così: non succede niente di male.</p>
           {appena && <div className="sis-toast" role="status"><span>{appena.testo}</span>{appena.fusioni.length > 0 && <button disabled={lavoro} onClick={annulla}>annulla</button>}</div>}
           {!coda.length && <p className="empty">Tutto in ordine.</p>}
           {errore && <p className="alrt" role="alert">{errore}</p>}
@@ -204,14 +204,14 @@ export function FoglioSistemare({ c, coda, ignora, chiudi }: { c: Comuni; coda: 
                     <div key={g.grandezza} className="sis-gr"><span className="n">{quante(g.misure)}</span>
                       <span>in {g.unita.join(', ')} → {g === resta ? <>restano in <b>{a.nome}</b></> : <>vanno in <b>{g.catalogo ? nomeVoce(g.catalogo) : `${a.nome} (${g.unita[0]})`}</b></>}</span></div>
                   ))}
-                  <div className="sis-az"><button className="primary" disabled={lavoro} onClick={() => separale(x)}>Separale</button><button className="sis-no" onClick={() => ignora(x)}>Lascia cosi'</button></div>
+                  <div className="sis-az"><button className="primary" disabled={lavoro} onClick={() => separale(x)}>Separale</button><button className="sis-no" onClick={() => ignora(x)}>Lascia così</button></div>
                 </div>
               );
             })}
           </section>}
 
           {collega.length > 0 && <section className="dt-sez"><h3>Riconosciuti dal catalogo · {collega.length}</h3>
-            <p className="sis-q" style={{ margin: '0 0 6px' }}>Collegarli non sposta niente: serve solo a riconoscere da soli i nomi dei prossimi referti e a mettere in fila le unita' convertibili.</p>
+            <p className="sis-q" style={{ margin: '0 0 6px' }}>Collegarli non sposta niente: serve solo a riconoscere da soli i nomi dei prossimi referti e a mettere in fila le unità convertibili.</p>
             {elenco && collega.map((x) => {
               const a = per.get(x.analita_id);
               if (!a) return null;

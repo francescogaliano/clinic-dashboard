@@ -1,6 +1,6 @@
 /*
- * Passaggi burocratici di un impegno: a che punto e', cosa manca, la prossima mossa.
- * Un aiuto, non un obbligo: ogni passaggio si fa, si salta o si aggiunge. I tempi della priorita'
+ * Passaggi burocratici di un impegno: a che punto è, cosa manca, la prossima mossa.
+ * Un aiuto, non un obbligo: ogni passaggio si fa, si salta o si aggiunge. I tempi della priorità
  * vengono dall'impegnativa (informazione amministrativa), mai da un giudizio clinico.
  */
 import { useState, type FormEvent } from 'react';
@@ -19,7 +19,7 @@ export function etichetta(p: Passaggio, s: Impegno): string {
 }
 const piu = (data: string, giorni: number) => { const t = new Date(`${data}T12:00:00`); t.setDate(t.getDate() + giorni); return t.toISOString().slice(0, 10); };
 
-/** Entro quando, secondo la priorita' dell'impegnativa, la prestazione andrebbe erogata (dalla prenotazione). */
+/** Entro quando, secondo la priorità dell'impegnativa, la prestazione andrebbe erogata (dalla prenotazione). */
 export function limitePriorita(s: Impegno): string | null {
   if (!s.priorita) return null;
   const pren = s.passaggi.find((p) => p.chiave === 'prenotazione' && p.stato === 'fatto');
@@ -30,19 +30,20 @@ export type Mossa = { p: Passaggio; titolo: string; nota: string; quando: string
 /** Il primo passaggio ancora da fare, detto come una cosa da fare oggi. */
 export function prossimaMossa(s: Impegno): Mossa | null {
   if (s.fatto && !s.passaggi.some((p) => p.stato === 'da_fare' && (p.chiave === 'referto' || p.chiave === 'riportato' || p.chiave === 'fattura'))) return null;
-  // per una visita il «referto» non e' un passo da inseguire: cosa ha detto il medico si scrive nella visita
-  const p = s.passaggi.find((x) => x.stato === 'da_fare' && !(s.tipo === 'visita' && x.chiave === 'referto'));
+  // per una visita il «referto» non è un passo da inseguire: cosa ha detto il medico si scrive nella visita
+  const p = s.passaggi.find((x) => x.stato === 'da_fare' && !(s.tipo === 'visita' && x.chiave === 'referto')
+    && (!s.fatto || x.chiave === 'referto' || x.chiave === 'riportato' || x.chiave === 'fattura'));
   if (!p) return null;
   const pr = s.priorita as Priorita | '';
   const g = giorniPriorita((pr || 'D') as Priorita, s.tipo);
   switch (p.chiave) {
     case 'impegnativa': return { p, ico: '📝', titolo: `Chiedi l'impegnativa per «${s.tit}»`, nota: 'poi caricala qui: il passaggio si spunta da solo', quando: s.entro ?? '9999' };
     case 'prenotazione': return { p, ico: '📞', titolo: `Prenota «${s.tit}»`,
-      nota: pr ? `priorita' ${pr}: va fatto entro ${g === 3 ? '72 ore' : `${g} giorni`} da quando prenoti` : s.entro ? `da fare verso ${corto(s.entro)}` : 'al CUP, in farmacia o dalla struttura',
+      nota: pr ? `priorità ${pr}: va fatto entro ${g === 3 ? '72 ore' : `${g} giorni`} da quando prenoti` : s.entro ? `da fare entro ${corto(s.entro)}` : 'al CUP, in farmacia o dalla struttura',
       quando: pr === 'U' || pr === 'B' ? oggiIso() : s.entro ?? '9998' };
     case 'fatto': return s.data && gg(s.data) >= 0
       ? { p, ico: '📅', titolo: `«${s.tit}» ${fraQuanto(s.data)}`, nota: `${corto(s.data)}${s.ora ? ` ore ${s.ora}` : ''}${s.dove ? ` · ${s.dove}` : ''}`, quando: s.data }
-      : { p, ico: '✅', titolo: `«${s.tit}» e' stato fatto?`, nota: s.data ? `era fissato il ${corto(s.data)}` : 'segnalo quando e\' fatto', quando: s.data ?? '9997' };
+      : { p, ico: '✅', titolo: `«${s.tit}» è stato fatto?`, nota: s.data ? `era fissato il ${corto(s.data)}` : 'segnalo quando e\' fatto', quando: s.data ?? '9997' };
     case 'referto': return { p, ico: '📥', titolo: `Ritira il referto di «${s.tit}»`, nota: 'caricandolo, il passaggio si spunta da solo', quando: s.data ?? oggiIso() };
     default: return { p, ico: '•', titolo: `${etichetta(p, s)} · «${s.tit}»`, nota: PASSAGGI[p.chiave].mossa, quando: s.data ?? s.entro ?? '9999' };
   }
@@ -63,7 +64,7 @@ export function Punti({ s, conTesto = true }: { s: Impegno; conTesto?: boolean }
 const Ok = z.unknown();
 const cambia = (id: string, corpo: unknown) => chiama(Ok, `/api/passaggi/${id}`, { method: 'PATCH', body: JSON.stringify(corpo) });
 
-/** Cosa si puo' aggiungere a un impegno: «＋ un passo». */
+/** Cosa si può aggiungere a un impegno: «＋ un passo». */
 type Proposta = { k: ChiavePassaggio; eti: string; ico: string; nota?: string; come?: (typeof MODALITA)[number] };
 const PROPOSTE: Proposta[] = [
   { k: 'altro', eti: 'Sentire il medico', ico: '🩺', nota: 'per la ricetta, un dubbio, un consiglio', come: 'telefono' },
@@ -91,7 +92,7 @@ function Chi({ c, p }: { c: Comuni; p: Passaggio }) {
 }
 
 /** I passaggi dentro la pagina dell'impegno: la prossima mossa, poi tutti i passi con chi e come. */
-export function Passaggi({ s, c, prenota, chiudi, soloElenco = false }: { s: Impegno; c: Comuni; prenota: () => void; chiudi: () => void; /** nel pannello «Adesso» dice gia' la prossima mossa */ soloElenco?: boolean }) {
+export function Passaggi({ s, c, prenota, chiudi, soloElenco = false }: { s: Impegno; c: Comuni; prenota: () => void; chiudi: () => void; /** nel pannello «Adesso» dice già la prossima mossa */ soloElenco?: boolean }) {
   const { esegui, puoScrivere, nuovo, d } = c;
   const [foglio, setFoglio] = useState<null | 'nuovo' | Passaggio>(null);
   if (!s.passaggi.length) {
@@ -127,7 +128,7 @@ export function Passaggi({ s, c, prenota, chiudi, soloElenco = false }: { s: Imp
     <div className="pas">
       {m && !soloElenco && (
         <div className="pas-mossa">
-          <div><b>Prossimo passo:</b> {m.p.chiave === 'altro' ? etichetta(m.p, s) : m.p.chiave === 'fatto' ? (s.data && gg(s.data) >= 0 ? `e' ${fraQuanto(s.data)}` : 'segna se e\' stato fatto') : PASSAGGI[m.p.chiave].mossa}
+          <div><b>Prossimo passo:</b> {m.p.chiave === 'altro' ? etichetta(m.p, s) : m.p.chiave === 'fatto' ? (s.data && gg(s.data) >= 0 ? `è ${fraQuanto(s.data)}` : 'segna se e\' stato fatto') : PASSAGGI[m.p.chiave].mossa}
             {m.nota && <span className="pas-nota"> · {m.nota}</span>}</div>
           {puoScrivere && <div className="pas-az">
             {m.p.chiave === 'prenotazione' && <button className="mini" onClick={prenota}>📌 segna prenotato</button>}
@@ -140,9 +141,9 @@ export function Passaggi({ s, c, prenota, chiudi, soloElenco = false }: { s: Imp
           </div>}
         </div>
       )}
-      {oltre && <p className="pas-avviso">La data fissata ({corto(s.data)}) e' oltre i tempi della priorita' {s.priorita} (entro il {corto(lim)}). Si puo' chiedere al CUP una data entro i tempi.</p>}
+      {oltre && <p className="pas-avviso">La data fissata ({corto(s.data)}) è oltre i tempi della priorità {s.priorita} (entro il {corto(lim)}). Si può chiedere al CUP una data entro i tempi.</p>}
       <div className="pas-testa">
-        <span className="tf-lab">Cosa c'e' da fare · {fatti} di {s.passaggi.length}</span>
+        <span className="tf-lab">Cosa c'è da fare · {fatti} di {s.passaggi.length}</span>
         {puoScrivere && <button type="button" className="tf-link" onClick={() => setFoglio('nuovo')}>＋ un passo</button>}
       </div>
       <ol className="pas-elenco">
@@ -164,10 +165,10 @@ export function Passaggi({ s, c, prenota, chiudi, soloElenco = false }: { s: Imp
             <option value="pubblico">🏥 servizio pubblico</option><option value="privato">💳 privato</option>
           </select>
           <select aria-label="Priorita' dell'impegnativa" value={s.priorita} onChange={(e) => void esegui(azioni.modifica('agenda', s.id, { priorita: e.target.value }))}>
-            <option value="">priorita': non indicata</option>
+            <option value="">priorità: non indicata</option>
             {PRIORITA.map((p) => <option key={p} value={p}>{NOMI_PRIORITA[p]}</option>)}
           </select>
-        </> : <span className="pas-canale">{s.canale === 'privato' ? '💳 privato' : '🏥 servizio pubblico'}{s.priorita && ` · priorita' ${s.priorita}`}</span>}
+        </> : <span className="pas-canale">{s.canale === 'privato' ? '💳 privato' : '🏥 servizio pubblico'}{s.priorita && ` · priorità ${s.priorita}`}</span>}
       </div>
       {foglio && <FoglioPassaggio s={s} c={c} p={foglio === 'nuovo' ? null : foglio} tocca={tocca} chiudi={() => setFoglio(null)} />}
     </div>
@@ -200,8 +201,8 @@ function FoglioPassaggio({ s, c, p, tocca, chiudi }: { s: Impegno; c: Comuni; p:
   }
   if (!p && !scelta) {
     return (
-      <FoglioBasso titolo="Un passo in piu'" chiudi={chiudi}>
-        <p className="tf-foglio-sotto">Cosa c'e' da fare per «{s.tit}»?</p>
+      <FoglioBasso titolo="Un passo in più" chiudi={chiudi}>
+        <p className="tf-foglio-sotto">Cosa c'è da fare per «{s.tit}»?</p>
         {proposte.map((x, i) => (
           <button key={i} type="button" className="tf-az" onClick={() => scegli(x)}>
             <span aria-hidden="true">{x.ico}</span><span className="pas-prop"><b>{x.eti || 'Altro'}</b>{x.nota && <small>{x.nota}</small>}</span>
@@ -254,7 +255,7 @@ void CHIAVI_PASSAGGIO;
 export function ProssimeMosse({ c, quante = 3 }: { c: Comuni; quante?: number }) {
   const { d, vai } = c;
   const mosse = d.agenda.map((s) => ({ s, m: prossimaMossa(s) })).filter((x): x is { s: Impegno; m: Mossa } => x.m !== null)
-    .filter(({ m, s }) => !(m.p.chiave === 'fatto' && s.data && gg(s.data) > 14)) // un appuntamento lontano non e' una mossa di oggi
+    .filter(({ m, s }) => !(m.p.chiave === 'fatto' && s.data && gg(s.data) > 14)) // un appuntamento lontano non è una mossa di oggi
     .sort((a, b) => a.m.quando.localeCompare(b.m.quando));
   if (!mosse.length) return null;
   return (

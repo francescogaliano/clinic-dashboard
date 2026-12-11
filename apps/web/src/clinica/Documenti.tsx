@@ -46,7 +46,7 @@ export function Formato({ a }: { a: { nome_file: string; mime: string } }) {
   const f = formatoFile(a.nome_file, a.mime);
   return f ? <span className="fmt" title={`file ${f}`}>{f}</span> : null;
 }
-/** Un documento come link se il file c'e'; altrimenti testo, con il motivo (niente link che non portano da nessuna parte). */
+/** Un documento come link se il file c'è; altrimenti testo, con il motivo (niente link che non portano da nessuna parte). */
 export function LinkDoc({ a, contesto, className }: { a: { id: string; etichetta: string; tipo_doc: string; nome_file: string; mime: string; disponibile: boolean }; contesto?: string; className?: string }) {
   const t = titoloDoc(a, contesto);
   return a.disponibile
@@ -125,7 +125,7 @@ function FoglioDoc({ doc, c, chiudi }: { doc: Documento; c: Comuni; chiudi: () =
       {doc.disponibile ? <>
         <a className="tf-az" href={`/api/allegati/${doc.id}?vedi=1`} target="_blank" rel="noopener"><span aria-hidden="true">👁</span>Apri</a>
         <a className="tf-az" href={`/api/allegati/${doc.id}`}><span aria-hidden="true">⬇️</span>Scarica</a>
-      </> : <p className="tf-foglio-sotto">Il file non e' ancora stato caricato: c'e' solo il nome.</p>}
+      </> : <p className="tf-foglio-sotto">Il file non è ancora stato caricato: c'è solo il nome.</p>}
       {(ev || imp) && <button type="button" className="tf-az" onClick={() => { chiudi(); ev ? vai('storia', ev.id) : vai('agenda', imp!.id); }}>
         <span aria-hidden="true">↪</span>{ev ? `${TIPI_EVENTO[ev.tipo]?.eti ?? 'Evento'} «${ev.tit}» del ${corto(ev.data)}` : `Impegno «${imp!.tit}»`}</button>}
       {puoScrivere && <button type="button" className="tf-az" onClick={() => { chiudi(); modifica('documento', doc.id); }}><span aria-hidden="true">✎</span>Rinomina, cambia tipo o collegamento</button>}
@@ -156,7 +156,7 @@ function DocumentiTelefono(c: Comuni) {
     <div className="tf">
       {puoScrivere && d.documenti.some((x) => !x.disponibile) && <RecuperaDrive personaId={d.profilo.id} fatto={() => c.esegui(Promise.resolve())} />}
       {d.documenti.length === 0 ? <>
-        <p className="empty">Nessun documento. Carica referti, impegnative, certificati, esenzioni, la tessera sanitaria: ognuno con tipo, data e chi l'ha emesso, cosi' si ritrova quando serve.</p>
+        <p className="empty">Nessun documento. Carica referti, impegnative, certificati, esenzioni, la tessera sanitaria: ognuno con tipo, data e chi l'ha emesso, così si ritrova quando serve.</p>
         {puoScrivere && <button type="button" className="mini" onClick={() => nuovo('documento')}>＋ carica un documento</button>}
       </> : <>
         <input className="tf-cerca" type="search" value={testo} onChange={(e) => setTesto(e.target.value)} placeholder="🔍 Cerca: ecografia, esenzione, San Marco…" aria-label="Cerca nei documenti" />

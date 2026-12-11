@@ -2,7 +2,7 @@
  * Il pannello dei dettagli: UN solo contenitore per tutta l'app (un evento, un impegno, un percorso,
  * un valore…). Sul telefono sale dal basso, sul computer entra da destra; la pagina sotto resta
  * ferma dove la si era lasciata. Dentro ha una sua pila «indietro/avanti».
- * Lo schema e' quello dei pannelli di un altro progetto di Francesco (vedi la conversazione del
+ * Lo schema è quello dei pannelli di un altro progetto di Francesco (vedi la conversazione del
  * 11/12/2026): una sola voce di cronologia per pannello, cinque modi di chiudere, gesti sul telefono.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -11,7 +11,7 @@ export type Banda = { colore: string; icona: string; chip?: { t: string; cl: 'ok
 export type Voce = { cosa: 'evento' | 'impegno' | 'percorso' | 'collega' | 'valore' | 'diario' | 'farmaco'; id: string };
 export const chiaveVoce = (v: Voce) => `${v.cosa}:${v.id}`;
 
-/** Riporta in cima il contenuto del pannello (o la pagina, se il pannello non c'e'). */
+/** Riporta in cima il contenuto del pannello (o la pagina, se il pannello non c'è). */
 export function inCima() {
   const el = document.querySelector<HTMLElement>('.pn.on .pn-corpo');
   if (el) el.scrollTop = 0; else window.scrollTo({ top: 0 });
@@ -25,7 +25,7 @@ type Props = {
   banda?: Banda;
   puoIndietro: boolean; puoAvanti: boolean;
   indietro: () => void; avanti: () => void; chiudi: () => void;
-  /** e' aperta una finestra sopra il pannello (un modulo): Esc e gesti sono suoi */
+  /** è aperta una finestra sopra il pannello (un modulo): Esc e gesti sono suoi */
   coperto: boolean;
   children: ReactNode;
 };
@@ -77,7 +77,7 @@ export function Pannello({ voce, titolo, sotto, banda, puoIndietro, puoAvanti, i
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = prima; };
   }, [visibile]);
-  /* Esc chiude (se sopra non c'e' un modulo, che ha il suo Esc) */
+  /* Esc chiude (se sopra non c'è un modulo, che ha il suo Esc) */
   useEffect(() => {
     if (!voce || coperto) return;
     const tasto = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('.tf-foglio, .ov')) chiudi(); }; // un foglio aperto sopra ha il suo Esc

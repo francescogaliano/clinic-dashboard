@@ -696,7 +696,8 @@ export type Dose = z.infer<typeof Dose>;
  * - `per_id` = l'impegno che questo prepara (l'esame prima della visita), senza cicli.
  * - `evento_id` = l'evento che l'ha soddisfatto; `origine_id` = la visita che l'ha prescritto.
  */
-export const TIPI_IMPEGNO = ['visita', 'esame', 'imaging', 'terapia', 'certificato', 'vaccino', 'altro'] as const;
+/** «sentire»: sentire il medico (telefono, messaggio, email); fatto, diventa una visita a distanza */
+export const TIPI_IMPEGNO = ['visita', 'esame', 'imaging', 'terapia', 'certificato', 'vaccino', 'sentire', 'altro'] as const;
 
 /* ------------------------------------------------- passaggi burocratici */
 

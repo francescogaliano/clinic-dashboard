@@ -1,7 +1,7 @@
 /*
  * Medicine: terapie, fasi di dosaggio, dosi prese.
  *
- * Regola 5: si registra cio' che ha prescritto il medico e cio' che e' stato
+ * Regola 5: si registra cio' che ha prescritto il medico e cio' che è stato
  * preso. Nessun calcolo di dosi, nessun controllo di interazioni, nessun consiglio.
  */
 import { Hono, type Context } from 'hono';

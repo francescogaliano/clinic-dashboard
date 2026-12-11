@@ -25,7 +25,7 @@ export type Accesso = { personaId: string; spazioId: string } | Response;
 
 /** Verifica che l'utente abbia la capacita' sulla persona; altrimenti restituisce la risposta d'errore (404 ai non membri). */
 export async function accessoPersona(c: Context<Contesto>, personaId: string, serve: Capacita): Promise<Accesso> {
-  // fallisce in sicurezza: se una rotta e' stata montata senza richiediUtente, niente accesso
+  // fallisce in sicurezza: se una rotta è stata montata senza richiediUtente, niente accesso
   const utente = c.get('utente') as Contesto['Variables']['utente'] | undefined;
   if (!utente) return c.json({ errore: 'Accesso richiesto' }, 401);
   const acc = await ruoloSullaPersona(c.env.DB, personaId, utente.id);
@@ -48,5 +48,5 @@ export async function dellaPersona(db: D1Database, tabella: 'eventi' | 'analiti'
 }
 
 /** Il giorno di oggi in Italia (AAAA-MM-GG). Il server ragiona in UTC: tra mezzanotte e l'una (o le due)
- *  il giorno UTC e' ancora ieri, e «fatto oggi» sembrerebbe nel futuro. */
+ *  il giorno UTC è ancora ieri, e «fatto oggi» sembrerebbe nel futuro. */
 export const oggiRoma = (quando: Date = new Date()) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(quando);

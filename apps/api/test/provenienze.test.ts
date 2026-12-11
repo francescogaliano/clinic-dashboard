@@ -92,7 +92,7 @@ describe('un passo non nasce da un passo che viene dopo', () => {
     expect((await c.post(`${P}/eventi`, { tipo: 'nota', tit: 'Stesso giorno', data: '2026-12-02', origine_id: pet.id })).status).toBe(201);
     const r = await c.post(`${P}/eventi`, { tipo: 'nota', tit: 'Prima', data: '2026-10-01', origine_id: pet.id });
     expect(r.status).toBe(400);
-    expect(((await r.json()) as { errore: string }).errore).toBe("«PET cerebrale» (02/12/2026) viene dopo questo passo: non puo' esserne l'origine");
+    expect(((await r.json()) as { errore: string }).errore).toBe("«PET cerebrale» (02/12/2026) viene dopo questo passo: non può esserne l'origine");
     expect((await c.post(`${P}/eventi`, { tipo: 'nota', tit: 'Prima', data: '2026-10-01', anche_da: [visita.id, pet.id] })).status).toBe(400);
     expect((await c.patch(`/api/eventi/${visita.id}`, { origine_id: pet.id })).status).toBe(400);
   });
@@ -114,6 +114,6 @@ describe('un passo non nasce da un passo che viene dopo', () => {
     const figlio = await evento('Controllo', { data: '2026-09-01', origine_id: a.id });
     const r = await c.patch(`/api/eventi/${a.id}`, { origine_id: figlio.id });
     expect(r.status).toBe(400);
-    expect(((await r.json()) as { errore: string }).errore).toMatch(/^«Controllo» nasce gia' da questo passo/);
+    expect(((await r.json()) as { errore: string }).errore).toMatch(/^«Controllo» nasce già da questo passo/);
   });
 });

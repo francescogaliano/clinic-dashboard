@@ -1,5 +1,5 @@
 /*
- * Panoramica: lo stato a colpo d'occhio, cosa c'e' da fare e quando.
+ * Panoramica: lo stato a colpo d'occhio, cosa c'è da fare e quando.
  * Stessa struttura della vecchia app (vistaOggi), senza i giudizi sui valori
  * (regola 5): niente «fuori norma», «in miglioramento», conteggi d'allarme.
  */
@@ -154,7 +154,7 @@ function VoceDaFare({ s, d, aree, aperto, apri, vai, modifica, fatto, nuovo }: {
   const daFissare = !s.data;
   const giorni = gg(quandoImpegno(s));
   const stileData = !daFissare && giorni < 0 ? { color: 'var(--male)', fontWeight: 600 } : !daFissare && giorni <= 3 ? { color: 'var(--terapia)', fontWeight: 600 } : daFissare ? { color: 'var(--ink-3)' } : {};
-  const relativo = daFissare ? (s.entro ? `da fissare · verso ${mese(s.entro)}` : 'da fissare') : giorni < 0 ? `⚠ ${-giorni}gg fa` : giorni === 0 ? 'oggi' : `fra ${giorni}gg`;
+  const relativo = daFissare ? (s.entro ? `da fissare · entro ${mese(s.entro)}` : 'da fissare') : giorni < 0 ? `⚠ ${-giorni}gg fa` : giorni === 0 ? 'oggi' : `fra ${giorni}gg`;
   const area = s.aree[0];
   const tipo = TIPI_EVENTO[s.tipo];
   const per = s.per_id ? d.agenda.find((x) => x.id === s.per_id) : null;
@@ -176,7 +176,7 @@ function VoceDaFare({ s, d, aree, aperto, apri, vai, modifica, fatto, nuovo }: {
         {aperto && (
           <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--line-soft)', display: 'flex', flexDirection: 'column', gap: 4 }}>
             {riga('📅', daFissare
-              ? <><b>Da fissare</b>{s.entro ? ` — verso ${mese(s.entro)} (${fraQuanto(s.entro)})` : ' — quando non indicato'}</>
+              ? <><b>Da fissare</b>{s.entro ? ` — entro ${mese(s.entro)} (${fraQuanto(s.entro)})` : ' — quando non indicato'}</>
               : <><b>{corto(s.data)}</b>{s.ora && ` alle ${s.ora}`} — {relativo}{tipo && ` · ${tipo.eti}`}</>)}
             {area && riga(aree.icona(area), <>{aree.nome(area)}{s.disciplina && ` · ${s.disciplina}`}</>)}
             {s.dove && riga('📍', s.dove)}
@@ -267,7 +267,7 @@ function comeStaAndando(d: Dati): string[] {
   return out;
 }
 
-/** Cosa prendere oggi e a che ora. La spunta «presa» c'e', ma e' secondaria: serve sapere cosa prendere. */
+/** Cosa prendere oggi e a che ora. La spunta «presa» c'è, ma è secondaria: serve sapere cosa prendere. */
 function MedicineOggi({ d, vai, esegui, puoScrivere }: Props) {
   const oggi = oggiIso();
   const dosi = d.farmaci.flatMap((f) => previsteIl(f, oggi).map((ora) => ({ f, ora, presa: d.dosi.some((x) => x.farmaco_id === f.id && x.giorno === oggi && x.slot === ora) })))

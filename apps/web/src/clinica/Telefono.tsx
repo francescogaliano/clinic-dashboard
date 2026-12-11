@@ -1,10 +1,10 @@
 /*
  * Pezzi comuni delle viste da telefono (Agenda, Storia, Documenti, Valori):
- * capire se lo schermo e' stretto, il foglio che sale dal basso, il filtro per area.
+ * capire se lo schermo è stretto, il foglio che sale dal basso, il filtro per area.
  * Regola delle viste da telefono: una riga per cosa, un filtro solo, i dettagli
  * si aprono toccando la riga invece di stare tutti in vista.
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { Aree } from './comuni';
 
 const STRETTO = '(max-width: 640px)';
@@ -23,16 +23,25 @@ export function useTelefono(): boolean {
 
 /** Un foglio che sale dal basso, sopra la pagina; si chiude toccando fuori o con Esc. */
 export function FoglioBasso({ titolo, chiudi, children }: { titolo: string; chiudi: () => void; children: ReactNode }) {
+  /* se dentro è stato scritto o scelto qualcosa, chiudere (✕, Esc, fuori, indietro) prima chiede */
+  const [sporco, setSporco] = useState(false);
+  const [chiedi, setChiedi] = useState(false);
+  const prova = useCallback(() => { if (sporco) setChiedi(true); else chiudi(); }, [sporco, chiudi]);
   useEffect(() => {
-    const tasto = (e: KeyboardEvent) => { if (e.key === 'Escape') chiudi(); };
+    const tasto = (e: KeyboardEvent) => { if (e.key === 'Escape') prova(); };
     window.addEventListener('keydown', tasto);
-    return () => window.removeEventListener('keydown', tasto);
-  }, [chiudi]);
+    window.addEventListener('foglio-indietro', prova);
+    return () => { window.removeEventListener('keydown', tasto); window.removeEventListener('foglio-indietro', prova); };
+  }, [prova]);
   return (
-    <div className="tf-ov" onClick={(e) => { if (e.target === e.currentTarget) chiudi(); }} role="dialog" aria-modal="true" aria-label={titolo}>
-      <div className="tf-foglio">
+    <div className="tf-ov" onClick={(e) => { if (e.target === e.currentTarget) prova(); }} role="dialog" aria-modal="true" aria-label={titolo}>
+      <div className="tf-foglio" data-sporco={sporco ? '1' : undefined}
+        onInput={(e) => { const t = e.target as HTMLElement; if (t.matches('input:not([type=file]), textarea, select')) setSporco(true); }}>
         <div className="tf-maniglia" aria-hidden="true" />
-        <div className="tf-foglio-testa"><h2>{titolo}</h2><button type="button" className="icon" onClick={chiudi} aria-label="chiudi">✕</button></div>
+        <div className="tf-foglio-testa"><h2>{titolo}</h2><button type="button" className="icon" onClick={prova} aria-label="chiudi">✕</button></div>
+        {chiedi && <div className="tf-chiedi" role="alert"><b>Hai scritto qualcosa che non è salvato.</b>
+          <span><button type="button" className="tf-link" onClick={() => setChiedi(false)}>resta e salva</button>
+            <button type="button" className="tf-link rosso" onClick={chiudi}>esci senza salvare</button></span></div>}
         {children}
       </div>
     </div>
@@ -91,7 +100,7 @@ export function Data({ iso, rosso }: { iso: string; rosso?: boolean }) {
 
 /**
  * Come guardare una scheda: un interruttore a segmenti con icona e nome («🚇 Linee · 🗂 Schede ·
- * 🗺 Mappa»), largo quanto la pagina. Se serve, sopra c'e' cosa si guarda (es. il filtro per area).
+ * 🗺 Mappa»), largo quanto la pagina. Se serve, sopra c'è cosa si guarda (es. il filtro per area).
  */
 export function BarraVista<T extends string>({ sinistra, accanto, valore, opzioni, scegli, eti, piccolo }: {
   sinistra?: ReactNode; accanto?: ReactNode; valore: T; opzioni: [T, string, string][]; scegli: (v: T) => void; eti: string; piccolo?: boolean;

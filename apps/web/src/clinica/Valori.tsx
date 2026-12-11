@@ -5,9 +5,9 @@
  * Regola 5 — differenze VOLUTE dalla vecchia app:
  * - niente «Quello che non torna», niente «nella norma / sta migliorando /
  *   direzione sbagliata», niente valori o punti in rosso;
- * - la fascia nel grafico e' l'intervallo STAMPATO dal laboratorio sull'ultima
+ * - la fascia nel grafico è l'intervallo STAMPATO dal laboratorio sull'ultima
  *   misura, in grigio, con l'etichetta che lo dice; nessun confronto calcolato.
- * Serie = stesso parametro, stessa specificazione, stessa GRANDEZZA. Le unita'
+ * Serie = stesso parametro, stessa specificazione, stessa GRANDEZZA. Le unità
  * della stessa grandezza si convertono con l'aritmetica (packages/shared/src/
  * unita.ts) nell'unita' della serie, e accanto resta sempre il valore stampato;
  * grandezze diverse non si mescolano mai.
@@ -19,7 +19,7 @@ import type { Comuni } from './Quadro';
 import { AvvisoSistemare, FoglioSistemare, SeparaDiNuovo, useDaSistemare, useFusioni } from './Sistemare';
 import { FiltroArea, useTelefono } from './Telefono';
 
-/** Una misura nell'unita' della serie; `orig` c'e' solo se e' stata convertita. */
+/** Una misura nell'unita' della serie; `orig` c'è solo se è stata convertita. */
 type Punto = Misura & { orig: { valore: number | null; min: number | null; max: number | null; um: string } | null };
 export type Serie = { chiave: string; a: Analita; spec: string; um: string; misure: Punto[] };
 
@@ -36,7 +36,7 @@ export function serie(analiti: Analita[], misure: Misura[]): Serie[] {
   }
   return [...m].map(([chiave, x]) => {
     x.misure.sort((p, q) => (p.data < q.data ? -1 : p.data > q.data ? 1 : 0));
-    /* unita' della serie: quella del catalogo, poi quella del parametro, poi l'ultima usata */
+    /* unità della serie: quella del catalogo, poi quella del parametro, poi l'ultima usata */
     const voce = x.a.catalogo ? VOCI.get(x.a.catalogo) : undefined;
     const um = x.g && voce?.um && voce.grandezza === x.g ? voce.um
       : x.g && grandezzaDi(x.a.um) === x.g ? x.a.um : x.misure.at(-1)!.um;
@@ -150,7 +150,7 @@ export function ValorePagina({ s, c, chiudi, nelPannello }: { s: Serie; c: Comun
   const area = s.a.aree[0];
   const pannello = c.d.pannelli.find((p) => p.righe.some((r) => r.analita_id === s.a.id));
   /* un punto del grafico scelto: la sua riga si evidenzia e, se non si vede, scorre fin sotto al
-     grafico (che resta fermo in alto); niente salti se e' gia' in vista */
+     grafico (che resta fermo in alto); niente salti se è già in vista */
   const [sel, setSel] = useState<string | null>(null);
   const scegli = (id: string) => {
     setSel(id);
@@ -178,7 +178,7 @@ export function ValorePagina({ s, c, chiudi, nelPannello }: { s: Serie; c: Comun
       {s.a.spiega && <p className="tf-spiega">{s.a.spiega}</p>}
       <div className="tf-ultimo"><b>{mostra(u)}</b><span>{s.um}</span><small>ultimo, {corto(u.data)}</small></div>
       <div className="tf-grafico fisso"><GraficoPunti s={s} sel={sel} scegli={scegli} /></div>
-      <p className="tf-nota">{rif ? <>La fascia grigia e' l'intervallo stampato sull'ultimo referto: {rif} {s.um}. </> : 'Il laboratorio non ha indicato un intervallo. '}Quadro non giudica i valori.</p>
+      <p className="tf-nota">{rif ? <>La fascia grigia è l'intervallo stampato sull'ultimo referto: {rif} {s.um}. </> : 'Il laboratorio non ha indicato un intervallo. '}Quadro non giudica i valori.</p>
       {s.misure.some((m) => m.orig) && <p className="nota-conv">Tutte in {s.um}. I punti vuoti erano in {[...new Set(s.misure.filter((m) => m.orig).map((m) => m.orig!.um))].join(', ')} e sono stati convertiti: stessa grandezza, solo una moltiplicazione.</p>}
       {puoScrivere && unioni.map((f) => <SeparaDiNuovo key={f.id} c={c} f={f} />)}
       <div className="tf-sez" style={{ padding: '18px 0 6px' }}><span className="tf-lab">Tutte le misure · {s.misure.length}</span></div>

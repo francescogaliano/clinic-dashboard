@@ -5,9 +5,9 @@
  * -> riceve un cookie di sessione. Registrarsi ed entrare sono la stessa cosa:
  * se l'email non esiste ancora, l'utente nasce alla prima verifica riuscita.
  *
- * Scelte di sicurezza (ognuna ha un perche'):
- * - la risposta alla richiesta di codice e' sempre la stessa, che l'email sia
- *   registrata o no: non si puo' scoprire chi usa il servizio;
+ * Scelte di sicurezza (ognuna ha un perché):
+ * - la risposta alla richiesta di codice è sempre la stessa, che l'email sia
+ *   registrata o no: non si può scoprire chi usa il servizio;
  * - il codice vale 10 minuti, una volta sola, con al massimo 5 tentativi; un
  *   nuovo codice invalida i precedenti;
  * - al massimo 5 codici l'ora per email e 20 per indirizzo IP;
@@ -57,7 +57,7 @@ async function leggiJson(req: Request): Promise<unknown> {
 export const accesso = new Hono<Contesto>();
 
 const limite4k = bodyLimit({ maxSize: 4 * 1024, onError: (c) => c.json({ errore: 'Richiesta troppo grande' }, 413) });
-// le passkey (sotto /api/auth/passkey) hanno il loro limite: le risposte dei dispositivi sono piu' grandi
+// le passkey (sotto /api/auth/passkey) hanno il loro limite: le risposte dei dispositivi sono più grandi
 accesso.use('*', (c, next) => (new URL(c.req.url).pathname.startsWith('/api/auth/passkey') ? next() : limite4k(c, next)));
 
 /* ----------------------------------------------------- 1. chiedi un codice */
@@ -65,7 +65,7 @@ accesso.post('/codice', async (c) => {
   const env = c.env;
   const dati = RichiestaCodice.safeParse(await leggiJson(c.req.raw));
   if (!dati.success) return c.json({ errore: 'Indirizzo email non valido' }, 400);
-  if (!configurato(env)) return c.json({ errore: "L'invio dei codici non e' ancora configurato" }, 503);
+  if (!configurato(env)) return c.json({ errore: "L'invio dei codici non è ancora configurato" }, 503);
 
   const { email } = dati.data;
   const adesso = Date.now();
@@ -111,7 +111,7 @@ accesso.post('/verifica', async (c) => {
   const env = c.env;
   const dati = VerificaCodice.safeParse(await leggiJson(c.req.raw));
   if (!dati.success) return c.json({ errore: ERRORE_CODICE }, 400);
-  if (!configurato(env)) return c.json({ errore: "L'accesso non e' ancora configurato" }, 503);
+  if (!configurato(env)) return c.json({ errore: "L'accesso non è ancora configurato" }, 503);
 
   const { email, codice } = dati.data;
   const adesso = Date.now();
@@ -150,7 +150,7 @@ accesso.post('/verifica', async (c) => {
 });
 
 /**
- * Apre una sessione per un utente gia' riconosciuto (codice via email o passkey):
+ * Apre una sessione per un utente già riconosciuto (codice via email o passkey):
  * cookie HttpOnly con il token, nel database solo la sua impronta.
  */
 export async function apriSessione(c: Context<Contesto>, utente: { id: string; email: string; nome: string }, come: 'codice' | 'passkey'): Promise<Io> {
@@ -210,7 +210,7 @@ export const richiediUtente: MiddlewareHandler<Contesto> = async (c, next) => {
 /* ------------------------------------------------------- 3. chi sono / esci */
 accesso.get('/io', richiediUtente, (c) => c.json(c.get('utente')));
 
-/** Il proprio nome (al primo accesso, o per cambiarlo). Restituisce cio' che e' salvato. */
+/** Il proprio nome (al primo accesso, o per cambiarlo). Restituisce cio' che è salvato. */
 accesso.patch('/io', richiediUtente, async (c) => {
   const d = ModificaIo.safeParse(await c.req.json().catch(() => null));
   if (!d.success) return c.json({ errore: d.error.issues[0]?.message ?? 'Nome non valido' }, 400);
@@ -233,9 +233,9 @@ export function mascheraEmail(e: string): string {
 
 /**
  * PUBBLICA: chi apre il link d'invito vede, prima di entrare, chi lo invita e
- * per seguire chi. Il token e' il segreto (lungo e casuale, nel database solo
+ * per seguire chi. Il token è il segreto (lungo e casuale, nel database solo
  * l'impronta); la risposta ha solo nomi e ruolo, mai dati clinici, e l'email
- * destinataria mascherata. Invito scaduto, revocato o gia' accettato: 404.
+ * destinataria mascherata. Invito scaduto, revocato o già accettato: 404.
  */
 accesso.post('/invito', async (c) => {
   const corpo = (await c.req.json().catch(() => null)) as { token?: unknown } | null;
@@ -248,7 +248,7 @@ accesso.post('/invito', async (c) => {
      WHERE i.token_hash = ? AND i.accettato IS NULL AND i.revocato IS NULL AND i.scade > ?`,
   ).bind(await sha256(token), iso(Date.now())).first<{ email: string; ruolo: 'caregiver' | 'lettore'; spazio_id: string; da_nome: string; da_email: string }>();
   if (!r) return c.json(NO, 404);
-  /* le persone del gruppo: «Giulio Bianchi» se e' una, «Giulio e Maria» se sono piu' */
+  /* le persone del gruppo: «Giulio Bianchi» se è una, «Giulio e Maria» se sono più */
   const pers = (await c.env.DB.prepare('SELECT nome, cognome FROM persone WHERE spazio_id = ? ORDER BY creato').bind(r.spazio_id).all<{ nome: string; cognome: string }>()).results;
   const persona = pers.length === 1 ? `${pers[0]!.nome} ${pers[0]!.cognome}`.trim()
     : pers.length > 1 ? `${pers.slice(0, -1).map((x) => x.nome).join(', ')} e ${pers.at(-1)!.nome}` : '';

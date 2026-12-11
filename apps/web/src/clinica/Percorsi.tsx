@@ -1,7 +1,7 @@
 /*
  * Percorsi di cura (vecchia app: _percorsi, vistaPercorsi): ogni percorso parte
- * da un evento senza origine e raccoglie cio' che ne e' derivato tramite
- * «nasce da», piu' gli impegni prescritti, le condizioni emerse e le terapie
+ * da un evento senza origine e raccoglie cio' che ne è derivato tramite
+ * «nasce da», più gli impegni prescritti, le condizioni emerse e le terapie
  * avviate. Protetto dai giri (A nasce da B che nasce da A) e dalla profondita'.
  */
 import { PassoEsito, esitoAtteso } from './Esito';
@@ -16,7 +16,7 @@ import type { Dati } from './dati';
 
 export type Percorso = { radice: Evento; membri: { ev: Evento; liv: number }[]; attesa: Impegno[]; cond: Condizione[]; ter: { f: Farmaco; tipo: 'avvio' | 'variazione'; testo: string }[]; dal: string; al: string };
 
-/* Albero a cascata: ogni nodo sta sotto cio' da cui e' nato. Impegni in attesa, terapie e condizioni
+/* Albero a cascata: ogni nodo sta sotto cio' da cui è nato. Impegni in attesa, terapie e condizioni
    si attaccano al passo che li ha generati. Gli «incroci» sono i collegamenti manuali fra eventi. */
 export type Nodo =
   | { k: string; tipo: 'evento'; ev: Evento; figli: Nodo[]; ospite?: boolean }
@@ -62,7 +62,7 @@ export function percorsi(d: Dati): Percorso[] {
   const per = new Map(d.eventi.map((e) => [e.id, e]));
   const figli = new Map<string, Evento[]>();
   d.eventi.forEach((e) => { if (e.origine_id && per.has(e.origine_id)) figli.set(e.origine_id, [...(figli.get(e.origine_id) ?? []), e]); });
-  // radici: senza origine; in un giro senza ingresso si parte dal piu' vecchio, cosi' nessun evento si perde
+  // radici: senza origine; in un giro senza ingresso si parte dal più vecchio, così nessun evento si perde
   const radici = d.eventi.filter((e) => !e.origine_id || !per.has(e.origine_id));
   const visti = new Set<string>();
   const costruisci = (r: Evento): Percorso => {
@@ -111,7 +111,7 @@ export function Percorsi(c: Comuni & { modo?: VistaP }) {
     try { const v = localStorage.getItem(VISTA_P); if (v === 'cascata' || v === 'metro') return v; } catch { /* nessuna preferenza */ }
     return window.innerWidth >= 900 ? 'metro' : 'cascata';
   });
-  /* chi la mette in pagina puo' decidere il modo (la scheda «Percorsi» ha un interruttore suo) */
+  /* chi la mette in pagina può decidere il modo (la scheda «Percorsi» ha un interruttore suo) */
   const vista = modo ?? vistaP;
   const scegli = (v: VistaP) => { setVista(v); try { localStorage.setItem(VISTA_P, v); } catch { /* solo in memoria */ } };
   const [aperto, setAperto] = useState<string | null>(null);
@@ -284,7 +284,7 @@ function Passo({ n, c, primo = false }: { n: Nodo; c: Comuni; primo?: boolean })
     return (
       <button className="casc-st fut" style={{ ['--t' as string]: t?.colore ?? 'var(--terapia)' }} onClick={() => vai('agenda', s.id)}>
         <span className="casc-pin" aria-hidden="true">{iconaNodo(n, c)}</span>
-        <span className="q"><b>{t?.eti ?? 'Impegno'}</b> · {s.data ? corto(s.data) : s.entro ? `entro ${corto(s.entro)}` : 'da fissare'}{s.priorita && ` · priorita' ${s.priorita}`}</span>
+        <span className="q"><b>{t?.eti ?? 'Impegno'}</b> · {s.data ? corto(s.data) : s.entro ? `entro ${corto(s.entro)}` : 'da fissare'}{s.priorita && ` · priorità ${s.priorita}`}</span>
         <span className="tt">{s.tit}</span>
         {n.ospite ? <span className="casc-anche comune">⇄ in comune con «{inComune(s.id, s.origine_id, c)}»</span>
           : s.anche_da.length > 0 && <span className="casc-anche">⤚ nasce anche da {s.anche_da.map((id) => d.eventi.find((x) => x.id === id)?.tit).filter(Boolean).join(', ')}</span>}
@@ -347,12 +347,12 @@ function Metro({ p, c }: { p: Percorso; c: Comuni }) {
   const w0 = Math.max(grezzo.w, ...f.map((x) => x.x + PX)), h = grezzo.h;
   const w = w0 + 40; // spazio per il (+) in fondo
   const pos = new Map(f.map((x) => [x.n.tipo === 'evento' ? x.n.ev.id : x.n.k, x]));
-  /* le origini in piu' (passi che confluiscono): una linea da ciascuna, se sta in questo percorso */
-  // (i passi in comune con un altro percorso hanno gia' il loro tratto a puntini: niente confluenza piena)
+  /* le origini in più (passi che confluiscono): una linea da ciascuna, se sta in questo percorso */
+  // (i passi in comune con un altro percorso hanno già il loro tratto a puntini: niente confluenza piena)
   const confluenze = f.flatMap((x) => ((x.n.tipo === 'evento' || x.n.tipo === 'impegno') && x.n.ospite ? [] : x.n.tipo === 'evento' ? x.n.ev.anche_da : x.n.tipo === 'impegno' ? x.n.s.anche_da : [])
     .map((da) => pos.get(da)).filter((a): a is Fermata => Boolean(a)).map((a) => ({ a, x })));
   const corto20 = (t: string) => (t.length > 24 ? `${t.slice(0, 23)}…` : t);
-  /* «oggi»: fra l'ultimo passo fatto e il primo da fare (o subito dopo l'ultimo fatto, se non c'e' futuro) */
+  /* «oggi»: fra l'ultimo passo fatto e il primo da fare (o subito dopo l'ultimo fatto, se non c'è futuro) */
   const fattiX = f.filter((x) => !x.fut).map((x) => x.x), futX = f.filter((x) => x.fut).map((x) => x.x);
   const ultimoX = fattiX.length ? Math.max(...fattiX) : M0 - PX / 2;
   const dopo = futX.filter((x) => x > ultimoX);
@@ -361,10 +361,10 @@ function Metro({ p, c }: { p: Percorso; c: Comuni }) {
   const prossimoK = f.filter((x) => x.fut && x.n.tipo === 'impegno').sort((a, b) => {
     const da = a.n.tipo === 'impegno' ? a.n.s.data ?? a.n.s.entro ?? '9' : '9', db = b.n.tipo === 'impegno' ? b.n.s.data ?? b.n.s.entro ?? '9' : '9';
     return da < db ? -1 : 1; })[0]?.n.k;
-  /* all'apertura la tela scorre per avere «oggi» al centro: si vede subito dove si e' */
+  /* all'apertura la tela scorre per avere «oggi» al centro: si vede subito dove si è */
   const tela = useRef<HTMLDivElement>(null);
   useEffect(() => { const t = tela.current; if (t) t.scrollLeft = Math.max(0, oggiX - t.clientWidth / 2); }, [oggiX]);
-  const W = Math.max(w, oggiX + 420); // spazio a destra perche' «oggi» possa stare al centro
+  const W = Math.max(w, oggiX + 420); // spazio a destra perché «oggi» possa stare al centro
   return (
     <div className="metro" style={{ ['--c' as string]: col }}>
       <div className="metro-testa">
@@ -381,7 +381,7 @@ function Metro({ p, c }: { p: Percorso; c: Comuni }) {
             <text x={oggiX} y={h + 14} textAnchor="middle">OGGI</text>
           </g>
           {f.filter((x) => x.da).map((x) => {
-            // le diramazioni scendono a meta' strada fra le due fermate, lontano dalle scritte
+            // le diramazioni scendono a metà strada fra le due fermate, lontano dalle scritte
             const a = x.da!, sx = a.x + PX / 2;
             const curva = a.y === x.y ? `M${a.x} ${a.y} H${x.x}` : `M${a.x} ${a.y} H${sx - 16} Q${sx} ${a.y} ${sx} ${a.y + 16} V${x.y - 16} Q${sx} ${x.y} ${sx + 16} ${x.y} H${x.x}`;
             // un passo in comune con un altro percorso: tratto sottile a puntini

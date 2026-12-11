@@ -1,8 +1,8 @@
 /*
  * «Di chi ti occupi?»: la persona da seguire, riconosciuta dal codice fiscale.
  * Dal codice vengono data di nascita e sesso (non si riscrivono); senza codice
- * italiano servono cognome e data di nascita. Poi chi e' per te (le scelte
- * seguono il sesso: «padre» o «madre») e, se hai gia' dei gruppi, in quale metterla.
+ * italiano servono cognome e data di nascita. Poi chi è per te (le scelte
+ * seguono il sesso: «padre» o «madre») e, se hai già dei gruppi, in quale metterla.
  * Lo stesso modulo serve al primo accesso e nella pagina «Famiglia e persone».
  */
 import { useState, type FormEvent } from 'react';
@@ -93,7 +93,7 @@ export function ModuloPersona({ dopo, etichetta: testoCta, gruppi = [], gruppo: 
             <div id="np-cf-nota" aria-live="polite">
               {letto && <p className="acc-letto">✓ {letto.sesso === 'F' ? 'Nata' : 'Nato'} il {dataIt(letto.nato)} · {letto.sesso === 'F' ? 'donna' : 'uomo'}{minore ? ' · minorenne' : ''}</p>}
               {cfSbagliato && <p className="acc-err" style={{ marginTop: 6 }}>Questo codice non torna: controlla lettere e cifre.</p>}
-              {nonTorna && <p className="acc-avviso">Nome e cognome non tornano con il codice: controllali (con nomi doppi o stranieri puo' succedere anche se e' giusto).</p>}
+              {nonTorna && <p className="acc-avviso">Nome e cognome non tornano con il codice: controllali (con nomi doppi o stranieri può succedere anche se è giusto).</p>}
             </div>
             <button type="button" className="acc-link" style={{ marginTop: 8, fontSize: 13.5 }} onClick={() => setSenzaCf(true)}>Non ha un codice fiscale italiano</button>
           </div>
@@ -105,7 +105,7 @@ export function ModuloPersona({ dopo, etichetta: testoCta, gruppi = [], gruppo: 
           </div>
         )}
         <div style={{ marginTop: 18 }}>
-          <span className="acc-lab" id="np-rel">Chi e' {chi} per te</span>
+          <span className="acc-lab" id="np-rel">Chi è {chi} per te</span>
           <div className="acc-scelte acc-scelte-3" role="group" aria-labelledby="np-rel">
             {scelte.principali.map((r) => <button type="button" key={r} aria-pressed={rel === r} onClick={() => setRel(r)}>{etichetta(r)}</button>)}
             <select className="acc-campo acc-altro" aria-label="Altra parentela" value={scelte.altre.includes(rel) ? rel : ''} data-scelto={scelte.altre.includes(rel) || undefined}
@@ -114,7 +114,7 @@ export function ModuloPersona({ dopo, etichetta: testoCta, gruppi = [], gruppo: 
               {scelte.altre.map((r) => <option key={r} value={r}>{r === 'altro' ? "Un'altra persona" : etichetta(r)}</option>)}
             </select>
           </div>
-          {relNonTorna && <p className="acc-avviso">Il codice fiscale e' di {sesso === 'F' ? 'una donna' : 'un uomo'}: scegli di nuovo.</p>}
+          {relNonTorna && <p className="acc-avviso">Il codice fiscale è di {sesso === 'F' ? 'una donna' : 'un uomo'}: scegli di nuovo.</p>}
           {!sesso && !senzaCf && <p className="acc-nota" style={{ marginTop: 6 }}>Con il codice fiscale le scelte si adattano: «padre» o «madre».</p>}
         </div>
 
@@ -127,7 +127,7 @@ export function ModuloPersona({ dopo, etichetta: testoCta, gruppi = [], gruppo: 
                   <span>{g.nome}<small>chi ne fa parte la vedra'</small></span></label>
               ))}
               <label className="acc-radio"><input type="radio" name="np-gruppo" checked={gruppo === 'nuovo'} onChange={() => setGruppo('nuovo')} />
-                <span>Un gruppo nuovo<small>solo tu, finche' non inviti qualcuno</small></span></label>
+                <span>Un gruppo nuovo<small>solo tu, finché non inviti qualcuno</small></span></label>
             </div>
             {gruppo === 'nuovo' && <>
               <label className="acc-lab" htmlFor="np-gruppo-nome" style={{ marginTop: 12 }}>Nome del gruppo</label>
@@ -137,11 +137,11 @@ export function ModuloPersona({ dopo, etichetta: testoCta, gruppi = [], gruppo: 
           </div>
         )}
 
-        <p className="acc-nota">Il codice fiscale serve a riconoscerla ed evitare doppioni. Se e' gia' seguita da qualcun altro su Quadro, gli faremo sapere che vuoi dare una mano, con il tuo nome e la tua email: decidera' lui se invitarti. Tu non vedrai niente finche' non ti invita.</p>
+        <p className="acc-nota">Il codice fiscale serve a riconoscerla ed evitare doppioni. Se è già seguita da qualcun altro su Quadro, gli faremo sapere che vuoi dare una mano, con il tuo nome e la tua email: decidera' lui se invitarti. Tu non vedrai niente finché non ti invita.</p>
 
         {rel !== 'io' && !minore && (
           <div style={{ marginTop: 18 }}>
-            <span className="acc-lab">Puoi occupartene perche'</span>
+            <span className="acc-lab">Puoi occupartene perché</span>
             <div className="acc-box" style={{ marginTop: 0, padding: '2px 14px' }} role="radiogroup">
               <label className="acc-radio"><input type="radio" name="np-base" checked={!rappresento} onChange={() => setRappresento(false)} />
                 <span>Mi ha dato il suo consenso<small>{DICHIARAZIONI.consenso_interessato.sotto}</small></span></label>

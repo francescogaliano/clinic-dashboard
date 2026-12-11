@@ -47,7 +47,7 @@ async function caricaCondizioni(db: D1Database, personaId: string, opz: { soloId
   const val = [personaId];
   if (opz.soloId) { cond.push('id = ?'); val.push(opz.soloId); }
   if (opz.stato) { cond.push('stato = ?'); val.push(opz.stato); }
-  // in corso prima, risolte in fondo; dentro ogni stato dalla piu' recente
+  // in corso prima, risolte in fondo; dentro ogni stato dalla più recente
   const r = await db.prepare(
     `SELECT id, nome, area_id AS area, disciplina, dal, stato, tipo_esito, note, font_id AS origine_id FROM problemi
      WHERE ${cond.join(' AND ')}

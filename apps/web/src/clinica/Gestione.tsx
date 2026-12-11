@@ -1,11 +1,11 @@
 /*
- * Gestione, a pagina intera (non piu' finestre sopra il quadro): famiglie e gruppi
+ * Gestione, a pagina intera (non più finestre sopra il quadro): famiglie e gruppi
  * con le loro persone e chi ne fa parte, inviti, richieste d'aiuto, il tuo account,
- * privacy e consensi. Stessa identita' dell'accesso (Fraunces, Inter, corallo-rosa).
+ * privacy e consensi. Stessa identità dell'accesso (Fraunces, Inter, corallo-rosa).
  *
- * Il modello: un gruppo (nel codice «spazio») contiene una o piu' persone seguite
- * e i suoi membri le vedono tutte. Un utente puo' stare in piu' gruppi: la famiglia
- * d'origine, la propria, un amico. Puo' seguire anche se stesso («sono io»).
+ * Il modello: un gruppo (nel codice «spazio») contiene una o più persone seguite
+ * e i suoi membri le vedono tutte. Un utente può stare in più gruppi: la famiglia
+ * d'origine, la propria, un amico. Può seguire anche se stesso («sono io»).
  * A vista: «responsabile» (titolare), «aiuta» (caregiver), «guarda» (lettore).
  */
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
@@ -132,7 +132,7 @@ function Bottone({ children, primario, ...r }: { children: ReactNode; primario?:
 function Famiglie({ c }: { c: Comune }) {
   const responsabile = c.famiglie.filter((f) => f.ruolo === 'titolare');
   return <>
-    <Titolo t="Famiglie e persone" sub="Ogni gruppo ha le sue persone e chi ne fa parte: chi e' in un gruppo vede tutte le sue persone, e solo quelle. Puoi avere piu' gruppi: la famiglia d'origine, la tua, un amico." />
+    <Titolo t="Famiglie e persone" sub="Ogni gruppo ha le sue persone e chi ne fa parte: chi è in un gruppo vede tutte le sue persone, e solo quelle. Puoi avere più gruppi: la famiglia d'origine, la tua, un amico." />
     {c.famiglie.length === 0 && <p className="acc-sub">Nessun gruppo, per ora.</p>}
     {c.famiglie.map((f) => <Gruppo key={f.id} c={c} f={f} altri={responsabile.filter((g) => g.id !== f.id)} />)}
     <div className="ges-azioni">
@@ -180,7 +180,7 @@ function Gruppo({ c, f, altri }: { c: Comune; f: Famiglia; altri: Famiglia[] }) 
       <div className="ges-righe">
         {f.persone.length === 0 && <p className="ges-vuoto">Nessuna persona in questo gruppo.
           {resp && <> <button type="button" className="acc-link" onClick={() => {
-            if (confirm(`Chiudere il gruppo «${f.nome}»? Chi ne fa parte non lo vedra' piu' e gli inviti aperti decadono.`)) void c.esegui(() => api.chiudiGruppo(f.id), 'Gruppo chiuso');
+            if (confirm(`Chiudere il gruppo «${f.nome}»? Chi ne fa parte non lo vedra' più e gli inviti aperti decadono.`)) void c.esegui(() => api.chiudiGruppo(f.id), 'Gruppo chiuso');
           }}>Chiudi il gruppo</button></>}</p>}
         {f.persone.map((x) => {
           const eta = anni(x.nato);
@@ -228,9 +228,9 @@ function Gruppo({ c, f, altri }: { c: Comune; f: Famiglia; altri: Famiglia[] }) 
                 ) : <span className={`ges-ruolo r-${m.ruolo}`} title={RUOLI[m.ruolo].cosa}>{RUOLI[m.ruolo].ico} {RUOLI[m.ruolo].nome}</span>}
                 {((resp && !sonoIo) || (sonoIo && !ultimoResp)) && (
                   <button type="button" className="ges-togli" onClick={() => {
-                    const domanda = sonoIo ? `Uscire da «${f.nome}»? Non vedrai piu' ${f.persone.map((x) => x.nome).join(', ') || 'questo gruppo'}.` : `Togliere ${chi(m)} da «${f.nome}»? Non vedra' piu' le sue persone.`;
+                    const domanda = sonoIo ? `Uscire da «${f.nome}»? Non vedrai più ${f.persone.map((x) => x.nome).join(', ') || 'questo gruppo'}.` : `Togliere ${chi(m)} da «${f.nome}»? Non vedra' più le sue persone.`;
                     if (!confirm(domanda)) return;
-                    void c.esegui(() => api.togliMembro(f.id, m.utente_id), sonoIo ? `Sei uscito da «${f.nome}»` : `${chi(m)} non fa piu' parte del gruppo`);
+                    void c.esegui(() => api.togliMembro(f.id, m.utente_id), sonoIo ? `Sei uscito da «${f.nome}»` : `${chi(m)} non fa più parte del gruppo`);
                   }}>{sonoIo ? 'esci' : 'togli'}</button>
                 )}
               </span>
@@ -264,7 +264,7 @@ function DettagliPersona({ c, f, x, altri }: { c: Comune; f: Famiglia; x: Famigl
   const perderanno = f.membri.filter((m) => m.utente_id !== c.io.id && !altri.find((g) => g.id === verso)?.membri.some((n) => n.utente_id === m.utente_id)).map(chi);
   return (
     <div className="ges-dettagli">
-      <label className="acc-lab" htmlFor={`rel-${x.id}`}>Chi e' {x.nome} per te</label>
+      <label className="acc-lab" htmlFor={`rel-${x.id}`}>Chi è {x.nome} per te</label>
       <select id={`rel-${x.id}`} className="acc-campo" value={x.relazione} onChange={(e) => void c.esegui(() => api.parentela(x.id, e.target.value), 'Parentela salvata')}>
         <option value="">non indicato</option>
         {tutte.map((r) => <option key={r} value={r}>{r === 'io' ? 'sono io' : r === 'altro' ? "un'altra persona" : tuo(r)}</option>)}
@@ -283,10 +283,10 @@ function DettagliPersona({ c, f, x, altri }: { c: Comune; f: Famiglia; x: Famigl
           const nuovi = vedranno(g).filter((n) => !f.membri.some((m) => chi(m) === n));
           return <div className="acc-box">
             <p style={{ marginTop: 0 }}>{nuovi.length ? <>La vedranno anche: <b style={{ display: 'inline' }}>{nuovi.join(', ')}</b>. </> : null}
-              {perderanno.length ? <>Non la vedranno piu': <b style={{ display: 'inline' }}>{perderanno.join(', ')}</b>.</> : null}
+              {perderanno.length ? <>Non la vedranno più: <b style={{ display: 'inline' }}>{perderanno.join(', ')}</b>.</> : null}
               {!nuovi.length && !perderanno.length && 'Le persone che la vedono restano le stesse.'}</p>
             <div className="ges-azioni" style={{ marginTop: 10 }}>
-              <Bottone primario onClick={() => void c.esegui(() => api.sposta(x.id, verso), `${x.nome} ora e' in «${g.nome}»`)}>Sposta {x.nome} in «{g.nome}»</Bottone>
+              <Bottone primario onClick={() => void c.esegui(() => api.sposta(x.id, verso), `${x.nome} ora è in «${g.nome}»`)}>Sposta {x.nome} in «{g.nome}»</Bottone>
             </div>
           </div>;
         })()}
@@ -367,7 +367,7 @@ function Invita({ c, spazio, email: emailIniziale }: { c: Comune; spazio?: strin
 
       {f.persone.map((x) => (
         <div key={x.id} style={{ marginTop: 16 }}>
-          <label className="acc-lab" htmlFor={`inv-rel-${x.id}`}>Chi e' per {x.nome} <span className="ges-facolt">facoltativo</span></label>
+          <label className="acc-lab" htmlFor={`inv-rel-${x.id}`}>Chi è per {x.nome} <span className="ges-facolt">facoltativo</span></label>
           <select id={`inv-rel-${x.id}`} className="acc-campo" value={parentele[x.id] ?? ''} onChange={(e) => setParentele({ ...parentele, [x.id]: e.target.value })}>
             <option value="">non indicato</option>
             {SCELTE_INVITATO.map((r) => <option key={r} value={r}>{r === 'altro' ? "un'altra persona" : r}</option>)}
@@ -375,7 +375,7 @@ function Invita({ c, spazio, email: emailIniziale }: { c: Comune; spazio?: strin
         </div>
       ))}
 
-      <span className="acc-lab" style={{ marginTop: 18 }}>Cosa puo' fare</span>
+      <span className="acc-lab" style={{ marginTop: 18 }}>Cosa può fare</span>
       <div className="acc-box" style={{ marginTop: 0, padding: '2px 14px' }} role="radiogroup">
         {(['caregiver', 'lettore'] as const).map((r) => (
           <label key={r} className="acc-radio"><input type="radio" name="inv-ruolo" checked={ruolo === r} onChange={() => setRuolo(r)} />
@@ -496,7 +496,7 @@ function Dispositivi({ c }: { c: Comune }) {
     try { await api.rinominaPasskey(rinomina.id, rinomina.nome); setRinomina(null); await ricarica(); } catch (x) { c.setErrore(messaggio(x)); }
   }
   async function togli(p: PasskeyMia) {
-    if (!confirm(`Togliere «${p.nome}»? Da li' si entrera' di nuovo con il codice via email.`)) return;
+    if (!confirm(`Togliere «${p.nome}»? Da lì si entrera' di nuovo con il codice via email.`)) return;
     try {
       await api.togliPasskey(p.id);
       if (p.id === qui) passkey.dimenticaQui();
@@ -527,7 +527,7 @@ function Dispositivi({ c }: { c: Comune }) {
       ))}
     </div>
     {attivaQui && <div className="ges-azioni" style={{ marginTop: 12 }}><Bottone onClick={() => void attiva()} disabled={invio}>{invio ? 'Aspetto lo sblocco…' : `＋ Attiva ${sblocco} su questo dispositivo`}</Bottone></div>}
-    <p className="acc-nota">Se li togli tutti, entri di nuovo con il codice via email. Ogni attivazione e ogni rimozione ti arriva anche per email, cosi' te ne accorgi se non sei stato tu.</p>
+    <p className="acc-nota">Se li togli tutti, entri di nuovo con il codice via email. Ogni attivazione e ogni rimozione ti arriva anche per email, così te ne accorgi se non sei stato tu.</p>
   </>;
 }
 

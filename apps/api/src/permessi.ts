@@ -1,7 +1,7 @@
 /*
- * Chi puo' fare cosa dentro uno spazio.
+ * Chi può fare cosa dentro uno spazio.
  *
- * Regola di base: a chi non e' membro di uno spazio si risponde 404, non 403.
+ * Regola di base: a chi non è membro di uno spazio si risponde 404, non 403.
  * Un 403 confermerebbe che lo spazio (o la persona) esiste.
  */
 import type { Ruolo } from '@quadro/shared';

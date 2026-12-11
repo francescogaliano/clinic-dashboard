@@ -6,7 +6,7 @@ export interface Env {
   FILES: R2Bucket;
   ASSETS: Fetcher;
   AMBIENTE: Ambiente;
-  /** Commit da cui e' stato pubblicato il Worker; lo imposta la pipeline. */
+  /** Commit da cui è stato pubblicato il Worker; lo imposta la pipeline. */
   VERSIONE?: string;
   /** Mittente delle email, es. "Quadro <accesso@dominio>". */
   MITTENTE_EMAIL?: string;

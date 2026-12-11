@@ -2,8 +2,8 @@
  * Parametri (analiti) e misure di una persona seguita.
  *
  * Regola 5: qui non si giudica nessun valore. Si conservano il numero o
- * l'esito, l'unita' e, se c'e', l'intervallo di riferimento stampato sul
- * referto. Niente «alto/basso», niente allerte: quello e' il medico.
+ * l'esito, l'unita' e, se c'è, l'intervallo di riferimento stampato sul
+ * referto. Niente «alto/basso», niente allerte: quello è il medico.
  *
  * Un parametro ha un id: rinominarlo tocca una riga sola e le misure restano
  * collegate (nella vecchia app il nome era la chiave, e rinominare voleva dire
@@ -39,7 +39,7 @@ async function areeDellaPersona(db: D1Database, personaId: string, aree: string[
   return r?.n === uniche.length;
 }
 
-/** Carica i parametri con aree, unita' usate e sinonimi (una query per tipo, poi si ricompone). */
+/** Carica i parametri con aree, unità usate e sinonimi (una query per tipo, poi si ricompone). */
 async function caricaAnaliti(db: D1Database, personaId: string, soloId?: string): Promise<Analita[]> {
   const f = soloId ? ' AND a.id = ?' : '';
   const v = soloId ? [personaId, soloId] : [personaId];
@@ -89,7 +89,7 @@ misure.post('/persone/:id/analiti', limiteJson, async (c) => {
   const conflitto = await nomeInUso(c.env.DB, acc.personaId, a.nome);
   if (conflitto) return c.json({ errore: conflitto }, 409);
   const id = nuovoId('an');
-  /* dalla voce del catalogo: LOINC e unita' se non indicati */
+  /* dalla voce del catalogo: LOINC e unità se non indicati */
   const voce = a.catalogo ? VOCI.get(a.catalogo) : undefined;
   try {
     await c.env.DB.batch([
@@ -143,7 +143,7 @@ misure.patch('/analiti/:id', limiteJson, async (c) => {
   return c.json(agg);
 });
 
-/** Unita' delle misure di un parametro, con quante misure per unita'. */
+/** Unita' delle misure di un parametro, con quante misure per unità. */
 async function unitaMisure(db: D1Database, personaId: string, analitaId?: string) {
   const f = analitaId ? ' AND analita_id = ?' : '';
   const r = await db.prepare(`SELECT analita_id, um, COUNT(*) AS n FROM misure WHERE persona_id = ?${f} GROUP BY analita_id, um`)
@@ -170,7 +170,7 @@ misure.delete('/analiti/:id', async (c) => {
   const acc = await accessoRiga(c, 'analiti', id, 'scrivere');
   if (acc instanceof Response) return acc;
   const n = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM misure WHERE analita_id = ?').bind(id).first<{ n: number }>();
-  if ((n?.n ?? 0) > 0) return c.json({ errore: `Il parametro ha ${n!.n} misure: non si puo' eliminare (si puo' fondere con un altro)` }, 409);
+  if ((n?.n ?? 0) > 0) return c.json({ errore: `Il parametro ha ${n!.n} misure: non si può eliminare (si può fondere con un altro)` }, 409);
   await c.env.DB.batch([
     c.env.DB.prepare('DELETE FROM analiti WHERE id = ?').bind(id),
     voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'eliminazione', risorsa: 'analiti/' + id }),
@@ -181,10 +181,10 @@ misure.delete('/analiti/:id', async (c) => {
 /* ------------------------------------------------------------ risolutore */
 
 /**
- * Dato il nome di un valore come compare su un referto (e, se ci sono, unita' e
+ * Dato il nome di un valore come compare su un referto (e, se ci sono, unità e
  * codice LOINC), trova il parametro della persona: LOINC, nome, sinonimo,
- * catalogo (nome + grandezza). Deterministico, la logica e' in
- * packages/shared/src/risolvi.ts ed e' la stessa che usa l'app. Con piu'
+ * catalogo (nome + grandezza). Deterministico, la logica è in
+ * packages/shared/src/risolvi.ts ed è la stessa che usa l'app. Con più
  * candidati non sceglie: decide l'utente.
  */
 misure.get('/persone/:id/analiti/risolvi', async (c) => {
@@ -201,7 +201,7 @@ misure.get('/persone/:id/analiti/risolvi', async (c) => {
 
 /* ------------------------------------------------------- da sistemare */
 
-/** La voce di catalogo dei nomi di un parametro in una grandezza, se e' UNA sola. */
+/** La voce di catalogo dei nomi di un parametro in una grandezza, se è UNA sola. */
 function voceUnica(nomi: string[], g: Grandezza | null): string | null {
   const ids = new Set(nomi.flatMap((n) => vociPerNome(n)).filter((x) => !g || x.grandezza === g).map((x) => x.id));
   return ids.size === 1 ? [...ids][0]! : null;
@@ -221,7 +221,7 @@ misure.get('/persone/:id/analiti/da-sistemare', async (c) => {
   const out: DaSistemare[] = [];
   for (const a of analiti) {
     const nomi = [a.nome, ...a.alias];
-    /* misure per grandezza; le unita' non riconosciute restano dove sono */
+    /* misure per grandezza; le unità non riconosciute restano dove sono */
     const gruppi = new Map<Grandezza, { unita: string[]; misure: number }>();
     for (const u of unita.get(a.id) ?? []) {
       const g = grandezzaDi(u.um);
@@ -257,7 +257,7 @@ misure.get('/persone/:id/analiti/da-sistemare', async (c) => {
   return c.json(out);
 });
 
-/** Collega uno o piu' parametri alle voci del catalogo (la conferma della coda «Da sistemare»). Tutti o nessuno. */
+/** Collega uno o più parametri alle voci del catalogo (la conferma della coda «Da sistemare»). Tutti o nessuno. */
 misure.post('/persone/:id/analiti/collega', limiteJson, async (c) => {
   const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
   if (acc instanceof Response) return acc;
@@ -289,7 +289,7 @@ misure.post('/persone/:id/analiti/collega', limiteJson, async (c) => {
 /**
  * Separare: le misure di una grandezza (es. i neutrofili in 10^3/µL finiti
  * insieme a quelli in %) passano al parametro della voce di catalogo, che si
- * crea se non c'e', o a un parametro nuovo con il nome indicato.
+ * crea se non c'è, o a un parametro nuovo con il nome indicato.
  */
 misure.post('/analiti/:id/separa', limiteJson, async (c) => {
   const id = c.req.param('id');
@@ -333,7 +333,7 @@ misure.post('/analiti/:id/separa', limiteJson, async (c) => {
 /* ------------------------------------------------------------- sinonimi */
 
 /**
- * Un nome (o sinonimo) e' gia' in uso, a meno di maiuscole e spazi, da un
+ * Un nome (o sinonimo) è già in uso, a meno di maiuscole e spazi, da un
  * ALTRO parametro della persona? «LDL» e «ldl» non possono convivere come due
  * parametri diversi, ne' un nome essere sinonimo di un altro parametro.
  */
@@ -384,7 +384,7 @@ misure.delete('/analiti/:id/alias/:alias', async (c) => {
  * Due parametri che si sono rivelati lo stesso (lo decide l'utente, mai il
  * sistema): misure, righe dei pannelli, monitoraggi e sinonimi passano alla
  * destinazione; il nome dell'origine diventa un sinonimo; l'origine sparisce.
- * Le unita' delle misure restano quelle originali (la conversione e' solo in lettura).
+ * Le unità delle misure restano quelle originali (la conversione è solo in lettura).
  * Tutto in una transazione.
  */
 misure.post('/analiti/:id/fondi', limiteJson, async (c) => {
@@ -410,7 +410,7 @@ misure.post('/analiti/:id/fondi', limiteJson, async (c) => {
     monitoraggi: await ids('SELECT id AS k FROM monitoraggi WHERE analita_id = ?'),
     pannelli: (await db.prepare('SELECT pannello_id, ordine FROM pannelli_righe WHERE analita_id = ?').bind(da).all<{ pannello_id: string; ordine: number }>()).results,
     verso_prima: destinazione,
-    /* chi aveva chiesto questo parametro (0017); «spostate» = le richieste che la destinazione non aveva gia' */
+    /* chi aveva chiesto questo parametro (0017); «spostate» = le richieste che la destinazione non aveva già */
     richieste: (await db.prepare('SELECT evento_id, da_id FROM richieste_valori WHERE analita_id = ?').bind(da).all<{ evento_id: string; da_id: string }>()).results,
     richieste_spostate: (await db.prepare(`SELECT r.evento_id, r.da_id FROM richieste_valori r WHERE r.analita_id = ? AND NOT EXISTS
       (SELECT 1 FROM richieste_valori v WHERE v.evento_id = r.evento_id AND v.da_id = r.da_id AND v.analita_id = ?)`).bind(da, verso).all<{ evento_id: string; da_id: string }>()).results,
@@ -430,7 +430,7 @@ misure.post('/analiti/:id/fondi', limiteJson, async (c) => {
     db.prepare('DELETE FROM analiti WHERE id = ?').bind(da),
     db.prepare('INSERT INTO alias_analiti (persona_id, alias, analita_id) VALUES (?, ?, ?) ON CONFLICT (persona_id, alias) DO NOTHING')
       .bind(acc.personaId, origine!.nome, verso),
-    // il collegamento al catalogo e il LOINC passano alla destinazione se non ne ha (dopo aver tolto l'origine: la voce e' unica)
+    // il collegamento al catalogo e il LOINC passano alla destinazione se non ne ha (dopo aver tolto l'origine: la voce è unica)
     db.prepare('UPDATE analiti SET catalogo = COALESCE(catalogo, ?), loinc = COALESCE(loinc, ?) WHERE id = ?').bind(origine!.catalogo, origine!.loinc, verso),
     db.prepare('INSERT INTO fusioni (id, persona_id, verso_id, origine_id, origine, creato) VALUES (?, ?, ?, ?, ?, ?)')
       .bind(nuovoId('fu'), acc.personaId, verso, da, JSON.stringify(istantanea), new Date().toISOString()),
@@ -467,7 +467,7 @@ misure.post('/fusioni/:id/annulla', async (c) => {
   const acc = await accessoPersona(c, f.persona_id, 'scrivere');
   if (acc instanceof Response) return acc;
   if (f.annullata) return c.json({ errore: 'Questa unione e\' gia\' stata annullata' }, 409);
-  if (Date.parse(f.creato) < Date.now() - GIORNI_ANNULLA_FUSIONE * 86400000) return c.json({ errore: `Si puo' annullare solo entro ${GIORNI_ANNULLA_FUSIONE} giorni` }, 409);
+  if (Date.parse(f.creato) < Date.now() - GIORNI_ANNULLA_FUSIONE * 86400000) return c.json({ errore: `Si può annullare solo entro ${GIORNI_ANNULLA_FUSIONE} giorni` }, 409);
   const o = JSON.parse(f.origine) as {
     id: string; nome: string; comune: string; spiega: string; area_id: string; disciplina: string; tipo: string; um: string; loinc: string | null; catalogo: string | null;
     aree: { area_id: string; ordine: number }[]; aree_verso: string[]; alias: string[]; misure: string[]; monitoraggi: string[];
@@ -476,7 +476,7 @@ misure.post('/fusioni/:id/annulla', async (c) => {
   };
   if (await db.prepare('SELECT 1 FROM analiti WHERE id = ?').bind(o.id).first()) return c.json({ errore: 'Il parametro esiste gia\'' }, 409);
   const conflitto = await db.prepare(`SELECT nome FROM analiti WHERE persona_id = ? AND lower(trim(nome)) = lower(trim(?))`).bind(f.persona_id, o.nome).first();
-  if (conflitto) return c.json({ errore: `C'e' gia' un altro parametro chiamato «${o.nome}»: rinominalo e riprova` }, 409);
+  if (conflitto) return c.json({ errore: `C'è già un altro parametro chiamato «${o.nome}»: rinominalo e riprova` }, 409);
   const v = f.verso_id;
   const lista = (xs: string[]) => xs.map(() => '?').join(',');
   const istruzioni: D1PreparedStatement[] = [
@@ -548,7 +548,7 @@ async function riferimentiValidi(db: D1Database, personaId: string, m: Partial<P
   return null;
 }
 
-/** Inserisce una o piu' misure (per esempio tutti i valori di un referto): tutte o nessuna. */
+/** Inserisce una o più misure (per esempio tutti i valori di un referto): tutte o nessuna. */
 misure.post('/persone/:id/misure', limiteJson, async (c) => {
   const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
   if (acc instanceof Response) return acc;
@@ -568,20 +568,20 @@ misure.post('/persone/:id/misure', limiteJson, async (c) => {
         `INSERT INTO misure (id, persona_id, evento_id, data, analita_id, spec, valore, testo, um, min, max, lab, nome_referto)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).bind(m.id, acc.personaId, m.evento_id, m.data, m.analita_id, m.spec, m.valore, m.testo, m.um, m.min, m.max, m.lab, m.nome_referto)),
-    // valori trascritti sotto un esame: il suo esito e' arrivato, il passaggio «referto» dell'impegno si chiude
+    // valori trascritti sotto un esame: il suo esito è arrivato, il passaggio «referto» dell'impegno si chiude
     ...[...new Set(create.map((m) => m.evento_id).filter((x): x is string => Boolean(x)))].map((ev) =>
       c.env.DB.prepare(`UPDATE passaggi SET stato = 'fatto', fatto_il = ? WHERE chiave = 'referto' AND stato = 'da_fare'
         AND scadenza_id IN (SELECT id FROM scadenze WHERE evento_id = ?)`).bind(m0(create, ev), ev)),
     voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: `persone/${acc.personaId}/misure`, dettaglio: { righe: create.length } }),
   ]);
-  // si restituisce cio' che e' stato SALVATO, riletto dal database, non cio' che e' arrivato
+  // si restituisce cio' che è stato SALVATO, riletto dal database, non cio' che è arrivato
   const salvate = await c.env.DB.prepare(`${SELECT_MISURE} WHERE id IN (${create.map(() => '?').join(',')}) ORDER BY data, id`)
     .bind(...create.map((m) => m.id)).all<Misura>();
   const ordine = new Map(create.map((m, i) => [m.id, i]));
   return c.json(salvate.results.sort((a, b) => ordine.get(a.id)! - ordine.get(b.id)!), 201);
 });
 
-/** il giorno del primo valore di quell'esame (quando l'esito e' arrivato, al piu' tardi) */
+/** il giorno del primo valore di quell'esame (quando l'esito è arrivato, al più tardi) */
 const m0 = (righe: { evento_id: string | null; data: string }[], ev: string) => righe.filter((r) => r.evento_id === ev).map((r) => r.data).sort()[0] ?? null;
 
 const COLONNE_MISURA = ['analita_id', 'evento_id', 'data', 'spec', 'valore', 'testo', 'um', 'min', 'max', 'lab', 'nome_referto'] as const;

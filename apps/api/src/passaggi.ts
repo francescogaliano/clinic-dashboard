@@ -4,8 +4,8 @@
  * - Un impegno nuovo (visita, esame, imaging) nasce con i passaggi del modello del suo canale.
  * - Il canale non indicato si prende dalle abitudini: l'ultimo impegno dello stesso tipo e disciplina.
  * - Dalle abitudini si prende anche cosa si salta o si aggiunge sempre: se negli ultimi due impegni
- *   simili un passaggio e' stato saltato, nasce gia' saltato (visibile, barrato); se e' stato aggiunto,
- *   nasce gia' aggiunto. Una proposta di partenza, mai un vincolo.
+ *   simili un passaggio è stato saltato, nasce già saltato (visibile, barrato); se è stato aggiunto,
+ *   nasce già aggiunto. Una proposta di partenza, mai un vincolo.
  * - Alcuni passaggi si spuntano da soli: prenotazione con «fissa», fatto con «fatto», impegnativa,
  *   referto e fattura caricando il documento. Mai il contrario: niente si «sfa» da solo.
  */
@@ -26,7 +26,7 @@ for (const p of ['/passaggi/*', '/agenda/:id/passaggi']) passaggi.use(p, richied
 const PASSO = 10;
 const oggi = () => oggiRoma();
 
-/** Canale scelto l'ultima volta per lo stesso tipo (e disciplina, se c'e'); altrimenti il servizio pubblico. */
+/** Canale scelto l'ultima volta per lo stesso tipo (e disciplina, se c'è); altrimenti il servizio pubblico. */
 export async function canaleAbituale(db: D1Database, personaId: string, tipo: string, disciplina: string): Promise<Canale> {
   const r = await db.prepare(
     `SELECT canale FROM scadenze WHERE persona_id = ? AND tipo = ? AND disciplina = ? AND canale <> '' ORDER BY creato DESC, id DESC LIMIT 1`,
@@ -53,7 +53,7 @@ export async function istruzioniModello(db: D1Database, personaId: string, scade
     aggiunti = [...inEntrambi((r) => r.aggiunto === 1)].filter((k) => !MODELLI_PASSAGGI[canale].includes(k));
   }
   const ordine = [...MODELLI_PASSAGGI[canale], ...aggiunti].sort((a, b) => CHIAVI_PASSAGGIO.indexOf(a) - CHIAVI_PASSAGGIO.indexOf(b));
-  // scritto con la data gia' fissata: la prenotazione c'e', e con lei cio' che la precede (impegnativa, ticket)
+  // scritto con la data già fissata: la prenotazione c'è, e con lei cio' che la precede (impegnativa, ticket)
   const finoA = giaPrenotato ? ordine.indexOf('prenotazione') : -1;
   return ordine.map((k, i) => {
     const st = saltati.has(k) ? 'saltato' : i <= finoA ? 'fatto' : 'da_fare';
@@ -76,7 +76,7 @@ export async function istruzioniCambioCanale(db: D1Database, personaId: string, 
   ];
 }
 
-/** Spunta automatica: solo cio' che e' ancora da fare; non tocca cio' che l'utente ha gia' deciso. */
+/** Spunta automatica: solo cio' che è ancora da fare; non tocca cio' che l'utente ha già deciso. */
 export function istruzioneSpunta(db: D1Database, dove: { scadenzaId: string } | { eventoId: string }, chiave: ChiavePassaggio, data: string | null, allegatoId: string | null = null): D1PreparedStatement {
   const filtro = 'scadenzaId' in dove ? 'scadenza_id = ?' : 'scadenza_id IN (SELECT id FROM scadenze WHERE evento_id = ?)';
   return db.prepare(
@@ -118,9 +118,9 @@ passaggi.patch('/passaggi/:id', limiteJson, async (c) => {
   const m = d.data;
   if (m.fatto_il && m.fatto_il > oggiRoma()) return c.json({ errore: "Un passo fatto ha una data di oggi o passata" }, 400);
   if (m.stato !== undefined) {
-    /* «fatto» e' lo stato dell'impegno: si cambia segnandolo fatto (o rimettendolo da fare), non spuntando il passaggio */
+    /* «fatto» è lo stato dell'impegno: si cambia segnandolo fatto (o rimettendolo da fare), non spuntando il passaggio */
     const p = await c.env.DB.prepare('SELECT chiave FROM passaggi WHERE id = ?').bind(id).first<{ chiave: string }>();
-    if (p?.chiave === 'fatto') return c.json({ errore: "Per dire che e' stato fatto (o no) usa «segna fatto» o «non e' stato fatto»" }, 400);
+    if (p?.chiave === 'fatto') return c.json({ errore: "Per dire che è stato fatto (o no) usa «segna fatto» o «non è stato fatto»" }, 400);
   }
   if (m.allegato_id && !(await dellaPersona(c.env.DB, 'allegati', m.allegato_id, acc.personaId))) return c.json({ errore: 'Documento non valido' }, 400);
   if (m.medico_id && !(await dellaPersona(c.env.DB, 'medici', m.medico_id, acc.personaId))) return c.json({ errore: 'Medico non valido' }, 400);
@@ -156,7 +156,7 @@ passaggi.post('/agenda/:id/passaggi', limiteJson, async (c) => {
   const p = d.data;
   if (p.medico_id && !(await dellaPersona(c.env.DB, 'medici', p.medico_id, acc.personaId))) return c.json({ errore: 'Medico non valido' }, 400);
   const tutti = (await c.env.DB.prepare('SELECT id, ordine, chiave FROM passaggi WHERE scadenza_id = ? ORDER BY ordine').bind(sid).all<{ id: string; ordine: number; chiave: string }>()).results;
-  if (p.chiave !== 'altro' && tutti.some((x) => x.chiave === p.chiave)) return c.json({ errore: "Questo passaggio c'e' gia'" }, 409);
+  if (p.chiave !== 'altro' && tutti.some((x) => x.chiave === p.chiave)) return c.json({ errore: "Questo passaggio c'è già" }, 409);
   let ordine = (tutti.at(-1)?.ordine ?? 0) + PASSO;
   if (p.prima) {
     // prima di un passaggio: si rinumera tutto, lasciando il posto al nuovo
@@ -168,7 +168,7 @@ passaggi.post('/agenda/:id/passaggi', limiteJson, async (c) => {
     const i = tutti.findIndex((x) => x.id === p.dopo);
     if (i < 0) return c.json({ errore: 'Passaggio di riferimento non valido' }, 400);
     const dopo = tutti[i]!.ordine, prossimo = tutti[i + 1]?.ordine ?? dopo + 2 * PASSO;
-    // si fa spazio se fra i due non c'e' un intero libero
+    // si fa spazio se fra i due non c'è un intero libero
     if (prossimo - dopo < 2) {
       const ist = tutti.slice(i + 1).map((x, j) => c.env.DB.prepare('UPDATE passaggi SET ordine = ? WHERE id = ?').bind(dopo + (j + 2) * PASSO, x.id));
       if (ist.length) await c.env.DB.batch(ist);
@@ -184,7 +184,7 @@ passaggi.post('/agenda/:id/passaggi', limiteJson, async (c) => {
   return c.json(await rileggi(c.env.DB, id), 201);
 });
 
-/** Si toglie solo cio' che si e' aggiunto; i passaggi del modello si saltano (restano visibili, barrati). */
+/** Si toglie solo cio' che si è aggiunto; i passaggi del modello si saltano (restano visibili, barrati). */
 passaggi.delete('/passaggi/:id', async (c) => {
   const id = c.req.param('id');
   const acc = await accessoRiga(c, 'passaggi', id, 'scrivere');

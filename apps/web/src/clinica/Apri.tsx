@@ -1,6 +1,6 @@
 /*
  * Una parte del pannello che si apre toccandola, come le righe di Read Geopolitics: icona, titolo,
- * una riga che dice cosa c'e' dentro, il numero a destra e la freccia. Chiusa, non ingombra; aperta,
+ * una riga che dice cosa c'è dentro, il numero a destra e la freccia. Chiusa, non ingombra; aperta,
  * mostra il contenuto sotto, nello stesso posto (niente pagine nuove, ci si ritrova sempre).
  */
 import type { ReactNode } from 'react';
@@ -19,7 +19,7 @@ export function Apri({ ico, tit, sotto, n, aperto = false, id, children }: { ico
   );
 }
 
-/** Apre una riga (per id) e ci porta lo sguardo; false se non c'e'. */
+/** Apre una riga (per id) e ci porta lo sguardo; false se non c'è. */
 export function apriEVai(id: string): boolean {
   const el = document.getElementById(id) as HTMLDetailsElement | null;
   if (!el) return false;
@@ -30,7 +30,7 @@ export function apriEVai(id: string): boolean {
 
 /**
  * In cima a ogni foglio di modifica: che cosa si sta cambiando, di quale visita o esame, e che il
- * resto si cambia altrove. Cosi' non ci si chiede mai «sto toccando il fatto o l'esito?».
+ * resto si cambia altrove. Così non ci si chiede mai «sto toccando il fatto o l'esito?».
  */
 export function Modifichi({ di, cosa, solo }: { di: string; cosa: string; solo?: string }) {
   return (

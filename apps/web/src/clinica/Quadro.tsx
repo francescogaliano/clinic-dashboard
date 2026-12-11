@@ -37,7 +37,7 @@ const SEZIONI = [['oggi', '🏠', 'Oggi'], ['percorsi', '🧭', 'Percorsi'], ['a
 const VECCHIE: Record<string, [Sezione, string]> = {
   agenda: ['percorsi', 'vista:agenda'], storia: ['percorsi', 'vista:cronologia'], esami: ['archivio', 'vista:esami'], documenti: ['archivio', 'vista:documenti'],
 };
-/* pannello: c'e' un pannello di dettaglio aperto (una sola voce di cronologia, qualunque cosa mostri) */
+/* pannello: c'è un pannello di dettaglio aperto (una sola voce di cronologia, qualunque cosa mostri) */
 type Stato = { tab?: Sezione; fuoco?: string; modulo?: boolean; pannello?: boolean };
 export type Sezione = (typeof SEZIONI)[number][0];
 
@@ -71,7 +71,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
   }, [ricarica]);
 
   /* Tasto indietro del telefono e del browser: ogni sezione e ogni finestra aperta sono un passo
-     nella cronologia, cosi' «indietro» chiude la finestra o torna alla sezione di prima. */
+     nella cronologia, così «indietro» chiude la finestra o torna alla sezione di prima. */
   useEffect(() => {
     const h = location.hash.slice(1) || 'oggi';
     const [iniziale, f] = VECCHIE[h] ?? [SEZIONI.some(([id]) => id === h) ? (h as Sezione) : 'oggi', undefined];
@@ -83,11 +83,17 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
       const st = (e.state ?? {}) as Stato;
       /* la chiusura del pannello l'abbiamo chiesta noi (con history.back) */
       if (saltaPop.current) { saltaPop.current = false; return; }
+      /* un foglio aperto sopra il pannello: «indietro» chiude solo il foglio (e se c'è scritto qualcosa, prima chiede) */
+      if (document.querySelector('.tf-foglio')) {
+        history.pushState(e.state, '', location.hash);
+        window.dispatchEvent(new Event('foglio-indietro'));
+        return;
+      }
       setModulo(null);
       if (pilaRif.current.length) {
-        // si torna al pannello da un modulo aperto sopra: il pannello resta com'e'
+        // si torna al pannello da un modulo aperto sopra: il pannello resta com'è
         if (st.pannello) return;
-        // si lascia la voce del pannello: un passo indietro dentro, se c'e', e la voce si rimette
+        // si lascia la voce del pannello: un passo indietro dentro, se c'è, e la voce si rimette
         if (pilaRif.current.length > 1) {
           passoIndietro();
           history.pushState({ ...st, pannello: true } satisfies Stato, '', location.hash);
@@ -168,7 +174,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
     else history.pushState({ tab: sez, fuoco: f } satisfies Stato, '', `#${sez}`);
     window.scrollTo({ top: 0 });
   };
-  /* un modulo e' un passo nella cronologia; un modulo aperto sopra un modulo no: si sostituisce */
+  /* un modulo è un passo nella cronologia; un modulo aperto sopra un modulo no: si sostituisce */
   const apri = (r: Richiesta) => {
     if (r.cosa === 'evento' && r.id) { apriVoce({ cosa: 'evento', id: r.id }); return; }
     if (r.cosa === 'impegno' && r.id) { apriVoce({ cosa: 'impegno', id: r.id }); return; }
@@ -184,7 +190,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
 
   const nomeCompleto = [persona.nome, persona.cognome].filter(Boolean).join(' ');
   const foglioChi = modulo && (COSE_CHI as readonly string[]).includes(modulo.cosa);
-  /* la scheda di un'altra persona: si passa a lei e la scheda si apre appena il suo quadro e' pronto */
+  /* la scheda di un'altra persona: si passa a lei e la scheda si apre appena il suo quadro è pronto */
   const apriScheda = (id: string) => {
     if (id === persona.id) { setModulo({ cosa: 'scheda', id: null }); return; }
     dopoCambio = 'scheda'; scegliPersona(id);
@@ -263,7 +269,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
   );
 }
 
-/* testata del pannello: che cosa c'e' dentro (il titolo grande resta nel contenuto) */
+/* testata del pannello: che cosa c'è dentro (il titolo grande resta nel contenuto) */
 function testaVoce(v: Voce | null, c: Comuni): { titolo: string; sotto?: string; banda?: Banda } {
   const d = c.d;
   if (!v) return { titolo: '' };
@@ -285,7 +291,7 @@ function testaVoce(v: Voce | null, c: Comuni): { titolo: string; sotto?: string;
 }
 
 function ContenutoVoce({ v, c, chiudi }: { v: Voce; c: Comuni; chiudi: () => void }) {
-  const via = <p className="empty">Non c'e' piu'.</p>;
+  const via = <p className="empty">Non c'è più.</p>;
   if (v.cosa === 'evento') { const e = c.d.eventi.find((x) => x.id === v.id); if (e && TIPI_SCHEDA.includes(e.tipo)) return <SchedaEvento e={e} c={c} />; return e ? <DettaglioEvento e={e} c={c} chiudi={chiudi} /> : via; }
   if (v.cosa === 'impegno') { const s = c.d.agenda.find((x) => x.id === v.id); if (s && TIPI_SCHEDA.includes(s.tipo)) return <SchedaImpegno s={s} c={c} chiudiFoglio={chiudi} />; return s ? <DettaglioImpegno s={s} c={c} chiudiFoglio={chiudi} /> : via; }
   if (v.cosa === 'percorso') return <PercorsoPagina c={c} radice={v.id} chiudi={chiudi} nelPannello />;

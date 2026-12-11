@@ -2,16 +2,16 @@
  * Import dalla vecchia app (file «Esporta tutto (JSON)», schema v12-v17).
  *
  * Si importa SOLO in una persona appena creata e ancora vuota: la base giuridica e il consenso
- * sono gia' registrati dalla creazione, e non si rischia di mescolare due storie.
+ * sono già registrati dalla creazione, e non si rischia di mescolare due storie.
  *
  * Il file passa da packages/import-legacy/mappa.js (lo stesso traduttore provato con
  * l'andata e ritorno) e tutto si scrive in UNA transazione: o entra tutto o niente.
  * Gli id della vecchia app vengono sostituiti da id nuovi: sono chiavi globali del database
  * e due import dello stesso file (o di due file con id uguali) non devono scontrarsi.
- * Ogni riferimento punta cosi' per costruzione a dati della STESSA persona.
+ * Ogni riferimento punta così per costruzione a dati della STESSA persona.
  *
  * I file restano su Google Drive: si recuperano dopo, uno per volta (POST /allegati/:id/da-drive),
- * perche' ogni file e' una richiesta a sé e un errore su un file non deve bloccare il resto.
+ * perché ogni file è una richiesta a sé e un errore su un file non deve bloccare il resto.
  */
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -83,9 +83,9 @@ const norm = (s: unknown) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').
 const lista = (v: unknown): Leg[] => (Array.isArray(v) ? (v as Leg[]) : []);
 
 /**
- * Prima della traduzione: il file della vecchia app puo' avere nomi che non tornano (un sinonimo o una
+ * Prima della traduzione: il file della vecchia app può avere nomi che non tornano (un sinonimo o una
  * misura che punta a un parametro rinominato, una dose di una medicina tolta). La vecchia app li tollerava;
- * mappa.js invece si ferma. Qui si sistemano senza perdere dati e si dice cosa e' stato fatto:
+ * mappa.js invece si ferma. Qui si sistemano senza perdere dati e si dice cosa è stato fatto:
  * - stesso nome a meno di maiuscole e spazi (e un solo candidato): si aggancia;
  * - misura senza parametro: il parametro si crea (un valore non si butta mai);
  * - sinonimo, riga di modello d'esame, monitoraggio o dose senza destinatario: si tolgono e si contano.
@@ -110,7 +110,7 @@ export function ripulisci(f: Leg): string[] {
   }
   if (ignoti.size) {
     throw new Error('Nel file ci sono campi che Quadro non conosce ancora: ' + [...ignoti].map(([k, n]) => `${k} (${n})`).join(', ')
-      + ". Niente e' stato scritto: vanno aggiunti prima di importare");
+      + ". Niente è stato scritto: vanno aggiunti prima di importare");
   }
 
   // parametri: nomi duplicati (la vecchia app usava il primo)
@@ -133,7 +133,7 @@ export function ripulisci(f: Leg): string[] {
   };
   let trova = risolutore(lista(f.analiti).map((a) => String(a.n)));
 
-  // misure: mai perse; se il parametro non c'e' si crea
+  // misure: mai perse; se il parametro non c'è si crea
   const creati = new Set<string>();
   for (const m of lista(f.misure)) {
     const r = trova(m.analita);
@@ -146,7 +146,7 @@ export function ripulisci(f: Leg): string[] {
     }
     m.analita = trova(nome) ?? nome;
   }
-  if (creati.size) avvisi.push(`${creati.size} ${creati.size === 1 ? 'parametro creato' : 'parametri creati'} perche' dei valori puntavano a un nome che non c'era piu': ${[...creati].join(', ')} (area «generale», da sistemare)`);
+  if (creati.size) avvisi.push(`${creati.size} ${creati.size === 1 ? 'parametro creato' : 'parametri creati'} perché dei valori puntavano a un nome che non c'era più: ${[...creati].join(', ')} (area «generale», da sistemare)`);
 
   const conta: Record<string, number> = {};
   const via = (cosa: string) => { conta[cosa] = (conta[cosa] ?? 0) + 1; };
@@ -161,7 +161,7 @@ export function ripulisci(f: Leg): string[] {
   }
   // monitoraggi
   f.monitoraggi = lista(f.monitoraggi).filter((m) => { const x = trova(m.analita); if (x) { m.analita = x; return true; } via('monitoraggi'); return false; });
-  // dosi registrate: la chiave e' «giorno|nome medicina|orario»
+  // dosi registrate: la chiave è «giorno|nome medicina|orario»
   if (f.log && typeof f.log === 'object') {
     const trovaF = risolutore(lista(f.farmaci).map((x) => String(x.n)));
     const nuovo: Record<string, unknown> = {};
@@ -172,7 +172,7 @@ export function ripulisci(f: Leg): string[] {
     }
     f.log = nuovo;
   }
-  for (const [cosa, n] of Object.entries(conta)) avvisi.push(`${n} ${cosa} ${n === 1 ? 'puntava' : 'puntavano'} a un parametro o a una medicina che non c'e' piu': ${n === 1 ? 'tolto' : 'tolti'}`);
+  for (const [cosa, n] of Object.entries(conta)) avvisi.push(`${n} ${cosa} ${n === 1 ? 'puntava' : 'puntavano'} a un parametro o a una medicina che non c'è più: ${n === 1 ? 'tolto' : 'tolti'}`);
   return avvisi;
 }
 
@@ -194,7 +194,7 @@ export function prepara(file: unknown, personaId: string, spazioId: string, ora:
       const vecchio = r.id;
       const nuovo = nuovoId(pref);
       if (typeof vecchio === 'string' && vecchio !== '') {
-        if (m.has(vecchio) && t !== 'misure') throw new Error(`Nel file ci sono due ${t} con lo stesso id (${vecchio}): il file e' danneggiato`);
+        if (m.has(vecchio) && t !== 'misure') throw new Error(`Nel file ci sono due ${t} con lo stesso id (${vecchio}): il file è danneggiato`);
         m.set(vecchio, nuovo);
       }
       r.id = nuovo;
@@ -202,7 +202,7 @@ export function prepara(file: unknown, personaId: string, spazioId: string, ora:
     nuovi[t] = m;
   }
 
-  // 2. aree: quelle del file, piu' quelle usate ma non elencate (dalle aree di partenza, o col loro id come nome)
+  // 2. aree: quelle del file, più quelle usate ma non elencate (dalle aree di partenza, o col loro id come nome)
   const aree = new Map<string, Riga>();
   for (const a of R.aree ?? []) aree.set(String(a.id), a);
   if (aree.size === 0) AREE_BASE.forEach((a, i) => aree.set(a.id, { persona_id: personaId, id: a.id, nome: a.nome, colore: a.colore, gruppo: a.gruppo, ordine: i }));
@@ -220,7 +220,7 @@ export function prepara(file: unknown, personaId: string, spazioId: string, ora:
   }
   R.aree = [...aree.values()];
 
-  // 3. riferimenti: si traducono negli id nuovi; quelli verso dati che non esistono piu' si tolgono (e si dice)
+  // 3. riferimenti: si traducono negli id nuovi; quelli verso dati che non esistono più si tolgono (e si dice)
   const persi: Record<string, number> = {};
   const differiti: Preparato['differiti'] = [];
   for (const [t, refs] of Object.entries(RIFERIMENTI)) {
@@ -238,7 +238,7 @@ export function prepara(file: unknown, personaId: string, spazioId: string, ora:
     });
   }
   for (const [t, n] of Object.entries(persi)) {
-    avvisi.push(`${n} ${n === 1 ? 'riferimento' : 'riferimenti'} in «${t}» ${n === 1 ? 'puntava' : 'puntavano'} a dati che non esistono piu' nel file: ${n === 1 ? 'tolto' : 'tolti'}`);
+    avvisi.push(`${n} ${n === 1 ? 'riferimento' : 'riferimenti'} in «${t}» ${n === 1 ? 'puntava' : 'puntavano'} a dati che non esistono più nel file: ${n === 1 ? 'tolto' : 'tolti'}`);
   }
   // collegamenti fra eventi: (a, b) con a < b, senza doppioni dopo la traduzione
   const coppie = new Set<string>();
@@ -249,7 +249,7 @@ export function prepara(file: unknown, personaId: string, spazioId: string, ora:
     return [{ a: a!, b: b! }];
   });
 
-  // 4. un evento puo' nascere da un evento scritto dopo (e un impegno preparare un impegno scritto dopo):
+  // 4. un evento può nascere da un evento scritto dopo (e un impegno preparare un impegno scritto dopo):
   //    si inseriscono senza il puntamento e lo si mette alla fine, quando esistono tutti
   for (const [t, col] of [['eventi', 'origine_id'], ['scadenze', 'per_id']] as const) {
     for (const r of R[t] ?? []) {
@@ -268,8 +268,8 @@ export function prepara(file: unknown, personaId: string, spazioId: string, ora:
       a.data_doc = e.data ?? null;
     }
   }
-  /* una cosa «fatta» con una data che deve ancora venire: si importa com'e', ma si dice (poi in Oggi
-     c'e' l'elenco per sistemarle, una per una) */
+  /* una cosa «fatta» con una data che deve ancora venire: si importa com'è, ma si dice (poi in Oggi
+     c'è l'elenco per sistemarle, una per una) */
   const oggi = oggiRoma();
   const futuri = (R.eventi ?? []).filter((e) => typeof e.data === 'string' && e.data > oggi).length;
   if (futuri) avvisi.push(`${futuri} ${futuri === 1 ? 'visita o esame segnato fatto ha' : 'visite o esami segnati fatti hanno'} una data nel futuro: li trovi in «Oggi», da sistemare (spostarli in agenda o correggere la data)`);
@@ -286,7 +286,7 @@ importa.post('/persone/:id/importa', limiteImport, async (c) => {
 
   const conti = await db.batch(DATI.map((t) => db.prepare(`SELECT COUNT(*) AS n FROM ${t} WHERE persona_id = ?`).bind(personaId)));
   if (conti.some((r) => ((r.results[0] as { n: number } | undefined)?.n ?? 0) > 0)) {
-    return c.json({ errore: "Questa persona ha gia' dei dati: l'import si fa su una persona appena creata" }, 409);
+    return c.json({ errore: "Questa persona ha già dei dati: l'import si fa su una persona appena creata" }, 409);
   }
 
   let file: unknown;
@@ -331,10 +331,10 @@ importa.post('/persone/:id/importa', limiteImport, async (c) => {
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     // il messaggio del vincolo dice quale campo non va (mai il contenuto: i valori sono parametri)
-    return c.json({ errore: `Import annullato, niente e' stato scritto: ${msg.replace(/^D1_ERROR:\s*/, '')}` }, 422);
+    return c.json({ errore: `Import annullato, niente è stato scritto: ${msg.replace(/^D1_ERROR:\s*/, '')}` }, 422);
   }
 
-  // si restituisce cio' che e' stato SALVATO, contato nel database
+  // si restituisce cio' che è stato SALVATO, contato nel database
   const salvati = await db.batch([...DATI, 'aree'].map((t) => db.prepare(`SELECT COUNT(*) AS n FROM ${t} WHERE persona_id = ?`).bind(personaId)));
   const nel = Object.fromEntries([...DATI, 'aree'].map((t, i) => [t, (salvati[i]!.results[0] as { n: number }).n]));
   const daDrive = await db.prepare("SELECT COUNT(*) AS n FROM allegati WHERE persona_id = ? AND chiave IS NULL AND drive_url <> ''").bind(personaId).first<{ n: number }>();
@@ -371,7 +371,7 @@ async function daDrive(c: Context<Contesto>, id: string) {
   if (!riga) return c.json(NON_TROVATO, 404);
   const acc = await accessoPersona(c, riga.persona_id, 'scrivere');
   if (acc instanceof Response) return acc;
-  if (riga.chiave) return c.json({ errore: "Il file e' gia' nell'archivio" }, 409);
+  if (riga.chiave) return c.json({ errore: "Il file è già nell'archivio" }, 409);
   const fid = idDrive(riga.drive_url ?? '');
   if (!fid) return c.json({ errore: 'Nessun link di Google Drive valido per questo documento' }, 400);
 
@@ -391,10 +391,10 @@ async function daDrive(c: Context<Contesto>, id: string) {
   const byte = new Uint8Array(dati);
   const tipo = tipoDaiByte(byte, riga.nome_file);
   if (!tipo) {
-    // Drive risponde con una pagina HTML se il file non e' pubblico: non e' un referto
+    // Drive risponde con una pagina HTML se il file non è pubblico: non è un referto
     const pagina = /^\s*<(!doctype|html)/i.test(new TextDecoder().decode(byte.subarray(0, 64)));
     return c.json({ errore: pagina ? 'Drive non ha dato il file (forse non e\' piu\' condiviso): aprilo da Drive e caricalo a mano'
-      : `Il file e' arrivato, ma e' di un tipo che Quadro non archivia (si accettano ${TIPI_AMMESSI})` }, 422);
+      : `Il file è arrivato, ma è di un tipo che Quadro non archivia (si accettano ${TIPI_AMMESSI})` }, 422);
   }
 
   const impronta = await sha256Byte(dati);
@@ -406,7 +406,7 @@ async function daDrive(c: Context<Contesto>, id: string) {
         .bind(chiave, tipo.mime, dati.byteLength, impronta, new Date().toISOString(), id),
       voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'allegati/' + id, dettaglio: { da: 'drive', byte: dati.byteLength } }),
     ]);
-    if (!agg!.meta.changes) { await c.env.FILES.delete(chiave); return c.json({ errore: "Il file e' gia' nell'archivio" }, 409); }
+    if (!agg!.meta.changes) { await c.env.FILES.delete(chiave); return c.json({ errore: "Il file è già nell'archivio" }, 409); }
   } catch (e) {
     await c.env.FILES.delete(chiave); // niente file senza riga nel database
     throw e;

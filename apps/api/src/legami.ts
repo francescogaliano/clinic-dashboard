@@ -1,10 +1,10 @@
 /*
  * Percorsi, secondo rilascio (0017).
  *
- * - Richieste: un esame chiesto da piu' medici e' un esame solo, con piu' origini («nasce da»).
- *   Per ogni origine si puo' dire quali parametri chiedeva quel medico.
- * - Collegamenti: un passo (evento o impegno) collegato a qualcosa di gia' registrato
- *   (un impegno, anche fatto; un documento; una medicina). Non e' «nasce da»: dice solo che
+ * - Richieste: un esame chiesto da più medici è un esame solo, con più origini («nasce da»).
+ *   Per ogni origine si può dire quali parametri chiedeva quel medico.
+ * - Collegamenti: un passo (evento o impegno) collegato a qualcosa di già registrato
+ *   (un impegno, anche fatto; un documento; una medicina). Non è «nasce da»: dice solo che
  *   le cose vanno insieme. Evento con evento resta in eventi_collegati (/eventi/:id/collegati).
  *
  * Tutto cio' che si collega deve essere della STESSA persona: il database controlla che esista,
@@ -39,10 +39,10 @@ legami.put('/eventi/:id/richieste/:da', limiteJson, async (c) => {
   const d = NuoveRichieste.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const db = c.env.DB;
-  // la richiesta e' un'origine di questo esame (principale o «nasce anche da»)
+  // la richiesta è un'origine di questo esame (principale o «nasce anche da»)
   const origine = await db.prepare(`SELECT 1 AS si FROM eventi WHERE id = ? AND origine_id = ?
     UNION SELECT 1 FROM provenienze WHERE evento_id = ? AND da_id = ?`).bind(id, da, id, da).first();
-  if (!origine) return c.json({ errore: "Questa richiesta non e' un'origine dell'esame" }, 400);
+  if (!origine) return c.json({ errore: "Questa richiesta non è un'origine dell'esame" }, 400);
   const analiti = [...new Set(d.data.analiti)];
   for (const a of analiti) if (!(await dellaPersona(db, 'analiti', a, acc.personaId))) return c.json({ errore: 'Parametro non valido' }, 400);
   await db.batch([
@@ -90,10 +90,10 @@ legami.post('/persone/:id/collegamenti', limiteJson, async (c) => {
   if (da.tipo !== 'evento' && da.tipo !== 'impegno') return c.json({ errore: 'Si collega sempre a partire da un passo (evento o impegno)' }, 400);
   if (da.tipo === 'impegno' && a.tipo === 'evento') [da, a] = [a, da];
   if (da.tipo === 'impegno' && a.tipo === 'impegno' && a.id < da.id) [da, a] = [a, da];
-  // un documento gia' attaccato a quel passo e' gia' suo
+  // un documento già attaccato a quel passo è già suo
   if (a.tipo === 'documento') {
     const doc = await db.prepare('SELECT evento_id, scadenza_id FROM allegati WHERE id = ?').bind(a.id).first<{ evento_id: string | null; scadenza_id: string | null }>();
-    if ((da.tipo === 'evento' ? doc?.evento_id : doc?.scadenza_id) === da.id) return c.json({ errore: "Il documento e' gia' di questo passo" }, 400);
+    if ((da.tipo === 'evento' ? doc?.evento_id : doc?.scadenza_id) === da.id) return c.json({ errore: "Il documento è già di questo passo" }, 400);
   }
   const id = nuovoId('col');
   const val = { da_evento: da.tipo === 'evento' ? da.id : null, da_scadenza: da.tipo === 'impegno' ? da.id : null,
@@ -105,7 +105,7 @@ legami.post('/persone/:id/collegamenti', limiteJson, async (c) => {
       voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: 'collegamenti/' + id }),
     ]);
   } catch (e) {
-    if (e instanceof Error && /UNIQUE constraint failed/i.test(e.message)) return c.json({ errore: "Sono gia' collegati" }, 409);
+    if (e instanceof Error && /UNIQUE constraint failed/i.test(e.message)) return c.json({ errore: "Sono già collegati" }, 409);
     throw e;
   }
   const r = await db.prepare(`SELECT ${COLONNE} FROM collegamenti WHERE id = ?`).bind(id).first<Riga>();

@@ -117,7 +117,7 @@ function ProponiPasskey({ avanti }: { avanti: () => void }) {
 
 /**
  * «Tu»: solo la prima volta (o quando i documenti cambiano versione): il proprio
- * nome, cosi' chi aiuta sa chi ha aggiunto cosa, e i documenti da accettare.
+ * nome, così chi aiuta sa chi ha aggiunto cosa, e i documenti da accettare.
  */
 function Tu({ io, mancanti, passi, onFatto }: { io: Io; mancanti: Mancante[]; passi: string[]; onFatto: (io: Io) => void }) {
   const [nome, setNome] = useState(io.nome);
@@ -193,7 +193,7 @@ function Dentro({ io, avviso, invitato, onEsci, onIo }: { io: Io; avviso?: strin
             Se qualcuno ti ha mandato un invito, apri il suo link.</p>
           {avviso && <p className="acc-err" role="status">{avviso}</p>}
           <ModuloPersona dopo={async (p) => { await ricarica(); scegli(p.id); }} />
-          <p className="acc-nota" style={{ textAlign: 'center', marginTop: 14 }}>Hai gia' la sua storia nella vecchia app? Potrai importarla subito dopo.</p>
+          <p className="acc-nota" style={{ textAlign: 'center', marginTop: 14 }}>Hai già la sua storia nella vecchia app? Potrai importarla subito dopo.</p>
           <p className="acc-piede"><span>{io.email}</span><button className="acc-link" onClick={onEsci}>Esci</button></p>
         </section>
       )}

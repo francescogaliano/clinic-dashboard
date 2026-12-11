@@ -2,7 +2,7 @@
  * Moduli di inserimento e modifica (vecchia app: apri/salva, campo, _sez).
  * Un'unica finestra guidata dalla descrizione dei campi di ogni tipo di dato.
  * In modifica si inviano SOLO i campi cambiati (l'API non accetta predefiniti
- * nelle modifiche parziali). La risposta valida e' quella del server.
+ * nelle modifiche parziali). La risposta valida è quella del server.
  */
 import { SceltaOrigini } from './Origini';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type MutableRefObject, type ReactNode } from 'react';
@@ -17,7 +17,7 @@ import { percorsi } from './Percorsi';
 export type Richiesta = { cosa: string; id: string | null };
 type Valori = Record<string, unknown>;
 type Campo = {
-  /** passato: una data che non puo' essere nel futuro (un evento e' gia' successo) */
+  /** passato: una data che non può essere nel futuro (un evento è già successo) */
   passato?: boolean;
   k: string; eti: string; tipo?: 'testo' | 'lungo' | 'data' | 'ora' | 'numero' | 'euro' | 'scelta' | 'area' | 'aree' | 'evento' | 'origini' | 'impegno' | 'medico' | 'orari' | 'email';
   opzioni?: [string, string][]; obbl?: boolean; nota?: string; largo?: boolean; vuotoNull?: boolean;
@@ -86,27 +86,30 @@ const MODULI: Record<string, Spec> = {
 };
 
 const PICKER: [string, string, string, string][] = [
-  ['Eventi', '', '', ''],
-  ['visita', '🏥 Visita', 'var(--visita)', 'una visita specialistica o di controllo'],
+  ['Da fare', '', '', ''],
+  ['da-visita', '📅 Una visita da fare', 'var(--visita)', 'da prenotare o già prenotata'],
+  ['da-esame', '🔬 Un esame da fare', 'var(--esame)', 'del sangue, un\'ecografia, una risonanza…'],
+  ['sentire', '📞 Sentire il medico', 'var(--visita)', 'una telefonata, un messaggio, una email'],
+  ['agenda', '📌 Un promemoria', 'var(--nota)', 'una ricetta da rinnovare, un certificato, altro'],
+  ['Già fatto', '', '', ''],
+  ['visita', '🏥 Una visita fatta', 'var(--visita)', 'con cosa ha detto il medico'],
   ['sentito', '✉️ Ho sentito il medico', 'var(--visita)', 'per email, telefono o messaggio'],
-  ['esame', '🔬 Esame o referto', 'var(--esame)', 'analisi del sangue con i valori'],
-  ['imaging', '📡 Imaging', 'var(--imaging)', 'ecografia, radiografia, risonanza'],
-  ['nota', '📝 Sintomo o nota', 'var(--nota)', 'un episodio da ricordare'],
-  ['In programma', '', '', ''],
-  ['agenda', '📅 Appuntamento o promemoria', 'var(--visita)', 'con data, o da fissare entro'],
-  ['sentire', '📞 Sentire il medico', 'var(--visita)', 'da fare: una telefonata, un messaggio, una email'],
-  ['farmaci', '💊 Medicina', 'var(--terapia)', 'terapia, dose, orari, scorta'],
+  ['esame', '🔬 Un esame fatto', 'var(--esame)', 'analisi del sangue, con i valori del referto'],
+  ['imaging', '🩻 Un esame per immagini fatto', 'var(--imaging)', 'ecografia, radiografia, risonanza, TAC'],
+  ['nota', '📝 Un sintomo o un episodio', 'var(--nota)', 'da ricordare: quando, cosa, come'],
+  ['Medicine', '', '', ''],
+  ['farmaci', '💊 Una medicina', 'var(--terapia)', 'dose, orari, da quando, scorta'],
   ['Scheda', '', '', ''],
-  ['documento', '📄 Documento', 'var(--ink-3)', 'referto, impegnativa, esenzione, tessera'],
-  ['condizioni', '⚕ Condizione', 'var(--male)', 'diagnosi, problema, esito'],
-  ['valore', '📊 Valore singolo', 'var(--esame)', 'pressione, peso, una misura'],
-  ['medici', '👨‍⚕️ Medico', 'var(--visita)', 'nella rubrica'],
-  ['presidi', '🦻 Apparecchio o ausilio', 'var(--nota)', 'occhiali, apparecchio acustico'],
-  ['profilo', '👤 Profilo e sintesi', 'var(--ink-3)', 'allergie, gruppo, medico di base'],
-  ['aree', '🗂 Aree e discipline', 'var(--ink-3)', 'nomi, colori, specialità'],
+  ['documento', '📄 Un documento', 'var(--ink-3)', 'referto, impegnativa, esenzione, tessera'],
+  ['condizioni', '⚕ Una condizione', 'var(--male)', 'diagnosi, problema, come sta andando'],
+  ['valore', '📊 Un valore', 'var(--esame)', 'pressione, peso, una misura sola'],
+  ['medici', '👨‍⚕️ Un medico', 'var(--visita)', 'nella rubrica'],
+  ['presidi', '🦻 Un apparecchio o ausilio', 'var(--nota)', 'occhiali, apparecchio acustico'],
+  ['profilo', '👤 Profilo e sintesi', 'var(--ink-3)', 'allergie, gruppo sanguigno, medico di base'],
+  ['aree', '🗂 Aree del corpo', 'var(--ink-3)', 'nomi e colori'],
 ];
 
-/** `uscita`: un modulo con dati non salvati la riempie, cosi' chiudere da fuori passa da lui e chiede cosa fare. */
+/** `uscita`: un modulo con dati non salvati la riempie, così chiudere da fuori passa da lui e chiede cosa fare. */
 type Props = { richiesta: Richiesta; d: Dati; aree: Aree; personaId: string; chiudi: () => void; cambia: (r: Richiesta) => void; salvato: () => Promise<void>; uscita?: MutableRefObject<(() => void) | null>;
   /** ricarica i dati senza chiudere: per passare a un modulo che segue («Cosa ha prescritto?») */
   ricarica?: () => Promise<void> };
@@ -164,8 +167,8 @@ function origini(v: Valori): string[] {
 }
 
 /**
- * «＋ Prossimo passo»: da dove nasce (uno o piu' passi, con la scelta guidata di «Nasce da») e
- * cosa e' successo o c'e' da fare. Se i passi vengono da percorsi diversi, li' i percorsi si
+ * «＋ Prossimo passo»: da dove nasce (uno o più passi, con la scelta guidata di «Nasce da») e
+ * cosa è successo o c'è da fare. Se i passi vengono da percorsi diversi, lì i percorsi si
  * uniscono. cosa = riunisci:<radice del percorso, o vuoto>, id = passo da cui si parte.
  */
 const COSA_NASCE: [string, string, string, string][] = [
@@ -178,7 +181,7 @@ const COSA_NASCE: [string, string, string, string][] = [
   ['nota', '📝', 'Una nota', 'per ricordare cosa e\' venuto fuori'],
 ];
 function Riunisci({ richiesta, d, chiudi, cambia }: Props) {
-  // id: il passo da cui si parte (o piu' passi, separati da virgole: da «Collega a un altro percorso»)
+  // id: il passo da cui si parte (o più passi, separati da virgole: da «Collega a un altro percorso»)
   const [scelti, setScelti] = useState<string[]>(richiesta.id ? richiesta.id.split(',').filter(Boolean) : []);
   const vai = (che: string) => cambia({ cosa: `nasce:${che}:${scelti.join(',')}`, id: null });
   const n = scelti.length;
@@ -186,12 +189,13 @@ function Riunisci({ richiesta, d, chiudi, cambia }: Props) {
   return (
     <>
       <Testa tit="Prossimo passo" chiudi={chiudi} />
+      {ev.length === 1 && <p className="mod-di">dopo «{ev[0]!.tit}»</p>}
       <div className="mbody pp">
-        <p className="sis-nota">Da dove nasce? Di solito da un passo solo; se nasce da piu' passi insieme (per esempio i risultati di due esami mandati al medico), aggiungili: li' le linee si uniscono.</p>
+        <p className="sis-nota">Da dove nasce? Di solito da un passo solo; se nasce da più passi insieme (per esempio i risultati di due esami mandati al medico), aggiungili: lì le linee si uniscono.</p>
         {n > 1 && <Confluenza ev={ev} />}
         <h3 className="pp-h">Nasce da{n ? ` · ${n}` : ''}</h3>
         <SceltaOrigini d={d} scelti={scelti} metti={setScelti} escludi={null} data={null} />
-        <h3 className="pp-h">Cos'e' successo, o cosa c'e' da fare?</h3>
+        <h3 className="pp-h">Cos'è successo, o cosa c'è da fare?</h3>
         <div className="pp-scelte">
           {COSA_NASCE.map(([k, ico, eti, sub]) => (
             <button key={k} type="button" disabled={!n} onClick={() => vai(k)}>
@@ -228,12 +232,13 @@ function Confluenza({ ev }: { ev: Evento[] }) {
   );
 }
 
-/** Valore di partenza per un modulo nuovo, a seconda di cosa si e' scelto. */
+/** Valore di partenza per un modulo nuovo, a seconda di cosa si è scelto. */
 function iniziali(cosa: string, d: Dati): { tipo: string; v: Valori } {
   const oggi = oggiIso();
   if (['visita', 'esame', 'imaging', 'nota', 'terapia'].includes(cosa)) return { tipo: 'eventi', v: { tipo: cosa, data: oggi, aree: [] } };
   if (cosa === 'sentito') return { tipo: 'eventi', v: { tipo: 'visita', modalita: 'email', tit: 'Sentito il medico', data: oggi, aree: [] } };
-  if (cosa === 'sentire') return { tipo: 'agenda', v: { tipo: 'altro', tit: 'Sentire il medico', aree: [] } };
+  if (cosa === 'sentire') return { tipo: 'agenda', v: { tipo: 'sentire', tit: 'Sentire il medico', aree: [] } };
+  if (cosa === 'da-visita' || cosa === 'da-esame') return { tipo: 'agenda', v: { tipo: cosa === 'da-visita' ? 'visita' : 'esame', tit: '', aree: [] } };
   if (cosa.startsWith('nasce:')) {
     /* da «Riunisci passi»: nasce:<cosa>:<id,id,…> — origini e aree dai passi scelti */
     const [, che, lista = ''] = cosa.split(':');
@@ -241,7 +246,7 @@ function iniziali(cosa: string, d: Dati): { tipo: string; v: Valori } {
     const aree = [...new Set(ids.flatMap((id) => d.eventi.find((e) => e.id === id)?.aree ?? []))];
     const origini = { origine_id: ids[0] ?? null, anche_da: ids.slice(1), aree };
     if (che === 'sentito') return { tipo: 'eventi', v: { tipo: 'visita', modalita: 'email', tit: 'Sentito il medico', data: oggi, ...origini } };
-    if (che === 'agenda-sentire') return { tipo: 'agenda', v: { tipo: 'altro', tit: 'Sentire il medico', ...origini } };
+    if (che === 'agenda-sentire') return { tipo: 'agenda', v: { tipo: 'sentire', tit: 'Sentire il medico', ...origini } };
     if (che === 'agenda-visita' || che === 'agenda-esame') return { tipo: 'agenda', v: { tipo: che === 'agenda-visita' ? 'visita' : 'esame', tit: '', ...origini } };
     // una medicina nasce da un passo solo (il primo scelto)
     if (che === 'farmaco') return { tipo: 'farmaci', v: { dal: oggi, orari: [], aree, origine_id: ids[0] ?? null } };
@@ -286,6 +291,10 @@ function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato, uscita
 
   async function salva(ev: FormEvent) {
     ev.preventDefault();
+    const manca = campi.find((c) => c.obbl && (v[c.k] === undefined || v[c.k] === null || String(v[c.k]).trim() === ''));
+    if (manca) { setErrore(`Manca «${manca.eti.replace(/ \*$/, '')}».`); return; }
+    if (tipo === 'eventi' && !String(v.tit ?? '').trim()) { setErrore('Dai un nome, per esempio «Controllo dal cardiologo» o «Esami del sangue».'); return; }
+    if (tipo === 'eventi' && String(v.data ?? '') > oggiIso()) { setErrore('La data è nel futuro: una cosa già fatta ha una data passata. Se è da fare, aggiungila come «da fare».'); return; }
     setInvio(true); setErrore(undefined);
     try {
       const corpo: Valori = {};
@@ -326,10 +335,12 @@ function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato, uscita
   const farmaco = tipo === 'farmaci' && !nuova ? d.farmaci.find((f) => f.id === richiesta.id) : null;
 
   return (
-    <form onSubmit={salva} ref={formRef}>
+    <form onSubmit={salva} ref={formRef} noValidate>
       <Testa tit={tipo === 'agenda' && TIPI_EVENTO[String(v.tipo)]
         ? `${nuova ? '' : 'Modifica: '}${nuova ? TIPI_EVENTO[String(v.tipo)]!.eti : TIPI_EVENTO[String(v.tipo)]!.eti.toLowerCase()} da fare`
+        : tipo === 'eventi' && TIPI_EVENTO[String(v.tipo)] ? (nuova ? ({ visita: 'Una visita fatta', esame: 'Un esame fatto', imaging: 'Un esame per immagini fatto', nota: 'Un sintomo o un episodio', terapia: 'Un cambio di terapia' } as Record<string, string>)[String(v.tipo)] ?? 'Una cosa fatta' : `Modifica: ${TIPI_EVENTO[String(v.tipo)]!.eti.toLowerCase()}`)
         : `${nuova ? 'Nuovo' : 'Modifica'}: ${spec.tit}`} chiudi={esci} />
+      {!nuova && v.tit ? <p className="mod-di">di «{String(v.tit || v.nome || '')}»</p> : !nuova && v.nome ? <p className="mod-di">di «{String(v.nome)}»</p> : null}
       <div className="mbody">
         {spec.sez.map((s, i) => (
           <Sez key={i} tit={s.tit} riassunto={riassuntoSez(s, v, d, aree)} aperto={nuova && i === spec.sez.findIndex((x) => x.tit)}>
@@ -369,7 +380,7 @@ function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato, uscita
 }
 
 /* una parte del modulo: senza titolo sempre aperta (le cose essenziali); con titolo, una riga che si apre,
-   con accanto quello che c'e' gia' scritto dentro */
+   con accanto quello che c'è già scritto dentro */
 function Sez({ tit, riassunto, aperto = false, children }: { tit?: string | undefined; riassunto?: string; aperto?: boolean; children: ReactNode }) {
   if (!tit) return <div style={{ marginBottom: 12 }}>{children}</div>;
   return (
@@ -380,7 +391,7 @@ function Sez({ tit, riassunto, aperto = false, children }: { tit?: string | unde
   );
 }
 
-/** Cosa c'e' gia' scritto in una parte del modulo, in breve (per leggerlo senza aprirla). */
+/** Cosa c'è già scritto in una parte del modulo, in breve (per leggerlo senza aprirla). */
 function riassuntoSez(s: Sezione, v: Valori, d: Dati, aree: Aree): string {
   const pezzi: string[] = [];
   for (const c of s.campi) {
@@ -466,7 +477,7 @@ function ValoriReferto({ d, righe, setRighe }: { d: Dati; righe: RigaValore[]; s
   const cambia = (i: number, k: keyof RigaValore, x: string) => setRighe(righe.map((r, j) => (j === i ? { ...r, [k]: x } : r)));
   return (
     <>
-      <p style={{ fontSize: 12.5, color: 'var(--ink-3)', margin: '0 0 8px' }}>Scrivi nome, valore, unita' e intervallo come stampati sul referto. Quadro riconosce l'esame e te lo dice sotto ogni riga.</p>
+      <p style={{ fontSize: 12.5, color: 'var(--ink-3)', margin: '0 0 8px' }}>Scrivi nome, valore, unità e intervallo come stampati sul referto. Quadro riconosce l'esame e te lo dice sotto ogni riga.</p>
       <datalist id="parametri">{d.analiti.flatMap((a) => [a.nome, ...a.alias]).map((n) => <option key={n} value={n} />)}</datalist>
       {righe.map((r, i) => (
         <div key={i} className="riga-valore">
@@ -489,10 +500,10 @@ function Riconosciuto({ d, nome, um }: { d: Dati; nome: string; um: string }) {
   if (!e) return null;
   const nomeDi = (id: string) => d.analiti.find((a) => a.id === id)?.nome ?? '';
   const [cls, testo]: [string, ReactNode] =
-    e.tipo === 'trovato' ? ['ok', <>✓ e' <b>{nomeDi(e.analita_id)}</b>, gia' nei suoi valori</>]
+    e.tipo === 'trovato' ? ['ok', <>✓ è <b>{nomeDi(e.analita_id)}</b>, già nei suoi valori</>]
     : e.tipo === 'catalogo' ? ['ok', <>＋ nuovo parametro <b>{e.voce.nome}</b>, dal catalogo</>]
-    : e.tipo === 'ambiguo' ? ['att', um.trim() ? <>? «{nome.trim()}» puo' essere piu' di un parametro: scrivi il nome esatto</> : <>? «{nome.trim()}» in quale unita'? Scrivila e lo capisco</>]
-    : ['', <>＋ nuovo parametro <b>{nome.trim()}</b> (non e' nel catalogo)</>];
+    : e.tipo === 'ambiguo' ? ['att', um.trim() ? <>? «{nome.trim()}» può essere più di un parametro: scrivi il nome esatto</> : <>? «{nome.trim()}» in quale unità? Scrivila e lo capisco</>]
+    : ['', <>＋ nuovo parametro <b>{nome.trim()}</b> (non è nel catalogo)</>];
   return <small className={`ric ${cls}`} style={{ gridColumn: '1 / -1' }}>{testo}</small>;
 }
 
@@ -500,7 +511,7 @@ function Riconosciuto({ d, nome, um }: { d: Dati; nome: string; um: string }) {
  * Mappatura deterministica (CLAUDE.md): nome o sinonimo della persona, poi il
  * catalogo (nome + grandezza dell'unita'), con lo stesso risolutore dell'API.
  * Se il catalogo riconosce il valore, il parametro nasce dalla voce (nome,
- * LOINC, unita') e il nome stampato diventa un sinonimo. Con piu' candidati
+ * LOINC, unità) e il nome stampato diventa un sinonimo. Con più candidati
  * non si sceglie: si chiede di precisare.
  */
 async function salvaValori(d: Dati, personaId: string, eventoId: string, data: string, area: string, righe: RigaValore[]) {
@@ -511,12 +522,12 @@ async function salvaValori(d: Dati, personaId: string, eventoId: string, data: s
     const n = num(r.valore);
     const numerico = !(n === null || Number.isNaN(n));
     const e = risolviValore(analiti, { nome, um });
-    if (e.tipo === 'ambiguo') throw new Error(`«${nome}» puo' essere piu' di un parametro: scrivi l'unita' o il nome esatto`);
+    if (e.tipo === 'ambiguo') throw new Error(`«${nome}» può essere più di un parametro: scrivi l'unita' o il nome esatto`);
     let id: string;
     if (e.tipo === 'trovato') id = e.analita_id;
     else {
       const voce = e.tipo === 'catalogo' ? e.voce : null;
-      /* un omonimo di un'altra grandezza esiste gia': il nuovo prende l'unita' nel nome */
+      /* un omonimo di un'altra grandezza esiste già: il nuovo prende l'unita' nel nome */
       const occupato = (x: string) => analiti.some((a) => [a.nome, ...a.alias].some((y) => normalizzaNome(y) === normalizzaNome(x)));
       const nuovoNome = voce ? (occupato(voce.nome) ? `${voce.nome} (${um})` : voce.nome) : occupato(nome) ? `${nome} (${um || 'altro'})` : nome;
       id = (await chiama(IdRisposta, `/api/persone/${personaId}/analiti`, post({ nome: nuovoNome, comune: '', spiega: '', aree: [area], disciplina: '',
@@ -548,7 +559,7 @@ function ModuloValore({ d, aree, personaId, chiudi, salvato }: Props) {
     } catch (x) { setErrore(messaggio(x)); }
   }
   return (
-    <form onSubmit={salva}>
+    <form onSubmit={salva} noValidate>
       <Testa tit="Valore singolo" chiudi={chiudi} />
       <div className="mbody">
         <div className="f2">
@@ -580,7 +591,7 @@ function ModuloProfilo({ d, personaId, chiudi, salvato }: Props) {
     try { if (Object.keys(m).length) await chiama(z.unknown(), `/api/persone/${personaId}/profilo`, { method: 'PATCH', body: JSON.stringify(m) }); await salvato(); } catch (x) { setErrore(messaggio(x)); }
   }
   return (
-    <form onSubmit={salva}>
+    <form onSubmit={salva} noValidate>
       <Testa tit="Profilo e sintesi" chiudi={chiudi} />
       <div className="mbody"><div className="f2">
         {campi.map(([k, eti, largo]) => (
@@ -635,10 +646,10 @@ const ESEMPI_TITOLO: Partial<Record<TipoDocumento, string>> = {
   fattura: 'es. Fattura visita privata', consenso: 'es. Consenso intervento cataratta',
 };
 
-/* «Cosa ha prescritto?»: dopo una visita, piu' impegni in un colpo, tutti nati da lei, ognuno con i suoi passaggi. */
+/* «Cosa ha prescritto?»: dopo una visita, più impegni in un colpo, tutti nati da lei, ognuno con i suoi passaggi. */
 /**
  * «Cosa ha detto il medico?» dopo una visita o un «ho sentito il medico». Si possono scegliere
- * piu' cose insieme: un esame, una visita, la ricetta fatta da un altro medico (il medico di base),
+ * più cose insieme: un esame, una visita, la ricetta fatta da un altro medico (il medico di base),
  * una medicina, un controllo fra un po', o solo un parere. Ogni esame o visita diventa un impegno
  * che nasce da qui, con i suoi passaggi; la ricetta di un altro medico si scrive sul passaggio.
  */
@@ -653,10 +664,11 @@ function ModuloPrescrizioni({ richiesta, d, personaId, chiudi, salvato, cambia }
   const chiE = medicoVisita?.nome || visita?.chi || '';
   type Voce = { tit: string; tipo: 'esame' | 'imaging' | 'visita'; entro: string };
   const [scelte, setScelte] = useState<Set<Scelta>>(new Set());
+  const [testo, setTesto] = useState(visita?.testo ?? '');
   const [esami, setEsami] = useState<Voce[]>([{ tit: '', tipo: 'esame', entro: '' }]);
   const [visite, setVisite] = useState<Voce[]>([{ tit: '', tipo: 'visita', entro: '' }]);
   const [ricettaDa, setRicettaDa] = useState(() => d.medici.find((m) => /medic\w* di base|mmg|famiglia/i.test(`${m.specialita} ${m.nome}`))?.id ?? '');
-  const [controllo, setControllo] = useState({ tit: `Controllo${chiE ? ` da ${chiE}` : ''}`, entro: '' });
+  const [controllo, setControllo] = useState({ tit: `Controllo${chiE ? ` da ${chiE}` : visita ? ` dopo «${visita.tit}»` : ''}`, entro: '' });
   const [canale, setCanale] = useState<'' | 'pubblico' | 'privato'>('');
   const [priorita, setPriorita] = useState('');
   const [errore, setErrore] = useState<string>();
@@ -679,7 +691,7 @@ function ModuloPrescrizioni({ richiesta, d, personaId, chiudi, salvato, cambia }
 
   async function salva(ev: FormEvent) {
     ev.preventDefault();
-    if (!scelte.size) { setErrore('Scegli almeno una cosa (anche «solo un parere»)'); return; }
+    if (!scelte.size && !testo.trim()) { setErrore('Scrivi in breve cosa ha detto, o scegli almeno una cosa (anche «solo un parere»).'); return; }
     if ((ha('esame') || ha('visita')) && !daCreare.length) { setErrore('Scrivi cosa ha prescritto'); return; }
     if (ha('ricetta') && !ricettaMedico) { setErrore('Scegli chi fa la ricetta'); return; }
     const passata = daCreare.find((v) => v.entro && v.entro < oggiIso());
@@ -696,6 +708,9 @@ function ModuloPrescrizioni({ richiesta, d, personaId, chiudi, salvato, cambia }
           else await azioni.nuovoPassaggio(creato.id, { chiave: 'impegnativa', medico_id: ricettaMedico.id, prima: creato.passaggi[0]?.id ?? null });
         }
       }
+      // il testo della visita: quello scritto, o almeno «solo un parere» (così la visita non chiede più «cosa ha detto?»)
+      const nuovoTesto = testo.trim() || (ha('parere') ? 'Solo un parere: niente da fare.' : '');
+      if (visita && nuovoTesto && nuovoTesto !== visita.testo.trim()) await azioni.modifica('eventi', visita.id, { testo: nuovoTesto });
       if (ha('medicina')) cambia({ cosa: `farmaci:da:${visita?.id ?? ''}`, id: null });
       else await salvato();
     } catch (x) { setErrore(messaggio(x)); } finally { setInvio(false); }
@@ -716,11 +731,13 @@ function ModuloPrescrizioni({ richiesta, d, personaId, chiudi, salvato, cambia }
     </div>
   );
   return (
-    <form onSubmit={salva}>
+    <form onSubmit={salva} noValidate>
       <Testa tit="Cosa ha detto il medico?" chiudi={chiudi} />
       <div className="mbody ch">
         {visita && <p className="tf-lab ch-di">{[chiE || visita.tit, medicoVisita?.specialita, NOMI_MODALITA[visita.modalita], corto(visita.data)].filter(Boolean).join(' · ')}</p>}
-        <h3 className="ch-h">Puoi scegliere piu' cose</h3>
+        <label className="ch-testo"><span className="ch-h">In breve, cosa ha detto</span>
+          <textarea rows={3} value={testo} onChange={(e) => setTesto(e.target.value)} placeholder="es. Pressione buona. Continuare la terapia. Rifare gli esami fra 3 mesi." /></label>
+        <h3 className="ch-h">Cosa ha chiesto di fare · puoi sceglierne più di una</h3>
         <div className="ch-scelte" role="group" aria-label="Cosa ha detto">
           {SCELTE.map(([k, ico, eti]) => (
             <button key={k} type="button" className="ch-scelta" aria-pressed={ha(k)} onClick={() => tocca(k)}>
@@ -741,9 +758,9 @@ function ModuloPrescrizioni({ richiesta, d, personaId, chiudi, salvato, cambia }
             <option value="">— scegli —</option>
             {d.medici.map((m) => <option key={m.id} value={m.id}>👤 {m.nome}{m.specialita ? ` · ${m.specialita}` : ''}</option>)}
           </select>
-          {!d.medici.length && <p className="ch-nota">La rubrica e' vuota: aggiungi il medico di base da «Medici», poi torna qui.</p>}
+          {!d.medici.length && <p className="ch-nota">La rubrica è vuota: aggiungi il medico di base da «Medici», poi torna qui.</p>}
         </section>}
-        {(ha('esame') || ha('visita') || ha('controllo')) && !ha('ricetta') && <details className="ch-sez"><summary>Dove si fanno, priorita'</summary>
+        {(ha('esame') || ha('visita') || ha('controllo')) && !ha('ricetta') && <details className="ch-sez"><summary>Dove si fanno, priorità</summary>
           <div className="f2" style={{ marginTop: 8 }}>
             <div className="f"><label>Dove si fanno</label><select value={canale} onChange={(e) => setCanale(e.target.value as '' | 'pubblico' | 'privato')}>
               <option value="">come le altre volte</option><option value="pubblico">servizio pubblico</option><option value="privato">privato</option></select></div>
@@ -773,7 +790,7 @@ function ModuloPrescrizioni({ richiesta, d, personaId, chiudi, salvato, cambia }
 
 function ModuloDocumento({ richiesta, d, personaId, chiudi, salvato }: Props) {
   const esistente = richiesta.id ? d.documenti.find((x) => x.id === richiesta.id) ?? null : null;
-  // «documento:<tipo>:<e|s>:<id>»: aperto da un passaggio (carica l'impegnativa, il referto…), gia' collegato
+  // «documento:<tipo>:<e|s>:<id>»: aperto da un passaggio (carica l'impegnativa, il referto…), già collegato
   const [, tipoPresetGrezzo, colPreset] = /^documento:([a-z_]*):(.+)$/.exec(richiesta.cosa) ?? [];
   const tipoPreset = tipoPresetGrezzo || undefined; // «documento::s:<id>»: collegato, il tipo lo sceglie chi carica
   const prima: CampiDoc = {
@@ -797,7 +814,7 @@ function ModuloDocumento({ richiesta, d, personaId, chiudi, salvato }: Props) {
     if (s) { setV((w) => ({ ...w, tipo_doc: s.tipo })); setPerche(s.perche); } else setPerche('');
   };
 
-  // un'impegnativa sola per piu' esami prescritti nella stessa visita: vale anche per i «fratelli»
+  // un'impegnativa sola per più esami prescritti nella stessa visita: vale anche per i «fratelli»
   const impPadre = v.collegato.startsWith('s:') ? d.agenda.find((x) => x.id === v.collegato.slice(2)) : null;
   const fratelli = !esistente && v.tipo_doc === 'impegnativa' && impPadre?.origine_id
     ? d.agenda.filter((x) => x.id !== impPadre.id && x.origine_id === impPadre.origine_id && !x.fatto && x.passaggi.some((p) => p.chiave === 'impegnativa' && p.stato === 'da_fare'))
@@ -841,8 +858,10 @@ function ModuloDocumento({ richiesta, d, personaId, chiudi, salvato }: Props) {
   }
 
   return (
-    <form onSubmit={salva}>
+    <form onSubmit={salva} noValidate>
       <Testa tit={esistente ? 'Modifica documento' : 'Carica un documento'} chiudi={chiudi} />
+      {(() => { const col = v.collegato; const di = col.startsWith('e:') ? d.eventi.find((e) => e.id === col.slice(2))?.tit : col.startsWith('s:') ? d.agenda.find((s) => s.id === col.slice(2))?.tit : '';
+        return di ? <p className="mod-di">per «{di}»</p> : null; })()}
       <div className="mbody">
         {!esistente && (
           <div className="f" style={{ marginBottom: 12 }}><label>File (PDF, foto o Word) *</label>
@@ -861,7 +880,7 @@ function ModuloDocumento({ richiesta, d, personaId, chiudi, salvato }: Props) {
             <small style={{ display: 'block', fontSize: 11.5, color: 'var(--ink-3)', marginTop: 3 }}>quella scritta sul documento, non di oggi</small></div>
           <div className="f" style={{ gridColumn: '1 / -1' }}><label>Titolo *</label><input required value={v.etichetta} maxLength={200} onChange={(e) => cambia('etichetta', e.target.value)}
             placeholder={ESEMPI_TITOLO[v.tipo_doc] ?? 'es. Referto ecografia addome'} />
-            <small style={{ display: 'block', fontSize: 11.5, color: 'var(--ink-3)', marginTop: 3 }}>cosa e', in parole tue: il nome del file resta salvato a parte</small></div>
+            <small style={{ display: 'block', fontSize: 11.5, color: 'var(--ink-3)', marginTop: 3 }}>cosa è, in parole tue: il nome del file resta salvato a parte</small></div>
           <div className="f"><label>Emesso da</label><input list="strutture" value={v.emesso_da} onChange={(e) => cambia('emesso_da', e.target.value)} placeholder="struttura o professionista" />
             <datalist id="strutture">{strutture.map((x) => <option key={x} value={x} />)}</datalist></div>
           <div className="f"><label>Medico in rubrica</label>

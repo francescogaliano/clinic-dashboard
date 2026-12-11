@@ -32,7 +32,7 @@ export function FoglioVisita({ s, d }: { s: Impegno; d: Dati }) {
     <div className="sheet">
       <div className="hd">
         <h2 style={{ fontSize: 23 }}>{s.tit}</h2>
-        <p style={{ color: 'var(--ink-3)', fontSize: 13.5 }}>{[nomeCompleto(d), s.data ? `${corto(s.data)}${s.ora ? ` ore ${s.ora}` : ''}` : `da fissare${s.entro ? ` — verso ${mese(s.entro)}` : ''}`, s.dove].filter(Boolean).join(' · ')}</p>
+        <p style={{ color: 'var(--ink-3)', fontSize: 13.5 }}>{[nomeCompleto(d), s.data ? `${corto(s.data)}${s.ora ? ` ore ${s.ora}` : ''}` : `da fissare${s.entro ? ` — entro ${mese(s.entro)}` : ''}`, s.dove].filter(Boolean).join(' · ')}</p>
       </div>
       <h3>Allergie</h3><ul><li>{d.profilo.allergie || 'non indicate'}</li></ul>
       <h3>Problemi in corso</h3><ul>{condizioni.length ? condizioni.map((p) => <li key={p.id}>{p.nome}{p.dal && ` — dal ${corto(p.dal)}`}</li>) : <li>nessuno registrato</li>}</ul>

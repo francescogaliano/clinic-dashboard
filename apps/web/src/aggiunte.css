@@ -1408,3 +1408,12 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .im-q-esito{display:block; font-size:12.5px; color:var(--ink-3)}
 .im-r.aggiungi b{color:var(--accent, #6FA0E6)}
 .im-r.aggiungi > i{background:color-mix(in srgb, var(--accent, #6FA0E6) 18%, transparent); font-style:normal}
+.ch-testo{display:flex; flex-direction:column; gap:6px; margin:0 0 14px}
+.ch-testo textarea{width:100%; font:inherit; font-size:15px}
+.tf-chiedi{display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; align-items:center; margin:0 0 12px; padding:10px 12px; border-radius:10px; background:color-mix(in srgb, #E9B949 16%, var(--panel)); border:1px solid #E9B949; font-size:14px}
+.tf-chiedi span{display:flex; gap:14px}
+.tf-link.rosso{color:var(--male)}
+.mod-di{margin:-6px 0 10px; padding:0 20px; font-size:14px; color:var(--ink-2)}
+.im .dt-sez{padding-left:16px; padding-right:16px}
+.im .ri-testa{flex-wrap:wrap; gap:6px}
+.lead .act, button.mini{min-height:36px}

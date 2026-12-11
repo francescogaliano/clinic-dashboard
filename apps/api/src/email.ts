@@ -2,7 +2,7 @@
  * Invio email. Un solo fornitore oggi (Resend), dietro un'interfaccia minima:
  * cambiarlo vuol dire riscrivere questa funzione e basta.
  *
- * Regola: nelle email non c'e' MAI un dato sanitario. Solo codici di accesso,
+ * Regola: nelle email non c'è MAI un dato sanitario. Solo codici di accesso,
  * inviti, avvisi generici con il link all'app.
  */
 export interface Messaggio {
@@ -13,7 +13,7 @@ export interface Messaggio {
 
 /**
  * `rispondiA`: la casella vera a cui arrivano le risposte. Il mittente delle email
- * automatiche non e' una casella: senza questo campo una risposta andrebbe persa.
+ * automatiche non è una casella: senza questo campo una risposta andrebbe persa.
  */
 export async function inviaEmail(apiKey: string, mittente: string, m: Messaggio, rispondiA?: string): Promise<void> {
   const corpo: Record<string, unknown> = { from: mittente, to: [m.a], subject: m.oggetto, text: m.testo };
@@ -33,8 +33,8 @@ export function emailCodice(codice: string, minuti: number): Omit<Messaggio, 'a'
   return {
     oggetto: `Il tuo codice di accesso: ${codice}`,
     testo:
-      `Il tuo codice di accesso e' ${codice}.\n\n` +
-      `Vale ${minuti} minuti e si puo' usare una sola volta.\n` +
-      `Se non l'hai chiesto tu, ignora questa email: senza il codice nessuno puo' entrare.\n`,
+      `Il tuo codice di accesso è ${codice}.\n\n` +
+      `Vale ${minuti} minuti e si può usare una sola volta.\n` +
+      `Se non l'hai chiesto tu, ignora questa email: senza il codice nessuno può entrare.\n`,
   };
 }

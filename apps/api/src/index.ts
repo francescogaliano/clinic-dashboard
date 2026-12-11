@@ -111,7 +111,7 @@ app.route('/api', passaggi);
 /* Qualunque altro /api/... non esiste: 404 in JSON, mai la pagina dell'app. */
 app.all('/api/*', (c) => c.json({ errore: 'non trovato' }, 404));
 
-/* Tutto il resto e' l'app: lo servono gli asset statici (in dev e staging con nome e icona dell'ambiente). */
+/* Tutto il resto è l'app: lo servono gli asset statici (in dev e staging con nome e icona dell'ambiente). */
 app.all('*', async (c) => (await fileDiAmbiente(c)) ?? c.env.ASSETS.fetch(c.req.raw));
 
 export default app;

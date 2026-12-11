@@ -2,7 +2,7 @@
  * Documenti: tutti i file della persona, con tipo, titolo, data del documento,
  * chi l'ha emesso e scadenza, per ritrovarli quando servono. Un documento sta
  * sotto un evento, sotto un impegno o da solo (tessera, esenzione).
- * Il salvataggio del file e' quello unico di eventi.ts (salvaAllegato).
+ * Il salvataggio del file è quello unico di eventi.ts (salvaAllegato).
  */
 import { Hono } from 'hono';
 import { ModificaDocumento, TipoDocumento, type Documento } from '@quadro/shared';
@@ -26,7 +26,7 @@ async function carica(db: D1Database, personaId: string, f: { id?: string; tipo?
   if (f.anno) { cond.push(`substr(${QUANDO}, 1, 4) = ?`); val.push(f.anno); }
   if (f.scadenza) cond.push('a.valido_fino IS NOT NULL');
   if (f.q) {
-    // ricerca semplice su titolo, chi l'ha emesso, note, nome del file e titolo di cio' a cui e' attaccato
+    // ricerca semplice su titolo, chi l'ha emesso, note, nome del file e titolo di cio' a cui è attaccato
     cond.push(`lower(a.etichetta || ' ' || a.emesso_da || ' ' || a.note || ' ' || a.nome_file || ' ' || COALESCE(e.tit, '') || ' ' || COALESCE(s.tit, '')) LIKE ?`);
     val.push(`%${f.q.toLowerCase().replace(/[%_]/g, '')}%`);
   }
@@ -39,7 +39,7 @@ async function carica(db: D1Database, personaId: string, f: { id?: string; tipo?
   return r.results.map(comeAllegato);
 }
 
-/** ?q=testo  ?tipo=referto  ?anno=2026  ?scadenza=1 (solo con «valido fino al», dalla piu' vicina) */
+/** ?q=testo  ?tipo=referto  ?anno=2026  ?scadenza=1 (solo con «valido fino al», dalla più vicina) */
 documenti.get('/persone/:id/documenti', async (c) => {
   const acc = await accessoPersona(c, c.req.param('id'), 'leggere');
   if (acc instanceof Response) return acc;
@@ -53,7 +53,7 @@ documenti.get('/persone/:id/documenti', async (c) => {
   return c.json(lista);
 });
 
-/** Documento autonomo: il corpo e' il file, la descrizione nei parametri (come per eventi e impegni). */
+/** Documento autonomo: il corpo è il file, la descrizione nei parametri (come per eventi e impegni). */
 documenti.post('/persone/:id/documenti', limiteAllegato, async (c) => {
   const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
   if (acc instanceof Response) return acc;

@@ -15,9 +15,9 @@ export type Dati = {
   analiti: Analita[]; misure: Misura[]; pannelli: Pannello[]; condizioni: Condizione[]; medici: Medico[]; presidi: Presidio[]; documenti: Documento[]; discipline: { area_id: string; nome: string }[];
   /** nomi dati ai percorsi: radice -> nome */
   nomiPercorso: Map<string, string>;
-  /** per un esame chiesto da piu' medici: cosa chiedeva ogni richiesta */
+  /** per un esame chiesto da più medici: cosa chiedeva ogni richiesta */
   richieste: RichiestaValore[];
-  /** collegamenti a cose gia' registrate (impegni, documenti, medicine) */
+  /** collegamenti a cose già registrate (impegni, documenti, medicine) */
   collegamenti: Collegamento[];
   /** percorsi conclusi a mano e unioni di percorsi (0018) */
   statoPercorsi: StatoPercorsi;
@@ -62,9 +62,9 @@ export const azioni = {
   fatto: (id: string, evento_id: string | null = null, crea?: { data: string }) => chiama(Ok, `/api/agenda/${id}/fatto`, post({ evento_id, ...(crea ? { crea } : {}) })),
   /** l'evento registrato per sbaglio torna un impegno da fare (riaperto o creato) e sparisce */
   daFare: (evento: string) => chiama(Impegno, `/api/eventi/${evento}/da-fare`, post()),
-  /** «l'appuntamento e' saltato»: via la data, la prenotazione torna da fare */
+  /** «l'appuntamento è saltato»: via la data, la prenotazione torna da fare */
   sfissa: (id: string) => chiama(Impegno, `/api/agenda/${id}/sfissa`, post()),
-  /** «non e' stato fatto»: se c'e' l'evento registrato torna tutto da fare (e l'evento sparisce), se no si riapre */
+  /** «non è stato fatto»: se c'è l'evento registrato torna tutto da fare (e l'evento sparisce), se no si riapre */
   nonFatto: (s: { id: string; evento_id: string | null }) => (s.evento_id ? azioni.daFare(s.evento_id) : azioni.riapri(s.id)),
   riapri: (id: string) => chiama(Ok, `/api/agenda/${id}/riapri`, post()),
   fissa: (id: string, data: string, ora = '', altro: { dove?: string; indirizzo?: string; telefono?: string; codice?: string } = {}) => chiama(Ok, `/api/agenda/${id}/fissa`, post({ data, ora, ...altro })),

@@ -1,7 +1,7 @@
 /*
  * Cambio di persona: si apre dal nome in alto. Le persone sono raggruppate per
  * famiglia o gruppo; in fondo, la gestione (famiglie, inviti) e il cambio di account.
- * E' un menu, non una finestra: si chiude con Esc, toccando fuori o scegliendo.
+ * È un menu, non una finestra: si chiude con Esc, toccando fuori o scegliendo.
  */
 import { useEffect, useRef } from 'react';
 import { tuo, type Io, type PersonaSeguita } from '@quadro/shared';

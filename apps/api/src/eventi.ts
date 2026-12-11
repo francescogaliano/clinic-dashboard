@@ -2,7 +2,7 @@
  * Eventi clinici e allegati.
  *
  * Permessi: si leggono con il ruolo «leggere», si scrivono con «scrivere», sempre
- * passando dalla persona -> spazio -> membro. A chi non e' membro: 404.
+ * passando dalla persona -> spazio -> membro. A chi non è membro: 404.
  *
  * Allegati (regola di portabilita'): il file sta su R2 sotto una chiave logica
  * persone/<persona>/allegati/<id>.<ext>, con la sua impronta SHA-256 nel
@@ -111,7 +111,7 @@ eventi.get('/eventi/:id', async (c) => {
 
 /* ---------------------------------------------------------- scrittura */
 
-/** Un evento e' gia' successo: mai nel futuro (il giorno e' quello italiano, vedi oggiRoma). */
+/** Un evento è già successo: mai nel futuro (il giorno è quello italiano, vedi oggiRoma). */
 const FUTURO = 'Un evento e\' una cosa gia\' successa: la data non puo\' essere nel futuro. Se e\' ancora da fare, va in agenda';
 
 eventi.post('/persone/:id/eventi', limiteJson, async (c) => {
@@ -129,7 +129,7 @@ eventi.post('/persone/:id/eventi', limiteJson, async (c) => {
   if (e.medico_id && !(await dellaPersona(c.env.DB, 'medici', e.medico_id, acc.personaId))) return c.json({ errore: 'Medico non valido' }, 400);
 
   const id = nuovoId('ev');
-  /* senza origine principale, la prima delle origini in piu' fa da principale (e' il ramo del percorso) */
+  /* senza origine principale, la prima delle origini in più fa da principale (è il ramo del percorso) */
   const principale = e.origine_id ?? e.anche_da[0] ?? null;
   await c.env.DB.batch([
     c.env.DB.prepare(
@@ -156,18 +156,18 @@ eventi.patch('/eventi/:id', limiteJson, async (c) => {
   const m = d.data;
   if (m.data && m.data > oggiRoma()) return c.json({ errore: FUTURO }, 400);
   if (m.data) {
-    /* la data nuova sta fra cio' da cui nasce e cio' che ne e' nato (l'ordine del percorso non si rovescia) */
+    /* la data nuova sta fra cio' da cui nasce e cio' che ne è nato (l'ordine del percorso non si rovescia) */
     const lim = await c.env.DB.prepare(`SELECT
         (SELECT MAX(data) FROM eventi WHERE id = COALESCE(?2, (SELECT origine_id FROM eventi WHERE id = ?1))
            OR id IN (SELECT da_id FROM provenienze WHERE evento_id = ?1)) AS prima,
         (SELECT MIN(data) FROM eventi WHERE origine_id = ?1 OR id IN (SELECT evento_id FROM provenienze WHERE da_id = ?1)) AS dopo`)
       .bind(id, m.origine_id ?? null).first<{ prima: string | null; dopo: string | null }>();
     const it = (x: string) => x.split('-').reverse().join('/');
-    if (lim?.prima && m.data < lim.prima) return c.json({ errore: `Non puo' essere prima del ${it(lim.prima)}: e' il giorno di cio' da cui nasce` }, 400);
-    if (lim?.dopo && m.data > lim.dopo) return c.json({ errore: `Non puo' essere dopo il ${it(lim.dopo)}: e' il giorno di un passo che nasce da qui` }, 400);
+    if (lim?.prima && m.data < lim.prima) return c.json({ errore: `Non può essere prima del ${it(lim.prima)}: è il giorno di cio' da cui nasce` }, 400);
+    if (lim?.dopo && m.data > lim.dopo) return c.json({ errore: `Non può essere dopo il ${it(lim.dopo)}: è il giorno di un passo che nasce da qui` }, 400);
   }
   if (m.aree && !(await areeValide(c.env.DB, acc.personaId, [...new Set(m.aree)]))) return c.json({ errore: 'Area non valida' }, 400);
-  if (m.origine_id === id) return c.json({ errore: "Un evento non puo' essere l'origine di se stesso" }, 400);
+  if (m.origine_id === id) return c.json({ errore: "Un evento non può essere l'origine di se stesso" }, 400);
   if (m.origine_id && !(await stessaPersona(c.env.DB, acc.personaId, m.origine_id))) return c.json({ errore: "Evento d'origine non valido" }, 400);
   if (m.origine_id || m.anche_da) {
     const ora = await c.env.DB.prepare('SELECT data, origine_id FROM eventi WHERE id = ?').bind(id).first<{ data: string; origine_id: string | null }>();
@@ -194,7 +194,7 @@ eventi.patch('/eventi/:id', limiteJson, async (c) => {
     [...new Set(m.aree)].forEach((a, i) =>
       istruzioni.push(c.env.DB.prepare('INSERT INTO eventi_aree (evento_id, persona_id, area_id, ordine) VALUES (?, ?, ?, ?)').bind(id, acc.personaId, a, i)));
   }
-  // una richiesta (cosa chiedeva un medico) vive finche' il suo passo resta un'origine dell'esame
+  // una richiesta (cosa chiedeva un medico) vive finché il suo passo resta un'origine dell'esame
   if (m.origine_id !== undefined || m.anche_da) {
     istruzioni.push(c.env.DB.prepare(`DELETE FROM richieste_valori WHERE evento_id = ?
       AND da_id NOT IN (SELECT origine_id FROM eventi WHERE id = ? AND origine_id IS NOT NULL)
@@ -218,7 +218,7 @@ eventi.delete('/eventi/:id', async (c) => {
   if (acc instanceof Response) return acc;
   const chiavi = (await c.env.DB.prepare('SELECT chiave FROM allegati WHERE evento_id = ? AND chiave IS NOT NULL').bind(id).all<{ chiave: string }>()).results.map((r) => r.chiave);
   await c.env.DB.batch([
-    // l'impegno che questo evento chiudeva torna da fare (prima di eliminare: poi evento_id sarebbe gia' NULL)
+    // l'impegno che questo evento chiudeva torna da fare (prima di eliminare: poi evento_id sarebbe già NULL)
     c.env.DB.prepare(`UPDATE passaggi SET stato = 'da_fare', fatto_il = NULL, allegato_id = NULL
                       WHERE chiave IN ('fatto', 'referto') AND scadenza_id IN (SELECT id FROM scadenze WHERE evento_id = ?)`).bind(id),
     c.env.DB.prepare('UPDATE scadenze SET fatto = 0, evento_id = NULL WHERE evento_id = ?').bind(id),
@@ -261,7 +261,7 @@ const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.doc
 
 /**
  * Riconosce il tipo dai byte: il nome del file e l'intestazione si possono falsificare.
- * Word: un .docx e' uno zip che contiene la cartella «word/»; un .doc e' un contenitore OLE2, che pero'
+ * Word: un .docx è uno zip che contiene la cartella «word/»; un .doc è un contenitore OLE2, che però
  * usano anche Excel e PowerPoint, quindi lo si accetta solo se il nome finisce in .doc.
  * I documenti Word si scaricano soltanto: non si aprono mai come pagina (vedi GET /allegati/:id).
  */
@@ -311,7 +311,7 @@ eventi.post('/eventi/:id/fondi', limiteJson, async (c) => {
   const db = c.env.DB;
   /* un evento chiude al massimo un impegno: se tutti e due ne chiudono uno, unirli li confonderebbe */
   const chiusi = await db.prepare('SELECT COUNT(DISTINCT evento_id) AS n FROM scadenze WHERE evento_id IN (?, ?)').bind(id, da).first<{ n: number }>();
-  if ((chiusi?.n ?? 0) > 1) return c.json({ errore: "Tutti e due chiudono un impegno in agenda: non sono la stessa cosa. Se uno e' sbagliato, rimettilo da fare prima di unirli." }, 409);
+  if ((chiusi?.n ?? 0) > 1) return c.json({ errore: "Tutti e due chiudono un impegno in agenda: non sono la stessa cosa. Se uno è sbagliato, rimettilo da fare prima di unirli." }, 409);
   /* la nuova origine di chi resta: mai un passo che nasce da lui (niente giri) */
   const origineDi = async (x: string) => (await db.prepare('SELECT origine_id FROM eventi WHERE id = ?').bind(x).first<{ origine_id: string | null }>())?.origine_id ?? null;
   const mia = await origineDi(id), sua = await origineDi(da);
@@ -341,14 +341,14 @@ eventi.post('/eventi/:id/fondi', limiteJson, async (c) => {
         (SELECT CASE WHEN a = ?2 THEN b ELSE a END AS altro FROM eventi_collegati WHERE a = ?2 OR b = ?2)
       WHERE altro <> ?1 ON CONFLICT DO NOTHING`).bind(id, da),
     db.prepare('UPDATE eventi SET origine_id = ?1 WHERE origine_id = ?2 AND id <> ?1').bind(id, da),
-    // origini in piu': cio' che nasceva dall'evento tolto nasce da quello che resta, e viceversa
+    // origini in più: cio' che nasceva dall'evento tolto nasce da quello che resta, e viceversa
     db.prepare(`INSERT INTO provenienze (persona_id, da_id, evento_id, scadenza_id)
       SELECT persona_id, ?1, evento_id, scadenza_id FROM provenienze WHERE da_id = ?2 AND (evento_id IS NULL OR evento_id <> ?1) ON CONFLICT DO NOTHING`).bind(id, da),
     db.prepare(`INSERT INTO provenienze (persona_id, da_id, evento_id)
       SELECT persona_id, da_id, ?1 FROM provenienze WHERE evento_id = ?2 AND da_id <> ?1 ON CONFLICT DO NOTHING`).bind(id, da),
     db.prepare('UPDATE scadenze SET evento_id = ?1 WHERE evento_id = ?2').bind(id, da),
     // cio' che dell'evento tolto non si deve perdere: esito segnato, collegamenti, richieste, nome e
-    // «concluso» del percorso, unioni di percorsi (quello che c'e' gia' su chi resta vince)
+    // «concluso» del percorso, unioni di percorsi (quello che c'è già su chi resta vince)
     db.prepare(`INSERT INTO esiti_evento (evento_id, persona_id, stato, segnato)
       SELECT ?1, persona_id, stato, segnato FROM esiti_evento WHERE evento_id = ?2 ON CONFLICT DO NOTHING`).bind(id, da),
     db.prepare(`UPDATE collegamenti SET da_evento = ?1 WHERE da_evento = ?2 AND NOT EXISTS (SELECT 1 FROM collegamenti c2 WHERE c2.da_evento = ?1
@@ -389,7 +389,7 @@ const DescrizioneCaricamento = DatiDocumento.partial();
  * Salva un file come documento: sotto un evento, sotto un impegno o da solo (padre null).
  * Unico punto che scrive allegati: stessi controlli (tipo dai primi byte,
  * file non vuoto), stessa chiave logica, stessa impronta, per tutti.
- * La descrizione arriva nei parametri della richiesta; si puo' cambiare dopo (PATCH).
+ * La descrizione arriva nei parametri della richiesta; si può cambiare dopo (PATCH).
  */
 export async function salvaAllegato(
   c: Context<Contesto>,
@@ -412,12 +412,12 @@ export async function salvaAllegato(
   const impronta = await sha256Byte(dati);
   const nome = nomePulito(q.nome ?? '');
   const ora = new Date().toISOString();
-  // senza descrizione si eredita dal padre: un file sotto una visita e' il suo referto, con la sua data
+  // senza descrizione si eredita dal padre: un file sotto una visita è il suo referto, con la sua data
   const tipoDoc = m.tipo_doc ?? padre?.tipo ?? 'altro';
   const etichetta = m.etichetta ?? padre?.titolo ?? '';
   const dataDoc = m.data_doc !== undefined ? m.data_doc : padre?.data ?? null;
   const emesso = m.emesso_da ?? padre?.da ?? '';
-  // il titolo e' quello che si legge nell'archivio: mai vuoto, e mai solo il nome del file
+  // il titolo è quello che si legge nell'archivio: mai vuoto, e mai solo il nome del file
   if (!etichetta.trim()) return c.json({ errore: 'Serve un titolo per il documento (per esempio «Referto ecografia addome»)' }, 400);
 
   await c.env.FILES.put(chiave, dati, {
@@ -443,7 +443,7 @@ export async function salvaAllegato(
     await c.env.FILES.delete(chiave); // niente file senza riga nel database
     throw e;
   }
-  // si restituisce cio' che e' stato salvato, riletto dal database
+  // si restituisce cio' che è stato salvato, riletto dal database
   const r = await c.env.DB.prepare(`SELECT a.evento_id, a.scadenza_id, ${COLONNE_ALLEGATO} FROM allegati a WHERE a.id = ?`)
     .bind(id).first<Omit<Allegato, 'disponibile'> & { chiave: string | null; evento_id: string | null; scadenza_id: string | null }>();
   return c.json(comeAllegato(r!), 201);
@@ -459,7 +459,7 @@ export function nomeScaricamento(a: { tipo_doc: string; etichetta: string; data_
 }
 
 /**
- * Caricamento: il corpo della richiesta e' il file stesso (niente multipart),
+ * Caricamento: il corpo della richiesta è il file stesso (niente multipart),
  * nome ed etichetta nella query.
  */
 eventi.post('/eventi/:id/allegati', limiteAllegato, async (c) => {

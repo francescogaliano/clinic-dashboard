@@ -60,7 +60,7 @@ export function ImportaVecchiaApp({ personaId, nome, fatto }: { personaId: strin
     <div>
       <input ref={input} type="file" accept=".json,application/json" hidden onChange={(e) => void scelto(e.target.files?.[0])} />
       {!pronto && <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-3)' }}>
-        Hai gia' i dati nella vecchia app? Lì apri <b>Impostazioni › Esporta tutto (JSON)</b>, poi{' '}
+        Hai già i dati nella vecchia app? Lì apri <b>Impostazioni › Esporta tutto (JSON)</b>, poi{' '}
         <button className="mini" onClick={() => input.current?.click()}>📥 importa il file</button>
       </p>}
       {pronto && <div>
@@ -74,7 +74,7 @@ export function ImportaVecchiaApp({ personaId, nome, fatto }: { personaId: strin
   );
 }
 
-/** Documenti importati il cui file e' ancora su Google Drive: si portano nell'archivio uno per volta. */
+/** Documenti importati il cui file è ancora su Google Drive: si portano nell'archivio uno per volta. */
 export function RecuperaDrive({ personaId, fatto }: { personaId: string; fatto: () => Promise<void> }) {
   const [lista, setLista] = useState<z.infer<typeof SuDrive> | null>(null);
   const [fatti, setFatti] = useState(0);
@@ -98,7 +98,7 @@ export function RecuperaDrive({ personaId, fatto }: { personaId: string; fatto: 
   return (
     <div className="box" style={{ margin: '10px 0', borderLeft: '4px solid #2E5FA3' }}>
       <p style={{ margin: 0 }}>☁️ <b>{lista.length} {lista.length === 1 ? 'documento e\' ancora' : 'documenti sono ancora'} su Google Drive.</b>{' '}
-        Portali nell'archivio, cosi' restano anche se un giorno il link smette di funzionare.</p>
+        Portali nell'archivio, così restano anche se un giorno il link smette di funzionare.</p>
       <p style={{ margin: '8px 0 0' }}>
         <button className="mini" disabled={inCorso} onClick={() => void recupera()}>{inCorso ? `Recupero ${fatti} di ${lista.length}…` : 'Recupera i file'}</button>
       </p>

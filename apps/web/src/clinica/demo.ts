@@ -20,6 +20,8 @@ const IN_PIU: Record<string, Leg> = {
     codice: 'CUP 4F7-22-K', nre: '0801A4 12345', nreScade: '2027-04-08', accompagna: 'Marco, passa alle 7:30', costoCent: 3615 },
   'Controllo dal cardiologo': { porta: 'Referto del prelievo\nLista delle medicine\nEcocardiogramma di maggio',
     domande: 'Si può ridurre la dose del ramipril?', indirizzo: 'corso Francia 20, Torino', telefono: '011 000 2222', accompagna: 'Laura' },
+  // ritirare un referto non è un'altra ecografia
+  'Referto dell\'ecografia da ritirare': { tipo: 'altro' },
 };
 
 async function aGruppi<T>(lista: T[], n: number, f: (x: T) => Promise<void>) {

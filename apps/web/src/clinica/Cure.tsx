@@ -1,6 +1,6 @@
 /*
  * Cure (vecchia app: vistaCure, rigaFarmaco, _percorsoPosologico) e le dosi
- * di oggi da spuntare. Regola 5: si registra cio' che e' stato prescritto e
+ * di oggi da spuntare. Regola 5: si registra cio' che è stato prescritto e
  * preso; nessun calcolo di dose, nessun consiglio («parlane col medico»).
  */
 
@@ -86,7 +86,7 @@ export function Cure(c: Comuni) {
   );
 }
 
-/** Il farmaco nel pannello dei dettagli: la stessa scheda, gia' aperta, senza la freccia. */
+/** Il farmaco nel pannello dei dettagli: la stessa scheda, già aperta, senza la freccia. */
 export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
   return <div className="fcard-pannello"><Scheda f={f} c={c} aperta apri={() => undefined} nelPannello /></div>;
 }

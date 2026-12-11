@@ -10,7 +10,7 @@ const METODI_SICURI = new Set(['GET', 'HEAD', 'OPTIONS']);
  * Contro le richieste forgiate da altri siti (CSRF): ogni richiesta che
  * modifica qualcosa deve dichiarare di venire dalla nostra stessa origine.
  * I browser mettono sempre l'intestazione Origin sulle POST fatte con fetch;
- * se manca o e' diversa, la richiesta non parte dalla nostra app.
+ * se manca o è diversa, la richiesta non parte dalla nostra app.
  * Si somma al cookie SameSite=Strict: due difese indipendenti.
  */
 export const stessaOrigine: MiddlewareHandler<Contesto> = async (c, next) => {

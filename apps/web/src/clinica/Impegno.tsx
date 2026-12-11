@@ -4,7 +4,7 @@
  *   → la linea delle fasi (ricetta → prenotato → fatto → esito)
  *   → «quando e dove» (giorno grande, ora, posto, mappa, telefono)
  *   → «Adesso»: una frase e UN pulsante, secondo la fase
- *   → da sapere (preparazione, da portare da spuntare, perche', chi accompagna, ricetta, costo)
+ *   → da sapere (preparazione, da portare da spuntare, perché, chi accompagna, ricetta, costo)
  *   → poi, collegato a, documenti
  *   → dettagli chiusi (passaggi per esteso, aree, comandi di modifica).
  * Vedi doc 10 (mappatura dei pannelli), sezione 2a. Regola 5: solo organizzazione.
@@ -33,16 +33,16 @@ const quest = (x: string) => new Date(`${x}T12:00:00`).getFullYear() === new Dat
 
 type Fase = 'ricetta' | 'prenotare' | 'prenotato' | 'domani' | 'oggi' | 'ritardo' | 'esito' | 'fatto';
 
-/** In che fase e' l'impegno, detto come lo direbbe una persona. */
+/** In che fase è l'impegno, detto come lo direbbe una persona. */
 export function faseImpegno(s: Impegno, d: Comuni['d']): { fase: Fase; chip: NonNullable<Banda['chip']>; ev: Evento | null } {
   const ev = s.evento_id ? d.eventi.find((e) => e.id === s.evento_id) ?? null : null;
-  /* da fatto in poi lo stato e' quello della visita o dell'esame registrato (lo stesso del suo pannello) */
+  /* da fatto in poi lo stato è quello della visita o dell'esame registrato (lo stesso del suo pannello) */
   if (s.fatto && ev && TIPI_SCHEDA.includes(ev.tipo)) {
     const st = statoEvento(ev, d);
     return { fase: st.chip.cl === 'ok' ? 'fatto' : ev.tipo === 'visita' ? 'fatto' : 'esito', chip: st.chip, ev };
   }
   if (s.fatto) return { fase: 'fatto', chip: { t: 'Fatto', cl: 'ok' }, ev };
-  // gia' prenotato: la ricetta evidentemente c'era (o non serviva); lo stato e' quello dell'appuntamento
+  // già prenotato: la ricetta evidentemente c'era (o non serviva); lo stato è quello dell'appuntamento
   if (!s.data && s.passaggi.some((p) => p.chiave === 'impegnativa' && p.stato === 'da_fare')) return { fase: 'ricetta', chip: { t: 'Serve la ricetta', cl: 'attesa' }, ev };
   if (!s.data) return s.entro && s.entro < oggiIso() ? { fase: 'prenotare', chip: { t: 'Da prenotare, in ritardo', cl: 'tardi' }, ev } : { fase: 'prenotare', chip: { t: 'Da prenotare', cl: 'attesa' }, ev };
   const g = gg(s.data);
@@ -72,7 +72,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
   const [prenota, setPrenota] = useState(false);
   const [collega, setCollega] = useState(false);
   const [fatto, setFatto] = useState(false);
-  /* un foglio per volta: ricetta, quando e dove, da sapere, nome, «fatto» gia' segnato */
+  /* un foglio per volta: ricetta, quando e dove, da sapere, nome, «fatto» già segnato */
   const [foglio, setFoglio] = useState<'ricetta' | 'sapere' | 'nome' | 'fattoGia' | 'prima' | 'dopo' | null>(null);
   const t = TIPI_EVENTO[s.tipo] ?? TIPI_EVENTO.altro!;
   const { fase, ev } = faseImpegno(s, d);
@@ -88,25 +88,25 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
   const att = ev ? esitoAtteso(ev, d) : null;
   const conEsito = s.tipo !== 'visita';
   const lim = limitePriorita(s);
-  /* il referto va sotto l'esame registrato, se c'e'; tutto il resto sotto l'impegno */
+  /* il referto va sotto l'esame registrato, se c'è; tutto il resto sotto l'impegno */
   const caricaDoc = () => c.nuovo(ev ? `documento::e:${ev.id}` : `documento::s:${s.id}`);
   const nColl = (p ? 1 : 0) + (origine ? 1 : 0) + (serve ? 1 : 0) + prima.length + (ev ? 1 : 0) + nLegati;
 
   /* la linea delle fasi: TUTTI i passi fino in fondo, e ognuno si tocca per farlo */
-  const haRicetta = s.passaggi.some((x) => x.chiave === 'impegnativa' && x.stato !== 'saltato');
+  const haRicetta = s.passaggi.some((x) => x.chiave === 'impegnativa'); // anche «non serve»: si vede e si può cambiare
   const scritto = Boolean(ev && statoEvento(ev, d).scritto);
   type Passo = { n: string; st: 'ok' | 'ora' | ''; fai?: () => void; aiuto: string };
   const passi: Passo[] = [
-    ...(haRicetta ? [{ n: 'Ricetta', st: fase === 'ricetta' ? 'ora' : 'ok', fai: () => setFoglio('ricetta'), aiuto: fase === 'ricetta' ? 'come l\'hai avuta' : 'vedi o cambia' } as Passo] : []),
+    ...(haRicetta ? [{ n: s.passaggi.some((x) => x.chiave === 'impegnativa' && x.stato === 'saltato') ? 'Ricetta: non serve' : 'Ricetta', st: fase === 'ricetta' ? 'ora' : 'ok', fai: () => setFoglio('ricetta'), aiuto: fase === 'ricetta' ? 'come l\'hai avuta' : 'vedi o cambia' } as Passo] : []),
     { n: 'Prenotato', st: fase === 'prenotare' ? 'ora' : fase === 'ricetta' ? '' : 'ok', fai: !s.fatto && fase !== 'ricetta' ? () => setPrenota(true) : undefined, aiuto: s.data ? 'cambia giorno, ora, posto' : 'segna giorno, ora, posto' },
-    { n: s.tipo === 'visita' ? 'Visita fatta' : 'Esame fatto', st: s.fatto ? 'ok' : ['prenotato', 'domani', 'oggi', 'ritardo'].includes(fase) ? 'ora' : '',
+    { n: s.tipo === 'visita' ? 'Visita fatta' : 'Esame fatto', st: s.fatto ? 'ok' : ['domani', 'oggi', 'ritardo'].includes(fase) ? 'ora' : '',
       fai: !s.fatto ? (s.data ? () => setFatto(true) : undefined) : () => setFoglio('fattoGia'), aiuto: s.fatto ? 'vedi o annulla' : s.data ? 'segnalo quando è fatto' : 'prima va prenotato' },
     ...(conEsito
       ? [{ n: 'Esito', st: fase === 'fatto' ? 'ok' : fase === 'esito' ? 'ora' : '', fai: ev ? () => modifica('eventi', ev.id) : undefined, aiuto: 'carica il referto' } as Passo]
       : [{ n: 'Cosa ha detto', st: scritto ? 'ok' : s.fatto ? 'ora' : '', fai: ev ? () => modifica('prescrizioni', ev.id) : undefined, aiuto: 'esami, medicine, controlli' } as Passo]),
   ];
 
-  /* «Adesso»: una frase e un pulsante; sempre anche «è già fatto?» se il giorno non e' ancora arrivato */
+  /* «Adesso»: una frase e un pulsante; sempre anche «è già fatto?» se il giorno non è ancora arrivato */
   const ora = s.ora ? ` alle ${s.ora}` : '';
   const giaFatto: [string, () => void] = [s.tipo === 'visita' ? '✓ la visita è già stata fatta' : '✓ l\'esame è già stato fatto', () => setFatto(true)];
   const adesso: { cl: string; tit: string; nota?: string; btn?: [string, () => void]; altri?: [string, () => void][] } | null =
@@ -129,7 +129,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
     : ev ? { cl: 'verde', tit: `Fatto ${giorno(ev.data, !quest(ev.data))}`, nota: conEsito ? "c'è l'esito: lo trovi nell'esame" : 'i prossimi passi sono nel percorso', btn: [conEsito ? "📄 Apri l'esame" : '📄 Apri la visita', () => vai('storia', ev.id)] }
     : { cl: 'verde', tit: 'Fatto' };
 
-  /* da portare: una riga per cosa, «✓ » davanti = gia' preso */
+  /* da portare: una riga per cosa, «✓ » davanti = già preso */
   const righePorta = s.porta.split(/\n|;|,(?![^(]*\))/).map((x) => x.trim()).filter(Boolean);
   const spunta = (i: number) => {
     const nuove = righePorta.map((x, j) => (j !== i ? x : x.startsWith('✓ ') ? x.slice(2) : `✓ ${x}`));
@@ -210,13 +210,13 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
         {s.allegati.length > 0 && <div className="dt-lista">{s.allegati.map((a) => <LinkDoc key={a.id} a={a} className="dt-doc" />)}</div>}
         {puoScrivere && <Riga ico="＋" tit="Carica un documento" sotto="foto o PDF: impegnativa, prenotazione, referto, fattura" onClick={caricaDoc} />}</Apri>}
 
-      {/* modificare: una riga per cosa, con quello che c'e' adesso; niente pulsanti sparsi */}
+      {/* modificare: una riga per cosa, con quello che c'è adesso; niente pulsanti sparsi */}
       {puoScrivere && <Apri ico="✎" tit="Modifica o aggiungi" sotto="correggi, aggiungi qualcosa, se è cambiato qualcosa">
         <section className="im-sez"><h3>Correggi</h3>
           {!s.fatto && <Riga ico="📅" tit="Giorno, ora, posto" sotto={s.data ? [corto(s.data), s.ora && `ore ${s.ora}`, s.dove].filter(Boolean).join(' · ') : 'non ancora prenotato'} onClick={() => setPrenota(true)} />}
           <Riga ico="🏷" tit="Nome e tipo" sotto={`${s.tit} · ${t.eti}`} onClick={() => setFoglio('nome')} />
           <Riga ico="ℹ️" tit="Da sapere" sotto="preparazione, cosa portare, perché, domande, chi accompagna, costo" onClick={() => setFoglio('sapere')} />
-          {haRicetta && <Riga ico="🧾" tit="La ricetta" sotto={s.nre ? `NRE ${s.nre}` : fase === 'ricetta' ? 'non ancora avuta' : 'avuta'} onClick={() => setFoglio('ricetta')} />}
+          {haRicetta && <Riga ico="🧾" tit="La ricetta" sotto={s.nre ? `NRE ${s.nre}` : s.passaggi.some((x) => x.chiave === 'impegnativa' && x.stato === 'saltato') ? 'non serve' : fase === 'ricetta' ? 'non ancora avuta' : 'avuta'} onClick={() => setFoglio('ricetta')} />}
         </section>
         <section className="im-sez"><h3>Aggiungi</h3>
           <Riga ico="📎" tit="Un documento" sotto="foto o PDF: impegnativa, prenotazione, referto, fattura" onClick={caricaDoc} />
@@ -247,7 +247,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
 
 /* ------------------------------------------------------------------ fogli
    Ogni foglio chiede solo cio' che serve a quel passo, controlla che ci sia prima di salvare, e
-   permette di tornare indietro (annullare il passo gia' segnato). */
+   permette di tornare indietro (annullare il passo già segnato). */
 
 const err = (m: string) => <p className="im-err" role="alert">{m}</p>;
 
@@ -260,7 +260,7 @@ function FoglioPrenotato({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: () =
     const v = (k: string) => String(f.get(k) ?? '').trim();
     if (!v('data')) { setErrore('Manca il giorno dell\'appuntamento.'); return; }
     if (!v('dove')) { setErrore('Manca il posto: dove bisogna andare?'); return; }
-    if (v('data') < oggiIso()) { setErrore('Quel giorno è già passato. Se è stato fatto, chiudi e premi «già fatta»; se è stato spostato, metti il giorno nuovo.'); return; }
+    if (v('data') < oggiIso()) { setErrore(`Quel giorno è già passato. Se è stat${s.tipo === 'visita' ? 'a fatta' : 'o fatto'}, chiudi e premi «${s.tipo === 'visita' ? '✓ la visita è già stata fatta' : '✓ l\'esame è già stato fatto'}»; se è stato spostato, metti il giorno nuovo.`); return; }
     if (v('ora') && !/^([01]\d|2[0-3]):[0-5]\d$/.test(v('ora'))) { setErrore('L\'ora va scritta come 08:30.'); return; }
     await c.esegui(azioni.fissa(s.id, v('data'), v('ora'), { dove: v('dove'), indirizzo: v('indirizzo'), telefono: v('telefono'), codice: v('codice') }));
     chiudi();
@@ -283,7 +283,7 @@ function FoglioPrenotato({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: () =
   );
 }
 
-/** La ricetta (impegnativa): elettronica con il numero, su carta/foto da caricare, oppure non serve. Si puo' tornare indietro. */
+/** La ricetta (impegnativa): elettronica con il numero, su carta/foto da caricare, oppure non serve. Si può tornare indietro. */
 function FoglioRicetta({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: () => void }) {
   const p = s.passaggi.find((x) => x.chiave === 'impegnativa');
   const [come, setCome] = useState<'nre' | 'carta' | 'no' | null>(s.nre ? 'nre' : p?.stato === 'saltato' ? 'no' : p?.stato === 'fatto' ? 'carta' : null);
@@ -325,7 +325,7 @@ function FoglioRicetta({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: () => 
         </>}
         {errore && err(errore)}
         <button className="im-btn">{come === 'carta' ? '📎 Carica la foto o il PDF' : 'Salva'}</button>
-        {p && p.stato !== 'da_fare' && <button type="button" className="tf-link im-indietro" onClick={() => { void c.esegui(azioni.passaggio(p.id, { stato: 'da_fare' })); chiudi(); }}>↩ non ce l'ho ancora (torna indietro)</button>}
+        {p && p.stato !== 'da_fare' && <button type="button" className="tf-link im-indietro" onClick={() => { void c.esegui(Promise.all([azioni.passaggio(p.id, { stato: 'da_fare' }), ...(s.nre || s.nre_scade ? [azioni.modifica('agenda', s.id, { nre: '', nre_scade: null })] : [])])); chiudi(); }}>↩ non ce l'ho ancora (torna indietro)</button>}
       </form>
     </FoglioBasso>
   );
@@ -338,9 +338,15 @@ function FoglioSapere({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: () => v
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const v = (k: string) => String(f.get(k) ?? '').trim();
-    const euro = v('costo').replace(',', '.');
-    if (euro && !(Number(euro) >= 0)) { setErrore('Il costo va scritto in euro, per esempio 36,15.'); return; }
-    await c.esegui(azioni.modifica('agenda', s.id, { preparazione: v('preparazione'), porta: v('porta'), note: v('note'), domande: v('domande'), accompagna: v('accompagna'),
+    // euro all'italiana: 36,15 · 1.000,50 · 1000 (niente notazioni strane come 1e3)
+    const c0 = v('costo').replace(/\s|€/g, '');
+    const euro = /^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(c0) ? c0.replace(/\./g, '').replace(',', '.')
+      : /^\d+([.,]\d{1,2})?$/.test(c0) ? c0.replace(',', '.') : c0 ? 'x' : '';
+    if (euro && !(Number(euro) >= 0)) { setErrore('Il costo va scritto in euro, per esempio 36,15 o 1.000,50.'); return; }
+    // le cose già spuntate restano spuntate (si riconoscono dal testo)
+    const spuntate = new Set(s.porta.split(/\n|;|,(?![^(]*\))/).map((x) => x.trim()).filter((x) => x.startsWith('✓ ')).map((x) => x.slice(2)));
+    const porta = v('porta').split('\n').map((x) => x.trim().replace(/^✓ /, '')).filter(Boolean).map((x) => (spuntate.has(x) ? `✓ ${x}` : x)).join('\n');
+    await c.esegui(azioni.modifica('agenda', s.id, { preparazione: v('preparazione'), porta, note: v('note'), domande: v('domande'), accompagna: v('accompagna'),
       costo_cent: euro ? Math.round(Number(euro) * 100) : null }));
     chiudi();
   }
@@ -349,7 +355,7 @@ function FoglioSapere({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: () => v
       <form className="im-form" onSubmit={(e) => void salva(e)} noValidate>
         <Modifichi di={s.tit} cosa="le cose da sapere" solo="preparazione, cosa portare, perché, domande, chi accompagna e costo" />
         <label>Preparazione<textarea name="preparazione" rows={2} defaultValue={s.preparazione} placeholder="digiuno, farmaci da sospendere… come scritto dal medico o dal centro" /></label>
-        <label>Da portare (una cosa per riga)<textarea name="porta" rows={3} defaultValue={s.porta.split('\n').map((x) => x.replace(/^✓ /, '')).join('\n')} placeholder={'Tessera sanitaria\nImpegnativa'} /></label>
+        <label>Da portare (una cosa per riga)<textarea name="porta" rows={3} defaultValue={s.porta.split(/\n|;|,(?![^(]*\))/).map((x) => x.trim().replace(/^✓ /, '')).filter(Boolean).join('\n')} placeholder={'Tessera sanitaria\nImpegnativa'} /></label>
         <label>Perché si fa<textarea name="note" rows={2} defaultValue={s.note} /></label>
         <label>Domande da fare<textarea name="domande" rows={2} defaultValue={s.domande} /></label>
         <div className="im-due"><label>Chi accompagna<input name="accompagna" defaultValue={s.accompagna} placeholder="es. Marco, alle 7:45" /></label>
@@ -395,7 +401,7 @@ function FoglioPrimaDopo({ s, c, quando, chiudi }: { s: Impegno; c: Comuni; quan
     if (prima && v('entro') && s.data && v('entro') > s.data) { setErrore(`Deve essere pronto prima di ${giorno(s.data)}: metti una data entro quel giorno.`); return; }
     if (!prima && v('entro') && s.data && v('entro') < s.data) { setErrore(`Viene dopo ${giorno(s.data)}: metti una data da quel giorno in poi.`); return; }
     try {
-      const nuovo = Impegno.parse(await azioni.nuovo(c.d.profilo.id, 'agenda', { tit: v('tit'), tipo: tipo === 'sentire' ? 'altro' : tipo, entro: v('entro') || null,
+      const nuovo = Impegno.parse(await azioni.nuovo(c.d.profilo.id, 'agenda', { tit: v('tit'), tipo, entro: v('entro') || null,
         per_id: prima ? s.id : null, origine_id: s.origine_id, aree: s.aree }));
       if (!prima) await azioni.collegaA(c.d.profilo.id, { tipo: 'impegno', id: s.id }, { tipo: 'impegno', id: nuovo.id });
       await c.esegui(Promise.resolve());
@@ -405,7 +411,7 @@ function FoglioPrimaDopo({ s, c, quando, chiudi }: { s: Impegno; c: Comuni; quan
   return (
     <FoglioBasso titolo={prima ? 'Una cosa da fare prima' : 'Una cosa da fare dopo'} chiudi={chiudi}>
       <form className="im-form" onSubmit={(e) => void salva(e)} noValidate>
-        <p className="tf-foglio-sotto">{prima ? 'Prima' : 'Dopo'} di <b>{s.tit}</b>{s.data ? ` (${giorno(s.data)})` : ''}: comparirà in agenda e nel percorso, collegata a questo.</p>
+        <p className="tf-foglio-sotto">{prima ? 'Prima di' : 'Dopo'} <b>«{s.tit}»</b>{s.data ? ` (${giorno(s.data)})` : ''}: comparirà in agenda e nel percorso, collegata a questo.</p>
         <span className="tf-lab">Che cos'è *</span>
         <div className="im-scelte tipi" role="radiogroup">
           {COSE.map(([k, ico, t, sotto]) => (
@@ -421,7 +427,7 @@ function FoglioPrimaDopo({ s, c, quando, chiudi }: { s: Impegno; c: Comuni; quan
   );
 }
 
-/** Nome e tipo: il nome non puo' restare vuoto. */
+/** Nome e tipo: il nome non può restare vuoto. */
 function FoglioNome({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: () => void }) {
   const [errore, setErrore] = useState<string>();
   async function salva(e: FormEvent<HTMLFormElement>) {
@@ -445,15 +451,23 @@ function FoglioNome({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: () => voi
   );
 }
 
-/** Un passo «fatto» gia' segnato: si apre, oppure si torna indietro. */
+/** Un passo «fatto» già segnato: si apre, oppure si torna indietro. */
 function FoglioGiaFatto({ s, ev, c, chiudi }: { s: Impegno; ev: Evento | null; c: Comuni; chiudi: () => void }) {
+  const [errore, setErrore] = useState<string>();
+  const la = s.tipo === 'visita' ? 'la visita' : 'l\'esame';
+  async function indietro() {
+    setErrore(undefined);
+    try { await azioni.nonFatto(s); await c.esegui(Promise.resolve()); chiudi(); } catch (x) { setErrore(messaggio(x)); }
+  }
   return (
     <FoglioBasso titolo={s.tipo === 'visita' ? 'Visita fatta' : 'Esame fatto'} chiudi={chiudi}>
       <div className="im-form">
-        <p className="tf-foglio-sotto"><b>{s.tit}</b>{ev ? ` · ${giorno(ev.data, !quest(ev.data))}` : ''}</p>
-        {ev && <button type="button" className="im-btn" onClick={() => { chiudi(); c.vai('storia', ev.id); }}>Apri {s.tipo === 'visita' ? 'la visita' : 'l\'esame'}</button>}
-        {c.puoScrivere && <button type="button" className="tf-link im-indietro" onClick={() => { void c.esegui(azioni.nonFatto(s)); chiudi(); }}>↩ non è stato fatto: torna indietro</button>}
-        {ev && <p className="im-nota">Tornando indietro, anche {s.tipo === 'visita' ? 'la visita registrata' : 'l\'esame registrato'} si toglie dall'archivio. Se c'è già scritto qualcosa (testo, valori, documenti) non si tocca: te lo dico.</p>}
+        <Modifichi di={s.tit} cosa={`se ${la} è stat${s.tipo === 'visita' ? 'a fatta' : 'o fatto'} davvero${ev ? ` (segnato ${giorno(ev.data, !quest(ev.data))})` : ''}`} />
+        {ev && <button type="button" className="im-btn" onClick={() => { chiudi(); c.vai('storia', ev.id); }}>Apri {la} registrat{s.tipo === 'visita' ? 'a' : 'o'}: lì correggi giorno, posto, testo</button>}
+        {c.puoScrivere && <button type="button" className="tf-link im-indietro" onClick={() => void indietro()}>↩ non è stat{s.tipo === 'visita' ? 'a fatta' : 'o fatto'}: rimetti da fare</button>}
+        {errore && err(errore)}
+        {errore && ev && <p className="im-nota">Se invece è giusto che sia fatto ma qualcosa è sbagliato, apri {la} registrat{s.tipo === 'visita' ? 'a' : 'o'} qui sopra e correggi da lì.</p>}
+        {!errore && ev && <p className="im-nota">Tornando indietro, anche {s.tipo === 'visita' ? 'la visita registrata' : 'l\'esame registrato'} si toglie dall'archivio. Se c'è già qualcosa di suo (testo, valori, documenti, passi nati) non si tocca, e qui ti dico cosa.</p>}
       </div>
     </FoglioBasso>
   );

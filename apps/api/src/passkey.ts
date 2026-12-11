@@ -8,7 +8,7 @@
  * la firma dopo Face ID, il server verifica la firma con la chiave pubblica.
  * Volto e impronta non lasciano mai il dispositivo.
  *
- * L'identita' del sito (rpID) e' il nome a dominio da cui arriva la richiesta:
+ * L'identita' del sito (rpID) è il nome a dominio da cui arriva la richiesta:
  * una passkey di app.quadroclinico.it non vale altrove (dev, staging, imitazioni).
  * Il codice via email resta sempre come riserva.
  */
@@ -44,7 +44,7 @@ function sito(c: Context<Contesto>) {
   return { rpID: u.hostname, origine: u.origin };
 }
 
-/** «iPhone», «Mac», «Android»…: un nome leggibile per l'elenco, che l'utente puo' cambiare. */
+/** «iPhone», «Mac», «Android»…: un nome leggibile per l'elenco, che l'utente può cambiare. */
 export function nomeDispositivo(ua: string): string {
   if (/iPhone/.test(ua)) return 'iPhone';
   if (/iPad/.test(ua)) return 'iPad';
@@ -62,7 +62,7 @@ const mia = (r: Riga): PasskeyMia => ({ id: r.id, nome: r.nome, creata: r.creata
 async function avvisa(env: Contesto['Bindings'], email: string, oggetto: string, testo: string) {
   if (!env.RESEND_API_KEY) return;
   try { await inviaEmail(env.RESEND_API_KEY, env.MITTENTE_EMAIL ?? 'Quadro <onboarding@resend.dev>', { a: email, oggetto, testo }, env.RISPONDI_A_EMAIL); }
-  catch { /* l'avviso e' una cortesia: non blocca l'operazione */ }
+  catch { /* l'avviso è una cortesia: non blocca l'operazione */ }
 }
 
 /** Consuma una sfida (una volta sola, anche con due richieste insieme) e ne restituisce l'impronta. */
@@ -143,10 +143,10 @@ passkey.post('/registra', richiediUtente, async (c) => {
       voceRegistro(c.env.DB, { utenteId: io.id, azione: 'accesso', risorsa: 'passkey', dettaglio: { fase: 'passkey_attivata' } }),
     ]);
   } catch {
-    return c.json({ errore: "Questo dispositivo e' gia' attivo" }, 409);
+    return c.json({ errore: "Questo dispositivo è già attivo" }, 409);
   }
   await avvisa(c.env, io.email, 'Hai attivato l\'accesso con Face ID o impronta',
-    `Su Quadro Clinico e' stato attivato l'accesso senza codice su «${nome}».\n\n` +
+    `Su Quadro Clinico è stato attivato l'accesso senza codice su «${nome}».\n\n` +
     `Se sei stato tu, non devi fare niente. Se non sei stato tu, entra con il codice via email e toglilo da «Il tuo account», poi scrivici rispondendo a questa email.\n`);
   const r = await c.env.DB.prepare('SELECT id, nome, creata, ultimo_uso, sincronizzata FROM passkey WHERE id = ?').bind(info.credential.id).first<Riga>();
   return c.json(mia(r!), 201);
@@ -175,7 +175,7 @@ passkey.delete('/:id', richiediUtente, async (c) => {
     voceRegistro(c.env.DB, { utenteId: io.id, azione: 'accesso', risorsa: 'passkey', dettaglio: { fase: 'passkey_tolta' } }),
   ]);
   await avvisa(c.env, io.email, 'Hai tolto un accesso con Face ID o impronta',
-    `Su Quadro Clinico e' stato tolto l'accesso senza codice da «${p.nome}». Da quel dispositivo si entra di nuovo con il codice via email.\n\n` +
+    `Su Quadro Clinico è stato tolto l'accesso senza codice da «${p.nome}». Da quel dispositivo si entra di nuovo con il codice via email.\n\n` +
     `Se non sei stato tu, rispondi a questa email.\n`);
   return c.json({ tolta: true });
 });
@@ -185,7 +185,7 @@ passkey.delete('/:id', richiediUtente, async (c) => {
 
 passkey.post('/accesso/opzioni', async (c) => {
   const env = c.env;
-  if (!env.AUTH_SEGRETO) return c.json({ errore: "L'accesso non e' ancora configurato" }, 503);
+  if (!env.AUTH_SEGRETO) return c.json({ errore: "L'accesso non è ancora configurato" }, 503);
   const adesso = Date.now();
   const ipHash = await impronta(env.AUTH_SEGRETO, 'ip:' + (c.req.header('CF-Connecting-IP') ?? ''));
   const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM sfide_passkey WHERE ip_hash = ? AND creata > ?').bind(ipHash, iso(adesso - 60 * MINUTO)).first<{ n: number }>();
@@ -193,7 +193,7 @@ passkey.post('/accesso/opzioni', async (c) => {
   const opzioni = await generateAuthenticationOptions({ rpID: sito(c).rpID, userVerification: 'required', allowCredentials: [] });
   const id = nuovoId('sf');
   await env.DB.batch([
-    // le sfide vecchie non servono piu' a niente
+    // le sfide vecchie non servono più a niente
     env.DB.prepare('DELETE FROM sfide_passkey WHERE scade < ?').bind(iso(adesso - 24 * 60 * MINUTO)),
     env.DB.prepare('INSERT INTO sfide_passkey (id, scopo, sfida_hash, creata, scade, ip_hash) VALUES (?, ?, ?, ?, ?, ?)')
       .bind(id, 'accesso', await sha256(opzioni.challenge), iso(adesso), iso(adesso + SFIDA_MINUTI * MINUTO), ipHash),
@@ -217,7 +217,7 @@ passkey.post('/accesso', async (c) => {
     return c.json(NO, 400);
   };
   if (!p) return negato('passkey_sconosciuta');
-  // la passkey dice di chi e': deve coincidere con il proprietario salvato
+  // la passkey dice di chi è: deve coincidere con il proprietario salvato
   if (risposta.response.userHandle && isoUint8Array.toUTF8String(isoBase64URL.toBuffer(risposta.response.userHandle)) !== p.utente_id) return negato('passkey_utente_diverso');
   if (p.stato !== 'attivo') return negato('utente_non_attivo');
   const { rpID, origine } = sito(c);

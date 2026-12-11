@@ -1,8 +1,8 @@
 /*
  * «Nasce da»: la scelta guidata dei passi da cui nasce un passo. Al posto di una tendina con tutti
  * gli eventi in fila, un foglio con la ricerca, i passi scelti in cima, gli altri raggruppati per
- * percorso, e in fondo quelli che non possono esserne l'origine, ciascuno con il suo perche'
- * (viene dopo, oppure nasce gia' da questo passo: si chiuderebbe un giro). Le stesse regole le
+ * percorso, e in fondo quelli che non possono esserne l'origine, ciascuno con il suo perché
+ * (viene dopo, oppure nasce già da questo passo: si chiuderebbe un giro). Le stesse regole le
  * controlla l'API; qui servono a non far scoprire l'errore solo al salvataggio.
  */
 import { useMemo, useState } from 'react';
@@ -52,14 +52,14 @@ function Foglio({ d, scelti, metti, escludi, data, di, chiudi }: Props & { di: M
   const q = testo.trim().toLowerCase();
   const trova = (e: Evento) => !q || [e.tit, e.dove, e.chi, TIPI_EVENTO[e.tipo]?.eti, corto(e.data)].some((x) => x?.toLowerCase().includes(q));
   const perche = (e: Evento): string | null => {
-    if (giu.has(e.id)) return "nasce gia' da questo passo: si chiuderebbe un giro";
+    if (giu.has(e.id)) return "nasce già da questo passo: si chiuderebbe un giro";
     if (data && e.data > data) return `viene dopo questo passo (${corto(data)})`;
     return null;
   };
   const candidati = d.eventi.filter((e) => e.id !== escludi && !scelti.includes(e.id) && trova(e)).sort((a, b) => (a.data < b.data ? 1 : -1));
   const no = candidati.filter((e) => perche(e));
   const si = candidati.filter((e) => !perche(e));
-  /* raggruppati per percorso (i passi senza percorso in fondo), il percorso piu' recente prima */
+  /* raggruppati per percorso (i passi senza percorso in fondo), il percorso più recente prima */
   const gruppi = new Map<string, { p: Percorso | null; ev: Evento[] }>();
   for (const e of si) {
     const p = di.get(e.id); const k = p && p.membri.length > 1 ? p.radice.id : '';
@@ -80,7 +80,7 @@ function Foglio({ d, scelti, metti, escludi, data, di, chiudi }: Props & { di: M
   };
   return (
     <FoglioBasso titolo="Da quale passo nasce?" chiudi={chiudi}>
-      <p className="tf-foglio-sotto">La visita che l'ha prescritto, il referto mandato al medico… Se nasce da piu' passi, aggiungili uno alla volta.</p>
+      <p className="tf-foglio-sotto">La visita che l'ha prescritto, il referto mandato al medico… Se nasce da più passi, aggiungili uno alla volta.</p>
       <div className="origini-cerca"><input value={testo} onChange={(e) => setTesto(e.target.value)} placeholder="🔍 Cerca un passo: titolo, data, luogo…" aria-label="Cerca un passo" autoFocus /></div>
       <div className="tf origini-lista">
         {!si.length && !no.length && <p className="empty">Nessun passo trovato.</p>}

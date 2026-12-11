@@ -70,7 +70,7 @@ describe('famiglie e gruppi', () => {
     await aggiungi(anna, { nome: 'Anna', cognome: 'Bianchi', codice_fiscale: CF.Io, relazione: 'io', base_giuridica: 'se_stesso' });
     const r = await anna.post('/api/persone', { ...base, nome: 'Giulio', cognome: 'Bianchi', codice_fiscale: CF.Giulio, relazione: 'io', base_giuridica: 'se_stesso' });
     expect(r.status).toBe(409);
-    expect(((await r.json()) as { errore: string }).errore).toMatch(/profilo c'e' gia'/);
+    expect(((await r.json()) as { errore: string }).errore).toMatch(/profilo c'è già/);
     expect((await anna.post('/api/persone', { ...base, nome: 'Giulio', cognome: 'Bianchi', codice_fiscale: CF.Giulio, relazione: 'madre' })).status).toBe(400);
     expect((await anna.post('/api/persone', { ...base, nome: 'Giulio', cognome: 'Bianchi', codice_fiscale: CF.Giulio, relazione: 'cugino di campagna' })).status).toBe(400);
     expect(conta('SELECT COUNT(*) AS n FROM persone')).toBe(1);

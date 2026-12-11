@@ -24,7 +24,7 @@ function ricorda(email: string | null) {
   } catch { /* senza memoria del browser si resta nella pagina */ }
 }
 
-/** La posta web del dominio dell'email, se e' una di quelle note: un tocco per andare a leggere il codice. */
+/** La posta web del dominio dell'email, se è una di quelle note: un tocco per andare a leggere il codice. */
 function postaDi(email: string): [string, string] | null {
   const d = email.split('@')[1] ?? '';
   if (/^(gmail|googlemail)\.com$/.test(d)) return ['Apri Gmail', 'https://mail.google.com/mail/u/0/#search/from%3Aquadroclinico.it'];
@@ -35,7 +35,7 @@ function postaDi(email: string): [string, string] | null {
   return null;
 }
 
-/** Ingresso con codice via email: email, poi codice. Registrarsi e' entrare la prima volta. */
+/** Ingresso con codice via email: email, poi codice. Registrarsi è entrare la prima volta. */
 export function Accesso({ onEntrato, invito, passi }: { onEntrato: (io: Io) => void; invito: AnteprimaInvito | null; passi: string[] }) {
   const [email, setEmailStato] = useState<string | null>(inCorso);
   const setEmail = (e: string | null) => { ricorda(e); setEmailStato(e); };
@@ -47,7 +47,7 @@ export function Accesso({ onEntrato, invito, passi }: { onEntrato: (io: Io) => v
 function Email({ invito, passi, inviato, onEntrato }: { invito: AnteprimaInvito | null; passi: string[]; inviato: (email: string) => void; onEntrato: (io: Io) => void }) {
   const [errore, setErrore] = useState<string>();
   const [invio, setInvio] = useState(false);
-  /* su questo dispositivo la passkey e' gia' attiva: in cima «Entra con Face ID» */
+  /* su questo dispositivo la passkey è già attiva: in cima «Entra con Face ID» */
   const qui = passkey.supportata() && Boolean(passkey.idQui());
   const [sblocco, setSblocco] = useState(false);
   /* e in ogni caso il browser la propone dentro il campo email, se la conosce */
@@ -81,7 +81,7 @@ function Email({ invito, passi, inviato, onEntrato }: { invito: AnteprimaInvito 
         <div className="acc-invito" role="note">
           <span className="av" aria-hidden="true">{invito.da.slice(0, 1).toUpperCase()}</span>
           <span><b>{invito.da} ti ha invitato</b> {invito.ruolo === 'lettore' ? 'a vedere' : 'ad aiutarlo a seguire'} {invito.persona ? <b>{invito.persona}</b> : 'una persona'}.
-            <small>Entra con l'email a cui e' arrivato l'invito ({invito.email}).</small></span>
+            <small>Entra con l'email a cui è arrivato l'invito ({invito.email}).</small></span>
         </div>
       )}
       {qui && !invito ? <>
@@ -92,7 +92,7 @@ function Email({ invito, passi, inviato, onEntrato }: { invito: AnteprimaInvito 
       </> : <>
         <Passi nomi={passi} ora={0} />
         <h2 className="tit">Entra o crea il tuo account</h2>
-        <p className="acc-sub">Ti mandiamo un codice di 6 cifre. Niente password: se e' la prima volta, l'account nasce da solo.</p>
+        <p className="acc-sub">Ti mandiamo un codice di 6 cifre. Niente password: se è la prima volta, l'account nasce da solo.</p>
       </>}
       <label className="acc-lab" htmlFor="acc-email">La tua email</label>
       {/* «webauthn»: il browser propone qui la passkey, se ne ha una per Quadro */}
@@ -137,7 +137,7 @@ function Codice({ email, cambia, onEntrato, passi }: { email: string; cambia: ()
     const c = v.replace(/\D/g, '').slice(0, 6);
     setCodice(c);
     if (errore && c) setErrore(undefined);
-    if (c.length === 6) void verifica(c);   // entra da solo appena e' completo (anche incollato)
+    if (c.length === 6) void verifica(c);   // entra da solo appena è completo (anche incollato)
   };
   async function altro() {
     setInvio(true); setErrore(undefined); setRimandato(false);
@@ -160,7 +160,7 @@ function Codice({ email, cambia, onEntrato, passi }: { email: string; cambia: ()
       {errore && <p role="alert" className="acc-err">{errore}</p>}
       {posta && <p style={{ margin: '14px 0 0' }}><a className="acc-sec" href={posta[1]} target="_blank" rel="noopener noreferrer">{posta[0]}</a></p>}
       <div className="acc-box">
-        <b>Non e' arrivato?</b>
+        <b>Non è arrivato?</b>
         <p>Guarda nello spam o nelle «Promozioni». {attesa > 0
           ? <>Puoi chiederne un altro tra <b style={{ display: 'inline', color: 'var(--a-ink)' }}>0:{String(attesa).padStart(2, '0')}</b>: vale solo l'ultimo.</>
           : <>Vale solo l'ultimo codice ricevuto. <button type="button" className="acc-link" disabled={invio} onClick={altro}>Mandamene un altro</button></>}</p>

@@ -1,10 +1,11 @@
 /*
  * Percorsi, secondo rilascio.
- * - «Richiesto da»: un esame chiesto da piu' medici e' un esame solo con piu' origini. Ogni
+ * - «Richiesto da»: un esame chiesto da più medici è un esame solo con più origini. Ogni
  *   richiesta dice cosa chiedeva quel medico; i valori in comune compaiono in tutte.
- * - «Collegato a»: un passo collegato a cose gia' registrate (visite ed esami, impegni anche fatti,
- *   documenti, medicine). Non e' «nasce da»: dice solo che le cose vanno insieme.
+ * - «Collegato a»: un passo collegato a cose già registrate (visite ed esami, impegni anche fatti,
+ *   documenti, medicine). Non è «nasce da»: dice solo che le cose vanno insieme.
  */
+import { Modifichi } from './Apri';
 import { useMemo, useState } from 'react';
 import { TIPI_DOCUMENTO, type Evento, type TipoDocumento } from '@quadro/shared';
 import { TIPI_EVENTO, corto, numero } from './comuni';
@@ -29,7 +30,7 @@ const breve = (d: Dati, o: Evento) => {
 
 export function origini(e: Evento): string[] { return [...new Set([...(e.origine_id ? [e.origine_id] : []), ...e.anche_da])]; }
 
-/** «Richiesto da · N»: per un esame con una o piu' origini. */
+/** «Richiesto da · N»: per un esame con una o più origini. */
 export function RichiestoDa({ e, c }: { e: Evento; c: Comuni }) {
   const { d, vai, puoScrivere, esegui } = c;
   const [scegli, setScegli] = useState<string | null>(null);
@@ -73,7 +74,7 @@ function AggiungiRichiesta({ e, c, chiudi, esegui }: { e: Evento; c: Comuni; chi
   const ora = origini(e);
   return (
     <FoglioBasso titolo="Un'altra richiesta" chiudi={chiudi}>
-      <p className="tf-foglio-sotto">Da quale visita (o «ho sentito il medico») e' stato chiesto anche questo esame?</p>
+      <p className="tf-foglio-sotto">Da quale visita (o «ho sentito il medico») è stato chiesto anche questo esame?</p>
       <div style={{ padding: '0 18px 8px' }}>
         <SceltaOrigini d={c.d} scelti={ora} escludi={e.id} data={e.data}
           metti={(ids) => { void esegui(azioni.modifica('eventi', e.id, { origine_id: ids[0] ?? null, anche_da: ids.slice(1) })).then(chiudi); }} />
@@ -113,7 +114,7 @@ function FoglioRichiesta({ e, c, da, chiudi }: { e: Evento; c: Comuni; da: Event
   );
 }
 
-/** Per i valori di un esame chiesto da piu' medici: chi aveva chiesto quel parametro. */
+/** Per i valori di un esame chiesto da più medici: chi aveva chiesto quel parametro. */
 export function chiHaChiesto(d: Dati, e: Evento, analita: string): string | null {
   const r = d.richieste.filter((x) => x.evento_id === e.id && x.analita_id === analita);
   if (!r.length) return null;
@@ -158,7 +159,7 @@ function voci(d: Dati): Voce[] {
     ...[...d.eventi].sort((a, b) => (a.data < b.data ? 1 : -1)).map((e): Voce => {
       const t = TIPI_EVENTO[e.tipo] ?? TIPI_EVENTO.nota!; const p = di.get(e.id);
       return { k: `evento:${e.id}`, cosa: { tipo: 'evento', id: e.id }, tit: e.tit || t.eti, ico: t.icona, col: t.colore, gruppo: 'esami',
-        sotto: [corto(e.data), t.eti, p && p.membri.length > 1 ? `gia' in «${nomeDi(p, d)}»` : ''].filter(Boolean).join(' · ') };
+        sotto: [corto(e.data), t.eti, p && p.membri.length > 1 ? `già in «${nomeDi(p, d)}»` : ''].filter(Boolean).join(' · ') };
     }),
     ...[...d.agenda].sort((a, b) => ((a.data ?? a.entro ?? '') < (b.data ?? b.entro ?? '') ? 1 : -1)).map((s): Voce => {
       const t = TIPI_EVENTO[s.tipo] ?? TIPI_EVENTO.altro!;
@@ -205,7 +206,7 @@ export function CollegatoA({ x, c, propri = [], soloElenco = false }: { x: Cosa;
   return (
     <section className="dt-sez">
       <div className="ri-testa"><h3>Collegato a{legati.length ? ` · ${legati.length}` : ''}</h3>
-        {puoScrivere && <button type="button" className="tf-link" onClick={() => setApri(true)}>＋ collega a qualcosa che c'e' gia'</button>}</div>
+        {puoScrivere && <button type="button" className="tf-link" onClick={() => setApri(true)}>＋ collega a qualcosa che c'è già</button>}</div>
       {legati.length > 0 && <div className="dt-lista">
         {legati.map((v) => (
           <button key={v.k} className="dt-rim" onClick={() => vaiA(v)} style={{ ['--r' as string]: v.col }}>
@@ -218,7 +219,7 @@ export function CollegatoA({ x, c, propri = [], soloElenco = false }: { x: Cosa;
   );
 }
 
-/** Il foglio «Collega a qualcosa che c'e' gia'»: ricerca, schede, caselle; «Fatto» salva le differenze. */
+/** Il foglio «Collega a qualcosa che c'è già»: ricerca, schede, caselle; «Fatto» salva le differenze. */
 export function CollegaA({ x, c, propri, chiudi }: { x: Cosa; c: Comuni; propri: string[]; chiudi: () => void }) {
   const { d, esegui } = c;
   const prima = useMemo(() => collegatiA(d, x), [d, x]);
@@ -229,7 +230,7 @@ export function CollegaA({ x, c, propri, chiudi }: { x: Cosa; c: Comuni; propri:
   const q = testo.trim().toLowerCase();
   const tutte = voci(d).filter((v) => v.k !== chiave(x) && !propri.includes(v.k)
     && (gruppo === 'tutto' || v.gruppo === gruppo) && (!q || `${v.tit} ${v.sotto}`.toLowerCase().includes(q)));
-  // in cima cio' che e' gia' collegato; per gruppo al massimo 30 righe (la ricerca trova il resto)
+  // in cima cio' che è già collegato; per gruppo al massimo 30 righe (la ricerca trova il resto)
   const perGruppo = (['esami', 'impegni', 'documenti', 'medicine'] as Gruppo[]).map((g) => {
     const l = tutte.filter((v) => v.gruppo === g);
     return [g, [...l.filter((v) => scelti.has(v.k)), ...l.filter((v) => !scelti.has(v.k)).slice(0, gruppo === 'tutto' ? 8 : 30)]] as const;
@@ -248,7 +249,9 @@ export function CollegaA({ x, c, propri, chiudi }: { x: Cosa; c: Comuni; propri:
     setInvio(false); chiudi();
   }
   return (
-    <FoglioBasso titolo="Collega a qualcosa che c'e' gia'" chiudi={chiudi}>
+    <FoglioBasso titolo="Collega a qualcosa che c'è già" chiudi={chiudi}>
+      <Modifichi di={(x.tipo === 'evento' ? d.eventi.find((e) => e.id === x.id)?.tit : x.tipo === 'impegno' ? d.agenda.find((s) => s.id === x.id)?.tit : '') || 'questa voce'}
+        cosa="i collegamenti: a quali documenti, medicine, visite o esami è legata" />
       <div className="origini-cerca"><input value={testo} onChange={(e) => setTesto(e.target.value)} placeholder="🔍 Cerca: referto, esame, medicina…" aria-label="Cerca" /></div>
       <div className="co-schede" role="tablist">
         {GRUPPI.map(([g, eti]) => <button key={g} type="button" role="tab" aria-selected={gruppo === g} onClick={() => setGruppo(g)}>{eti}</button>)}
