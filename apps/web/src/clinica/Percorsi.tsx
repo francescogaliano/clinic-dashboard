@@ -260,6 +260,7 @@ function Passo({ n, c, primo = false }: { n: Nodo; c: Comuni; primo?: boolean })
     const docs = d.documenti.filter((x) => x.evento_id === ev.id).length;
     return (
       <button className={`casc-st${primo ? ' primo' : ''}`} style={{ ['--t' as string]: t?.colore }} onClick={() => vai('storia', ev.id)}>
+        <span className="casc-pin" aria-hidden="true">{iconaNodo(n, c)}</span>
         <span className="q"><b>{t?.eti}</b>{ICONE_MODALITA[ev.modalita] && ` ${NOMI_MODALITA[ev.modalita]}`} · {corto(ev.data)}{ev.dove && ` · ${ev.dove}`}</span>
         <span className="tt">{ICONE_MODALITA[ev.modalita] && `${ICONE_MODALITA[ev.modalita]} `}{ev.tit}</span>
         {n.ospite ? <span className="casc-anche comune">⇄ in comune con «{inComune(ev.id, ev.origine_id, c)}»</span>
@@ -273,6 +274,7 @@ function Passo({ n, c, primo = false }: { n: Nodo; c: Comuni; primo?: boolean })
     const s = n.s, t = TIPI_EVENTO[s.tipo];
     return (
       <button className="casc-st fut" style={{ ['--t' as string]: t?.colore ?? 'var(--terapia)' }} onClick={() => vai('agenda', s.id)}>
+        <span className="casc-pin" aria-hidden="true">{iconaNodo(n, c)}</span>
         <span className="q"><b>{t?.eti ?? 'Impegno'}</b> · {s.data ? corto(s.data) : s.entro ? `entro ${corto(s.entro)}` : 'da fissare'}{s.priorita && ` · priorita' ${s.priorita}`}</span>
         <span className="tt">{s.tit}</span>
         {n.ospite ? <span className="casc-anche comune">⇄ in comune con «{inComune(s.id, s.origine_id, c)}»</span>
