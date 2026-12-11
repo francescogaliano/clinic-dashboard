@@ -203,8 +203,9 @@ eventi.patch('/eventi/:id', limiteJson, async (c) => {
   if (m.tipo) {
     // l'evento chiude un impegno: non puo' cambiare genere (una visita resta visita, un esame resta esame)
     const gruppo = (t: string) => (t === 'visita' || t === 'sentire' ? 'v' : t === 'esame' || t === 'imaging' ? 'e' : t);
-    const chiude = await c.env.DB.prepare('SELECT tipo FROM scadenze WHERE evento_id = ? LIMIT 1').bind(id).first<{ tipo: string }>();
-    if (chiude && ['visita', 'esame', 'imaging', 'sentire'].includes(chiude.tipo) && gruppo(chiude.tipo) !== gruppo(m.tipo))
+    // tutti gli impegni che chiude (possono essere piu' d'uno): nessuno deve cambiare genere
+    const chiude = (await c.env.DB.prepare(`SELECT tipo FROM scadenze WHERE evento_id = ? AND tipo IN ('visita', 'esame', 'imaging', 'sentire')`).bind(id).all<{ tipo: string }>()).results;
+    if (chiude.some((x) => gruppo(x.tipo) !== gruppo(m.tipo!)))
       return c.json({ errore: "Chiude un appuntamento in agenda di un altro tipo: prima scollegalo, poi cambia il tipo" }, 400);
   }
   if (m.tipo && m.tipo !== 'esame' && m.tipo !== 'imaging') {

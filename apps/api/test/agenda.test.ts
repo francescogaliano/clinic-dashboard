@@ -614,4 +614,14 @@ describe('analisi della logica, quarto giro (11/12): il ritorno non perde niente
     expect(passo(sc, 'impegnativa')).toMatchObject({ stato: 'fatto', fatto_il: '2026-12-08' });
     expect(passo(sc, 'fatto')?.stato).toBe('da_fare');
   });
+
+  it('un evento che chiude due impegni non cambia genere se anche uno solo dei due lo vieta', async () => {
+    const a = await prepara(await entraConConsensi(b, 'anna@esempio.it'));
+    const cert = await a.nuovo({ tit: 'Certificato', tipo: 'certificato' });
+    const es = await a.nuovo({ tit: 'Esame', tipo: 'esame' });
+    const fe = Impegno.parse(await (await a.c.post(`/api/agenda/${es.id}/fatto`, { crea: { data: '2026-12-08' } })).json());
+    expect((await a.c.post(`/api/agenda/${cert.id}/fatto`, { evento_id: fe.evento_id })).status).toBe(200);
+    expect((await a.c.patch(`/api/eventi/${fe.evento_id}`, { tipo: 'visita' })).status).toBe(400);
+    expect((await a.c.patch(`/api/eventi/${fe.evento_id}`, { tipo: 'imaging' })).status).toBe(200);
+  });
 });
