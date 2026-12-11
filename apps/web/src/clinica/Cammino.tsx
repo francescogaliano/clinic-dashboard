@@ -80,7 +80,7 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
   return (
     <button type="button" aria-pressed={scelto} className={`ml${spento ? ' spento' : ''}${scelto ? ' scelto' : ''}`} style={{ ['--c' as string]: coloreDi(p, c) }} onClick={() => apri(p.radice.id)}>
       <span className="ml-testa">{nome ? <b>{nome}</b> : <b className="tf-senzanome">Senza nome · nasce da {p.radice.tit}</b>}
-        <small>{eventi.length + aperti.length} passi · dal {corto(p.dal)} ›</small></span>
+        {scelto !== undefined ? <small className={scelto ? 'ml-scelto' : ''}>{scelto ? '✓ scelto' : 'tocca per sceglierlo'}</small> : <small>{eventi.length + aperti.length} passi · dal {corto(p.dal)} ›</small>}</span>
       <span className="ml-linea" aria-hidden="true">
         {prima > 0 && <><em>…{prima}</em><u /></>}
         {fatti.map((e, i) => <span key={e.id} className="ml-tr">{i > 0 && <u />}<i style={{ ['--s' as string]: colTipo(e.tipo) }} /></span>)}
@@ -314,15 +314,18 @@ export function CollegaPercorso({ c, radice, chiudi }: { c: Comuni; radice: stri
         <p className="tf-nota" style={{ marginTop: 0 }}>«{titolo(p)}» · dal {corto(p.dal)}</p>
         <div className="tf-sez"><span className="tf-lab">Con quale?</span></div>
         {!altri.length && <p className="empty">Non ci sono altri percorsi.</p>}
-        {altri.map((x) => <LineaMetro key={x.radice.id} p={x} c={c} apri={setAltro} scelto={altro === x.radice.id} />)}
+        {altri.map((x) => <LineaMetro key={x.radice.id} p={x} c={c} apri={(id) => { setAltro(id); setErrore(undefined); }} scelto={altro === x.radice.id} />)}
         <div className="tf-sez"><span className="tf-lab">Come sono legati?</span></div>
         <div className="cp-modi" role="radiogroup" aria-label="Come sono legati">
-          <button type="button" role="radio" aria-checked={modo === 'stesso'} onClick={() => setModo('stesso')}>
+          <button type="button" role="radio" aria-checked={modo === 'stesso'} onClick={() => { setModo('stesso'); setErrore(undefined); }}>
             <i aria-hidden="true" /><span><b>Sono lo stesso percorso</b><small>Diventano uno solo, in ordine di data: per esempio una visita ortopedica e una fisiatrica per la stessa spalla.</small></span></button>
-          <button type="button" role="radio" aria-checked={modo === 'comune'} onClick={() => setModo('comune')}>
+          <button type="button" role="radio" aria-checked={modo === 'comune'} onClick={() => { setModo('comune'); setErrore(undefined); }}>
             <i aria-hidden="true" /><span><b>Restano due, ma hanno un passo in comune</b><small>Per esempio un esame chiesto da tutti e due i medici, o un controllo dopo i risultati di entrambi.</small></span></button>
         </div>
-        <div className="cp-piede"><button type="button" className="primary" disabled={!altro || !modo} onClick={() => {
+        {errore && <p className="alrt" role="alert">{errore}</p>}
+        <div className="cp-piede"><button type="button" className="primary" onClick={() => {
+          /* mai un bottone muto: se manca qualcosa, lo dice */
+          if (!altro || !modo) { setErrore(!altro && !modo ? 'Scegli il percorso da collegare (tocca la sua linea) e come sono legati.' : !altro ? 'Scegli il percorso da collegare: tocca la sua linea qui sopra.' : 'Scegli come sono legati.'); return; }
           setErrore(undefined);
           if (modo === 'stesso' && q) { const tronco = p.radice.data <= q.radice.data ? p : q; setNome(d.nomiPercorso.get(tronco.radice.id) ?? d.nomiPercorso.get((tronco === p ? q : p).radice.id) ?? ''); }
           setFase('avanti');
