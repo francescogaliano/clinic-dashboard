@@ -155,7 +155,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
     : ev ? { cl: 'verde', tit: `Fatto ${giorno(ev.data, !quest(ev.data))}`,
       nota: conEsito ? "c'è l'esito: lo trovi nell'esame" : visitaLike ? `cosa ha detto e i prossimi passi sono in ${parole(s.tipo).reg}` : "è nell'archivio",
       btn: [conEsito ? "📄 Apri l'esame" : visitaLike ? '📄 Apri la visita' : '📄 Apri', () => vai('storia', ev.id)] }
-    : { cl: 'verde', tit: s.fatto_il ? `Fatto ${giorno(s.fatto_il, !quest(s.fatto_il))}` : 'Fatto' };
+    : { cl: 'verde', tit: s.fatto_il && s.fatto_il <= oggiIso() ? `Fatto ${giorno(s.fatto_il, !quest(s.fatto_il))}` : 'Fatto' };
 
   /* da portare: una riga per cosa, «✓ » davanti = già preso */
   const righePorta = s.porta.split(/\n|;|,(?![^(]*\))/).map((x) => x.trim()).filter(Boolean);

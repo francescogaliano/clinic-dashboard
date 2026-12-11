@@ -78,7 +78,7 @@ function AgendaLarga(c: Comuni) {
               const ev = s.evento_id ? d.eventi.find((e) => e.id === s.evento_id) : null;
               return (
                 <div key={s.id} className="r" style={{ padding: '8px 14px', opacity: 0.75 }}>
-                  <span className="w">{corto(s.fatto_il ?? s.data ?? s.entro)}</span>
+                  <span className="w">{s.fatto_il && s.fatto_il <= oggiIso() ? corto(s.fatto_il) : '✓'}</span>
                   <span className="m">{s.tit}{ev && <small>✓ {ev.tit} del {corto(ev.data)}</small>}</span>
                   {c.puoScrivere && <button className="mini" onClick={() => void c.esegui(azioni.nonFatto(s))}>↩ non è stato fatto</button>}
                 </div>
@@ -181,7 +181,7 @@ export function AgendaRighe({ c, area, conFatti = false }: { c: Comuni; area: st
         {mostraFatti && fatti.map((s) => (
           <button type="button" key={s.id} className="tf-riga tf-spento" onClick={() => vai('agenda', s.id)}>
             <span className="tf-ico" aria-hidden="true">{(TIPI_EVENTO[s.tipo] ?? TIPI_EVENTO.altro!).icona}</span>
-            <span className="tf-t"><b>{s.tit}</b><small>{s.fatto_il ? `fatto il ${corto(s.fatto_il)}` : corto(s.data ?? s.entro)}</small></span><span className="tf-vai" aria-hidden="true">›</span>
+            <span className="tf-t"><b>{s.tit}</b><small>{s.fatto_il && s.fatto_il <= oggiIso() ? `fatto il ${corto(s.fatto_il)}` : 'fatto'}</small></span><span className="tf-vai" aria-hidden="true">›</span>
           </button>
         ))}
       </>}
