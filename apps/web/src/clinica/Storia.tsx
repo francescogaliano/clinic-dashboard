@@ -307,8 +307,7 @@ export function DettaglioEvento({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi
 
       {puoScrivere && <section className="dt-sez dt-piede">
         {e.tipo === 'visita' && <button className="mini" onClick={() => modifica('prescrizioni', e.id)}>＋ cosa ha detto il medico</button>}
-        <button className="mini" onClick={() => c.nuovo(`agenda:da:${e.id}`)}>＋ programma il seguito</button>
-        <button className="mini" onClick={() => modifica('riunisci:', e.id)}>＋ un passo che nasce da qui</button>
+        <button className="mini" onClick={() => modifica('riunisci:', e.id)}>＋ Prossimo passo</button>
         <Legami e={e} d={d} esegui={esegui} />
       </section>}
     </div>

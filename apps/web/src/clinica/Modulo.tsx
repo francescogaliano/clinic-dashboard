@@ -6,7 +6,7 @@
  */
 import { SceltaOrigini } from './Origini';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type MutableRefObject, type ReactNode } from 'react';
-import { ICONE_MODALITA, Impegno, MODALITA, NOMI_MODALITA, STATI_CONDIZIONE, TIPI_DOCUMENTO, TIPI_ESITO, TIPI_IMPEGNO, normalizzaNome, risolviValore, type TipoDocumento, suggerisciTipoDoc, PRIORITA, NOMI_PRIORITA } from '@quadro/shared';
+import { ICONE_MODALITA, Impegno, MODALITA, NOMI_MODALITA, STATI_CONDIZIONE, TIPI_DOCUMENTO, TIPI_ESITO, TIPI_IMPEGNO, normalizzaNome, risolviValore, type TipoDocumento, type Evento, suggerisciTipoDoc, PRIORITA, NOMI_PRIORITA } from '@quadro/shared';
 import { z } from 'zod';
 import { chiama, messaggio, post } from '../api';
 import { TIPI_EVENTO, corto, oggiIso, type Aree } from './comuni';
@@ -156,43 +156,65 @@ function origini(v: Valori): string[] {
 }
 
 /**
- * «Riunisci passi»: si spuntano i passi che confluiscono e si sceglie cosa ne
- * nasce. cosa = riunisci:<radice del percorso, o vuoto>, id = passo gia' scelto.
+ * «＋ Prossimo passo»: da dove nasce (uno o piu' passi, con la scelta guidata di «Nasce da») e
+ * cosa e' successo o c'e' da fare. Se i passi vengono da percorsi diversi, li' i percorsi si
+ * uniscono. cosa = riunisci:<radice del percorso, o vuoto>, id = passo da cui si parte.
  */
+const COSA_NASCE: [string, string, string, string][] = [
+  ['sentito', '✉️', 'Ho sentito il medico', 'per email, telefono, messaggio o video'],
+  ['evento', '🏥', 'Una visita fatta', 'con il suo referto'],
+  ['agenda-visita', '📅', 'Una visita da prenotare', 'un controllo, uno specialista'],
+  ['agenda-esame', '🔬', 'Un esame da fare', 'prescritto dopo questi passi'],
+  ['farmaco', '💊', 'Una medicina', 'iniziata o cambiata dopo questi passi'],
+  ['nota', '📝', 'Una nota', 'per ricordare cosa e\' venuto fuori'],
+];
 function Riunisci({ richiesta, d, chiudi, cambia }: Props) {
-  const radice = richiesta.cosa.slice('riunisci:'.length);
-  const candidati = useMemo(() => {
-    const p = radice ? percorsi(d).find((x) => x.radice.id === radice) : undefined;
-    const lista = p ? p.membri.map((m) => m.ev) : [...d.eventi].sort((a, b) => (a.data < b.data ? 1 : -1)).slice(0, 40);
-    const primo = richiesta.id ? d.eventi.find((e) => e.id === richiesta.id) : undefined;
-    return primo && !lista.includes(primo) ? [primo, ...lista] : lista;
-  }, [d, radice, richiesta.id]);
   const [scelti, setScelti] = useState<string[]>(richiesta.id ? [richiesta.id] : []);
-  const gira = (id: string) => setScelti(scelti.includes(id) ? scelti.filter((x) => x !== id) : [...scelti, id]);
   const vai = (che: string) => cambia({ cosa: `nasce:${che}:${scelti.join(',')}`, id: null });
   const n = scelti.length;
+  const ev = scelti.map((id) => d.eventi.find((e) => e.id === id)).filter((e): e is Evento => Boolean(e));
   return (
     <>
-      <Testa tit={n > 1 || !richiesta.id ? 'Riunisci in un passo nuovo' : 'Un passo che nasce da qui'} chiudi={chiudi} />
-      <div className="mbody">
-        <p className="sis-nota">Scegli i passi da cui nasce: per esempio i risultati che hai mandato al medico. Puoi sceglierne quanti vuoi.</p>
-        <div className="riunisci-lista">
-          {candidati.map((e) => { const t = TIPI_EVENTO[e.tipo]; return (
-            <label key={e.id} className="sis-riga">
-              <input type="checkbox" checked={scelti.includes(e.id)} onChange={() => gira(e.id)} />
-              <span className="t"><b>{t?.icona} {e.tit}</b><small>{corto(e.data)} · {t?.eti}</small></span>
-            </label>); })}
+      <Testa tit="Prossimo passo" chiudi={chiudi} />
+      <div className="mbody pp">
+        <p className="sis-nota">Da dove nasce? Di solito da un passo solo; se nasce da piu' passi insieme (per esempio i risultati di due esami mandati al medico), aggiungili: li' le linee si uniscono.</p>
+        {n > 1 && <Confluenza ev={ev} />}
+        <h3 className="pp-h">Nasce da{n ? ` · ${n}` : ''}</h3>
+        <SceltaOrigini d={d} scelti={scelti} metti={setScelti} escludi={null} data={null} />
+        <h3 className="pp-h">Cos'e' successo, o cosa c'e' da fare?</h3>
+        <div className="pp-scelte">
+          {COSA_NASCE.map(([k, ico, eti, sub]) => (
+            <button key={k} type="button" disabled={!n} onClick={() => vai(k)}>
+              <span className="pp-ico" aria-hidden="true">{ico}</span><span><b>{eti}</b><small>{sub}</small></span><span className="pp-vai" aria-hidden="true">›</span>
+            </button>
+          ))}
         </div>
-        <div className="fsez-h" style={{ marginTop: 14 }}><b>{n ? `Cosa nasce da ${n === 1 ? 'questo' : `questi ${n}`}?` : 'Scegli almeno un passo'}</b></div>
-        <div className="picker">
-          {([['sentito', '✉️ Ho sentito il medico', 'per email, telefono, messaggio o video'], ['agenda-visita', '📅 Una visita da prenotare', 'controllo, specialista…'],
-            ['agenda-esame', '🔬 Un esame da fare', 'prescritto dopo questi risultati'], ['evento', '🏥 Una visita gia\' fatta', 'con il suo referto'],
-            ['nota', '📝 Una nota', 'per ricordare cosa e\' venuto fuori']] as const).map(([k, eti, sub]) => (
-            <button key={k} disabled={!n} onClick={() => vai(k)}><b>{eti}</b><small>{sub}</small></button>))}
-        </div>
+        {!n && <p className="sis-nota" style={{ marginTop: 8 }}>Scegli prima almeno un passo da cui nasce.</p>}
       </div>
       <div className="mfoot" />
     </>
+  );
+}
+
+/** Il disegno di cosa succede: le linee dei passi scelti che si uniscono nel passo nuovo. */
+function Confluenza({ ev }: { ev: Evento[] }) {
+  const righe = ev.slice(0, 3), h = 30 + righe.length * 34, cy = h / 2;
+  return (
+    <svg className="pp-svg" viewBox={`0 0 340 ${h}`} role="img" aria-label="I passi scelti si uniscono nel passo nuovo">
+      {righe.map((e, i) => {
+        const y = 26 + i * 34, col = TIPI_EVENTO[e.tipo]?.colore ?? 'var(--ink-3)';
+        return (
+          <g key={e.id}>
+            <path d={`M14 ${y} H140 Q180 ${y} 196 ${cy} H240`} stroke={col} strokeWidth={4} fill="none" strokeLinecap="round" />
+            <circle cx={96} cy={y} r={7} fill={col} stroke="var(--panel)" strokeWidth={3} />
+            <text x={14} y={y - 8} fontSize={10.5} fill="var(--ink-3)">{e.tit.length > 30 ? `${e.tit.slice(0, 29)}…` : e.tit}</text>
+          </g>
+        );
+      })}
+      <path d={`M240 ${cy} H290`} stroke="var(--ink-3)" strokeWidth={4} strokeDasharray="2 8" strokeLinecap="round" fill="none" />
+      <circle cx={300} cy={cy} r={10} fill="var(--panel)" stroke="#E9B949" strokeWidth={4} />
+      <text x={300} y={cy + 26} fontSize={10.5} textAnchor="middle" fill="#D9A33A">il passo nuovo</text>
+    </svg>
   );
 }
 
@@ -209,6 +231,8 @@ function iniziali(cosa: string, d: Dati): { tipo: string; v: Valori } {
     const origini = { origine_id: ids[0] ?? null, anche_da: ids.slice(1), aree };
     if (che === 'sentito') return { tipo: 'eventi', v: { tipo: 'visita', modalita: 'email', tit: 'Sentito il medico', data: oggi, ...origini } };
     if (che === 'agenda-visita' || che === 'agenda-esame') return { tipo: 'agenda', v: { tipo: che === 'agenda-visita' ? 'visita' : 'esame', tit: '', ...origini } };
+    // una medicina nasce da un passo solo (il primo scelto)
+    if (che === 'farmaco') return { tipo: 'farmaci', v: { dal: oggi, orari: [], aree, origine_id: ids[0] ?? null } };
     return { tipo: 'eventi', v: { tipo: che === 'nota' ? 'nota' : 'visita', data: oggi, ...origini } };
   }
   if (cosa.startsWith('agenda:per:')) {

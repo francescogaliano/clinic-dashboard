@@ -23,9 +23,12 @@ export function passiDi(p: Percorso, d: Dati): { eventi: Evento[]; aperti: Impeg
   const dentro = new Set(p.membri.map((m) => m.ev.id));
   const ospiti = d.eventi.filter((e) => !dentro.has(e.id) && e.anche_da.some((x) => dentro.has(x)));
   const eventi = [...p.membri.map((m) => m.ev), ...ospiti].sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : 0));
-  const aperti = tutti(albero(d, p.radice)).flatMap((n) => (n.tipo === 'impegno' ? [n.s] : []))
+  const nelTronco = tutti(albero(d, p.radice)).flatMap((n) => (n.tipo === 'impegno' ? [n.s] : []))
     .filter((s, i, a) => !s.fatto && a.findIndex((x) => x.id === s.id) === i)
     .sort((a, b) => ((a.data ?? a.entro ?? '9999') < (b.data ?? b.entro ?? '9999') ? -1 : 1));
+  // anche gli impegni aperti che nascono «anche» da un passo di qui (un controllo chiesto da due medici)
+  const ospitiImp = d.agenda.filter((x) => !x.fatto && !nelTronco.some((y) => y.id === x.id) && x.anche_da.some((o) => dentro.has(o)));
+  const aperti = [...nelTronco, ...ospitiImp].sort((a, b) => ((a.data ?? a.entro ?? '9999') < (b.data ?? b.entro ?? '9999') ? -1 : 1));
   return { eventi, aperti };
 }
 

@@ -83,6 +83,9 @@ export type VistaP = 'cascata' | 'metro';
 const VISTA_P = 'quadro-vista-percorsi';
 
 /** La vista d'insieme: tutti i percorsi a schede (cascata) o a linee della metro (con gli incroci). */
+/** L'ultimo passo fatto di un percorso: da li' nasce di solito il prossimo. */
+const ultimoDi = (p: Percorso) => [...p.membri].sort((a, b) => (a.ev.data < b.ev.data ? 1 : -1))[0]?.ev.id ?? p.radice.id;
+
 export function Percorsi(c: Comuni & { modo?: VistaP }) {
   const { d, modifica, puoScrivere, modo } = c;
   const [vistaP, setVista] = useState<VistaP>(() => {
@@ -183,7 +186,7 @@ function Cascata({ p, c, aperto, gira }: { p: Percorso; c: Comuni; aperto: boole
         <Passo n={radice} c={c} primo />
         <Seguiti n={radice} c={c} />
         {m && <button className="casc-mossa" onClick={() => c.vai('agenda', m.s.id)}><b>Prossima mossa:</b> {m.testo}</button>}
-        {c.puoScrivere && <button className="riunisci-btn" onClick={() => c.modifica('riunisci:' + p.radice.id, '')}>＋ Riunisci passi in uno nuovo</button>}
+        {c.puoScrivere && <button className="riunisci-btn" onClick={() => c.modifica('riunisci:' + p.radice.id, ultimoDi(p))}>＋ Prossimo passo</button>}
       </div>}
     </div>
   );
@@ -287,7 +290,7 @@ function Metro({ p, c }: { p: Percorso; c: Comuni }) {
         <span className="casc-t"><b>{nomeDi(p, c.d)}</b>
           <small>dal {corto(p.dal)} · {st.totale} {st.totale === 1 ? 'passo' : 'passi'} · {st.daFare ? `${st.daFare} da fare` : 'completato'}</small></span>
         {m && <button className="metro-mossa" onClick={() => c.vai('agenda', m.s.id)}><b>prossima mossa</b><span>{m.testo}</span></button>}
-        {c.puoScrivere && <button className="riunisci-btn" onClick={() => c.modifica('riunisci:' + p.radice.id, '')}>＋ Riunisci passi</button>}
+        {c.puoScrivere && <button className="riunisci-btn" onClick={() => c.modifica('riunisci:' + p.radice.id, ultimoDi(p))}>＋ Prossimo passo</button>}
       </div>
       <div className="metro-tela">
         <svg width={w} height={h} role="img" aria-label={`Linea del percorso ${p.radice.tit}`}>
@@ -304,7 +307,7 @@ function Metro({ p, c }: { p: Percorso; c: Comuni }) {
             return <path key={`c${a.n.k}-${x.n.k}`} d={curva} stroke={col} strokeWidth={5} fill="none" strokeLinecap="round" opacity={0.85} strokeDasharray={x.fut ? '2 11' : undefined} />;
           })}
           {c.puoScrivere && f.filter((x) => x.n.tipo === 'evento').map((x) => (
-            <g key={'+' + x.n.k} className="metro-piu" role="button" tabIndex={0} aria-label="Aggiungi un passo che nasce da qui"
+            <g key={'+' + x.n.k} className="metro-piu" role="button" tabIndex={0} aria-label="Prossimo passo da qui"
               onClick={() => c.modifica('riunisci:' + p.radice.id, x.n.tipo === 'evento' ? x.n.ev.id : '')}
               onKeyDown={(e) => { if (e.key === 'Enter') c.modifica('riunisci:' + p.radice.id, x.n.tipo === 'evento' ? x.n.ev.id : ''); }}>
               <circle cx={x.x + 50} cy={x.y} r={9} />

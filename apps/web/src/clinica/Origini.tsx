@@ -39,7 +39,7 @@ export function SceltaOrigini({ d, scelti, metti, escludi, data }: Props) {
           </span>
         );
       })}
-      {gruppi.size > 1 && <p className="origini-nota">Qui si uniscono {gruppi.size} percorsi: il passo sta nel percorso del primo scelto e la mappa disegna l'incrocio con gli altri.</p>}
+      {gruppi.size > 1 && <p className="origini-nota">⇄ Qui si uniscono {gruppi.size === 2 ? 'due' : gruppi.size} percorsi ({[...gruppi].map((p) => `«${nomeDi(p, d)}»`).join(' e ')}): il passo compare in tutti.</p>}
       <button type="button" className="origini-apri" onClick={() => setAperto(true)}>{scelti.length ? '＋ aggiungi un altro passo' : '＋ scegli il passo da cui nasce'}</button>
       {aperto && <Foglio d={d} scelti={scelti} metti={metti} escludi={escludi} data={data} di={di} chiudi={() => setAperto(false)} />}
     </div>

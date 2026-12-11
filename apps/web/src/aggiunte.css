@@ -953,3 +953,15 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 .filtro-q small{font-size:10.5px}
 .filtro-q.attivo{border-color:var(--visita); color:var(--ink)}
 .filtro-q.attivo:after{content:""; position:absolute; top:6px; right:7px; width:7px; height:7px; border-radius:50%; background:var(--visita)}
+/* «＋ Prossimo passo» */
+.pp-h{font-size:12px; font-weight:500; font-family:'JetBrains Mono', ui-monospace, monospace; letter-spacing:.07em; text-transform:uppercase; color:var(--ink-3); margin:18px 0 8px}
+.pp-svg{display:block; width:100%; max-width:380px; margin:6px auto 0; border:1px solid var(--line-soft); border-radius:14px; padding:6px 4px}
+.pp-scelte{display:flex; flex-direction:column}
+.pp-scelte button{display:flex; align-items:center; gap:12px; width:100%; text-align:left; border:0; border-top:1px solid var(--line-soft); background:none;
+  color:var(--ink); font:inherit; padding:12px 2px; cursor:pointer; min-height:56px}
+.pp-scelte button:disabled{opacity:.45; cursor:not-allowed}
+.pp-scelte b{display:block; font-size:15px; font-weight:600}
+.pp-scelte small{display:block; color:var(--ink-3); font-size:13px}
+.pp-ico{font-size:21px; width:28px; text-align:center; flex:none}
+.pp-vai{margin-left:auto; color:var(--ink-3)}
+.origini-nota{padding:9px 12px; border-radius:10px; background:color-mix(in srgb, var(--visita) 14%, transparent); color:var(--ink-2, var(--ink)) !important}
