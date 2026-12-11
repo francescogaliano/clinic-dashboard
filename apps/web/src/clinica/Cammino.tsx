@@ -5,6 +5,7 @@
  * da fare sotto. Il nome di un percorso e' facoltativo.
  */
 import { esitoAtteso } from './Esito';
+import { Binario, diarioDi, diarioSciolto, riassunto } from './Diario';
 
 /** «8 ottobre», «7 febbraio 2027» se non e' quest'anno */
 /** «il 7 febbraio», «l'8 ottobre», «l'11 marzo» */
@@ -91,6 +92,7 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
   const quando = (x: Impegno) => (x.data ? `${corto(x.data)} · ${tardi ? `in ritardo di ${-gg(x.data)} ${-gg(x.data) === 1 ? 'giorno' : 'giorni'}` : fraQuanto(x.data)}`
     : x.entro ? `verso ${corto(x.entro)} · da fissare` : 'da fissare');
   const colTipo = (t: string) => TIPI_EVENTO[t]?.colore ?? 'var(--ink-3)';
+  const diario = diarioDi(p, c);
   const attese = eventi.map((e) => esitoAtteso(e, d)).filter((x): x is NonNullable<typeof x> => x !== null);
   /* lo stato in un'etichetta colorata: e' la prima cosa che l'occhio cerca */
   const statoChip = st.tipo === 'concluso' ? { cl: 'chiuso', t: 'Concluso' }
@@ -137,6 +139,8 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
           {aperti.length > 0 && <u className="f coda" />}
         </span>
       </span>
+      {/* il diario del percorso: episodi e terapie sul binario sottile, sotto il passato */}
+      {diario.length > 0 && <span className="ml-dia"><span className="ml-dia-p"><Binario voci={diario} dal={p.dal} /></span><span className="ml-dia-f" /></span>}
       {fumetto && (() => {
         const x = fumetto.x, t = TIPI_EVENTO[x.tipo] ?? TIPI_EVENTO.altro!;
         const quandoF = fumetto.futuro ? quando(x as Impegno) : corto((x as Evento).data);
@@ -154,6 +158,10 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
           <span className="ml-r fatto"><i aria-hidden="true">✓</i><span><small>Ultimo</small><b>{ultimo.tit || TIPI_EVENTO[ultimo.tipo]?.eti}</b></span>
             <em>{lungo(ultimo.data)}{att && <><br /><span className={`ml-esito-t${att.ritardo ? ' tardi' : ''}`}>📄 {att.ritardo ? 'esito in ritardo' : 'aspetta l\'esito'}</span></>}</em></span>); })()}
         {attese.filter((a) => a.e.id !== ultimo?.id).map((a) => <span key={a.e.id} className={`ml-r esito${a.ritardo ? ' tardi' : ''}`}><i aria-hidden="true">📄</i><span><small>Esito da ricevere</small><b>{a.e.tit}</b></span><em>{a.ritardo ? 'in ritardo' : `da ${a.giorni} gg`}</em></span>)}
+        {diario.length > 0 && (() => { const r = riassunto(diario); return (
+          <span className="ml-r diario"><i aria-hidden="true">⚡</i><span><small>Diario</small>
+            <b>{[r.ep ? `${r.ep} ${r.ep === 1 ? 'episodio' : 'episodi'}` : null, r.ter ? `${r.ter} ${r.ter === 1 ? 'cambio' : 'cambi'} di terapia` : null].filter(Boolean).join(' · ')}</b></span>
+            <em>{r.ultimo ? <>l'ultimo<br />{lungo(r.ultimo.data)}</> : null}</em></span>); })()}
         {prossimo ? <span className={`ml-r prossimo${tardi ? ' tardi' : ''}`}><i aria-hidden="true">{tardi ? '!' : '→'}</i><span><small>Prossimo</small><b>{prossimo.tit}</b></span>
           <em>{prossimo.data ? (tardi ? `in ritardo di ${-gg(prossimo.data)} gg` : <>{lungo(prossimo.data)}<br />{fraQuanto(prossimo.data)}</>) : prossimo.entro ? <>da fissare<br />entro {lungo(prossimo.entro)}</> : 'da fissare'}</em></span>
           : st.tipo === 'concluso' ? <span className="ml-r chiuso"><i aria-hidden="true">■</i><span><small>Concluso</small><b>{lungo(st.concluso)}</b></span></span>
@@ -212,6 +220,7 @@ export function PercorsiElenco({ c, apri, modo, scegli }: { c: Comuni; apri: (ra
         <div className="tf-sez ml-primo"><span className="tf-lab">Aperti · {aperti.length}</span><Legenda c={c} /></div>
         {!aperti.length && <p className="empty">Nessun percorso aperto. Un percorso nasce quando un passo «nasce da» un altro: per esempio un esame prescritto da una visita.</p>}
         {aperti.map((p) => <LineaMetro key={p.radice.id} p={p} c={c} apri={apri} />)}
+        <DiarioSciolto aperti={aperti} c={c} />
       </section>
       {fuori.length > 0 && <section>
         <div className="tf-sez"><span className="tf-lab">Fuori dai percorsi · {fuori.length}</span></div>
@@ -490,5 +499,26 @@ function Legenda({ c }: { c: Comuni }) {
         </div>
       </FoglioBasso>}
     </>
+  );
+}
+
+/** Episodi e terapie che non vanno con nessun percorso aperto: un riquadro a parte, stesso binario. */
+function DiarioSciolto({ aperti, c }: { aperti: Percorso[]; c: Comuni }) {
+  const voci = diarioSciolto(aperti, c);
+  if (!voci.length) return null;
+  const da = new Date(Date.now() - 92 * 86400000).toISOString().slice(0, 10);
+  const r = riassunto(voci);
+  return (
+    <div className="ml dia-box" style={{ ['--c' as string]: 'var(--ink-3)' }}>
+      <span className="ml-banda"><span className="ml-area" aria-hidden="true">📓</span>
+        <span className="ml-tt"><b>Diario</b><small>episodi e terapie che non stanno in un percorso</small></span></span>
+      <span className="dia-asse"><Binario voci={voci} dal={da} /><span className="dia-eti"><span>3 mesi fa</span><span>oggi</span></span></span>
+      <span className="ml-righe">
+        {voci.slice(-3).reverse().map((v) => (
+          <button type="button" key={v.k} className={`ml-r dia-v ${v.tipo}`} onClick={v.vai}><i aria-hidden="true">{v.ico}</i><span><small>{v.tipo === 'episodio' ? 'Episodio' : 'Terapia'}</small><b>{v.tit}</b></span><em>{lungo(v.data)}</em></button>
+        ))}
+        {voci.length > 3 && <span className="ml-r vuoto"><i aria-hidden="true">…</i><span><b>altri {voci.length - 3}</b></span><em>{r.ep} episodi, {r.ter} terapie in tutto</em></span>}
+      </span>
+    </div>
   );
 }
