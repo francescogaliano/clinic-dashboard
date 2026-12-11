@@ -5,7 +5,7 @@
  * da fare sotto. Il nome di un percorso e' facoltativo.
  */
 import { useEffect, useState, type FormEvent } from 'react';
-import type { Evento, Impegno } from '@quadro/shared';
+import { ICONE_MODALITA, type Evento, type Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto, fraQuanto, gg } from './comuni';
 import type { Comuni } from './Quadro';
 import { azioni, type Dati } from './dati';
@@ -60,6 +60,8 @@ export function statoDi(p: Percorso, d: Dati): StatoP {
 export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Comuni; apri: (id: string) => void; spento?: boolean; scelto?: boolean }) {
   const { d } = c;
   const st = statoDi(p, d);
+  const [fumetto, setFumetto] = useState<{ k: string; x: Evento | Impegno; futuro: boolean } | null>(null);
+  const puntatore = typeof window !== 'undefined' && window.matchMedia?.('(hover: hover)').matches;
   const { eventi, aperti } = passiDi(p, d);
   const nome = d.nomiPercorso.get(p.radice.id);
   const ultimo = eventi.at(-1);
@@ -77,15 +79,27 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
   const quando = (x: Impegno) => (x.data ? `${corto(x.data)} · ${tardi ? `in ritardo di ${-gg(x.data)} ${-gg(x.data) === 1 ? 'giorno' : 'giorni'}` : fraQuanto(x.data)}`
     : x.entro ? `verso ${corto(x.entro)} · da fissare` : 'da fissare');
   const colTipo = (t: string) => TIPI_EVENTO[t]?.colore ?? 'var(--ink-3)';
+  /* ogni fermata ha la sua icona; toccandola (o passandoci sopra col mouse) si vede cos'e'.
+     Sul telefono non c'e' «hover»: il tocco sulla fermata apre il fumetto, il tocco altrove apre il percorso */
+  const scelta = scelto !== undefined;
+  const ico = (x: { aree: string[]; tipo: string; modalita?: string }) => (x.modalita && ICONE_MODALITA[x.modalita as keyof typeof ICONE_MODALITA]) || (x.aree[0] ? c.aree.icona(x.aree[0]) : TIPI_EVENTO[x.tipo]?.icona ?? '•');
+  const fermata = (k: string, x: Evento | Impegno, cls: string, futuro: boolean) => (
+    <i key={k} className={`${cls}${fumetto?.k === k ? ' su' : ''}`} style={{ ['--s' as string]: colTipo(x.tipo) }}
+      role={scelta ? undefined : 'button'} tabIndex={scelta ? undefined : 0} aria-label={`${x.tit}, ${corto(futuro ? (x as Impegno).data ?? (x as Impegno).entro : (x as Evento).data)}`}
+      onClick={scelta ? undefined : (e) => { e.stopPropagation(); setFumetto(fumetto?.k === k ? null : { k, x, futuro }); }}
+      onMouseEnter={scelta || !puntatore ? undefined : () => setFumetto({ k, x, futuro })}
+      onMouseLeave={scelta || !puntatore ? undefined : () => setFumetto(null)}>{ico(x as Evento)}</i>
+  );
   return (
-    <button type="button" aria-pressed={scelto} className={`ml${spento ? ' spento' : ''}${scelto ? ' scelto' : ''}`} style={{ ['--c' as string]: coloreDi(p, c) }} onClick={() => apri(p.radice.id)}>
+    <div role="button" tabIndex={0} aria-pressed={scelto} className={`ml${spento ? ' spento' : ''}${scelto ? ' scelto' : ''}`} style={{ ['--c' as string]: coloreDi(p, c) }}
+      onClick={() => apri(p.radice.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); apri(p.radice.id); } }}>
       <span className="ml-testa">{nome ? <b>{nome}</b> : <b className="tf-senzanome">Senza nome · nasce da {p.radice.tit}</b>}
         {scelto !== undefined ? <small className={scelto ? 'ml-scelto' : ''}>{scelto ? '✓ scelto' : 'tocca per sceglierlo'}</small> : <small>{eventi.length + aperti.length} passi · dal {corto(p.dal)} ›</small>}</span>
-      <span className="ml-linea" aria-hidden="true">
+      <span className="ml-linea">
         {prima > 0 && <><em>…{prima}</em><u /></>}
-        {fatti.map((e, i) => <span key={e.id} className="ml-tr">{i > 0 && <u />}<i style={{ ['--s' as string]: colTipo(e.tipo) }} /></span>)}
+        {fatti.map((e, i) => <span key={e.id} className="ml-tr">{i > 0 && <u />}{fermata(e.id, e, '', false)}</span>)}
         {aperti.length > 0 && <><u className="f" /><span className="ml-oggi" /><u className="f" /></>}
-        {aperti.slice(0, 3).map((x, i) => <span key={x.id} className="ml-tr">{i > 0 && <u className="f" />}<i className={i === 0 ? (tardi ? 'ora rit' : 'ora') : 'v'} style={{ ['--s' as string]: colTipo(x.tipo) }} /></span>)}
+        {aperti.slice(0, 3).map((x, i) => <span key={x.id} className="ml-tr">{i > 0 && <u className="f" />}{fermata(x.id, x, i === 0 ? (tardi ? 'ora rit' : 'ora') : 'v', true)}</span>)}
         {aperti.length > 3 && <><u className="f" /><em>+{aperti.length - 3}</em></>}
       </span>
       <span className="ml-cap">
@@ -94,8 +108,19 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
           : st.tipo === 'concluso' ? <span>concluso<b>il {corto(st.concluso)}</b></span> : <span>prossimo<b className="ml-niente">niente in programma</b></span>}
       </span>
       {st.tipo === 'attesa' && <span className="ml-attesa">⏳ In attesa{st.motivo !== 'niente in programma' ? `: ${st.motivo}` : ''}</span>}
+      {fumetto && (() => {
+        const x = fumetto.x, t = TIPI_EVENTO[x.tipo] ?? TIPI_EVENTO.altro!;
+        const quandoF = fumetto.futuro ? quando(x as Impegno) : corto((x as Evento).data);
+        return (
+          <span className="ml-fumetto" role="status">
+            <span className="ml-f-ico" aria-hidden="true">{ico(x as Evento)}</span>
+            <span className="ml-f-t"><b>{x.tit || t.eti}</b><small>{t.eti} · {quandoF}{(x as Evento).dove ? ` · ${(x as Evento).dove}` : ''}</small></span>
+            <button type="button" className="tf-link" onClick={(e) => { e.stopPropagation(); setFumetto(null); c.vai(fumetto.futuro ? 'agenda' : 'storia', x.id); }}>apri ›</button>
+          </span>
+        );
+      })()}
       {incroci.size > 0 && <span className="ml-inc">⇄ incrocia {[...incroci].map((x) => `«${x}»`).join(', ')}</span>}
-    </button>
+    </div>
   );
 }
 

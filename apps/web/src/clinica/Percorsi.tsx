@@ -18,8 +18,8 @@ export type Percorso = { radice: Evento; membri: { ev: Evento; liv: number }[]; 
 /* Albero a cascata: ogni nodo sta sotto cio' da cui e' nato. Impegni in attesa, terapie e condizioni
    si attaccano al passo che li ha generati. Gli «incroci» sono i collegamenti manuali fra eventi. */
 export type Nodo =
-  | { k: string; tipo: 'evento'; ev: Evento; figli: Nodo[] }
-  | { k: string; tipo: 'impegno'; s: Impegno; figli: Nodo[] }
+  | { k: string; tipo: 'evento'; ev: Evento; figli: Nodo[]; ospite?: boolean }
+  | { k: string; tipo: 'impegno'; s: Impegno; figli: Nodo[]; ospite?: boolean }
   | { k: string; tipo: 'terapia'; f: Farmaco; come: 'avvio' | 'variazione'; testo: string; figli: Nodo[] }
   | { k: string; tipo: 'condizione'; c: Condizione; figli: Nodo[] };
 
@@ -41,7 +41,20 @@ export function albero(d: Dati, radice: Evento): Nodo {
     d.condizioni.filter((c) => c.origine_id === ev.id).forEach((c) => figli.push({ k: 'c' + c.id, tipo: 'condizione', c, figli: [] }));
     return { k: 'e' + ev.id, tipo: 'evento', ev, figli };
   };
-  return nodo(radice, 0);
+  const r = nodo(radice, 0);
+  /* i passi in comune con altri percorsi («ospiti»): stanno nel loro percorso ma nascono «anche» da un
+     passo di questo; compaiono qui come fermata, attaccati all'ultimo passo di qui da cui nascono */
+  const qui = new Map<string, Nodo>();
+  const giro = (n: Nodo) => { if (n.tipo === 'evento') qui.set(n.ev.id, n); if (n.tipo === 'impegno') qui.set('s' + n.s.id, n); n.figli.forEach(giro); };
+  giro(r);
+  const attacca = (anche: string[], nuovo: Nodo) => {
+    const ancore = anche.map((id) => qui.get(id)).filter((n): n is Extract<Nodo, { tipo: 'evento' }> => n?.tipo === 'evento')
+      .sort((a, b) => (a.ev.data < b.ev.data ? 1 : -1));
+    ancore[0]?.figli.push(nuovo);
+  };
+  for (const e of d.eventi) if (!qui.has(e.id) && e.anche_da.some((id) => qui.has(id))) attacca(e.anche_da, { k: 'o' + e.id, tipo: 'evento', ev: e, figli: [], ospite: true });
+  for (const x of d.agenda) if (!x.fatto && !x.evento_id && !qui.has('s' + x.id) && x.anche_da.some((id) => qui.has(id))) attacca(x.anche_da, { k: 'os' + x.id, tipo: 'impegno', s: x, figli: [], ospite: true });
+  return r;
 }
 
 export function percorsi(d: Dati): Percorso[] {
@@ -161,7 +174,14 @@ export function iconaDi(p: Percorso, c: Comuni): string {
   const a = p.radice.aree[0];
   return a ? c.aree.icona(a) : TIPI_EVENTO[p.radice.tipo]?.icona ?? '•';
 }
-function iconaNodo(n: Nodo, c: Comuni): string {
+/** Il nome del percorso a cui appartiene un passo in comune (quello del suo «nasce da» principale). */
+function inComune(id: string, origine: string | null, c: Comuni): string {
+  const di = percorsoDi(percorsi(c.d));
+  const q = di.get(id) ?? (origine ? di.get(origine) : undefined);
+  return q ? nomeDi(q, c.d) : 'un altro percorso';
+}
+
+export function iconaNodo(n: Nodo, c: Comuni): string {
   if (n.tipo === 'evento' && ICONE_MODALITA[n.ev.modalita]) return ICONE_MODALITA[n.ev.modalita];
   const ar = n.tipo === 'evento' ? n.ev.aree[0] : n.tipo === 'impegno' ? n.s.aree[0] : undefined;
   if (ar) return c.aree.icona(ar);
@@ -236,7 +256,8 @@ function Passo({ n, c, primo = false }: { n: Nodo; c: Comuni; primo?: boolean })
       <button className={`casc-st${primo ? ' primo' : ''}`} style={{ ['--t' as string]: t?.colore }} onClick={() => vai('storia', ev.id)}>
         <span className="q"><b>{t?.eti}</b>{ICONE_MODALITA[ev.modalita] && ` ${NOMI_MODALITA[ev.modalita]}`} · {corto(ev.data)}{ev.dove && ` · ${ev.dove}`}</span>
         <span className="tt">{ICONE_MODALITA[ev.modalita] && `${ICONE_MODALITA[ev.modalita]} `}{ev.tit}</span>
-        {ev.anche_da.length > 0 && <span className="casc-anche">⤚ nasce anche da {ev.anche_da.map((id) => d.eventi.find((x) => x.id === id)?.tit).filter(Boolean).join(', ')}</span>}
+        {n.ospite ? <span className="casc-anche">⇄ in comune con «{inComune(ev.id, ev.origine_id, c)}»</span>
+          : ev.anche_da.length > 0 && <span className="casc-anche">⤚ nasce anche da {ev.anche_da.map((id) => d.eventi.find((x) => x.id === id)?.tit).filter(Boolean).join(', ')}</span>}
         {(valori > 0 || docs > 0 || extra.length > 0) && <span className="ee">{docs > 0 && <span className="casc-et">📎 {docs}</span>}{valori > 0 && <span className="casc-et">📊 {valori} valori</span>}{extra}</span>}
       </button>
     );
@@ -247,7 +268,8 @@ function Passo({ n, c, primo = false }: { n: Nodo; c: Comuni; primo?: boolean })
       <button className="casc-st fut" style={{ ['--t' as string]: t?.colore ?? 'var(--terapia)' }} onClick={() => vai('agenda', s.id)}>
         <span className="q"><b>{t?.eti ?? 'Impegno'}</b> · {s.data ? corto(s.data) : s.entro ? `entro ${corto(s.entro)}` : 'da fissare'}{s.priorita && ` · priorita' ${s.priorita}`}</span>
         <span className="tt">{s.tit}</span>
-        {s.anche_da.length > 0 && <span className="casc-anche">⤚ nasce anche da {s.anche_da.map((id) => d.eventi.find((x) => x.id === id)?.tit).filter(Boolean).join(', ')}</span>}
+        {n.ospite ? <span className="casc-anche">⇄ in comune con «{inComune(s.id, s.origine_id, c)}»</span>
+          : s.anche_da.length > 0 && <span className="casc-anche">⤚ nasce anche da {s.anche_da.map((id) => d.eventi.find((x) => x.id === id)?.tit).filter(Boolean).join(', ')}</span>}
         <span className="ee"><Punti s={s} /></span>
       </button>
     );
@@ -315,7 +337,9 @@ function Metro({ p, c }: { p: Percorso; c: Comuni }) {
             // le diramazioni scendono a meta' strada fra le due fermate, lontano dalle scritte
             const a = x.da!, sx = a.x + PX / 2;
             const curva = a.y === x.y ? `M${a.x} ${a.y} H${x.x}` : `M${a.x} ${a.y} H${sx - 16} Q${sx} ${a.y} ${sx} ${a.y + 16} V${x.y - 16} Q${sx} ${x.y} ${sx + 16} ${x.y} H${x.x}`;
-            return <path key={'l' + x.n.k} d={curva} stroke={col} strokeWidth={a.y === x.y ? 7 : 5} fill="none" strokeLinecap="round" strokeDasharray={x.fut ? '2 11' : undefined} />;
+            // un passo in comune con un altro percorso: tratto sottile a puntini
+            const osp = (x.n.tipo === 'evento' || x.n.tipo === 'impegno') && x.n.ospite;
+            return <path key={'l' + x.n.k} d={curva} stroke={col} strokeWidth={osp ? 3 : a.y === x.y ? 7 : 5} fill="none" strokeLinecap="round" opacity={osp ? 0.8 : 1} strokeDasharray={osp ? '1 7' : x.fut ? '2 11' : undefined} />;
           })}
           {confluenze.map(({ a, x }) => {
             const sx = Math.max(a.x + 30, x.x - PX / 2), su = x.y < a.y ? -1 : 1;
@@ -343,7 +367,7 @@ function Metro({ p, c }: { p: Percorso; c: Comuni }) {
                 {/* l'icona dell'area della tappa (o del tipo, se non ha area) */}
                 <text x={x.x} y={x.y + 0.5} textAnchor="middle" dominantBaseline="central" className="metro-ico" opacity={x.fut ? 0.75 : 1}>{iconaNodo(n, c)}</text>
                 <text x={x.x} y={x.y - 22} textAnchor="middle" className="metro-d">{dt}</text>
-                <text x={x.x} y={x.y + 30} textAnchor="middle" className="metro-n">{corto20(tit)}</text>
+                <text x={x.x} y={x.y + 30} textAnchor="middle" className="metro-n">{(n.tipo === 'evento' || n.tipo === 'impegno') && n.ospite ? `⇄ ${corto20(tit)}` : corto20(tit)}</text>
                 {et.length > 0 && <text x={x.x} y={x.y + 46} textAnchor="middle" className="metro-e">
                   {(() => { const t = et.map((y) => (y.tipo === 'terapia' ? `💊 ${y.f.nome}` : y.tipo === 'condizione' ? `⚕ ${y.c.nome}` : '')).join('  '); return t.length > 26 ? `${t.slice(0, 25)}…` : t; })()}</text>}
               </g>
