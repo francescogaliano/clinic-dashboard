@@ -1101,12 +1101,17 @@ export type NomePercorso = z.infer<typeof NomePercorso>;
 export const NuovoNomePercorso = z.object({ nome: z.string().trim().max(80) });
 
 /** Percorsi conclusi a mano (0018) e unioni di due percorsi, con cio' che serve a separarli. */
+export const STATI_ESITO = ['ricevuto', 'non_arriva'] as const;
 export const StatoPercorsi = z.object({
   conclusi: z.array(z.object({ radice_id: z.string(), concluso: z.string() })),
+  /** esiti di esami chiusi a mano (0019): «arrivato, niente da caricare» o «non arrivera'» */
+  esiti: z.array(z.object({ evento_id: z.string(), stato: z.enum(STATI_ESITO), segnato: z.string() })),
   unioni: z.array(z.object({ id: z.string(), tronco_id: z.string(), ramo_id: z.string(), attacco_id: z.string(), creato: z.string(), separabile: z.boolean() })),
 });
 export type StatoPercorsi = z.infer<typeof StatoPercorsi>;
 export const PercorsoConcluso = z.object({ concluso: z.boolean() });
+/** Esito chiuso a mano; null = di nuovo da ricevere. */
+export const EsitoEvento = z.object({ stato: z.enum(STATI_ESITO).nullable() });
 /** «Sono lo stesso percorso»: si uniscono in ordine di data; nome = quello da tenere (vuoto = senza nome). */
 export const UnisciPercorsi = z.object({ a: z.string().max(60), b: z.string().max(60), nome: z.string().trim().max(80).optional() });
 

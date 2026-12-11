@@ -72,6 +72,7 @@ export const azioni = {
   scollega: (a: string, b: string) => chiama(Ok, `/api/eventi/${a}/collegamenti/${b}`, del),
   concludiPercorso: (personaId: string, radice: string, concluso: boolean) => chiama(Ok, `/api/persone/${personaId}/percorsi/${radice}/concluso`, { method: 'PUT', body: JSON.stringify({ concluso }) }),
   unisciPercorsi: (personaId: string, a: string, b: string, nome?: string) => chiama(Ok, `/api/persone/${personaId}/percorsi/unisci`, post({ a, b, ...(nome !== undefined ? { nome } : {}) })),
+  esito: (personaId: string, evento: string, stato: 'ricevuto' | 'non_arriva' | null) => chiama(Ok, `/api/persone/${personaId}/esiti/${evento}`, { method: 'PUT', body: JSON.stringify({ stato }) }),
   separaPercorsi: (id: string) => chiama(Ok, `/api/unioni-percorso/${id}/separa`, post({})),
   richieste: (evento: string, da: string, analiti: string[]) => chiama(Ok, `/api/eventi/${evento}/richieste/${da}`, { method: 'PUT', body: JSON.stringify({ analiti }) }),
   collegaA: (personaId: string, da: Cosa, a: Cosa) => chiama(Ok, `/api/persone/${personaId}/collegamenti`, post({ da, a })),

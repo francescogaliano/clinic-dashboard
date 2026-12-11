@@ -8,7 +8,7 @@
 import { useState } from 'react';
 import type { Evento } from '@quadro/shared';
 import { corto, gg } from './comuni';
-import type { Dati } from './dati';
+import { azioni, type Dati } from './dati';
 import type { Comuni } from './Quadro';
 import { FoglioBasso } from './Telefono';
 
@@ -25,6 +25,7 @@ export function esitoAtteso(e: Evento, d: Dati): Attesa | null {
   if (giorni < 0 || giorni > 120) return null;
   if (d.misure.some((m) => m.evento_id === e.id)) return null;
   if (e.allegati.length > 0 || d.documenti.some((x) => x.evento_id === e.id)) return null;
+  if (d.statoPercorsi.esiti.some((x) => x.evento_id === e.id)) return null;
   const tipici = GIORNI_TIPICI[e.tipo] ?? 7;
   return { e, giorni, tipici, ritardo: giorni > tipici };
 }
@@ -40,7 +41,7 @@ export function PassoEsito({ a, c }: { a: Attesa; c: Comuni }) {
   return (
     <>
       <button type="button" className={`esito-passo${a.ritardo ? ' tardi' : ''}`} onClick={(e) => { e.stopPropagation(); setFoglio(true); }}>
-        <span className="esito-ico" aria-hidden="true">📬</span>
+        <span className="esito-ico" aria-hidden="true">📄</span>
         <span className="esito-t"><b>Esito da ricevere</b><small>{testoAttesa(a)}</small></span>
         <span className="esito-vai" aria-hidden="true">›</span>
       </button>
@@ -58,10 +59,10 @@ export function FoglioEsito({ a, c, chiudi }: { a: Attesa; c: Comuni; chiudi: ()
         <button type="button" className="tf-riga" onClick={() => { chiudi(); c.modifica('eventi', a.e.id); }}>
           <span className="tf-ico" aria-hidden="true">📄</span><span className="tf-t"><b>E' arrivato: carico il referto</b><small>valori e documento finiscono sotto questo esame</small></span><span className="tf-vai" aria-hidden="true">›</span>
         </button>
-        <button type="button" className="tf-riga" onClick={chiudi}>
+        <button type="button" className="tf-riga" disabled={!c.puoScrivere} onClick={() => { chiudi(); void c.esegui(azioni.esito(c.d.profilo.id, a.e.id, 'ricevuto')); }}>
           <span className="tf-ico" aria-hidden="true">✓</span><span className="tf-t"><b>Arrivato, niente da caricare</b><small>il passo sparisce</small></span>
         </button>
-        <button type="button" className="tf-riga" onClick={chiudi}>
+        <button type="button" className="tf-riga" disabled={!c.puoScrivere} onClick={() => { chiudi(); void c.esegui(azioni.esito(c.d.profilo.id, a.e.id, 'non_arriva')); }}>
           <span className="tf-ico" aria-hidden="true">✕</span><span className="tf-t"><b>Non arrivera'</b><small>per esempio un esame annullato</small></span>
         </button>
       </div>

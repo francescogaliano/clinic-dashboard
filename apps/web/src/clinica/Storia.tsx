@@ -49,11 +49,6 @@ export function Storia(c: Comuni & { gruppo: Gruppo }) {
   const scegliT = (v: VistaT) => { setVistaT(v); try { localStorage.setItem('quadro-vista-storia', v); } catch { /* solo in memoria */ } };
   const [area, setArea] = useState('tutte');
   /* la mappa ricorda se si guardava a schede o a linee della metro */
-  const [modoMappa, setModoMappa] = useState<'cascata' | 'metro'>(() => {
-    try { const v = localStorage.getItem('quadro-vista-percorsi'); if (v === 'cascata' || v === 'metro') return v; } catch { /* nessuna preferenza */ }
-    return 'metro';
-  });
-  const scegliMappa = (v: 'cascata' | 'metro') => { setModoMappa(v); try { localStorage.setItem('quadro-vista-percorsi', v); } catch { /* solo in memoria */ } };
   const [zoom, setZoom] = useState<'anno' | 'tutto'>('anno');
   const [sel, setSel] = useState<string | null>(fuoco ?? null);
   // il grafico e' un di piu': si parte dall'elenco per mese, che si legge
@@ -79,8 +74,8 @@ export function Storia(c: Comuni & { gruppo: Gruppo }) {
     </div>
   );
   if (vista === 'elenco' || vista === 'mappa') {
-    return <>{scambio}<PercorsiElenco c={c} apri={(id) => vai('percorso', id)} modo={vista === 'elenco' ? 'linee' : modoMappa}
-      scegli={(m) => { if (m === 'linee') setVista('elenco'); else { scegliMappa(m); setVista('mappa'); } }} /></>;
+    return <>{scambio}<PercorsiElenco c={c} apri={(id) => vai('percorso', id)} modo={vista === 'elenco' ? 'linee' : 'metro'}
+      scegli={(m) => { if (m === 'linee') setVista('elenco'); else setVista('mappa'); }} /></>;
   }
   if (vista === 'esami') return <>{scambio}<Esami {...c} /></>;
   if (vista === 'documenti') return <>{scambio}<Documenti {...c} fuoco={fuoco?.startsWith('doc:') ? fuoco.slice(4) : undefined} /></>;

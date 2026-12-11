@@ -4,7 +4,7 @@
  * attaccato al passo da cui parte (la radice).
  */
 import { Hono } from 'hono';
-import { NuovoNomePercorso, PercorsoConcluso, UnisciPercorsi, type NomePercorso, type StatoPercorsi } from '@quadro/shared';
+import { EsitoEvento, NuovoNomePercorso, PercorsoConcluso, UnisciPercorsi, type NomePercorso, type StatoPercorsi } from '@quadro/shared';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { NON_TROVATO, accessoPersona, dellaPersona, leggiJson, limiteJson, primoErrore } from './comuni';
@@ -16,6 +16,7 @@ export const percorsi = new Hono<Contesto>();
 percorsi.use('/persone/:id/percorsi', richiediUtente);
 percorsi.use('/persone/:id/percorsi/*', richiediUtente);
 percorsi.use('/unioni-percorso/*', richiediUtente);
+percorsi.use('/persone/:id/esiti/*', richiediUtente);
 
 percorsi.get('/persone/:id/percorsi', async (c) => {
   const acc = await accessoPersona(c, c.req.param('id'), 'leggere');
@@ -56,9 +57,12 @@ async function stato(db: D1Database, personaId: string): Promise<StatoPercorsi> 
   const unioni = await db.prepare(`SELECT u.id, u.tronco_id, u.ramo_id, u.attacco_id, u.creato, e.origine_id AS ora
     FROM unioni_percorso u JOIN eventi e ON e.id = u.ramo_id WHERE u.persona_id = ? AND u.separato IS NULL ORDER BY u.creato`).bind(personaId)
     .all<{ id: string; tronco_id: string; ramo_id: string; attacco_id: string; creato: string; ora: string | null }>();
+  const esiti = await db.prepare('SELECT evento_id, stato, segnato FROM esiti_evento WHERE persona_id = ? ORDER BY segnato').bind(personaId)
+    .all<{ evento_id: string; stato: 'ricevuto' | 'non_arriva'; segnato: string }>();
   const limite = Date.now() - GIORNI_SEPARA * 86400000;
   return {
     conclusi: conclusi.results,
+    esiti: esiti.results,
     // si puo' separare entro 30 giorni e solo se il ramo nasce ancora da li'
     unioni: unioni.results.map(({ ora, ...u }) => ({ ...u, separabile: ora === u.attacco_id && Date.parse(u.creato) >= limite })),
   };
@@ -86,6 +90,27 @@ percorsi.put('/persone/:id/percorsi/:radice/concluso', limiteJson, async (c) => 
       ? db.prepare('INSERT INTO percorsi_conclusi (radice_id, persona_id, concluso) VALUES (?, ?, ?) ON CONFLICT (radice_id) DO NOTHING').bind(radice, acc.personaId, new Date().toISOString())
       : db.prepare('DELETE FROM percorsi_conclusi WHERE radice_id = ? AND persona_id = ?').bind(radice, acc.personaId),
     voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: `percorsi/${radice}/concluso` }),
+  ]);
+  return c.json(await stato(db, acc.personaId));
+});
+
+/** L'esito di un esame chiuso a mano (0019): solo esami e immagini della STESSA persona. */
+percorsi.put('/persone/:id/esiti/:evento', limiteJson, async (c) => {
+  const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
+  if (acc instanceof Response) return acc;
+  const evento = c.req.param('evento');
+  const ev = await c.env.DB.prepare('SELECT tipo FROM eventi WHERE id = ? AND persona_id = ?').bind(evento, acc.personaId).first<{ tipo: string }>();
+  if (!ev) return c.json(NON_TROVATO, 404);
+  if (ev.tipo !== 'esame' && ev.tipo !== 'imaging') return c.json({ errore: "Solo un esame o un'immagine aspettano un esito" }, 400);
+  const d = EsitoEvento.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  const db = c.env.DB;
+  await db.batch([
+    d.data.stato
+      ? db.prepare(`INSERT INTO esiti_evento (evento_id, persona_id, stato, segnato) VALUES (?, ?, ?, ?)
+          ON CONFLICT (evento_id) DO UPDATE SET stato = excluded.stato, segnato = excluded.segnato`).bind(evento, acc.personaId, d.data.stato, new Date().toISOString())
+      : db.prepare('DELETE FROM esiti_evento WHERE evento_id = ? AND persona_id = ?').bind(evento, acc.personaId),
+    voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: `eventi/${evento}/esito` }),
   ]);
   return c.json(await stato(db, acc.personaId));
 });

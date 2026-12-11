@@ -129,3 +129,29 @@ describe('percorsi conclusi a mano e unioni (0018)', () => {
     expect((await sara.post(`/api/unioni-percorso/${s.unioni[0]!.id}/separa`, {})).status).toBe(403);
   });
 });
+
+describe("esito di un esame chiuso a mano (0019)", () => {
+  it("arrivato o non arrivera', poi di nuovo da ricevere; solo esami della stessa persona", async () => {
+    const a = await prepara('anna@esempio.it', '1940-01-01');
+    const l = await prepara('luca@esempio.it', '1941-01-01');
+    const E = `/api/persone/${a.p.id}/esiti`;
+    const esame = Evento.parse(await (await a.c.post(`/api/persone/${a.p.id}/eventi`, { tipo: 'esame', tit: 'Ecocardiogramma', data: '2026-12-08', origine_id: a.radice.id })).json());
+    let s = StatoPercorsi.parse(await (await a.c.put(`${E}/${esame.id}`, { stato: 'ricevuto' })).json());
+    expect(s.esiti.map((x) => [x.evento_id, x.stato])).toEqual([[esame.id, 'ricevuto']]);
+    s = StatoPercorsi.parse(await (await a.c.put(`${E}/${esame.id}`, { stato: 'non_arriva' })).json());
+    expect(s.esiti.map((x) => x.stato)).toEqual(['non_arriva']);
+    expect(StatoPercorsi.parse(await (await a.c.get(`${a.P}/stato`)).json()).esiti).toHaveLength(1);
+    s = StatoPercorsi.parse(await (await a.c.put(`${E}/${esame.id}`, { stato: null })).json());
+    expect(s.esiti).toEqual([]);
+    // una visita non aspetta un esito; uno stato inventato no
+    expect((await a.c.put(`${E}/${a.radice.id}`, { stato: 'ricevuto' })).status).toBe(400);
+    expect((await a.c.put(`${E}/${esame.id}`, { stato: 'forse' })).status).toBe(400);
+    // l'esame di un'altra persona non si tocca, ne' passando dalla propria persona ne' dall'altra
+    expect((await a.c.put(`${E}/${l.radice.id}`, { stato: 'ricevuto' })).status).toBe(404);
+    expect((await l.c.put(`${E}/${esame.id}`, { stato: 'ricevuto' })).status).toBe(404);
+    // eliminato l'esame, l'esito se ne va con lui
+    await a.c.put(`${E}/${esame.id}`, { stato: 'ricevuto' });
+    expect((await a.c.del(`/api/eventi/${esame.id}`)).status).toBe(200);
+    expect(StatoPercorsi.parse(await (await a.c.get(`${a.P}/stato`)).json()).esiti).toEqual([]);
+  });
+});

@@ -99,7 +99,7 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
         {scelto !== undefined ? <small className={scelto ? 'ml-scelto' : ''}>{scelto ? '✓ scelto' : 'tocca per sceglierlo'}</small> : <small>{eventi.length + aperti.length} passi · dal {corto(p.dal)} ›</small>}</span>
       <span className="ml-linea">
         {prima > 0 && <><em>…{prima}</em><u /></>}
-        {fatti.map((e, i) => <span key={e.id} className="ml-tr">{i > 0 && <u />}{fermata(e.id, e, '', false)}{esitoAtteso(e, d) && <b className="ml-esito" title="Esito da ricevere" aria-label="esito da ricevere">📬</b>}</span>)}
+        {fatti.map((e, i) => <span key={e.id} className="ml-tr">{i > 0 && <u />}{fermata(e.id, e, '', false)}{esitoAtteso(e, d) && <b className="ml-esito" title="Esito da ricevere" aria-label="esito da ricevere">📄</b>}</span>)}
         {aperti.length > 0 && <><u className="f" /><span className="ml-oggi" /><u className="f" /></>}
         {aperti.slice(0, 3).map((x, i) => <span key={x.id} className="ml-tr">{i > 0 && <u className="f" />}{fermata(x.id, x, i === 0 ? (tardi ? 'ora rit' : 'ora') : 'v', true)}</span>)}
         {aperti.length > 3 && <><u className="f" /><em>+{aperti.length - 3}</em></>}
@@ -160,11 +160,11 @@ export function PercorsiElenco({ c, apri, modo, scegli }: { c: Comuni; apri: (ra
   /* in ritardo prima, poi per data; quelli da fissare in fondo */
   const quando = (x: Impegno) => x.data ?? x.entro ?? '9999';
   const fuori = d.agenda.filter((x) => !x.fatto && !dentro.has(x.id)).sort((a, b) => (quando(a) < quando(b) ? -1 : 1));
-  /* un solo interruttore per tre modi di vedere: le linee (stato di ogni percorso), le schede a
-     cascata e la mappa della metro con gli incroci (le due viste d'insieme di prima) */
+  /* due modi di vedere: le linee (stato di ogni percorso) e la mappa della metro con gli incroci.
+     Le schede a cascata non ci sono piu': lo stesso albero e' nella pagina di ogni percorso */
   const barra = (
     <BarraVista eti="Come vedere i percorsi" valore={modo} scegli={scegli}
-      opzioni={[['linee', '🚇', 'Linee'], ['cascata', '🗂', 'Schede'], ['metro', '🗺', 'Mappa']]} />
+      opzioni={[['linee', '🚇', 'Linee'], ['metro', '🗺', 'Mappa']]} />
   );
   const leg = <Legenda c={c} />;
   if (modo !== 'linee') return <>{barra}{leg}<div className="cammino-insieme"><Percorsi {...c} modo={modo} /></div></>;
@@ -424,7 +424,7 @@ function Legenda({ c }: { c: Comuni }) {
           <p><i className="leg-f" style={{ ['--s' as string]: tipo('visita') }} /><span>passo fatto; il colore del bordo dice che cos'e': <b style={{ color: tipo('visita') }}>visita</b>, <b style={{ color: tipo('esame') }}>esame</b>, <b style={{ color: tipo('imaging') }}>immagine</b></span></p>
           <p><i className="leg-f v" style={{ ['--s' as string]: tipo('visita') }} /> passo da fare (tratteggiato)</p>
           <p><i className="leg-f ora" /><span>il prossimo passo <small>(bordo rosso se e' in ritardo)</small></span></p>
-          <p><span className="leg-ico">📬</span> esito da ricevere: l'esame e' fatto, il risultato non e' ancora arrivato</p>
+          <p><span className="leg-ico">📄</span> esito da ricevere: l'esame e' fatto, il risultato non e' ancora arrivato</p>
           <p><span className="leg-ico">⇄</span> passo in comune con un altro percorso</p>
           <p><span className="leg-ico leg-oggi">OGGI</span> a sinistra il passato, a destra quello che deve ancora succedere</p>
           {aree.length > 0 && <><span className="tf-lab">L'icona dentro la fermata: l'area</span>
