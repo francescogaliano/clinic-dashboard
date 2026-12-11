@@ -2,7 +2,7 @@
  * Il nome facoltativo di un percorso (0016).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Evento, InvitoCreato, NomePercorso, Persona, VERSIONI_DOCUMENTI } from '@quadro/shared';
+import { Evento, InvitoCreato, NomePercorso, Persona, StatoPercorsi, VERSIONI_DOCUMENTI } from '@quadro/shared';
 import { client, entraConConsensi, nuovoBanco, type Banco } from './aiuti';
 
 let b: Banco;
@@ -47,5 +47,85 @@ describe('nome di un percorso', () => {
     await c.put(`${P}/${radice.id}`, { nome: 'Spalla' });
     expect((await c.del(`/api/eventi/${radice.id}`)).status).toBe(200);
     expect(await (await c.get(P)).json()).toEqual([]);
+  });
+});
+
+describe('percorsi conclusi a mano e unioni (0018)', () => {
+  it('concluso e riaperto, solo sull\'inizio di un percorso', async () => {
+    const { c, p, radice, P } = await prepara('anna@esempio.it', '1940-01-01');
+    const dopo = Evento.parse(await (await c.post(`/api/persone/${p.id}/eventi`, { tipo: 'esame', tit: 'Risonanza', data: '2026-12-09', origine_id: radice.id })).json());
+    const s = StatoPercorsi.parse(await (await c.put(`${P}/${radice.id}/concluso`, { concluso: true })).json());
+    expect(s.conclusi.map((x) => x.radice_id)).toEqual([radice.id]);
+    expect((await c.put(`${P}/${radice.id}/concluso`, { concluso: true })).status).toBe(200); // due volte: resta uno
+    expect((await c.put(`${P}/${dopo.id}/concluso`, { concluso: true })).status).toBe(400);
+    expect(StatoPercorsi.parse(await (await c.put(`${P}/${radice.id}/concluso`, { concluso: false })).json()).conclusi).toEqual([]);
+  });
+
+  it('due percorsi diventano uno: in ordine di data, nome, e si separano di nuovo', async () => {
+    const { c, p, radice: orto, P } = await prepara('anna@esempio.it', '1940-01-01'); // 2 dic
+    const E = `/api/persone/${p.id}/eventi`;
+    const ev = async (tit: string, data: string, origine_id?: string) => Evento.parse(await (await c.post(E, { tipo: 'visita', tit, data, origine_id })).json());
+    const rx = await ev('Radiografia', '2026-12-05', orto.id);
+    await ev('Controllo', '2026-12-20', rx.id);
+    const fisio = await ev('Visita fisiatrica', '2026-12-08');       // l'altro percorso, comincia dopo
+    await c.put(`${P}/${orto.id}`, { nome: 'Spalla' });
+    await c.put(`${P}/${fisio.id}`, { nome: 'Fisioterapia' });
+    await c.put(`${P}/${fisio.id}/concluso`, { concluso: true });
+    // si scrive in un ordine qualsiasi: il tronco e' quello che comincia prima
+    const s = StatoPercorsi.parse(await (await c.post(`${P}/unisci`, { a: fisio.id, b: orto.id })).json());
+    expect(s.unioni).toEqual([expect.objectContaining({ tronco_id: orto.id, ramo_id: fisio.id, attacco_id: rx.id, separabile: true })]);
+    expect(s.conclusi).toEqual([]);
+    const ora = Evento.array().parse(await (await c.get(E)).json());
+    expect(ora.find((x) => x.id === fisio.id)!.origine_id).toBe(rx.id); // l'ultimo passo prima dell'8 dic, non il controllo del 20
+    expect(await (await c.get(P)).json()).toEqual([{ radice_id: orto.id, nome: 'Spalla' }]);
+    // separare: tutto torna com'era
+    const u = s.unioni[0]!;
+    const s2 = StatoPercorsi.parse(await (await c.post(`/api/unioni-percorso/${u.id}/separa`, {})).json());
+    expect(s2.unioni).toEqual([]);
+    expect(s2.conclusi.map((x) => x.radice_id)).toEqual([fisio.id]);
+    expect(Evento.array().parse(await (await c.get(E)).json()).find((x) => x.id === fisio.id)!.origine_id).toBeNull();
+    expect(NomePercorso.array().parse(await (await c.get(P)).json()).map((x) => x.nome).sort()).toEqual(['Fisioterapia', 'Spalla']);
+    expect((await c.post(`/api/unioni-percorso/${u.id}/separa`, {})).status).toBe(409);
+  });
+
+  it('il nome scelto vince; dopo 30 giorni o se il ramo e\' cambiato non si separa piu\'', async () => {
+    const { c, p, radice: orto, P } = await prepara('anna@esempio.it', '1940-01-01');
+    const E = `/api/persone/${p.id}/eventi`;
+    const fisio = Evento.parse(await (await c.post(E, { tipo: 'visita', tit: 'Fisiatra', data: '2026-12-08' })).json());
+    const s = StatoPercorsi.parse(await (await c.post(`${P}/unisci`, { a: orto.id, b: fisio.id, nome: 'Spalla destra' })).json());
+    expect(await (await c.get(P)).json()).toEqual([{ radice_id: orto.id, nome: 'Spalla destra' }]);
+    const altra = Evento.parse(await (await c.post(E, { tipo: 'visita', tit: 'Altra', data: '2026-12-01' })).json());
+    // il ramo ora nasce da un altro passo: separare a mano
+    expect((await c.patch(`/api/eventi/${fisio.id}`, { origine_id: altra.id })).status).toBe(200);
+    expect((await c.post(`/api/unioni-percorso/${s.unioni[0]!.id}/separa`, {})).status).toBe(409);
+    expect(StatoPercorsi.parse(await (await c.get(`${P}/stato`)).json()).unioni[0]!.separabile).toBe(false);
+    // trenta giorni dopo
+    const g = Evento.parse(await (await c.post(E, { tipo: 'visita', tit: 'G', data: '2026-12-10' })).json());
+    const h = Evento.parse(await (await c.post(E, { tipo: 'visita', tit: 'H', data: '2026-12-11' })).json());
+    const s3 = StatoPercorsi.parse(await (await c.post(`${P}/unisci`, { a: g.id, b: h.id })).json());
+    const u = s3.unioni.find((x) => x.ramo_id === h.id)!;
+    b.sqlite.prepare('UPDATE unioni_percorso SET creato = ? WHERE id = ?').run('2026-11-01T09:00:00Z', u.id); // 39 giorni fa
+    expect((await c.post(`/api/unioni-percorso/${u.id}/separa`, {})).status).toBe(409);
+    expect(StatoPercorsi.parse(await (await c.get(`${P}/stato`)).json()).unioni.find((x) => x.id === u.id)!.separabile).toBe(false);
+  });
+
+  it('solo percorsi della stessa persona, solo dall\'inizio; chi guarda non unisce', async () => {
+    const a = await prepara('anna@esempio.it', '1940-01-01');
+    const l = await prepara('luca@esempio.it', '1941-01-01');
+    expect((await a.c.post(`${a.P}/unisci`, { a: a.radice.id, b: l.radice.id })).status).toBe(400);
+    expect((await l.c.post(`${a.P}/unisci`, { a: a.radice.id, b: l.radice.id })).status).toBe(404);
+    expect((await a.c.post(`${a.P}/unisci`, { a: a.radice.id, b: a.radice.id })).status).toBe(400);
+    const figlio = Evento.parse(await (await a.c.post(`/api/persone/${a.p.id}/eventi`, { tipo: 'esame', tit: 'Rx', data: '2026-12-05', origine_id: a.radice.id })).json());
+    const altro = Evento.parse(await (await a.c.post(`/api/persone/${a.p.id}/eventi`, { tipo: 'visita', tit: 'Altro', data: '2026-12-06' })).json());
+    expect((await a.c.post(`${a.P}/unisci`, { a: figlio.id, b: altro.id })).status).toBe(400);
+    const { link } = InvitoCreato.parse(await (await a.c.post(`/api/spazi/${a.p.spazio_id}/inviti`, { email: 'sara@esempio.it', ruolo: 'lettore' })).json());
+    const sara = client(b, (await entraConConsensi(b, 'sara@esempio.it')).cookie);
+    await sara.post('/api/inviti/accetta', { token: link.split('#')[1] });
+    expect((await sara.post(`${a.P}/unisci`, { a: a.radice.id, b: altro.id })).status).toBe(403);
+    expect((await sara.put(`${a.P}/${a.radice.id}/concluso`, { concluso: true })).status).toBe(403);
+    expect((await sara.get(`${a.P}/stato`)).status).toBe(200);
+    const s = StatoPercorsi.parse(await (await a.c.post(`${a.P}/unisci`, { a: a.radice.id, b: altro.id })).json());
+    expect((await l.c.post(`/api/unioni-percorso/${s.unioni[0]!.id}/separa`, {})).status).toBe(404);
+    expect((await sara.post(`/api/unioni-percorso/${s.unioni[0]!.id}/separa`, {})).status).toBe(403);
   });
 });

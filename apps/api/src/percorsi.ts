@@ -4,15 +4,18 @@
  * attaccato al passo da cui parte (la radice).
  */
 import { Hono } from 'hono';
-import { NuovoNomePercorso, type NomePercorso } from '@quadro/shared';
+import { NuovoNomePercorso, PercorsoConcluso, UnisciPercorsi, type NomePercorso, type StatoPercorsi } from '@quadro/shared';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { NON_TROVATO, accessoPersona, dellaPersona, leggiJson, limiteJson, primoErrore } from './comuni';
 import { voceRegistro } from './registro';
+import { nuovoId } from './cripto';
+import { controllaOrigini } from './provenienze';
 
 export const percorsi = new Hono<Contesto>();
 percorsi.use('/persone/:id/percorsi', richiediUtente);
 percorsi.use('/persone/:id/percorsi/*', richiediUtente);
+percorsi.use('/unioni-percorso/*', richiediUtente);
 
 percorsi.get('/persone/:id/percorsi', async (c) => {
   const acc = await accessoPersona(c, c.req.param('id'), 'leggere');
@@ -39,4 +42,120 @@ percorsi.put('/persone/:id/percorsi/:radice', limiteJson, async (c) => {
   ]);
   const r = await db.prepare('SELECT radice_id, nome FROM nomi_percorso WHERE radice_id = ?').bind(radice).first<NomePercorso>();
   return c.json(r ?? { radice_id: radice, nome: '' });
+});
+
+/* ------------------------------------------------ conclusi a mano e unioni (0018) */
+
+const GIORNI_SEPARA = 30;
+type RigaUnione = { id: string; persona_id: string; tronco_id: string; ramo_id: string; attacco_id: string; nome_tronco: string | null; nome_ramo: string | null;
+  ramo_concluso: string | null; creato: string; separato: string | null };
+
+async function stato(db: D1Database, personaId: string): Promise<StatoPercorsi> {
+  const conclusi = await db.prepare('SELECT radice_id, concluso FROM percorsi_conclusi WHERE persona_id = ? ORDER BY concluso').bind(personaId)
+    .all<{ radice_id: string; concluso: string }>();
+  const unioni = await db.prepare(`SELECT u.id, u.tronco_id, u.ramo_id, u.attacco_id, u.creato, e.origine_id AS ora
+    FROM unioni_percorso u JOIN eventi e ON e.id = u.ramo_id WHERE u.persona_id = ? AND u.separato IS NULL ORDER BY u.creato`).bind(personaId)
+    .all<{ id: string; tronco_id: string; ramo_id: string; attacco_id: string; creato: string; ora: string | null }>();
+  const limite = Date.now() - GIORNI_SEPARA * 86400000;
+  return {
+    conclusi: conclusi.results,
+    // si puo' separare entro 30 giorni e solo se il ramo nasce ancora da li'
+    unioni: unioni.results.map(({ ora, ...u }) => ({ ...u, separabile: ora === u.attacco_id && Date.parse(u.creato) >= limite })),
+  };
+}
+
+percorsi.get('/persone/:id/percorsi/stato', async (c) => {
+  const acc = await accessoPersona(c, c.req.param('id'), 'leggere');
+  if (acc instanceof Response) return acc;
+  return c.json(await stato(c.env.DB, acc.personaId));
+});
+
+/** «Il percorso e' concluso» (o riaperto): solo sul passo da cui parte un percorso. */
+percorsi.put('/persone/:id/percorsi/:radice/concluso', limiteJson, async (c) => {
+  const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
+  if (acc instanceof Response) return acc;
+  const radice = c.req.param('radice');
+  const ev = await c.env.DB.prepare('SELECT origine_id FROM eventi WHERE id = ? AND persona_id = ?').bind(radice, acc.personaId).first<{ origine_id: string | null }>();
+  if (!ev) return c.json(NON_TROVATO, 404);
+  if (ev.origine_id) return c.json({ errore: "Questo passo non e' l'inizio di un percorso" }, 400);
+  const d = PercorsoConcluso.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  const db = c.env.DB;
+  await db.batch([
+    d.data.concluso
+      ? db.prepare('INSERT INTO percorsi_conclusi (radice_id, persona_id, concluso) VALUES (?, ?, ?) ON CONFLICT (radice_id) DO NOTHING').bind(radice, acc.personaId, new Date().toISOString())
+      : db.prepare('DELETE FROM percorsi_conclusi WHERE radice_id = ? AND persona_id = ?').bind(radice, acc.personaId),
+    voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: `percorsi/${radice}/concluso` }),
+  ]);
+  return c.json(await stato(db, acc.personaId));
+});
+
+/**
+ * «Sono lo stesso percorso»: si uniscono in ordine di data. La radice del percorso che comincia
+ * dopo (il ramo) prende come origine l'ultimo passo dell'altro (il tronco) che non viene dopo di
+ * lei. Il nome: quello scelto, altrimenti quello del tronco, altrimenti quello del ramo.
+ */
+percorsi.post('/persone/:id/percorsi/unisci', limiteJson, async (c) => {
+  const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
+  if (acc instanceof Response) return acc;
+  const d = UnisciPercorsi.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  const db = c.env.DB;
+  const leggi = (id: string) => db.prepare('SELECT id, data, origine_id FROM eventi WHERE id = ? AND persona_id = ?').bind(id, acc.personaId)
+    .first<{ id: string; data: string; origine_id: string | null }>();
+  const [a, b] = [await leggi(d.data.a), await leggi(d.data.b)];
+  if (!a || !b) return c.json({ errore: 'Percorso non valido' }, 400);
+  if (a.id === b.id) return c.json({ errore: 'E\' lo stesso percorso' }, 400);
+  if (a.origine_id || b.origine_id) return c.json({ errore: "Si uniscono due percorsi dal passo da cui partono" }, 400);
+  const [tronco, ramo] = a.data <= b.data ? [a, b] : [b, a];
+  // l'ultimo passo del tronco che non viene dopo l'inizio del ramo (il tronco stesso, almeno)
+  const attacco = await db.prepare(`WITH RECURSIVE albero(id) AS (SELECT ? UNION SELECT e.id FROM eventi e JOIN albero ON e.origine_id = albero.id)
+    SELECT e.id FROM eventi e JOIN albero ON e.id = albero.id WHERE e.data <= ? ORDER BY e.data DESC, e.id LIMIT 1`).bind(tronco.id, ramo.data).first<{ id: string }>();
+  if (!attacco) return c.json({ errore: 'Nessun passo a cui attaccarlo' }, 400);
+  const giro = await controllaOrigini(db, acc.personaId, [attacco.id], ramo.id, { data: ramo.data, gia: [] });
+  if (giro) return c.json({ errore: giro }, 400);
+  const nome = async (id: string) => (await db.prepare('SELECT nome FROM nomi_percorso WHERE radice_id = ?').bind(id).first<{ nome: string }>())?.nome ?? null;
+  const [nomeT, nomeR] = [await nome(tronco.id), await nome(ramo.id)];
+  const concR = (await db.prepare('SELECT concluso FROM percorsi_conclusi WHERE radice_id = ?').bind(ramo.id).first<{ concluso: string }>())?.concluso ?? null;
+  const finale = d.data.nome !== undefined ? d.data.nome : (nomeT ?? nomeR ?? '');
+  const ora = new Date().toISOString();
+  await db.batch([
+    db.prepare('UPDATE eventi SET origine_id = ? WHERE id = ?').bind(attacco.id, ramo.id),
+    db.prepare('DELETE FROM nomi_percorso WHERE radice_id = ?').bind(ramo.id),
+    db.prepare('DELETE FROM percorsi_conclusi WHERE radice_id = ?').bind(ramo.id),
+    finale
+      ? db.prepare(`INSERT INTO nomi_percorso (radice_id, persona_id, nome, modificato) VALUES (?, ?, ?, ?)
+          ON CONFLICT (radice_id) DO UPDATE SET nome = excluded.nome, modificato = excluded.modificato`).bind(tronco.id, acc.personaId, finale, ora)
+      : db.prepare('DELETE FROM nomi_percorso WHERE radice_id = ?').bind(tronco.id),
+    db.prepare(`INSERT INTO unioni_percorso (id, persona_id, tronco_id, ramo_id, attacco_id, nome_tronco, nome_ramo, ramo_concluso, creato) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .bind(nuovoId('unp'), acc.personaId, tronco.id, ramo.id, attacco.id, nomeT, nomeR, concR, ora),
+    voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'percorsi/unisci' }),
+  ]);
+  return c.json(await stato(db, acc.personaId));
+});
+
+/** «Separa di nuovo»: entro 30 giorni, se il ramo nasce ancora dallo stesso passo. */
+percorsi.post('/unioni-percorso/:id/separa', async (c) => {
+  const db = c.env.DB;
+  const u = await db.prepare('SELECT * FROM unioni_percorso WHERE id = ?').bind(c.req.param('id')).first<RigaUnione>();
+  if (!u) return c.json(NON_TROVATO, 404);
+  const acc = await accessoPersona(c, u.persona_id, 'scrivere');
+  if (acc instanceof Response) return acc;
+  if (u.separato) return c.json({ errore: "Sono gia' stati separati" }, 409);
+  if (Date.parse(u.creato) < Date.now() - GIORNI_SEPARA * 86400000) return c.json({ errore: `Si possono separare solo entro ${GIORNI_SEPARA} giorni` }, 409);
+  const ramo = await db.prepare('SELECT origine_id FROM eventi WHERE id = ?').bind(u.ramo_id).first<{ origine_id: string | null }>();
+  if (ramo?.origine_id !== u.attacco_id) return c.json({ errore: "Il percorso e' cambiato dopo l'unione: separali a mano da «Nasce da»" }, 409);
+  const ora = new Date().toISOString();
+  const nome = (id: string, n: string | null) => (n
+    ? db.prepare(`INSERT INTO nomi_percorso (radice_id, persona_id, nome, modificato) VALUES (?, ?, ?, ?)
+        ON CONFLICT (radice_id) DO UPDATE SET nome = excluded.nome, modificato = excluded.modificato`).bind(id, u.persona_id, n, ora)
+    : db.prepare('DELETE FROM nomi_percorso WHERE radice_id = ?').bind(id));
+  await db.batch([
+    db.prepare('UPDATE eventi SET origine_id = NULL WHERE id = ?').bind(u.ramo_id),
+    nome(u.tronco_id, u.nome_tronco), nome(u.ramo_id, u.nome_ramo),
+    ...(u.ramo_concluso ? [db.prepare('INSERT INTO percorsi_conclusi (radice_id, persona_id, concluso) VALUES (?, ?, ?) ON CONFLICT (radice_id) DO NOTHING').bind(u.ramo_id, u.persona_id, u.ramo_concluso)] : []),
+    db.prepare('UPDATE unioni_percorso SET separato = ? WHERE id = ?').bind(ora, u.id),
+    voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'percorsi/separa' }),
+  ]);
+  return c.json(await stato(db, u.persona_id));
 });

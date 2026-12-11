@@ -8,7 +8,7 @@ import { TIPI_EVENTO, corto, gg, giorno, type Aree } from './comuni';
 import type { Comuni } from './Quadro';
 import { azioni, type Dati } from './dati';
 import { nomeDi, percorsi, percorsoDi } from './Percorsi';
-import { PercorsiElenco, PercorsoPagina, passiDi } from './Cammino';
+import { CollegaPercorso, PercorsiElenco, PercorsoPagina, passiDi } from './Cammino';
 import { AgendaRighe } from './Agenda';
 import { CollegatoA, RichiestoDa, ValoriRichiesti } from './Legami';
 import { Esami } from './Esami';
@@ -62,6 +62,9 @@ export function Storia(c: Comuni & { gruppo: Gruppo }) {
   const telefono = useTelefono();
 
   /* la pagina di un percorso prende tutto lo spazio; «indietro» torna dove si era */
+  if (gruppo === 'percorsi' && fuoco?.startsWith('collega:')) {
+    return <CollegaPercorso c={c} radice={fuoco.slice(8)} chiudi={() => history.back()} />;
+  }
   if (gruppo === 'percorsi' && fuoco?.startsWith('percorso:')) {
     return <PercorsoPagina c={c} radice={fuoco.slice(9)} chiudi={() => history.back()} />;
   }

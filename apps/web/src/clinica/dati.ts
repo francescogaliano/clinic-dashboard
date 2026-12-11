@@ -4,7 +4,7 @@
  * Ogni risposta passa dallo stesso contratto Zod del server.
  */
 import {
-  Area, Collegamento, Condizione, Disciplina, RichiestaValore, Documento, Dose, Evento, Farmaco, Impegno, Medico, Misura, NomePercorso, Pannello, Presidio, Profilo, Analita,
+  Area, Collegamento, Condizione, Disciplina, RichiestaValore, StatoPercorsi, Documento, Dose, Evento, Farmaco, Impegno, Medico, Misura, NomePercorso, Pannello, Presidio, Profilo, Analita,
 } from '@quadro/shared';
 import { z } from 'zod';
 import { chiama, post } from '../api';
@@ -19,6 +19,8 @@ export type Dati = {
   richieste: RichiestaValore[];
   /** collegamenti a cose gia' registrate (impegni, documenti, medicine) */
   collegamenti: Collegamento[];
+  /** percorsi conclusi a mano e unioni di percorsi (0018) */
+  statoPercorsi: StatoPercorsi;
 };
 
 export async function caricaTutto(personaId: string): Promise<Dati> {
@@ -27,7 +29,7 @@ export async function caricaTutto(personaId: string): Promise<Dati> {
   const farmaci = await chiama(Farmaco.array(), `${p}/farmaci`);
   // le dosi servono dall'ultimo conteggio della scorta (residuo) o almeno da 30 giorni (aderenza)
   const dal = [new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10), ...farmaci.map((f) => f.scorta_data).filter(Boolean)].sort()[0]!;
-  const [profilo, aree, eventi, agenda, dosi, analiti, misure, pannelli, condizioni, medici, presidi, documenti, discipline, nomi, richieste, collegamenti] = await Promise.all([
+  const [profilo, aree, eventi, agenda, dosi, analiti, misure, pannelli, condizioni, medici, presidi, documenti, discipline, nomi, richieste, collegamenti, statoPercorsi] = await Promise.all([
     chiama(Profilo, `${p}/profilo`),
     chiama(Area.array(), `${p}/aree`),
     chiama(Evento.array(), `${p}/eventi`),
@@ -44,9 +46,10 @@ export async function caricaTutto(personaId: string): Promise<Dati> {
     chiama(NomePercorso.array(), `${p}/percorsi`),
     chiama(RichiestaValore.array(), `${p}/richieste`),
     chiama(Collegamento.array(), `${p}/collegamenti`),
+    chiama(StatoPercorsi, `${p}/percorsi/stato`),
   ]);
   return { profilo, aree, eventi, agenda, farmaci, dosi, analiti, misure, pannelli, condizioni, medici, presidi, documenti, discipline,
-    nomiPercorso: new Map(nomi.map((x) => [x.radice_id, x.nome])), richieste, collegamenti };
+    nomiPercorso: new Map(nomi.map((x) => [x.radice_id, x.nome])), richieste, collegamenti, statoPercorsi };
 }
 
 const Ok = z.unknown();
@@ -67,6 +70,9 @@ export const azioni = {
   elimina: (cosa: string, id: string) => chiama(Ok, `/api/${cosa}/${id}`, del),
   collega: (a: string, b: string) => chiama(Ok, `/api/eventi/${a}/collegamenti`, post({ altro: b })),
   scollega: (a: string, b: string) => chiama(Ok, `/api/eventi/${a}/collegamenti/${b}`, del),
+  concludiPercorso: (personaId: string, radice: string, concluso: boolean) => chiama(Ok, `/api/persone/${personaId}/percorsi/${radice}/concluso`, { method: 'PUT', body: JSON.stringify({ concluso }) }),
+  unisciPercorsi: (personaId: string, a: string, b: string, nome?: string) => chiama(Ok, `/api/persone/${personaId}/percorsi/unisci`, post({ a, b, ...(nome !== undefined ? { nome } : {}) })),
+  separaPercorsi: (id: string) => chiama(Ok, `/api/unioni-percorso/${id}/separa`, post({})),
   richieste: (evento: string, da: string, analiti: string[]) => chiama(Ok, `/api/eventi/${evento}/richieste/${da}`, { method: 'PUT', body: JSON.stringify({ analiti }) }),
   collegaA: (personaId: string, da: Cosa, a: Cosa) => chiama(Ok, `/api/persone/${personaId}/collegamenti`, post({ da, a })),
   scollegaA: (id: string) => chiama(Ok, `/api/collegamenti/${id}`, del),

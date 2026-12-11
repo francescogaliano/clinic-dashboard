@@ -1,6 +1,6 @@
 /*
- * Il tab «Percorsi», prima scheda: cosa c'e' da fare adesso, i percorsi aperti
- * (ognuno con la sua mini-linea della metro) e quelli chiusi. Toccando un percorso
+ * Il tab «Percorsi», prima scheda: i percorsi aperti (ognuno con la sua linea della metro),
+ * gli impegni fuori dai percorsi e i percorsi conclusi (li conclude chi li segue). Toccando un percorso
  * si apre la sua pagina: la linea in verticale, i passi fatti sopra, «oggi», i passi
  * da fare sotto. Il nome di un percorso e' facoltativo.
  */
@@ -9,8 +9,9 @@ import type { Evento, Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto, fraQuanto, gg } from './comuni';
 import type { Comuni } from './Quadro';
 import { azioni, type Dati } from './dati';
-import { Percorsi, albero, nomeDi, percorsi, percorsoDi, stato, tutti, coloreDi, type Percorso } from './Percorsi';
+import { Percorsi, albero, nomeDi, percorsi, percorsoDi, tutti, coloreDi, type Percorso } from './Percorsi';
 import { passoBreve } from './Agenda';
+import { etichetta } from './Passaggi';
 import { BarraVista, Data } from './Telefono';
 
 
@@ -32,14 +33,33 @@ export function passiDi(p: Percorso, d: Dati): { eventi: Evento[]; aperti: Impeg
   return { eventi, aperti };
 }
 
+/**
+ * Lo stato di un percorso. Quadro non lo chiude da solo: «in corso» se c'e' qualcosa in programma,
+ * «concluso» solo se l'ha detto chi lo segue, altrimenti «in attesa» (con il perche', se si sa:
+ * per esempio un passaggio ancora da fare su un impegno gia' segnato come fatto).
+ */
+export type StatoP = { tipo: 'corso' | 'attesa' | 'concluso'; motivo?: string; concluso?: string };
+export function statoDi(p: Percorso, d: Dati): StatoP {
+  if (passiDi(p, d).aperti.length) return { tipo: 'corso' };
+  const conc = d.statoPercorsi.conclusi.find((x) => x.radice_id === p.radice.id);
+  if (conc) return { tipo: 'concluso', concluso: conc.concluso };
+  const dentro = new Set(p.membri.map((m) => m.ev.id));
+  for (const s of d.agenda) {
+    if (!(s.origine_id && dentro.has(s.origine_id)) && !(s.evento_id && dentro.has(s.evento_id))) continue;
+    const manca = s.passaggi.find((x) => x.stato === 'da_fare');
+    if (manca) return { tipo: 'attesa', motivo: `per «${s.tit}» manca: ${etichetta(manca, s).toLowerCase()}` };
+  }
+  return { tipo: 'attesa', motivo: 'niente in programma' };
+}
 
 /**
  * La linea di un percorso, in orizzontale: i passi fatti (pallini pieni, colore del tipo), «oggi»
  * (tratteggio), il prossimo passo (cerchio giallo, rosso se in ritardo) e quelli dopo (vuoti).
  * Sotto: l'ultimo passo e il prossimo, cosi' lo stato si legge senza aprire niente.
  */
-function LineaMetro({ p, c, apri, spento }: { p: Percorso; c: Comuni; apri: (id: string) => void; spento?: boolean }) {
+export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Comuni; apri: (id: string) => void; spento?: boolean; scelto?: boolean }) {
   const { d } = c;
+  const st = statoDi(p, d);
   const { eventi, aperti } = passiDi(p, d);
   const nome = d.nomiPercorso.get(p.radice.id);
   const ultimo = eventi.at(-1);
@@ -58,7 +78,7 @@ function LineaMetro({ p, c, apri, spento }: { p: Percorso; c: Comuni; apri: (id:
     : x.entro ? `verso ${corto(x.entro)} · da fissare` : 'da fissare');
   const colTipo = (t: string) => TIPI_EVENTO[t]?.colore ?? 'var(--ink-3)';
   return (
-    <button type="button" className={`ml${spento ? ' spento' : ''}`} style={{ ['--c' as string]: coloreDi(p, c) }} onClick={() => apri(p.radice.id)}>
+    <button type="button" aria-pressed={scelto} className={`ml${spento ? ' spento' : ''}${scelto ? ' scelto' : ''}`} style={{ ['--c' as string]: coloreDi(p, c) }} onClick={() => apri(p.radice.id)}>
       <span className="ml-testa">{nome ? <b>{nome}</b> : <b className="tf-senzanome">Senza nome · nasce da {p.radice.tit}</b>}
         <small>{eventi.length + aperti.length} passi · dal {corto(p.dal)} ›</small></span>
       <span className="ml-linea" aria-hidden="true">
@@ -70,8 +90,10 @@ function LineaMetro({ p, c, apri, spento }: { p: Percorso; c: Comuni; apri: (id:
       </span>
       <span className="ml-cap">
         <span>{ultimo ? <>ultimo<b>{ultimo.tit || TIPI_EVENTO[ultimo.tipo]?.eti} · {corto(ultimo.data)}</b></> : null}</span>
-        {prossimo ? <span className={tardi ? 'rit' : 'pr'}>prossimo<b>{prossimo.tit} · {quando(prossimo)}</b></span> : !spento ? <span>niente in programma</span> : <span />}
+        {prossimo ? <span className={tardi ? 'rit' : 'pr'}>prossimo<b>{prossimo.tit} · {quando(prossimo)}</b></span>
+          : st.tipo === 'concluso' ? <span>concluso<b>il {corto(st.concluso)}</b></span> : <span>prossimo<b className="ml-niente">niente in programma</b></span>}
       </span>
+      {st.tipo === 'attesa' && <span className="ml-attesa">⏳ In attesa{st.motivo !== 'niente in programma' ? `: ${st.motivo}` : ''}</span>}
       {incroci.size > 0 && <span className="ml-inc">⇄ incrocia {[...incroci].map((x) => `«${x}»`).join(', ')}</span>}
     </button>
   );
@@ -102,9 +124,10 @@ export function PercorsiElenco({ c, apri, modo, scegli }: { c: Comuni; apri: (ra
   const [chiusiAperti, setChiusiAperti] = useState(false);
   const [tuttiFuori, setTuttiFuori] = useState(false);
   const ps = percorsi(d).filter((p) => p.membri.length > 1 || p.attesa.length > 0 || p.ter.length > 0);
-  const conStato = ps.map((p) => ({ p, st: stato(p, albero(d, p.radice)) }));
-  const aperti = conStato.filter((x) => x.st.daFare > 0).map((x) => x.p);
-  const chiusi = conStato.filter((x) => x.st.daFare === 0).map((x) => x.p);
+  const conStato = ps.map((p) => ({ p, st: statoDi(p, d) }));
+  /* prima quelli in corso, poi quelli in attesa; i conclusi in fondo, chiusi */
+  const aperti = [...conStato.filter((x) => x.st.tipo === 'corso'), ...conStato.filter((x) => x.st.tipo === 'attesa')].map((x) => x.p);
+  const chiusi = conStato.filter((x) => x.st.tipo === 'concluso').map((x) => x.p);
   /* gli impegni che non stanno in nessun percorso: stanno nel «Calendario» e qui sotto */
   const dentro = new Set(ps.flatMap((p) => passiDi(p, d).aperti.map((x) => x.id)));
   /* in ritardo prima, poi per data; quelli da fissare in fondo */
@@ -133,7 +156,7 @@ export function PercorsiElenco({ c, apri, modo, scegli }: { c: Comuni; apri: (ra
       </section>}
       {chiusi.length > 0 && <section>
         <button type="button" className="tf-riga tf-fatti" aria-expanded={chiusiAperti} onClick={() => setChiusiAperti(!chiusiAperti)}>
-          <span className="tf-ico" aria-hidden="true">✓</span><span className="tf-t"><b>Chiusi · {chiusi.length}</b></span><span className="tf-vai" aria-hidden="true">{chiusiAperti ? '▾' : '›'}</span>
+          <span className="tf-ico" aria-hidden="true">✓</span><span className="tf-t"><b>Conclusi · {chiusi.length}</b><small>chiusi da te; si possono riaprire</small></span><span className="tf-vai" aria-hidden="true">{chiusiAperti ? '▾' : '›'}</span>
         </button>
         {chiusiAperti && chiusi.map((p) => <LineaMetro key={p.radice.id} p={p} c={c} apri={apri} spento />)}
       </section>}
@@ -169,6 +192,10 @@ export function PercorsoPagina({ c, radice, chiudi }: { c: Comuni; radice: strin
     return [...altri].map((q) => nomeDi(q, d));
   };
   const ultimo = eventi.at(-1);
+  const st = statoDi(p, d);
+  /* unioni ancora separabili in cui questo percorso e' il tronco */
+  const unioni = d.statoPercorsi.unioni.filter((u) => u.tronco_id === p.radice.id && u.separabile);
+  const titoloDi = (id: string) => d.nomiPercorso.get(id) ?? d.eventi.find((e) => e.id === id)?.tit ?? '?';
 
   return (
     <div className="tf tf-pagina perc-pag" style={{ ['--c' as string]: col }}>
@@ -188,6 +215,7 @@ export function PercorsoPagina({ c, radice, chiudi }: { c: Comuni; radice: strin
           <div className="perc-nome-az"><button className="mini primary">Salva</button><button type="button" className="mini" onClick={() => setNome(null)}>Annulla</button></div>
         </form>
       )}
+      {st.tipo !== 'corso' && <p className={`perc-stato ${st.tipo}`}>{st.tipo === 'concluso' ? `✓ Concluso il ${corto(st.concluso)}` : `⏳ In attesa: ${st.motivo}`}</p>}
 
       <ol className="linea-v">
         {eventi.map((e) => {
@@ -229,6 +257,153 @@ export function PercorsoPagina({ c, radice, chiudi }: { c: Comuni; radice: strin
           </button>
         </li>}
       </ol>
+
+      {puoScrivere && <section className="perc-az">
+        <span className="tf-lab">Il percorso</span>
+        <button type="button" className="tf-riga" onClick={() => vai('percorsi', `collega:${p.radice.id}`)}>
+          <span className="tf-ico" aria-hidden="true">⇄</span><span className="tf-t"><b>Collega a un altro percorso</b><small>sono lo stesso percorso, oppure hanno un passo in comune</small></span><span className="tf-vai" aria-hidden="true">›</span>
+        </button>
+        {unioni.map((u) => (
+          <button key={u.id} type="button" className="tf-riga" onClick={() => {
+            if (confirm(`Separare di nuovo «${titoloDi(u.ramo_id)}» da questo percorso? Torna com'era prima dell'unione.`)) void esegui(azioni.separaPercorsi(u.id));
+          }}>
+            <span className="tf-ico" aria-hidden="true">↶</span><span className="tf-t"><b>Separa di nuovo «{titoloDi(u.ramo_id)}»</b><small>unito il {corto(u.creato)}; si puo' separare per 30 giorni</small></span><span className="tf-vai" aria-hidden="true">›</span>
+          </button>
+        ))}
+        {st.tipo === 'concluso'
+          ? <button type="button" className="tf-riga" onClick={() => void esegui(azioni.concludiPercorso(d.profilo.id, p.radice.id, false))}>
+              <span className="tf-ico" aria-hidden="true">↺</span><span className="tf-t"><b>Riapri il percorso</b><small>torna fra quelli aperti</small></span></button>
+          : st.tipo === 'attesa' && <button type="button" className="tf-riga" onClick={() => void esegui(azioni.concludiPercorso(d.profilo.id, p.radice.id, true))}>
+              <span className="tf-ico" aria-hidden="true">✓</span><span className="tf-t"><b>Il percorso e' concluso</b><small>non c'e' piu' niente da fare; si potra' riaprire</small></span></button>}
+      </section>}
+    </div>
+  );
+}
+
+/**
+ * «Collega a un altro percorso». Due casi diversi: sono lo stesso percorso (diventano uno solo,
+ * in ordine di data: il percorso che comincia dopo nasce dall'ultimo passo dell'altro che viene
+ * prima), oppure restano due ma hanno un passo in comune (quel passo nasce «anche» dall'altro).
+ */
+export function CollegaPercorso({ c, radice, chiudi }: { c: Comuni; radice: string; chiudi: () => void }) {
+  const { d, vai, esegui, modifica } = c;
+  const ps = percorsi(d).filter((x) => x.membri.length > 1 || x.attesa.length > 0 || x.ter.length > 0 || x.radice.id === radice);
+  const p = ps.find((x) => x.radice.id === radice);
+  const [altro, setAltro] = useState<string | null>(null);
+  const [modo, setModo] = useState<'stesso' | 'comune' | null>(null);
+  const [fase, setFase] = useState<'scegli' | 'avanti'>('scegli');
+  const [nome, setNome] = useState<string>('');
+  const [libero, setLibero] = useState('');
+  const [errore, setErrore] = useState<string>();
+  useEffect(() => { window.scrollTo({ top: 0 }); }, [fase]);
+  if (!p) return <div className="tf tf-pagina"><button type="button" className="tf-link" onClick={chiudi}>‹ indietro</button><p className="empty">Questo percorso non c'e' piu'.</p></div>;
+  const q = ps.find((x) => x.radice.id === altro);
+  const titolo = (x: Percorso) => d.nomiPercorso.get(x.radice.id) ?? `${x.radice.tit} (senza nome)`;
+  const testa = (
+    <>
+      <div className="tf-pagina-testa"><button type="button" className="tf-link" onClick={fase === 'avanti' ? () => setFase('scegli') : chiudi}>‹ {fase === 'avanti' ? 'indietro' : titolo(p)}</button></div>
+    </>
+  );
+
+  if (fase === 'scegli') {
+    const altri = ps.filter((x) => x.radice.id !== radice);
+    return (
+      <div className="tf tf-pagina cp">
+        {testa}
+        <h2 className="tf-titolo">Collega a un altro percorso</h2>
+        <p className="tf-nota" style={{ marginTop: 0 }}>«{titolo(p)}» · dal {corto(p.dal)}</p>
+        <div className="tf-sez"><span className="tf-lab">Con quale?</span></div>
+        {!altri.length && <p className="empty">Non ci sono altri percorsi.</p>}
+        {altri.map((x) => <LineaMetro key={x.radice.id} p={x} c={c} apri={setAltro} scelto={altro === x.radice.id} />)}
+        <div className="tf-sez"><span className="tf-lab">Come sono legati?</span></div>
+        <div className="cp-modi" role="radiogroup" aria-label="Come sono legati">
+          <button type="button" role="radio" aria-checked={modo === 'stesso'} onClick={() => setModo('stesso')}>
+            <i aria-hidden="true" /><span><b>Sono lo stesso percorso</b><small>Diventano uno solo, in ordine di data: per esempio una visita ortopedica e una fisiatrica per la stessa spalla.</small></span></button>
+          <button type="button" role="radio" aria-checked={modo === 'comune'} onClick={() => setModo('comune')}>
+            <i aria-hidden="true" /><span><b>Restano due, ma hanno un passo in comune</b><small>Per esempio un esame chiesto da tutti e due i medici, o un controllo dopo i risultati di entrambi.</small></span></button>
+        </div>
+        <div className="cp-piede"><button type="button" className="primary" disabled={!altro || !modo} onClick={() => {
+          setErrore(undefined);
+          if (modo === 'stesso' && q) { const tronco = p.radice.data <= q.radice.data ? p : q; setNome(d.nomiPercorso.get(tronco.radice.id) ?? d.nomiPercorso.get((tronco === p ? q : p).radice.id) ?? ''); }
+          setFase('avanti');
+        }}>Avanti ›</button></div>
+      </div>
+    );
+  }
+  if (!q) return null;
+
+  if (modo === 'stesso') {
+    /* la stessa regola dell'API: il ramo (che comincia dopo) nasce dall'ultimo passo del tronco che non viene dopo */
+    const [tronco, ramo] = p.radice.data <= q.radice.data ? [p, q] : [q, p];
+    const attacco = [...tronco.membri].map((m) => m.ev).filter((e) => e.data <= ramo.radice.data).sort((a, b) => (a.data < b.data ? 1 : -1))[0] ?? tronco.radice;
+    const passiT = [...tronco.membri].map((m) => m.ev).sort((a, b) => (a.data < b.data ? -1 : 1));
+    const passiR = [...ramo.membri].map((m) => m.ev).sort((a, b) => (a.data < b.data ? -1 : 1));
+    const dopo = [...passiT, ...passiR].sort((a, b) => (a.data < b.data ? -1 : 1));
+    const nomi = [...new Set([d.nomiPercorso.get(tronco.radice.id), d.nomiPercorso.get(ramo.radice.id)].filter((x): x is string => Boolean(x)))];
+    const Riga = ({ e, colore, nota }: { e: Evento; colore: string; nota?: string }) => (
+      <div className="cp-p" style={{ ['--c' as string]: colore }}><i /><span><b>{e.tit}</b><small>{corto(e.data)}{nota ? ` · ${nota}` : ''}</small></span></div>
+    );
+    async function unisci() {
+      const finale = nome === '\u0000' ? libero.trim() : nome;
+      await esegui(azioni.unisciPercorsi(d.profilo.id, tronco.radice.id, ramo.radice.id, finale));
+      vai('percorso', tronco.radice.id);
+    }
+    return (
+      <div className="tf tf-pagina cp">
+        {testa}
+        <h2 className="tf-titolo">Diventano un percorso solo</h2>
+        <p className="tf-nota" style={{ marginTop: 0 }}>Si uniscono in ordine di data: «{titolo(ramo)}» continua da «{attacco.tit}» del {corto(attacco.data)}.</p>
+        <div className="cp-prima"><span className="tf-lab">Prima</span><span className="tf-lab">Dopo</span></div>
+        <div className="cp-col">
+          <div>{passiT.map((e) => <Riga key={e.id} e={e} colore={coloreDi(tronco, c)} />)}<hr />{passiR.map((e) => <Riga key={e.id} e={e} colore={coloreDi(ramo, c)} />)}</div>
+          <div>{dopo.map((e) => <Riga key={e.id} e={e} colore={coloreDi(tronco, c)} nota={e.id === ramo.radice.id ? `nasce da «${attacco.tit}»` : undefined} />)}</div>
+        </div>
+        <div className="tf-sez"><span className="tf-lab">Che nome tiene?</span></div>
+        <div className="cp-modi" role="radiogroup" aria-label="Nome">
+          {nomi.map((n) => <button key={n} type="button" role="radio" aria-checked={nome === n} onClick={() => setNome(n)}><i aria-hidden="true" /><span><b>{n}</b></span></button>)}
+          <button type="button" role="radio" aria-checked={nome === ''} onClick={() => setNome('')}><i aria-hidden="true" /><span><b>Senza nome</b><small>si presenta con «{tronco.radice.tit}»</small></span></button>
+          <button type="button" role="radio" aria-checked={nome === '\u0000'} onClick={() => setNome('\u0000')}><i aria-hidden="true" /><span><b>Un altro nome…</b></span></button>
+          {nome === '\u0000' && <input value={libero} onChange={(e) => setLibero(e.target.value)} maxLength={80} placeholder="es. Spalla destra" autoFocus />}
+        </div>
+        <p className="tf-nota">Si puo' annullare: «Separa di nuovo» resta nella pagina del percorso per 30 giorni.</p>
+        <div className="cp-piede"><button type="button" className="primary" onClick={() => void unisci()}>Unisci i due percorsi</button></div>
+      </div>
+    );
+  }
+
+  /* un passo in comune: uno gia' registrato (nasce «anche» dall'altro percorso) o uno nuovo */
+  const ultimoPrima = (x: Percorso, data: string | null) => [...x.membri].map((m) => m.ev).filter((e) => !data || e.data <= data).sort((a, b) => (a.data < b.data ? 1 : -1))[0];
+  const candidati: { cosa: 'evento' | 'impegno'; id: string; tit: string; data: string | null; di: Percorso; anche: string[] }[] = [
+    ...[p, q].flatMap((x) => [...x.membri].map((m) => ({ cosa: 'evento' as const, id: m.ev.id, tit: m.ev.tit, data: m.ev.data, di: x, anche: m.ev.anche_da }))),
+    ...[p, q].flatMap((x) => passiDi(x, d).aperti.map((s) => ({ cosa: 'impegno' as const, id: s.id, tit: s.tit, data: s.data ?? null, di: x, anche: s.anche_da }))),
+  ].sort((a, b) => ((a.data ?? '9999') < (b.data ?? '9999') ? 1 : -1));
+  async function comune(x: (typeof candidati)[number]) {
+    const altroP = x.di.radice.id === p!.radice.id ? q! : p!;
+    const da = ultimoPrima(altroP, x.data);
+    if (!da) { setErrore(`«${titolo(altroP)}» comincia dopo «${x.tit}»: non puo' esserne l'origine.`); return; }
+    await esegui(azioni.modifica(x.cosa === 'evento' ? 'eventi' : 'agenda', x.id, { anche_da: [...new Set([...x.anche, da.id])] }));
+    vai('percorso', p!.radice.id);
+  }
+  return (
+    <div className="tf tf-pagina cp">
+      {testa}
+      <h2 className="tf-titolo">Quale passo hanno in comune?</h2>
+      <p className="tf-nota" style={{ marginTop: 0 }}>Il passo restera' dov'e' e comparira' anche nell'altro percorso.</p>
+      {errore && <p className="alrt" role="alert">{errore}</p>}
+      <button type="button" className="tf-riga cp-nuovo" onClick={() => {
+        const a = ultimoPrima(p, null), b = ultimoPrima(q, null);
+        modifica('riunisci:', [a?.id, b?.id].filter(Boolean).join(','));
+      }}>
+        <span className="tf-ico" aria-hidden="true">＋</span><span className="tf-t"><b>Un passo nuovo</b><small>nasce da tutti e due: una visita, un esame, «ho sentito il medico»…</small></span><span className="tf-vai" aria-hidden="true">›</span>
+      </button>
+      <div className="tf-sez"><span className="tf-lab">Oppure un passo che c'e' gia'</span></div>
+      {candidati.map((x) => (
+        <button key={x.id} type="button" className="tf-riga" style={{ ['--c' as string]: coloreDi(x.di, c) }} onClick={() => void comune(x)}>
+          {x.data ? <Data iso={x.data} /> : <span className="tf-ico" aria-hidden="true">📅</span>}
+          <span className="tf-t"><b>{x.tit}</b><small>{x.cosa === 'impegno' ? 'da fare · ' : ''}in «{titolo(x.di)}»</small></span>
+          <span className="tf-vai" aria-hidden="true">›</span>
+        </button>
+      ))}
     </div>
   );
 }

@@ -4,6 +4,7 @@
  * «nasce da», piu' gli impegni prescritti, le condizioni emerse e le terapie
  * avviate. Protetto dai giri (A nasce da B che nasce da A) e dalla profondita'.
  */
+import { statoDi } from './Cammino';
 import { Punti } from './Passaggi';
 import { useState } from 'react';
 import { prossimaMossa } from './Passaggi';
@@ -83,8 +84,12 @@ export type VistaP = 'cascata' | 'metro';
 const VISTA_P = 'quadro-vista-percorsi';
 
 /** La vista d'insieme: tutti i percorsi a schede (cascata) o a linee della metro (con gli incroci). */
-/** L'ultimo passo fatto di un percorso: da li' nasce di solito il prossimo. */
-const ultimoDi = (p: Percorso) => [...p.membri].sort((a, b) => (a.ev.data < b.ev.data ? 1 : -1))[0]?.ev.id ?? p.radice.id;
+/** Lo stato in parole, per le testate di schede e mappa. */
+function testoStato(p: Percorso, d: Dati, daFare: number): string {
+  if (daFare) return `${daFare} da fare`;
+  const st = statoDi(p, d);
+  return st.tipo === 'concluso' ? `concluso il ${corto(st.concluso)}` : `⏳ in attesa${st.motivo && st.motivo !== 'niente in programma' ? `: ${st.motivo}` : ''}`;
+}
 
 export function Percorsi(c: Comuni & { modo?: VistaP }) {
   const { d, modifica, puoScrivere, modo } = c;
@@ -97,8 +102,12 @@ export function Percorsi(c: Comuni & { modo?: VistaP }) {
   const scegli = (v: VistaP) => { setVista(v); try { localStorage.setItem(VISTA_P, v); } catch { /* solo in memoria */ } };
   const [aperto, setAperto] = useState<string | null>(null);
   const ps = percorsi(d);
-  const multi = ps.filter((p) => p.membri.length > 1 || p.attesa.length || p.ter.length);
-  const soli = ps.filter((p) => !multi.includes(p));
+  const tutti0 = ps.filter((p) => p.membri.length > 1 || p.attesa.length || p.ter.length);
+  /* come nelle linee: i conclusi (chiusi da chi segue) in fondo, a parte */
+  const multi = tutti0.filter((p) => statoDi(p, d).tipo !== 'concluso');
+  const conclusi = tutti0.filter((p) => statoDi(p, d).tipo === 'concluso');
+  const [vediConclusi, setVediConclusi] = useState(false);
+  const soli = ps.filter((p) => !tutti0.includes(p));
   const prima = multi[0]?.radice.id ?? null;
   return (
     <>
@@ -110,6 +119,14 @@ export function Percorsi(c: Comuni & { modo?: VistaP }) {
       {vista === 'metro'
         ? multi.map((p) => <Metro key={p.radice.id} p={p} c={c} />)
         : multi.map((p) => <Cascata key={p.radice.id} p={p} c={c} aperto={(aperto ?? prima) === p.radice.id} gira={() => setAperto((aperto ?? prima) === p.radice.id ? '' : p.radice.id)} />)}
+      {conclusi.length > 0 && <>
+        <button type="button" className="tf-riga tf-fatti conclusi-btn" aria-expanded={vediConclusi} onClick={() => setVediConclusi(!vediConclusi)}>
+          <span className="tf-ico" aria-hidden="true">✓</span><span className="tf-t"><b>Conclusi · {conclusi.length}</b><small>chiusi da te; si possono riaprire</small></span><span className="tf-vai" aria-hidden="true">{vediConclusi ? '▾' : '›'}</span>
+        </button>
+        {vediConclusi && (vista === 'metro'
+          ? conclusi.map((p) => <Metro key={p.radice.id} p={p} c={c} />)
+          : conclusi.map((p) => <Cascata key={p.radice.id} p={p} c={c} aperto={aperto === p.radice.id} gira={() => setAperto(aperto === p.radice.id ? '' : p.radice.id)} />))}
+      </>}
       {soli.length > 0 && <>
         <p className="lead" style={{ marginTop: 22 }}>Eventi non ancora in un percorso ({soli.length})</p>
         <div className="box" style={{ padding: 0, overflow: 'hidden' }}><div className="righe" style={{ padding: 0 }}>
@@ -177,7 +194,7 @@ function Cascata({ p, c, aperto, gira }: { p: Percorso; c: Comuni; aperto: boole
         <span className="casc-ico">{iconaDi(p, c)}</span>
         <span className="casc-t">
           <b>{nomeDi(p, c.d)}</b>
-          <small>dal {corto(p.dal)} · {st.totale} {st.totale === 1 ? 'passo' : 'passi'} · {st.daFare ? `${st.daFare} da fare` : 'completato'}{cond.length > 0 && ` · ⚕ ${cond.join(', ')}`}</small>
+          <small>dal {corto(p.dal)} · {st.totale} {st.totale === 1 ? 'passo' : 'passi'} · {testoStato(p, c.d, st.daFare)}{cond.length > 0 && ` · ⚕ ${cond.join(', ')}`}</small>
           <span className="casc-barra"><i style={{ width: `${Math.round((st.fatti / st.totale) * 100)}%` }} /></span>
         </span>
         <span className="casc-giu" aria-hidden="true">{aperto ? '▲' : '▼'}</span>
@@ -186,7 +203,7 @@ function Cascata({ p, c, aperto, gira }: { p: Percorso; c: Comuni; aperto: boole
         <Passo n={radice} c={c} primo />
         <Seguiti n={radice} c={c} />
         {m && <button className="casc-mossa" onClick={() => c.vai('agenda', m.s.id)}><b>Prossima mossa:</b> {m.testo}</button>}
-        {c.puoScrivere && <button className="riunisci-btn" onClick={() => c.modifica('riunisci:' + p.radice.id, ultimoDi(p))}>＋ Prossimo passo</button>}
+        <button className="riunisci-btn" onClick={() => c.vai('percorso', p.radice.id)}>Apri il percorso ›</button>
       </div>}
     </div>
   );
@@ -288,9 +305,9 @@ function Metro({ p, c }: { p: Percorso; c: Comuni }) {
       <div className="metro-testa">
         <span className="casc-ico">{iconaDi(p, c)}</span>
         <span className="casc-t"><b>{nomeDi(p, c.d)}</b>
-          <small>dal {corto(p.dal)} · {st.totale} {st.totale === 1 ? 'passo' : 'passi'} · {st.daFare ? `${st.daFare} da fare` : 'completato'}</small></span>
+          <small>dal {corto(p.dal)} · {st.totale} {st.totale === 1 ? 'passo' : 'passi'} · {testoStato(p, c.d, st.daFare)}</small></span>
         {m && <button className="metro-mossa" onClick={() => c.vai('agenda', m.s.id)}><b>prossima mossa</b><span>{m.testo}</span></button>}
-        {c.puoScrivere && <button className="riunisci-btn" onClick={() => c.modifica('riunisci:' + p.radice.id, ultimoDi(p))}>＋ Prossimo passo</button>}
+        <button className="riunisci-btn" onClick={() => c.vai('percorso', p.radice.id)}>Apri ›</button>
       </div>
       <div className="metro-tela">
         <svg width={w} height={h} role="img" aria-label={`Linea del percorso ${p.radice.tit}`}>

@@ -169,7 +169,8 @@ const COSA_NASCE: [string, string, string, string][] = [
   ['nota', '📝', 'Una nota', 'per ricordare cosa e\' venuto fuori'],
 ];
 function Riunisci({ richiesta, d, chiudi, cambia }: Props) {
-  const [scelti, setScelti] = useState<string[]>(richiesta.id ? [richiesta.id] : []);
+  // id: il passo da cui si parte (o piu' passi, separati da virgole: da «Collega a un altro percorso»)
+  const [scelti, setScelti] = useState<string[]>(richiesta.id ? richiesta.id.split(',').filter(Boolean) : []);
   const vai = (che: string) => cambia({ cosa: `nasce:${che}:${scelti.join(',')}`, id: null });
   const n = scelti.length;
   const ev = scelti.map((id) => d.eventi.find((e) => e.id === id)).filter((e): e is Evento => Boolean(e));
