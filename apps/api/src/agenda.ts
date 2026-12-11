@@ -385,7 +385,7 @@ agenda.post('/eventi/:id/da-fare', async (c) => {
   const ha = [e.testo.trim() ? 'il testo scritto' : '', n?.valori ? `${n.valori} valori` : '', n?.documenti ? `${n.documenti} documenti` : '',
     n?.nati ? 'qualcosa che è nato da qui' : '', n?.esito ? "l'esito segnato" : '', n?.legami ? 'dei collegamenti' : '',
     n?.percorso ? 'il nome del percorso' : '', n?.richieste ? 'cosa chiedeva il medico' : ''].filter(Boolean);
-  if (ha.length) return c.json({ errore: `Non si può rimettere da fare: c'è già ${ha.join(', ').replace(/, ([^,]*)$/, ' e $1')}. Se è stato fatto davvero, lascialo così; se è sbagliato solo il giorno, correggilo con «Giorno, posto, medico».${n?.esito && ha.length === 1 ? " Se l'esito è stato segnato per sbaglio, toglilo prima: apri «Esito» e scegli «non è ancora arrivato»." : ''}` }, 409);
+  if (ha.length) return c.json({ errore: `Non si può rimettere da fare: c'è già ${ha.join(', ').replace(/, ([^,]*)$/, ' e $1')}. Se è stato fatto davvero, lascialo così; se è sbagliato solo il giorno, correggilo con «Giorno, posto, medico».${n?.esito ? " Se l'esito è stato segnato per sbaglio, toglilo prima: apri «Esito» e scegli «non è ancora arrivato»." : ''}` }, 409);
 
   const oggi = oggiRoma();
   const chiuso = await db.prepare('SELECT id FROM scadenze WHERE evento_id = ? ORDER BY id LIMIT 1').bind(id).first<{ id: string }>();

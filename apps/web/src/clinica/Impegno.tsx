@@ -11,7 +11,7 @@
  */
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Impegno, TIPI_IMPEGNO, type Evento } from '@quadro/shared';
-import { TIPI_EVENTO, corto, fraQuanto, gg, oggiIso } from './comuni';
+import { TIPI_EVENTO, corto, euro, fraQuanto, gg, oggiIso } from './comuni';
 import { azioni } from './dati';
 import { messaggio } from '../api';
 import type { Comuni } from './Quadro';
@@ -59,10 +59,10 @@ const PRENOTABILI = ['visita', 'esame', 'imaging', 'vaccino'];
 /** come si dice «fatto» per ogni tipo */
 /** Le parole per la cosa registrata quando un impegno è fatto: nome e genere giusti per ogni tipo. */
 export function parole(tipo: string) {
-  if (tipo === 'visita') return { la: 'la visita', reg: 'la visita registrata', fatto: 'fatta' };
-  if (tipo === 'sentire') return { la: 'il colloquio col medico', reg: 'il colloquio registrato', fatto: 'fatto' };
-  if (tipo === 'esame' || tipo === 'imaging') return { la: "l'esame", reg: "l'esame registrato", fatto: 'fatto' };
-  return { la: 'questa cosa', reg: 'la registrazione', fatto: 'fatta' };
+  if (tipo === 'visita') return { la: 'la visita', reg: 'la visita registrata', nel: 'nella visita registrata', fatto: 'fatta' };
+  if (tipo === 'sentire') return { la: 'il colloquio col medico', reg: 'il colloquio registrato', nel: 'nel colloquio registrato', fatto: 'fatto' };
+  if (tipo === 'esame' || tipo === 'imaging') return { la: "l'esame", reg: "l'esame registrato", nel: "nell'esame registrato", fatto: 'fatto' };
+  return { la: 'questa cosa', reg: 'la registrazione', nel: 'nella registrazione', fatto: 'fatta' };
 }
 const maiusc = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 export const nomeFatto = (tipo: string) => (tipo === 'visita' ? 'Visita fatta' : tipo === 'sentire' ? 'Sentito il medico' : tipo === 'esame' || tipo === 'imaging' ? 'Esame fatto' : 'Fatto');
@@ -153,7 +153,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
     : ev && esitoSt === 'sconosciuto' ? { cl: 'ambra', tit: "C'è il referto?", nota: "è passato molto tempo e qui non c'è niente: se ce l'hai caricalo, se non arriverà segnalo",
       btn: ['📄 Carica il referto', () => c.nuovo(`documento:referto:e:${ev.id}`)], altri: [["apri l'esame", () => vai('storia', ev.id)]] }
     : ev ? { cl: 'verde', tit: `Fatto ${giorno(ev.data, !quest(ev.data))}`,
-      nota: conEsito ? "c'è l'esito: lo trovi nell'esame" : visitaLike ? `cosa ha detto e i prossimi passi sono in ${parole(s.tipo).reg}` : "è nell'archivio",
+      nota: conEsito ? "c'è l'esito: lo trovi nell'esame" : visitaLike ? `cosa ha detto e i prossimi passi sono ${parole(s.tipo).nel}` : "è nell'archivio",
       btn: [conEsito ? "📄 Apri l'esame" : visitaLike ? '📄 Apri la visita' : '📄 Apri', () => vai('storia', ev.id)] }
     : { cl: 'verde', tit: s.fatto_il && s.fatto_il <= oggiIso() ? `Fatto ${giorno(s.fatto_il, !quest(s.fatto_il))}` : 'Fatto' };
 
@@ -211,7 +211,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
             dopo={medico.cell || medico.tel ? <a className="im-tel" href={`tel:${(medico.cell || medico.tel).replace(/\s/g, '')}`} onClick={(e) => e.stopPropagation()}>☎</a> : undefined} />}
           {s.nre && <Riga ico="🧾" tit={`Ricetta ${s.nre}`} sotto={s.nre_scade ? <span className={nreScaduta ? 'im-rosso' : undefined}>{nreScaduta ? 'scaduta il' : 'vale fino al'} {corto(s.nre_scade)}</span> : undefined} />}
           {s.codice && <Riga ico="🎫" tit={`Codice prenotazione ${s.codice}`} />}
-          {s.costo_cent !== null && <Riga ico="💶" tit={`Costo ${(s.costo_cent / 100).toLocaleString('it-IT', { style: 'currency', currency: 'EUR' })}`} sotto={s.canale === 'privato' ? 'privato' : s.canale === 'pubblico' ? 'ticket, servizio pubblico' : undefined} />}
+          {s.costo_cent !== null && <Riga ico="💶" tit={`Costo ${euro(s.costo_cent)}`} sotto={s.canale === 'privato' ? 'privato' : s.canale === 'pubblico' ? 'ticket, servizio pubblico' : undefined} />}
           {puoScrivere && <Riga ico="✎" tit="Cambia queste informazioni" onClick={() => setFoglio('sapere')} />}
         </Apri>
       )}

@@ -83,3 +83,6 @@ export function mappaAree(aree: Area[]) {
   };
 }
 export type Aree = ReturnType<typeof mappaAree>;
+
+/** 100050 → «1.000,50 €» (in italiano anche le migliaia di quattro cifre hanno il punto) */
+export const euro = (cent: number) => `${Math.trunc(cent / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${String(cent % 100).padStart(2, '0')} €`;

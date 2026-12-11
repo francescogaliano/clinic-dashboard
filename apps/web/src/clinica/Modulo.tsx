@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type MutableRefOb
 import { ICONE_MODALITA, Impegno, MODALITA, NOMI_MODALITA, STATI_CONDIZIONE, TIPI_DOCUMENTO, TIPI_ESITO, TIPI_IMPEGNO, normalizzaNome, risolviValore, type TipoDocumento, type Evento, suggerisciTipoDoc, PRIORITA, NOMI_PRIORITA } from '@quadro/shared';
 import { z } from 'zod';
 import { chiama, messaggio, post } from '../api';
-import { TIPI_EVENTO, corto, oggiIso, type Aree } from './comuni';
+import { TIPI_EVENTO, corto, euro, oggiIso, type Aree } from './comuni';
 import { azioni, type Dati } from './dati';
 import { FoglioEmergenza, FoglioVisita } from './Fogli';
 import { percorsi } from './Percorsi';
@@ -405,7 +405,7 @@ function riassuntoSez(s: Sezione, v: Valori, d: Dati, aree: Aree): string {
       : c.tipo === 'aree' ? (x as string[]).map((a) => aree.nome(a)).join(', ')
       : c.tipo === 'medico' ? d.medici.find((m) => m.id === x)?.nome ?? ''
       : c.tipo === 'impegno' ? d.agenda.find((m) => m.id === x)?.tit ?? ''
-      : c.tipo === 'euro' ? (typeof x === 'number' ? (x / 100).toLocaleString('it-IT', { style: 'currency', currency: 'EUR', useGrouping: true }) : `${String(x)} €`)
+      : c.tipo === 'euro' ? (typeof x === 'number' ? euro(x) : `${String(x)} €`)
       : c.tipo === 'scelta' ? (c.opzioni?.find(([k]) => k === x)?.[1] ?? String(x))
       : typeof x === 'string' ? x.split('\n')[0]! : '';
     if (testo) pezzi.push(testo.length > 28 ? `${testo.slice(0, 27)}…` : testo);

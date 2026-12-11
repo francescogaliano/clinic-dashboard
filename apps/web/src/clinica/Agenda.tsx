@@ -381,14 +381,16 @@ export function FoglioFatto({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: (
         {quando === 'altro' && <input type="date" value={altro} max={oggi} onChange={(e) => { setAltro(e.target.value); setErrore(undefined); }} aria-label="Giorno" />}
       </div>
       {errore && <p className="im-err" role="alert">{errore}</p>}
-      <button type="button" className="ff-ok" onClick={() => fai()}>✓ Segna fatto {data ? `il ${corto(data)}` : ''}
-        <small>{['esame', 'imaging'].includes(s.tipo) ? "va nell'archivio e nel percorso; poi aspetta l'esito" : "va nell'archivio e nel percorso"}</small></button>
       {giaFatti.length > 0 && <div className="ff-gia">
-        <span className="tf-lab">Oppure: è già nell'archivio?</span>
+        <span className="tf-lab">È già nell'archivio? Se è una di queste, collegala (così non nasce un doppione)</span>
         {giaFatti.map((e) => <button key={e.id} type="button" className="tf-riga" onClick={() => fai(e.id)}>
           <span className="tf-ico" aria-hidden="true">{t?.icona ?? '•'}</span><span className="tf-t"><b>{e.tit}</b><small>{corto(e.data)}{e.dove ? ` · ${e.dove}` : ''} · collega questo</small></span>
         </button>)}
       </div>}
+      <button type="button" className="ff-ok" onClick={() => fai()}>✓ Segna fatto {data ? `il ${corto(data)}` : ''}{giaFatti.length > 0 ? ' (una registrazione nuova)' : ''}
+        <small>{['esame', 'imaging'].includes(s.tipo) ? "va nell'archivio e nel percorso; poi aspetta l'esito"
+          : ['visita', 'sentire'].includes(s.tipo) ? "va nell'archivio e nel percorso"
+          : 'resta fra i fatti dell\'agenda, con il giorno'}</small></button>
     </FoglioBasso>
   );
 }
