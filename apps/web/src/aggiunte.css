@@ -929,7 +929,8 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
   border-radius:12px 12px 0 0; margin:0 0 -1px !important; white-space:nowrap !important; min-height:46px; cursor:pointer; position:relative}
 .viste-storia button[aria-selected="true"]{background:var(--paper) !important; color:var(--ink) !important; border-color:var(--line) !important}
 .viste-storia button[aria-selected="true"]:after{content:""; position:absolute; left:0; right:0; bottom:-1px; height:2px; background:var(--paper)}
-.viste-storia button[aria-selected="true"]:before{content:""; position:absolute; left:14px; right:14px; top:-1px; height:3px; border-radius:0 0 3px 3px; background:var(--visita)}
+/* la linguetta aperta ha il bordo superiore colorato, che segue gli angoli arrotondati */
+.viste-storia button[aria-selected="true"]{border-top:3px solid var(--visita) !important; padding-top:9px !important}
 .viste-storia .vs-ico{display:inline !important; font-size:18px}
 @media (max-width:640px){ .viste-storia{margin-left:0 !important; margin-right:0 !important} }
 .barra-vista{max-width:760px; padding:6px 0 10px}
