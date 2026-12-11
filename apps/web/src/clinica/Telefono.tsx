@@ -83,3 +83,20 @@ export function Data({ iso, rosso }: { iso: string; rosso?: boolean }) {
     </span>
   );
 }
+
+/**
+ * La riga sotto le schede: a sinistra cosa si guarda (un filtro o un conteggio), a destra come
+ * guardarlo, in testo («Linee · Schede · Mappa»). Una sola riga, uguale in ogni scheda.
+ */
+export function BarraVista<T extends string>({ sinistra, valore, opzioni, scegli, eti }: {
+  sinistra?: ReactNode; valore: T; opzioni: [T, string][]; scegli: (v: T) => void; eti: string;
+}) {
+  return (
+    <div className="barra-vista">
+      <span className="bv-sx">{sinistra}</span>
+      <span className="tf-vista" role="tablist" aria-label={eti}>
+        {opzioni.map(([v, t], i) => <span key={v}>{i > 0 && ' · '}<button type="button" role="tab" aria-selected={valore === v} onClick={() => scegli(v)}>{t}</button></span>)}
+      </span>
+    </div>
+  );
+}

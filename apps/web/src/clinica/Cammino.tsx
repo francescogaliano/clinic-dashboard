@@ -11,7 +11,7 @@ import type { Comuni } from './Quadro';
 import { azioni, type Dati } from './dati';
 import { Percorsi, albero, nomeDi, percorsi, percorsoDi, stato, tutti, coloreDi, type Percorso } from './Percorsi';
 import { passoBreve } from './Agenda';
-import { Data } from './Telefono';
+import { BarraVista } from './Telefono';
 
 
 /**
@@ -75,7 +75,8 @@ function LineaMetro({ p, c, apri, spento }: { p: Percorso; c: Comuni; apri: (id:
 }
 
 /** La scheda «Percorsi»: le linee della metropolitana; «Mappa» e' la vista d'insieme di prima. */
-export function PercorsiElenco({ c, apri, mappa, scegli }: { c: Comuni; apri: (radice: string) => void; mappa: boolean; scegli: (mappa: boolean) => void }) {
+export type ModoPercorsi = 'linee' | 'cascata' | 'metro';
+export function PercorsiElenco({ c, apri, modo, scegli }: { c: Comuni; apri: (radice: string) => void; modo: ModoPercorsi; scegli: (m: ModoPercorsi) => void }) {
   const { d, vai } = c;
   const [chiusiAperti, setChiusiAperti] = useState(false);
   const ps = percorsi(d).filter((p) => p.membri.length > 1 || p.attesa.length > 0 || p.ter.length > 0);
@@ -85,16 +86,18 @@ export function PercorsiElenco({ c, apri, mappa, scegli }: { c: Comuni; apri: (r
   /* gli impegni che non stanno in nessun percorso: stanno solo in «Tempo» */
   const dentro = new Set(ps.flatMap((p) => passiDi(p, d).aperti.map((x) => x.id)));
   const fuori = d.agenda.filter((x) => !x.fatto && !dentro.has(x.id));
-  const interruttore = (
-    <span className="tf-vista" role="tablist" aria-label="Come vedere i percorsi">
-      <button type="button" role="tab" aria-selected={!mappa} onClick={() => scegli(false)}>Linee</button> · <button type="button" role="tab" aria-selected={mappa} onClick={() => scegli(true)}>Mappa</button>
-    </span>
+  /* un solo interruttore per tre modi di vedere: le linee (stato di ogni percorso), le schede a
+     cascata e la mappa della metro con gli incroci (le due viste d'insieme di prima) */
+  const barra = (
+    <BarraVista eti="Come vedere i percorsi" valore={modo} scegli={scegli}
+      sinistra={<span className="tf-lab">{modo === 'linee' ? `Aperti · ${aperti.length}` : `Tutti · ${ps.length}`}</span>}
+      opzioni={[['linee', 'Linee'], ['cascata', 'Schede'], ['metro', 'Mappa']]} />
   );
-  if (mappa) return <><div className="tf tf-flt cammino-flt"><span className="tf-lab">Tutti i percorsi, con gli incroci</span>{interruttore}</div><Percorsi {...c} /></>;
+  if (modo !== 'linee') return <>{barra}<div className="cammino-insieme"><Percorsi {...c} modo={modo} /></div></>;
   return (
+    <>{barra}
     <div className="tf cammino">
       <section>
-        <div className="tf-sez"><span className="tf-lab">Aperti · {aperti.length}</span>{interruttore}</div>
         {!aperti.length && <p className="empty">Nessun percorso aperto. Un percorso nasce quando un passo «nasce da» un altro: per esempio un esame prescritto da una visita.</p>}
         {aperti.map((p) => <LineaMetro key={p.radice.id} p={p} c={c} apri={apri} />)}
       </section>
@@ -108,7 +111,7 @@ export function PercorsiElenco({ c, apri, mappa, scegli }: { c: Comuni; apri: (r
         <span className="tf-ico" aria-hidden="true">📅</span><span className="tf-t"><b>Fuori dai percorsi · {fuori.length} {fuori.length === 1 ? 'impegno' : 'impegni'}</b>
           <small>{fuori.slice(0, 3).map((x) => x.tit).join(', ')}{fuori.length > 3 ? '…' : ''} · tutto in «Tempo»</small></span><span className="tf-vai" aria-hidden="true">›</span>
       </button>}
-    </div>
+    </div></>
   );
 }
 

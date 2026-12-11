@@ -79,15 +79,18 @@ export function percorsi(d: Dati): Percorso[] {
 
 /* Vista dei percorsi: «cascata» (schede annidate, per il telefono) o «metro» (linee con fermate e
    diramazioni, per lo schermo largo). Si parte da quella adatta allo schermo; l'interruttore la cambia. */
-type VistaP = 'cascata' | 'metro';
+export type VistaP = 'cascata' | 'metro';
 const VISTA_P = 'quadro-vista-percorsi';
 
-export function Percorsi(c: Comuni) {
-  const { d, modifica, puoScrivere } = c;
-  const [vista, setVista] = useState<VistaP>(() => {
+/** La vista d'insieme: tutti i percorsi a schede (cascata) o a linee della metro (con gli incroci). */
+export function Percorsi(c: Comuni & { modo?: VistaP }) {
+  const { d, modifica, puoScrivere, modo } = c;
+  const [vistaP, setVista] = useState<VistaP>(() => {
     try { const v = localStorage.getItem(VISTA_P); if (v === 'cascata' || v === 'metro') return v; } catch { /* nessuna preferenza */ }
     return window.innerWidth >= 900 ? 'metro' : 'cascata';
   });
+  /* chi la mette in pagina puo' decidere il modo (la scheda «Percorsi» ha un interruttore suo) */
+  const vista = modo ?? vistaP;
   const scegli = (v: VistaP) => { setVista(v); try { localStorage.setItem(VISTA_P, v); } catch { /* solo in memoria */ } };
   const [aperto, setAperto] = useState<string | null>(null);
   const ps = percorsi(d);
@@ -96,10 +99,10 @@ export function Percorsi(c: Comuni) {
   const prima = multi[0]?.radice.id ?? null;
   return (
     <>
-      <div className="vista-scelta" role="tablist" aria-label="Come vedere i percorsi">
+      {!modo && <div className="vista-scelta" role="tablist" aria-label="Come vedere i percorsi">
         <button role="tab" aria-selected={vista === 'cascata'} onClick={() => scegli('cascata')}>🗂 Schede</button>
         <button role="tab" aria-selected={vista === 'metro'} onClick={() => scegli('metro')}>🚇 Linee</button>
-      </div>
+      </div>}
       {!multi.length && <p className="empty">Nessun percorso ancora. Apri un referto e imposta «nasce da», oppure da una visita usa «＋ cosa ha prescritto».</p>}
       {vista === 'metro'
         ? multi.map((p) => <Metro key={p.radice.id} p={p} c={c} />)

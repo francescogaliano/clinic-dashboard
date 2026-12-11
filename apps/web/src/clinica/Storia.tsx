@@ -14,7 +14,7 @@ import { CollegatoA, RichiestoDa, ValoriRichiesti } from './Legami';
 import { Esami } from './Esami';
 import { Documenti, LinkDoc } from './Documenti';
 import { Corsie, FiloTelefono } from './Timeline';
-import { FiltroArea, useTelefono } from './Telefono';
+import { BarraVista, FiltroArea, useTelefono } from './Telefono';
 
 const TIPI_STORIA = ['visita', 'esame', 'imaging', 'terapia', 'nota'] as const;
 type Voce = { data: string; tit: string; t: string; fut: boolean; ev?: Evento; sc?: Impegno; id: string };
@@ -47,13 +47,18 @@ export function Storia(c: Comuni & { gruppo: Gruppo }) {
   });
   const scegliT = (v: VistaT) => { setVistaT(v); try { localStorage.setItem('quadro-vista-storia', v); } catch { /* solo in memoria */ } };
   const [area, setArea] = useState('tutte');
+  /* la mappa ricorda se si guardava a schede o a linee della metro */
+  const [modoMappa, setModoMappa] = useState<'cascata' | 'metro'>(() => {
+    try { const v = localStorage.getItem('quadro-vista-percorsi'); if (v === 'cascata' || v === 'metro') return v; } catch { /* nessuna preferenza */ }
+    return 'metro';
+  });
+  const scegliMappa = (v: 'cascata' | 'metro') => { setModoMappa(v); try { localStorage.setItem('quadro-vista-percorsi', v); } catch { /* solo in memoria */ } };
   const [zoom, setZoom] = useState<'anno' | 'tutto'>('anno');
   const [sel, setSel] = useState<string | null>(fuoco ?? null);
   // il grafico e' un di piu': si parte dall'elenco per mese, che si legge
   const [grafico, setGrafico] = useState(() => { try { return localStorage.getItem('quadro-grafico') === '1'; } catch { return false; } });
   useEffect(() => { if (fuoco && !fuoco.includes(':')) { setSel(fuoco); setZoom('tutto'); } }, [fuoco]);
 
-  const usate = new Set([...d.eventi, ...d.agenda].flatMap((e) => e.aree));
   const telefono = useTelefono();
 
   /* la pagina di un percorso prende tutto lo spazio; «indietro» torna dove si era */
@@ -69,49 +74,23 @@ export function Storia(c: Comuni & { gruppo: Gruppo }) {
       ))}
     </div>
   );
-  if (vista === 'elenco' || vista === 'mappa') return <>{scambio}<PercorsiElenco c={c} apri={(id) => vai('percorso', id)} mappa={vista === 'mappa'} scegli={(m) => setVista(m ? 'mappa' : 'elenco')} /></>;
+  if (vista === 'elenco' || vista === 'mappa') {
+    return <>{scambio}<PercorsiElenco c={c} apri={(id) => vai('percorso', id)} modo={vista === 'elenco' ? 'linee' : modoMappa}
+      scegli={(m) => { if (m === 'linee') setVista('elenco'); else { scegliMappa(m); setVista('mappa'); } }} /></>;
+  }
   if (vista === 'esami') return <>{scambio}<Esami {...c} /></>;
   if (vista === 'documenti') return <>{scambio}<Documenti {...c} fuoco={fuoco?.startsWith('doc:') ? fuoco.slice(4) : undefined} /></>;
-  // timeline: «filo del tempo» (telefono) o «corsie per area» (schermo largo); l'interruttore la cambia
-  const filtri = (
-    <div className="filters">
-      <button className="chip area" aria-pressed={area === 'tutte'} onClick={() => setArea('tutte')}>Tutto</button>
-      {aree.tutte.filter((a) => usate.has(a.id)).map((a) => (
-        <button key={a.id} className="chip area" aria-pressed={area === a.id} onClick={() => setArea(a.id)}>{aree.icona(a.id)} {a.nome}</button>
-      ))}
-    </div>
-  );
-  if (telefono) {
-    /* un filtro solo (l'area, in un foglio dal basso) e l'interruttore filo/corsie in testo */
-    const conta = new Map<string, number>();
-    for (const x of [...d.eventi, ...d.agenda.filter((s) => !s.fatto)]) for (const a of x.aree.slice(0, 1)) conta.set(a, (conta.get(a) ?? 0) + 1);
-    return (
-      <>
-        {scambio}
-        <div className="tf tf-flt">
-          <FiltroArea aree={aree} conta={conta} valore={area} scegli={setArea} />
-          <span className="tf-vista" role="tablist" aria-label="Come vedere la storia">
-            <button type="button" role="tab" aria-selected={vistaT === 'filo'} onClick={() => scegliT('filo')}>Elenco</button> · <button type="button" role="tab" aria-selected={vistaT === 'corsie'} onClick={() => scegliT('corsie')}>Corsie</button>
-          </span>
-        </div>
-        {vistaT === 'filo' ? <AsseTempo c={c} area={area} /> : <Corsie c={c} area={area} anno={zoom === 'anno'} />}
-      </>
-    );
-  }
+  /* «Tempo»: a sinistra l'area (un foglio dal basso), a destra «Elenco · Corsie»; uguale ovunque */
+  const conta = new Map<string, number>();
+  for (const x of [...d.eventi, ...d.agenda.filter((s) => !s.fatto)]) for (const a of x.aree.slice(0, 1)) conta.set(a, (conta.get(a) ?? 0) + 1);
   return (
     <>
       {scambio}
-      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-        <div className="vista-scelta" role="tablist" aria-label="Come vedere la storia">
-          <button role="tab" aria-selected={vistaT === 'filo'} onClick={() => scegliT('filo')}>🧵 Elenco</button>
-          <button role="tab" aria-selected={vistaT === 'corsie'} onClick={() => scegliT('corsie')}>🛤 Corsie per area</button>
-        </div>
-        {vistaT === 'corsie' && <span className="zoom" style={{ marginBottom: 12 }}>
-          <button aria-pressed={zoom === 'anno'} onClick={() => setZoom('anno')}>1 anno</button>
-          <button aria-pressed={zoom === 'tutto'} onClick={() => setZoom('tutto')}>tutto</button>
-        </span>}
-      </div>
-      {filtri}
+      <BarraVista eti="Come vedere il tempo" valore={vistaT} scegli={scegliT}
+        sinistra={<FiltroArea aree={aree} conta={conta} valore={area} scegli={setArea} />}
+        opzioni={[['filo', 'Elenco'], ['corsie', 'Corsie']]} />
+      {vistaT === 'corsie' && !telefono && <div className="bv-zoom"><BarraVista eti="Quanto tempo" valore={zoom} scegli={setZoom}
+        sinistra={<span className="tf-lab">Una corsia per area</span>} opzioni={[['anno', 'Ultimo anno'], ['tutto', 'Tutto']]} /></div>}
       {vistaT === 'filo' ? <AsseTempo c={c} area={area} /> : <Corsie c={c} area={area} anno={zoom === 'anno'} />}
     </>
   );
