@@ -187,7 +187,6 @@ function ValoriLarga(c: Comuni) {
   const { d, aree, nuovo, modifica, fuoco, puoScrivere } = c;
   const [cerca, setCerca] = useState('');
   const [area, setArea] = useState('tutte');
-  const [aperta, setAperta] = useState<string | null>(null);
   const [evento, setEvento] = useState<string | null>(null);
   const [aperte, setAperte] = useState<Set<string>>(new Set());
   const { coda, ignora } = useDaSistemare(c);
@@ -268,7 +267,7 @@ function ValoriLarga(c: Comuni) {
                   {g.titolo && <p style={{ fontSize: 12, fontWeight: 600, color: g.id ? 'var(--ink-2)' : 'var(--ink-3)', textTransform: 'uppercase', letterSpacing: '.05em', margin: '14px 0 4px', display: 'flex', alignItems: 'center', gap: 6 }}>
                     <span>{g.titolo}</span>{g.id && puoScrivere && <button className="icon" style={{ fontSize: 11, opacity: 0.5 }} onClick={() => modifica('pannelli', g.id!)} title="modifica il gruppo">✏</button>}</p>}
                   <div className="plist-area">
-                    {g.serie.map((s) => <Scheda key={s.chiave} s={s} aperta={aperta === s.chiave} apri={() => setAperta(aperta === s.chiave ? null : s.chiave)} c={c} />)}
+                    {g.serie.map((s) => <Scheda key={s.chiave} s={s} aperta={false} apri={() => c.vai('valore', s.chiave)} c={c} />)}
                   </div>
                 </div>
               ))}
