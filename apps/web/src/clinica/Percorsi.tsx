@@ -229,7 +229,7 @@ function Cascata({ p, c, aperto, gira }: { p: Percorso; c: Comuni; aperto: boole
       {aperto && <div className="casc-corpo">
         <Passo n={radice} c={c} primo />
         <Seguiti n={radice} c={c} />
-        {m && <button className="casc-mossa" onClick={() => c.vai('agenda', m.s.id)}><b>Prossima mossa:</b> {m.testo}</button>}
+        {m && <button className="casc-mossa" onClick={() => c.vai('agenda', m.s.id)}><b>Prossimo passo:</b> {m.testo}</button>}
         <button className="riunisci-btn" onClick={() => c.vai('percorso', p.radice.id)}>Apri il percorso ›</button>
       </div>}
     </div>
@@ -347,7 +347,7 @@ function Metro({ p, c }: { p: Percorso; c: Comuni }) {
         <span className="casc-ico">{iconaDi(p, c)}</span>
         <span className="casc-t"><b>{nomeDi(p, c.d)}</b>
           <small>dal {corto(p.dal)} · {st.totale} {st.totale === 1 ? 'passo' : 'passi'} · {testoStato(p, c.d, st.daFare)}</small></span>
-        {m && <button className="metro-mossa" onClick={() => c.vai('agenda', m.s.id)}><b>prossima mossa</b><span>{m.testo}</span></button>}
+        {m && <button className="metro-mossa" onClick={() => c.vai('agenda', m.s.id)}><b>prossimo passo</b><span>{m.testo}</span></button>}
         <button className="riunisci-btn" onClick={() => c.vai('percorso', p.radice.id)}>Apri ›</button>
       </div>
       <div className="metro-tela">
