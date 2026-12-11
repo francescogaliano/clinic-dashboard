@@ -328,18 +328,18 @@ function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato, uscita
         : `${nuova ? 'Nuovo' : 'Modifica'}: ${spec.tit}`} chiudi={esci} />
       <div className="mbody">
         {spec.sez.map((s, i) => (
-          <Sez key={i} tit={s.tit}>
+          <Sez key={i} tit={s.tit} riassunto={riassuntoSez(s, v, d, aree)} aperto={nuova && i === spec.sez.findIndex((x) => x.tit)}>
             <div className="f2">{s.campi.map((c) => <CampoInput key={c.k} c={c} v={v} setV={setV} d={d} aree={aree} escludi={richiesta.id} />)}</div>
           </Sez>
         ))}
         {(tipo === 'eventi' || tipo === 'agenda') && (
-          <Sez tit="Documento">
+          <Sez tit="Documento" riassunto={file ? file.name : 'nessun file scelto'}>
             <div className="f"><label>{tipo === 'eventi' ? 'Allega il referto (PDF o foto)' : 'Allega impegnativa o ricetta'}</label>
               <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></div>
           </Sez>
         )}
         {tipo === 'eventi' && (
-          <Sez tit="Valori del referto">
+          <Sez tit="Valori del referto" riassunto={righe.filter((x) => x.nome.trim()).length ? `${righe.filter((x) => x.nome.trim()).length} valori` : 'nessuno'}>
             <ValoriReferto d={d} righe={righe} setRighe={setRighe} />
           </Sez>
         )}
@@ -364,9 +364,34 @@ function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato, uscita
   );
 }
 
-function Sez({ tit, children }: { tit?: string | undefined; children: ReactNode }) {
+/* una parte del modulo: senza titolo sempre aperta (le cose essenziali); con titolo, una riga che si apre,
+   con accanto quello che c'e' gia' scritto dentro */
+function Sez({ tit, riassunto, aperto = false, children }: { tit?: string | undefined; riassunto?: string; aperto?: boolean; children: ReactNode }) {
   if (!tit) return <div style={{ marginBottom: 12 }}>{children}</div>;
-  return <div className="fsez" style={{ marginBottom: 12 }}><div className="fsez-h"><b>{tit}</b></div>{children}</div>;
+  return (
+    <details className="fsez ap-m" open={aperto || undefined}>
+      <summary><span className="ap-t"><b>{tit}</b>{riassunto && <small>{riassunto}</small>}</span><span className="ap-v" aria-hidden="true">›</span></summary>
+      <div className="ap-m-c">{children}</div>
+    </details>
+  );
+}
+
+/** Cosa c'e' gia' scritto in una parte del modulo, in breve (per leggerlo senza aprirla). */
+function riassuntoSez(s: Sezione, v: Valori, d: Dati, aree: Aree): string {
+  const pezzi: string[] = [];
+  for (const c of s.campi) {
+    const x = v[c.k];
+    if (x === null || x === undefined || x === '' || (Array.isArray(x) && !x.length)) continue;
+    const testo = c.tipo === 'data' ? corto(String(x))
+      : c.tipo === 'aree' ? (x as string[]).map((a) => aree.nome(a)).join(', ')
+      : c.tipo === 'medico' ? d.medici.find((m) => m.id === x)?.nome ?? ''
+      : c.tipo === 'impegno' ? d.agenda.find((m) => m.id === x)?.tit ?? ''
+      : c.tipo === 'euro' ? `€ ${String(x)}`
+      : c.tipo === 'scelta' ? (c.opzioni?.find(([k]) => k === x)?.[1] ?? String(x))
+      : typeof x === 'string' ? x.split('\n')[0]! : '';
+    if (testo) pezzi.push(testo.length > 28 ? `${testo.slice(0, 27)}…` : testo);
+  }
+  return pezzi.length ? pezzi.join(' · ') : 'vuoto · tocca per compilare';
 }
 
 function CampoInput({ c, v, setV, d, aree, escludi }: { c: Campo; v: Valori; setV: (v: Valori) => void; d: Dati; aree: Aree; escludi: string | null }) {
@@ -388,9 +413,10 @@ function CampoInput({ c, v, setV, d, aree, escludi }: { c: Campo; v: Valori; set
       {!c.obbl && <option value="">—</option>}{aree.tutte.map((a) => <option key={a.id} value={a.id}>{aree.icona(a.id)} {a.nome}</option>)}</select>; break;
     case 'aree': {
       const scelte = (Array.isArray(val) ? val : []) as string[];
-      input = <div className="filters" style={{ margin: 0 }}>{aree.tutte.map((a) => (
+      input = <details className="aree-m"><summary>{scelte.length ? scelte.map((a) => `${aree.icona(a)} ${aree.nome(a)}`).join(' · ') : 'nessuna'} <span className="tf-link">cambia</span></summary>
+        <div className="filters" style={{ margin: 0 }}>{aree.tutte.map((a) => (
         <button type="button" key={a.id} className="chip area" aria-pressed={scelte.includes(a.id)} style={{ fontSize: 12 }}
-          onClick={() => imposta(scelte.includes(a.id) ? scelte.filter((x) => x !== a.id) : [...scelte, a.id])}>{aree.icona(a.id)} {a.nome}</button>))}</div>;
+          onClick={() => imposta(scelte.includes(a.id) ? scelte.filter((x) => x !== a.id) : [...scelte, a.id])}>{aree.icona(a.id)} {a.nome}</button>))}</div></details>;
       break;
     }
     case 'medico': input = <select value={s(val)} onChange={(e) => imposta(e.target.value || null)}><option value="">— nessuno —</option>
@@ -744,7 +770,8 @@ function ModuloPrescrizioni({ richiesta, d, personaId, chiudi, salvato, cambia }
 function ModuloDocumento({ richiesta, d, personaId, chiudi, salvato }: Props) {
   const esistente = richiesta.id ? d.documenti.find((x) => x.id === richiesta.id) ?? null : null;
   // «documento:<tipo>:<e|s>:<id>»: aperto da un passaggio (carica l'impegnativa, il referto…), gia' collegato
-  const [, tipoPreset, colPreset] = /^documento:([a-z_]+):(.+)$/.exec(richiesta.cosa) ?? [];
+  const [, tipoPresetGrezzo, colPreset] = /^documento:([a-z_]*):(.+)$/.exec(richiesta.cosa) ?? [];
+  const tipoPreset = tipoPresetGrezzo || undefined; // «documento::s:<id>»: collegato, il tipo lo sceglie chi carica
   const prima: CampiDoc = {
     tipo_doc: esistente?.tipo_doc ?? (tipoPreset as TipoDocumento | undefined) ?? 'referto', etichetta: esistente?.etichetta ?? '', data_doc: esistente?.data_doc ?? '',
     emesso_da: esistente?.emesso_da ?? '', medico_id: esistente?.medico_id ?? '', valido_fino: esistente?.valido_fino ?? '', note: esistente?.note ?? '',

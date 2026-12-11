@@ -1386,3 +1386,16 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .ap-c > .tf-link.im-tutto{display:block; margin:10px 16px 4px}
 .im-scelte.tipi{display:grid; grid-template-columns:1fr 1fr; gap:8px}
 @media (max-width:420px){ .im-scelte.tipi{grid-template-columns:1fr} }
+
+/* il modulo completo: parti che si aprono, con dentro gia' scritto in breve */
+.fsez.ap-m{padding:0; margin:0 0 10px; overflow:hidden}
+.ap-m > summary{list-style:none; display:grid; grid-template-columns:1fr auto; gap:10px; align-items:center; padding:13px 14px; min-height:52px; cursor:pointer}
+.ap-m > summary::-webkit-details-marker{display:none}
+.ap-m > summary .ap-t b{font-size:15px}
+.ap-m[open] > summary{border-bottom:1px solid var(--line); background:var(--line-soft)}
+.ap-m[open] > summary .ap-v{transform:rotate(90deg)}
+.ap-m-c{padding:12px 14px 14px}
+.aree-m > summary{list-style:none; cursor:pointer; padding:10px 12px; border:1px solid var(--line); border-radius:10px; font-size:14px; display:flex; gap:8px; justify-content:space-between; align-items:center}
+.aree-m > summary::-webkit-details-marker{display:none}
+.aree-m[open] > summary{margin-bottom:8px}
+.aree-m[open] > summary .tf-link{visibility:hidden}

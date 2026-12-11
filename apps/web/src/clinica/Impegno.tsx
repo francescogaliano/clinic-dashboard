@@ -83,6 +83,8 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
   const att = ev ? esitoAtteso(ev, d) : null;
   const conEsito = s.tipo !== 'visita';
   const lim = limitePriorita(s);
+  /* il referto va sotto l'esame registrato, se c'e'; tutto il resto sotto l'impegno */
+  const caricaDoc = () => c.nuovo(ev ? `documento::e:${ev.id}` : `documento::s:${s.id}`);
   const nColl = (p ? 1 : 0) + (origine ? 1 : 0) + (serve ? 1 : 0) + prima.length + (ev ? 1 : 0) + nLegati;
 
   /* la linea delle fasi: TUTTI i passi fino in fondo, e ognuno si tocca per farlo */
@@ -197,7 +199,10 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
         </Apri>
       )}
 
-      {s.allegati.length > 0 && <Apri ico="📎" tit="Documenti" n={s.allegati.length} sotto={s.allegati.map((a) => a.etichetta).filter(Boolean).slice(0, 2).join(' · ')}><div className="dt-lista">{s.allegati.map((a) => <LinkDoc key={a.id} a={a} className="dt-doc" />)}</div></Apri>}
+      {(s.allegati.length > 0 || puoScrivere) && <Apri ico="📎" tit="Documenti" n={s.allegati.length}
+        sotto={s.allegati.length ? s.allegati.map((a) => a.etichetta).filter(Boolean).slice(0, 2).join(' · ') : 'nessuno ancora: impegnativa, prenotazione, referto…'}>
+        {s.allegati.length > 0 && <div className="dt-lista">{s.allegati.map((a) => <LinkDoc key={a.id} a={a} className="dt-doc" />)}</div>}
+        {puoScrivere && <Riga ico="＋" tit="Carica un documento" sotto="foto o PDF: impegnativa, prenotazione, referto, fattura" onClick={caricaDoc} />}</Apri>}
 
       {/* modificare: una riga per cosa, con quello che c'e' adesso; niente pulsanti sparsi */}
       {puoScrivere && <Apri ico="✎" tit="Modifica o aggiungi" sotto="correggi, aggiungi qualcosa, se è cambiato qualcosa">
@@ -208,6 +213,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
           {haRicetta && <Riga ico="🧾" tit="La ricetta" sotto={s.nre ? `NRE ${s.nre}` : fase === 'ricetta' ? 'non ancora avuta' : 'avuta'} onClick={() => setFoglio('ricetta')} />}
         </section>
         <section className="im-sez"><h3>Aggiungi</h3>
+          <Riga ico="📎" tit="Un documento" sotto="foto o PDF: impegnativa, prenotazione, referto, fattura" onClick={caricaDoc} />
           {!s.fatto && <Riga ico="⬅" tit="Una cosa da fare prima" sotto="esami da portare, una ricetta da chiedere, una medicina da sospendere…" onClick={() => setFoglio('prima')} />}
           <Riga ico="➡" tit="Una cosa da fare dopo" sotto="ritirare il referto, portarlo al medico, un controllo…" onClick={() => setFoglio('dopo')} />
           <Riga ico="🔗" tit="Un collegamento" sotto="a un documento, una medicina o una visita che c'è già" onClick={() => setCollega(true)} />

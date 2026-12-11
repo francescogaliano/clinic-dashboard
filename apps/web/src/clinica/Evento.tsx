@@ -100,7 +100,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
   const conRichieste = d.richieste.some((r) => r.evento_id === e.id);
   const docs = [...e.allegati];
   const segnato = d.statoPercorsi.esiti.find((x) => x.evento_id === e.id);
-  const carica = () => nuovo(`documento:referto:e:${e.id}`);
+  const carica = () => nuovo(e.tipo === 'visita' ? `documento::e:${e.id}` : `documento:referto:e:${e.id}`);
   const prossimo = () => modifica('riunisci:', e.id);
   const prescrivi = () => modifica('prescrizioni', e.id);
 
@@ -200,8 +200,8 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
         </Apri>
       )}
 
-      {docs.length > 0 && <Apri ico="📎" tit="Documenti" n={docs.length} sotto={docs.map((a) => a.etichetta).filter(Boolean).slice(0, 2).join(' · ')}>
-        <div className="dt-lista">{docs.map((a) => <LinkDoc key={a.id} a={a} className="dt-doc" />)}</div>
+      {(docs.length > 0 || puoScrivere) && <Apri ico="📎" tit="Documenti" n={docs.length} sotto={docs.length ? docs.map((a) => a.etichetta).filter(Boolean).slice(0, 2).join(' · ') : 'nessuno ancora: referto, lettera, foto'}>
+        {docs.length > 0 && <div className="dt-lista">{docs.map((a) => <LinkDoc key={a.id} a={a} className="dt-doc" />)}</div>}
         {puoScrivere && <Riga ico="＋" tit="Aggiungi un documento" onClick={carica} />}</Apri>}
 
       {(perc || (visita && (padre || ancheDa.length > 0)) || chiuso || legati) && (
