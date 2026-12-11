@@ -360,12 +360,20 @@ export function FoglioFatto({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: (
   const [altro, setAltro] = useState(oggi);
   const data = quando === 'oggi' ? oggi : quando === 'fissata' ? fissata! : altro;
   const vicino = (x: string) => Math.abs((Date.parse(x) - Date.parse(data)) / 86400000) <= 14;
-  const usati = new Set(c.d.agenda.flatMap((x) => (x.evento_id && x.id !== s.id ? [x.evento_id] : [])));
+  // una registrazione che chiude già un altro impegno si può collegare lo stesso (un doppione): si dice quale
+  const chiudeGia = (evId: string) => c.d.agenda.find((x) => x.evento_id === evId && x.id !== s.id);
   const gruppo = (t: string) => (t === 'visita' || t === 'sentire' ? 'v' : t === 'esame' || t === 'imaging' ? 'e' : t);
   const prescritto = s.origine_id ? c.d.eventi.find((e) => e.id === s.origine_id)?.data ?? '' : '';
-  const giaFatti = c.d.eventi.filter((e) => gruppo(e.tipo) === gruppo(s.tipo) && e.data <= oggi && e.data >= prescritto && !usati.has(e.id) && vicino(e.data)).sort((a, b) => (a.data < b.data ? 1 : -1)).slice(0, 4);
+  const giaFatti = c.d.eventi.filter((e) => gruppo(e.tipo) === gruppo(s.tipo) && e.data <= oggi && e.data >= prescritto && vicino(e.data)).sort((a, b) => (a.data < b.data ? 1 : -1)).slice(0, 4);
   const t = TIPI_EVENTO[s.tipo];
   const [errore, setErrore] = useState<string>();
+  // avviso (non blocca): la ricetta o la prenotazione risultano segnate dopo il giorno scelto
+  const dopoIl = (() => {
+    if (!data) return null;
+    const p = s.passaggi.filter((x) => (x.chiave === 'prenotazione' || x.chiave === 'impegnativa') && x.stato === 'fatto' && x.fatto_il && x.fatto_il > data)
+      .sort((x, y) => (x.fatto_il! > y.fatto_il! ? -1 : 1))[0];
+    return p ? { cosa: p.chiave === 'prenotazione' ? 'prenotato' : 'chiesta la ricetta', il: p.fatto_il! } : null;
+  })();
   const fai = (evento?: string) => {
     if (!evento && (!data || data > oggi)) { setErrore(!data ? 'Scegli il giorno in cui è stato fatto.' : 'Il giorno è nel futuro: se non è ancora fatto, lascialo in agenda.'); return; }
     chiudi(); void c.esegui(evento ? azioni.fatto(s.id, evento) : azioni.fatto(s.id, null, { data }));
@@ -381,10 +389,11 @@ export function FoglioFatto({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: (
         {quando === 'altro' && <input type="date" value={altro} max={oggi} onChange={(e) => { setAltro(e.target.value); setErrore(undefined); }} aria-label="Giorno" />}
       </div>
       {errore && <p className="im-err" role="alert">{errore}</p>}
+      {dopoIl && <p className="im-nota" role="note">⚠ Risulta {dopoIl.cosa} il {corto(dopoIl.il)}, dopo il {corto(data)}. Se il giorno è giusto va bene così; se no, correggilo qui sopra.</p>}
       {giaFatti.length > 0 && <div className="ff-gia">
         <span className="tf-lab">È già nell'archivio? Se è una di queste, collegala (così non nasce un doppione)</span>
         {giaFatti.map((e) => <button key={e.id} type="button" className="tf-riga" onClick={() => fai(e.id)}>
-          <span className="tf-ico" aria-hidden="true">{t?.icona ?? '•'}</span><span className="tf-t"><b>{e.tit}</b><small>{corto(e.data)}{e.dove ? ` · ${e.dove}` : ''} · collega questo</small></span>
+          <span className="tf-ico" aria-hidden="true">{t?.icona ?? '•'}</span><span className="tf-t"><b>{e.tit}</b><small>{corto(e.data)}{e.dove ? ` · ${e.dove}` : ''}{chiudeGia(e.id) ? ` · chiude già «${chiudeGia(e.id)!.tit}»: collegalo se è la stessa cosa` : ' · collega questo'}</small></span>
         </button>)}
       </div>}
       <button type="button" className="ff-ok" onClick={() => fai()}>✓ Segna fatto {data ? `il ${corto(data)}` : ''}{giaFatti.length > 0 ? ' (una registrazione nuova)' : ''}

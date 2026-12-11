@@ -103,7 +103,8 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
   const ancheDa = e.anche_da.map((id) => d.eventi.find((x) => x.id === id)).filter((x): x is Evento => Boolean(x));
   const chiDi = (x: Evento) => (x.medico_id ? d.medici.find((m) => m.id === x.medico_id)?.nome : '') || x.chi;
   const chiHaChiesto = padre ? chiDi(padre) : ancheDa[0] ? chiDi(ancheDa[0]) : '';
-  const chiuso = d.agenda.find((x) => x.evento_id === e.id);
+  const chiusi = d.agenda.filter((x) => x.evento_id === e.id); // di regola uno; più di uno se erano doppioni
+  const chiuso = chiusi[0];
   const nLegati = collegatiA(d, { tipo: 'evento', id: e.id }).length, legati = nLegati > 0;
   const pp = percorsoDi(percorsi(d)).get(e.id);
   const perc = pp && (pp.membri.length > 1 || pp.attesa.length > 0) ? pp : undefined;
@@ -232,12 +233,12 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
         {puoScrivere && <Riga ico="＋" tit="Aggiungi un documento" onClick={carica} />}</Apri>}
 
       {(perc || (visita && (padre || ancheDa.length > 0)) || chiuso || legati) && (
-        <Apri ico="🔗" tit="Collegato a" n={(perc ? 1 : 0) + (visita && padre ? 1 : 0) + (visita ? ancheDa.length : 0) + (chiuso ? 1 : 0) + nLegati}
+        <Apri ico="🔗" tit="Collegato a" n={(perc ? 1 : 0) + (visita && padre ? 1 : 0) + (visita ? ancheDa.length : 0) + chiusi.length + nLegati}
           sotto={[perc && 'percorso', visita && padre && 'da dove viene', chiuso && 'prenotazione e ricetta'].filter(Boolean).join(' · ') || 'altre cose collegate'}>
           {perc && <Riga ico={iconaDi(perc, c)} tit={`Percorso «${nomeDi(perc, d)}»`} sotto="tutti i passi, dall'inizio" onClick={() => vai('percorso', perc.radice.id)} />}
           {visita && padre && <Riga ico={TIPI_EVENTO[padre.tipo]?.icona ?? '•'} tit={`Viene da: ${padre.tit}`} sotto={[corto(padre.data), chiDi(padre)].filter(Boolean).join(' · ')} onClick={() => vai('storia', padre.id)} />}
           {visita && ancheDa.map((x) => <Riga key={x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '•'} tit={`Anche da: ${x.tit}`} sotto={corto(x.data)} onClick={() => vai('storia', x.id)} />)}
-          {chiuso && <Riga ico="📅" tit="Prenotazione e ricetta" sotto={`com'era in agenda: «${chiuso.tit}»${chiuso.nre ? ` · ricetta ${chiuso.nre}` : ''}`} onClick={() => vai('agenda', chiuso.id)} />}
+          {chiusi.map((x) => <Riga key={x.id} ico="📅" tit="Prenotazione e ricetta" sotto={`com'era in agenda: «${x.tit}»${x.nre ? ` · ricetta ${x.nre}` : ''}`} onClick={() => vai('agenda', x.id)} />)}
           <CollegatoA x={{ tipo: 'evento', id: e.id }} c={c} soloElenco />
         </Apri>
       )}
@@ -337,7 +338,8 @@ function FoglioFatto({ e, c, cambia, chiudi }: { e: Evento; c: Comuni; cambia: (
   const [errore, setErrore] = useState<string>();
   const [lavoro, setLavoro] = useState(false);
   const la = e.tipo === 'visita' ? 'la visita' : 'l\'esame';
-  const chiuso = c.d.agenda.find((x) => x.evento_id === e.id);
+  const chiusi = c.d.agenda.filter((x) => x.evento_id === e.id);
+  const chiuso = chiusi[0];
   async function daFare() {
     setLavoro(true); setErrore(undefined);
     try {
@@ -356,12 +358,12 @@ function FoglioFatto({ e, c, cambia, chiudi }: { e: Evento; c: Comuni; cambia: (
           </button>
           <button type="button" className="tf-riga" disabled={!c.puoScrivere || lavoro} onClick={() => void daFare()}>
             <span className="tf-ico" aria-hidden="true">↩</span><span className="tf-t"><b>Non è {e.tipo === 'visita' ? 'stata fatta' : 'stato fatto'}: rimetti {la} da fare</b>
-              <small>{chiuso ? `torna in agenda com'era («${chiuso.tit}»${chiuso.data ? `, ${corto(chiuso.data)}` : ''})` : `torna in agenda${e.data > oggiIso() ? ` per il ${corto(e.data)}` : ', da prenotare'}`}; questa registrazione si toglie</small></span>
+              <small>{chiusi.length > 1 ? `tornano in agenda com'erano (${chiusi.map((x) => `«${x.tit}»`).join(' e ')})` : chiuso ? `torna in agenda com'era («${chiuso.tit}»${chiuso.data ? `, ${corto(chiuso.data)}` : ''})` : `torna in agenda${e.data > oggiIso() ? ` per il ${corto(e.data)}` : ', da prenotare'}`}; questa registrazione si toglie</small></span>
           </button>
         </div>
         {errore && err(errore)}
-        {chiuso && c.puoScrivere && <button type="button" className="tf-link im-indietro" onClick={() => { void c.esegui(azioni.scollegaImpegno(chiuso.id)).then(chiudi); }}>
-          ⛓ è stat{e.tipo === 'visita' ? 'a fatta' : 'o fatto'}, ma per un altro appuntamento: scollega «{chiuso.tit}» (torna da fare, questa registrazione resta)</button>}
+        {c.puoScrivere && chiusi.map((x) => <button key={x.id} type="button" className="tf-link im-indietro" onClick={() => { void c.esegui(azioni.scollegaImpegno(x.id)).then(chiudi); }}>
+          ⛓ «{x.tit}» non c'entra: scollegalo (torna da fare, questa registrazione resta)</button>)}
       </div>
     </FoglioBasso>
   );

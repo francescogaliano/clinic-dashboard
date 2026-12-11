@@ -255,9 +255,8 @@ agenda.post('/agenda/:id/fatto', limiteJson, async (c) => {
   let dataFatto = oggi;
   if (s1?.fatto) return c.json({ errore: "È già segnato fatto" }, 400);
   if (d.data.evento_id) {
-    const ev = await c.env.DB.prepare('SELECT data, tipo, (SELECT COUNT(*) FROM scadenze WHERE evento_id = eventi.id AND id <> ?) AS usato FROM eventi WHERE id = ?')
-      .bind(id, d.data.evento_id).first<{ data: string; tipo: string; usato: number }>();
-    if (ev?.usato) return c.json({ errore: "Quella visita (o esame) chiude già un altro impegno" }, 400);
+    // una stessa visita (o esame) puo' chiudere piu' impegni: un doppione, o due cose fatte in una volta sola
+    const ev = await c.env.DB.prepare('SELECT data, tipo FROM eventi WHERE id = ?').bind(d.data.evento_id).first<{ data: string; tipo: string }>();
     if (ev && ev.data > oggi) return c.json({ errore: 'Quella visita (o esame) ha una data nel futuro: correggila prima' }, 400);
     if (ev) dataFatto = ev.data;
     // una visita (o «sentire il medico») si chiude con una visita, un esame con un esame (o un'immagine)

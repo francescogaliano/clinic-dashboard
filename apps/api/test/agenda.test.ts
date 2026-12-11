@@ -147,7 +147,7 @@ describe('agenda: ordine, stato e collegamenti', () => {
     expect((await z.c.post(`/api/eventi/${pieno.id}/da-fare`)).status).toBe(404);
   });
 
-  it("niente «fatto» a meta': senza evento se ne crea uno, un evento non chiude due impegni, eliminarlo riapre, la spunta «fatto» non si tocca a mano", async () => {
+  it("niente «fatto» a meta': senza evento se ne crea uno, un evento puo' chiudere anche un doppione, eliminarlo riapre tutti, la spunta «fatto» non si tocca a mano", async () => {
     const anna = await entraConConsensi(b, 'anna@esempio.it');
     const a = await prepara(anna);
     const P = `/api/persone/${a.persona.id}`;
@@ -160,9 +160,9 @@ describe('agenda: ordine, stato e collegamenti', () => {
     // un promemoria (non una visita) si chiude e basta
     const r = await a.nuovo({ tit: 'Rinnovare il certificato', tipo: 'certificato' });
     expect(Impegno.parse(await (await a.c.post(`/api/agenda/${r.id}/fatto`, {})).json()).evento_id).toBeNull();
-    // lo stesso evento non chiude un secondo impegno
+    // lo stesso evento chiude anche un secondo impegno (un doppione, o due cose fatte in una volta)
     const j = await a.nuovo({ tit: 'Controllo bis', tipo: 'visita' });
-    expect((await a.c.post(`/api/agenda/${j.id}/fatto`, { evento_id: f.evento_id })).status).toBe(400);
+    expect((await a.c.post(`/api/agenda/${j.id}/fatto`, { evento_id: f.evento_id })).status).toBe(200);
     // la spunta «fatto» del passaggio non si cambia a mano
     const pf = f.passaggi.find((p) => p.chiave === 'fatto');
     if (pf) expect((await a.c.patch(`/api/passaggi/${pf.id}`, { stato: 'da_fare' })).status).toBe(400);
@@ -170,6 +170,7 @@ describe('agenda: ordine, stato e collegamenti', () => {
     expect((await a.c.del(`/api/eventi/${f.evento_id}`)).status).toBe(200);
     const ri = Impegno.array().parse(await (await a.c.get(`${P}/agenda?stato=tutti`)).json()).find((x) => x.id === i.id)!;
     expect(ri).toMatchObject({ fatto: false, evento_id: null });
+    expect(Impegno.array().parse(await (await a.c.get(`${P}/agenda?stato=tutti`)).json()).find((x) => x.id === j.id)).toMatchObject({ fatto: false, evento_id: null });
     expect(ri.passaggi.filter((p) => p.chiave === 'fatto').every((p) => p.stato === 'da_fare')).toBe(true);
   });
 
@@ -316,12 +317,18 @@ describe('fatto e da fare: niente stati a meta\' (analisi dei flussi, 11/12)', (
   const ev = async (c: ReturnType<typeof client>, p: string, corpo: Record<string, unknown>) => Evento.parse(await (await c.post(`/api/persone/${p}/eventi`, corpo)).json());
   const agenda = async (c: ReturnType<typeof client>, p: string) => Impegno.array().parse(await (await c.get(`/api/persone/${p}/agenda?stato=tutti`)).json());
 
-  it('unire due eventi che chiudono ciascuno un impegno: rifiutato; unire non crea giri e non perde esito, collegamenti, nome', async () => {
+  it('unire due eventi che chiudono ciascuno un impegno: chi resta li chiude tutti e due; unire non crea giri e non perde esito, collegamenti, nome', async () => {
     const a = await prepara(await entraConConsensi(b, 'anna@esempio.it'));
     const P = a.persona.id;
     const i1 = await a.nuovo({ tit: 'Esame A', tipo: 'esame', data: '2026-12-01' }), i2 = await a.nuovo({ tit: 'Esame B', tipo: 'esame', data: '2026-12-02' });
     const f1 = Impegno.parse(await (await a.c.post(`/api/agenda/${i1.id}/fatto`, {})).json()), f2 = Impegno.parse(await (await a.c.post(`/api/agenda/${i2.id}/fatto`, {})).json());
-    expect((await a.c.post(`/api/eventi/${f1.evento_id}/fondi`, { da: f2.evento_id })).status).toBe(409);
+    expect((await a.c.post(`/api/eventi/${f1.evento_id}/fondi`, { da: f2.evento_id })).status).toBe(200);
+    const dopo = Impegno.array().parse(await (await a.c.get(`/api/persone/${P}/agenda?stato=tutti`)).json());
+    expect(dopo.filter((x) => x.id === i1.id || x.id === i2.id).map((x) => [x.fatto, x.evento_id])).toEqual([[true, f1.evento_id], [true, f1.evento_id]]);
+    // rimettere da fare l'evento unito riapre tutti e due
+    expect((await a.c.post(`/api/eventi/${f1.evento_id}/da-fare`)).status).toBe(200);
+    const riaperti = Impegno.array().parse(await (await a.c.get(`/api/persone/${P}/agenda?stato=tutti`)).json()).filter((x) => x.id === i1.id || x.id === i2.id);
+    expect(riaperti.map((x) => x.fatto)).toEqual([false, false]);
     // giro: E1 -> X -> D, poi E1 assorbe D: E1 non deve nascere da X
     const e1 = await ev(a.c, P, { data: '2026-10-01', tipo: 'visita', tit: 'E1' });
     const x = await ev(a.c, P, { data: '2026-10-05', tipo: 'esame', tit: 'X', origine_id: e1.id });

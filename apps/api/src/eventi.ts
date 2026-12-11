@@ -330,9 +330,8 @@ eventi.post('/eventi/:id/fondi', limiteJson, async (c) => {
   const da = typeof corpo?.da === 'string' ? corpo.da : '';
   if (!da || da === id || !(await stessaPersona(c.env.DB, acc.personaId, da))) return c.json({ errore: 'Evento da unire non valido' }, 400);
   const db = c.env.DB;
-  /* un evento chiude al massimo un impegno: se tutti e due ne chiudono uno, unirli li confonderebbe */
-  const chiusi = await db.prepare('SELECT COUNT(DISTINCT evento_id) AS n FROM scadenze WHERE evento_id IN (?, ?)').bind(id, da).first<{ n: number }>();
-  if ((chiusi?.n ?? 0) > 1) return c.json({ errore: "Tutti e due chiudono un impegno in agenda: non sono la stessa cosa. Se uno è sbagliato, rimettilo da fare prima di unirli." }, 409);
+  /* se tutti e due chiudevano un impegno (due doppioni segnati fatti), dopo l'unione chi resta li chiude
+     entrambi: sono stati fatti in quell'unica volta. Rimettendolo da fare, si riaprono tutti e due. */
   /* chi nasce dall'evento tolto passera' a nascere da chi resta: non puo' venire prima di lui */
   const date = await db.prepare(`SELECT (SELECT data FROM eventi WHERE id = ?1) AS resta,
       (SELECT MIN(data) FROM eventi WHERE origine_id = ?2 OR id IN (SELECT evento_id FROM provenienze WHERE da_id = ?2)) AS figli`).bind(id, da)
