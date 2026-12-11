@@ -297,7 +297,7 @@ export function DettaglioEvento({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi
         {chiuso && <Rimando ico="📅" tit={chiuso.tit} sotto="l'impegno in agenda che questo evento ha chiuso" onClick={() => vai('agenda', chiuso.id)} />}
       </div></section>}
 
-      {(figli.length > 0 || prescritti.length > 0 || terapie.length > 0 || condizioni.length > 0) && <section className="dt-sez"><h3>Cosa ne e' nato</h3><div className="dt-lista">
+      {(figli.length > 0 || prescritti.length > 0 || terapie.length > 0 || condizioni.length > 0) && <section className="dt-sez"><h3>Prossimi passi</h3><div className="dt-lista">
         {figli.map((x) => <Rimando key={x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '•'} col={TIPI_EVENTO[x.tipo]?.colore} tit={x.tit} sotto={`${TIPI_EVENTO[x.tipo]?.eti ?? ''} · ${corto(x.data)}`} onClick={() => vai('storia', x.id)} />)}
         {prescritti.map((x) => <Rimando key={x.id} ico="⏳" col="var(--terapia)" tratteggio tit={x.tit} sotto={x.data ? `fissato il ${corto(x.data)}` : `da fissare${x.entro ? ` · entro ${corto(x.entro)}` : ''}`} onClick={() => vai('agenda', x.id)} />)}
         {terapie.map((f) => <Rimando key={f.id} ico="💊" col="var(--terapia)" tit={f.nome} sotto={['terapia avviata', f.dose, f.freq].filter(Boolean).join(' · ')} onClick={() => vai('farmaco', f.id)} />)}

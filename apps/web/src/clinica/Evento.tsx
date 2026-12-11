@@ -69,7 +69,7 @@ function Riga({ ico, tit, sotto, dopo, onClick, cl }: { ico: string; tit: ReactN
   return onClick ? <button type="button" className={`im-r${cl ? ` ${cl}` : ''}`} onClick={onClick}>{dentro}</button> : <div className={`im-r${cl ? ` ${cl}` : ''}`}>{dentro}</div>;
 }
 
-type Foglio = 'quando' | 'detto' | 'esito' | 'nome' | 'aree' | 'fatto' | 'doppione' | null;
+type Foglio = 'quando' | 'detto' | 'esito' | 'nome' | 'aree' | 'fatto' | 'doppione' | 'passo' | null;
 
 export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
   const { d, vai, modifica, nuovo, puoScrivere, esegui } = c;
@@ -112,7 +112,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
   const passi: Passo[] = visita ? [
     { n: 'Visita fatta', st: 'ok', fai: () => setFoglio('fatto'), aiuto: 'cambia, o rimettila da fare' },
     { n: 'Cosa ha detto', st: st.scritto ? 'ok' : 'ora', fai: () => setFoglio('detto'), aiuto: 'scrivi o correggi' },
-    { n: 'Prossimi passi', st: n.tanti > 0 ? 'ok' : e.testo.trim() ? 'ora' : '', fai: () => { if (!apriEVai(`nato-${e.id}`)) prescrivi(); }, aiuto: n.tanti > 0 ? 'cosa ne è nato, e aggiungere altro' : 'esami, medicine, controlli chiesti' },
+    { n: 'Prossimi passi', st: n.tanti > 0 ? 'ok' : e.testo.trim() ? 'ora' : '', fai: () => { if (!apriEVai(`nato-${e.id}`)) prescrivi(); }, aiuto: n.tanti > 0 ? 'vedi i prossimi passi e aggiungine' : 'esami, medicine, controlli chiesti' },
   ] : [
     { n: imaging ? 'Fatto' : 'Esame fatto', st: 'ok', fai: () => setFoglio('fatto'), aiuto: 'cambia, o rimettilo da fare' },
     { n: 'Esito', st: st.esito ? 'ok' : 'ora', fai: () => setFoglio('esito'), aiuto: st.esito ? 'vedi o torna indietro' : 'carica il referto' },
@@ -128,7 +128,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
       btn: ['✍ Scrivi cosa ha detto', () => setFoglio('detto')], altri: [['ha chiesto esami, medicine o un controllo', prescrivi]] }
     : visita && n.tanti === 0 ? { cl: 'verde', tit: 'Ha chiesto altro?', nota: 'esami, medicine o un controllo: aggiungili e diventano i prossimi passi da fare',
       btn: ['＋ Esami, medicine, controlli', prescrivi] }
-    : visita ? { cl: 'verde', tit: 'Tutto segnato', nota: `${n.tanti} ${n.tanti === 1 ? 'cosa nata' : 'cose nate'} da questa visita: sono qui sotto` }
+    : visita ? { cl: 'verde', tit: 'Tutto segnato', nota: `${n.tanti} ${n.tanti === 1 ? 'prossimo passo deciso' : 'prossimi passi decisi'} in questa visita: sono qui sotto` }
     : att ? { cl: att.ritardo ? 'rosso' : 'ambra', tit: att.ritardo ? 'L\'esito è in ritardo' : 'Esito da ricevere', nota: testoAttesa(att),
       btn: ['📄 Carica il referto', carica], altri: [['arrivato, niente da caricare', () => void esegui(azioni.esito(d.profilo.id, e.id, 'ricevuto'))], ['non arriverà', () => void esegui(azioni.esito(d.profilo.id, e.id, 'non_arriva'))]] }
     : !st.portato && visitaDopo ? { cl: 'verde', tit: `Esito arrivato: portalo alla visita ${visitaDopo.data ? `di ${giorno(visitaDopo.data)}` : 'da prenotare'}`,
@@ -136,7 +136,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
       btn: ['Apri la visita', () => vai('agenda', visitaDopo.id)], altri: [['l\'ha già visto un medico: segna il passo', prossimo]] }
     : !st.portato ? { cl: 'verde', tit: `Esito arrivato: portalo ${chiHaChiesto ? `a ${chiHaChiesto}` : 'al medico'}`, nota: 'quando c\'è la visita in cui lo vede, segnala: così il percorso va avanti',
       btn: ['＋ Segna il passo dopo', prossimo] }
-    : { cl: 'verde', tit: 'Fatto e visto', nota: 'il seguito è qui sotto, in «Cosa ne è nato»' };
+    : { cl: 'verde', tit: 'Fatto e visto', nota: 'il seguito è qui sotto, in «Prossimi passi»' };
 
   const statoImpegno = (s: (typeof n.prescritti)[number]) => (s.data ? (gg(s.data) < 0 ? 'passato: fatto?' : `fissato ${corto(s.data)}`) : `da prenotare${s.entro ? ` entro ${corto(s.entro)}` : ''}`);
 
@@ -192,8 +192,9 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
       {!conRichieste ? null : <ValoriRichiesti e={e} c={c} />}
 
       {(n.tanti > 0 || puoScrivere) && (
-        <Apri ico="🌱" tit="Cosa ne è nato" n={n.tanti} id={`nato-${e.id}`} aperto={visita && n.prescritti.length > 0}
-          sotto={[n.prescritti.length && `${n.prescritti.length} da fare`, n.figli.length && `${n.figli.length} ${n.figli.length === 1 ? 'fatto' : 'fatti'}`, n.terapie.length && `${n.terapie.length} ${n.terapie.length === 1 ? 'medicina' : 'medicine'}`, n.condizioni.length && `${n.condizioni.length} ${n.condizioni.length === 1 ? 'condizione' : 'condizioni'}`].filter(Boolean).join(' · ') || 'niente ancora: qui aggiungi cosa è stato chiesto o cosa è successo dopo'}>
+        <Apri ico="📋" tit="Prossimi passi" n={n.tanti} id={`nato-${e.id}`} aperto={visita && n.prescritti.length > 0}
+          sotto={[n.prescritti.length && `${n.prescritti.length} da fare`, n.figli.length && `${n.figli.length} ${n.figli.length === 1 ? 'fatto' : 'fatti'}`, n.terapie.length && `${n.terapie.length} ${n.terapie.length === 1 ? 'medicina' : 'medicine'}`, n.condizioni.length && `${n.condizioni.length} ${n.condizioni.length === 1 ? 'condizione' : 'condizioni'}`].filter(Boolean).join(' · ') || 'nessuno ancora: aggiungi qui cosa è stato deciso'}>
+          {puoScrivere && <Riga ico="＋" cl="aggiungi" tit="Aggiungi un prossimo passo" sotto={visita ? 'esami, medicine o controlli chiesti, sentire il medico…' : 'portarlo al medico, sentire il medico, un altro esame…'} onClick={() => setFoglio('passo')} />}
           {n.figli.map((x) => <Riga key={x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '•'} tit={x.tit || TIPI_EVENTO[x.tipo]?.eti} sotto={`${TIPI_EVENTO[x.tipo]?.eti ?? ''} · fatto ${corto(x.data)}`}
             dopo={<span className="ml-chip ok">fatto</span>} onClick={() => vai('storia', x.id)} />)}
           {n.prescritti.map((x) => <Riga key={x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '⏳'} tit={x.tit} sotto={statoImpegno(x)}
@@ -201,11 +202,6 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
           {n.terapie.map((f) => <Riga key={f.id} ico="💊" tit={f.nome} sotto={[f.dose, f.freq].filter(Boolean).join(' · ') || 'terapia'}
             dopo={<span className={`ml-chip ${f.sospeso ? '' : 'ok'}`}>{f.sospeso ? 'sospesa' : 'in corso'}</span>} onClick={() => vai('farmaco', f.id)} />)}
           {n.condizioni.map((x) => <Riga key={x.id} ico="⚕" tit={x.nome} sotto="condizione emersa" onClick={() => modifica('condizioni', x.id)} />)}
-          {puoScrivere && <section className="im-sez"><h3>Aggiungi</h3>
-            {visita && <Riga ico="📋" tit="Esami, medicine, controlli che ha chiesto" sotto="diventano cose da fare, in agenda" onClick={prescrivi} />}
-            <Riga ico="📞" tit="Sentire il medico" sotto="da fare: telefonata, messaggio o email" onClick={() => nuovo(`nasce:agenda-sentire:${e.id}`)} />
-            <Riga ico="➕" tit="Un altro passo" sotto="una visita, un esame, una medicina, una nota: tutte le scelte" onClick={prossimo} />
-          </section>}
         </Apri>
       )}
 
@@ -245,6 +241,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
         <button type="button" className="tf-link im-tutto" onClick={() => modifica('eventi', e.id)}>oppure apri il modulo con tutti i campi insieme</button>
       </Apri>}
       {collega && <CollegaA x={{ tipo: 'evento', id: e.id }} c={c} propri={e.allegati.map((a) => `documento:${a.id}`)} chiudi={() => setCollega(false)} />}
+      {foglio === 'passo' && <FoglioPasso e={e} c={c} prescrivi={prescrivi} prossimo={prossimo} chiudi={() => setFoglio(null)} />}
       {foglio === 'doppione' && <FoglioDoppione e={e} c={c} chiudi={() => setFoglio(null)} />}
 
       {foglio === 'fatto' && <FoglioFatto e={e} c={c} cambia={() => setFoglio('quando')} chiudi={() => setFoglio(null)} />}
@@ -258,6 +255,33 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
 }
 
 /* ------------------------------------------------------------------ fogli: un pezzo per volta, con i controlli */
+
+/** «Aggiungi un prossimo passo»: le scelte piu' comuni in chiaro, poi tutte le altre. */
+function FoglioPasso({ e, c, prescrivi, prossimo, chiudi }: { e: Evento; c: Comuni; prescrivi: () => void; prossimo: () => void; chiudi: () => void }) {
+  const visita = e.tipo === 'visita';
+  const nasce = (che: string) => { chiudi(); c.nuovo(`nasce:${che}:${e.id}`); };
+  const scelte: [string, string, string, () => void][] = [
+    ...(visita ? [['📋', 'Esami, medicine o controlli che ha chiesto il medico', 'diventano cose da fare, in agenda, con la ricetta se serve', () => { chiudi(); prescrivi(); }] as [string, string, string, () => void]] : []),
+    ['📞', 'Sentire il medico', 'da fare: una telefonata, un messaggio, una email', () => nasce('agenda-sentire')],
+    ['📅', 'Una visita da prenotare', 'un controllo, uno specialista', () => nasce('agenda-visita')],
+    ['🔬', 'Un esame da fare', 'del sangue, un\'ecografia…', () => nasce('agenda-esame')],
+    ['✉️', 'Ho già sentito il medico', 'è già successo: cosa ha detto', () => nasce('sentito')],
+    ['➕', 'Altro', 'una visita già fatta, una medicina, una nota: tutte le scelte', () => { chiudi(); prossimo(); }],
+  ];
+  return (
+    <FoglioBasso titolo="Aggiungi un prossimo passo" chiudi={chiudi}>
+      <div className="im-form">
+        <Modifichi di={e.tit} cosa="un passo che viene dopo" />
+        <div className="esito-scelte">
+          {scelte.map(([ico, t, sotto, fai]) => (
+            <button key={t} type="button" className="tf-riga" onClick={fai}>
+              <span className="tf-ico" aria-hidden="true">{ico}</span><span className="tf-t"><b>{t}</b><small>{sotto}</small></span><span className="tf-vai" aria-hidden="true">›</span>
+            </button>))}
+        </div>
+      </div>
+    </FoglioBasso>
+  );
+}
 
 /** «È un doppione»: si sceglie l'altra registrazione (stesso tipo, date vicine), si conferma, si uniscono. */
 function FoglioDoppione({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi: () => void }) {

@@ -164,7 +164,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
       )}
 
       {!s.fatto && (s.preparazione || righePorta.length > 0 || s.note || s.domande || s.accompagna || s.nre || s.codice || s.costo_cent !== null || medico) && (
-        <Apri ico="🎒" tit="Da sapere" aperto={fase === 'domani' || fase === 'oggi'}
+        <Apri ico="ℹ️" tit="Da sapere" aperto={fase === 'domani' || fase === 'oggi'}
           sotto={[s.preparazione && 'preparazione', righePorta.length && `${righePorta.length} ${righePorta.length === 1 ? 'cosa' : 'cose'} da portare`, s.domande && 'domande', s.accompagna && 'chi accompagna', s.nre && 'ricetta', s.costo_cent !== null && 'costo'].filter(Boolean).join(' · ') || 'medico e contatti'}>
           {s.preparazione && <Riga ico="🍽️" tit="Preparazione" sotto={s.preparazione} cl="forte" />}
           {righePorta.length > 0 && <div className="im-porta"><span className="im-porta-t">🎒 Da portare</span>
@@ -210,7 +210,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
         <section className="im-sez"><h3>Correggi</h3>
           {!s.fatto && <Riga ico="📅" tit="Giorno, ora, posto" sotto={s.data ? [corto(s.data), s.ora && `ore ${s.ora}`, s.dove].filter(Boolean).join(' · ') : 'non ancora prenotato'} onClick={() => setPrenota(true)} />}
           <Riga ico="🏷" tit="Nome e tipo" sotto={`${s.tit} · ${t.eti}`} onClick={() => setFoglio('nome')} />
-          <Riga ico="🎒" tit="Da sapere" sotto="preparazione, cosa portare, perché, domande, chi accompagna, costo" onClick={() => setFoglio('sapere')} />
+          <Riga ico="ℹ️" tit="Da sapere" sotto="preparazione, cosa portare, perché, domande, chi accompagna, costo" onClick={() => setFoglio('sapere')} />
           {haRicetta && <Riga ico="🧾" tit="La ricetta" sotto={s.nre ? `NRE ${s.nre}` : fase === 'ricetta' ? 'non ancora avuta' : 'avuta'} onClick={() => setFoglio('ricetta')} />}
         </section>
         <section className="im-sez"><h3>Aggiungi</h3>
