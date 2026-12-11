@@ -189,13 +189,12 @@ export function PercorsiElenco({ c, apri, modo, scegli }: { c: Comuni; apri: (ra
     <BarraVista eti="Come vedere i percorsi" valore={modo} scegli={scegli}
       opzioni={[['linee', '🚇', 'Linee'], ['metro', '🗺', 'Mappa']]} />
   );
-  const leg = <Legenda c={c} />;
-  if (modo !== 'linee') return <>{barra}{leg}<div className="cammino-insieme"><Percorsi {...c} modo={modo} /></div></>;
+  if (modo !== 'linee') return <>{barra}<div className="leg-riga"><Legenda c={c} /></div><div className="cammino-insieme"><Percorsi {...c} modo={modo} /></div></>;
   return (
-    <>{barra}{leg}
+    <>{barra}
     <div className="tf cammino">
       <section>
-        <div className="tf-sez"><span className="tf-lab">Aperti · {aperti.length}</span></div>
+        <div className="tf-sez ml-primo"><span className="tf-lab">Aperti · {aperti.length}</span><Legenda c={c} /></div>
         {!aperti.length && <p className="empty">Nessun percorso aperto. Un percorso nasce quando un passo «nasce da» un altro: per esempio un esame prescritto da una visita.</p>}
         {aperti.map((p) => <LineaMetro key={p.radice.id} p={p} c={c} apri={apri} />)}
       </section>
@@ -431,29 +430,50 @@ export function CollegaPercorso({ c, radice, chiudi }: { c: Comuni; radice: stri
   );
 }
 
-/** Che cosa vogliono dire icone e segni delle linee e della mappa: un link piccolo, un foglio dal basso. */
+/** Che cosa vogliono dire colori, icone e segni delle Linee e della Mappa: un link piccolo, un foglio dal basso. */
 function Legenda({ c }: { c: Comuni }) {
   const [aperta, setAperta] = useState(false);
-  /* solo le aree che compaiono davvero nei passi */
+  /* solo le aree che compaiono davvero nei percorsi */
   const usate = new Set([...c.d.eventi, ...c.d.agenda].flatMap((x) => x.aree.slice(0, 1)));
   const aree = c.aree.tutte.filter((a) => usate.has(a.id));
   const tipo = (t: string) => TIPI_EVENTO[t]?.colore ?? 'var(--ink-3)';
+  const area0 = aree[0];
   return (
-    <div className="leg-riga">
+    <>
       <button type="button" className="leg-btn" onClick={() => setAperta(true)} aria-haspopup="dialog">ⓘ legenda</button>
-      {aperta && <FoglioBasso titolo="Legenda" chiudi={() => setAperta(false)}>
+      {aperta && <FoglioBasso titolo="Come si legge" chiudi={() => setAperta(false)}>
         <div className="leg">
-          <span className="tf-lab">Le fermate</span>
-          <p><i className="leg-f" style={{ ['--s' as string]: tipo('visita') }} /><span>passo fatto; il colore del bordo dice che cos'e': <b style={{ color: tipo('visita') }}>visita</b>, <b style={{ color: tipo('esame') }}>esame</b>, <b style={{ color: tipo('imaging') }}>immagine</b></span></p>
-          <p><i className="leg-f v" style={{ ['--s' as string]: tipo('visita') }} /> passo da fare (tratteggiato)</p>
-          <p><i className="leg-f ora" /><span>il prossimo passo <small>(bordo rosso se e' in ritardo)</small></span></p>
-          <p><span className="leg-ico">📄</span> esito da ricevere: l'esame e' fatto, il risultato non e' ancora arrivato</p>
-          <p><span className="leg-ico">⇄</span> passo in comune con un altro percorso</p>
-          <p><span className="leg-ico leg-oggi">OGGI</span> a sinistra il passato, a destra quello che deve ancora succedere</p>
-          {aree.length > 0 && <><span className="tf-lab">L'icona dentro la fermata: l'area</span>
-            {aree.map((a) => <p key={a.id}><span className="leg-ico">{c.aree.icona(a.id)}</span> {a.nome}</p>)}</>}
+          <h4>Il riquadro</h4>
+          <div className="leg-r"><span className="leg-banda" style={{ ['--c' as string]: area0 ? c.aree.colore(area0.id) : 'var(--visita)' }}>{area0 ? c.aree.icona(area0.id) : '🧭'}</span>
+            <span>La <b>banda in alto</b> ha il colore dell'area del percorso, con la sua icona. Ogni percorso ha sempre lo stesso colore, anche nella Mappa.</span></div>
+
+          <h4>Lo stato, a destra della banda</h4>
+          <div className="leg-r"><span className="ml-chip ok">In corso</span><span>c'è un prossimo passo e niente è in ritardo</span></div>
+          <div className="leg-r"><span className="ml-chip esito">Aspetta un esito</span><span>un esame è fatto, il risultato non è ancora arrivato</span></div>
+          <div className="leg-r"><span className="ml-chip attesa">⏳ In attesa</span><span>fermo finché non fai qualcosa (impegnativa, prenotazione…)</span></div>
+          <div className="leg-r"><span className="ml-chip tardi">In ritardo</span><span>il prossimo passo doveva già esserci</span></div>
+          <div className="leg-r"><span className="ml-chip chiuso">Concluso</span><span>chiuso da te; si può riaprire</span></div>
+
+          <h4>Le righe in fondo</h4>
+          <div className="leg-r"><span className="ml-r fatto leg-ico-r"><i>✓</i></span><span><b>Ultimo</b>: l'ultima cosa fatta, con la data</span></div>
+          <div className="leg-r"><span className="ml-r prossimo leg-ico-r"><i>→</i></span><span><b>Prossimo</b>: la prossima cosa da fare, con la data e fra quanto</span></div>
+          <div className="leg-r"><span className="ml-r prossimo tardi leg-ico-r"><i>!</i></span><span>il prossimo passo è <b>in ritardo</b>: la riga diventa rossa</span></div>
+          <div className="leg-r"><span className="ml-esito-t">📄</span><span><b>Esito da ricevere</b>: tratteggiato finché aspetti, pieno se è in ritardo</span></div>
+          <div className="leg-r"><span className="leg-ico leg-inc">⇄</span><span>il percorso <b>incrocia</b> un altro: hanno un passo in comune</span></div>
+
+          <h4>La linea</h4>
+          <div className="leg-r"><span className="leg-linea"><i style={{ ['--s' as string]: tipo('visita') }} /><u /><i style={{ ['--s' as string]: tipo('esame') }} /><u className="f" /><i className="ora" /></span>
+            <span>a sinistra il passato (linea piena), a destra il futuro (tratteggiata)</span></div>
+          <div className="leg-r"><i className="leg-f" style={{ ['--s' as string]: tipo('visita') }} /><span>passo fatto; il bordo dice che cos'è: <b style={{ color: tipo('visita') }}>visita</b>, <b style={{ color: tipo('esame') }}>esame</b>, <b style={{ color: tipo('imaging') }}>immagine</b></span></div>
+          <div className="leg-r"><i className="leg-f v" style={{ ['--s' as string]: tipo('visita') }} /><span>passo da fare (bordo tratteggiato)</span></div>
+          <div className="leg-r"><i className="leg-f ora" /><span>il prossimo passo (giallo; rosso se è in ritardo)</span></div>
+          <div className="leg-r"><span className="leg-ico leg-oggi">OGGI</span><span>la riga di oggi</span></div>
+          <div className="leg-r"><span className="leg-ico">👆</span><span>tocca una fermata per vedere cos'è; tocca il riquadro per aprire il percorso</span></div>
+
+          {aree.length > 0 && <><h4>L'icona nella fermata: l'area</h4>
+            <div className="leg-aree">{aree.map((a) => <span key={a.id} className="leg-r"><span className="leg-banda piccola" style={{ ['--c' as string]: c.aree.colore(a.id) }}>{c.aree.icona(a.id)}</span><span>{a.nome}</span></span>)}</div></>}
         </div>
       </FoglioBasso>}
-    </div>
+    </>
   );
 }

@@ -1098,18 +1098,33 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 .ml-esito{display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; margin-left:-6px; margin-top:-16px; border-radius:50%;
   border:1.5px dashed #E9B949; background:var(--paper); font-size:10px; font-weight:400; position:relative; z-index:1}
 
-/* legenda delle linee e della mappa: un link piccolo sotto l'interruttore */
-.leg-riga{display:flex; justify-content:flex-end; margin:-6px 0 4px}
-.leg-btn{border:0; background:none; font:inherit; font-size:13px; color:var(--ink-3); padding:8px 2px; min-height:36px; cursor:pointer}
+/* legenda: un link piccolo sulla riga «Aperti» (nella Mappa, sotto l'interruttore); il foglio spiega
+   colori, stati, righe, linea e aree con campioni veri degli stessi elementi */
+.leg-riga{display:flex; justify-content:flex-end; margin:-4px 0 0}
+.leg-btn{border:0; background:none; font:inherit; font-size:13px; color:var(--ink-2); padding:6px 2px; min-height:32px; cursor:pointer}
 .leg-btn:hover{color:var(--ink)}
-.leg{padding:4px 18px 18px}
-.leg .tf-lab{display:block; margin:12px 0 4px}
-.leg p{display:flex; align-items:center; gap:10px; margin:6px 0; font-size:14.5px}
-.leg-f{flex:none; width:22px; height:22px; box-sizing:border-box; border-radius:50%; border:3px solid var(--s); background:var(--paper)}
+.tf-sez.ml-primo{padding:4px 16px 6px; align-items:center}
+.leg{padding:0 18px 22px}
+.leg h4{margin:16px 0 6px; font:600 11.5px 'JetBrains Mono', ui-monospace, monospace; letter-spacing:.07em; text-transform:uppercase; color:var(--ink-3)}
+.leg-r{display:grid; grid-template-columns:auto 1fr; align-items:center; gap:12px; padding:6px 0; font-size:14.5px; line-height:1.4}
+.leg-r > :first-child{justify-self:start}
+.leg-r .ml-chip{min-width:118px; text-align:center}
+.leg-ico-r{display:inline-block; padding:0; border:0; background:none}
+.leg-ico-r i{display:grid}
+.leg-banda{display:grid; place-items:center; width:34px; height:34px; border-radius:50%; background:color-mix(in srgb, var(--c) 16%, var(--paper)); box-shadow:inset 0 0 0 2px var(--c); font-size:18px}
+.leg-banda.piccola{width:28px; height:28px; font-size:15px}
+.leg-aree .leg-r{padding:4px 0}
+.leg-f{flex:none; width:24px; height:24px; box-sizing:border-box; border-radius:50%; border:3px solid var(--s); background:var(--paper)}
 .leg-f.v{border-style:dashed; border-width:2px}
 .leg-f.ora{border:3px solid #E9B949}
-.leg-ico{flex:none; width:22px; text-align:center; font-size:16px}
-.leg-oggi{width:auto; font-family:var(--mono, monospace); font-size:11px; color:var(--visita); border-left:2px dashed var(--visita); padding-left:4px}
+.leg-ico{flex:none; min-width:24px; text-align:center; font-size:17px}
+.leg-inc{color:var(--visita); font-weight:700}
+.leg-oggi{font-family:var(--mono, monospace); font-size:11px; color:var(--visita); border-left:2px dashed var(--visita); padding-left:4px}
+.leg-linea{display:flex; align-items:center; width:96px}
+.leg-linea i{width:14px; height:14px; border-radius:50%; box-sizing:border-box; border:3px solid var(--s); background:var(--paper); flex:none}
+.leg-linea i.ora{width:16px; height:16px; border-color:#E9B949}
+.leg-linea u{flex:1; height:3px; background:var(--ink-3)}
+.leg-linea u.f{background:repeating-linear-gradient(90deg, var(--ink-3) 0 5px, transparent 5px 9px)}
 .esito-fonte{color:var(--ink-3); font-size:12.5px}
 
 
@@ -1171,3 +1186,6 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 .ml-fumetto{margin:0 12px 10px}
 .ml-esito-t{display:inline-block; margin-top:3px; padding:1px 7px; border-radius:6px; border:1px dashed #E9B949; background:#FBF1DC; color:#8A5A0B; font-size:12px; font-weight:600}
 .ml-esito-t.tardi{border-style:solid}
+.tf.cammino{padding-bottom:88px}
+.leg-r .leg-ico-r{display:block; padding:0; border:0; background:none !important}
+.leg-r .leg-ico-r > i{width:28px; height:28px; border-radius:50%; display:grid; place-items:center; font-style:normal; font-weight:700; font-size:14px}
