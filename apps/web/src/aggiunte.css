@@ -1329,3 +1329,20 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .im-porta{padding:6px 14px 4px}
 .im-check{min-height:40px; padding:6px 0}
 .im-det{margin:12px 12px 0}
+/* fogli del pannello impegno: un passo alla volta, controlli prima di salvare, sempre un «torna indietro» */
+.im-quando .im-q{flex:1; border:0; background:none; text-align:left; font:inherit; color:inherit; padding:0; cursor:pointer}
+.im-quando .im-q:disabled{cursor:default}
+.im-mod{flex:none; align-self:flex-start; width:40px; height:40px; border:1px solid var(--line); border-radius:50%; background:var(--panel); color:var(--ink-2); font-size:16px; cursor:pointer}
+.im-mod-t{margin-left:10px; border:0; background:none; font:600 12px/1 inherit; font-family:inherit; color:var(--visita); letter-spacing:0; text-transform:none; cursor:pointer; padding:4px 2px}
+.im-err{margin:0; padding:9px 12px; border-radius:10px; background:var(--male-bg); color:var(--male); font-size:14px; font-weight:600}
+.im-indietro{align-self:flex-start; margin-top:4px; font-size:14px}
+.im-nota{font-size:13px; color:var(--ink-3); margin:4px 0 0}
+.im-tutto{font-size:13px; margin-left:4px}
+.im-scelte{display:flex; flex-direction:column; border:1px solid var(--line); border-radius:12px; overflow:hidden}
+.im-scelta{display:flex; gap:12px; align-items:center; text-align:left; font:inherit; color:var(--ink); background:var(--panel); border:0; border-top:1px solid var(--line-soft); padding:11px 12px; cursor:pointer; min-height:52px}
+.im-scelta:first-child{border-top:0}
+.im-scelta > span:first-child{font-size:20px}
+.im-scelta b{display:block; font-size:15px} .im-scelta small{display:block; font-size:12.5px; color:var(--ink-2)}
+.im-scelta.on{background:color-mix(in srgb, var(--visita) 12%, var(--panel)); box-shadow:inset 4px 0 0 var(--visita)}
+.im-due{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.im-form textarea, .im-form input, .im-form select{font:inherit; font-size:15px}

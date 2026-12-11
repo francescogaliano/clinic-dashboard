@@ -80,7 +80,7 @@ export function Pannello({ voce, titolo, sotto, banda, puoIndietro, puoAvanti, i
   /* Esc chiude (se sopra non c'e' un modulo, che ha il suo Esc) */
   useEffect(() => {
     if (!voce || coperto) return;
-    const tasto = (e: KeyboardEvent) => { if (e.key === 'Escape') chiudi(); };
+    const tasto = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('.tf-foglio, .ov')) chiudi(); }; // un foglio aperto sopra ha il suo Esc
     window.addEventListener('keydown', tasto);
     return () => window.removeEventListener('keydown', tasto);
   });
