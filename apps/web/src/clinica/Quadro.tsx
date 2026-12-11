@@ -20,6 +20,7 @@ import { DettaglioImpegno } from './Agenda';
 import { Ricerca } from './Ricerca';
 import { Modulo, type Richiesta } from './Modulo';
 import { Pannello, chiaveVoce, type Voce } from './Pannello';
+import { DiarioPagina } from './Diario';
 import { CollegaPercorso, PercorsoPagina, passiDi } from './Cammino';
 import { percorsi } from './Percorsi';
 import { ValorePagina, serie } from './Valori';
@@ -150,6 +151,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
     if (id && d && t === 'agenda' && d.agenda.some((s) => s.id === id)) { apriVoce({ cosa: 'impegno', id }); return; }
     if (id && t === 'percorso') { apriVoce({ cosa: 'percorso', id }); return; }
     if (id && t === 'valore') { apriVoce({ cosa: 'valore', id }); return; }
+    if (t === 'diario') { apriVoce({ cosa: 'diario', id: id ?? 'sciolto' }); return; }
     if (t === 'percorsi' && id?.startsWith('percorso:')) { apriVoce({ cosa: 'percorso', id: id.slice(9) }); return; }
     if (t === 'percorsi' && id?.startsWith('collega:')) { apriVoce({ cosa: 'collega', id: id.slice(8) }); return; }
     let sez = t as Sezione, f = id;
@@ -270,6 +272,7 @@ function testaVoce(v: Voce | null, d: Dati): { titolo: string; sotto?: string } 
     return { titolo: nomeP, sotto: `Percorso · ${n} ${n === 1 ? 'passo' : 'passi'} · dal ${corto(p.dal)}${aperti.length ? ` · ${aperti.length} da fare` : ''}` };
   }
   if (v.cosa === 'collega') return { titolo: 'Collega a un altro percorso', sotto: nomeP };
+  if (v.cosa === 'diario') return { titolo: 'Diario', sotto: 'episodi e terapie che non stanno in un percorso' };
   return { titolo: 'Valore' };
 }
 
@@ -279,6 +282,7 @@ function ContenutoVoce({ v, c, chiudi }: { v: Voce; c: Comuni; chiudi: () => voi
   if (v.cosa === 'impegno') { const s = c.d.agenda.find((x) => x.id === v.id); return s ? <DettaglioImpegno s={s} c={c} chiudiFoglio={chiudi} /> : via; }
   if (v.cosa === 'percorso') return <PercorsoPagina c={c} radice={v.id} chiudi={chiudi} nelPannello />;
   if (v.cosa === 'collega') return <CollegaPercorso c={c} radice={v.id} chiudi={chiudi} />;
+  if (v.cosa === 'diario') return <DiarioPagina c={c} />;
   const s = serie(c.d.analiti, c.d.misure).find((x) => x.chiave === v.id);
   return s ? <ValorePagina s={s} c={c} chiudi={chiudi} nelPannello /> : via;
 }

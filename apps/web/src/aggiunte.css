@@ -1212,3 +1212,35 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 .metro-pulsa{fill:#E9B949; animation:metro-pulsa 1.6s ease-in-out infinite}
 @media (prefers-reduced-motion: reduce){ .metro-pulsa{animation:none; opacity:.3} }
 .ml-fumetto{margin:-10px 12px 12px}
+
+/* diario: binario sottile parallelo alla linea (episodi ⚡, terapie 💊), alla loro data */
+.ml-dia{display:flex; margin:-14px 16px 14px}
+.ml-dia-p{flex:1 1 0; position:relative}
+.ml-dia-f{flex:1 1 0}
+.dia-bin{display:block; position:relative; height:24px; margin:0 6px; border-top:2px dotted color-mix(in srgb, var(--c) 45%, transparent)}
+.dia-s{position:absolute; top:-12px; transform:translateX(-50%); width:22px; height:22px; border-radius:50%; border:1.5px solid #D9467A; background:var(--paper);
+  font-size:11px; line-height:1; display:grid; place-items:center; padding:0; cursor:pointer}
+.dia-s.terapia{border-color:var(--terapia, #C98A1B)}
+.dia-s:hover, .dia-s:focus-visible{transform:translateX(-50%) scale(1.2)}
+.ml-r.diario > i{background:color-mix(in srgb, #D9467A 14%, var(--paper)); color:#B0305E}
+.dia-box .ml-banda{background:var(--line-soft)}
+.dia-asse{display:block; padding:22px 18px 4px}
+.dia-eti{display:flex; justify-content:space-between; font:500 10.5px 'JetBrains Mono', ui-monospace, monospace; color:var(--ink-3); text-transform:uppercase; letter-spacing:.05em}
+button.ml-r{width:100%; text-align:left; font:inherit; color:inherit; background:none; border:0; border-top:1px solid var(--line-soft); cursor:pointer}
+.ml-r.dia-v.episodio > i{background:color-mix(in srgb, #D9467A 14%, var(--paper))}
+.ml-r.dia-v.terapia > i{background:#FBF1DC}
+/* Mappa: il binario del diario sotto le linee */
+.metro-dia line{stroke:var(--c); stroke-width:2; stroke-dasharray:1 5; opacity:.6}
+.metro-dia-s circle{fill:var(--panel); stroke:#D9467A; stroke-width:1.5}
+.metro-dia-s.terapia circle{stroke:#C98A1B}
+.metro-dia-s text{font-size:11px}
+.metro-dia-s{cursor:pointer}
+.ml-dia{margin:-4px 16px 12px}
+/* «oggi» scritto sopra la linea: sotto c'e' il binario del diario */
+.ml-oggi:after{top:-22px; bottom:auto}
+.ml-linea{margin-top:30px; margin-bottom:18px}
+/* diario leggero: una riga nell'elenco, il binario solo dentro il percorso o nel pannello */
+.dia-riga{margin-top:4px}
+.dia-sez .dia-asse{padding:18px 22px 6px}
+.dia-i.episodio{background:color-mix(in srgb, #D9467A 14%, var(--paper)); border-radius:50%}
+.dia-i.terapia{background:#FBF1DC; border-radius:50%}

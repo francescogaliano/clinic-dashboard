@@ -5,6 +5,7 @@
  * da fare sotto. Il nome di un percorso e' facoltativo.
  */
 import { esitoAtteso } from './Esito';
+import { DiarioElenco, diarioDi, diarioSciolto, riassunto } from './Diario';
 
 /** «8 ottobre», «7 febbraio 2027» se non e' quest'anno */
 /** «il 7 febbraio», «l'8 ottobre», «l'11 marzo» */
@@ -91,6 +92,7 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
   const quando = (x: Impegno) => (x.data ? `${corto(x.data)} · ${tardi ? `in ritardo di ${-gg(x.data)} ${-gg(x.data) === 1 ? 'giorno' : 'giorni'}` : fraQuanto(x.data)}`
     : x.entro ? `verso ${corto(x.entro)} · da fissare` : 'da fissare');
   const colTipo = (t: string) => TIPI_EVENTO[t]?.colore ?? 'var(--ink-3)';
+  const diario = diarioDi(p, c);
   const attese = eventi.map((e) => esitoAtteso(e, d)).filter((x): x is NonNullable<typeof x> => x !== null);
   /* lo stato in un'etichetta colorata: e' la prima cosa che l'occhio cerca */
   const statoChip = st.tipo === 'concluso' ? { cl: 'chiuso', t: 'Concluso' }
@@ -154,6 +156,10 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
           <span className="ml-r fatto"><i aria-hidden="true">✓</i><span><small>Ultimo</small><b>{ultimo.tit || TIPI_EVENTO[ultimo.tipo]?.eti}</b></span>
             <em>{lungo(ultimo.data)}{att && <><br /><span className={`ml-esito-t${att.ritardo ? ' tardi' : ''}`}>📄 {att.ritardo ? 'esito in ritardo' : 'aspetta l\'esito'}</span></>}</em></span>); })()}
         {attese.filter((a) => a.e.id !== ultimo?.id).map((a) => <span key={a.e.id} className={`ml-r esito${a.ritardo ? ' tardi' : ''}`}><i aria-hidden="true">📄</i><span><small>Esito da ricevere</small><b>{a.e.tit}</b></span><em>{a.ritardo ? 'in ritardo' : `da ${a.giorni} gg`}</em></span>)}
+        {diario.length > 0 && (() => { const r = riassunto(diario); return (
+          <span className="ml-r diario"><i aria-hidden="true">⚡</i><span><small>Diario</small>
+            <b>{[r.ep ? `${r.ep} ${r.ep === 1 ? 'episodio' : 'episodi'}` : null, r.ter ? `${r.ter} ${r.ter === 1 ? 'cambio' : 'cambi'} di terapia` : null].filter(Boolean).join(' · ')}</b></span>
+            <em>{r.ultimo ? <>l'ultimo<br />{lungo(r.ultimo.data)}</> : null}</em></span>); })()}
         {prossimo ? <span className={`ml-r prossimo${tardi ? ' tardi' : ''}`}><i aria-hidden="true">{tardi ? '!' : '→'}</i><span><small>Prossimo</small><b>{prossimo.tit}</b></span>
           <em>{prossimo.data ? (tardi ? `in ritardo di ${-gg(prossimo.data)} gg` : <>{lungo(prossimo.data)}<br />{fraQuanto(prossimo.data)}</>) : prossimo.entro ? <>da fissare<br />entro {lungo(prossimo.entro)}</> : 'da fissare'}</em></span>
           : st.tipo === 'concluso' ? <span className="ml-r chiuso"><i aria-hidden="true">■</i><span><small>Concluso</small><b>{lungo(st.concluso)}</b></span></span>
@@ -212,6 +218,11 @@ export function PercorsiElenco({ c, apri, modo, scegli }: { c: Comuni; apri: (ra
         <div className="tf-sez ml-primo"><span className="tf-lab">Aperti · {aperti.length}</span><Legenda c={c} /></div>
         {!aperti.length && <p className="empty">Nessun percorso aperto. Un percorso nasce quando un passo «nasce da» un altro: per esempio un esame prescritto da una visita.</p>}
         {aperti.map((p) => <LineaMetro key={p.radice.id} p={p} c={c} apri={apri} />)}
+        {(() => { const sc = diarioSciolto(aperti, c); return sc.length > 0 && (
+          <button type="button" className="tf-riga dia-riga" onClick={() => c.vai('diario', 'sciolto')}>
+            <span className="tf-ico" aria-hidden="true">📓</span><span className="tf-t"><b>Diario · {sc.length} {sc.length === 1 ? 'cosa' : 'cose'} fuori dai percorsi</b>
+              <small>episodi e terapie degli ultimi 3 mesi · l'ultimo {lungo(sc.at(-1)!.data)}</small></span><span className="tf-vai" aria-hidden="true">›</span>
+          </button>); })()}
       </section>
       {fuori.length > 0 && <section>
         <div className="tf-sez"><span className="tf-lab">Fuori dai percorsi · {fuori.length}</span></div>
@@ -288,6 +299,7 @@ export function PercorsoPagina({ c, radice, chiudi, nelPannello }: { c: Comuni; 
       {!nelPannello && st.tipo !== 'corso' && <p className={`perc-stato ${st.tipo}`}>{st.tipo === 'concluso' ? `✓ Concluso il ${corto(st.concluso)}` : `⏳ In attesa: ${st.motivo}`}</p>}
 
       <PassiAnnidati p={p} c={c} />
+      <DiarioElenco voci={diarioDi(p, c)} dal={p.dal} />
       {puoScrivere && <button type="button" className="tf-riga perc-piu" onClick={() => modifica('riunisci:' + p.radice.id, ultimo?.id ?? '')}>
         <span className="tf-ico" aria-hidden="true">＋</span><span className="tf-t"><b>Prossimo passo</b><small>una visita, un esame, «ho sentito il medico»…</small></span>
       </button>}
