@@ -131,7 +131,7 @@ export function Modulo(p0: Props) {
 }
 
 function Testa({ tit, chiudi }: { tit: string; chiudi: () => void }) {
-  return <div className="mhead"><h2>{tit}</h2><button className="icon" onClick={chiudi}>chiudi</button></div>;
+  return <div className="mhead"><h2>{tit}</h2><button type="button" className="icon" onClick={chiudi}>chiudi</button></div>;
 }
 
 function Scegli({ chiudi, cambia }: Props) {
