@@ -15,7 +15,7 @@ import { Passaggi, prossimaMossa } from './Passaggi';
 import { Data, FoglioBasso, useTelefono } from './Telefono';
 import { coloreDi, nomeDi, percorsi, percorsoDi } from './Percorsi';
 
-function ics(s: Impegno) {
+export function ics(s: Impegno) {
   const giorno = s.data!.replace(/-/g, '');
   const esc = (t: string) => t.replace(/[\\;,]/g, '\\$&').replace(/\n/g, '\\n');
   const inizio = s.ora ? `DTSTART:${giorno}T${s.ora.replace(':', '')}00` : `DTSTART;VALUE=DATE:${giorno}`;

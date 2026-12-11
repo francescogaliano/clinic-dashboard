@@ -19,7 +19,8 @@ import { Cure } from './Cure';
 import { DettaglioImpegno } from './Agenda';
 import { Ricerca } from './Ricerca';
 import { Modulo, type Richiesta } from './Modulo';
-import { Pannello, chiaveVoce, type Voce } from './Pannello';
+import { Pannello, chiaveVoce, type Banda, type Voce } from './Pannello';
+import { SchedaImpegno, TIPI_SCHEDA, bandaImpegno } from './Impegno';
 import { DiarioPagina } from './Diario';
 import { FarmacoPagina } from './Cure';
 import { CollegaPercorso, PercorsoPagina, passiDi } from './Cammino';
@@ -250,8 +251,8 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
       {puoScrivere && <button id="fab" aria-label="Aggiungi" onClick={() => apri({ cosa: 'scegli', id: null })}>＋</button>}
       {foglioChi && <Chi seguita={persona} d={d} chiudi={chiudiModulo}
         apriModulo={(c) => setModulo({ cosa: c, id: null })} ricaricaSeguite={ricaricaSeguite} ricaricaQuadro={ricarica} />}
-      {comuni && (() => { const t = testaVoce(voce, comuni.d); return (
-        <Pannello voce={voce} titolo={t.titolo} sotto={t.sotto} puoIndietro={pila.length > 1} puoAvanti={avantiP.length > 0}
+      {comuni && (() => { const t = testaVoce(voce, comuni); return (
+        <Pannello voce={voce} titolo={t.titolo} sotto={t.sotto} banda={t.banda} puoIndietro={pila.length > 1} puoAvanti={avantiP.length > 0}
           indietro={passoIndietro} avanti={passoAvanti} chiudi={chiudiPannello} coperto={Boolean(modulo) || Boolean(foglioChi)}>
           {voce && <ContenutoVoce v={voce} c={comuni} chiudi={pila.length > 1 ? passoIndietro : chiudiPannello} />}
         </Pannello>); })()}
@@ -262,8 +263,10 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
 }
 
 /* testata del pannello: che cosa c'e' dentro (il titolo grande resta nel contenuto) */
-function testaVoce(v: Voce | null, d: Dati): { titolo: string; sotto?: string } {
+function testaVoce(v: Voce | null, c: Comuni): { titolo: string; sotto?: string; banda?: Banda } {
+  const d = c.d;
   if (!v) return { titolo: '' };
+  if (v.cosa === 'impegno') { const s = d.agenda.find((x) => x.id === v.id); if (s && TIPI_SCHEDA.includes(s.tipo)) return bandaImpegno(s, c); }
   if (v.cosa === 'evento') { const e = d.eventi.find((x) => x.id === v.id); return { titolo: e ? `${TIPI_EVENTO[e.tipo]?.eti ?? 'Evento'} · ${corto(e.data)}` : 'Evento' }; }
   if (v.cosa === 'impegno') { const s = d.agenda.find((x) => x.id === v.id); return { titolo: s ? `${TIPI_EVENTO[s.tipo]?.eti ?? 'Impegno'} · ${s.fatto ? 'fatto' : s.data ? corto(s.data) : 'da fissare'}` : 'Impegno' }; }
   const nomeP = d.nomiPercorso.get(v.id) ?? d.eventi.find((x) => x.id === v.id)?.tit ?? '';
@@ -283,7 +286,7 @@ function testaVoce(v: Voce | null, d: Dati): { titolo: string; sotto?: string } 
 function ContenutoVoce({ v, c, chiudi }: { v: Voce; c: Comuni; chiudi: () => void }) {
   const via = <p className="empty">Non c'e' piu'.</p>;
   if (v.cosa === 'evento') { const e = c.d.eventi.find((x) => x.id === v.id); return e ? <DettaglioEvento e={e} c={c} chiudi={chiudi} /> : via; }
-  if (v.cosa === 'impegno') { const s = c.d.agenda.find((x) => x.id === v.id); return s ? <DettaglioImpegno s={s} c={c} chiudiFoglio={chiudi} /> : via; }
+  if (v.cosa === 'impegno') { const s = c.d.agenda.find((x) => x.id === v.id); if (s && TIPI_SCHEDA.includes(s.tipo)) return <SchedaImpegno s={s} c={c} chiudiFoglio={chiudi} />; return s ? <DettaglioImpegno s={s} c={c} chiudiFoglio={chiudi} /> : via; }
   if (v.cosa === 'percorso') return <PercorsoPagina c={c} radice={v.id} chiudi={chiudi} nelPannello />;
   if (v.cosa === 'collega') return <CollegaPercorso c={c} radice={v.id} chiudi={chiudi} />;
   if (v.cosa === 'diario') return <DiarioPagina c={c} />;

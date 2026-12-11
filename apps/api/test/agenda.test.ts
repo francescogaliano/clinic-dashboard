@@ -128,6 +128,23 @@ describe('agenda: ordine, stato e collegamenti', () => {
     expect((await a.c.post(`/api/agenda/${i.id}/fatto`, { crea: { data: '2026-12-09' } })).status).toBe(400);
   });
 
+  it("cio' che serve per andarci (0020): si salva, si rilegge, una modifica parziale non cancella il resto", async () => {
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const a = await prepara(anna);
+    const campi = { preparazione: 'A digiuno da 8 ore', indirizzo: 'via Roma 12, Torino', telefono: '011 555 1234', codice: '4F7-22-K',
+      nre: '0801A412345', nre_scade: '2027-04-08', accompagna: 'Marco, alle 7:45', costo_cent: 3615 };
+    const i = await a.nuovo({ tit: 'Ecocardiogramma', tipo: 'esame', data: '2027-01-12', ora: '08:30', ...campi });
+    expect(i).toMatchObject(campi);
+    const m = Impegno.parse(await (await a.c.patch(`/api/agenda/${i.id}`, { preparazione: 'Nessuna' })).json());
+    expect(m).toMatchObject({ ...campi, preparazione: 'Nessuna' });
+    const l = Impegno.array().parse(await (await a.c.get(`/api/persone/${a.persona.id}/agenda`)).json()).find((x) => x.id === i.id)!;
+    expect(l).toMatchObject({ ...campi, preparazione: 'Nessuna' });
+    expect((await a.c.patch(`/api/agenda/${i.id}`, { costo_cent: -1 })).status).toBe(400);
+    expect((await a.c.patch(`/api/agenda/${i.id}`, { nre_scade: '08/04/2027' })).status).toBe(400);
+    const vuoto = await a.nuovo({ tit: 'Visita' });
+    expect(vuoto).toMatchObject({ preparazione: '', indirizzo: '', telefono: '', codice: '', nre: '', nre_scade: null, accompagna: '', costo_cent: null });
+  });
+
   it("un impegno ne prepara un altro, ma senza giri e senza uscire dalla persona", async () => {
     const anna = await entraConConsensi(b, 'anna@esempio.it');
     const a = await prepara(anna, 'Famiglia 1');

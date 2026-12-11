@@ -782,6 +782,15 @@ const CampiImpegno = z.object({
   per_id: z.string().max(60).nullable(),
   medico_id: z.string().max(60).nullable(),
   anche_da: AncheDa,
+  /* 0020: cio' che serve sapere per andarci (tutti facoltativi) */
+  preparazione: Testo(1000),
+  indirizzo: Testo(200),
+  telefono: Testo(40),
+  codice: Testo(60),
+  nre: Testo(40),
+  nre_scade: DataIso.nullable(),
+  accompagna: Testo(200),
+  costo_cent: z.number().int().min(0).max(10_000_000).nullable(),
 });
 const unaSolaData = (m: { data?: string | null | undefined; entro?: string | null | undefined }) => !(m.data && m.entro);
 const MSG_DATE = { message: "Un impegno ha o una data fissata o una scadenza indicativa, non entrambe", path: ['entro'] };
@@ -805,6 +814,14 @@ export const NuovoImpegno = CampiImpegno.extend({
   per_id: CampiImpegno.shape.per_id.default(null),
   medico_id: CampiImpegno.shape.medico_id.default(null),
   anche_da: CampiImpegno.shape.anche_da.default([]),
+  preparazione: CampiImpegno.shape.preparazione.default(''),
+  indirizzo: CampiImpegno.shape.indirizzo.default(''),
+  telefono: CampiImpegno.shape.telefono.default(''),
+  codice: CampiImpegno.shape.codice.default(''),
+  nre: CampiImpegno.shape.nre.default(''),
+  nre_scade: CampiImpegno.shape.nre_scade.default(null),
+  accompagna: CampiImpegno.shape.accompagna.default(''),
+  costo_cent: CampiImpegno.shape.costo_cent.default(null),
 }).refine(unaSolaData, MSG_DATE);
 export type NuovoImpegno = z.input<typeof NuovoImpegno>;
 
@@ -837,6 +854,8 @@ export const Impegno = z.object({
   fatto: z.boolean(), evento_id: z.string().nullable(),
   allegati: z.array(Allegato),
   canale: z.enum(['', ...CANALI]), priorita: z.enum(['', ...PRIORITA]), passaggi: z.array(Passaggio),
+  preparazione: z.string(), indirizzo: z.string(), telefono: z.string(), codice: z.string(),
+  nre: z.string(), nre_scade: z.string().nullable(), accompagna: z.string(), costo_cent: z.number().nullable(),
 });
 export type Impegno = z.infer<typeof Impegno>;
 

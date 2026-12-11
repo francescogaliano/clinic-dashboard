@@ -28,7 +28,8 @@ async function caricaImpegni(db: D1Database, personaId: string, opz: { soloId?: 
   const [base, aree, all] = await db.batch([
     // aperti: prima i piu' vicini (data fissata o finestra), senza data in fondo; fatti: dal piu' recente
     db.prepare(`SELECT s.id, s.tit, s.tipo, s.disciplina, s.data, s.entro, s.ora, s.dove, s.chi, s.note, s.porta, s.domande,
-                s.origine_id, s.per_id, s.medico_id, s.fatto, s.evento_id, s.canale, s.priorita FROM scadenze s WHERE ${w}
+                s.origine_id, s.per_id, s.medico_id, s.fatto, s.evento_id, s.canale, s.priorita,
+                s.preparazione, s.indirizzo, s.telefono, s.codice, s.nre, s.nre_scade, s.accompagna, s.costo_cent FROM scadenze s WHERE ${w}
                 ORDER BY s.fatto, CASE WHEN s.fatto = 0 THEN COALESCE(s.data, s.entro) IS NULL END,
                          CASE WHEN s.fatto = 0 THEN COALESCE(s.data, s.entro) END,
                          CASE WHEN s.fatto = 1 THEN COALESCE(s.data, s.entro) END DESC, s.id`).bind(...val),
@@ -119,10 +120,12 @@ agenda.post('/persone/:id/agenda', limiteJson, async (c) => {
   const passi = await istruzioniModello(c.env.DB, acc.personaId, id, m.tipo, m.disciplina, canale, Boolean(m.data));
   await c.env.DB.batch([
     c.env.DB.prepare(
-      `INSERT INTO scadenze (id, persona_id, tit, tipo, disciplina, data, entro, ora, dove, chi, note, porta, domande, origine_id, per_id, medico_id, canale, priorita, creato)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO scadenze (id, persona_id, tit, tipo, disciplina, data, entro, ora, dove, chi, note, porta, domande, origine_id, per_id, medico_id, canale, priorita, creato,
+                             preparazione, indirizzo, telefono, codice, nre, nre_scade, accompagna, costo_cent)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(id, acc.personaId, m.tit, m.tipo, m.disciplina, m.data, m.entro, m.ora, m.dove, m.chi, m.note, m.porta, m.domande, principale, m.per_id, m.medico_id,
-      passi.length ? canale : '', m.priorita, new Date().toISOString()),
+      passi.length ? canale : '', m.priorita, new Date().toISOString(),
+      m.preparazione, m.indirizzo, m.telefono, m.codice, m.nre, m.nre_scade, m.accompagna, m.costo_cent),
     ...istruzioniProvenienze(c.env.DB, acc.personaId, { scadenza_id: id }, m.anche_da, principale),
     ...passi,
     ...righeAree(c.env.DB, id, acc.personaId, m.aree),
@@ -132,7 +135,8 @@ agenda.post('/persone/:id/agenda', limiteJson, async (c) => {
   return c.json(creato, 201);
 });
 
-const COLONNE = ['tit', 'tipo', 'disciplina', 'data', 'entro', 'ora', 'dove', 'chi', 'note', 'porta', 'domande', 'origine_id', 'per_id', 'medico_id', 'canale', 'priorita'] as const;
+const COLONNE = ['tit', 'tipo', 'disciplina', 'data', 'entro', 'ora', 'dove', 'chi', 'note', 'porta', 'domande', 'origine_id', 'per_id', 'medico_id', 'canale', 'priorita',
+  'preparazione', 'indirizzo', 'telefono', 'codice', 'nre', 'nre_scade', 'accompagna', 'costo_cent'] as const;
 
 agenda.patch('/agenda/:id', limiteJson, async (c) => {
   const id = c.req.param('id');

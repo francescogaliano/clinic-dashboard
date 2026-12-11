@@ -12,6 +12,15 @@ export const demoDisponibile = () => /(^localhost$|^127\.|quadro-dev\.|quadro-st
 type Leg = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const Id = z.object({ id: z.string() }).passthrough();
 const vuota = (s: unknown) => (typeof s === 'string' ? s : '');
+/* 0020: il vecchio formato non ha questi campi; nel profilo dimostrativo si aggiungono qui (inventati) */
+const IN_PIU: Record<string, Leg> = {
+  'Prelievo di controllo': { note: 'controllo di colesterolo e zucchero, chiesto dal cardiologo',
+    preparazione: 'A digiuno da 8 ore (si può bere acqua). Le medicine del mattino dopo il prelievo.',
+    porta: 'Impegnativa\nTessera sanitaria\nLista delle medicine', indirizzo: 'via Garibaldi 5, Torino', telefono: '011 000 1111',
+    codice: 'CUP 4F7-22-K', nre: '0801A4 12345', nreScade: '2027-04-08', accompagna: 'Marco, passa alle 7:30', costoCent: 3615 },
+  'Controllo dal cardiologo': { porta: 'Referto del prelievo\nLista delle medicine\nEcocardiogramma di maggio',
+    domande: 'Si può ridurre la dose del ramipril?', indirizzo: 'corso Francia 20, Torino', telefono: '011 000 2222', accompagna: 'Laura' },
+};
 
 async function aGruppi<T>(lista: T[], n: number, f: (x: T) => Promise<void>) {
   for (let i = 0; i < lista.length; i += n) await Promise.all(lista.slice(i, i + n).map(f));
@@ -82,10 +91,14 @@ export async function caricaDemo(personaId: string, avanzamento: (s: string) => 
   }
 
   avanzamento('agenda');
-  for (const s of db.scadenze ?? []) {
+  for (const s0 of db.scadenze ?? []) {
+    const s = { ...s0, ...(IN_PIU[s0.tit] ?? {}) };
     const r = await chiama(Id, `${P}/agenda`, post({ tit: s.tit || 'Impegno', tipo: s.tipo || 'altro', disciplina: vuota(s.disciplina),
       data: s.data || null, entro: s.data ? null : s.entro || null, ora: vuota(s.ora), dove: vuota(s.dove), chi: vuota(s.chi), note: vuota(s.note),
-      porta: vuota(s.porta), domande: vuota(s.domande), aree: s.aree ?? [], origine_id: mappa.ev.get(s.origineId) ?? null, medico_id: mappa.med.get(s.medicoId) ?? null }));
+      porta: vuota(s.porta), domande: vuota(s.domande), aree: s.aree ?? [], origine_id: mappa.ev.get(s.origineId) ?? null, medico_id: mappa.med.get(s.medicoId) ?? null,
+      // 0020: cio' che serve per andarci (nel profilo dimostrativo, tutto inventato)
+      preparazione: vuota(s.preparazione), indirizzo: vuota(s.indirizzo), telefono: vuota(s.telefono), codice: vuota(s.codice),
+      nre: vuota(s.nre), nre_scade: s.nreScade || null, accompagna: vuota(s.accompagna), costo_cent: typeof s.costoCent === 'number' ? s.costoCent : null }));
     mappa.sc.set(s.id, r.id);
   }
   for (const s of db.scadenze ?? []) {

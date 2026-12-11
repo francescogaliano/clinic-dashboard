@@ -7,6 +7,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
+export type Banda = { colore: string; icona: string; chip?: { t: string; cl: 'ok' | 'esito' | 'attesa' | 'tardi' | 'chiuso' } };
 export type Voce = { cosa: 'evento' | 'impegno' | 'percorso' | 'collega' | 'valore' | 'diario' | 'farmaco'; id: string };
 export const chiaveVoce = (v: Voce) => `${v.cosa}:${v.id}`;
 
@@ -20,6 +21,8 @@ type Props = {
   /** cio' che si mostra ora; null = pannello chiuso */
   voce: Voce | null;
   titolo: string; sotto?: string;
+  /** testata a banda (come i riquadri delle Linee): colore, icona e stato in un'etichetta */
+  banda?: Banda;
   puoIndietro: boolean; puoAvanti: boolean;
   indietro: () => void; avanti: () => void; chiudi: () => void;
   /** e' aperta una finestra sopra il pannello (un modulo): Esc e gesti sono suoi */
@@ -40,14 +43,14 @@ function esclusoDaGesti(t: EventTarget | null): boolean {
   return false;
 }
 
-export function Pannello({ voce, titolo, sotto, puoIndietro, puoAvanti, indietro, avanti, chiudi, coperto, children }: Props) {
+export function Pannello({ voce, titolo, sotto, banda, puoIndietro, puoAvanti, indietro, avanti, chiudi, coperto, children }: Props) {
   /* resta montato il tempo dell'animazione di chiusura */
   const [visibile, setVisibile] = useState(false);
   const [on, setOn] = useState(false);
   const [largo, setLargo] = useState(false);
   /* durante la chiusura si continua a mostrare l'ultimo contenuto */
-  const ultimoRif = useRef<{ titolo: string; sotto?: string; children: ReactNode } | null>(null);
-  if (voce) ultimoRif.current = { titolo, sotto, children };
+  const ultimoRif = useRef<{ titolo: string; sotto?: string; banda?: Banda; children: ReactNode } | null>(null);
+  if (voce) ultimoRif.current = { titolo, sotto, banda, children };
   const ultimo = ultimoRif.current;
   const pannello = useRef<HTMLDivElement>(null);
   const corpo = useRef<HTMLDivElement>(null);
@@ -138,11 +141,13 @@ export function Pannello({ voce, titolo, sotto, puoIndietro, puoAvanti, indietro
     <div className={`pn${on ? ' on' : ''}${largo ? ' largo' : ''}`}>
       <div className="pn-velo" onClick={chiudi} aria-hidden="true" />
       <div className="pn-p" ref={pannello} role="dialog" aria-modal="true" aria-labelledby="pnT">
-        <div className="pn-testa" onTouchStart={(e) => inizio(e, true)} onTouchMove={muovi} onTouchEnd={fine}>
+        <div className={`pn-testa${ultimo.banda ? ' banda' : ''}`} style={ultimo.banda ? { ['--c' as string]: ultimo.banda.colore } : undefined} onTouchStart={(e) => inizio(e, true)} onTouchMove={muovi} onTouchEnd={fine}>
           <span className="pn-maniglia" aria-hidden="true" />
           <div className="pn-riga">
             {puoIndietro && <button type="button" className="pn-ind" onClick={indietro} aria-label="Indietro">‹</button>}
-            <div className="pn-tt"><div className="pn-t" id="pnT">{ultimo.titolo}</div>{ultimo.sotto && <div className="pn-s">{ultimo.sotto}</div>}</div>
+            {ultimo.banda && <span className="pn-area" aria-hidden="true">{ultimo.banda.icona}</span>}
+            <div className="pn-tt">{ultimo.banda && ultimo.sotto && <div className="pn-s pn-s-su">{ultimo.sotto}</div>}<div className="pn-t" id="pnT">{ultimo.titolo}</div>{!ultimo.banda && ultimo.sotto && <div className="pn-s">{ultimo.sotto}</div>}</div>
+            {ultimo.banda?.chip && <span className={`ml-chip ${ultimo.banda.chip.cl}`}>{ultimo.banda.chip.t}</span>}
             <button type="button" className="pn-grande" onClick={() => setLargo(!largo)} aria-label={largo ? 'Riduci' : 'A tutto schermo'} title={largo ? 'Riduci' : 'A tutto schermo'}>{largo ? '⤡' : '⤢'}</button>
             <button type="button" className="pn-x" ref={x} onClick={chiudi} aria-label="Chiudi">×</button>
           </div>

@@ -17,7 +17,7 @@ import { percorsi } from './Percorsi';
 export type Richiesta = { cosa: string; id: string | null };
 type Valori = Record<string, unknown>;
 type Campo = {
-  k: string; eti: string; tipo?: 'testo' | 'lungo' | 'data' | 'ora' | 'numero' | 'scelta' | 'area' | 'aree' | 'evento' | 'origini' | 'impegno' | 'medico' | 'orari' | 'email';
+  k: string; eti: string; tipo?: 'testo' | 'lungo' | 'data' | 'ora' | 'numero' | 'euro' | 'scelta' | 'area' | 'aree' | 'evento' | 'origini' | 'impegno' | 'medico' | 'orari' | 'email';
   opzioni?: [string, string][]; obbl?: boolean; nota?: string; largo?: boolean; vuotoNull?: boolean;
 };
 type Sezione = { tit?: string; campi: Campo[] };
@@ -41,8 +41,13 @@ const MODULI: Record<string, Spec> = {
       { campi: [{ k: 'tit', eti: 'Che cosa', obbl: true, largo: true }, { k: 'tipo', eti: 'Tipo', tipo: 'scelta', opzioni: TIPI_IMPEGNO.map((t) => [t, TIPI_EVENTO[t]?.eti ?? t]) }] },
       { tit: 'Quando', campi: [{ k: 'data', eti: 'Appuntamento preso il', tipo: 'data', vuotoNull: true }, { k: 'ora', eti: 'Ora', tipo: 'ora' },
         { k: 'entro', eti: 'oppure: da fissare entro', tipo: 'data', vuotoNull: true, nota: 'se non c\'è ancora l\'appuntamento' }] },
-      { tit: 'Dove e chi', campi: [{ k: 'dove', eti: 'Dove' }, { k: 'medico_id', eti: 'Medico in rubrica', tipo: 'medico' }, { k: 'chi', eti: 'oppure scrivi chi' }, { k: 'aree', eti: 'Aree', tipo: 'aree', largo: true }] },
-      { tit: 'Da sapere', campi: [{ k: 'note', eti: 'Motivo', tipo: 'lungo' }, { k: 'porta', eti: 'Da portare (solo documenti)' }, { k: 'domande', eti: 'Domande per il medico', tipo: 'lungo', largo: true },
+      { tit: 'Dove e chi', campi: [{ k: 'dove', eti: 'Dove', nota: 'il nome del posto' }, { k: 'indirizzo', eti: 'Indirizzo', nota: 'via e città, per la mappa' }, { k: 'telefono', eti: 'Telefono del posto' },
+        { k: 'medico_id', eti: 'Medico in rubrica', tipo: 'medico' }, { k: 'chi', eti: 'oppure scrivi chi' }, { k: 'aree', eti: 'Aree', tipo: 'aree', largo: true }] },
+      { tit: 'Ricetta e prenotazione', campi: [{ k: 'nre', eti: 'Numero della ricetta (NRE)', nota: 'sull\'impegnativa del medico' }, { k: 'nre_scade', eti: 'La ricetta vale fino al', tipo: 'data', vuotoNull: true },
+        { k: 'codice', eti: 'Codice della prenotazione', nota: 'CUP o del centro' }, { k: 'costo_cent', eti: 'Costo (ticket o fattura)', tipo: 'euro', nota: 'in euro' }] },
+      { tit: 'Da sapere', campi: [{ k: 'preparazione', eti: 'Preparazione', tipo: 'lungo', nota: 'digiuno, farmaci da sospendere… come scritto dal medico o dal centro' },
+        { k: 'porta', eti: 'Da portare', tipo: 'lungo', nota: 'una cosa per riga: diventa una lista da spuntare' }, { k: 'note', eti: 'Perché', tipo: 'lungo' },
+        { k: 'domande', eti: 'Domande per il medico', tipo: 'lungo', largo: true }, { k: 'accompagna', eti: 'Chi accompagna', nota: 'es. Marco, passa alle 7:45' },
         { k: 'per_id', eti: 'Serve per', tipo: 'impegno', nota: 'l\'impegno che questo prepara' },
         { k: 'nasce_da', eti: 'Nasce da', tipo: 'origini', largo: true, nota: 'la visita che l\'ha prescritto, o piu\' passi insieme' }] },
     ] },
@@ -288,6 +293,8 @@ function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato, uscita
         if (x === undefined) continue;
         if (c.vuotoNull && x === '') x = null;
         if (c.tipo === 'numero') x = x === '' || x === null ? null : Number(x);
+        // il costo si scrive in euro e si salva in centesimi
+        if (c.tipo === 'euro' && typeof x === 'string') x = x.trim() === '' ? null : Math.round(Number(x.replace(',', '.')) * 100);
         const prima = c.k in partenza ? partenza[c.k] : c.vuotoNull ? null : '';
         if (nuova || JSON.stringify(x) !== JSON.stringify(prima)) corpo[c.k] = x;
       }
@@ -370,6 +377,7 @@ function CampoInput({ c, v, setV, d, aree, escludi }: { c: Campo; v: Valori; set
     case 'data': input = <input type="date" value={s(val)} required={c.obbl} onChange={(e) => imposta(e.target.value)} />; break;
     case 'ora': input = <input type="time" value={s(val)} onChange={(e) => imposta(e.target.value)} />; break;
     case 'numero': input = <input type="number" step="any" min="0" value={s(val)} onChange={(e) => imposta(e.target.value)} />; break;
+    case 'euro': input = <input inputMode="decimal" placeholder="es. 36,15" value={typeof val === 'number' ? (val / 100).toFixed(2).replace('.', ',') : s(val)} onChange={(e) => imposta(e.target.value)} />; break;
     case 'email': input = <input type="email" value={s(val)} onChange={(e) => imposta(e.target.value)} />; break;
     case 'orari': input = <input value={Array.isArray(val) ? val.join(', ') : ''} placeholder="08:00, 21:00"
       onChange={(e) => imposta(e.target.value.split(/[ ,;]+/).map((x) => x.trim()).filter(Boolean))} />; break;
