@@ -4,7 +4,6 @@
  * «nasce da», piu' gli impegni prescritti, le condizioni emerse e le terapie
  * avviate. Protetto dai giri (A nasce da B che nasce da A) e dalla profondita'.
  */
-import { diarioDi } from './Diario';
 import { PassoEsito, esitoAtteso } from './Esito';
 import { statoDi } from './Cammino';
 import { Punti } from './Passaggi';
@@ -354,13 +353,6 @@ function Metro({ p, c }: { p: Percorso; c: Comuni }) {
   /* all'apertura la tela scorre per avere «oggi» al centro: si vede subito dove si e' */
   const tela = useRef<HTMLDivElement>(null);
   useEffect(() => { const t = tela.current; if (t) t.scrollLeft = Math.max(0, oggiX - t.clientWidth / 2); }, [oggiX]);
-  /* il diario sul binario in basso: ogni voce alla sua data, fra i passi gia' fatti (x interpolata) */
-  const diario = diarioDi(p, c);
-  const tappe = f.filter((x) => x.n.tipo === 'evento' && !x.n.ospite).map((x) => ({ x: x.x, t: Date.parse(x.n.tipo === 'evento' ? x.n.ev.data : '') }))
-    .concat([{ x: oggiX, t: Date.now() }]).sort((a, b) => a.t - b.t);
-  const xDi = (data: string) => { const t = Date.parse(data); const i = tappe.findIndex((y) => y.t >= t);
-    if (i <= 0) return tappe[0]?.x ?? M0; const a = tappe[i - 1]!, b = tappe[i]!; return a.x + ((t - a.t) / Math.max(1, b.t - a.t)) * (b.x - a.x); };
-  const yDia = h + 22;
   const W = Math.max(w, oggiX + 420); // spazio a destra perche' «oggi» possa stare al centro
   return (
     <div className="metro" style={{ ['--c' as string]: col }}>
@@ -372,17 +364,10 @@ function Metro({ p, c }: { p: Percorso; c: Comuni }) {
         <button className="riunisci-btn" onClick={() => c.vai('percorso', p.radice.id)}>Apri ›</button>
       </div>
       <div className="metro-tela" ref={tela}>
-        <svg width={W} height={h + 16 + (diario.length ? 34 : 0)} role="img" aria-label={`Linea del percorso ${p.radice.tit}`}>
-          {diario.length > 0 && <g className="metro-dia">
-            <line x1={M0 - 30} x2={oggiX} y1={yDia} y2={yDia} />
-            <text x={M0 - 34} y={yDia + 4} textAnchor="end" className="metro-d">diario</text>
-            {diario.map((v) => <g key={v.k} className={`metro-dia-s ${v.tipo}`} role="button" tabIndex={0} aria-label={`${corto(v.data)}: ${v.tit}`} onClick={v.vai}>
-              <title>{`${corto(v.data)} · ${v.tit}`}</title>
-              <circle cx={xDi(v.data)} cy={yDia} r={10} /><text x={xDi(v.data)} y={yDia + 0.5} textAnchor="middle" dominantBaseline="central">{v.ico}</text></g>)}
-          </g>}
+        <svg width={W} height={h + 16} role="img" aria-label={`Linea del percorso ${p.radice.tit}`}>
           <g className="metro-oggi" aria-hidden="true">
-            <line x1={oggiX} x2={oggiX} y1={4} y2={h + 2 + (diario.length ? 34 : 0)} />
-            <text x={oggiX} y={h + 14 + (diario.length ? 34 : 0)} textAnchor="middle">OGGI</text>
+            <line x1={oggiX} x2={oggiX} y1={4} y2={h + 2} />
+            <text x={oggiX} y={h + 14} textAnchor="middle">OGGI</text>
           </g>
           {f.filter((x) => x.da).map((x) => {
             // le diramazioni scendono a meta' strada fra le due fermate, lontano dalle scritte

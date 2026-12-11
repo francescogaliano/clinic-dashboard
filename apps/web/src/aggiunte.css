@@ -1239,3 +1239,8 @@ button.ml-r{width:100%; text-align:left; font:inherit; color:inherit; background
 /* «oggi» scritto sopra la linea: sotto c'e' il binario del diario */
 .ml-oggi:after{top:-22px; bottom:auto}
 .ml-linea{margin-top:30px; margin-bottom:18px}
+/* diario leggero: una riga nell'elenco, il binario solo dentro il percorso o nel pannello */
+.dia-riga{margin-top:4px}
+.dia-sez .dia-asse{padding:18px 22px 6px}
+.dia-i.episodio{background:color-mix(in srgb, #D9467A 14%, var(--paper)); border-radius:50%}
+.dia-i.terapia{background:#FBF1DC; border-radius:50%}

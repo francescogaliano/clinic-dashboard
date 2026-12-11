@@ -5,7 +5,7 @@
  * da fare sotto. Il nome di un percorso e' facoltativo.
  */
 import { esitoAtteso } from './Esito';
-import { Binario, diarioDi, diarioSciolto, riassunto } from './Diario';
+import { DiarioElenco, diarioDi, diarioSciolto, riassunto } from './Diario';
 
 /** «8 ottobre», «7 febbraio 2027» se non e' quest'anno */
 /** «il 7 febbraio», «l'8 ottobre», «l'11 marzo» */
@@ -139,8 +139,6 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
           {aperti.length > 0 && <u className="f coda" />}
         </span>
       </span>
-      {/* il diario del percorso: episodi e terapie sul binario sottile, sotto il passato */}
-      {diario.length > 0 && <span className="ml-dia"><span className="ml-dia-p"><Binario voci={diario} dal={p.dal} /></span><span className="ml-dia-f" /></span>}
       {fumetto && (() => {
         const x = fumetto.x, t = TIPI_EVENTO[x.tipo] ?? TIPI_EVENTO.altro!;
         const quandoF = fumetto.futuro ? quando(x as Impegno) : corto((x as Evento).data);
@@ -220,7 +218,11 @@ export function PercorsiElenco({ c, apri, modo, scegli }: { c: Comuni; apri: (ra
         <div className="tf-sez ml-primo"><span className="tf-lab">Aperti · {aperti.length}</span><Legenda c={c} /></div>
         {!aperti.length && <p className="empty">Nessun percorso aperto. Un percorso nasce quando un passo «nasce da» un altro: per esempio un esame prescritto da una visita.</p>}
         {aperti.map((p) => <LineaMetro key={p.radice.id} p={p} c={c} apri={apri} />)}
-        <DiarioSciolto aperti={aperti} c={c} />
+        {(() => { const sc = diarioSciolto(aperti, c); return sc.length > 0 && (
+          <button type="button" className="tf-riga dia-riga" onClick={() => c.vai('diario', 'sciolto')}>
+            <span className="tf-ico" aria-hidden="true">📓</span><span className="tf-t"><b>Diario · {sc.length} {sc.length === 1 ? 'cosa' : 'cose'} fuori dai percorsi</b>
+              <small>episodi e terapie degli ultimi 3 mesi · l'ultimo {lungo(sc.at(-1)!.data)}</small></span><span className="tf-vai" aria-hidden="true">›</span>
+          </button>); })()}
       </section>
       {fuori.length > 0 && <section>
         <div className="tf-sez"><span className="tf-lab">Fuori dai percorsi · {fuori.length}</span></div>
@@ -297,6 +299,7 @@ export function PercorsoPagina({ c, radice, chiudi, nelPannello }: { c: Comuni; 
       {!nelPannello && st.tipo !== 'corso' && <p className={`perc-stato ${st.tipo}`}>{st.tipo === 'concluso' ? `✓ Concluso il ${corto(st.concluso)}` : `⏳ In attesa: ${st.motivo}`}</p>}
 
       <PassiAnnidati p={p} c={c} />
+      <DiarioElenco voci={diarioDi(p, c)} dal={p.dal} />
       {puoScrivere && <button type="button" className="tf-riga perc-piu" onClick={() => modifica('riunisci:' + p.radice.id, ultimo?.id ?? '')}>
         <span className="tf-ico" aria-hidden="true">＋</span><span className="tf-t"><b>Prossimo passo</b><small>una visita, un esame, «ho sentito il medico»…</small></span>
       </button>}
@@ -499,26 +502,5 @@ function Legenda({ c }: { c: Comuni }) {
         </div>
       </FoglioBasso>}
     </>
-  );
-}
-
-/** Episodi e terapie che non vanno con nessun percorso aperto: un riquadro a parte, stesso binario. */
-function DiarioSciolto({ aperti, c }: { aperti: Percorso[]; c: Comuni }) {
-  const voci = diarioSciolto(aperti, c);
-  if (!voci.length) return null;
-  const da = new Date(Date.now() - 92 * 86400000).toISOString().slice(0, 10);
-  const r = riassunto(voci);
-  return (
-    <div className="ml dia-box" style={{ ['--c' as string]: 'var(--ink-3)' }}>
-      <span className="ml-banda"><span className="ml-area" aria-hidden="true">📓</span>
-        <span className="ml-tt"><b>Diario</b><small>episodi e terapie che non stanno in un percorso</small></span></span>
-      <span className="dia-asse"><Binario voci={voci} dal={da} /><span className="dia-eti"><span>3 mesi fa</span><span>oggi</span></span></span>
-      <span className="ml-righe">
-        {voci.slice(-3).reverse().map((v) => (
-          <button type="button" key={v.k} className={`ml-r dia-v ${v.tipo}`} onClick={v.vai}><i aria-hidden="true">{v.ico}</i><span><small>{v.tipo === 'episodio' ? 'Episodio' : 'Terapia'}</small><b>{v.tit}</b></span><em>{lungo(v.data)}</em></button>
-        ))}
-        {voci.length > 3 && <span className="ml-r vuoto"><i aria-hidden="true">…</i><span><b>altri {voci.length - 3}</b></span><em>{r.ep} episodi, {r.ter} terapie in tutto</em></span>}
-      </span>
-    </div>
   );
 }

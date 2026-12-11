@@ -56,3 +56,29 @@ export function Binario({ voci, dal, fino }: { voci: Voce[]; dal: string; fino?:
     </span>
   );
 }
+
+/** Il diario per esteso (nella pagina del percorso o nel pannello «Diario»): il binario nel tempo e l'elenco. */
+export function DiarioElenco({ voci, dal, titolo = 'Diario' }: { voci: Voce[]; dal: string; titolo?: string }) {
+  if (!voci.length) return null;
+  const r = riassunto(voci);
+  return (
+    <section className="dia-sez">
+      <div className="tf-sez"><span className="tf-lab">{titolo} · {[r.ep ? `${r.ep} ${r.ep === 1 ? 'episodio' : 'episodi'}` : null, r.ter ? `${r.ter} ${r.ter === 1 ? 'terapia' : 'terapie'}` : null].filter(Boolean).join(' · ')}</span></div>
+      <div className="dia-asse"><Binario voci={voci} dal={dal} /><span className="dia-eti"><span>{corto(dal)}</span><span>oggi</span></span></div>
+      {[...voci].reverse().map((v) => (
+        <button type="button" key={v.k} className="tf-riga dia-v" onClick={v.vai}>
+          <span className={`tf-ico dia-i ${v.tipo}`} aria-hidden="true">{v.ico}</span>
+          <span className="tf-t"><b>{v.tit}</b><small>{v.tipo === 'episodio' ? 'episodio' : 'terapia'} · {corto(v.data)}</small></span><span className="tf-vai" aria-hidden="true">›</span>
+        </button>
+      ))}
+    </section>
+  );
+}
+
+/** Il pannello «Diario»: cio' che non sta in nessun percorso aperto, ultimi 3 mesi. */
+export function DiarioPagina({ c }: { c: Comuni }) {
+  const aperti = percorsi(c.d).filter((p) => p.membri.length > 1);
+  const da = new Date(Date.now() - 92 * 86400000).toISOString().slice(0, 10);
+  const v = diarioSciolto(aperti, c);
+  return v.length ? <div className="tf"><DiarioElenco voci={v} dal={da} titolo="Fuori dai percorsi" /></div> : <p className="empty">Niente da segnalare negli ultimi 3 mesi.</p>;
+}
