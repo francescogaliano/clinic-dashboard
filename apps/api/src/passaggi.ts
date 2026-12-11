@@ -116,6 +116,7 @@ passaggi.patch('/passaggi/:id', limiteJson, async (c) => {
   const d = ModificaPassaggio.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const m = d.data;
+  if (m.fatto_il && m.fatto_il > oggiRoma()) return c.json({ errore: "Un passo fatto ha una data di oggi o passata" }, 400);
   if (m.stato !== undefined) {
     /* «fatto» e' lo stato dell'impegno: si cambia segnandolo fatto (o rimettendolo da fare), non spuntando il passaggio */
     const p = await c.env.DB.prepare('SELECT chiave FROM passaggi WHERE id = ?').bind(id).first<{ chiave: string }>();

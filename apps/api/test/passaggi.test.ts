@@ -110,16 +110,16 @@ describe('passaggi', () => {
     let ora = await rileggi(c, persona.id, e.id);
     expect(ora.passaggi.find((p) => p.chiave === 'impegnativa')).toMatchObject({ stato: 'fatto', fatto_il: '2026-12-10', allegato_id: doc.id });
 
-    await c.post(`/api/agenda/${e.id}/fissa`, { data: '2026-12-08', ora: '07:45' });
+    await c.post(`/api/agenda/${e.id}/fissa`, { data: '2026-12-10', ora: '07:45' });
     ora = await rileggi(c, persona.id, e.id);
     expect(ora.passaggi.find((p) => p.chiave === 'prenotazione')).toMatchObject({ stato: 'fatto', fatto_il: '2026-12-10' });
 
-    const ev = Evento.parse(await (await c.post(`/api/persone/${persona.id}/eventi`, { data: '2026-12-08', tipo: 'esame', tit: 'Esame del sangue' })).json());
+    const ev = Evento.parse(await (await c.post(`/api/persone/${persona.id}/eventi`, { data: '2026-12-10', tipo: 'esame', tit: 'Esame del sangue' })).json());
     await c.carica(`/api/eventi/${ev.id}/allegati?${qs({ nome: 'referto.pdf' })}`, PDF); // sotto un esame: e' un referto
     await c.post(`/api/agenda/${e.id}/fatto`, { evento_id: ev.id });
     ora = await rileggi(c, persona.id, e.id);
     expect(stato(ora)).toEqual(['impegnativa:fatto', 'prenotazione:fatto', 'fatto:fatto', 'referto:fatto']);
-    expect(ora.passaggi.find((p) => p.chiave === 'fatto')!.fatto_il).toBe('2026-12-08'); // il giorno fissato
+    expect(ora.passaggi.find((p) => p.chiave === 'fatto')!.fatto_il).toBe('2026-12-10'); // il giorno dell'esame
   });
 
   it('il referto caricato dopo la chiusura spunta il passaggio dell\'impegno chiuso da quell\'evento', async () => {

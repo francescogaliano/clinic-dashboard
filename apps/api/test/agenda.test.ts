@@ -108,7 +108,12 @@ describe('agenda: ordine, stato e collegamenti', () => {
     expect((await a.c.post(`/api/agenda/${i.id}/fatto`, { evento_id: z.visita.id })).status).toBe(400);
     const f = Impegno.parse(await (await a.c.post(`/api/agenda/${i.id}/fatto`, { evento_id: a.visita.id })).json());
     expect(f).toMatchObject({ fatto: true, evento_id: a.visita.id });
-    const r = Impegno.parse(await (await a.c.post(`/api/agenda/${i.id}/riapri`)).json());
+    // chiuso con un evento: «riapri» non lo lascerebbe orfano (si usa «non e' stato fatto» sull'evento)
+    expect((await a.c.post(`/api/agenda/${i.id}/riapri`)).status).toBe(409);
+    // un promemoria chiuso senza evento si riapre
+    const p = await a.nuovo({ tit: 'Rinnovare il certificato', tipo: 'certificato' });
+    await a.c.post(`/api/agenda/${p.id}/fatto`, {});
+    const r = Impegno.parse(await (await a.c.post(`/api/agenda/${p.id}/riapri`)).json());
     expect(r).toMatchObject({ fatto: false, evento_id: null });
   });
 
@@ -303,5 +308,93 @@ describe("permessi sull'agenda", () => {
       await ce.get(`/api/persone/${persona.id}/agenda`), await ce.patch(`/api/agenda/${i.id}`, { tit: 'X' }),
       await ce.post(`/api/agenda/${i.id}/fissa`, { data: '2027-01-01' }), await ce.del(`/api/agenda/${i.id}`), await ce.carica(`/api/agenda/${i.id}/allegati?nome=a.pdf`, PDF),
     ]) expect(r.status).toBe(404);
+  });
+});
+
+/* =================================================================== le combinazioni trovate dall'analisi */
+describe('fatto e da fare: niente stati a meta\' (analisi dei flussi, 11/12)', () => {
+  const ev = async (c: ReturnType<typeof client>, p: string, corpo: Record<string, unknown>) => Evento.parse(await (await c.post(`/api/persone/${p}/eventi`, corpo)).json());
+  const agenda = async (c: ReturnType<typeof client>, p: string) => Impegno.array().parse(await (await c.get(`/api/persone/${p}/agenda?stato=tutti`)).json());
+
+  it('unire due eventi che chiudono ciascuno un impegno: rifiutato; unire non crea giri e non perde esito, collegamenti, nome', async () => {
+    const a = await prepara(await entraConConsensi(b, 'anna@esempio.it'));
+    const P = a.persona.id;
+    const i1 = await a.nuovo({ tit: 'Esame A', tipo: 'esame', data: '2026-12-01' }), i2 = await a.nuovo({ tit: 'Esame B', tipo: 'esame', data: '2026-12-02' });
+    const f1 = Impegno.parse(await (await a.c.post(`/api/agenda/${i1.id}/fatto`, {})).json()), f2 = Impegno.parse(await (await a.c.post(`/api/agenda/${i2.id}/fatto`, {})).json());
+    expect((await a.c.post(`/api/eventi/${f1.evento_id}/fondi`, { da: f2.evento_id })).status).toBe(409);
+    // giro: E1 -> X -> D, poi E1 assorbe D: E1 non deve nascere da X
+    const e1 = await ev(a.c, P, { data: '2026-10-01', tipo: 'visita', tit: 'E1' });
+    const x = await ev(a.c, P, { data: '2026-10-05', tipo: 'esame', tit: 'X', origine_id: e1.id });
+    const dd = await ev(a.c, P, { data: '2026-10-09', tipo: 'visita', tit: 'D', origine_id: x.id });
+    await a.c.put(`/api/persone/${P}/esiti/${x.id}`, { stato: 'non_arriva' });
+    await a.c.put(`/api/persone/${P}/percorsi/${dd.id}`, { nome: 'Percorso D' });
+    const u = Evento.parse(await (await a.c.post(`/api/eventi/${e1.id}/fondi`, { da: dd.id })).json());
+    expect(u.origine_id).toBeNull();
+    const tutti = Evento.array().parse(await (await a.c.get(`/api/persone/${P}/eventi`)).json());
+    expect(tutti.find((y) => y.id === x.id)!.origine_id).toBe(e1.id);
+    // l'esito di chi resta non si tocca; quello di chi sparisce si sposta (qui era su x, che resta)
+    expect(b.sqlite.prepare('SELECT stato FROM esiti_evento WHERE evento_id = ?').get(x.id)).toEqual({ stato: 'non_arriva' });
+  });
+
+  it("«non e' stato fatto» non cancella in silenzio l'esito segnato; fatto due volte no; date dell'origine e dell'evento collegato", async () => {
+    const a = await prepara(await entraConConsensi(b, 'anna@esempio.it'));
+    const P = a.persona.id;
+    const i = await a.nuovo({ tit: 'Ecografia', tipo: 'imaging', data: '2026-12-05', origine_id: a.visita.id });
+    const f = Impegno.parse(await (await a.c.post(`/api/agenda/${i.id}/fatto`, {})).json());
+    await a.c.put(`/api/persone/${P}/esiti/${f.evento_id}`, { stato: 'ricevuto' });
+    const r = await a.c.post(`/api/eventi/${f.evento_id}/da-fare`);
+    expect(r.status).toBe(409);
+    expect(((await r.json()) as { errore: string }).errore).toMatch(/esito/);
+    // gia' fatto: un secondo «fatto» con un altro evento e' rifiutato (niente orfani)
+    const altro = await ev(a.c, P, { data: '2026-12-06', tipo: 'imaging', tit: 'Altra ecografia' });
+    expect((await a.c.post(`/api/agenda/${i.id}/fatto`, { evento_id: altro.id })).status).toBe(400);
+    // «segna fatto il …» prima della visita che l'ha prescritto: no
+    const h = await a.nuovo({ tit: 'Holter', tipo: 'esame', origine_id: a.visita.id });
+    expect((await a.c.post(`/api/agenda/${h.id}/fatto`, { crea: { data: '2026-01-15' } })).status).toBe(400);
+    // chiuso con un evento: il passo «fatto» prende il giorno dell'evento, non quello fissato
+    const k = await a.nuovo({ tit: 'Esame K', tipo: 'esame', data: '2026-12-20', canale: 'pubblico' });
+    const ek = await ev(a.c, P, { data: '2026-12-08', tipo: 'esame', tit: 'Esame K' });
+    const fk = Impegno.parse(await (await a.c.post(`/api/agenda/${k.id}/fatto`, { evento_id: ek.id })).json());
+    expect(fk.passaggi.find((p) => p.chiave === 'fatto')?.fatto_il).toBe('2026-12-08');
+    // una visita non si chiude con una nota
+    const v = await a.nuovo({ tit: 'Controllo', tipo: 'visita' });
+    const nota = await ev(a.c, P, { data: '2026-12-08', tipo: 'nota', tit: 'Una nota' });
+    expect((await a.c.post(`/api/agenda/${v.id}/fatto`, { evento_id: nota.id })).status).toBe(400);
+  });
+
+  it('su un impegno fatto non si cambiano giorno e tipo; la data cambiata dal modulo tiene coerente la prenotazione', async () => {
+    const a = await prepara(await entraConConsensi(b, 'anna@esempio.it'));
+    const i = await a.nuovo({ tit: 'Controllo', tipo: 'visita', data: '2026-12-05' });
+    await a.c.post(`/api/agenda/${i.id}/fatto`, {});
+    expect((await a.c.post(`/api/agenda/${i.id}/fissa`, { data: '2027-03-01' })).status).toBe(400);
+    expect((await a.c.patch(`/api/agenda/${i.id}`, { data: '2027-03-01' })).status).toBe(400);
+    expect((await a.c.patch(`/api/agenda/${i.id}`, { tipo: 'esame' })).status).toBe(400);
+    expect((await a.c.patch(`/api/agenda/${i.id}`, { note: 'si puo\' ancora scrivere' })).status).toBe(200);
+    // fissare nel passato: no
+    const j = await a.nuovo({ tit: 'Ecocardiogramma', tipo: 'esame', canale: 'pubblico' });
+    expect((await a.c.post(`/api/agenda/${j.id}/fissa`, { data: '2020-01-01' })).status).toBe(400);
+    // data messa dal modulo: prenotazione spuntata; tolta: di nuovo da fare
+    let s = Impegno.parse(await (await a.c.patch(`/api/agenda/${j.id}`, { data: '2027-01-15' })).json());
+    expect(s.passaggi.find((p) => p.chiave === 'prenotazione')?.stato).toBe('fatto');
+    s = Impegno.parse(await (await a.c.patch(`/api/agenda/${j.id}`, { data: null })).json());
+    expect(s.passaggi.find((p) => p.chiave === 'prenotazione')?.stato).toBe('da_fare');
+  });
+
+  it('le date degli eventi non rovesciano il percorso; un passaggio non e\' fatto nel futuro; l\'esito chiude il referto', async () => {
+    const a = await prepara(await entraConConsensi(b, 'anna@esempio.it'));
+    const P = a.persona.id;
+    const figlio = await ev(a.c, P, { data: '2026-10-01', tipo: 'esame', tit: 'Figlio', origine_id: a.visita.id });
+    expect((await a.c.patch(`/api/eventi/${figlio.id}`, { data: '2026-08-01' })).status).toBe(400);   // prima dell'origine
+    expect((await a.c.patch(`/api/eventi/${a.visita.id}`, { data: '2026-11-01' })).status).toBe(400); // dopo il figlio
+    expect((await a.c.patch(`/api/eventi/${figlio.id}`, { data: '2026-10-02' })).status).toBe(200);
+    const i = await a.nuovo({ tit: 'Esame', tipo: 'esame', data: '2026-12-05', canale: 'pubblico' });
+    const pr = i.passaggi.find((p) => p.chiave === 'prenotazione');
+    expect(pr).toBeTruthy();
+    expect((await a.c.patch(`/api/passaggi/${pr!.id}`, { fatto_il: '2027-06-01' })).status).toBe(400);
+    const f = Impegno.parse(await (await a.c.post(`/api/agenda/${i.id}/fatto`, {})).json());
+    await a.c.put(`/api/persone/${P}/esiti/${f.evento_id}`, { stato: 'non_arriva' });
+    const dopo = (await agenda(a.c, P)).find((x) => x.id === i.id)!;
+    const ref = dopo.passaggi.find((p) => p.chiave === 'referto');
+    expect(ref?.stato).toBe('saltato');
   });
 });

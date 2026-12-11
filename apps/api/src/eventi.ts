@@ -155,6 +155,17 @@ eventi.patch('/eventi/:id', limiteJson, async (c) => {
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const m = d.data;
   if (m.data && m.data > oggiRoma()) return c.json({ errore: FUTURO }, 400);
+  if (m.data) {
+    /* la data nuova sta fra cio' da cui nasce e cio' che ne e' nato (l'ordine del percorso non si rovescia) */
+    const lim = await c.env.DB.prepare(`SELECT
+        (SELECT MAX(data) FROM eventi WHERE id = COALESCE(?2, (SELECT origine_id FROM eventi WHERE id = ?1))
+           OR id IN (SELECT da_id FROM provenienze WHERE evento_id = ?1)) AS prima,
+        (SELECT MIN(data) FROM eventi WHERE origine_id = ?1 OR id IN (SELECT evento_id FROM provenienze WHERE da_id = ?1)) AS dopo`)
+      .bind(id, m.origine_id ?? null).first<{ prima: string | null; dopo: string | null }>();
+    const it = (x: string) => x.split('-').reverse().join('/');
+    if (lim?.prima && m.data < lim.prima) return c.json({ errore: `Non puo' essere prima del ${it(lim.prima)}: e' il giorno di cio' da cui nasce` }, 400);
+    if (lim?.dopo && m.data > lim.dopo) return c.json({ errore: `Non puo' essere dopo il ${it(lim.dopo)}: e' il giorno di un passo che nasce da qui` }, 400);
+  }
   if (m.aree && !(await areeValide(c.env.DB, acc.personaId, [...new Set(m.aree)]))) return c.json({ errore: 'Area non valida' }, 400);
   if (m.origine_id === id) return c.json({ errore: "Un evento non puo' essere l'origine di se stesso" }, 400);
   if (m.origine_id && !(await stessaPersona(c.env.DB, acc.personaId, m.origine_id))) return c.json({ errore: "Evento d'origine non valido" }, 400);
@@ -298,6 +309,18 @@ eventi.post('/eventi/:id/fondi', limiteJson, async (c) => {
   const da = typeof corpo?.da === 'string' ? corpo.da : '';
   if (!da || da === id || !(await stessaPersona(c.env.DB, acc.personaId, da))) return c.json({ errore: 'Evento da unire non valido' }, 400);
   const db = c.env.DB;
+  /* un evento chiude al massimo un impegno: se tutti e due ne chiudono uno, unirli li confonderebbe */
+  const chiusi = await db.prepare('SELECT COUNT(DISTINCT evento_id) AS n FROM scadenze WHERE evento_id IN (?, ?)').bind(id, da).first<{ n: number }>();
+  if ((chiusi?.n ?? 0) > 1) return c.json({ errore: "Tutti e due chiudono un impegno in agenda: non sono la stessa cosa. Se uno e' sbagliato, rimettilo da fare prima di unirli." }, 409);
+  /* la nuova origine di chi resta: mai un passo che nasce da lui (niente giri) */
+  const origineDi = async (x: string) => (await db.prepare('SELECT origine_id FROM eventi WHERE id = ?').bind(x).first<{ origine_id: string | null }>())?.origine_id ?? null;
+  const mia = await origineDi(id), sua = await origineDi(da);
+  let nuova = mia === da ? sua : mia ?? sua;
+  if (nuova === id || nuova === da) nuova = null;
+  for (let x = nuova, giri = 0; x && giri < 200; giri++) {
+    if (x === id || x === da) { nuova = null; break; }
+    x = await origineDi(x);
+  }
   await db.batch([
     db.prepare(`UPDATE eventi SET
         testo = CASE WHEN (SELECT testo FROM eventi WHERE id = ?2) = '' THEN testo
@@ -307,8 +330,8 @@ eventi.post('/eventi/:id/fondi', limiteJson, async (c) => {
         dove = CASE WHEN dove = '' THEN (SELECT dove FROM eventi WHERE id = ?2) ELSE dove END,
         chi = CASE WHEN chi = '' THEN (SELECT chi FROM eventi WHERE id = ?2) ELSE chi END,
         medico_id = COALESCE(medico_id, (SELECT medico_id FROM eventi WHERE id = ?2)),
-        origine_id = CASE WHEN origine_id = ?2 THEN (SELECT origine_id FROM eventi WHERE id = ?2 AND origine_id <> ?1) ELSE COALESCE(origine_id, (SELECT origine_id FROM eventi WHERE id = ?2 AND origine_id <> ?1)) END
-      WHERE id = ?1`).bind(id, da),
+        origine_id = ?3
+      WHERE id = ?1`).bind(id, da, nuova),
     db.prepare('UPDATE misure SET evento_id = ?1 WHERE evento_id = ?2').bind(id, da),
     db.prepare('UPDATE allegati SET evento_id = ?1 WHERE evento_id = ?2').bind(id, da),
     db.prepare(`INSERT INTO eventi_aree (evento_id, persona_id, area_id, ordine)
@@ -324,6 +347,23 @@ eventi.post('/eventi/:id/fondi', limiteJson, async (c) => {
     db.prepare(`INSERT INTO provenienze (persona_id, da_id, evento_id)
       SELECT persona_id, da_id, ?1 FROM provenienze WHERE evento_id = ?2 AND da_id <> ?1 ON CONFLICT DO NOTHING`).bind(id, da),
     db.prepare('UPDATE scadenze SET evento_id = ?1 WHERE evento_id = ?2').bind(id, da),
+    // cio' che dell'evento tolto non si deve perdere: esito segnato, collegamenti, richieste, nome e
+    // «concluso» del percorso, unioni di percorsi (quello che c'e' gia' su chi resta vince)
+    db.prepare(`INSERT INTO esiti_evento (evento_id, persona_id, stato, segnato)
+      SELECT ?1, persona_id, stato, segnato FROM esiti_evento WHERE evento_id = ?2 ON CONFLICT DO NOTHING`).bind(id, da),
+    db.prepare(`UPDATE collegamenti SET da_evento = ?1 WHERE da_evento = ?2 AND NOT EXISTS (SELECT 1 FROM collegamenti c2 WHERE c2.da_evento = ?1
+      AND (c2.a_scadenza = collegamenti.a_scadenza OR c2.a_allegato = collegamenti.a_allegato OR c2.a_farmaco = collegamenti.a_farmaco))`).bind(id, da),
+    db.prepare(`INSERT INTO richieste_valori (persona_id, evento_id, da_id, analita_id)
+      SELECT persona_id, ?1, da_id, analita_id FROM richieste_valori WHERE evento_id = ?2 AND da_id <> ?1 ON CONFLICT DO NOTHING`).bind(id, da),
+    db.prepare(`INSERT INTO richieste_valori (persona_id, evento_id, da_id, analita_id)
+      SELECT persona_id, evento_id, ?1, analita_id FROM richieste_valori WHERE da_id = ?2 AND evento_id <> ?1 ON CONFLICT DO NOTHING`).bind(id, da),
+    db.prepare(`INSERT INTO nomi_percorso (radice_id, persona_id, nome, modificato)
+      SELECT ?1, persona_id, nome, modificato FROM nomi_percorso WHERE radice_id = ?2 ON CONFLICT DO NOTHING`).bind(id, da),
+    db.prepare(`INSERT INTO percorsi_conclusi (radice_id, persona_id, concluso)
+      SELECT ?1, persona_id, concluso FROM percorsi_conclusi WHERE radice_id = ?2 ON CONFLICT DO NOTHING`).bind(id, da),
+    db.prepare('UPDATE unioni_percorso SET tronco_id = ?1 WHERE tronco_id = ?2 AND ramo_id <> ?1').bind(id, da),
+    db.prepare('UPDATE unioni_percorso SET ramo_id = ?1 WHERE ramo_id = ?2 AND tronco_id <> ?1 AND attacco_id <> ?1').bind(id, da),
+    db.prepare('UPDATE unioni_percorso SET attacco_id = ?1 WHERE attacco_id = ?2 AND ramo_id <> ?1').bind(id, da),
     db.prepare('UPDATE scadenze SET origine_id = ?1 WHERE origine_id = ?2').bind(id, da),
     db.prepare('UPDATE farmaci SET font_id = ?1 WHERE font_id = ?2').bind(id, da),
     db.prepare('UPDATE farmaci_fasi SET font_id = ?1 WHERE font_id = ?2').bind(id, da),

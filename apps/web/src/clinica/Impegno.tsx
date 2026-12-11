@@ -24,6 +24,7 @@ import { CollegaA, CollegatoA, collegatiA } from './Legami';
 import { Apri, Modifichi } from './Apri';
 import { LinkDoc } from './Documenti';
 import { coloreDi, iconaDi, nomeDi, percorsi, percorsoDi } from './Percorsi';
+import { statoEvento } from './Evento';
 
 export const TIPI_SCHEDA = ['visita', 'esame', 'imaging'];
 
@@ -35,10 +36,14 @@ type Fase = 'ricetta' | 'prenotare' | 'prenotato' | 'domani' | 'oggi' | 'ritardo
 /** In che fase e' l'impegno, detto come lo direbbe una persona. */
 export function faseImpegno(s: Impegno, d: Comuni['d']): { fase: Fase; chip: NonNullable<Banda['chip']>; ev: Evento | null } {
   const ev = s.evento_id ? d.eventi.find((e) => e.id === s.evento_id) ?? null : null;
-  if (s.fatto && ev && s.tipo === 'visita' && !(ev.testo.trim() || d.eventi.some((x) => x.origine_id === ev.id || x.anche_da.includes(ev.id)) || d.agenda.some((x) => x.origine_id === ev.id)))
-    return { fase: 'fatto', chip: { t: 'Cosa ha detto?', cl: 'attesa' }, ev };
-  if (s.fatto) return ev && esitoAtteso(ev, d) ? { fase: 'esito', chip: { t: "Aspetta l'esito", cl: 'esito' }, ev } : { fase: 'fatto', chip: { t: 'Fatto', cl: 'ok' }, ev };
-  if (s.passaggi.some((p) => p.chiave === 'impegnativa' && p.stato === 'da_fare')) return { fase: 'ricetta', chip: { t: 'Serve la ricetta', cl: 'attesa' }, ev };
+  /* da fatto in poi lo stato e' quello della visita o dell'esame registrato (lo stesso del suo pannello) */
+  if (s.fatto && ev && TIPI_SCHEDA.includes(ev.tipo)) {
+    const st = statoEvento(ev, d);
+    return { fase: st.chip.cl === 'ok' ? 'fatto' : ev.tipo === 'visita' ? 'fatto' : 'esito', chip: st.chip, ev };
+  }
+  if (s.fatto) return { fase: 'fatto', chip: { t: 'Fatto', cl: 'ok' }, ev };
+  // gia' prenotato: la ricetta evidentemente c'era (o non serviva); lo stato e' quello dell'appuntamento
+  if (!s.data && s.passaggi.some((p) => p.chiave === 'impegnativa' && p.stato === 'da_fare')) return { fase: 'ricetta', chip: { t: 'Serve la ricetta', cl: 'attesa' }, ev };
   if (!s.data) return s.entro && s.entro < oggiIso() ? { fase: 'prenotare', chip: { t: 'Da prenotare, in ritardo', cl: 'tardi' }, ev } : { fase: 'prenotare', chip: { t: 'Da prenotare', cl: 'attesa' }, ev };
   const g = gg(s.data);
   if (g < 0) return { fase: 'ritardo', chip: { t: 'Com\'è andata?', cl: 'tardi' }, ev };
@@ -89,7 +94,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
 
   /* la linea delle fasi: TUTTI i passi fino in fondo, e ognuno si tocca per farlo */
   const haRicetta = s.passaggi.some((x) => x.chiave === 'impegnativa' && x.stato !== 'saltato');
-  const scritto = Boolean(ev && (ev.testo.trim() || d.eventi.some((x) => x.origine_id === ev.id || x.anche_da.includes(ev.id)) || d.agenda.some((x) => x.origine_id === ev.id)));
+  const scritto = Boolean(ev && statoEvento(ev, d).scritto);
   type Passo = { n: string; st: 'ok' | 'ora' | ''; fai?: () => void; aiuto: string };
   const passi: Passo[] = [
     ...(haRicetta ? [{ n: 'Ricetta', st: fase === 'ricetta' ? 'ora' : 'ok', fai: () => setFoglio('ricetta'), aiuto: fase === 'ricetta' ? 'come l\'hai avuta' : 'vedi o cambia' } as Passo] : []),
@@ -117,7 +122,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
     : fase === 'oggi' ? { cl: 'ambra', tit: `Oggi${ora}`, nota: 'quando è fatto, segnalo qui', btn: [s.tipo === 'visita' ? '✓ La visita è fatta' : '✓ L\'esame è fatto', () => setFatto(true)] }
     : fase === 'ritardo' ? { cl: 'rosso', tit: `Era ${giorno(s.data!)}: com'è andata?`, nota: 'se è stato fatto, segnalo; se è saltato, sposta la data',
       btn: ['✓ Sì, è stato fatto', () => setFatto(true)], altri: [['sposta la data', () => setPrenota(true)]] }
-    : fase === 'esito' && att ? { cl: att.ritardo ? 'rosso' : 'ambra', tit: 'Esito da ricevere', nota: testoAttesa(att), btn: ['📄 Carica il referto', () => modifica('eventi', ev!.id)],
+    : fase === 'esito' && att ? { cl: att.ritardo ? 'rosso' : 'ambra', tit: 'Esito da ricevere', nota: testoAttesa(att), btn: ['📄 Carica il referto', () => c.nuovo(`documento:referto:e:${ev!.id}`)],
       altri: [["arrivato, niente da caricare", () => void esegui(azioni.esito(d.profilo.id, ev!.id, 'ricevuto'))]] }
     : ev && !conEsito && !scritto ? { cl: 'ambra', tit: `Visita fatta ${giorno(ev.data, !quest(ev.data))}: cosa ha detto il medico?`,
       nota: 'scrivi gli esami, le medicine e i controlli che ha chiesto: diventano i prossimi passi', btn: ['✍ Scrivi cosa ha detto il medico', () => modifica('prescrizioni', ev.id)] }

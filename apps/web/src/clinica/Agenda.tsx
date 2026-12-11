@@ -200,7 +200,10 @@ export function Carta({ s, cl, c, figlio = false }: { s: Impegno; cl: string; c:
   const q1 = noData ? <b>da fissare</b> : <>{corto(s.data)}{s.ora && ` · ore ${s.ora}`}</>;
   const q2 = noData ? (s.entro ? `verso ${mese(s.entro)} · ${fraQuanto(s.entro)}` : 'quando non indicato') : g < 0 ? `in ritardo di ${-g} gg` : fraQuanto(s.data);
   const parti = [s.dove, medico, s.note].filter(Boolean) as string[];
-  const candidati = d.eventi.filter((e) => gg(e.data) >= -60).sort((a, b) => (a.data < b.data ? 1 : -1)).slice(0, 12);
+  const gruppo = (t: string) => (t === 'esame' || t === 'imaging' ? 'e' : t);
+  const usati = new Set(d.agenda.flatMap((x) => (x.evento_id && x.id !== s.id ? [x.evento_id] : [])));
+  const candidati = d.eventi.filter((e) => gg(e.data) >= -60 && gg(e.data) <= 0 && !usati.has(e.id) && (!['visita', 'esame', 'imaging'].includes(s.tipo) || gruppo(e.tipo) === gruppo(s.tipo)))
+    .sort((a, b) => (a.data < b.data ? 1 : -1)).slice(0, 12);
   return (
     <div id={`imp-${s.id}`} className={`evbox scbox${noData ? ' dafissare' : cl ? ` ${cl}` : ''}`} style={figlio ? { marginLeft: 22 } : undefined}>
       <span className="evbox-band" style={{ background: area ? aree.colore(area) : t.colore }} title={aree.nome(area) || t.eti} />

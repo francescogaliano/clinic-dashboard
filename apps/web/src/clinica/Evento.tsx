@@ -41,7 +41,16 @@ function nati(e: Evento, d: Comuni['d']) {
   return { figli, prescritti, terapie, condizioni, tanti: figli.length + prescritti.length + terapie.length + condizioni.length };
 }
 
-type Stato = { chip: NonNullable<Banda['chip']>; scritto: boolean; esito: boolean; portato: boolean };
+/** l'esito di un esame: arrivato (valori, documenti, testo del referto, segnato), atteso (nei tempi), non arriva, o non si sa (troppo vecchio) */
+export type StatoEsito = 'arrivato' | 'atteso' | 'non_arriva' | 'sconosciuto';
+type Stato = { chip: NonNullable<Banda['chip']>; scritto: boolean; esito: boolean; portato: boolean; esitoStato?: StatoEsito };
+export function statoEsito(e: Evento, d: Comuni['d']): StatoEsito {
+  const segnato = d.statoPercorsi.esiti.find((x) => x.evento_id === e.id)?.stato;
+  if (segnato === 'non_arriva') return 'non_arriva';
+  if (segnato === 'ricevuto' || d.misure.some((m) => m.evento_id === e.id) || e.allegati.length > 0 || d.documenti.some((x) => x.evento_id === e.id)
+    || (e.tipo === 'imaging' && e.testo.trim())) return 'arrivato';
+  return esitoAtteso(e, d) ? 'atteso' : 'sconosciuto';
+}
 /** A che punto e' un evento fatto, detto come lo direbbe una persona. */
 export function statoEvento(e: Evento, d: Comuni['d']): Stato {
   const n = nati(e, d);
@@ -49,10 +58,12 @@ export function statoEvento(e: Evento, d: Comuni['d']): Stato {
     const scritto = Boolean(e.testo.trim()) || n.tanti > 0;
     return { chip: scritto ? { t: 'Fatta', cl: 'ok' } : { t: 'Cosa ha detto?', cl: 'attesa' }, scritto, esito: true, portato: n.tanti > 0 };
   }
-  const att = esitoAtteso(e, d);
-  if (att) return { chip: att.ritardo ? { t: 'Esito in ritardo', cl: 'tardi' } : { t: "Aspetta l'esito", cl: 'esito' }, scritto: false, esito: false, portato: false };
+  const es = statoEsito(e, d);
   const portato = n.tanti > 0;
-  return { chip: portato ? { t: 'Fatto', cl: 'ok' } : { t: 'Esito arrivato', cl: 'ok' }, scritto: true, esito: true, portato };
+  if (es === 'atteso') { const att = esitoAtteso(e, d)!; return { chip: att.ritardo ? { t: 'Esito in ritardo', cl: 'tardi' } : { t: "Aspetta l'esito", cl: 'esito' }, scritto: false, esito: false, portato: false, esitoStato: es }; }
+  if (es === 'sconosciuto') return { chip: { t: 'Esito?', cl: 'attesa' }, scritto: false, esito: false, portato, esitoStato: es };
+  if (es === 'non_arriva') return { chip: { t: 'Esito: non arriva', cl: 'chiuso' }, scritto: true, esito: true, portato, esitoStato: es };
+  return { chip: portato ? { t: 'Fatto', cl: 'ok' } : { t: 'Esito arrivato', cl: 'ok' }, scritto: true, esito: true, portato, esitoStato: es };
 }
 
 /** La testata del pannello per un evento fatto. */
@@ -131,6 +142,10 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
     : visita ? { cl: 'verde', tit: 'Tutto segnato', nota: `${n.tanti} ${n.tanti === 1 ? 'prossimo passo deciso' : 'prossimi passi decisi'} in questa visita: sono qui sotto` }
     : att ? { cl: att.ritardo ? 'rosso' : 'ambra', tit: att.ritardo ? 'L\'esito è in ritardo' : 'Esito da ricevere', nota: testoAttesa(att),
       btn: ['📄 Carica il referto', carica], altri: [['arrivato, niente da caricare', () => void esegui(azioni.esito(d.profilo.id, e.id, 'ricevuto'))], ['non arriverà', () => void esegui(azioni.esito(d.profilo.id, e.id, 'non_arriva'))]] }
+    : st.esitoStato === 'sconosciuto' ? { cl: 'ambra', tit: "C'è il referto?", nota: "è passato molto tempo e qui non c'è niente: se ce l'hai caricalo, se non arriverà segnalo",
+      btn: ['📄 Carica il referto', carica], altri: [['arrivato, niente da caricare', () => void esegui(azioni.esito(d.profilo.id, e.id, 'ricevuto'))], ['non arriverà', () => void esegui(azioni.esito(d.profilo.id, e.id, 'non_arriva'))]] }
+    : st.esitoStato === 'non_arriva' ? { cl: 'verde', tit: "L'esito non arriverà", nota: 'segnato così; se invece arriva, caricalo',
+      btn: ['📄 È arrivato: carica il referto', carica], altri: [["↩ non è vero: l'esito è ancora da ricevere", () => void esegui(azioni.esito(d.profilo.id, e.id, null))]] }
     : !st.portato && visitaDopo ? { cl: 'verde', tit: `Esito arrivato: portalo alla visita ${visitaDopo.data ? `di ${giorno(visitaDopo.data)}` : 'da prenotare'}`,
       nota: `«${visitaDopo.tit}»${visitaDopo.dove ? `, ${visitaDopo.dove}` : ''}`,
       btn: ['Apri la visita', () => vai('agenda', visitaDopo.id)], altri: [['l\'ha già visto un medico: segna il passo', prossimo]] }

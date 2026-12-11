@@ -568,6 +568,10 @@ misure.post('/persone/:id/misure', limiteJson, async (c) => {
         `INSERT INTO misure (id, persona_id, evento_id, data, analita_id, spec, valore, testo, um, min, max, lab, nome_referto)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).bind(m.id, acc.personaId, m.evento_id, m.data, m.analita_id, m.spec, m.valore, m.testo, m.um, m.min, m.max, m.lab, m.nome_referto)),
+    // valori trascritti sotto un esame: il suo esito e' arrivato, il passaggio «referto» dell'impegno si chiude
+    ...[...new Set(create.map((m) => m.evento_id).filter((x): x is string => Boolean(x)))].map((ev) =>
+      c.env.DB.prepare(`UPDATE passaggi SET stato = 'fatto', fatto_il = ? WHERE chiave = 'referto' AND stato = 'da_fare'
+        AND scadenza_id IN (SELECT id FROM scadenze WHERE evento_id = ?)`).bind(m0(create, ev), ev)),
     voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: `persone/${acc.personaId}/misure`, dettaglio: { righe: create.length } }),
   ]);
   // si restituisce cio' che e' stato SALVATO, riletto dal database, non cio' che e' arrivato
@@ -576,6 +580,9 @@ misure.post('/persone/:id/misure', limiteJson, async (c) => {
   const ordine = new Map(create.map((m, i) => [m.id, i]));
   return c.json(salvate.results.sort((a, b) => ordine.get(a.id)! - ordine.get(b.id)!), 201);
 });
+
+/** il giorno del primo valore di quell'esame (quando l'esito e' arrivato, al piu' tardi) */
+const m0 = (righe: { evento_id: string | null; data: string }[], ev: string) => righe.filter((r) => r.evento_id === ev).map((r) => r.data).sort()[0] ?? null;
 
 const COLONNE_MISURA = ['analita_id', 'evento_id', 'data', 'spec', 'valore', 'testo', 'um', 'min', 'max', 'lab', 'nome_referto'] as const;
 

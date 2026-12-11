@@ -147,8 +147,16 @@ agenda.patch('/agenda/:id', limiteJson, async (c) => {
   const m = d.data;
   const err = await riferimenti(c.env.DB, acc.personaId, m, id);
   if (err) return c.json({ errore: err }, 400);
+  const prima = await c.env.DB.prepare('SELECT fatto, data FROM scadenze WHERE id = ?').bind(id).first<{ fatto: number; data: string | null }>();
+  if (prima?.fatto && (m.data !== undefined || m.entro !== undefined || m.tipo !== undefined))
+    return c.json({ errore: "E' gia' segnato fatto: giorno e tipo si correggono nella visita (o nell'esame) registrata" }, 400);
   const campi = COLONNE.filter((k) => m[k] !== undefined);
   const istruzioni: D1PreparedStatement[] = [];
+  // la data cambiata qui tiene coerente la prenotazione, come «fissa» e «saltato»
+  if (m.data !== undefined && prima && !prima.fatto) {
+    if (m.data && !prima.data) istruzioni.push(istruzioneSpunta(c.env.DB, { scadenzaId: id }, 'prenotazione', null));
+    if (!m.data && prima.data) istruzioni.push(c.env.DB.prepare(`UPDATE passaggi SET stato = 'da_fare', fatto_il = NULL WHERE scadenza_id = ? AND chiave = 'prenotazione'`).bind(id));
+  }
   if (campi.length) istruzioni.push(c.env.DB.prepare(`UPDATE scadenze SET ${campi.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).bind(...campi.map((k) => m[k] ?? null), id));
   if (m.aree) istruzioni.push(...righeAree(c.env.DB, id, acc.personaId, m.aree));
   if (m.anche_da) {
@@ -184,6 +192,9 @@ agenda.post('/agenda/:id/fissa', limiteJson, async (c) => {
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const f = d.data;
   if (f.medico_id && !(await dellaPersona(c.env.DB, 'medici', f.medico_id, acc.personaId))) return c.json({ errore: 'Medico non valido' }, 400);
+  const st = await c.env.DB.prepare('SELECT fatto FROM scadenze WHERE id = ?').bind(id).first<{ fatto: number }>();
+  if (st?.fatto) return c.json({ errore: "E' gia' segnato fatto: per cambiare il giorno, correggilo nella visita (o nell'esame) registrata" }, 400);
+  if (f.data < oggiRoma()) return c.json({ errore: "Quel giorno e' gia' passato: se e' stato fatto, segnalo fatto; se e' stato spostato, metti il giorno nuovo" }, 400);
   await c.env.DB.batch([
     c.env.DB.prepare(`UPDATE scadenze SET data = ?, entro = NULL, ora = ?, dove = COALESCE(?, dove), chi = COALESCE(?, chi), medico_id = COALESCE(?, medico_id),
                         indirizzo = COALESCE(?, indirizzo), telefono = COALESCE(?, telefono), codice = COALESCE(?, codice) WHERE id = ?`)
@@ -220,11 +231,17 @@ agenda.post('/agenda/:id/fatto', limiteJson, async (c) => {
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   if (d.data.evento_id && !(await dellaPersona(c.env.DB, 'eventi', d.data.evento_id, acc.personaId))) return c.json({ errore: 'Evento non valido' }, 400);
   const oggi = oggiRoma();
+  const s1 = await c.env.DB.prepare('SELECT fatto, tipo FROM scadenze WHERE id = ?').bind(id).first<{ fatto: number; tipo: string }>();
+  if (s1?.fatto) return c.json({ errore: "E' gia' segnato fatto" }, 400);
   if (d.data.evento_id) {
-    const ev = await c.env.DB.prepare('SELECT data, (SELECT COUNT(*) FROM scadenze WHERE evento_id = eventi.id AND id <> ?) AS usato FROM eventi WHERE id = ?')
-      .bind(id, d.data.evento_id).first<{ data: string; usato: number }>();
+    const ev = await c.env.DB.prepare('SELECT data, tipo, (SELECT COUNT(*) FROM scadenze WHERE evento_id = eventi.id AND id <> ?) AS usato FROM eventi WHERE id = ?')
+      .bind(id, d.data.evento_id).first<{ data: string; tipo: string; usato: number }>();
     if (ev?.usato) return c.json({ errore: "Quella visita (o esame) chiude gia' un altro impegno" }, 400);
     if (ev && ev.data > oggi) return c.json({ errore: 'Quella visita (o esame) ha una data nel futuro: correggila prima' }, 400);
+    // una visita si chiude con una visita, un esame con un esame (o un'immagine)
+    const gruppo = (t: string) => (t === 'visita' ? 'v' : t === 'esame' || t === 'imaging' ? 'e' : t);
+    if (ev && s1 && ['visita', 'esame', 'imaging'].includes(s1.tipo) && gruppo(ev.tipo) !== gruppo(s1.tipo))
+      return c.json({ errore: s1.tipo === 'visita' ? 'Una visita si chiude con una visita registrata' : "Un esame si chiude con un esame (o un'immagine) registrato" }, 400);
   }
   /* una visita o un esame chiusi senza dire con quale evento: si registrano comunque (alla data fissata, se
      e' gia' passata; se no oggi), cosi' non resta mai «fatto» senza niente nell'archivio ne' sulla linea */
@@ -242,6 +259,11 @@ agenda.post('/agenda/:id/fatto', limiteJson, async (c) => {
       .first<{ tit: string; tipo: string; disciplina: string; dove: string; chi: string; medico_id: string | null; origine_id: string | null; fatto: number }>();
     if (!s) return c.json({ errore: 'Impegno non trovato' }, 404);
     if (s.fatto) return c.json({ errore: "E' gia' segnato fatto" }, 400);
+    // non prima di cio' da cui nasce (la visita che l'ha prescritto)
+    const origini = await c.env.DB.prepare(`SELECT MAX(data) AS ultima FROM eventi WHERE id = ?
+      OR id IN (SELECT da_id FROM provenienze WHERE scadenza_id = ?)`).bind(s.origine_id, id).first<{ ultima: string | null }>();
+    if (origini?.ultima && d.data.crea.data < origini.ultima)
+      return c.json({ errore: `Non puo' essere stato fatto prima del ${origini.ultima.split('-').reverse().join('/')}, quando e' stato prescritto` }, 400);
     eventoId = nuovoId('ev');
     const tipo = ['visita', 'esame', 'imaging', 'terapia'].includes(s.tipo) ? s.tipo : 'nota';
     nuovo.push(
@@ -260,8 +282,9 @@ agenda.post('/agenda/:id/fatto', limiteJson, async (c) => {
     c.env.DB.prepare('UPDATE scadenze SET fatto = 1, evento_id = ? WHERE id = ?').bind(eventoId, id),
     // chiuso = fatto: nel giorno detto («segna fatto il …»), altrimenti nel giorno fissato, altrimenti oggi;
     // se l'evento ha gia' il suo referto, anche il referto
-    c.env.DB.prepare(`UPDATE passaggi SET stato = 'fatto', fatto_il = COALESCE(?, (SELECT data FROM scadenze WHERE id = ?), ?)
-                      WHERE scadenza_id = ? AND chiave = 'fatto' AND stato = 'da_fare'`).bind(d.data.crea?.data ?? null, id, oggi, id),
+    // il giorno in cui e' stato fatto: quello detto, o quello dell'evento collegato, altrimenti oggi
+    c.env.DB.prepare(`UPDATE passaggi SET stato = 'fatto', fatto_il = COALESCE(?, (SELECT data FROM eventi WHERE id = ?), ?)
+                      WHERE scadenza_id = ? AND chiave = 'fatto' AND stato = 'da_fare'`).bind(d.data.crea?.data ?? null, eventoId ?? null, oggi, id),
     ...(d.data.evento_id ? [c.env.DB.prepare(`UPDATE passaggi SET stato = 'fatto', fatto_il = ?, allegato_id = COALESCE(allegato_id,
         (SELECT a.id FROM allegati a WHERE a.evento_id = ? AND a.tipo_doc IN ('referto', 'lettera_dimissione') ORDER BY a.ordine LIMIT 1))
       WHERE scadenza_id = ? AND chiave = 'referto' AND stato = 'da_fare'
@@ -277,6 +300,8 @@ agenda.post('/agenda/:id/riapri', async (c) => {
   const id = c.req.param('id');
   const acc = await accessoRiga(c, 'scadenze', id, 'scrivere');
   if (acc instanceof Response) return acc;
+  const s0 = await c.env.DB.prepare('SELECT evento_id FROM scadenze WHERE id = ?').bind(id).first<{ evento_id: string | null }>();
+  if (s0?.evento_id) return c.json({ errore: "E' chiuso con una visita o un esame registrato: per rimetterlo da fare usa «non e' stato fatto» su quello" }, 409);
   await c.env.DB.batch([
     c.env.DB.prepare('UPDATE scadenze SET fatto = 0, evento_id = NULL WHERE id = ?').bind(id),
     // riaperto: «fatto» e «referto» tornano da fare, altrimenti la linea dei passi direbbe ancora «fatto»
@@ -309,14 +334,19 @@ agenda.post('/eventi/:id/da-fare', async (c) => {
       + (SELECT COUNT(*) FROM farmaci_fasi WHERE font_id = ?1) + (SELECT COUNT(*) FROM problemi WHERE font_id = ?1)
       + (SELECT COUNT(*) FROM unioni_percorso WHERE tronco_id = ?1 OR ramo_id = ?1 OR attacco_id = ?1) AS nati,
       (SELECT COUNT(*) FROM misure WHERE evento_id = ?1) AS valori,
-      (SELECT COUNT(*) FROM allegati WHERE evento_id = ?1) AS documenti`).bind(id)
-    .first<{ nati: number; valori: number; documenti: number }>();
+      (SELECT COUNT(*) FROM allegati WHERE evento_id = ?1) AS documenti,
+      (SELECT COUNT(*) FROM esiti_evento WHERE evento_id = ?1) AS esito,
+      (SELECT COUNT(*) FROM collegamenti WHERE da_evento = ?1) + (SELECT COUNT(*) FROM eventi_collegati WHERE a = ?1 OR b = ?1) AS legami,
+      (SELECT COUNT(*) FROM nomi_percorso WHERE radice_id = ?1) + (SELECT COUNT(*) FROM percorsi_conclusi WHERE radice_id = ?1) AS percorso,
+      (SELECT COUNT(*) FROM richieste_valori WHERE evento_id = ?1 OR da_id = ?1) AS richieste`).bind(id)
+    .first<{ nati: number; valori: number; documenti: number; esito: number; legami: number; percorso: number; richieste: number }>();
   const ha = [e.testo.trim() ? 'il testo scritto' : '', n?.valori ? `${n.valori} valori` : '', n?.documenti ? `${n.documenti} documenti` : '',
-    n?.nati ? 'qualcosa che è nato da qui' : ''].filter(Boolean);
+    n?.nati ? 'qualcosa che è nato da qui' : '', n?.esito ? "l'esito segnato" : '', n?.legami ? 'dei collegamenti' : '',
+    n?.percorso ? 'il nome del percorso' : '', n?.richieste ? 'cosa chiedeva il medico' : ''].filter(Boolean);
   if (ha.length) return c.json({ errore: `Non si può rimettere da fare: c'è già ${ha.join(', ').replace(/, ([^,]*)$/, ' e $1')}. Se è stato fatto davvero, lascialo così; se è sbagliato solo il giorno, correggi la data.` }, 409);
 
   const oggi = oggiRoma();
-  const chiuso = await db.prepare('SELECT id FROM scadenze WHERE evento_id = ?').bind(id).first<{ id: string }>();
+  const chiuso = await db.prepare('SELECT id FROM scadenze WHERE evento_id = ? ORDER BY id LIMIT 1').bind(id).first<{ id: string }>();
   const fine = [
     db.prepare('DELETE FROM eventi WHERE id = ?').bind(id),
     voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'eliminazione', risorsa: 'eventi/' + id, dettaglio: { torna_da_fare: true } }),
@@ -325,8 +355,10 @@ agenda.post('/eventi/:id/da-fare', async (c) => {
   if (chiuso) {
     impegnoId = chiuso.id;
     await db.batch([
-      db.prepare('UPDATE scadenze SET fatto = 0, evento_id = NULL WHERE id = ?').bind(impegnoId),
-      db.prepare(`UPDATE passaggi SET stato = 'da_fare', fatto_il = NULL, allegato_id = NULL WHERE scadenza_id = ? AND chiave IN ('fatto', 'referto')`).bind(impegnoId),
+      // tutti gli impegni che questo evento chiudeva (di regola uno solo) tornano da fare
+      db.prepare(`UPDATE passaggi SET stato = 'da_fare', fatto_il = NULL, allegato_id = NULL
+                  WHERE chiave IN ('fatto', 'referto') AND scadenza_id IN (SELECT id FROM scadenze WHERE evento_id = ?)`).bind(id),
+      db.prepare('UPDATE scadenze SET fatto = 0, evento_id = NULL WHERE evento_id = ?').bind(id),
       voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'agenda/' + impegnoId, dettaglio: { riaperto: true } }),
       ...fine,
     ]);

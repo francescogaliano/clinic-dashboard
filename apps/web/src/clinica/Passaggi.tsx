@@ -30,7 +30,8 @@ export type Mossa = { p: Passaggio; titolo: string; nota: string; quando: string
 /** Il primo passaggio ancora da fare, detto come una cosa da fare oggi. */
 export function prossimaMossa(s: Impegno): Mossa | null {
   if (s.fatto && !s.passaggi.some((p) => p.stato === 'da_fare' && (p.chiave === 'referto' || p.chiave === 'riportato' || p.chiave === 'fattura'))) return null;
-  const p = s.passaggi.find((x) => x.stato === 'da_fare');
+  // per una visita il «referto» non e' un passo da inseguire: cosa ha detto il medico si scrive nella visita
+  const p = s.passaggi.find((x) => x.stato === 'da_fare' && !(s.tipo === 'visita' && x.chiave === 'referto'));
   if (!p) return null;
   const pr = s.priorita as Priorita | '';
   const g = giorniPriorita((pr || 'D') as Priorita, s.tipo);
