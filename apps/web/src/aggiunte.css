@@ -1028,3 +1028,7 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 .metro-leg{margin:0 16px 12px; font-size:13px; color:var(--testo-2, #777)}
 .metro-leg b{color:var(--visita)}
 .metro-leg i{display:inline-block; width:22px; border-top:2px dotted currentColor; vertical-align:middle; margin:0 4px}
+
+/* toccare una fermata non accende tutta la riga del percorso (solo la fermata) */
+.ml{-webkit-tap-highlight-color:transparent}
+.ml:active:has(.ml-linea i:active, .ml-fumetto:active){background:none}
