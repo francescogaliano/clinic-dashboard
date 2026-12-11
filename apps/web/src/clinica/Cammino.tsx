@@ -10,7 +10,7 @@ import { ICONE_MODALITA, type Evento, type Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto, fraQuanto, gg } from './comuni';
 import type { Comuni } from './Quadro';
 import { azioni, type Dati } from './dati';
-import { Percorsi, albero, nomeDi, percorsi, percorsoDi, tutti, coloreDi, type Percorso } from './Percorsi';
+import { Percorsi, PassiAnnidati, albero, nomeDi, percorsi, percorsoDi, tutti, coloreDi, type Percorso } from './Percorsi';
 import { passoBreve } from './Agenda';
 import { etichetta } from './Passaggi';
 import { BarraVista, Data } from './Telefono';
@@ -202,7 +202,6 @@ export function PercorsoPagina({ c, radice, chiudi, nelPannello }: { c: Comuni; 
   const { eventi, aperti } = passiDi(p, c.d);
   const dato = d.nomiPercorso.get(p.radice.id);
   const col = coloreDi(p, c);
-  const nodi = new Map(tutti(albero(d, p.radice)).concat([albero(d, p.radice)]).flatMap((n) => (n.tipo === 'evento' ? [[n.ev.id, n] as const] : [])));
 
   async function salva(ev: FormEvent) {
     ev.preventDefault();
@@ -210,13 +209,6 @@ export function PercorsoPagina({ c, radice, chiudi, nelPannello }: { c: Comuni; 
     await esegui(azioni.nomePercorso(d.profilo.id, p!.radice.id, nome.trim()));
     setNome(null);
   }
-  /* un passo che sta anche in altri percorsi: nasce anche da loro, o ne fa nascere un passo */
-  const anche = (e: Evento): string[] => {
-    const altri = new Set<Percorso>();
-    for (const o of [e.origine_id, ...e.anche_da]) { const q = o ? di.get(o) : undefined; if (q && q !== p) altri.add(q); }
-    for (const x of d.eventi) if (x.anche_da.includes(e.id) || x.origine_id === e.id) { const q = di.get(x.id); if (q && q !== p) altri.add(q); }
-    return [...altri].map((q) => nomeDi(q, d));
-  };
   const ultimo = eventi.at(-1);
   const st = statoDi(p, d);
   /* unioni ancora separabili in cui questo percorso e' il tronco */
@@ -243,46 +235,10 @@ export function PercorsoPagina({ c, radice, chiudi, nelPannello }: { c: Comuni; 
       )}
       {st.tipo !== 'corso' && <p className={`perc-stato ${st.tipo}`}>{st.tipo === 'concluso' ? `✓ Concluso il ${corto(st.concluso)}` : `⏳ In attesa: ${st.motivo}`}</p>}
 
-      <ol className="linea-v">
-        {eventi.map((e) => {
-          const t = TIPI_EVENTO[e.tipo] ?? TIPI_EVENTO.nota!;
-          const n = nodi.get(e.id);
-          const extra = n ? n.figli.flatMap((f) => (f.tipo === 'terapia' ? [`💊 ${f.come === 'avvio' ? 'avvia' : 'cambia'} ${f.f.nome}`] : f.tipo === 'condizione' ? [`⚕ ${f.c.nome}`] : [])) : [];
-          const prescrive = d.eventi.filter((x) => x.origine_id === e.id && di.get(x.id) === p).length + d.agenda.filter((x) => x.origine_id === e.id && !x.evento_id).length;
-          const docs = e.allegati.length, valori = d.misure.filter((m) => m.evento_id === e.id).length;
-          const altri = anche(e);
-          return (
-            <li key={e.id} style={{ ['--p' as string]: t.colore }}>
-              <button type="button" onClick={() => vai('storia', e.id)}>
-                <b>{e.tit || t.eti}</b>
-                <small>{[corto(e.data), t.eti, e.dove].filter(Boolean).join(' · ')}</small>
-                {(prescrive > 0 || docs > 0 || valori > 0 || extra.length > 0) && <em>{[prescrive > 0 && `↳ ${prescrive === 1 ? '1 passo' : `${prescrive} passi`} da qui`, docs > 0 && `📎 ${docs}`, valori > 0 && `📊 ${valori} valori`, ...extra].filter(Boolean).join(' · ')}</em>}
-                {altri.length > 0 && <span className="anche">anche in {altri.map((x) => `«${x}»`).join(', ')}</span>}
-              </button>
-            </li>
-          );
-        })}
-        <li className="oggi" aria-label="oggi"><span>oggi</span></li>
-        {aperti.map((s) => {
-          const t = TIPI_EVENTO[s.tipo] ?? TIPI_EVENTO.altro!;
-          const passo = passoBreve(s);
-          const tardi = s.data ? gg(s.data) < 0 : false;
-          return (
-            <li key={s.id} className="fut" style={{ ['--p' as string]: t.colore }}>
-              <button type="button" onClick={() => vai('agenda', s.id)}>
-                <b>{s.tit}</b>
-                <small className={tardi ? 'tardi' : 'ora'}>{s.data ? `${corto(s.data)}${s.ora ? ` · ${s.ora}` : ''} · ${tardi ? `in ritardo di ${-gg(s.data)} giorni` : fraQuanto(s.data)}` : s.entro ? `verso ${corto(s.entro)}` : 'da fissare'}</small>
-                {passo && <em>prossimo passo: {passo}</em>}
-              </button>
-            </li>
-          );
-        })}
-        {puoScrivere && <li className="fut piu">
-          <button type="button" onClick={() => modifica('riunisci:' + p.radice.id, ultimo?.id ?? '')}>
-            <b>＋ Prossimo passo</b><small>una visita, un esame, «ho sentito il medico»…</small>
-          </button>
-        </li>}
-      </ol>
+      <PassiAnnidati p={p} c={c} />
+      {puoScrivere && <button type="button" className="tf-riga perc-piu" onClick={() => modifica('riunisci:' + p.radice.id, ultimo?.id ?? '')}>
+        <span className="tf-ico" aria-hidden="true">＋</span><span className="tf-t"><b>Prossimo passo</b><small>una visita, un esame, «ho sentito il medico»…</small></span>
+      </button>}
 
       {puoScrivere && <section className="perc-az">
         <span className="tf-lab">Il percorso</span>

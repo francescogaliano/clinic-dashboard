@@ -235,6 +235,12 @@ function Cascata({ p, c, aperto, gira }: { p: Percorso; c: Comuni; aperto: boole
   );
 }
 
+/** I passi di un percorso come nelle Schede (annidati), per la pagina del percorso. */
+export function PassiAnnidati({ p, c }: { p: Percorso; c: Comuni }) {
+  const radice = albero(c.d, p.radice);
+  return <div className="casc-corpo casc-pag"><Passo n={radice} c={c} primo /><Seguiti n={radice} c={c} /></div>;
+}
+
 function Seguiti({ n, c }: { n: Nodo; c: Comuni }) {
   const figli = passi(n);
   const [aperto, setAperto] = useState(true);

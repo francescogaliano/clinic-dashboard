@@ -1073,3 +1073,6 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 .gp-p:focus-visible circle:first-child{fill:color-mix(in srgb, var(--visita) 18%, transparent)}
 .tf-misura.scelta{background:color-mix(in srgb, var(--visita) 12%, transparent); box-shadow:inset 3px 0 0 var(--visita); transition:background .3s}
 .pn .tf-pagina .tf-misura.scelta{padding-left:10px}
+/* la pagina di un percorso usa i passi annidati delle Schede */
+.casc-pag{padding:4px 0 6px}
+.perc-piu{margin:6px 0 18px}
