@@ -111,12 +111,17 @@ eventi.get('/eventi/:id', async (c) => {
 
 /* ---------------------------------------------------------- scrittura */
 
+/** Un evento e' gia' successo: mai nel futuro (con un giorno di margine per i fusi orari). */
+const domani = () => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+const FUTURO = 'Un evento e\' una cosa gia\' successa: la data non puo\' essere nel futuro. Se e\' ancora da fare, va in agenda';
+
 eventi.post('/persone/:id/eventi', limiteJson, async (c) => {
   const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
   if (acc instanceof Response) return acc;
   const d = NuovoEvento.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const e = d.data;
+  if (e.data > domani()) return c.json({ errore: FUTURO }, 400);
   const aree = [...new Set(e.aree)];
   if (!(await areeValide(c.env.DB, acc.personaId, aree))) return c.json({ errore: 'Area non valida' }, 400);
   if (e.origine_id && !(await stessaPersona(c.env.DB, acc.personaId, e.origine_id))) return c.json({ errore: "Evento d'origine non valido" }, 400);
@@ -150,6 +155,7 @@ eventi.patch('/eventi/:id', limiteJson, async (c) => {
   const d = ModificaEvento.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const m = d.data;
+  if (m.data && m.data > domani()) return c.json({ errore: FUTURO }, 400);
   if (m.aree && !(await areeValide(c.env.DB, acc.personaId, [...new Set(m.aree)]))) return c.json({ errore: 'Area non valida' }, 400);
   if (m.origine_id === id) return c.json({ errore: "Un evento non puo' essere l'origine di se stesso" }, 400);
   if (m.origine_id && !(await stessaPersona(c.env.DB, acc.personaId, m.origine_id))) return c.json({ errore: "Evento d'origine non valido" }, 400);

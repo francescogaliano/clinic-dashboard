@@ -66,7 +66,7 @@ describe('percorsi conclusi a mano e unioni (0018)', () => {
     const E = `/api/persone/${p.id}/eventi`;
     const ev = async (tit: string, data: string, origine_id?: string) => Evento.parse(await (await c.post(E, { tipo: 'visita', tit, data, origine_id })).json());
     const rx = await ev('Radiografia', '2026-12-05', orto.id);
-    await ev('Controllo', '2026-12-20', rx.id);
+    await ev('Controllo', '2026-12-09', rx.id);
     const fisio = await ev('Visita fisiatrica', '2026-12-08');       // l'altro percorso, comincia dopo
     await c.put(`${P}/${orto.id}`, { nome: 'Spalla' });
     await c.put(`${P}/${fisio.id}`, { nome: 'Fisioterapia' });
@@ -76,7 +76,7 @@ describe('percorsi conclusi a mano e unioni (0018)', () => {
     expect(s.unioni).toEqual([expect.objectContaining({ tronco_id: orto.id, ramo_id: fisio.id, attacco_id: rx.id, separabile: true })]);
     expect(s.conclusi).toEqual([]);
     const ora = Evento.array().parse(await (await c.get(E)).json());
-    expect(ora.find((x) => x.id === fisio.id)!.origine_id).toBe(rx.id); // l'ultimo passo prima dell'8 dic, non il controllo del 20
+    expect(ora.find((x) => x.id === fisio.id)!.origine_id).toBe(rx.id); // l'ultimo passo prima dell'8 dic, non il controllo del 9
     expect(await (await c.get(P)).json()).toEqual([{ radice_id: orto.id, nome: 'Spalla' }]);
     // separare: tutto torna com'era
     const u = s.unioni[0]!;

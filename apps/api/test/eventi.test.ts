@@ -83,6 +83,19 @@ describe('eventi', () => {
     expect(voce).toEqual({ risorsa: `persone/${persona.id}/eventi` });
   });
 
+  it('un evento e\' gia\' successo: nel futuro no, ne\' creandolo ne\' cambiandogli la data (domani si, per i fusi orari)', async () => {
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const { persona } = await personaDi(anna);
+    const c = client(b, anna.cookie);
+    const r = await c.post(`/api/persone/${persona.id}/eventi`, { data: '2027-01-29', tipo: 'visita', tit: 'Controllo' });
+    expect(r.status).toBe(400);
+    expect(((await r.json()) as { errore: string }).errore).toMatch(/futuro/);
+    expect((await c.post(`/api/persone/${persona.id}/eventi`, { data: '2026-12-11', tipo: 'visita', tit: 'Ieri sera, fuso diverso' })).status).toBe(201);
+    const ev = await nuovoEvento(anna, persona.id, {});
+    expect((await c.patch(`/api/eventi/${ev.id}`, { data: '2027-01-29' })).status).toBe(400);
+    expect(Evento.parse(await (await c.get(`/api/eventi/${ev.id}`)).json()).data).toBe(ev.data);
+  });
+
   it('un referto lungo si conserva per intero', async () => {
     const anna = await entraConConsensi(b, 'anna@esempio.it');
     const { persona } = await personaDi(anna);

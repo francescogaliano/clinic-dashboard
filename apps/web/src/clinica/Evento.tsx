@@ -115,7 +115,9 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
 
   /* «Adesso»: una frase e un pulsante */
   const adesso: { cl: string; tit: string; nota?: string; btn?: [string, () => void]; altri?: [string, () => void][] } =
-    visita && !st.scritto ? { cl: 'ambra', tit: 'Cosa ha detto il medico?', nota: 'scrivilo con parole tue: come sta, cosa cambia, cosa ha chiesto di fare',
+    e.data > oggiIso() ? { cl: 'rosso', tit: `La data è nel futuro: ${giorno(e.data)}`, nota: 'una cosa già fatta ha una data passata. Se è ancora da fare, va in agenda: qui correggi il giorno in cui è stata fatta.',
+      btn: ['✎ Correggi la data', () => setFoglio('quando')] }
+    : visita && !st.scritto ? { cl: 'ambra', tit: 'Cosa ha detto il medico?', nota: 'scrivilo con parole tue: come sta, cosa cambia, cosa ha chiesto di fare',
       btn: ['✍ Scrivi cosa ha detto', () => setFoglio('detto')], altri: [['ha chiesto esami, medicine o un controllo', prescrivi]] }
     : visita && n.tanti === 0 ? { cl: 'verde', tit: 'Ha chiesto altro?', nota: 'esami, medicine o un controllo: aggiungili e diventano i prossimi passi da fare',
       btn: ['＋ Esami, medicine, controlli', prescrivi] }
