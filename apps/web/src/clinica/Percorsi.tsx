@@ -4,6 +4,7 @@
  * «nasce da», piu' gli impegni prescritti, le condizioni emerse e le terapie
  * avviate. Protetto dai giri (A nasce da B che nasce da A) e dalla profondita'.
  */
+import { PassoEsito, esitoAtteso } from './Esito';
 import { statoDi } from './Cammino';
 import { Punti } from './Passaggi';
 import { useState } from 'react';
@@ -264,7 +265,8 @@ function Passo({ n, c, primo = false }: { n: Nodo; c: Comuni; primo?: boolean })
     const ev = n.ev, t = TIPI_EVENTO[ev.tipo];
     const valori = d.misure.filter((m) => m.evento_id === ev.id).length;
     const docs = d.documenti.filter((x) => x.evento_id === ev.id).length;
-    return (
+    const att = esitoAtteso(ev, d);
+    return (<>
       <button className={`casc-st${primo ? ' primo' : ''}`} style={{ ['--t' as string]: t?.colore }} onClick={() => vai('storia', ev.id)}>
         <span className="casc-pin" aria-hidden="true">{iconaNodo(n, c)}</span>
         <span className="q"><b>{t?.eti}</b>{ICONE_MODALITA[ev.modalita] && ` ${NOMI_MODALITA[ev.modalita]}`} · {corto(ev.data)}{ev.dove && ` · ${ev.dove}`}</span>
@@ -274,7 +276,8 @@ function Passo({ n, c, primo = false }: { n: Nodo; c: Comuni; primo?: boolean })
           : ev.anche_da.length > 0 && <span className="casc-anche">⤚ nasce anche da {ev.anche_da.map((id) => d.eventi.find((x) => x.id === id)?.tit).filter(Boolean).join(', ')}</span>}
         {(valori > 0 || docs > 0 || extra.length > 0) && <span className="ee">{docs > 0 && <span className="casc-et">📎 {docs}</span>}{valori > 0 && <span className="casc-et">📊 {valori} valori</span>}{extra}</span>}
       </button>
-    );
+      {att && <div className="esito-sotto"><PassoEsito a={att} c={c} /></div>}
+    </>);
   }
   if (n.tipo === 'impegno') {
     const s = n.s, t = TIPI_EVENTO[s.tipo];

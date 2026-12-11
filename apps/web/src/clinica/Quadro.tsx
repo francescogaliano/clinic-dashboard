@@ -20,7 +20,8 @@ import { DettaglioImpegno } from './Agenda';
 import { Ricerca } from './Ricerca';
 import { Modulo, type Richiesta } from './Modulo';
 import { Pannello, chiaveVoce, type Voce } from './Pannello';
-import { CollegaPercorso, PercorsoPagina } from './Cammino';
+import { CollegaPercorso, PercorsoPagina, passiDi } from './Cammino';
+import { percorsi } from './Percorsi';
 import { ValorePagina, serie } from './Valori';
 import { TIPI_EVENTO, corto } from './comuni';
 
@@ -261,7 +262,13 @@ function testaVoce(v: Voce | null, d: Dati): { titolo: string; sotto?: string } 
   if (v.cosa === 'evento') { const e = d.eventi.find((x) => x.id === v.id); return { titolo: e ? `${TIPI_EVENTO[e.tipo]?.eti ?? 'Evento'} · ${corto(e.data)}` : 'Evento' }; }
   if (v.cosa === 'impegno') { const s = d.agenda.find((x) => x.id === v.id); return { titolo: s ? `${TIPI_EVENTO[s.tipo]?.eti ?? 'Impegno'} · ${s.fatto ? 'fatto' : s.data ? corto(s.data) : 'da fissare'}` : 'Impegno' }; }
   const nomeP = d.nomiPercorso.get(v.id) ?? d.eventi.find((x) => x.id === v.id)?.tit ?? '';
-  if (v.cosa === 'percorso') return { titolo: 'Percorso', sotto: nomeP };
+  if (v.cosa === 'percorso') {
+    const p = percorsi(d).find((x) => x.radice.id === v.id);
+    if (!p) return { titolo: 'Percorso' };
+    const { eventi, aperti } = passiDi(p, d);
+    const n = eventi.length + aperti.length;
+    return { titolo: nomeP, sotto: `Percorso · ${n} ${n === 1 ? 'passo' : 'passi'} · dal ${corto(p.dal)}${aperti.length ? ` · ${aperti.length} da fare` : ''}` };
+  }
   if (v.cosa === 'collega') return { titolo: 'Collega a un altro percorso', sotto: nomeP };
   return { titolo: 'Valore' };
 }

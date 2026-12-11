@@ -4,6 +4,7 @@
  * si apre la sua pagina: la linea in verticale, i passi fatti sopra, «oggi», i passi
  * da fare sotto. Il nome di un percorso e' facoltativo.
  */
+import { esitoAtteso } from './Esito';
 import { inCima } from './Pannello';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ICONE_MODALITA, type Evento, type Impegno } from '@quadro/shared';
@@ -98,7 +99,7 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
         {scelto !== undefined ? <small className={scelto ? 'ml-scelto' : ''}>{scelto ? '✓ scelto' : 'tocca per sceglierlo'}</small> : <small>{eventi.length + aperti.length} passi · dal {corto(p.dal)} ›</small>}</span>
       <span className="ml-linea">
         {prima > 0 && <><em>…{prima}</em><u /></>}
-        {fatti.map((e, i) => <span key={e.id} className="ml-tr">{i > 0 && <u />}{fermata(e.id, e, '', false)}</span>)}
+        {fatti.map((e, i) => <span key={e.id} className="ml-tr">{i > 0 && <u />}{fermata(e.id, e, '', false)}{esitoAtteso(e, d) && <b className="ml-esito" title="Esito da ricevere" aria-label="esito da ricevere">📥</b>}</span>)}
         {aperti.length > 0 && <><u className="f" /><span className="ml-oggi" /><u className="f" /></>}
         {aperti.slice(0, 3).map((x, i) => <span key={x.id} className="ml-tr">{i > 0 && <u className="f" />}{fermata(x.id, x, i === 0 ? (tardi ? 'ora rit' : 'ora') : 'v', true)}</span>)}
         {aperti.length > 3 && <><u className="f" /><em>+{aperti.length - 3}</em></>}
@@ -217,7 +218,14 @@ export function PercorsoPagina({ c, radice, chiudi, nelPannello }: { c: Comuni; 
 
   return (
     <div className="tf tf-pagina perc-pag" style={{ ['--c' as string]: col }}>
-      <div className="tf-pagina-testa">
+      {nelPannello ? (nome === null && <div className="pp-meta">
+        {st.tipo !== 'corso' ? <span className={`perc-stato ${st.tipo}`}>{st.tipo === 'concluso' ? `✓ Concluso il ${corto(st.concluso)}` : `⏳ In attesa: ${st.motivo}`}</span> : <span />}
+        <span className="pp-meta-az">
+          {puoScrivere && <button type="button" className="tf-link" onClick={() => setNome(dato ?? '')}>✎ {dato ? 'nome' : 'dai un nome'}</button>}
+          <button type="button" className="tf-link tf-grigio" onClick={() => vai('percorsi', 'vista:mappa')}>🗺 mappa</button>
+        </span>
+      </div>) : <>
+        <div className="tf-pagina-testa">
         {!nelPannello && <button type="button" className="tf-link" onClick={chiudi}>‹ Percorsi</button>}
         <button type="button" className="tf-link tf-grigio" onClick={() => vai('percorsi', 'vista:mappa')}>sulla mappa</button>
       </div>
@@ -233,7 +241,13 @@ export function PercorsoPagina({ c, radice, chiudi, nelPannello }: { c: Comuni; 
           <div className="perc-nome-az"><button className="mini primary">Salva</button><button type="button" className="mini" onClick={() => setNome(null)}>Annulla</button></div>
         </form>
       )}
-      {st.tipo !== 'corso' && <p className={`perc-stato ${st.tipo}`}>{st.tipo === 'concluso' ? `✓ Concluso il ${corto(st.concluso)}` : `⏳ In attesa: ${st.motivo}`}</p>}
+      </>}
+      {nelPannello && nome !== null && <form onSubmit={salva} className="perc-nome">
+        <label className="tf-lab" htmlFor="perc-nome">Nome del percorso (facoltativo)</label>
+        <input id="perc-nome" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={80} placeholder={`es. Spalla destra, Memoria — se vuoto: «${p.radice.tit}»`} autoFocus />
+        <div className="perc-nome-az"><button className="mini primary">Salva</button><button type="button" className="mini" onClick={() => setNome(null)}>Annulla</button></div>
+      </form>}
+      {!nelPannello && st.tipo !== 'corso' && <p className={`perc-stato ${st.tipo}`}>{st.tipo === 'concluso' ? `✓ Concluso il ${corto(st.concluso)}` : `⏳ In attesa: ${st.motivo}`}</p>}
 
       <PassiAnnidati p={p} c={c} />
       {puoScrivere && <button type="button" className="tf-riga perc-piu" onClick={() => modifica('riunisci:' + p.radice.id, ultimo?.id ?? '')}>

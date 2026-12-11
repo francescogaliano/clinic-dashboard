@@ -1076,3 +1076,24 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 /* la pagina di un percorso usa i passi annidati delle Schede */
 .casc-pag{padding:4px 0 6px}
 .perc-piu{margin:6px 0 18px}
+/* pagina del percorso nel pannello: il nome sta nella testata, qui solo stato e due azioni piccole */
+.pp-meta{display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 6px; min-height:36px}
+.pp-meta .perc-stato{margin:0; font-size:13px}
+.pp-meta-az{display:flex; gap:14px; flex:none}
+
+/* esito da ricevere: una fase dello stesso esame, tratteggiata finche' l'esito non c'e' */
+.esito-passo{display:flex; align-items:center; gap:10px; width:100%; text-align:left; font:inherit; color:var(--ink); background:var(--panel);
+  border:1.5px dashed color-mix(in srgb, var(--t, var(--visita)) 70%, transparent); border-radius:12px; padding:8px 11px; cursor:pointer; min-height:44px}
+.esito-passo.tardi{border-color:#E9B949}
+.esito-ico{font-size:18px; flex:none}
+.esito-t{flex:1; display:flex; flex-direction:column}
+.esito-t b{font-size:14px}
+.esito-t small{font-size:12.5px; color:var(--ink-3)}
+.esito-passo.tardi .esito-t small{color:#A8761A}
+.esito-vai{color:var(--ink-3)}
+.esito-sotto{position:relative; margin:-12px 0 10px 16px}
+.esito-sotto .esito-passo{border-top-left-radius:0; border-top-right-radius:0; padding:12px 10px 8px; gap:8px}
+.dt-esito{margin:4px 0 12px}
+.esito-scelte{padding:4px 0 8px}
+.ml-esito{display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; margin-left:-6px; margin-top:-16px; border-radius:50%;
+  border:1.5px dashed #E9B949; background:var(--paper); font-size:10px; font-weight:400; position:relative; z-index:1}

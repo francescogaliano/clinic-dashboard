@@ -2,6 +2,7 @@
  * Storia: cronologia di eventi e impegni (vecchia app: vistaStoria, carta,
  * cartaScadenza, _catenaEvento) con le terapie come barre sotto l'asse.
  */
+import { PassoEsito, esitoAtteso } from './Esito';
 import { useEffect, useState } from 'react';
 import { ICONE_MODALITA, NOMI_MODALITA, type Evento, type Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto, gg, giorno, type Aree } from './comuni';
@@ -252,6 +253,7 @@ export function DettaglioEvento({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi
   const ancheDa = e.anche_da.map((id) => d.eventi.find((x) => x.id === id)).filter((x): x is Evento => Boolean(x));
   const chiuso = d.agenda.find((x) => x.evento_id === e.id);
   const perc = percorsoDi(percorsi(d)).get(e.id);
+  const attesa = esitoAtteso(e, d);
   /* un esame (o un'immagine) con origini: «Richiesto da», con cosa chiedeva ogni medico */
   const richiesto = (e.tipo === 'esame' || e.tipo === 'imaging') && (padre || ancheDa.length > 0);
   const conRichieste = d.richieste.some((r) => r.evento_id === e.id);
@@ -278,6 +280,7 @@ export function DettaglioEvento({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi
       </div>
       {e.aree.length > 0 && <div className="dt-aree">{e.aree.map((a) => <span key={a} className="fchip a" style={{ ['--c' as string]: aree.colore(a) }}>{aree.icona(a)} {aree.nome(a)}</span>)}</div>}
 
+      {attesa && <div className="dt-esito"><PassoEsito a={attesa} c={c} /></div>}
       {nelPercorso && <button type="button" className="dt-perc" onClick={() => vai('percorso', nelPercorso.radice.id)}>
         <span aria-hidden="true">🧭</span><span className="dt-perc-t">Nel percorso <b>«{nomeDi(nelPercorso, d)}»</b> · {passiTot} {passiTot === 1 ? 'passo' : 'passi'}</span><span className="dt-vai" aria-hidden="true">›</span>
       </button>}
