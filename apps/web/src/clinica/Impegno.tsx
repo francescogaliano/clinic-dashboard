@@ -19,7 +19,7 @@ import { FoglioBasso } from './Telefono';
 import { esitoAtteso, testoAttesa } from './Esito';
 import { Passaggi, limitePriorita } from './Passaggi';
 import { FoglioFatto, ics } from './Agenda';
-import { CollegatoA } from './Legami';
+import { CollegaA, CollegatoA, collegatiA } from './Legami';
 import { LinkDoc } from './Documenti';
 import { coloreDi, iconaDi, nomeDi, percorsi, percorsoDi } from './Percorsi';
 
@@ -63,6 +63,7 @@ function Riga({ ico, tit, sotto, dopo, onClick, cl }: { ico: string; tit: ReactN
 export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; chiudiFoglio: () => void }) {
   const { d, esegui, modifica, puoScrivere, vai } = c;
   const [prenota, setPrenota] = useState(false);
+  const [collega, setCollega] = useState(false);
   const [fatto, setFatto] = useState(false);
   /* un foglio per volta: ricetta, quando e dove, da sapere, nome, «fatto» gia' segnato */
   const [foglio, setFoglio] = useState<'ricetta' | 'sapere' | 'nome' | 'fattoGia' | null>(null);
@@ -76,6 +77,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
   const p = s.origine_id ? percorsoDi(percorsi(d)).get(s.origine_id) : undefined;
   const serve = s.per_id ? d.agenda.find((x) => x.id === s.per_id) : undefined;
   const prima = d.agenda.filter((x) => x.per_id === s.id);
+  const legati = collegatiA(d, { tipo: 'impegno', id: s.id }).length > 0;
   const att = ev ? esitoAtteso(ev, d) : null;
   const conEsito = s.tipo !== 'visita';
   const lim = limitePriorita(s);
@@ -179,34 +181,41 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
         </section>
       )}
 
-      {(p || origine || serve || prima.length > 0 || ev) && (
+      {(p || origine || serve || prima.length > 0 || ev || legati) && (
         <section className="im-sez"><h3>Collegato a</h3>
           {p && <Riga ico={iconaDi(p, c)} tit={`Percorso «${nomeDi(p, d)}»`} sotto="tutti i passi, dall'inizio" onClick={() => vai('percorso', p.radice.id)} />}
           {origine && <Riga ico={TIPI_EVENTO[origine.tipo]?.icona ?? '•'} tit={`Prescritto in: ${origine.tit}`} sotto={`${corto(origine.data)}${chiDiOrigine ? ` · ${chiDiOrigine}` : ''}`} onClick={() => vai('storia', origine.id)} />}
           {serve && <Riga ico="📋" tit={`Serve per: ${serve.tit}`} sotto={serve.data ? corto(serve.data) : 'da fissare'} onClick={() => vai('agenda', serve.id)} />}
           {prima.map((x) => <Riga key={x.id} ico="⬅" tit={`Da fare prima: ${x.tit}`} sotto={x.fatto ? 'fatto' : x.data ? corto(x.data) : 'da fissare'} onClick={() => vai('agenda', x.id)} />)}
           {ev && <Riga ico={TIPI_EVENTO[ev.tipo]?.icona ?? '•'} tit={s.tipo === 'visita' ? 'La visita registrata' : 'L\'esame registrato'} sotto={`${ev.tit} · ${corto(ev.data)} · com'è andata, esito, cosa ne è nato`} onClick={() => vai('storia', ev.id)} />}
+          <CollegatoA x={{ tipo: 'impegno', id: s.id }} c={c} soloElenco />
         </section>
       )}
 
       {s.allegati.length > 0 && <section className="im-sez"><h3>Documenti</h3><div className="dt-lista">{s.allegati.map((a) => <LinkDoc key={a.id} a={a} className="dt-doc" />)}</div></section>}
 
-      <details className="im-det">
-        <summary>Dettagli e modifiche</summary>
-        {(s.passaggi.length > 0 || !s.fatto) && <div className="im-det-sez"><Passaggi s={s} c={c} prenota={() => setPrenota(true)} chiudi={() => setFatto(true)} /></div>}
-        <CollegatoA x={{ tipo: 'impegno', id: s.id }} c={c} propri={s.allegati.map((a) => `documento:${a.id}`)} />
-        {puoScrivere && <div className="im-det-az">
-          <button type="button" className="mini" onClick={() => setFoglio('nome')}>✎ nome e tipo</button>
-          <button type="button" className="mini" onClick={() => setFoglio('sapere')}>✎ da sapere, costo</button>
-          {haRicetta && <button type="button" className="mini" onClick={() => setFoglio('ricetta')}>✎ ricetta</button>}
-          <button type="button" className="tf-link im-tutto" onClick={() => modifica('agenda', s.id)}>tutti i campi insieme</button>
-          {!s.fatto && <button type="button" className="mini" onClick={() => c.nuovo(`foglio:${s.id}`)}>🖨 foglio da portare</button>}
-          {!s.fatto && <button type="button" className="mini" onClick={() => c.nuovo(`agenda:per:${s.id}`)}>＋ cosa serve prima</button>}
-          {!s.fatto && s.data && <button type="button" className="mini" onClick={() => void esegui(azioni.sfissa(s.id))}>l'appuntamento è saltato: togli la data</button>}
-          {s.fatto && <button type="button" className="mini" onClick={() => setFoglio('fattoGia')}>↩ non è stato fatto</button>}
-          <button type="button" className="mini" onClick={chiudiFoglio}>chiudi</button>
-        </div>}
-      </details>
+      {/* modificare: una riga per cosa, con quello che c'e' adesso; niente pulsanti sparsi */}
+      {puoScrivere && <details className="im-det">
+        <summary>✎ Modifica o aggiungi</summary>
+        <section className="im-sez"><h3>Correggi</h3>
+          {!s.fatto && <Riga ico="📅" tit="Giorno, ora, posto" sotto={s.data ? [corto(s.data), s.ora && `ore ${s.ora}`, s.dove].filter(Boolean).join(' · ') : 'non ancora prenotato'} onClick={() => setPrenota(true)} />}
+          <Riga ico="🏷" tit="Nome e tipo" sotto={`${s.tit} · ${t.eti}`} onClick={() => setFoglio('nome')} />
+          <Riga ico="🎒" tit="Da sapere" sotto="preparazione, cosa portare, perché, domande, chi accompagna, costo" onClick={() => setFoglio('sapere')} />
+          {haRicetta && <Riga ico="🧾" tit="La ricetta" sotto={s.nre ? `NRE ${s.nre}` : fase === 'ricetta' ? 'non ancora avuta' : 'avuta'} onClick={() => setFoglio('ricetta')} />}
+        </section>
+        <section className="im-sez"><h3>Aggiungi</h3>
+          {!s.fatto && <Riga ico="⬅" tit="Una cosa da fare prima" sotto="per esempio gli esami da portare alla visita" onClick={() => c.nuovo(`agenda:per:${s.id}`)} />}
+          <Riga ico="🔗" tit="Un collegamento" sotto="a un documento, una medicina o una visita che c'è già" onClick={() => setCollega(true)} />
+          {!s.fatto && <Riga ico="🖨" tit="Il foglio da portare" sotto="da stampare: dove, quando, cosa portare, domande" onClick={() => c.nuovo(`foglio:${s.id}`)} />}
+        </section>
+        <section className="im-sez"><h3>Se è cambiato qualcosa</h3>
+          {!s.fatto && s.data && <Riga ico="✕" tit="L'appuntamento è saltato" sotto="togli la data: torna da prenotare" onClick={() => void esegui(azioni.sfissa(s.id))} />}
+          {s.fatto && <Riga ico="↩" tit="Non è stato fatto" sotto="rimettilo da fare" onClick={() => setFoglio('fattoGia')} />}
+        </section>
+        {(s.passaggi.length > 0 || !s.fatto) && <section className="im-sez"><h3>Tutti i passi, uno per uno</h3><div className="im-det-sez"><Passaggi s={s} c={c} prenota={() => setPrenota(true)} chiudi={() => setFatto(true)} soloElenco /></div></section>}
+        <button type="button" className="tf-link im-tutto" onClick={() => modifica('agenda', s.id)}>oppure apri il modulo con tutti i campi insieme</button>
+      </details>}
+      {collega && <CollegaA x={{ tipo: 'impegno', id: s.id }} c={c} propri={s.allegati.map((a) => `documento:${a.id}`)} chiudi={() => setCollega(false)} />}
 
       {prenota && <FoglioPrenotato s={s} c={c} chiudi={() => setPrenota(false)} />}
       {fatto && <FoglioFatto s={s} c={c} chiudi={() => setFatto(false)} />}

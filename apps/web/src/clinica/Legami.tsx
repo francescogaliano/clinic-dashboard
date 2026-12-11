@@ -188,7 +188,7 @@ export function collegatiA(d: Dati, x: Cosa): { cosa: Cosa; id?: string }[] {
 }
 
 /** «Collegato a»: la sezione nelle pagine di un evento o di un impegno. */
-export function CollegatoA({ x, c, propri = [] }: { x: Cosa; c: Comuni; propri?: string[] }) {
+export function CollegatoA({ x, c, propri = [], soloElenco = false }: { x: Cosa; c: Comuni; propri?: string[]; soloElenco?: boolean }) {
   const { d, vai, puoScrivere } = c;
   const [apri, setApri] = useState(false);
   const tutte = useMemo(() => new Map(voci(d).map((v) => [v.k, v])), [d]);
@@ -199,6 +199,8 @@ export function CollegatoA({ x, c, propri = [] }: { x: Cosa; c: Comuni; propri?:
     else if (v.cosa.tipo === 'documento') vai('documenti', v.cosa.id);
     else vai('cure', v.cosa.id);
   };
+  if (soloElenco) return legati.length ? <>{legati.map((v) => (
+    <button key={v.k} type="button" className="im-r" onClick={() => vaiA(v)}><i aria-hidden="true">{v.ico}</i><span><b>{v.tit}</b><span className="im-s">{v.sotto}</span></span><em aria-hidden="true">›</em></button>))}</> : null;
   if (!legati.length && !puoScrivere) return null;
   return (
     <section className="dt-sez">
@@ -217,7 +219,7 @@ export function CollegatoA({ x, c, propri = [] }: { x: Cosa; c: Comuni; propri?:
 }
 
 /** Il foglio «Collega a qualcosa che c'e' gia'»: ricerca, schede, caselle; «Fatto» salva le differenze. */
-function CollegaA({ x, c, propri, chiudi }: { x: Cosa; c: Comuni; propri: string[]; chiudi: () => void }) {
+export function CollegaA({ x, c, propri, chiudi }: { x: Cosa; c: Comuni; propri: string[]; chiudi: () => void }) {
   const { d, esegui } = c;
   const prima = useMemo(() => collegatiA(d, x), [d, x]);
   const [scelti, setScelti] = useState(() => new Set(prima.map((l) => chiave(l.cosa))));

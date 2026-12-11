@@ -1362,3 +1362,4 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .ml-r.tardi em{color:var(--male)}
 .coda-avviso.futuro{border-left-color:var(--male)}
 .coda-avviso.futuro > span:first-child{color:var(--male)}
+.im-det .im-det-sez .pas{padding:0 16px}

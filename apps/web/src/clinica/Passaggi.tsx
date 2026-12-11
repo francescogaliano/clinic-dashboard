@@ -90,7 +90,7 @@ function Chi({ c, p }: { c: Comuni; p: Passaggio }) {
 }
 
 /** I passaggi dentro la pagina dell'impegno: la prossima mossa, poi tutti i passi con chi e come. */
-export function Passaggi({ s, c, prenota, chiudi }: { s: Impegno; c: Comuni; prenota: () => void; chiudi: () => void }) {
+export function Passaggi({ s, c, prenota, chiudi, soloElenco = false }: { s: Impegno; c: Comuni; prenota: () => void; chiudi: () => void; /** nel pannello «Adesso» dice gia' la prossima mossa */ soloElenco?: boolean }) {
   const { esegui, puoScrivere, nuovo, d } = c;
   const [foglio, setFoglio] = useState<null | 'nuovo' | Passaggio>(null);
   if (!s.passaggi.length) {
@@ -124,7 +124,7 @@ export function Passaggi({ s, c, prenota, chiudi }: { s: Impegno; c: Comuni; pre
 
   return (
     <div className="pas">
-      {m && (
+      {m && !soloElenco && (
         <div className="pas-mossa">
           <div><b>Prossimo passo:</b> {m.p.chiave === 'altro' ? etichetta(m.p, s) : m.p.chiave === 'fatto' ? (s.data && gg(s.data) >= 0 ? `e' ${fraQuanto(s.data)}` : 'segna se e\' stato fatto') : PASSAGGI[m.p.chiave].mossa}
             {m.nota && <span className="pas-nota"> · {m.nota}</span>}</div>
