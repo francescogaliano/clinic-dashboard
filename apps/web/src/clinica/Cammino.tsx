@@ -11,7 +11,7 @@ import type { Comuni } from './Quadro';
 import { azioni, type Dati } from './dati';
 import { Percorsi, albero, nomeDi, percorsi, percorsoDi, stato, tutti, coloreDi, type Percorso } from './Percorsi';
 import { passoBreve } from './Agenda';
-import { BarraVista } from './Telefono';
+import { BarraVista, Data } from './Telefono';
 
 
 /**
@@ -74,43 +74,66 @@ function LineaMetro({ p, c, apri, spento }: { p: Percorso; c: Comuni; apri: (id:
   );
 }
 
+/** Un impegno che non sta in nessun percorso: quando, cosa manca (il prossimo passo). */
+function RigaImpegno({ s, c }: { s: Impegno; c: Comuni }) {
+  const t = TIPI_EVENTO[s.tipo] ?? TIPI_EVENTO.altro!;
+  const g = s.data ? gg(s.data) : null;
+  const passo = passoBreve(s);
+  const quando = s.data ? (g! < 0 ? `in ritardo di ${-g!} ${g === -1 ? 'giorno' : 'giorni'}` : [s.ora, s.dove].filter(Boolean).join(' · ') || fraQuanto(s.data))
+    : s.entro ? `da fissare, verso ${corto(s.entro)}` : 'da fissare';
+  return (
+    <button type="button" className="tf-riga" style={{ ['--c' as string]: g !== null && g < 0 ? 'var(--male)' : t.colore }} onClick={() => c.vai('agenda', s.id)}>
+      {s.data ? <Data iso={s.data} rosso={g! < 0} /> : <span className="tf-ico" aria-hidden="true">{t.icona}</span>}
+      <span className="tf-t"><b>{s.tit}</b>
+        <small>{t.eti} · {g !== null && g < 0 ? <span style={{ color: 'var(--male)' }}>{quando}</span> : quando}</small>
+        {passo && <span className="tf-passo">Prossimo passo: <b>{passo}</b></span>}</span>
+      <span className="tf-vai" aria-hidden="true">›</span>
+    </button>
+  );
+}
+
 /** La scheda «Percorsi»: le linee della metropolitana; «Mappa» e' la vista d'insieme di prima. */
 export type ModoPercorsi = 'linee' | 'cascata' | 'metro';
 export function PercorsiElenco({ c, apri, modo, scegli }: { c: Comuni; apri: (radice: string) => void; modo: ModoPercorsi; scegli: (m: ModoPercorsi) => void }) {
   const { d, vai } = c;
   const [chiusiAperti, setChiusiAperti] = useState(false);
+  const [tuttiFuori, setTuttiFuori] = useState(false);
   const ps = percorsi(d).filter((p) => p.membri.length > 1 || p.attesa.length > 0 || p.ter.length > 0);
   const conStato = ps.map((p) => ({ p, st: stato(p, albero(d, p.radice)) }));
   const aperti = conStato.filter((x) => x.st.daFare > 0).map((x) => x.p);
   const chiusi = conStato.filter((x) => x.st.daFare === 0).map((x) => x.p);
-  /* gli impegni che non stanno in nessun percorso: stanno solo in «Tempo» */
+  /* gli impegni che non stanno in nessun percorso: stanno nel «Calendario» e qui sotto */
   const dentro = new Set(ps.flatMap((p) => passiDi(p, d).aperti.map((x) => x.id)));
-  const fuori = d.agenda.filter((x) => !x.fatto && !dentro.has(x.id));
+  /* in ritardo prima, poi per data; quelli da fissare in fondo */
+  const quando = (x: Impegno) => x.data ?? x.entro ?? '9999';
+  const fuori = d.agenda.filter((x) => !x.fatto && !dentro.has(x.id)).sort((a, b) => (quando(a) < quando(b) ? -1 : 1));
   /* un solo interruttore per tre modi di vedere: le linee (stato di ogni percorso), le schede a
      cascata e la mappa della metro con gli incroci (le due viste d'insieme di prima) */
   const barra = (
     <BarraVista eti="Come vedere i percorsi" valore={modo} scegli={scegli}
-      sinistra={<span className="tf-lab">{modo === 'linee' ? `Aperti · ${aperti.length}` : `Tutti · ${ps.length}`}</span>}
-      opzioni={[['linee', 'Linee'], ['cascata', 'Schede'], ['metro', 'Mappa']]} />
+      opzioni={[['linee', '🚇', 'Linee'], ['cascata', '🗂', 'Schede'], ['metro', '🗺', 'Mappa']]} />
   );
   if (modo !== 'linee') return <>{barra}<div className="cammino-insieme"><Percorsi {...c} modo={modo} /></div></>;
   return (
     <>{barra}
     <div className="tf cammino">
       <section>
+        <div className="tf-sez"><span className="tf-lab">Aperti · {aperti.length}</span></div>
         {!aperti.length && <p className="empty">Nessun percorso aperto. Un percorso nasce quando un passo «nasce da» un altro: per esempio un esame prescritto da una visita.</p>}
         {aperti.map((p) => <LineaMetro key={p.radice.id} p={p} c={c} apri={apri} />)}
       </section>
+      {fuori.length > 0 && <section>
+        <div className="tf-sez"><span className="tf-lab">Fuori dai percorsi · {fuori.length}</span></div>
+        {fuori.slice(0, tuttiFuori ? undefined : 6).map((x) => <RigaImpegno key={x.id} s={x} c={c} />)}
+        {fuori.length > 6 && !tuttiFuori && <button type="button" className="tf-riga tf-fatti" onClick={() => setTuttiFuori(true)}>
+          <span className="tf-t"><b>Mostra gli altri {fuori.length - 6}</b></span><span className="tf-vai" aria-hidden="true">▾</span></button>}
+      </section>}
       {chiusi.length > 0 && <section>
         <button type="button" className="tf-riga tf-fatti" aria-expanded={chiusiAperti} onClick={() => setChiusiAperti(!chiusiAperti)}>
           <span className="tf-ico" aria-hidden="true">✓</span><span className="tf-t"><b>Chiusi · {chiusi.length}</b></span><span className="tf-vai" aria-hidden="true">{chiusiAperti ? '▾' : '›'}</span>
         </button>
         {chiusiAperti && chiusi.map((p) => <LineaMetro key={p.radice.id} p={p} c={c} apri={apri} spento />)}
       </section>}
-      {fuori.length > 0 && <button type="button" className="tf-riga tf-fatti" onClick={() => vai('percorsi', 'vista:tempo')}>
-        <span className="tf-ico" aria-hidden="true">📅</span><span className="tf-t"><b>Fuori dai percorsi · {fuori.length} {fuori.length === 1 ? 'impegno' : 'impegni'}</b>
-          <small>{fuori.slice(0, 3).map((x) => x.tit).join(', ')}{fuori.length > 3 ? '…' : ''} · tutto in «Tempo»</small></span><span className="tf-vai" aria-hidden="true">›</span>
-      </button>}
     </div></>
   );
 }

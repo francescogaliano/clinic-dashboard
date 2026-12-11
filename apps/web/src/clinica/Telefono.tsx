@@ -85,18 +85,20 @@ export function Data({ iso, rosso }: { iso: string; rosso?: boolean }) {
 }
 
 /**
- * La riga sotto le schede: a sinistra cosa si guarda (un filtro o un conteggio), a destra come
- * guardarlo, in testo («Linee · Schede · Mappa»). Una sola riga, uguale in ogni scheda.
+ * Come guardare una scheda: un interruttore a segmenti con icona e nome («🚇 Linee · 🗂 Schede ·
+ * 🗺 Mappa»), largo quanto la pagina. Se serve, sopra c'e' cosa si guarda (es. il filtro per area).
  */
-export function BarraVista<T extends string>({ sinistra, valore, opzioni, scegli, eti }: {
-  sinistra?: ReactNode; valore: T; opzioni: [T, string][]; scegli: (v: T) => void; eti: string;
+export function BarraVista<T extends string>({ sinistra, valore, opzioni, scegli, eti, piccolo }: {
+  sinistra?: ReactNode; valore: T; opzioni: [T, string, string][]; scegli: (v: T) => void; eti: string; piccolo?: boolean;
 }) {
   return (
-    <div className="barra-vista">
-      <span className="bv-sx">{sinistra}</span>
-      <span className="tf-vista" role="tablist" aria-label={eti}>
-        {opzioni.map(([v, t], i) => <span key={v}>{i > 0 && ' · '}<button type="button" role="tab" aria-selected={valore === v} onClick={() => scegli(v)}>{t}</button></span>)}
-      </span>
+    <div className={`barra-vista${piccolo ? ' piccola' : ''}`}>
+      {sinistra && <div className="bv-sopra">{sinistra}</div>}
+      <div className="segmenti" role="tablist" aria-label={eti}>
+        {opzioni.map(([v, ico, t]) => (
+          <button key={v} type="button" role="tab" aria-selected={valore === v} onClick={() => scegli(v)}><span aria-hidden="true">{ico}</span>{t}</button>
+        ))}
+      </div>
     </div>
   );
 }

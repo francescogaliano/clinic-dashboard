@@ -913,19 +913,6 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 .tf-perc{display:block; margin-top:4px; font-size:12px; color:var(--ink-3)}
 .tf-perc i{display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--p); margin-right:6px; vertical-align:0}
 
-/* la riga sotto le schede: a sinistra cosa si guarda, a destra come (testo, mai pillole) */
-.barra-vista{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; min-height:48px; padding:4px 16px;
-  border-bottom:1px solid var(--line-soft); max-width:760px}
-.barra-vista .tf-vista{margin-left:auto; font-size:14px; white-space:nowrap}
-.barra-vista .tf-vista button{padding:10px 3px}
-.bv-sx{display:flex; align-items:center; min-width:0}
-.barra-vista .tf-sel{border:0; background:none; padding:10px 0; font:inherit; font-size:14px; color:var(--ink-3); cursor:pointer}
-.barra-vista .tf-sel b{color:var(--ink); font-weight:600}
-.barra-vista .tf-sel:after{content:" ▾"; color:var(--ink-3)}
-.bv-zoom .barra-vista{border-bottom:0; min-height:40px}
-.cammino-insieme{padding-top:14px}
-@media (min-width:641px){ .barra-vista{padding:4px 0} }
-@media (max-width:640px){ .barra-vista{margin:0 calc(-1 * var(--main-lato, 16px)); max-width:none} }
 /* la mappa della metro sul telefono: titolo su una riga, «prossima mossa» e «riunisci» sotto */
 @media (max-width:640px){
   .metro-testa{flex-wrap:wrap; align-items:flex-start}
@@ -933,3 +920,23 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
   .metro-mossa{order:3; flex:1 1 100%; max-width:none; margin-left:0}
   .metro-testa .riunisci-btn{order:4; margin-left:0}
 }
+
+/* ===================== schede come bottoni grandi con l'icona; vista come interruttore a segmenti (bozza A) */
+.viste-storia{display:flex !important; gap:8px !important; border-bottom:0 !important; overflow:visible !important; margin:0 0 4px !important; padding:4px 0 6px !important; max-width:760px}
+.viste-storia button{flex:1 1 0 !important; display:flex; align-items:center; justify-content:center; gap:8px; padding:11px 8px !important; font-size:15px !important;
+  font-weight:600; color:var(--ink-2, var(--ink-3)) !important; border:1px solid var(--line) !important; border-radius:12px; background:none; margin:0 !important;
+  white-space:nowrap !important; min-height:46px; cursor:pointer}
+.viste-storia button[aria-selected="true"]{background:var(--ink) !important; color:var(--paper) !important; border-color:var(--ink) !important}
+.viste-storia .vs-ico{display:inline !important; font-size:18px}
+@media (max-width:640px){ .viste-storia{margin-left:0 !important; margin-right:0 !important; padding:8px 0 4px !important} }
+.barra-vista{max-width:760px; padding:6px 0 10px}
+.bv-sopra{margin-bottom:8px}
+.segmenti{display:flex; padding:3px; border-radius:12px; background:var(--line-soft); border:1px solid var(--line)}
+.segmenti button{flex:1 1 0; display:flex; align-items:center; justify-content:center; gap:6px; padding:9px 4px; border:0; border-radius:9px; background:none;
+  font:inherit; font-size:14px; font-weight:500; color:var(--ink-3); cursor:pointer; min-height:40px; white-space:nowrap}
+.segmenti button span{font-size:16px}
+.segmenti button[aria-selected="true"]{background:var(--panel); color:var(--ink); font-weight:600; box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.barra-vista.piccola{max-width:340px; padding-top:0}
+.barra-vista.piccola .segmenti button{min-height:34px; padding:6px 4px; font-size:13px}
+.barra-vista .tf-sel{min-height:40px}
+.cammino-insieme{padding-top:6px}

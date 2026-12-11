@@ -24,7 +24,7 @@ const tipoStoria = (t: string) => ((TIPI_STORIA as readonly string[]).includes(t
    succede e cosa viene dopo) e «Archivio» (visite ed esami, documenti: cio' che si e' conservato). */
 type Vista = 'elenco' | 'mappa' | 'tempo' | 'esami' | 'documenti';
 const VISTE = {
-  percorsi: [['elenco', '🚇', 'Percorsi'], ['tempo', '🕰', 'Tempo']],
+  percorsi: [['elenco', '🧭', 'Percorsi'], ['tempo', '📅', 'Calendario']],
   archivio: [['esami', '🩻', 'Visite ed esami'], ['documenti', '📄', 'Documenti']],
 } as const;
 export type Gruppo = keyof typeof VISTE;
@@ -32,8 +32,8 @@ export type Gruppo = keyof typeof VISTE;
 export function Storia(c: Comuni & { gruppo: Gruppo }) {
   const { d, aree, vai, modifica, fuoco, gruppo } = c;
   const vistaDa = (f?: string): Vista => {
-    /* «agenda» e «cronologia» sono le due meta' della scheda «Tempo» (sopra e sotto «oggi») */
-    if (f?.startsWith('vista:')) { const v = f.slice(6); return (v === 'percorsi' ? 'elenco' : v === 'agenda' || v === 'cronologia' ? 'tempo' : v) as Vista; }
+    /* «agenda» e «cronologia» sono le due meta' della scheda «Calendario» (sopra e sotto «oggi») */
+    if (f?.startsWith('vista:')) { const v = f.slice(6); return (v === 'percorsi' ? 'elenco' : v === 'agenda' || v === 'cronologia' || v === 'calendario' ? 'tempo' : v) as Vista; }
     if (f?.startsWith('doc:')) return 'documenti';
     if (f && !f.includes(':')) return gruppo === 'percorsi' ? 'tempo' : 'esami';
     return VISTE[gruppo][0][0];
@@ -70,7 +70,7 @@ export function Storia(c: Comuni & { gruppo: Gruppo }) {
   const scambio = (
     <div className="viste-storia" role="tablist" aria-label={gruppo === 'percorsi' ? 'Viste dei percorsi' : "Viste dell'archivio"}>
       {VISTE[gruppo].map(([v, ico, eti]) => (
-        <button key={v} role="tab" aria-selected={vista === v || (v === 'elenco' && vista === 'mappa')} onClick={() => setVista(v)}><span className="vs-ico" aria-hidden="true">{ico} </span>{eti}</button>
+        <button key={v} role="tab" aria-selected={vista === v || (v === 'elenco' && vista === 'mappa')} onClick={() => setVista(v)}><span className="vs-ico" aria-hidden="true">{ico}</span>{eti}</button>
       ))}
     </div>
   );
@@ -80,7 +80,7 @@ export function Storia(c: Comuni & { gruppo: Gruppo }) {
   }
   if (vista === 'esami') return <>{scambio}<Esami {...c} /></>;
   if (vista === 'documenti') return <>{scambio}<Documenti {...c} fuoco={fuoco?.startsWith('doc:') ? fuoco.slice(4) : undefined} /></>;
-  /* «Tempo»: a sinistra l'area (un foglio dal basso), a destra «Elenco · Corsie»; uguale ovunque */
+  /* «Calendario»: sopra l'area (un foglio dal basso), sotto «Elenco · Corsie per area»; uguale ovunque */
   const conta = new Map<string, number>();
   for (const x of [...d.eventi, ...d.agenda.filter((s) => !s.fatto)]) for (const a of x.aree.slice(0, 1)) conta.set(a, (conta.get(a) ?? 0) + 1);
   return (
@@ -88,15 +88,15 @@ export function Storia(c: Comuni & { gruppo: Gruppo }) {
       {scambio}
       <BarraVista eti="Come vedere il tempo" valore={vistaT} scegli={scegliT}
         sinistra={<FiltroArea aree={aree} conta={conta} valore={area} scegli={setArea} />}
-        opzioni={[['filo', 'Elenco'], ['corsie', 'Corsie']]} />
-      {vistaT === 'corsie' && !telefono && <div className="bv-zoom"><BarraVista eti="Quanto tempo" valore={zoom} scegli={setZoom}
-        sinistra={<span className="tf-lab">Una corsia per area</span>} opzioni={[['anno', 'Ultimo anno'], ['tutto', 'Tutto']]} /></div>}
+        opzioni={[['filo', '📋', 'Elenco'], ['corsie', '🛤', 'Corsie per area']]} />
+      {vistaT === 'corsie' && !telefono && <BarraVista eti="Quanto tempo" valore={zoom} scegli={setZoom} piccolo
+        opzioni={[['anno', '', 'Ultimo anno'], ['tutto', '', 'Tutto']]} />}
       {vistaT === 'filo' ? <AsseTempo c={c} area={area} /> : <Corsie c={c} area={area} anno={zoom === 'anno'} />}
     </>
   );
 }
 
-/** La scheda «Tempo» in elenco: sopra la riga «oggi» cio' che c'e' da fare, sotto cio' che e' successo. */
+/** Il «Calendario» in elenco: sopra la riga «oggi» cio' che c'e' da fare, sotto cio' che e' successo. */
 function AsseTempo({ c, area }: { c: Comuni; area: string }) {
   const oggi = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
   return (

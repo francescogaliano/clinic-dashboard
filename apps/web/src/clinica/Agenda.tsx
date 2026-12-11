@@ -113,7 +113,7 @@ function AgendaTelefono(c: Comuni) { return <AgendaRighe c={c} area="tutte" conF
 
 /**
  * L'agenda a righe: in ritardo, entro un mese, piu' avanti, da fissare. E' la parte «da fare» della
- * scheda «Tempo» (sopra la riga «oggi»): ogni riga dice anche a quale percorso appartiene.
+ * scheda «Calendario» (sopra la riga «oggi»): ogni riga dice anche a quale percorso appartiene.
  */
 export function AgendaRighe({ c, area, conFatti = false }: { c: Comuni; area: string; conFatti?: boolean }) {
   const { d, aree, nuovo, fuoco, vai, puoScrivere } = c;
