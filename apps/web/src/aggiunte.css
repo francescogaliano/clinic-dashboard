@@ -1020,3 +1020,9 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 .ml-f-t b{font-size:14px; font-weight:600}
 .ml-f-t small{font-size:12.5px; color:var(--ink-3)}
 .ml-fumetto .tf-link{white-space:nowrap}
+.casc-anche.comune{color:var(--visita); font-weight:600}
+
+/* legenda dei passi in comune sotto la mappa */
+.metro-leg{margin:0 16px 12px; font-size:13px; color:var(--testo-2, #777)}
+.metro-leg b{color:var(--visita)}
+.metro-leg i{display:inline-block; width:22px; border-top:2px dotted currentColor; vertical-align:middle; margin:0 4px}
