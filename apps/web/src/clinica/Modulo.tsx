@@ -314,7 +314,9 @@ function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato, uscita
 
   return (
     <form onSubmit={salva} ref={formRef}>
-      <Testa tit={`${nuova ? 'Nuovo' : 'Modifica'}: ${spec.tit}`} chiudi={esci} />
+      <Testa tit={tipo === 'agenda' && TIPI_EVENTO[String(v.tipo)]
+        ? `${nuova ? '' : 'Modifica: '}${nuova ? TIPI_EVENTO[String(v.tipo)]!.eti : TIPI_EVENTO[String(v.tipo)]!.eti.toLowerCase()} da fare`
+        : `${nuova ? 'Nuovo' : 'Modifica'}: ${spec.tit}`} chiudi={esci} />
       <div className="mbody">
         {spec.sez.map((s, i) => (
           <Sez key={i} tit={s.tit}>

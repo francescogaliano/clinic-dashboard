@@ -112,6 +112,22 @@ describe('agenda: ordine, stato e collegamenti', () => {
     expect(r).toMatchObject({ fatto: false, evento_id: null });
   });
 
+  it("«segna fatto il …» crea l'evento nell'archivio con i dati, le origini e le aree dell'impegno", async () => {
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const a = await prepara(anna);
+    const altra = Evento.parse(await (await a.c.post(`/api/persone/${a.persona.id}/eventi`, { data: '2026-10-01', tipo: 'visita', tit: 'Visita neurologica' })).json());
+    const i = await a.nuovo({ tit: 'Ecocardiogramma', tipo: 'esame', data: '2027-01-11', dove: 'Centro Verdi', origine_id: a.visita.id, anche_da: [altra.id], aree: ['cardio'] });
+    expect((await a.c.post(`/api/agenda/${i.id}/fatto`, { crea: { data: '2026-12-11' } })).status).toBe(400); // domani: no
+    const f = Impegno.parse(await (await a.c.post(`/api/agenda/${i.id}/fatto`, { crea: { data: '2026-12-09' } })).json());
+    expect(f.fatto).toBe(true);
+    expect(f.evento_id).toBeTruthy();
+    const ev = Evento.array().parse(await (await a.c.get(`/api/persone/${a.persona.id}/eventi`)).json()).find((e) => e.id === f.evento_id)!;
+    expect(ev).toMatchObject({ data: '2026-12-09', tipo: 'esame', tit: 'Ecocardiogramma', dove: 'Centro Verdi', origine_id: a.visita.id, anche_da: [altra.id], aree: ['cardio'] });
+    expect(f.passaggi.find((p) => p.chiave === 'fatto')).toMatchObject({ stato: 'fatto', fatto_il: '2026-12-09' });
+    // gia' fatto: non se ne crea un secondo
+    expect((await a.c.post(`/api/agenda/${i.id}/fatto`, { crea: { data: '2026-12-09' } })).status).toBe(400);
+  });
+
   it("un impegno ne prepara un altro, ma senza giri e senza uscire dalla persona", async () => {
     const anna = await entraConConsensi(b, 'anna@esempio.it');
     const a = await prepara(anna, 'Famiglia 1');

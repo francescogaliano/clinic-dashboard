@@ -119,7 +119,7 @@ export function Passaggi({ s, c, prenota, chiudi }: { s: Impegno; c: Comuni; pre
     <div className="pas">
       {m && (
         <div className="pas-mossa">
-          <div><b>Prossima mossa:</b> {m.p.chiave === 'altro' ? etichetta(m.p, s) : m.p.chiave === 'fatto' ? (s.data && gg(s.data) >= 0 ? `e' ${fraQuanto(s.data)}` : 'segna se e\' stato fatto') : PASSAGGI[m.p.chiave].mossa}
+          <div><b>Prossimo passo:</b> {m.p.chiave === 'altro' ? etichetta(m.p, s) : m.p.chiave === 'fatto' ? (s.data && gg(s.data) >= 0 ? `e' ${fraQuanto(s.data)}` : 'segna se e\' stato fatto') : PASSAGGI[m.p.chiave].mossa}
             {m.nota && <span className="pas-nota"> · {m.nota}</span>}</div>
           {puoScrivere && <div className="pas-az">
             {m.p.chiave === 'prenotazione' && <button className="mini" onClick={prenota}>📌 segna prenotato</button>}
@@ -251,7 +251,7 @@ export function ProssimeMosse({ c, quante = 3 }: { c: Comuni; quante?: number })
   if (!mosse.length) return null;
   return (
     <>
-      <p className="lead" style={{ marginTop: 0 }}>🧭 Prossime mosse
+      <p className="lead" style={{ marginTop: 0 }}>🧭 Prossimi passi
         {mosse.length > quante && <button className="act" onClick={() => vai('agenda')}>tutte ({mosse.length})</button>}</p>
       <div className="box" style={{ padding: 0, overflow: 'hidden', marginBottom: 18 }}><div className="righe" style={{ padding: 0 }}>
         {mosse.slice(0, quante).map(({ s, m }) => (

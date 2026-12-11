@@ -822,7 +822,11 @@ export const FissaImpegno = z.object({
   medico_id: z.string().max(60).optional(),
 });
 /** Chiusura: facoltativamente con l'evento (visita, esame) che l'ha soddisfatto. */
-export const ChiudiImpegno = z.object({ evento_id: z.string().max(60).nullable().default(null) });
+export const ChiudiImpegno = z.object({
+  evento_id: z.string().max(60).nullable().default(null),
+  /** «Segna fatto il …»: senza un evento gia' nell'archivio, lo crea l'API con i dati dell'impegno */
+  crea: z.object({ data: DataIso }).optional(),
+});
 
 export const Impegno = z.object({
   id: z.string(), tit: z.string(), tipo: z.string(), disciplina: z.string(),

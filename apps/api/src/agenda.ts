@@ -198,11 +198,37 @@ agenda.post('/agenda/:id/fatto', limiteJson, async (c) => {
   const d = ChiudiImpegno.safeParse((await leggiJson(c.req.raw)) ?? {});
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   if (d.data.evento_id && !(await dellaPersona(c.env.DB, 'eventi', d.data.evento_id, acc.personaId))) return c.json({ errore: 'Evento non valido' }, 400);
+  const oggi = new Date().toISOString().slice(0, 10);
+  /* «Segna fatto il …»: l'impegno diventa un evento dell'archivio (stessi dati, stesse origini, stesse
+     aree), cosi' entra nel percorso e, se e' un esame, aspetta l'esito. Mai nel futuro. */
+  let eventoId = d.data.evento_id;
+  const nuovo: D1PreparedStatement[] = [];
+  if (!eventoId && d.data.crea) {
+    if (d.data.crea.data > oggi) return c.json({ errore: 'Non si puo\' segnare fatto nel futuro' }, 400);
+    const s = await c.env.DB.prepare('SELECT tit, tipo, disciplina, dove, chi, medico_id, origine_id, fatto FROM scadenze WHERE id = ?').bind(id)
+      .first<{ tit: string; tipo: string; disciplina: string; dove: string; chi: string; medico_id: string | null; origine_id: string | null; fatto: number }>();
+    if (!s) return c.json({ errore: 'Impegno non trovato' }, 404);
+    if (s.fatto) return c.json({ errore: "E' gia' segnato fatto" }, 400);
+    eventoId = nuovoId('ev');
+    const tipo = ['visita', 'esame', 'imaging', 'terapia'].includes(s.tipo) ? s.tipo : 'nota';
+    nuovo.push(
+      c.env.DB.prepare(`INSERT INTO eventi (id, persona_id, data, ora, tipo, tit, dove, chi, disciplina, origine_id, medico_id)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .bind(eventoId, acc.personaId, d.data.crea.data, '', tipo, s.tit, s.dove, s.chi, s.disciplina, s.origine_id, s.medico_id),
+      c.env.DB.prepare(`INSERT INTO provenienze (persona_id, da_id, evento_id)
+                        SELECT persona_id, da_id, ? FROM provenienze WHERE scadenza_id = ? AND da_id <> ?`).bind(eventoId, id, eventoId),
+      c.env.DB.prepare(`INSERT INTO eventi_aree (evento_id, persona_id, area_id, ordine)
+                        SELECT ?, persona_id, area_id, ordine FROM scadenze_aree WHERE scadenza_id = ?`).bind(eventoId, id),
+      voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: 'eventi/' + eventoId, dettaglio: { da_impegno: true } }),
+    );
+  }
   await c.env.DB.batch([
-    c.env.DB.prepare('UPDATE scadenze SET fatto = 1, evento_id = ? WHERE id = ?').bind(d.data.evento_id, id),
-    // chiuso = fatto (nel giorno fissato, se c'era); se l'evento ha gia' il suo referto, anche il referto
-    c.env.DB.prepare(`UPDATE passaggi SET stato = 'fatto', fatto_il = COALESCE((SELECT data FROM scadenze WHERE id = ?), ?)
-                      WHERE scadenza_id = ? AND chiave = 'fatto' AND stato = 'da_fare'`).bind(id, new Date().toISOString().slice(0, 10), id),
+    ...nuovo,
+    c.env.DB.prepare('UPDATE scadenze SET fatto = 1, evento_id = ? WHERE id = ?').bind(eventoId, id),
+    // chiuso = fatto: nel giorno detto («segna fatto il …»), altrimenti nel giorno fissato, altrimenti oggi;
+    // se l'evento ha gia' il suo referto, anche il referto
+    c.env.DB.prepare(`UPDATE passaggi SET stato = 'fatto', fatto_il = COALESCE(?, (SELECT data FROM scadenze WHERE id = ?), ?)
+                      WHERE scadenza_id = ? AND chiave = 'fatto' AND stato = 'da_fare'`).bind(d.data.crea?.data ?? null, id, oggi, id),
     ...(d.data.evento_id ? [c.env.DB.prepare(`UPDATE passaggi SET stato = 'fatto', fatto_il = ?, allegato_id = COALESCE(allegato_id,
         (SELECT a.id FROM allegati a WHERE a.evento_id = ? AND a.tipo_doc IN ('referto', 'lettera_dimissione') ORDER BY a.ordine LIMIT 1))
       WHERE scadenza_id = ? AND chiave = 'referto' AND stato = 'da_fare'

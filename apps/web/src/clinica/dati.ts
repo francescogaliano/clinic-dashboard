@@ -59,7 +59,7 @@ const del: RequestInit = { method: 'DELETE' };
 /** Azioni usate dalle viste; dopo ognuna la vista ricarica i dati. */
 export const azioni = {
   nomePercorso: (personaId: string, radice: string, nome: string) => chiama(Ok, `/api/persone/${personaId}/percorsi/${radice}`, { method: 'PUT', body: JSON.stringify({ nome }) }),
-  fatto: (id: string, evento_id: string | null = null) => chiama(Ok, `/api/agenda/${id}/fatto`, post({ evento_id })),
+  fatto: (id: string, evento_id: string | null = null, crea?: { data: string }) => chiama(Ok, `/api/agenda/${id}/fatto`, post({ evento_id, ...(crea ? { crea } : {}) })),
   riapri: (id: string) => chiama(Ok, `/api/agenda/${id}/riapri`, post()),
   fissa: (id: string, data: string, ora = '') => chiama(Ok, `/api/agenda/${id}/fissa`, post({ data, ora })),
   presa: (farmaco: string, giorno: string, slot: string) => chiama(Ok, `/api/farmaci/${farmaco}/dosi`, post({ giorno, slot })),

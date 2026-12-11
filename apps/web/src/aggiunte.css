@@ -1111,3 +1111,19 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 .leg-ico{flex:none; width:22px; text-align:center; font-size:16px}
 .leg-oggi{width:auto; font-family:var(--mono, monospace); font-size:11px; color:var(--visita); border-left:2px dashed var(--visita); padding-left:4px}
 .esito-fonte{color:var(--ink-3); font-size:12.5px}
+
+
+/* foglio «Fatto»: quando, poi un solo pulsante grande */
+.ff-quando{display:flex; flex-direction:column; gap:0; padding:4px 18px 10px}
+.ff-quando .tf-lab{margin:6px 0 4px}
+.ff-quando button{display:flex; justify-content:flex-start; align-items:center; text-align:left; font:inherit; font-size:15px; color:var(--ink); background:none;
+  border:0; border-top:1px solid var(--line-soft); padding:12px 4px; min-height:48px; cursor:pointer}
+.ff-quando button:before{content:""; width:18px; height:18px; border-radius:50%; border:2px solid var(--ink-3); box-sizing:border-box; margin-right:12px; flex:none}
+.ff-quando button.on:before{border:6px solid var(--visita)}
+.ff-quando button small{margin-left:auto; color:var(--ink-3); font-size:12.5px}
+.ff-quando input{margin:4px 0 6px 30px; width:auto}
+.ff-ok{display:flex; flex-direction:column; align-items:center; gap:2px; width:calc(100% - 36px); margin:6px 18px 12px; padding:13px; border:0; border-radius:12px;
+  background:var(--visita); color:#fff; font:inherit; font-size:16px; font-weight:700; cursor:pointer; min-height:52px}
+.ff-ok small{font-size:12.5px; font-weight:400; opacity:.9}
+.ff-gia{padding:0 18px 14px}
+.ff-gia .tf-lab{display:block; margin:6px 0 2px}

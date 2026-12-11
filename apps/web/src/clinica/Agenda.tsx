@@ -12,7 +12,7 @@ import type { Comuni } from './Quadro';
 import { azioni } from './dati';
 import { impegniAperti } from './Panoramica';
 import { Passaggi, prossimaMossa } from './Passaggi';
-import { Data, useTelefono } from './Telefono';
+import { Data, FoglioBasso, useTelefono } from './Telefono';
 import { coloreDi, nomeDi, percorsi, percorsoDi } from './Percorsi';
 
 function ics(s: Impegno) {
@@ -324,16 +324,7 @@ export function DettaglioImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni
           </form>
         </section>
       )}
-      {puoScrivere && !s.fatto && chiudi && (
-        <section className="dt-sez"><h3>Fatto</h3>
-          <p style={{ fontSize: 13, color: 'var(--ink-2)', margin: '0 0 8px' }}>Collegalo alla visita o all'esame registrato, se c'e':</p>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            {candidati.map((e) => <button key={e.id} className="mini" onClick={() => void esegui(azioni.fatto(s.id, e.id))}>{corto(e.data)} · {e.tit}</button>)}
-            <button className="mini" onClick={() => void esegui(azioni.fatto(s.id))}>senza collegamento</button>
-            <button className="icon" onClick={() => setChiudi(false)}>annulla</button>
-          </div>
-        </section>
-      )}
+      {puoScrivere && !s.fatto && chiudi && <FoglioFatto s={s} c={c} chiudi={() => setChiudi(false)} />}
       {puoScrivere && (
         <section className="dt-sez dt-piede">
           {s.fatto ? <button className="mini" onClick={() => void esegui(azioni.riapri(s.id))}>riapri</button> : <>
@@ -348,5 +339,42 @@ export function DettaglioImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni
         </section>
       )}
     </div>
+  );
+}
+
+/**
+ * «Fatto»: un foglio dal basso, subito in vista. Quando (oggi gia' scelto), poi un solo pulsante.
+ * Se nell'archivio c'e' gia' la visita o l'esame, si puo' collegare: solo quelli plausibili (stesso
+ * tipo, date vicine), non tutto l'archivio.
+ */
+export function FoglioFatto({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: () => void }) {
+  const oggi = oggiIso();
+  const fissata = s.data && s.data !== oggi && s.data < oggi ? s.data : null;
+  const [quando, setQuando] = useState<'oggi' | 'fissata' | 'altro'>('oggi');
+  const [altro, setAltro] = useState(oggi);
+  const data = quando === 'oggi' ? oggi : quando === 'fissata' ? fissata! : altro;
+  const vicino = (x: string) => Math.abs((Date.parse(x) - Date.parse(data)) / 86400000) <= 14;
+  const giaFatti = c.d.eventi.filter((e) => e.tipo === s.tipo && vicino(e.data)).sort((a, b) => (a.data < b.data ? 1 : -1)).slice(0, 4);
+  const t = TIPI_EVENTO[s.tipo];
+  const fai = (evento?: string) => { chiudi(); void c.esegui(evento ? azioni.fatto(s.id, evento) : azioni.fatto(s.id, null, { data })); };
+  return (
+    <FoglioBasso titolo={`${t?.eti ?? 'Impegno'} fatto`} chiudi={chiudi}>
+      <p className="tf-foglio-sotto"><b>{s.tit}</b>{s.dove ? ` · ${s.dove}` : ''}</p>
+      <div className="ff-quando" role="radiogroup" aria-label="Quando">
+        <span className="tf-lab">Quando</span>
+        <button type="button" role="radio" aria-checked={quando === 'oggi'} className={quando === 'oggi' ? 'on' : ''} onClick={() => setQuando('oggi')}>Oggi</button>
+        {fissata && <button type="button" role="radio" aria-checked={quando === 'fissata'} className={quando === 'fissata' ? 'on' : ''} onClick={() => setQuando('fissata')}>Il {corto(fissata)}<small>giorno fissato</small></button>}
+        <button type="button" role="radio" aria-checked={quando === 'altro'} className={quando === 'altro' ? 'on' : ''} onClick={() => setQuando('altro')}>Un altro giorno</button>
+        {quando === 'altro' && <input type="date" value={altro} max={oggi} onChange={(e) => setAltro(e.target.value)} aria-label="Giorno" />}
+      </div>
+      <button type="button" className="ff-ok" onClick={() => fai()}>✓ Segna fatto il {corto(data)}
+        <small>{['esame', 'imaging'].includes(s.tipo) ? "va nell'archivio e nel percorso; poi aspetta l'esito" : "va nell'archivio e nel percorso"}</small></button>
+      {giaFatti.length > 0 && <div className="ff-gia">
+        <span className="tf-lab">Oppure: e' gia' nell'archivio?</span>
+        {giaFatti.map((e) => <button key={e.id} type="button" className="tf-riga" onClick={() => fai(e.id)}>
+          <span className="tf-ico" aria-hidden="true">{t?.icona ?? '•'}</span><span className="tf-t"><b>{e.tit}</b><small>{corto(e.data)}{e.dove ? ` · ${e.dove}` : ''} · collega questo</small></span>
+        </button>)}
+      </div>}
+    </FoglioBasso>
   );
 }
