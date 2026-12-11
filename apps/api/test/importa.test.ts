@@ -213,7 +213,7 @@ describe('import dalla vecchia app', () => {
     const testo = esito.avvisi.join(' | ');
     expect(testo).toMatch(/1 sinonimi puntava .* tolto/);
     expect(testo).toMatch(/parametro creato .*Parametro rinominato/);
-    expect(testo).toMatch(/1 dosi segnate di medicine non piu' presenti/);
+    expect(testo).toMatch(/1 dosi segnate di medicine non più presenti/);
     expect(testo).toMatch(/definito due volte/);
     // i valori ci sono tutti
     expect(conta('misure', persona.id)).toBe(FIXTURE.misure.length + 2);
@@ -298,7 +298,7 @@ describe('file rimasti su Google Drive', () => {
     const anna = await entraConConsensi(b, 'anna@esempio.it');
     const { c, id } = await conFileSuDrive(anna);
     drive(() => new Response('<!DOCTYPE html><html><title>Accedi</title></html>'));
-    expect(await errore(await c.post(`/api/allegati/${id}/da-drive`))).toContain('non e\' piu\' condiviso');
+    expect(await errore(await c.post(`/api/allegati/${id}/da-drive`))).toContain('non è più condiviso');
   });
 
   it('un link che non e\' di Google Drive non fa partire nessuna richiesta', async () => {

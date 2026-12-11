@@ -168,7 +168,7 @@ export function ripulisci(f: Leg): string[] {
     for (const [k, v] of Object.entries(f.log as Record<string, unknown>)) {
       const [g, nome, ...resto] = k.split('|');
       const x = trovaF(nome);
-      if (x) nuovo[[g, x, ...resto].join('|')] = v; else via('dosi segnate di medicine non piu\' presenti');
+      if (x) nuovo[[g, x, ...resto].join('|')] = v; else via('dosi segnate di medicine non più presenti');
     }
     f.log = nuovo;
   }
@@ -290,7 +290,7 @@ importa.post('/persone/:id/importa', limiteImport, async (c) => {
   }
 
   let file: unknown;
-  try { file = JSON.parse(await c.req.text()); } catch { return c.json({ errore: 'Il file non e\' un JSON valido' }, 400); }
+  try { file = JSON.parse(await c.req.text()); } catch { return c.json({ errore: 'Il file non è un JSON valido' }, 400); }
   if (!file || typeof file !== 'object' || Array.isArray(file) || !Array.isArray((file as { eventi?: unknown }).eventi)) {
     return c.json({ errore: 'Non sembra un file della vecchia app (usa «Esporta tutto (JSON)»)' }, 400);
   }
@@ -380,11 +380,11 @@ async function daDrive(c: Context<Contesto>, id: string) {
   try {
     risp = await fetch(`https://drive.usercontent.google.com/download?id=${fid}&export=download&confirm=t`, { redirect: 'follow' });
   } catch {
-    return c.json({ errore: 'Google Drive non risponde: riprova piu\' tardi' }, 502);
+    return c.json({ errore: 'Google Drive non risponde: riprova più tardi' }, 502);
   }
   const dichiarati = Number(risp.headers.get('content-length') ?? 0);
   if (!risp.ok || dichiarati > MAX_BYTE_ALLEGATO) {
-    return c.json({ errore: risp.ok ? 'File troppo grande (massimo 25 MB)' : 'Drive non ha dato il file (forse non e\' piu\' condiviso): caricalo a mano' }, 422);
+    return c.json({ errore: risp.ok ? 'File troppo grande (massimo 25 MB)' : 'Drive non ha dato il file (forse non è più condiviso): caricalo a mano' }, 422);
   }
   const dati = await risp.arrayBuffer();
   if (dati.byteLength === 0 || dati.byteLength > MAX_BYTE_ALLEGATO) return c.json({ errore: 'File vuoto o troppo grande' }, 422);
@@ -393,7 +393,7 @@ async function daDrive(c: Context<Contesto>, id: string) {
   if (!tipo) {
     // Drive risponde con una pagina HTML se il file non è pubblico: non è un referto
     const pagina = /^\s*<(!doctype|html)/i.test(new TextDecoder().decode(byte.subarray(0, 64)));
-    return c.json({ errore: pagina ? 'Drive non ha dato il file (forse non e\' piu\' condiviso): aprilo da Drive e caricalo a mano'
+    return c.json({ errore: pagina ? 'Drive non ha dato il file (forse non è più condiviso): aprilo da Drive e caricalo a mano'
       : `Il file è arrivato, ma è di un tipo che Quadro non archivia (si accettano ${TIPI_AMMESSI})` }, 422);
   }
 

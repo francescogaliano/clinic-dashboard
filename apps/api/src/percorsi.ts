@@ -140,7 +140,7 @@ percorsi.post('/persone/:id/percorsi/unisci', limiteJson, async (c) => {
     .first<{ id: string; data: string; origine_id: string | null }>();
   const [a, b] = [await leggi(d.data.a), await leggi(d.data.b)];
   if (!a || !b) return c.json({ errore: 'Percorso non valido' }, 400);
-  if (a.id === b.id) return c.json({ errore: 'E\' lo stesso percorso' }, 400);
+  if (a.id === b.id) return c.json({ errore: 'È lo stesso percorso' }, 400);
   if (a.origine_id || b.origine_id) return c.json({ errore: "Si uniscono due percorsi dal passo da cui partono" }, 400);
   const [tronco, ramo] = a.data <= b.data ? [a, b] : [b, a];
   // l'ultimo passo del tronco che non viene dopo l'inizio del ramo (il tronco stesso, almeno)

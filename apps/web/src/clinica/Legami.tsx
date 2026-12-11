@@ -62,7 +62,7 @@ export function RichiestoDa({ e, c }: { e: Evento; c: Comuni }) {
           </div>
         );
       })}
-      {orig.length > 1 && <p className="ri-nota">Un esame solo{new Set(orig.map((o) => di.get(o.id))).size > 1 ? ', in piu\' percorsi' : ''}. Ogni richiesta dice cosa chiedeva quel medico; i valori in comune compaiono in tutte.</p>}
+      {orig.length > 1 && <p className="ri-nota">Un esame solo{new Set(orig.map((o) => di.get(o.id))).size > 1 ? ', in più percorsi' : ''}. Ogni richiesta dice cosa chiedeva quel medico; i valori in comune compaiono in tutte.</p>}
       {scegli && <FoglioRichiesta e={e} c={c} da={d.eventi.find((x) => x.id === scegli)!} chiudi={() => setScegli(null)} />}
       {aggiungi && <AggiungiRichiesta e={e} c={c} chiudi={() => setAggiungi(false)} esegui={esegui} />}
     </section>
@@ -150,7 +150,7 @@ export function ValoriRichiesti({ e, c }: { e: Evento; c: Comuni }) {
 type Voce = { k: string; cosa: Cosa; tit: string; sotto: string; ico: string; col: string; gruppo: Gruppo };
 type Gruppo = 'esami' | 'impegni' | 'documenti' | 'medicine';
 const GRUPPI: [Gruppo | 'tutto', string][] = [['tutto', 'Tutto'], ['esami', 'Visite ed esami'], ['impegni', 'Impegni'], ['documenti', 'Documenti'], ['medicine', 'Medicine']];
-const TITOLI_GRUPPO: Record<Gruppo, string> = { esami: 'Visite ed esami fatti', impegni: 'Impegni, anche gia\' fatti', documenti: 'Documenti', medicine: 'Medicine' };
+const TITOLI_GRUPPO: Record<Gruppo, string> = { esami: 'Visite ed esami fatti', impegni: 'Impegni, anche già fatti', documenti: 'Documenti', medicine: 'Medicine' };
 const chiave = (x: Cosa) => `${x.tipo}:${x.id}`;
 
 function voci(d: Dati): Voce[] {

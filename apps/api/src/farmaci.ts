@@ -178,7 +178,7 @@ farmaci.delete('/farmaci/:id', async (c) => {
 
 /* --------------------------------------------------------------- fasi */
 
-const DOPPIA_FASE = { errore: 'Esiste gia\' una fase con questa data: modifica quella invece di aggiungerne un\'altra' };
+const DOPPIA_FASE = { errore: 'Esiste già una fase con questa data: modifica quella invece di aggiungerne un\'altra' };
 
 async function accessoFase(c: Context<Contesto>, faseId: string, serve: Capacita): Promise<Accesso & ({ farmacoId?: string })> {
   const r = await c.env.DB.prepare('SELECT f.persona_id, f.id AS farmaco_id FROM farmaci_fasi x JOIN farmaci f ON f.id = x.farmaco_id WHERE x.id = ?')
@@ -266,7 +266,7 @@ farmaci.post('/farmaci/:id/dosi', limiteJson, async (c) => {
       voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: `farmaci/${farmacoId}/dosi` }),
     ]);
   } catch (e) {
-    if (erroreUnico(e)) return c.json({ errore: 'Dose gia\' registrata' }, 409);
+    if (erroreUnico(e)) return c.json({ errore: 'Dose già registrata' }, 409);
     throw e;
   }
   const dose: Dose = { farmaco_id: farmacoId, giorno: d.data.giorno, slot: d.data.slot, quando, chi: c.get('utente').id };

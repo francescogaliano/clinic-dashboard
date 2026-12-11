@@ -36,12 +36,13 @@ export function FoglioBasso({ titolo, chiudi, children }: { titolo: string; chiu
   return (
     <div className="tf-ov" onClick={(e) => { if (e.target === e.currentTarget) prova(); }} role="dialog" aria-modal="true" aria-label={titolo}>
       <div className="tf-foglio" data-sporco={sporco ? '1' : undefined}
-        onInput={(e) => { const t = e.target as HTMLElement; if (t.matches('input:not([type=file]), textarea, select')) setSporco(true); }}>
+        onInput={(e) => { const t = e.target as HTMLElement; if (t.matches('input:not([type=file]), textarea, select')) setSporco(true); }}
+        onClick={(e) => { if ((e.target as HTMLElement).closest('[role=radio], [role=checkbox]')) setSporco(true); }}>
         <div className="tf-maniglia" aria-hidden="true" />
         <div className="tf-foglio-testa"><h2>{titolo}</h2><button type="button" className="icon" onClick={prova} aria-label="chiudi">✕</button></div>
-        {chiedi && <div className="tf-chiedi" role="alert"><b>Hai scritto qualcosa che non è salvato.</b>
-          <span><button type="button" className="tf-link" onClick={() => setChiedi(false)}>resta e salva</button>
-            <button type="button" className="tf-link rosso" onClick={chiudi}>esci senza salvare</button></span></div>}
+        {chiedi && <div className="tf-chiedi" role="alert"><b>Hai delle modifiche non salvate.</b>
+          <span><button type="button" className="tf-link" onClick={() => setChiedi(false)}>Continua a scrivere</button>
+            <button type="button" className="tf-link rosso" onClick={chiudi}>Lascia com'era</button></span></div>}
         {children}
       </div>
     </div>

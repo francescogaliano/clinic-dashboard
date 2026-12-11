@@ -43,7 +43,7 @@ export function prossimaMossa(s: Impegno): Mossa | null {
       quando: pr === 'U' || pr === 'B' ? oggiIso() : s.entro ?? '9998' };
     case 'fatto': return s.data && gg(s.data) >= 0
       ? { p, ico: '📅', titolo: `«${s.tit}» ${fraQuanto(s.data)}`, nota: `${corto(s.data)}${s.ora ? ` ore ${s.ora}` : ''}${s.dove ? ` · ${s.dove}` : ''}`, quando: s.data }
-      : { p, ico: '✅', titolo: `«${s.tit}» è stato fatto?`, nota: s.data ? `era fissato il ${corto(s.data)}` : 'segnalo quando e\' fatto', quando: s.data ?? '9997' };
+      : { p, ico: '✅', titolo: `«${s.tit}» è stat${s.tipo === 'visita' ? 'a fatta' : 'o fatto'}?`, nota: s.data ? `era fissato il ${corto(s.data)}` : 'segnalo quando è fatto', quando: s.data ?? '9997' };
     case 'referto': return { p, ico: '📥', titolo: `Ritira il referto di «${s.tit}»`, nota: 'caricandolo, il passaggio si spunta da solo', quando: s.data ?? oggiIso() };
     default: return { p, ico: '•', titolo: `${etichetta(p, s)} · «${s.tit}»`, nota: PASSAGGI[p.chiave].mossa, quando: s.data ?? s.entro ?? '9999' };
   }
@@ -128,7 +128,7 @@ export function Passaggi({ s, c, prenota, chiudi, soloElenco = false }: { s: Imp
     <div className="pas">
       {m && !soloElenco && (
         <div className="pas-mossa">
-          <div><b>Prossimo passo:</b> {m.p.chiave === 'altro' ? etichetta(m.p, s) : m.p.chiave === 'fatto' ? (s.data && gg(s.data) >= 0 ? `è ${fraQuanto(s.data)}` : 'segna se e\' stato fatto') : PASSAGGI[m.p.chiave].mossa}
+          <div><b>Prossimo passo:</b> {m.p.chiave === 'altro' ? etichetta(m.p, s) : m.p.chiave === 'fatto' ? (s.data && gg(s.data) >= 0 ? `è ${fraQuanto(s.data)}` : 'segna se è stato fatto') : PASSAGGI[m.p.chiave].mossa}
             {m.nota && <span className="pas-nota"> · {m.nota}</span>}</div>
           {puoScrivere && <div className="pas-az">
             {m.p.chiave === 'prenotazione' && <button className="mini" onClick={prenota}>📌 segna prenotato</button>}
@@ -211,7 +211,7 @@ function FoglioPassaggio({ s, c, p, tocca, chiudi }: { s: Impegno; c: Comuni; p:
       </FoglioBasso>
     );
   }
-  const titolo = p ? etichetta(p, s) : scelta!.eti || 'Un passo in piu\'';
+  const titolo = p ? etichetta(p, s) : scelta!.eti || 'Un passo in più';
   return (
     <FoglioBasso titolo={titolo} chiudi={chiudi}>
       <form className="pas-form" onSubmit={salva}>

@@ -37,7 +37,7 @@ const MODULI: Record<string, Spec> = {
         { k: 'data', eti: 'Quando', tipo: 'data', obbl: true, passato: true, nota: 'il giorno in cui è stato fatto; se è ancora da fare, va in agenda' }, { k: 'ora', eti: 'Ora', tipo: 'ora' }] },
       { campi: [{ k: 'tit', eti: 'Titolo', largo: true, nota: 'es. «Controllo dal cardiologo», «Prelievo di controllo»' }, { k: 'aree', eti: 'Aree', tipo: 'aree', largo: true }] },
       { tit: 'Dove e chi', campi: [{ k: 'dove', eti: 'Dove' }, { k: 'medico_id', eti: 'Medico in rubrica', tipo: 'medico' }, { k: 'chi', eti: 'oppure scrivi chi' }, { k: 'disciplina', eti: 'Disciplina' }] },
-      { tit: 'Referto', campi: [{ k: 'testo', eti: 'Testo del referto o racconto', tipo: 'lungo', largo: true }, { k: 'nasce_da', eti: 'Nasce da', tipo: 'origini', largo: true, nota: 'uno o piu\' passi: la visita che l\'ha prescritto, i risultati mandati al medico…' }] },
+      { tit: 'Referto', campi: [{ k: 'testo', eti: 'Testo del referto o racconto', tipo: 'lungo', largo: true }, { k: 'nasce_da', eti: 'Nasce da', tipo: 'origini', largo: true, nota: 'uno o più passi: la visita che l\'ha prescritto, i risultati mandati al medico…' }] },
     ] },
     agenda: { tit: 'impegno', percorso: 'agenda', lista: (x) => x.agenda, sez: [
       { campi: [{ k: 'tit', eti: 'Che cosa', obbl: true, largo: true }, { k: 'tipo', eti: 'Tipo', tipo: 'scelta', opzioni: TIPI_IMPEGNO.map((t) => [t, TIPI_EVENTO[t]?.eti ?? t]) }] },
@@ -51,7 +51,7 @@ const MODULI: Record<string, Spec> = {
         { k: 'porta', eti: 'Da portare', tipo: 'lungo', nota: 'una cosa per riga: diventa una lista da spuntare' }, { k: 'note', eti: 'Perché', tipo: 'lungo' },
         { k: 'domande', eti: 'Domande per il medico', tipo: 'lungo', largo: true }, { k: 'accompagna', eti: 'Chi accompagna', nota: 'es. Marco, passa alle 7:45' },
         { k: 'per_id', eti: 'Serve per', tipo: 'impegno', nota: 'l\'impegno che questo prepara' },
-        { k: 'nasce_da', eti: 'Nasce da', tipo: 'origini', largo: true, nota: 'la visita che l\'ha prescritto, o piu\' passi insieme' }] },
+        { k: 'nasce_da', eti: 'Nasce da', tipo: 'origini', largo: true, nota: 'la visita che l\'ha prescritto, o più passi insieme' }] },
     ] },
     farmaci: { tit: 'medicina', percorso: 'farmaci', lista: (x) => x.farmaci, sez: [
       { campi: [{ k: 'nome', eti: 'Nome', obbl: true }, { k: 'principio', eti: 'Principio attivo' }, { k: 'perche', eti: 'A cosa serve', largo: true, nota: 'con le parole del medico' }] },
@@ -90,7 +90,7 @@ const PICKER: [string, string, string, string][] = [
   ['da-visita', '📅 Una visita da fare', 'var(--visita)', 'da prenotare o già prenotata'],
   ['da-esame', '🔬 Un esame da fare', 'var(--esame)', 'del sangue, un\'ecografia, una risonanza…'],
   ['sentire', '📞 Sentire il medico', 'var(--visita)', 'una telefonata, un messaggio, una email'],
-  ['agenda', '📌 Un promemoria', 'var(--nota)', 'una ricetta da rinnovare, un certificato, altro'],
+  ['promemoria', '📌 Un promemoria', 'var(--nota)', 'una ricetta da rinnovare, un certificato, altro'],
   ['Già fatto', '', '', ''],
   ['visita', '🏥 Una visita fatta', 'var(--visita)', 'con cosa ha detto il medico'],
   ['sentito', '✉️ Ho sentito il medico', 'var(--visita)', 'per email, telefono o messaggio'],
@@ -112,7 +112,9 @@ const PICKER: [string, string, string, string][] = [
 /** `uscita`: un modulo con dati non salvati la riempie, così chiudere da fuori passa da lui e chiede cosa fare. */
 type Props = { richiesta: Richiesta; d: Dati; aree: Aree; personaId: string; chiudi: () => void; cambia: (r: Richiesta) => void; salvato: () => Promise<void>; uscita?: MutableRefObject<(() => void) | null>;
   /** ricarica i dati senza chiudere: per passare a un modulo che segue («Cosa ha prescritto?») */
-  ricarica?: () => Promise<void> };
+  ricarica?: () => Promise<void>;
+  /** dopo aver creato una cosa nuova, la si apre nel suo pannello (si vede subito dov'è finita) */
+  apriDopo?: (tab: string, id: string) => void };
 
 export function Modulo(p0: Props) {
   const { richiesta, chiudi } = p0;
@@ -178,7 +180,7 @@ const COSA_NASCE: [string, string, string, string][] = [
   ['agenda-sentire', '📞', 'Sentire il medico', 'da fare: telefonata, messaggio o email, per esempio per dargli i risultati'],
   ['agenda-esame', '🔬', 'Un esame da fare', 'prescritto dopo questi passi'],
   ['farmaco', '💊', 'Una medicina', 'iniziata o cambiata dopo questi passi'],
-  ['nota', '📝', 'Una nota', 'per ricordare cosa e\' venuto fuori'],
+  ['nota', '📝', 'Una nota', 'per ricordare cosa è venuto fuori'],
 ];
 function Riunisci({ richiesta, d, chiudi, cambia }: Props) {
   // id: il passo da cui si parte (o più passi, separati da virgole: da «Collega a un altro percorso»)
@@ -238,6 +240,7 @@ function iniziali(cosa: string, d: Dati): { tipo: string; v: Valori } {
   if (['visita', 'esame', 'imaging', 'nota', 'terapia'].includes(cosa)) return { tipo: 'eventi', v: { tipo: cosa, data: oggi, aree: [] } };
   if (cosa === 'sentito') return { tipo: 'eventi', v: { tipo: 'visita', modalita: 'email', tit: 'Sentito il medico', data: oggi, aree: [] } };
   if (cosa === 'sentire') return { tipo: 'agenda', v: { tipo: 'sentire', tit: 'Sentire il medico', aree: [] } };
+  if (cosa === 'promemoria') return { tipo: 'agenda', v: { tipo: 'altro', tit: '', aree: [] } };
   if (cosa === 'da-visita' || cosa === 'da-esame') return { tipo: 'agenda', v: { tipo: cosa === 'da-visita' ? 'visita' : 'esame', tit: '', aree: [] } };
   if (cosa.startsWith('nasce:')) {
     /* da «Riunisci passi»: nasce:<cosa>:<id,id,…> — origini e aree dai passi scelti */
@@ -270,7 +273,7 @@ function iniziali(cosa: string, d: Dati): { tipo: string; v: Valori } {
   return { tipo: cosa, v: {} };
 }
 
-function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato, uscita, cambia, ricarica }: Props) {
+function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato, uscita, cambia, ricarica, apriDopo }: Props) {
   const nuova = richiesta.id === null;
   const { tipo, v: v0 } = useMemo(() => (nuova ? iniziali(richiesta.cosa, d) : { tipo: richiesta.cosa, v: {} }), [nuova, richiesta.cosa, d]);
   const spec = MODULI[tipo]!;
@@ -326,6 +329,7 @@ function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato, uscita
         return;
       }
       await salvato();
+      if (nuova && id && (tipo === 'agenda' || tipo === 'eventi')) apriDopo?.(tipo === 'agenda' ? 'agenda' : 'storia', id);
     } catch (x) { setErrore(messaggio(x)); } finally { setInvio(false); }
   }
   async function elimina() {
@@ -338,9 +342,9 @@ function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato, uscita
     <form onSubmit={salva} ref={formRef} noValidate>
       <Testa tit={tipo === 'agenda' && TIPI_EVENTO[String(v.tipo)]
         ? `${nuova ? '' : 'Modifica: '}${nuova ? TIPI_EVENTO[String(v.tipo)]!.eti : TIPI_EVENTO[String(v.tipo)]!.eti.toLowerCase()} da fare`
-        : tipo === 'eventi' && TIPI_EVENTO[String(v.tipo)] ? (nuova ? ({ visita: 'Una visita fatta', esame: 'Un esame fatto', imaging: 'Un esame per immagini fatto', nota: 'Un sintomo o un episodio', terapia: 'Un cambio di terapia' } as Record<string, string>)[String(v.tipo)] ?? 'Una cosa fatta' : `Modifica: ${TIPI_EVENTO[String(v.tipo)]!.eti.toLowerCase()}`)
+        : tipo === 'eventi' && TIPI_EVENTO[String(v.tipo)] ? (nuova ? (v.modalita && v.modalita !== 'presenza' ? 'Ho sentito il medico' : ({ visita: 'Una visita fatta', esame: 'Un esame fatto', imaging: 'Un esame per immagini fatto', nota: 'Un sintomo o un episodio', terapia: 'Un cambio di terapia' } as Record<string, string>)[String(v.tipo)] ?? 'Una cosa fatta') : `Modifica: ${TIPI_EVENTO[String(v.tipo)]!.eti.toLowerCase()}`)
         : `${nuova ? 'Nuovo' : 'Modifica'}: ${spec.tit}`} chiudi={esci} />
-      {!nuova && v.tit ? <p className="mod-di">di «{String(v.tit || v.nome || '')}»</p> : !nuova && v.nome ? <p className="mod-di">di «{String(v.nome)}»</p> : null}
+      {!nuova && (partenza.tit || partenza.nome) ? <p className="mod-di">di «{String(partenza.tit || partenza.nome)}»</p> : null}
       <div className="mbody">
         {spec.sez.map((s, i) => (
           <Sez key={i} tit={s.tit} riassunto={riassuntoSez(s, v, d, aree)} aperto={nuova && i === spec.sez.findIndex((x) => x.tit)}>
@@ -363,7 +367,7 @@ function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato, uscita
       </div>
       {chiedi ? (
         <div className="mfoot esci-chiedi" role="alertdialog" aria-label="Non hai salvato">
-          <p><b>{nuova ? 'Non e\' ancora salvato.' : 'Hai delle modifiche non salvate.'}</b> Cosa vuoi fare?</p>
+          <p><b>{nuova ? 'Non è ancora salvato.' : 'Hai delle modifiche non salvate.'}</b> Cosa vuoi fare?</p>
           <button type="button" className="primary" disabled={invio} onClick={() => { setChiedi(false); formRef.current?.requestSubmit(); }}>Salva</button>
           <button type="button" className="ghost" onClick={() => setChiedi(false)}>Continua a scrivere</button>
           <button type="button" className="danger" onClick={chiudi}>{nuova ? 'Esci senza salvare' : 'Lascia com\'era'}</button>
@@ -401,7 +405,7 @@ function riassuntoSez(s: Sezione, v: Valori, d: Dati, aree: Aree): string {
       : c.tipo === 'aree' ? (x as string[]).map((a) => aree.nome(a)).join(', ')
       : c.tipo === 'medico' ? d.medici.find((m) => m.id === x)?.nome ?? ''
       : c.tipo === 'impegno' ? d.agenda.find((m) => m.id === x)?.tit ?? ''
-      : c.tipo === 'euro' ? `€ ${String(x)}`
+      : c.tipo === 'euro' ? (typeof x === 'number' ? (x / 100).toLocaleString('it-IT', { style: 'currency', currency: 'EUR', useGrouping: true }) : `${String(x)} €`)
       : c.tipo === 'scelta' ? (c.opzioni?.find(([k]) => k === x)?.[1] ?? String(x))
       : typeof x === 'string' ? x.split('\n')[0]! : '';
     if (testo) pezzi.push(testo.length > 28 ? `${testo.slice(0, 27)}…` : testo);
@@ -641,8 +645,8 @@ type CampiDoc = { tipo_doc: TipoDocumento; etichetta: string; data_doc: string; 
 
 const ESEMPI_TITOLO: Partial<Record<TipoDocumento, string>> = {
   referto: 'es. Referto ecografia addome', lettera_dimissione: 'es. Dimissione cardiologia, ottobre', impegnativa: 'es. Impegnativa visita oculistica',
-  ricetta: 'es. Ricetta atorvastatina', certificato: 'es. Certificato idoneita\' sportiva', esenzione: 'es. Esenzione 031',
-  piano_terapeutico: 'es. Piano terapeutico insulina', invalidita: 'es. Verbale invalidita\' civile', documento_identita: 'es. Tessera sanitaria',
+  ricetta: 'es. Ricetta atorvastatina', certificato: 'es. Certificato idoneità sportiva', esenzione: 'es. Esenzione 031',
+  piano_terapeutico: 'es. Piano terapeutico insulina', invalidita: 'es. Verbale invalidità civile', documento_identita: 'es. Tessera sanitaria',
   fattura: 'es. Fattura visita privata', consenso: 'es. Consenso intervento cataratta',
 };
 
@@ -658,13 +662,19 @@ const SCELTE: [Scelta, string, string][] = [
   ['esame', '📡', 'Prescrive un esame'], ['ricetta', '📝', 'La ricetta la fa un altro medico'], ['visita', '🩺', 'Prescrive una visita'],
   ['medicina', '💊', 'Cambia o aggiunge una medicina'], ['controllo', '📅', 'Rivederci fra un po\''], ['parere', '💬', 'Solo un parere, niente da fare'],
 ];
-function ModuloPrescrizioni({ richiesta, d, personaId, chiudi, salvato, cambia }: Props) {
+function ModuloPrescrizioni({ richiesta, d, personaId, chiudi, salvato, cambia, uscita }: Props) {
   const visita = d.eventi.find((e) => e.id === richiesta.id);
   const medicoVisita = visita?.medico_id ? d.medici.find((m) => m.id === visita.medico_id) : null;
   const chiE = medicoVisita?.nome || visita?.chi || '';
   type Voce = { tit: string; tipo: 'esame' | 'imaging' | 'visita'; entro: string };
   const [scelte, setScelte] = useState<Set<Scelta>>(new Set());
   const [testo, setTesto] = useState(visita?.testo ?? '');
+  /* chiudere con qualcosa di scritto o scelto: prima si chiede (come in tutti gli altri fogli) */
+  const [chiedi, setChiedi] = useState(false);
+  const formP = useRef<HTMLFormElement>(null);
+  const sporcoP = testo !== (visita?.testo ?? '') || scelte.size > 0;
+  const esciP = () => (sporcoP ? setChiedi(true) : chiudi());
+  useEffect(() => { if (uscita) uscita.current = esciP; return () => { if (uscita) uscita.current = null; }; });
   const [esami, setEsami] = useState<Voce[]>([{ tit: '', tipo: 'esame', entro: '' }]);
   const [visite, setVisite] = useState<Voce[]>([{ tit: '', tipo: 'visita', entro: '' }]);
   const [ricettaDa, setRicettaDa] = useState(() => d.medici.find((m) => /medic\w* di base|mmg|famiglia/i.test(`${m.specialita} ${m.nome}`))?.id ?? '');
@@ -731,8 +741,8 @@ function ModuloPrescrizioni({ richiesta, d, personaId, chiudi, salvato, cambia }
     </div>
   );
   return (
-    <form onSubmit={salva} noValidate>
-      <Testa tit="Cosa ha detto il medico?" chiudi={chiudi} />
+    <form onSubmit={salva} noValidate ref={formP}>
+      <Testa tit="Cosa ha detto il medico?" chiudi={esciP} />
       <div className="mbody ch">
         {visita && <p className="tf-lab ch-di">{[chiE || visita.tit, medicoVisita?.specialita, NOMI_MODALITA[visita.modalita], corto(visita.data)].filter(Boolean).join(' · ')}</p>}
         <label className="ch-testo"><span className="ch-h">In breve, cosa ha detto</span>
@@ -780,10 +790,19 @@ function ModuloPrescrizioni({ richiesta, d, personaId, chiudi, salvato, cambia }
         </section>}
         {errore && <p className="alrt" role="alert" style={{ marginTop: 10 }}>{errore}</p>}
       </div>
-      <div className="mfoot">
-        <button className="primary" disabled={invio}>{invio ? 'Salvo…' : 'Salva'}</button>
-        <button type="button" className="ghost" onClick={chiudi}>Annulla</button>
-      </div>
+      {chiedi ? (
+        <div className="mfoot esci-chiedi" role="alertdialog" aria-label="Non hai salvato">
+          <p><b>Hai delle modifiche non salvate.</b> Cosa vuoi fare?</p>
+          <button type="button" className="primary" disabled={invio} onClick={() => { setChiedi(false); formP.current?.requestSubmit(); }}>Salva</button>
+          <button type="button" className="ghost" onClick={() => setChiedi(false)}>Continua a scrivere</button>
+          <button type="button" className="danger" onClick={chiudi}>Lascia com'era</button>
+        </div>
+      ) : (
+        <div className="mfoot">
+          <button className="primary" disabled={invio}>{invio ? 'Salvo…' : 'Salva'}</button>
+          <button type="button" className="ghost" onClick={esciP}>Annulla</button>
+        </div>
+      )}
     </form>
   );
 }
@@ -823,7 +842,7 @@ function ModuloDocumento({ richiesta, d, personaId, chiudi, salvato }: Props) {
 
   async function salva(ev: FormEvent) {
     ev.preventDefault();
-    if (!v.etichetta.trim()) { setErrore('Dai un titolo al documento: e\' quello che leggerai nell\'archivio'); return; }
+    if (!v.etichetta.trim()) { setErrore('Dai un titolo al documento: è quello che leggerai nell\'archivio'); return; }
     setInvio(true); setErrore(undefined);
     try {
       const descr = { tipo_doc: v.tipo_doc, etichetta: v.etichetta.trim(), data_doc: v.data_doc || null, emesso_da: v.emesso_da.trim(),

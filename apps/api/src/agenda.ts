@@ -76,7 +76,7 @@ async function riferimenti(db: D1Database, personaId: string, m: { aree?: string
   if (m.anche_da) { const e = await controllaOrigini(db, personaId, m.anche_da); if (e) return e; }
   if (m.medico_id && !(await dellaPersona(db, 'medici', m.medico_id, personaId))) return 'Medico non valido';
   if (m.per_id) {
-    if (m.per_id === id) return 'Un impegno non puo\' preparare se stesso';
+    if (m.per_id === id) return 'Un impegno non può preparare se stesso';
     if (!(await dellaPersona(db, 'scadenze', m.per_id, personaId))) return 'Impegno collegato non valido';
     if (id && (await creaCiclo(db, id, m.per_id))) return 'Collegamento circolare fra impegni';
   }
@@ -275,7 +275,7 @@ agenda.post('/agenda/:id/fatto', limiteJson, async (c) => {
   let eventoId = d.data.evento_id;
   const nuovo: D1PreparedStatement[] = [];
   if (!eventoId && d.data.crea) {
-    if (d.data.crea.data > oggi) return c.json({ errore: 'Non si puo\' segnare fatto nel futuro' }, 400);
+    if (d.data.crea.data > oggi) return c.json({ errore: 'Non si può segnare fatto nel futuro' }, 400);
     const s = await c.env.DB.prepare('SELECT tit, tipo, disciplina, dove, chi, medico_id, origine_id, fatto FROM scadenze WHERE id = ?').bind(id)
       .first<{ tit: string; tipo: string; disciplina: string; dove: string; chi: string; medico_id: string | null; origine_id: string | null; fatto: number }>();
     if (!s) return c.json({ errore: 'Impegno non trovato' }, 404);

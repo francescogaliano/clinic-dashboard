@@ -160,7 +160,7 @@ passkey.patch('/:id', richiediUtente, async (c) => {
     const r = await c.env.DB.prepare('UPDATE passkey SET nome = ? WHERE id = ? AND utente_id = ?').bind(d.data.nome, c.req.param('id'), io.id).run();
     if (r.meta.changes !== 1) return c.json({ errore: 'Non trovato' }, 404);
   } catch {
-    return c.json({ errore: 'Hai gia\' un dispositivo con questo nome' }, 409);
+    return c.json({ errore: 'Hai già un dispositivo con questo nome' }, 409);
   }
   const r = await c.env.DB.prepare('SELECT id, nome, creata, ultimo_uso, sincronizzata FROM passkey WHERE id = ?').bind(c.req.param('id')).first<Riga>();
   return c.json(mia(r!));

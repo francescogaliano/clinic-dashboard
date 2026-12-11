@@ -126,8 +126,8 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
     { n: 'Prossimi passi', st: n.tanti > 0 ? 'ok' : e.testo.trim() ? 'ora' : '', fai: () => { if (!apriEVai(`nato-${e.id}`)) prescrivi(); }, aiuto: n.tanti > 0 ? 'vedi i prossimi passi e aggiungine' : 'esami, medicine, controlli chiesti' },
   ] : [
     { n: imaging ? 'Fatto' : 'Esame fatto', st: 'ok', fai: () => setFoglio('fatto'), aiuto: 'cambia, o rimettilo da fare' },
-    { n: 'Esito', st: st.esito ? 'ok' : 'ora', fai: () => setFoglio('esito'), aiuto: st.esito ? 'vedi o torna indietro' : 'carica il referto' },
-    { n: 'Al medico', st: st.portato ? 'ok' : st.esito ? 'ora' : '', fai: () => { if (!apriEVai(`nato-${e.id}`)) prossimo(); }, aiuto: 'la visita in cui l\'hai portato' },
+    { n: st.esitoStato === 'non_arriva' ? 'Non arriva' : 'Esito', st: st.esito ? 'ok' : 'ora', fai: () => setFoglio('esito'), aiuto: st.esito ? 'vedi o torna indietro' : 'carica il referto' },
+    { n: 'Al medico', st: st.portato ? 'ok' : st.esito && st.esitoStato !== 'non_arriva' ? 'ora' : '', fai: () => { if (!apriEVai(`nato-${e.id}`)) prossimo(); }, aiuto: 'la visita in cui l\'hai portato' },
   ];
 
   /* «Adesso»: una frase e un pulsante */

@@ -1417,3 +1417,5 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .im .dt-sez{padding-left:16px; padding-right:16px}
 .im .ri-testa{flex-wrap:wrap; gap:6px}
 .lead .act, button.mini{min-height:36px}
+.im-mod-t{min-height:32px; padding:4px 10px}
+.im-fasi button{min-height:44px}

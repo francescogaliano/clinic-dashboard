@@ -27,7 +27,7 @@ for (const p of ['/persone/:id/analiti', '/persone/:id/analiti/*', '/persone/:id
 const erroreVincolo = (e: unknown) => e instanceof Error && /constraint failed/i.test(e.message);
 const erroreUnico = (e: unknown) => e instanceof Error && /UNIQUE constraint failed/i.test(e.message);
 const erroreCatalogo = (e: unknown) => erroreUnico(e) && /catalogo/.test((e as Error).message);
-const DOPPIONE_CATALOGO = 'Un altro parametro e\' gia\' collegato a questa voce del catalogo: sono lo stesso, vanno fusi';
+const DOPPIONE_CATALOGO = 'Un altro parametro è già collegato a questa voce del catalogo: sono lo stesso, vanno fusi';
 
 
 /* ================================================================ parametri */
@@ -101,7 +101,7 @@ misure.post('/persone/:id/analiti', limiteJson, async (c) => {
     ]);
   } catch (e) {
     if (erroreCatalogo(e)) return c.json({ errore: DOPPIONE_CATALOGO }, 409);
-    if (erroreUnico(e)) return c.json({ errore: 'Esiste gia\' un parametro con questo nome' }, 409);
+    if (erroreUnico(e)) return c.json({ errore: 'Esiste già un parametro con questo nome' }, 409);
     throw e;
   }
   const [creato] = await caricaAnaliti(c.env.DB, acc.personaId, id);
@@ -136,7 +136,7 @@ misure.patch('/analiti/:id', limiteJson, async (c) => {
     await c.env.DB.batch(istruzioni);
   } catch (e) {
     if (erroreCatalogo(e)) return c.json({ errore: DOPPIONE_CATALOGO }, 409);
-    if (erroreUnico(e)) return c.json({ errore: 'Esiste gia\' un parametro con questo nome' }, 409);
+    if (erroreUnico(e)) return c.json({ errore: 'Esiste già un parametro con questo nome' }, 409);
     throw e;
   }
   const [agg] = await caricaAnaliti(c.env.DB, acc.personaId, id);
@@ -301,8 +301,8 @@ misure.post('/analiti/:id/separa', limiteJson, async (c) => {
   const db = c.env.DB;
   const [sorgente] = await caricaAnaliti(db, acc.personaId, id);
   const voce = catalogo ? VOCI.get(catalogo)! : null;
-  if (voce && voce.grandezza !== grandezza) return c.json({ errore: 'La voce del catalogo e\' di un\'altra grandezza' }, 400);
-  if (sorgente!.catalogo && VOCI.get(sorgente!.catalogo)!.grandezza === grandezza) return c.json({ errore: 'Queste misure sono gia\' nel parametro giusto' }, 400);
+  if (voce && voce.grandezza !== grandezza) return c.json({ errore: 'La voce del catalogo è di un\'altra grandezza' }, 400);
+  if (sorgente!.catalogo && VOCI.get(sorgente!.catalogo)!.grandezza === grandezza) return c.json({ errore: 'Queste misure sono già nel parametro giusto' }, 400);
   const tutte = (await db.prepare('SELECT id, um FROM misure WHERE analita_id = ?').bind(id).all<{ id: string; um: string }>()).results;
   const da = tutte.filter((m) => grandezzaDi(m.um) === grandezza).map((m) => m.id);
   if (!da.length) return c.json({ errore: 'Nessuna misura di questa grandezza' }, 400);
@@ -344,8 +344,8 @@ async function nomeInUso(db: D1Database, personaId: string, nome: string, esclud
     db.prepare('SELECT analita_id AS id, alias AS v FROM alias_analiti WHERE persona_id = ?').bind(personaId),
   ]);
   const trova = (r: D1Result | undefined) => ((r?.results ?? []) as { id: string; v: string }[]).find((x) => x.id !== escludi && normalizzaNome(x.v) === n);
-  if (trova(nomi)) return 'Esiste gia\' un parametro con questo nome: se sono lo stesso, fondili';
-  if (trova(alias)) return 'Questo nome e\' gia\' un sinonimo di un altro parametro';
+  if (trova(nomi)) return 'Esiste già un parametro con questo nome: se sono lo stesso, fondili';
+  if (trova(alias)) return 'Questo nome è già un sinonimo di un altro parametro';
   return null;
 }
 
@@ -358,11 +358,11 @@ misure.post('/analiti/:id/alias', limiteJson, async (c) => {
   const conflitto = await nomeInUso(c.env.DB, acc.personaId, d.data.alias, id);
   if (conflitto) return c.json({ errore: conflitto }, 409);
   const proprioNome = await c.env.DB.prepare('SELECT nome FROM analiti WHERE id = ?').bind(id).first<{ nome: string }>();
-  if (proprioNome && normalizzaNome(proprioNome.nome) === normalizzaNome(d.data.alias)) return c.json({ errore: 'E\' gia\' il nome del parametro' }, 409);
+  if (proprioNome && normalizzaNome(proprioNome.nome) === normalizzaNome(d.data.alias)) return c.json({ errore: 'È già il nome del parametro' }, 409);
   try {
     await c.env.DB.prepare('INSERT INTO alias_analiti (persona_id, alias, analita_id) VALUES (?, ?, ?)').bind(acc.personaId, d.data.alias, id).run();
   } catch (e) {
-    if (erroreUnico(e)) return c.json({ errore: 'Questo sinonimo e\' gia\' usato' }, 409);
+    if (erroreUnico(e)) return c.json({ errore: 'Questo sinonimo è già usato' }, 409);
     throw e;
   }
   const [agg] = await caricaAnaliti(c.env.DB, acc.personaId, id);
@@ -466,7 +466,7 @@ misure.post('/fusioni/:id/annulla', async (c) => {
   if (!f) return c.json({ errore: 'Non trovato' }, 404);
   const acc = await accessoPersona(c, f.persona_id, 'scrivere');
   if (acc instanceof Response) return acc;
-  if (f.annullata) return c.json({ errore: 'Questa unione e\' gia\' stata annullata' }, 409);
+  if (f.annullata) return c.json({ errore: 'Questa unione è già stata annullata' }, 409);
   if (Date.parse(f.creato) < Date.now() - GIORNI_ANNULLA_FUSIONE * 86400000) return c.json({ errore: `Si può annullare solo entro ${GIORNI_ANNULLA_FUSIONE} giorni` }, 409);
   const o = JSON.parse(f.origine) as {
     id: string; nome: string; comune: string; spiega: string; area_id: string; disciplina: string; tipo: string; um: string; loinc: string | null; catalogo: string | null;
@@ -474,7 +474,7 @@ misure.post('/fusioni/:id/annulla', async (c) => {
     pannelli: { pannello_id: string; ordine: number }[]; verso_prima: { loinc: string | null; catalogo: string | null };
     richieste?: { evento_id: string; da_id: string }[]; richieste_spostate?: { evento_id: string; da_id: string }[];
   };
-  if (await db.prepare('SELECT 1 FROM analiti WHERE id = ?').bind(o.id).first()) return c.json({ errore: 'Il parametro esiste gia\'' }, 409);
+  if (await db.prepare('SELECT 1 FROM analiti WHERE id = ?').bind(o.id).first()) return c.json({ errore: 'Il parametro esiste già' }, 409);
   const conflitto = await db.prepare(`SELECT nome FROM analiti WHERE persona_id = ? AND lower(trim(nome)) = lower(trim(?))`).bind(f.persona_id, o.nome).first();
   if (conflitto) return c.json({ errore: `C'è già un altro parametro chiamato «${o.nome}»: rinominalo e riprova` }, 409);
   const v = f.verso_id;
@@ -505,7 +505,7 @@ misure.post('/fusioni/:id/annulla', async (c) => {
     voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'analiti/' + o.id, dettaglio: { separato_da: v } }),
   );
   try { await db.batch(istruzioni); } catch (e) {
-    if (erroreCatalogo(e)) return c.json({ errore: 'La voce del catalogo ora e\' di un altro parametro: scollegalo e riprova' }, 409);
+    if (erroreCatalogo(e)) return c.json({ errore: 'La voce del catalogo ora è di un altro parametro: scollegalo e riprova' }, 409);
     throw e;
   }
   const [riavuto] = await caricaAnaliti(db, f.persona_id, o.id);

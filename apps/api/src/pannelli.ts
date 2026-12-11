@@ -43,7 +43,7 @@ async function verifica(db: D1Database, personaId: string, m: { nome?: string | 
   if (m.nome !== undefined) {
     const n = normalizzaNome(m.nome);
     const altri = (await db.prepare('SELECT id, nome FROM pannelli WHERE persona_id = ?').bind(personaId).all<{ id: string; nome: string }>()).results;
-    if (altri.some((p) => p.id !== escludi && normalizzaNome(p.nome) === n)) return { stato: 409, errore: 'Esiste gia\' un pannello con questo nome' };
+    if (altri.some((p) => p.id !== escludi && normalizzaNome(p.nome) === n)) return { stato: 409, errore: 'Esiste già un pannello con questo nome' };
   }
   return null;
 }

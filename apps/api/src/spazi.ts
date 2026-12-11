@@ -324,7 +324,7 @@ spazi.delete('/persone/:id', async (c) => {
   const personaId = c.req.param('id');
   const acc = await ruoloSullaPersona(c.env.DB, personaId, io.id);
   if (!acc || !puo(acc.ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
-  if (!puo(acc.ruolo, 'gestire')) return c.json({ errore: 'Solo il titolare puo\' eliminare una persona' }, 403);
+  if (!puo(acc.ruolo, 'gestire')) return c.json({ errore: 'Solo il titolare può eliminare una persona' }, 403);
   const p = await c.env.DB.prepare('SELECT nome FROM persone WHERE id = ?').bind(personaId).first<{ nome: string }>();
   const conferma = c.req.query('conferma') ?? '';
   if (!p || conferma.trim().toLowerCase() !== p.nome.trim().toLowerCase()) return c.json({ errore: 'Per confermare scrivi il nome della persona' }, 400);
@@ -394,7 +394,7 @@ spazi.post('/spazi/:id/inviti', async (c) => {
   const spazioId = c.req.param('id');
   const ruolo = await ruoloNelloSpazio(c.env.DB, spazioId, io.id);
   if (!puo(ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
-  if (!puo(ruolo, 'gestire')) return c.json({ errore: 'Solo il titolare puo\' invitare' }, 403);
+  if (!puo(ruolo, 'gestire')) return c.json({ errore: 'Solo il titolare può invitare' }, 403);
   const d = NuovoInvito.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
 
@@ -575,7 +575,7 @@ spazi.patch('/spazi/:id', async (c) => {
   const spazioId = c.req.param('id');
   const ruolo = await ruoloNelloSpazio(c.env.DB, spazioId, io.id);
   if (!puo(ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
-  if (!puo(ruolo, 'gestire')) return c.json({ errore: 'Solo il responsabile puo\' rinominare il gruppo' }, 403);
+  if (!puo(ruolo, 'gestire')) return c.json({ errore: 'Solo il responsabile può rinominare il gruppo' }, 403);
   const d = RinominaSpazio.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   await c.env.DB.batch([
@@ -596,7 +596,7 @@ spazi.delete('/spazi/:id', async (c) => {
   const spazioId = c.req.param('id');
   const ruolo = await ruoloNelloSpazio(c.env.DB, spazioId, io.id);
   if (!puo(ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
-  if (!puo(ruolo, 'gestire')) return c.json({ errore: 'Solo il responsabile puo\' eliminare il gruppo' }, 403);
+  if (!puo(ruolo, 'gestire')) return c.json({ errore: 'Solo il responsabile può eliminare il gruppo' }, 403);
   const PIENO = { errore: 'Nel gruppo ci sono ancora persone: spostale o eliminale prima' };
   if (await c.env.DB.prepare('SELECT 1 FROM persone WHERE spazio_id = ? LIMIT 1').bind(spazioId).first()) return c.json(PIENO, 409);
   const vuoto = 'NOT EXISTS (SELECT 1 FROM persone WHERE spazio_id = ?1)';   // di nuovo nell'istruzione: niente corse

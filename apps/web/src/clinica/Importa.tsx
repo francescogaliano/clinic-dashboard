@@ -15,7 +15,7 @@ const PAROLE: [string, string][] = [['eventi', 'visite, esami e note'], ['misure
 
 function riepiloga(testo: string): Riepilogo {
   let f: Record<string, unknown>;
-  try { f = JSON.parse(testo) as Record<string, unknown>; } catch { throw new Error('Il file non e\' leggibile: usa quello di «Esporta tutto (JSON)» della vecchia app'); }
+  try { f = JSON.parse(testo) as Record<string, unknown>; } catch { throw new Error('Il file non è leggibile: usa quello di «Esporta tutto (JSON)» della vecchia app'); }
   if (!f || !Array.isArray(f.eventi)) throw new Error('Non sembra un file della vecchia app: usa «Esporta tutto (JSON)»');
   const n = (k: string) => (Array.isArray(f[k]) ? (f[k] as unknown[]).length : 0);
   const allegati = (f.eventi as { allegati?: unknown[]; driveUrl?: string }[]).reduce((t, e) => t + (e.allegati?.length ?? (e.driveUrl ? 1 : 0)), 0);
@@ -97,7 +97,7 @@ export function RecuperaDrive({ personaId, fatto }: { personaId: string; fatto: 
 
   return (
     <div className="box" style={{ margin: '10px 0', borderLeft: '4px solid #2E5FA3' }}>
-      <p style={{ margin: 0 }}>☁️ <b>{lista.length} {lista.length === 1 ? 'documento e\' ancora' : 'documenti sono ancora'} su Google Drive.</b>{' '}
+      <p style={{ margin: 0 }}>☁️ <b>{lista.length} {lista.length === 1 ? 'documento è ancora' : 'documenti sono ancora'} su Google Drive.</b>{' '}
         Portali nell'archivio, così restano anche se un giorno il link smette di funzionare.</p>
       <p style={{ margin: '8px 0 0' }}>
         <button className="mini" disabled={inCorso} onClick={() => void recupera()}>{inCorso ? `Recupero ${fatti} di ${lista.length}…` : 'Recupera i file'}</button>

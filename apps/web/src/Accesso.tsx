@@ -156,7 +156,7 @@ function Codice({ email, cambia, onEntrato, passi }: { email: string; cambia: ()
         <input id="acc-codice" ref={campo} name="codice" value={codice} onChange={(e) => scrivi(e.target.value)} autoComplete="one-time-code"
           inputMode="numeric" pattern="\d{6}" maxLength={6} autoFocus aria-invalid={errore ? true : undefined} aria-describedby="acc-codice-nota" />
       </div>
-      <p id="acc-codice-nota" className="acc-nota">{invio ? 'Verifico…' : 'Puoi anche incollarlo: entra da solo appena e\' completo.'}</p>
+      <p id="acc-codice-nota" className="acc-nota">{invio ? 'Verifico…' : 'Puoi anche incollarlo: entra da solo appena è completo.'}</p>
       {errore && <p role="alert" className="acc-err">{errore}</p>}
       {posta && <p style={{ margin: '14px 0 0' }}><a className="acc-sec" href={posta[1]} target="_blank" rel="noopener noreferrer">{posta[0]}</a></p>}
       <div className="acc-box">

@@ -3,6 +3,8 @@
  * da fissare, fatti. Un impegno che ne prepara un altro nello stesso blocco
  * compare annidato sotto di lui (un solo livello, mai catene).
  */
+import { nomeFatto } from './Impegno';
+import { Modifichi } from './Apri';
 import { CollegatoA } from './Legami';
 import { LinkDoc } from './Documenti';
 import { useEffect, useState } from 'react';
@@ -101,7 +103,7 @@ export function passoBreve(s: Impegno): string | null {
     case 'impegnativa': return "chiedere l'impegnativa";
     case 'prenotazione': return 'prenotare';
     case 'ticket': return 'pagare il ticket';
-    case 'fatto': return s.data && gg(s.data) >= 0 ? null : 'segnare se e\' stato fatto';
+    case 'fatto': return s.data && gg(s.data) >= 0 ? null : 'segnare se è stato fatto';
     case 'referto': return 'ritirare il referto';
     case 'riportato': return 'portare il referto allo specialista';
     case 'fattura': return 'allegare la fattura';
@@ -129,7 +131,7 @@ export function AgendaRighe({ c, area, conFatti = false }: { c: Comuni; area: st
   const blocchi: [string, Impegno[]][] = [
     ['In ritardo', ap.filter((s) => blocco(s) === 'late')],
     ['Entro un mese', ap.filter((s) => blocco(s) === 'm1')],
-    ['Piu\' avanti', ap.filter((s) => blocco(s) === 'dopo')],
+    ['Più avanti', ap.filter((s) => blocco(s) === 'dopo')],
     ['Da fissare', ap.filter((s) => !s.data).sort((a, b) => (a.entro ?? '9999').localeCompare(b.entro ?? '9999'))],
   ];
   const fatti = d.agenda.filter((s) => s.fatto).sort((a, b) => ((b.data ?? b.entro ?? '') < (a.data ?? a.entro ?? '') ? -1 : 1));
@@ -367,8 +369,8 @@ export function FoglioFatto({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: (
     chiudi(); void c.esegui(evento ? azioni.fatto(s.id, evento) : azioni.fatto(s.id, null, { data }));
   };
   return (
-    <FoglioBasso titolo={s.tipo === 'visita' ? 'Visita fatta' : `${t?.eti ?? 'Impegno'} fatto`} chiudi={chiudi}>
-      <p className="tf-foglio-sotto"><b>{s.tit}</b>{s.dove ? ` · ${s.dove}` : ''}</p>
+    <FoglioBasso titolo={nomeFatto(s.tipo)} chiudi={chiudi}>
+      <Modifichi di={s.tit} cosa="che è stato fatto, e in che giorno" />
       <div className="ff-quando" role="radiogroup" aria-label="Quando">
         <span className="tf-lab">Quando</span>
         <button type="button" role="radio" aria-checked={quando === 'oggi'} className={quando === 'oggi' ? 'on' : ''} onClick={() => setQuando('oggi')}>Oggi</button>

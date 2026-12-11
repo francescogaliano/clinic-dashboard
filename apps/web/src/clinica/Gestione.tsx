@@ -20,7 +20,7 @@ import { Avatar } from './Chi';
 import { anni, corto } from './comuni';
 
 export const RUOLI: Record<Ruolo, { nome: string; ico: string; cosa: string }> = {
-  titolare: { nome: 'Responsabile', ico: '★', cosa: 'gestisce tutto: invita, toglie, cambia i ruoli, puo\' eliminare le persone' },
+  titolare: { nome: 'Responsabile', ico: '★', cosa: 'gestisce tutto: invita, toglie, cambia i ruoli, può eliminare le persone' },
   caregiver: { nome: 'Aiuta', ico: '✎', cosa: 'aggiunge referti e valori, segna le medicine, aggiorna l\'agenda. Non invita e non cancella le persone' },
   lettore: { nome: 'Guarda', ico: '👁', cosa: 'vede tutto, non cambia niente: per un medico o chi vuole solo stare informato' },
 };
@@ -191,7 +191,7 @@ function Gruppo({ c, f, altri }: { c: Comune; f: Famiglia; altri: Famiglia[] }) 
                 <Avatar id={x.id} nome={x.nome} grande />
                 <span className="ges-t">
                   <b className="tit">{nomeDi(x)}</b>
-                  <span>{[tuo(x.relazione), eta !== null ? `${eta} anni` : '', x.nato ? `${x.sesso === 'F' ? 'nata' : 'nato'} il ${corto(x.nato)}` : ''].filter(Boolean).join(' · ') || 'chi e\' per te? indicalo qui sotto'}</span>
+                  <span>{[tuo(x.relazione), eta !== null ? `${eta} anni` : '', x.nato ? `${x.sesso === 'F' ? 'nata' : 'nato'} il ${corto(x.nato)}` : ''].filter(Boolean).join(' · ') || 'chi è per te? indicalo qui sotto'}</span>
                   {x.codice_fiscale && <span className="ges-cf">{x.codice_fiscale}</span>}
                 </span>
                 <span className="ges-azioni ges-dx">
@@ -220,7 +220,7 @@ function Gruppo({ c, f, altri }: { c: Comune; f: Famiglia; altri: Famiglia[] }) 
                   <select className="ges-ruolo-sel" aria-label={`Ruolo di ${chi(m)}`} value={m.ruolo}
                     onChange={(e) => {
                       const r = e.target.value as Ruolo;
-                      if (sonoIo && r !== 'titolare' && !confirm('Non sarai piu\' responsabile di questo gruppo: non potrai piu\' invitare ne\' cambiare ruoli. Continuare?')) return;
+                      if (sonoIo && r !== 'titolare' && !confirm('Non sarai più responsabile di questo gruppo: non potrai più invitare né cambiare ruoli. Continuare?')) return;
                       void c.esegui(() => api.cambiaRuolo(f.id, m.utente_id, r), `${chi(m)}: ${RUOLI[r].nome.toLowerCase()}`);
                     }}>
                     {(['titolare', 'caregiver', 'lettore'] as const).map((r) => <option key={r} value={r}>{RUOLI[r].ico} {RUOLI[r].nome}</option>)}

@@ -16,7 +16,7 @@ const ETICHETTA: Record<string, string> = { io: '🙂 Sono io', altro: "un'altra
 const etichetta = (r: string) => ETICHETTA[r] ?? `${['madre', 'figlia', 'moglie', 'compagna', 'sorella', 'nonna', 'zia', 'cugina', 'suocera', 'nuora', 'cognata', 'amica', 'assistita'].includes(r) ? 'Mia' : 'Mio'} ${r}`;
 const PUO_ESSERE_MINORE = new Set(['figlio', 'figlia', 'nipote']);
 export type GruppoScelta = { id: string; nome: string };
-const ESTREMI_GENITORE = 'Genitore di un minore (responsabilita\' genitoriale)';
+const ESTREMI_GENITORE = 'Genitore di un minore (responsabilità genitoriale)';
 
 function anni(nato: string): number {
   const [a, m, g] = nato.split('-').map(Number) as [number, number, number];
@@ -157,7 +157,7 @@ export function ModuloPersona({ dopo, etichetta: testoCta, gruppi = [], gruppo: 
         )}
 
         <label className="acc-spunta"><input type="checkbox" required />
-          <span>{minore ? 'Dichiaro di essere il genitore o chi ha la responsabilita\' del minore, e di agire nel suo interesse.' : DICHIARAZIONI[base].dichiarazione}</span></label>
+          <span>{minore ? 'Dichiaro di essere il genitore o chi ha la responsabilità del minore, e di agire nel suo interesse.' : DICHIARAZIONI[base].dichiarazione}</span></label>
         {errore && <p role="alert" className="acc-err">{errore}</p>}
         <button className="acc-cta" disabled={invio || !pronto}>{invio ? 'Salvo…' : (testoCta ?? ((n) => `Inizia con ${n}`))(nome.trim() || 'questa persona')}</button>
       </>

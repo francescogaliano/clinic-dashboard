@@ -137,7 +137,7 @@ function Tu({ io, mancanti, passi, onFatto }: { io: Io; mancanti: Mancante[]; pa
     <form onSubmit={avanti}>
       <Passi nomi={passi} ora={2} />
       <h2 className="tit">{nuovo ? 'Benvenuto in Quadro' : 'Prima di continuare'}</h2>
-      <p className="acc-sub">{nuovo ? 'Solo la prima volta: il tuo nome, cosi\' chi ti aiuta sa chi ha aggiunto cosa.' : 'Abbiamo aggiornato alcuni documenti: leggili e accettali per continuare.'}</p>
+      <p className="acc-sub">{nuovo ? 'Solo la prima volta: il tuo nome, così chi ti aiuta sa chi ha aggiunto cosa.' : 'Abbiamo aggiornato alcuni documenti: leggili e accettali per continuare.'}</p>
       <label className="acc-lab" htmlFor="tu-nome">Come ti chiami</label>
       <input id="tu-nome" className="acc-campo" value={nome} onChange={(e) => setNome(e.target.value)} required maxLength={80} autoComplete="name" autoFocus={nuovo} />
       {mancanti.length > 0 && <>

@@ -112,7 +112,7 @@ eventi.get('/eventi/:id', async (c) => {
 /* ---------------------------------------------------------- scrittura */
 
 /** Un evento è già successo: mai nel futuro (il giorno è quello italiano, vedi oggiRoma). */
-const FUTURO = 'Un evento e\' una cosa gia\' successa: la data non puo\' essere nel futuro. Se e\' ancora da fare, va in agenda';
+const FUTURO = 'Un evento è una cosa già successa: la data non può essere nel futuro. Se è ancora da fare, va in agenda';
 
 eventi.post('/persone/:id/eventi', limiteJson, async (c) => {
   const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');

@@ -154,6 +154,12 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
     chiudiSubito();
   }
 
+  /* appena creata una cosa nuova, quando i dati ricaricati la contengono, si apre il suo pannello */
+  const [daAprire, setDaAprire] = useState<{ t: string; id: string } | null>(null);
+  useEffect(() => {
+    if (!daAprire || !d) return;
+    if (d.agenda.some((x) => x.id === daAprire.id) || d.eventi.some((x) => x.id === daAprire.id)) { const x = daAprire; setDaAprire(null); vai(x.t, x.id); }
+  });
   const vai = (t: string, id?: string) => {
     // un dettaglio preciso si apre nel pannello, da ovunque (anche da un altro pannello)
     if (id && d && t === 'storia' && d.eventi.some((e) => e.id === id)) { apriVoce({ cosa: 'evento', id }); return; }
@@ -264,7 +270,8 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
           {voce && <ContenutoVoce v={voce} c={comuni} chiudi={pila.length > 1 ? passoIndietro : chiudiPannello} />}
         </Pannello>); })()}
       {modulo && d && !foglioChi && <Modulo richiesta={modulo} d={d} aree={aree} personaId={persona.id} chiudi={chiudiModulo}
-        cambia={setModulo} salvato={async () => { chiudiModulo(); await ricarica(); }} ricarica={ricarica} />}
+        cambia={setModulo} salvato={async () => { chiudiModulo(); await ricarica(); }} ricarica={ricarica}
+        apriDopo={(tab, id) => setDaAprire({ t: tab, id })} />}
     </>
   );
 }
@@ -273,7 +280,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
 function testaVoce(v: Voce | null, c: Comuni): { titolo: string; sotto?: string; banda?: Banda } {
   const d = c.d;
   if (!v) return { titolo: '' };
-  if (v.cosa === 'impegno') { const s = d.agenda.find((x) => x.id === v.id); if (s && TIPI_SCHEDA.includes(s.tipo)) return bandaImpegno(s, c); }
+  if (v.cosa === 'impegno') { const s = d.agenda.find((x) => x.id === v.id); if (s) return bandaImpegno(s, c); }
   if (v.cosa === 'evento') { const e = d.eventi.find((x) => x.id === v.id); if (e && TIPI_SCHEDA.includes(e.tipo)) return bandaEvento(e, c); return { titolo: e ? `${TIPI_EVENTO[e.tipo]?.eti ?? 'Evento'} · ${corto(e.data)}` : 'Evento' }; }
   if (v.cosa === 'impegno') { const s = d.agenda.find((x) => x.id === v.id); return { titolo: s ? `${TIPI_EVENTO[s.tipo]?.eti ?? 'Impegno'} · ${s.fatto ? 'fatto' : s.data ? corto(s.data) : 'da fissare'}` : 'Impegno' }; }
   const nomeP = d.nomiPercorso.get(v.id) ?? d.eventi.find((x) => x.id === v.id)?.tit ?? '';
@@ -293,7 +300,7 @@ function testaVoce(v: Voce | null, c: Comuni): { titolo: string; sotto?: string;
 function ContenutoVoce({ v, c, chiudi }: { v: Voce; c: Comuni; chiudi: () => void }) {
   const via = <p className="empty">Non c'è più.</p>;
   if (v.cosa === 'evento') { const e = c.d.eventi.find((x) => x.id === v.id); if (e && TIPI_SCHEDA.includes(e.tipo)) return <SchedaEvento e={e} c={c} />; return e ? <DettaglioEvento e={e} c={c} chiudi={chiudi} /> : via; }
-  if (v.cosa === 'impegno') { const s = c.d.agenda.find((x) => x.id === v.id); if (s && TIPI_SCHEDA.includes(s.tipo)) return <SchedaImpegno s={s} c={c} chiudiFoglio={chiudi} />; return s ? <DettaglioImpegno s={s} c={c} chiudiFoglio={chiudi} /> : via; }
+  if (v.cosa === 'impegno') { const s = c.d.agenda.find((x) => x.id === v.id); return s ? <SchedaImpegno s={s} c={c} chiudiFoglio={chiudi} /> : via; }
   if (v.cosa === 'percorso') return <PercorsoPagina c={c} radice={v.id} chiudi={chiudi} nelPannello />;
   if (v.cosa === 'collega') return <CollegaPercorso c={c} radice={v.id} chiudi={chiudi} />;
   if (v.cosa === 'diario') return <DiarioPagina c={c} />;
