@@ -74,6 +74,14 @@ export function Panoramica(props: Props) {
         </div>
       </section>
       {avvisi.length > 0 && <div className="alrt">{avvisi.map((a, i) => <div key={i}>{a}</div>)}</div>}
+      {/* cose segnate fatte con una data che deve ancora venire: un errore da sistemare, una per una */}
+      {d.eventi.filter((e) => e.data > oggi).map((e) => (
+        <button key={e.id} type="button" className="coda-avviso futuro" onClick={() => vai('storia', e.id)}>
+          <span aria-hidden="true">⚠</span>
+          <span className="t"><b>{e.tit || TIPI_EVENTO[e.tipo]?.eti} · segnato fatto, ma la data è il {corto(e.data)}</b>
+            <small>aprilo: se è ancora da fare, spostalo in agenda; se è già fatto, correggi la data</small></span>
+          <span className="vai" aria-hidden="true">›</span>
+        </button>))}
       <ProssimeMosse c={props} />
 
       <p className="lead" style={{ marginTop: 0 }}>📋 Da fare

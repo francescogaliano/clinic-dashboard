@@ -837,6 +837,10 @@ export const FissaImpegno = z.object({
   dove: CampiImpegno.shape.dove.optional(),
   chi: CampiImpegno.shape.chi.optional(),
   medico_id: z.string().max(60).optional(),
+  /* insieme alla data, in una sola scrittura: la prenotazione non resta mai salvata a meta' */
+  indirizzo: CampiImpegno.shape.indirizzo.optional(),
+  telefono: CampiImpegno.shape.telefono.optional(),
+  codice: CampiImpegno.shape.codice.optional(),
 });
 /** Chiusura: facoltativamente con l'evento (visita, esame) che l'ha soddisfatto. */
 export const ChiudiImpegno = z.object({

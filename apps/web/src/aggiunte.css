@@ -1360,3 +1360,5 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .im-sez > .tf-link{margin:6px 16px 4px}
 .ml-r.tardi > i{background:color-mix(in srgb, var(--male) 14%, var(--paper)); color:var(--male); font-style:normal}
 .ml-r.tardi em{color:var(--male)}
+.coda-avviso.futuro{border-left-color:var(--male)}
+.coda-avviso.futuro > span:first-child{color:var(--male)}

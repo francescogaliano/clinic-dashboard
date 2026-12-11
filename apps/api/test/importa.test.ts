@@ -162,6 +162,15 @@ describe('import dalla vecchia app', () => {
     expect(collegati).toBe(1);
   });
 
+  it('una visita «fatta» con una data futura si importa com\'e\', ma lo si dice', async () => {
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const { c, persona } = await prepara(anna);
+    const f = copia();
+    f.eventi[0].data = '2099-01-29';
+    const esito = (await (await c.post(`/api/persone/${persona.id}/importa`, f)).json()) as Esito;
+    expect(esito.avvisi.join(' ')).toMatch(/1 visita o esame segnato fatto ha una data nel futuro/);
+  });
+
   it('«multi» della vecchia app diventa l\'area Multidisciplinare, senza avvisi', async () => {
     const anna = await entraConConsensi(b, 'anna@esempio.it');
     const { c, persona } = await prepara(anna);

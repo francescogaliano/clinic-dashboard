@@ -67,7 +67,7 @@ export const azioni = {
   /** «non e' stato fatto»: se c'e' l'evento registrato torna tutto da fare (e l'evento sparisce), se no si riapre */
   nonFatto: (s: { id: string; evento_id: string | null }) => (s.evento_id ? azioni.daFare(s.evento_id) : azioni.riapri(s.id)),
   riapri: (id: string) => chiama(Ok, `/api/agenda/${id}/riapri`, post()),
-  fissa: (id: string, data: string, ora = '') => chiama(Ok, `/api/agenda/${id}/fissa`, post({ data, ora })),
+  fissa: (id: string, data: string, ora = '', altro: { dove?: string; indirizzo?: string; telefono?: string; codice?: string } = {}) => chiama(Ok, `/api/agenda/${id}/fissa`, post({ data, ora, ...altro })),
   presa: (farmaco: string, giorno: string, slot: string) => chiama(Ok, `/api/farmaci/${farmaco}/dosi`, post({ giorno, slot })),
   togliPresa: (farmaco: string, giorno: string, slot: string) => chiama(Ok, `/api/farmaci/${farmaco}/dosi/${giorno}/${encodeURIComponent(slot)}`, del),
   profilo: (personaId: string, m: Record<string, unknown>) => chiama(Ok, `/api/persone/${personaId}/profilo`, patch(m)),

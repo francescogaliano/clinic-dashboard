@@ -233,10 +233,9 @@ function FoglioPrenotato({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: () =
     const v = (k: string) => String(f.get(k) ?? '').trim();
     if (!v('data')) { setErrore('Manca il giorno dell\'appuntamento.'); return; }
     if (!v('dove')) { setErrore('Manca il posto: dove bisogna andare?'); return; }
+    if (v('data') < oggiIso()) { setErrore('Quel giorno è già passato. Se è stato fatto, chiudi e premi «già fatta»; se è stato spostato, metti il giorno nuovo.'); return; }
     if (v('ora') && !/^([01]\d|2[0-3]):[0-5]\d$/.test(v('ora'))) { setErrore('L\'ora va scritta come 08:30.'); return; }
-    await c.esegui(azioni.fissa(s.id, v('data'), v('ora')));
-    const extra = { dove: v('dove'), indirizzo: v('indirizzo'), telefono: v('telefono'), codice: v('codice') };
-    if (Object.entries(extra).some(([k, x]) => x !== (s as unknown as Record<string, string>)[k])) await c.esegui(azioni.modifica('agenda', s.id, extra));
+    await c.esegui(azioni.fissa(s.id, v('data'), v('ora'), { dove: v('dove'), indirizzo: v('indirizzo'), telefono: v('telefono'), codice: v('codice') }));
     chiudi();
   }
   return (

@@ -19,7 +19,7 @@ import { AREE_BASE, MAX_BYTE_ALLEGATO } from '@quadro/shared';
 import { CAMPI_NOTI, inRighe, type Riga, type Righe } from '../../../packages/import-legacy/mappa.js';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
-import { NON_TROVATO, accessoPersona } from './comuni';
+import { NON_TROVATO, accessoPersona, oggiRoma } from './comuni';
 import { nuovoId } from './cripto';
 import { voceRegistro, registra } from './registro';
 import { TIPI_AMMESSI, sha256Byte, tipoDaiByte } from './eventi';
@@ -268,6 +268,11 @@ export function prepara(file: unknown, personaId: string, spazioId: string, ora:
       a.data_doc = e.data ?? null;
     }
   }
+  /* una cosa «fatta» con una data che deve ancora venire: si importa com'e', ma si dice (poi in Oggi
+     c'e' l'elenco per sistemarle, una per una) */
+  const oggi = oggiRoma();
+  const futuri = (R.eventi ?? []).filter((e) => typeof e.data === 'string' && e.data > oggi).length;
+  if (futuri) avvisi.push(`${futuri} ${futuri === 1 ? 'visita o esame segnato fatto ha' : 'visite o esami segnati fatti hanno'} una data nel futuro: li trovi in «Oggi», da sistemare (spostarli in agenda o correggere la data)`);
   return { righe: R, avvisi, differiti };
 }
 

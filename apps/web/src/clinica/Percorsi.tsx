@@ -334,7 +334,17 @@ function Metro({ p, c }: { p: Percorso; c: Comuni }) {
   const radice = albero(c.d, p.radice);
   const st = stato(p, radice);
   const m = mossaDi(radice);
-  const { f, w: w0, h } = layout(radice);
+  const grezzo = layout(radice);
+  /* «oggi» sta sulle date, non sulle colonne: un passo da fare su un ramo corto finirebbe a sinistra di
+     oggi, fra le cose fatte. Si sposta subito dopo l'ultimo passo fatto (e chi parte da lui lo segue). */
+  const passatoX = grezzo.f.filter((x) => !x.fut).map((x) => x.x);
+  const limite = passatoX.length ? Math.max(...passatoX) : -Infinity;
+  const spostati = new Map<string, number>();
+  const daSpostare = grezzo.f.filter((x) => x.fut && x.x <= limite);
+  const primo = daSpostare.length ? Math.min(...daSpostare.map((x) => x.x)) : 0; // le distanze fra loro restano
+  const f = grezzo.f.map((x) => (x.fut && x.x <= limite ? (spostati.set(`${x.x}|${x.y}`, limite + PX + x.x - primo), { ...x, x: limite + PX + x.x - primo }) : x))
+    .map((x) => (x.da && spostati.has(`${x.da.x}|${x.da.y}`) ? { ...x, da: { x: spostati.get(`${x.da.x}|${x.da.y}`)!, y: x.da.y } } : x));
+  const w0 = Math.max(grezzo.w, ...f.map((x) => x.x + PX)), h = grezzo.h;
   const w = w0 + 40; // spazio per il (+) in fondo
   const pos = new Map(f.map((x) => [x.n.tipo === 'evento' ? x.n.ev.id : x.n.k, x]));
   /* le origini in piu' (passi che confluiscono): una linea da ciascuna, se sta in questo percorso */

@@ -168,6 +168,18 @@ describe('agenda: ordine, stato e collegamenti', () => {
     expect(ri.passaggi.filter((p) => p.chiave === 'fatto').every((p) => p.stato === 'da_fare')).toBe(true);
   });
 
+  it("prenotare salva insieme giorno, posto, indirizzo, telefono e codice (una scrittura sola)", async () => {
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const a = await prepara(anna);
+    const i = await a.nuovo({ tit: 'Ecocardiogramma', tipo: 'esame', dove: 'Vecchio posto' });
+    const s = Impegno.parse(await (await a.c.post(`/api/agenda/${i.id}/fissa`, { data: '2027-01-15', ora: '08:30', dove: 'Centro Verdi',
+      indirizzo: 'corso Francia 20, Torino', telefono: '011 000 2222', codice: 'PR-77' })).json());
+    expect(s).toMatchObject({ data: '2027-01-15', ora: '08:30', dove: 'Centro Verdi', indirizzo: 'corso Francia 20, Torino', telefono: '011 000 2222', codice: 'PR-77' });
+    // senza dirli, restano com'erano
+    const t = Impegno.parse(await (await a.c.post(`/api/agenda/${i.id}/fissa`, { data: '2027-01-16' })).json());
+    expect(t).toMatchObject({ data: '2027-01-16', dove: 'Centro Verdi', indirizzo: 'corso Francia 20, Torino', codice: 'PR-77' });
+  });
+
   it("«l'appuntamento e' saltato»: la data si toglie e la prenotazione torna da fare", async () => {
     const anna = await entraConConsensi(b, 'anna@esempio.it');
     const a = await prepara(anna);

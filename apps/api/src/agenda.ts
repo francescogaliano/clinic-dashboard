@@ -185,8 +185,9 @@ agenda.post('/agenda/:id/fissa', limiteJson, async (c) => {
   const f = d.data;
   if (f.medico_id && !(await dellaPersona(c.env.DB, 'medici', f.medico_id, acc.personaId))) return c.json({ errore: 'Medico non valido' }, 400);
   await c.env.DB.batch([
-    c.env.DB.prepare(`UPDATE scadenze SET data = ?, entro = NULL, ora = ?, dove = COALESCE(?, dove), chi = COALESCE(?, chi), medico_id = COALESCE(?, medico_id) WHERE id = ?`)
-      .bind(f.data, f.ora, f.dove ?? null, f.chi ?? null, f.medico_id ?? null, id),
+    c.env.DB.prepare(`UPDATE scadenze SET data = ?, entro = NULL, ora = ?, dove = COALESCE(?, dove), chi = COALESCE(?, chi), medico_id = COALESCE(?, medico_id),
+                        indirizzo = COALESCE(?, indirizzo), telefono = COALESCE(?, telefono), codice = COALESCE(?, codice) WHERE id = ?`)
+      .bind(f.data, f.ora, f.dove ?? null, f.chi ?? null, f.medico_id ?? null, f.indirizzo ?? null, f.telefono ?? null, f.codice ?? null, id),
     istruzioneSpunta(c.env.DB, { scadenzaId: id }, 'prenotazione', null), // fissare = prenotato oggi
     voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'agenda/' + id, dettaglio: { fissato: true } }),
   ]);

@@ -652,6 +652,8 @@ function ModuloPrescrizioni({ richiesta, d, personaId, chiudi, salvato, cambia }
     if (!scelte.size) { setErrore('Scegli almeno una cosa (anche «solo un parere»)'); return; }
     if ((ha('esame') || ha('visita')) && !daCreare.length) { setErrore('Scrivi cosa ha prescritto'); return; }
     if (ha('ricetta') && !ricettaMedico) { setErrore('Scegli chi fa la ricetta'); return; }
+    const passata = daCreare.find((v) => v.entro && v.entro < oggiIso());
+    if (passata) { setErrore(`«${passata.tit.trim() || 'Senza nome'}»: la data «entro» (${corto(passata.entro)}) è già passata. Metti la data entro cui va fatto, o lasciala vuota.`); return; }
     setInvio(true); setErrore(undefined);
     try {
       for (const v of daCreare) {
@@ -676,7 +678,7 @@ function ModuloPrescrizioni({ richiesta, d, personaId, chiudi, salvato, cambia }
           <input value={v.tit} onChange={(e) => metti(lista, set, i, 'tit', e.target.value)} aria-label="Cosa" placeholder={tipi ? 'es. Risonanza alla spalla, Esami del sangue' : 'es. Visita fisiatrica'} />
           <div className="ch-riga-sotto">
             {tipi && <select value={v.tipo} aria-label="Tipo" onChange={(e) => metti(lista, set, i, 'tipo', e.target.value)}><option value="esame">esame</option><option value="imaging">immagini (eco, RX, TAC, RM)</option></select>}
-            <label>entro <input type="date" value={v.entro} onChange={(e) => metti(lista, set, i, 'entro', e.target.value)} /></label>
+            <label>entro <input type="date" min={oggiIso()} value={v.entro} onChange={(e) => metti(lista, set, i, 'entro', e.target.value)} /></label>
           </div>
         </div>
       ))}
@@ -702,7 +704,7 @@ function ModuloPrescrizioni({ richiesta, d, personaId, chiudi, salvato, cambia }
         {ha('visita') && <section className="ch-sez"><h3 className="ch-h">Quali visite</h3>{righe(visite, setVisite, false)}</section>}
         {ha('controllo') && <section className="ch-sez"><h3 className="ch-h">Il controllo</h3>
           <div className="ch-riga"><input value={controllo.tit} aria-label="Controllo" onChange={(e) => setControllo({ ...controllo, tit: e.target.value })} />
-            <div className="ch-riga-sotto"><label>verso <input type="date" value={controllo.entro} onChange={(e) => setControllo({ ...controllo, entro: e.target.value })} /></label></div></div>
+            <div className="ch-riga-sotto"><label>verso <input type="date" min={oggiIso()} value={controllo.entro} onChange={(e) => setControllo({ ...controllo, entro: e.target.value })} /></label></div></div>
         </section>}
         {ha('ricetta') && <section className="ch-sez"><h3 className="ch-h">Chi fa la ricetta <small>dalla rubrica</small></h3>
           <select value={ricettaDa} aria-label="Medico che fa la ricetta" onChange={(e) => setRicettaDa(e.target.value)}>
