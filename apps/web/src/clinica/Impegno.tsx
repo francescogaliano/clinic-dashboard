@@ -361,6 +361,7 @@ const COSE: [string, string, string, string][] = [
   ['esame', '🧪', 'Un esame', 'del sangue, delle urine, un elettrocardiogramma…'],
   ['imaging', '🩻', 'Un esame per immagini', 'ecografia, radiografia, risonanza, TAC…'],
   ['visita', '🩺', 'Una visita', 'un controllo, uno specialista'],
+  ['sentire', '📞', 'Sentire il medico', 'telefonata, messaggio o email: per dargli i risultati, chiedere…'],
   ['terapia', '💊', 'Una medicina', 'da iniziare, sospendere o cambiare'],
   ['certificato', '📑', 'Un documento', 'una ricetta da chiedere, un certificato, una pratica'],
   ['vaccino', '💉', 'Un vaccino', ''],
@@ -389,7 +390,7 @@ function FoglioPrimaDopo({ s, c, quando, chiudi }: { s: Impegno; c: Comuni; quan
     if (prima && v('entro') && s.data && v('entro') > s.data) { setErrore(`Deve essere pronto prima di ${giorno(s.data)}: metti una data entro quel giorno.`); return; }
     if (!prima && v('entro') && s.data && v('entro') < s.data) { setErrore(`Viene dopo ${giorno(s.data)}: metti una data da quel giorno in poi.`); return; }
     try {
-      const nuovo = Impegno.parse(await azioni.nuovo(c.d.profilo.id, 'agenda', { tit: v('tit'), tipo, entro: v('entro') || null,
+      const nuovo = Impegno.parse(await azioni.nuovo(c.d.profilo.id, 'agenda', { tit: v('tit'), tipo: tipo === 'sentire' ? 'altro' : tipo, entro: v('entro') || null,
         per_id: prima ? s.id : null, origine_id: s.origine_id, aree: s.aree }));
       if (!prima) await azioni.collegaA(c.d.profilo.id, { tipo: 'impegno', id: s.id }, { tipo: 'impegno', id: nuovo.id });
       await c.esegui(Promise.resolve());
@@ -403,7 +404,7 @@ function FoglioPrimaDopo({ s, c, quando, chiudi }: { s: Impegno; c: Comuni; quan
         <span className="tf-lab">Che cos'è *</span>
         <div className="im-scelte tipi" role="radiogroup">
           {COSE.map(([k, ico, t, sotto]) => (
-            <button key={k} type="button" role="radio" aria-checked={tipo === k} className={`im-scelta${tipo === k ? ' on' : ''}`} onClick={() => { setTipo(k); setErrore(undefined); }}>
+            <button key={k} type="button" role="radio" aria-checked={tipo === k} className={`im-scelta${tipo === k ? ' on' : ''}`} onClick={() => { setTipo(k); setErrore(undefined); const t = document.querySelector<HTMLInputElement>('.tf-foglio input[name=tit]'); if (k === 'sentire' && t && !t.value) t.value = 'Sentire il medico'; }}>
               <span aria-hidden="true">{ico}</span><span><b>{t}</b>{sotto && <small>{sotto}</small>}</span></button>))}
         </div>
         <label>Che cosa, in breve *<input name="tit" placeholder={prima ? 'es. Esami del sangue, chiedere la ricetta…' : 'es. Ritirare il referto, controllo tra 3 mesi…'} /></label>

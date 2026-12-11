@@ -23,7 +23,7 @@ import { FoglioBasso } from './Telefono';
 import { esitoAtteso, testoAttesa, fonteAttesa } from './Esito';
 import { CollegaA, CollegatoA, RichiestoDa, ValoriRichiesti, collegatiA } from './Legami';
 import { LinkDoc } from './Documenti';
-import { Apri, Modifichi } from './Apri';
+import { Apri, Modifichi, apriEVai } from './Apri';
 import { coloreDi, iconaDi, nomeDi, percorsi, percorsoDi } from './Percorsi';
 import { serie } from './Valori';
 import { TIPI_SCHEDA } from './Impegno';
@@ -112,11 +112,11 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
   const passi: Passo[] = visita ? [
     { n: 'Visita fatta', st: 'ok', fai: () => setFoglio('fatto'), aiuto: 'cambia, o rimettila da fare' },
     { n: 'Cosa ha detto', st: st.scritto ? 'ok' : 'ora', fai: () => setFoglio('detto'), aiuto: 'scrivi o correggi' },
-    { n: 'Prossimi passi', st: n.tanti > 0 ? 'ok' : e.testo.trim() ? 'ora' : '', fai: prescrivi, aiuto: 'esami, medicine, controlli chiesti' },
+    { n: 'Prossimi passi', st: n.tanti > 0 ? 'ok' : e.testo.trim() ? 'ora' : '', fai: () => { if (!apriEVai(`nato-${e.id}`)) prescrivi(); }, aiuto: n.tanti > 0 ? 'cosa ne è nato, e aggiungere altro' : 'esami, medicine, controlli chiesti' },
   ] : [
     { n: imaging ? 'Fatto' : 'Esame fatto', st: 'ok', fai: () => setFoglio('fatto'), aiuto: 'cambia, o rimettilo da fare' },
     { n: 'Esito', st: st.esito ? 'ok' : 'ora', fai: () => setFoglio('esito'), aiuto: st.esito ? 'vedi o torna indietro' : 'carica il referto' },
-    { n: 'Al medico', st: st.portato ? 'ok' : st.esito ? 'ora' : '', fai: prossimo, aiuto: 'la visita in cui l\'hai portato' },
+    { n: 'Al medico', st: st.portato ? 'ok' : st.esito ? 'ora' : '', fai: () => { if (!apriEVai(`nato-${e.id}`)) prossimo(); }, aiuto: 'la visita in cui l\'hai portato' },
   ];
 
   /* «Adesso»: una frase e un pulsante */
@@ -191,9 +191,9 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
       {(padre || ancheDa.length > 0) && !visita && <RichiestoDa e={e} c={c} />}
       {!conRichieste ? null : <ValoriRichiesti e={e} c={c} />}
 
-      {n.tanti > 0 && (
-        <Apri ico="🌱" tit="Cosa ne è nato" n={n.tanti} aperto={visita && n.prescritti.length > 0}
-          sotto={[n.prescritti.length && `${n.prescritti.length} da fare`, n.figli.length && `${n.figli.length} ${n.figli.length === 1 ? 'fatto' : 'fatti'}`, n.terapie.length && `${n.terapie.length} ${n.terapie.length === 1 ? 'medicina' : 'medicine'}`, n.condizioni.length && `${n.condizioni.length} ${n.condizioni.length === 1 ? 'condizione' : 'condizioni'}`].filter(Boolean).join(' · ')}>
+      {(n.tanti > 0 || puoScrivere) && (
+        <Apri ico="🌱" tit="Cosa ne è nato" n={n.tanti} id={`nato-${e.id}`} aperto={visita && n.prescritti.length > 0}
+          sotto={[n.prescritti.length && `${n.prescritti.length} da fare`, n.figli.length && `${n.figli.length} ${n.figli.length === 1 ? 'fatto' : 'fatti'}`, n.terapie.length && `${n.terapie.length} ${n.terapie.length === 1 ? 'medicina' : 'medicine'}`, n.condizioni.length && `${n.condizioni.length} ${n.condizioni.length === 1 ? 'condizione' : 'condizioni'}`].filter(Boolean).join(' · ') || 'niente ancora: qui aggiungi cosa è stato chiesto o cosa è successo dopo'}>
           {n.figli.map((x) => <Riga key={x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '•'} tit={x.tit || TIPI_EVENTO[x.tipo]?.eti} sotto={`${TIPI_EVENTO[x.tipo]?.eti ?? ''} · fatto ${corto(x.data)}`}
             dopo={<span className="ml-chip ok">fatto</span>} onClick={() => vai('storia', x.id)} />)}
           {n.prescritti.map((x) => <Riga key={x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '⏳'} tit={x.tit} sotto={statoImpegno(x)}
@@ -201,7 +201,11 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
           {n.terapie.map((f) => <Riga key={f.id} ico="💊" tit={f.nome} sotto={[f.dose, f.freq].filter(Boolean).join(' · ') || 'terapia'}
             dopo={<span className={`ml-chip ${f.sospeso ? '' : 'ok'}`}>{f.sospeso ? 'sospesa' : 'in corso'}</span>} onClick={() => vai('farmaco', f.id)} />)}
           {n.condizioni.map((x) => <Riga key={x.id} ico="⚕" tit={x.nome} sotto="condizione emersa" onClick={() => modifica('condizioni', x.id)} />)}
-          {puoScrivere && <Riga ico="＋" tit={visita ? 'Aggiungi esami, medicine, controlli' : 'Aggiungi un altro passo'} onClick={visita ? prescrivi : prossimo} />}
+          {puoScrivere && <section className="im-sez"><h3>Aggiungi</h3>
+            {visita && <Riga ico="📋" tit="Esami, medicine, controlli che ha chiesto" sotto="diventano cose da fare, in agenda" onClick={prescrivi} />}
+            <Riga ico="📞" tit="Sentire il medico" sotto="da fare: telefonata, messaggio o email" onClick={() => nuovo(`nasce:agenda-sentire:${e.id}`)} />
+            <Riga ico="➕" tit="Un altro passo" sotto="una visita, un esame, una medicina, una nota: tutte le scelte" onClick={prossimo} />
+          </section>}
         </Apri>
       )}
 

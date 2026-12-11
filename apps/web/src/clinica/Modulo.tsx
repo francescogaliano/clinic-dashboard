@@ -94,6 +94,7 @@ const PICKER: [string, string, string, string][] = [
   ['nota', '📝 Sintomo o nota', 'var(--nota)', 'un episodio da ricordare'],
   ['In programma', '', '', ''],
   ['agenda', '📅 Appuntamento o promemoria', 'var(--visita)', 'con data, o da fissare entro'],
+  ['sentire', '📞 Sentire il medico', 'var(--visita)', 'da fare: una telefonata, un messaggio, una email'],
   ['farmaci', '💊 Medicina', 'var(--terapia)', 'terapia, dose, orari, scorta'],
   ['Scheda', '', '', ''],
   ['documento', '📄 Documento', 'var(--ink-3)', 'referto, impegnativa, esenzione, tessera'],
@@ -171,6 +172,7 @@ const COSA_NASCE: [string, string, string, string][] = [
   ['sentito', '✉️', 'Ho sentito il medico', 'per email, telefono, messaggio o video'],
   ['evento', '🏥', 'Una visita fatta', 'con il suo referto'],
   ['agenda-visita', '📅', 'Una visita da prenotare', 'un controllo, uno specialista'],
+  ['agenda-sentire', '📞', 'Sentire il medico', 'da fare: telefonata, messaggio o email, per esempio per dargli i risultati'],
   ['agenda-esame', '🔬', 'Un esame da fare', 'prescritto dopo questi passi'],
   ['farmaco', '💊', 'Una medicina', 'iniziata o cambiata dopo questi passi'],
   ['nota', '📝', 'Una nota', 'per ricordare cosa e\' venuto fuori'],
@@ -231,6 +233,7 @@ function iniziali(cosa: string, d: Dati): { tipo: string; v: Valori } {
   const oggi = oggiIso();
   if (['visita', 'esame', 'imaging', 'nota', 'terapia'].includes(cosa)) return { tipo: 'eventi', v: { tipo: cosa, data: oggi, aree: [] } };
   if (cosa === 'sentito') return { tipo: 'eventi', v: { tipo: 'visita', modalita: 'email', tit: 'Sentito il medico', data: oggi, aree: [] } };
+  if (cosa === 'sentire') return { tipo: 'agenda', v: { tipo: 'altro', tit: 'Sentire il medico', aree: [] } };
   if (cosa.startsWith('nasce:')) {
     /* da «Riunisci passi»: nasce:<cosa>:<id,id,…> — origini e aree dai passi scelti */
     const [, che, lista = ''] = cosa.split(':');
@@ -238,6 +241,7 @@ function iniziali(cosa: string, d: Dati): { tipo: string; v: Valori } {
     const aree = [...new Set(ids.flatMap((id) => d.eventi.find((e) => e.id === id)?.aree ?? []))];
     const origini = { origine_id: ids[0] ?? null, anche_da: ids.slice(1), aree };
     if (che === 'sentito') return { tipo: 'eventi', v: { tipo: 'visita', modalita: 'email', tit: 'Sentito il medico', data: oggi, ...origini } };
+    if (che === 'agenda-sentire') return { tipo: 'agenda', v: { tipo: 'altro', tit: 'Sentire il medico', ...origini } };
     if (che === 'agenda-visita' || che === 'agenda-esame') return { tipo: 'agenda', v: { tipo: che === 'agenda-visita' ? 'visita' : 'esame', tit: '', ...origini } };
     // una medicina nasce da un passo solo (il primo scelto)
     if (che === 'farmaco') return { tipo: 'farmaci', v: { dal: oggi, orari: [], aree, origine_id: ids[0] ?? null } };

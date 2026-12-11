@@ -5,9 +5,9 @@
  */
 import type { ReactNode } from 'react';
 
-export function Apri({ ico, tit, sotto, n, aperto = false, children }: { ico: string; tit: string; sotto?: ReactNode; n?: number; aperto?: boolean; children: ReactNode }) {
+export function Apri({ ico, tit, sotto, n, aperto = false, id, children }: { ico: string; tit: string; sotto?: ReactNode; n?: number; aperto?: boolean; id?: string; children: ReactNode }) {
   return (
-    <details className="ap" open={aperto || undefined}>
+    <details className="ap" id={id} open={aperto || undefined}>
       <summary>
         <i aria-hidden="true">{ico}</i>
         <span className="ap-t"><b>{tit}</b>{sotto && <small>{sotto}</small>}</span>
@@ -17,6 +17,15 @@ export function Apri({ ico, tit, sotto, n, aperto = false, children }: { ico: st
       <div className="ap-c">{children}</div>
     </details>
   );
+}
+
+/** Apre una riga (per id) e ci porta lo sguardo; false se non c'e'. */
+export function apriEVai(id: string): boolean {
+  const el = document.getElementById(id) as HTMLDetailsElement | null;
+  if (!el) return false;
+  el.open = true;
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  return true;
 }
 
 /**
