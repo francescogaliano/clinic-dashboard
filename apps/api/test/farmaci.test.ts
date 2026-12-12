@@ -115,6 +115,16 @@ describe('fasi di dosaggio', () => {
 });
 
 describe('dosi prese', () => {
+  it('dopo mezzanotte (ora di Roma) la dose di oggi compare già', async () => {
+    vi.setSystemTime(new Date('2026-12-12T23:30:00Z')); // a Roma sono le 00:30 del 13
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const { c, persona } = await prepara(anna);
+    const f = Farmaco.parse(await (await c.post(`/api/persone/${persona.id}/farmaci`, MEDICINA)).json());
+    expect((await c.post(`/api/farmaci/${f.id}/dosi`, { giorno: '2026-12-13', slot: '08:00' })).status).toBe(201);
+    const lista = Dose.array().parse(await (await c.get(`/api/persone/${persona.id}/dosi`)).json());
+    expect(lista.map((x) => x.giorno)).toEqual(['2026-12-13']);
+  });
+
   it('si registra una dose, non due volte la stessa, e si annulla', async () => {
     const anna = await entraConConsensi(b, 'anna@esempio.it');
     const { c, persona } = await prepara(anna);

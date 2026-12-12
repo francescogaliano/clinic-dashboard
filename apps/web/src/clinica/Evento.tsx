@@ -165,7 +165,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
       { t: 'Cosa ha detto il medico', s: 'con parole tue: come sta, cosa cambia', ok: st.scritto, az: ['✍ Scrivi', () => setFoglio('detto')] as [string, () => void] },
       { t: 'Prossimi passi', s: 'esami, medicine o controlli chiesti', ok: n.tanti > 0, az: ['＋ Aggiungi', () => setFoglio('passo')] as [string, () => void] },
     ] : [
-      { t: 'Esito', s: 'il referto, o segna che non arriverà', ok: st.esito || st.esitoStato === 'non_arriva', az: ['📄 Carica', carica] as [string, () => void], col: 'var(--esame)' },
+      { t: 'Esito', s: 'il referto, o segna che non arriverà', ok: st.esito || st.esitoStato === 'non_arriva', az: ['📄 Esito', () => setFoglio('esito')] as [string, () => void], col: 'var(--esame)' },
       ...(e.tipo === 'esame' ? [{ t: 'Valori', s: 'quelli stampati sul referto', ok: valori.length > 0 || st.esitoStato === 'non_arriva', az: ['＋ Valori', () => modifica('eventi', e.id)] as [string, () => void], col: 'var(--esame)' }] : []),
       { t: 'Portato al medico', s: 'la visita in cui l\'ha visto', ok: st.portato || st.esitoStato === 'non_arriva', az: ['＋ Segna', prossimo] as [string, () => void], col: 'var(--visita)' },
     ]),
@@ -190,6 +190,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
         </button>
         {puoScrivere && <button type="button" className="im-mod" onClick={() => setFoglio('quando')} aria-label="Cambia giorno, posto o medico">✎</button>}
       </div>
+      {puoScrivere && !visita && segnato && <button type="button" className="tf-link im-nonfatta" onClick={() => setFoglio('esito')}>📄 Esito segnato «{segnato.stato === 'non_arriva' ? 'non arriverà' : 'arrivato, niente da caricare'}» · cambia</button>}
       {puoScrivere && (visita || e.tipo === 'esame' || imaging) && <button type="button" className="tf-link im-nonfatta" onClick={() => setFoglio('fatto')}>↩ {visita ? 'Non è stata fatta? Rimettila da fare' : 'Non è stato fatto? Rimettilo da fare'}</button>}
 
       {adesso && <div className={`im-adesso ${adesso.cl}`}>

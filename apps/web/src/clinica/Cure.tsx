@@ -4,8 +4,10 @@
  * preso; nessun calcolo di dose, nessun consiglio («parlane col medico»).
  */
 
+import { useState } from 'react';
 import { PerQualeDiagnosi } from './QuadroClinico';
 import type { Farmaco } from '@quadro/shared';
+import { FoglioBasso } from './Telefono';
 import { TIPI_EVENTO, corto, oggiIso } from './comuni';
 import type { Banda } from './Pannello';
 import { CosaManca, Parte, vaiAParte, type Voce } from './Parti';
@@ -104,6 +106,7 @@ export function bandaFarmaco(f: Farmaco, c: Comuni): { titolo: string; sotto: st
  */
 export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
   const { d, modifica, esegui, puoScrivere, vai } = c;
+  const [sospendi, setSospendi] = useState(false);
   const r = residuo(f, d.dosi), aut = autonomia(f, d.dosi);
   const bassa = !f.sospeso && aut !== null && aut <= 7;
   const cur = doseCorrente(f);
@@ -135,7 +138,8 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
       <CosaManca voci={manca} />
 
       {f.sospeso ? (
-        <div className="im-adesso rosso"><small>Sospesa</small><b>Dal {corto(f.sospeso.data)}</b>{f.sospeso.motivo && <span>Motivo: {f.sospeso.motivo}</span>}</div>
+        <div className="im-adesso"><small>Sospesa</small><b>Dal {corto(f.sospeso.data)}</b>{f.sospeso.motivo && <span>Motivo: {f.sospeso.motivo}</span>}
+          {puoScrivere && <button type="button" className="im-btn" onClick={() => void esegui(azioni.riprendi(f.id))}>▶ L’ha ripresa</button>}</div>
       ) : (
         <div className="md-top">
           <section className="md-come">
@@ -200,7 +204,17 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
           : <p className="pt-vuoto">Non è indicata la visita in cui è stata prescritta.</p>}
       </Parte>
 
-      {puoScrivere && <div className="md-piede"><button type="button" className="tf-link" onClick={() => modifica('farmaci', f.id)}>✎ Correggi, cambia dose o sospendi</button></div>}
+      {puoScrivere && <div className="md-piede">
+        {!f.sospeso && <button type="button" className="tf-link" onClick={() => setSospendi(true)}>⏸ Ha smesso di prenderla</button>}
+        <button type="button" className="tf-link" onClick={() => modifica('farmaci', f.id)}>✎ Correggi o cambia la dose</button></div>}
+      {sospendi && <FoglioBasso titolo={`Sospendere ${f.nome}?`} chiudi={() => setSospendi(false)}>
+        <form className="im-form" onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget);
+          setSospendi(false); void esegui(azioni.sospendi(f.id, String(fd.get('data') || oggiIso()), String(fd.get('motivo') ?? '').trim())); }}>
+          <label>Da quando<input type="date" name="data" defaultValue={oggiIso()} max={oggiIso()} /></label>
+          <label>Perché (se vuoi)<input name="motivo" placeholder="es. l’ha detto il medico" /></label>
+          <button className="im-btn">Sospendi</button>
+        </form>
+      </FoglioBasso>}
     </div>
   );
 }

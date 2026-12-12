@@ -13,7 +13,7 @@ import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { nuovoId } from './cripto';
 import type { Capacita } from './permessi';
-import { NON_TROVATO, accessoPersona, accessoRiga, dellaPersona, leggiJson, limiteJson, primoErrore, type Accesso } from './comuni';
+import { NON_TROVATO, oggiRoma, accessoPersona, accessoRiga, dellaPersona, leggiJson, limiteJson, primoErrore, type Accesso } from './comuni';
 import { registra, voceRegistro } from './registro';
 
 export const farmaci = new Hono<Contesto>();
@@ -307,7 +307,8 @@ farmaci.get('/persone/:id/dosi', async (c) => {
   const acc = await accessoPersona(c, c.req.param('id'), 'leggere');
   if (acc instanceof Response) return acc;
   const giorno = /^\d{4}-\d{2}-\d{2}$/;
-  const al = c.req.query('al') ?? new Date().toISOString().slice(0, 10);
+  // il giorno di Roma, non quello UTC: dopo mezzanotte le dosi di oggi devono già comparire
+  const al = c.req.query('al') ?? oggiRoma();
   const dal = c.req.query('dal') ?? new Date(Date.parse(al) - 6 * 86_400_000).toISOString().slice(0, 10);
   if (!giorno.test(dal) || !giorno.test(al)) return c.json({ errore: 'Date nel formato AAAA-MM-GG' }, 400);
   const r = await c.env.DB.prepare(

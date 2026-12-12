@@ -94,6 +94,8 @@ const base = {
   togliReferto: (cond: string, evento: string) => chiama(Ok, `/api/condizioni/${cond}/referti/${evento}`, del),
   scarta: (cond: string, cosa: string) => chiama(Ok, `/api/condizioni/${cond}/scartati/${cosa}`, { method: 'PUT', body: '{}' }),
   /** per quale condizione si prende una cura; «non lo so» la lascia come domanda per il medico */
+  sospendi: (farmaco: string, data: string, motivo: string) => chiama(Ok, `/api/farmaci/${farmaco}/sospendi`, post({ data, motivo })),
+  riprendi: (farmaco: string) => chiama(Ok, `/api/farmaci/${farmaco}/riprendi`, post()),
   curaPer: (farmaco: string, cond: string | null, nonSo = false) => chiama(Ok, `/api/farmaci/${farmaco}`, patch(nonSo ? { condizione_da_chiedere: true } : { condizione_id: cond, condizione_da_chiedere: false })),
 };
 
@@ -142,6 +144,9 @@ export const azioni = {
   togliReferto: conAnnulla(base.togliReferto, (c, e) => [`Scollegato un referto da «${nomeCond(c)}»`, `cond/${c}/${e}`, () => base.collegaReferto(c, e)]),
   curaPer: conAnnulla(base.curaPer, (f) => { const r = riga('farmaci', f); return r ? [`Cambiata la diagnosi di ${nome('farmaci', f)}`, `farmaci/${f}`,
     () => base.modifica('farmaci', f, { condizione_id: r.condizione_id ?? null, condizione_da_chiedere: Boolean(r.condizione_da_chiedere) })] : null; }),
+  sospendi: conAnnulla(base.sospendi, (f) => [`Sospesa ${nome('farmaci', f)}`, `farmaci/${f}`, () => base.riprendi(f)]),
+  riprendi: conAnnulla(base.riprendi, (f) => { const r = riga('farmaci', f) as { sospeso?: { data: string; motivo: string } | null } | undefined;
+    return r?.sospeso ? [`Ripresa ${nome('farmaci', f)}`, `farmaci/${f}`, () => base.sospendi(f, r.sospeso!.data, r.sospeso!.motivo)] : null; }),
   collega: conAnnulla(base.collega, (a, b) => ['Collegati due passi', `coll/${a}/${b}`, () => base.scollega(a, b)]),
   scollega: conAnnulla(base.scollega, (a, b) => ['Scollegati due passi', `coll/${a}/${b}`, () => base.collega(a, b)]),
 };
