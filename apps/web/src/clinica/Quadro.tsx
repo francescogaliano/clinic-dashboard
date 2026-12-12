@@ -169,7 +169,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
   const [daAprire, setDaAprire] = useState<{ t: string; id: string } | null>(null);
   useEffect(() => {
     if (!daAprire || !d) return;
-    if (d.agenda.some((x) => x.id === daAprire.id) || d.eventi.some((x) => x.id === daAprire.id)) { const x = daAprire; setDaAprire(null); vai(x.t, x.id); }
+    if (d.agenda.some((x) => x.id === daAprire.id) || d.eventi.some((x) => x.id === daAprire.id) || d.condizioni.some((x) => x.id === daAprire.id)) { const x = daAprire; setDaAprire(null); vai(x.t, x.id); }
   });
   const vai = (t: string, id?: string) => {
     // un dettaglio preciso si apre nel pannello, da ovunque (anche da un altro pannello)

@@ -148,6 +148,16 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
       btn: ['Apri la visita', () => vai('agenda', visitaDopo.id)], altri: [['l\'ha già visto un medico: segna il passo', prossimo]] }
     : null;
 
+  /* le diagnosi: prima le sue, poi le proposte col perché, le altre in fondo (non si propone a caso) */
+  const diagOrdinate = attive.map((p) => {
+    const sua = p.referti.includes(e.id);
+    const perche = sua ? '' : p.analita_id !== null && d.misure.some((m) => m.evento_id === e.id && m.analita_id === p.analita_id) ? 'contiene il valore che segui'
+      : p.origine_id && pp && pm.get(p.origine_id) === pp ? 'è nata nello stesso percorso'
+      : e.aree.includes(p.area) ? `stessa parte del corpo (${aree.nome(p.area).split(',')[0]})` : '';
+    return { p, sua, perche, peso: sua ? 0 : perche ? 1 : 2 };
+  }).sort((a, b) => a.peso - b.peso);
+  const diagVicine = diagOrdinate.filter((x) => x.peso < 2).length;
+
   /* «Cosa manca»: quello che serve registrare di questa cosa, ognuno col suo pulsante */
   const conDiag = TIPI_REFERTO.has(e.tipo) && attive.length > 0;
   const manca: Voce[] = puoScrivere ? [
@@ -159,7 +169,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
       ...(e.tipo === 'esame' ? [{ t: 'Valori', s: 'quelli stampati sul referto', ok: valori.length > 0 || st.esitoStato === 'non_arriva', az: ['＋ Valori', () => modifica('eventi', e.id)] as [string, () => void], col: 'var(--esame)' }] : []),
       { t: 'Portato al medico', s: 'la visita in cui l\'ha visto', ok: st.portato || st.esitoStato === 'non_arriva', az: ['＋ Segna', prossimo] as [string, () => void], col: 'var(--visita)' },
     ]),
-    ...(conDiag ? [{ t: 'Di quale diagnosi è', s: attive.slice(0, 2).map((p) => p.nome.toLowerCase()).join('? ') + '?', ok: sueDiag.length > 0, az: ['Collega', () => vaiAParte(`diag-${e.id}`)] as [string, () => void], col: 'var(--diagnosi)' }] : []),
+    ...(conDiag ? [{ t: 'Di quale diagnosi è', s: diagVicine ? `proposte: ${diagOrdinate.filter((x) => x.peso === 1).slice(0, 2).map((x) => x.p.nome.toLowerCase()).join(', ')}` : 'collegala a una diagnosi, o aggiungine una nuova', ok: sueDiag.length > 0, az: ['Collega', () => vaiAParte(`diag-${e.id}`)] as [string, () => void], col: 'var(--diagnosi)' }] : []),
     { t: visita ? 'Foto del referto o della lettera' : 'Il documento', s: 'così lo ritrovi quando serve', ok: docs.length > 0, az: ['＋ Foto', carica] as [string, () => void], col: 'var(--nota)' },
   ] : [];
 
@@ -239,12 +249,15 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
       )}
 
       {conDiag && (
-        <Parte ico="⚕" tit="Di quali diagnosi è" col="var(--diagnosi)" n={sueDiag.length} id={`diag-${e.id}`} att={!sueDiag.length} max={4}
+        <Parte ico="⚕" tit="Di quali diagnosi è" col="var(--diagnosi)" n={sueDiag.length} id={`diag-${e.id}`} att={!sueDiag.length} max={Math.max(1, diagVicine)}
+          tuttiEti={`Le altre diagnosi (${attive.length - diagVicine}) ›`}
           azione={puoScrivere && visita ? ['＋ Nuova', () => nuovo(`condizioni:da:${e.id}`)] : null}
-          voci={[...attive].sort((a, b) => Number(b.referti.includes(e.id)) - Number(a.referti.includes(e.id))).map((p) => { const sua = p.referti.includes(e.id); const proposta = !sua && p.analita_id !== null && d.misure.some((m) => m.evento_id === e.id && m.analita_id === p.analita_id);
-            return <Riga key={p.id} ico={aree.icona(p.area)} tit={p.nome} sotto={sua ? 'collegata' : proposta ? 'contiene il valore che segui · proposta' : 'tocca per collegarla'}
-              dopo={<span className={`ml-chip ${sua ? 'ok' : proposta ? 'attesa' : ''}`}>{sua ? '✓ sua' : '+ collega'}</span>}
-              onClick={puoScrivere ? () => void esegui(sua ? azioni.togliReferto(p.id, e.id) : azioni.collegaReferto(p.id, e.id)) : () => vai('condizione', p.id)} role={puoScrivere ? 'checkbox' : undefined} />; })} />)}
+          voci={diagOrdinate.map(({ p, sua, perche }) => (
+            <Riga key={p.id} ico={aree.icona(p.area)} tit={p.nome} sotto={sua ? 'collegata a questo referto' : perche ? `proposta: ${perche}` : 'nessun legame trovato: collegala se è sua'}
+              dopo={<span className={`ml-chip ${sua ? 'ok' : perche ? 'attesa' : ''}`}>{sua ? '✓ collegata' : '+ collega'}</span>}
+              onClick={puoScrivere ? () => void esegui(sua ? azioni.togliReferto(p.id, e.id) : azioni.collegaReferto(p.id, e.id)) : () => vai('condizione', p.id)} role={puoScrivere ? 'checkbox' : undefined} />))}>
+          <p className="pt-spiega">{sueDiag.length ? 'Un referto può valere per più diagnosi.' : 'A quale diagnosi appartiene? Le proposte vengono da questa visita: stessa parte del corpo, stesso percorso o il valore che segui.'}</p>
+        </Parte>)}
 
       {(docs.length > 0 || puoScrivere) && (
         <Parte ico="📎" tit="Documenti" col="var(--nota)" n={docs.length} azione={puoScrivere ? ['＋ Carica', carica] : null}

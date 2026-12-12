@@ -6,6 +6,7 @@
  */
 import { SceltaOrigini } from './Origini';
 import { Guidato, GUIDATI } from './Guidato';
+import { DiagnosiGuidata, DIAGNOSI_GUIDATA } from './Diagnosi';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type MutableRefObject, type ReactNode } from 'react';
 import { ICONE_MODALITA, Impegno, MODALITA, NOMI_MODALITA, STATI_CONDIZIONE, TIPI_DOCUMENTO, TIPI_ESITO, TIPI_IMPEGNO, normalizzaNome, risolviValore, type TipoDocumento, type Evento, suggerisciTipoDoc, PRIORITA, NOMI_PRIORITA } from '@quadro/shared';
 import { z } from 'zod';
@@ -135,6 +136,7 @@ export function Modulo(p0: Props) {
   });
   let corpo: ReactNode;
   if (richiesta.id === null && GUIDATI.test(richiesta.cosa)) corpo = <Guidato {...p} />;
+  else if (richiesta.id === null && DIAGNOSI_GUIDATA.test(richiesta.cosa)) corpo = <DiagnosiGuidata {...p} />;
   else if (richiesta.cosa === 'scegli') corpo = <Scegli {...p} />;
   else if (richiesta.cosa.startsWith('riunisci:')) corpo = <Riunisci {...p} />;
   else if (richiesta.cosa === 'profilo') corpo = <ModuloProfilo {...p} />;

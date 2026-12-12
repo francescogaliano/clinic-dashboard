@@ -50,7 +50,7 @@ const lungo = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('i
 
 /* ---------------------------------------------------------------- le scelte */
 type Opz = { k: string; t: string; s?: string | undefined };
-function Scelte({ opz, val, multi, scegli, nome }: { opz: Opz[]; val: string | string[]; multi?: boolean; scegli: (k: string) => void; nome: string }) {
+export function Scelte({ opz, val, multi, scegli, nome }: { opz: Opz[]; val: string | string[]; multi?: boolean; scegli: (k: string) => void; nome: string }) {
   const on = (k: string) => (Array.isArray(val) ? val.includes(k) : val === k);
   return (
     <div className="gd-lista" role={multi ? 'group' : 'radiogroup'} aria-label={nome}>
@@ -63,7 +63,7 @@ function Scelte({ opz, val, multi, scegli, nome }: { opz: Opz[]; val: string | s
   );
 }
 const tog = (a: string[], k: string) => (a.includes(k) ? a.filter((x) => x !== k) : [...a, k]);
-function Testo({ eti, val, metti, lungo: l, tipo, ph }: { eti: string; val: string; metti: (x: string) => void; lungo?: boolean; tipo?: string; ph?: string }) {
+export function Testo({ eti, val, metti, lungo: l, tipo, ph }: { eti: string; val: string; metti: (x: string) => void; lungo?: boolean; tipo?: string; ph?: string }) {
   return (
     <label className="gd-campo"><span>{eti}</span>
       {l ? <textarea rows={3} value={val} placeholder={ph} onChange={(e) => metti(e.target.value)} />

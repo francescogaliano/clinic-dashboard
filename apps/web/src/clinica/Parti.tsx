@@ -6,9 +6,9 @@ import { FoglioBasso } from './Telefono';
  * il suo numero e la sua azione in testata. Il contenuto non cresce all'infinito: si vedono le prime
  * voci e «Vedi tutti» apre l'elenco intero in un foglio dal basso; un testo lungo si taglia e si apre.
  */
-export function Parte({ ico, tit, col, n, azione, vuoto, voci, max = 3, tutti, id, att, children }: {
+export function Parte({ ico, tit, col, n, azione, vuoto, voci, max = 3, tutti, tuttiEti, id, att, children }: {
   ico: string; tit: string; col: string; n?: number; azione?: [string, () => void] | null; vuoto?: string;
-  voci?: ReactNode[]; max?: number; tutti?: () => void; id?: string; att?: boolean; children?: ReactNode;
+  voci?: ReactNode[]; max?: number; tutti?: () => void; tuttiEti?: string; id?: string; att?: boolean; children?: ReactNode;
 }) {
   const [tuttiAperto, setTutti] = useState(false);
   const lista = voci ?? [];
@@ -17,13 +17,13 @@ export function Parte({ ico, tit, col, n, azione, vuoto, voci, max = 3, tutti, i
     <section id={id} className={`pt${att ? ' att' : ''}`} style={{ ['--c' as string]: col } as CSSProperties}>
       <div className="pt-testa">
         <span className="pt-i" aria-hidden="true">{ico}</span>
-        <h3>{tit}{n !== undefined && n > 0 && <em>{n}</em>}</h3>
+        <h3><span>{tit}</span>{n !== undefined && n > 0 && <em>{n}</em>}</h3>
         {azione && <button type="button" className="pt-az" onClick={azione[1]}>{azione[0]}</button>}
       </div>
       <div className="pt-corpo">
         {children}
         {voci && (lista.length ? lista.slice(0, max) : vuoto ? <p className="pt-vuoto">{vuoto}</p> : null)}
-        {voci && oltre && <button type="button" className="pt-tutti" onClick={() => (tutti ? tutti() : setTutti(true))}>Vedi tutti i {lista.length} ›</button>}
+        {voci && oltre && <button type="button" className="pt-tutti" onClick={() => (tutti ? tutti() : setTutti(true))}>{tuttiEti ?? `Vedi tutti i ${lista.length} ›`}</button>}
       </div>
       {tuttiAperto && <FoglioBasso titolo={tit} chiudi={() => setTutti(false)}><div className="pt-foglio">{lista}</div></FoglioBasso>}
     </section>

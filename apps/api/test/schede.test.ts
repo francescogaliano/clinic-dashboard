@@ -173,6 +173,12 @@ describe('condizioni', () => {
     expect(Condizione.parse(await (await c.put(`/api/condizioni/${pre.id}/scartati/${prelievo.id}`, {})).json()).scartati).toEqual([cura.id, prelievo.id].sort());
     const ripreso = Condizione.parse(await (await c.put(`/api/condizioni/${pre.id}/referti/${prelievo.id}`, {})).json());
     expect(ripreso).toMatchObject({ referti: [prelievo.id], scartati: [cura.id] });
+    // la visita d'origine scelta dopo, modificando, entra fra i referti; una già scartata no (0025)
+    const visita = Evento.parse(await (await c.post(`${P}/eventi`, { data: '2026-10-01', tipo: 'visita', tit: 'Cardiologo' })).json());
+    expect(Condizione.parse(await (await c.patch(`/api/condizioni/${col.id}`, { origine_id: visita.id })).json()).referti.sort()).toEqual([prelievo.id, visita.id].sort());
+    await c.put(`/api/condizioni/${pre.id}/scartati/${visita.id}`, {});
+    expect(Condizione.parse(await (await c.patch(`/api/condizioni/${pre.id}`, { origine_id: visita.id })).json()).referti).toEqual([prelievo.id]);
+    await c.del(`/api/condizioni/${col.id}/referti/${visita.id}`);
     expect((await c.put(`/api/condizioni/${pre.id}/scartati/${suoRef.id}`, {})).status).toBe(400);
     // togliere un referto
     expect(Condizione.parse(await (await c.del(`/api/condizioni/${col.id}/referti/${prelievo.id}`)).json()).referti).toEqual([]);

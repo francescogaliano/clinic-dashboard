@@ -116,7 +116,13 @@ schede.patch('/condizioni/:id', limiteJson, async (c) => {
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const err = await verificaCondizione(c.env.DB, acc.personaId, d.data);
   if (err) return c.json({ errore: err }, 400);
-  await c.env.DB.batch([...aggiorna(c.env.DB, 'problemi', id, COLONNE_CONDIZIONE, d.data), voce(c, acc, 'modifica', 'condizioni/' + id)]);
+  await c.env.DB.batch([...aggiorna(c.env.DB, 'problemi', id, COLONNE_CONDIZIONE, d.data),
+    // una nuova visita d'origine entra fra i referti (se non c'era e non era stata scartata), come alla creazione
+    ...(d.data.origine_id ? [c.env.DB.prepare(`INSERT INTO problemi_eventi (persona_id, problema_id, evento_id) SELECT ?, ?, ?
+      WHERE NOT EXISTS (SELECT 1 FROM problemi_eventi WHERE problema_id = ? AND evento_id = ?)
+        AND NOT EXISTS (SELECT 1 FROM problemi_scartati WHERE problema_id = ? AND evento_id = ?)`)
+      .bind(acc.personaId, id, d.data.origine_id, id, d.data.origine_id, id, d.data.origine_id)] : []),
+    voce(c, acc, 'modifica', 'condizioni/' + id)]);
   const [agg] = await caricaCondizioni(c.env.DB, acc.personaId, { soloId: id });
   return c.json(agg);
 });

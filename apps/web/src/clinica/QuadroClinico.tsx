@@ -251,7 +251,7 @@ export function CondizionePagina({ p, c }: { p: Condizione; c: Comuni }) {
         {!x.cure.length && !x.propCure.length && <p className="qc-vuoto qc-pad">Nessuna cura collegata a questa diagnosi.</p>}
         {x.propCure.map(({ f, perche }) => (
           <Proposta key={f.id} ico="💊" col="var(--terapia)" tit={`${f.nome} è per ${p.nome.toLowerCase()}?`}
-            perche={`${perche} Se non ne sei sicuro, lo chiedi al medico.`} puo={puoScrivere}
+            perche={`${perche} «No» se la prende per altro, o non per una diagnosi (un integratore, per prevenire). «Non lo so»: lo chiedi al medico.`} puo={puoScrivere}
             si={() => esegui(azioni.curaPer(f.id, p.id))} no={() => esegui(azioni.scarta(p.id, f.id))}
             nonSo={() => esegui(azioni.curaPer(f.id, null, true))} />))}
         {puoScrivere && <Collega etichetta="Collega una cura" voci={d.farmaci.filter((f) => !f.sospeso && f.condizione_id !== p.id).map((f) => ({
@@ -273,8 +273,8 @@ export function CondizionePagina({ p, c }: { p: Condizione; c: Comuni }) {
         {x.referti.length > 8 && <p className="qc-vuoto qc-pad">e altri {x.referti.length - 8}</p>}
         {!x.referti.length && !x.propRef.length && <p className="qc-vuoto qc-pad">Nessun referto collegato: collegali da qui o dalla scheda del referto.</p>}
         {x.propRef.map(({ e, perche }) => (
-          <Proposta key={e.id} ico={TIPI_EVENTO[e.tipo]?.icona ?? '🧪'} col={TIPI_EVENTO[e.tipo]?.colore ?? 'var(--esame)'} tit={`${e.tit || TIPI_EVENTO[e.tipo]?.eti}, ${corto(e.data)}: è suo?`}
-            perche={perche} puo={puoScrivere} si={() => esegui(azioni.collegaReferto(p.id, e.id))} no={() => esegui(azioni.scarta(p.id, e.id))} />))}
+          <Proposta key={e.id} ico={TIPI_EVENTO[e.tipo]?.icona ?? '🧪'} col={TIPI_EVENTO[e.tipo]?.colore ?? 'var(--esame)'} tit={`${e.tit || TIPI_EVENTO[e.tipo]?.eti}, ${corto(e.data)}`}
+            perche={`${perche} La metto fra i referti di «${p.nome}»?`} puo={puoScrivere} si={() => esegui(azioni.collegaReferto(p.id, e.id))} no={() => esegui(azioni.scarta(p.id, e.id))} />))}
         {puoScrivere && <Collega etichetta="Collega un referto" voci={d.eventi.filter((e) => TIPI_REFERTO.has(e.tipo) && e.data <= oggiIso() && !p.referti.includes(e.id))
           .sort((a, b) => b.data.localeCompare(a.data)).slice(0, 15).map((e) => ({ id: e.id, tit: e.tit || TIPI_EVENTO[e.tipo]?.eti || 'Referto', sotto: [corto(e.data), e.dove].filter(Boolean).join(' · ') }))}
           vuoto="Non ci sono altri referti registrati." scegli={(id) => esegui(azioni.collegaReferto(p.id, id))} />}
