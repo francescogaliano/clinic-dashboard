@@ -13,6 +13,8 @@
  * si spegne; un passo da portare resta acceso anche se sta su un ramo. Il pannello del passo si apre
  * dal foglio («Apri il passo»).
  */
+import { FoglioPrenotato } from './Impegno';
+import { FoglioQuando } from './Evento';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { catenaDi, daPortare } from './catena';
@@ -168,6 +170,7 @@ function FoglioPasso({ r, catena, visita, chiesti, c, scegli, apri, chiudi, azio
   /* i gesti del pannello sotto (di lato, giù) non partono da qui */
   const ferma = (e: { stopPropagation: () => void }) => e.stopPropagation();
   const api = percorsoApi(n);
+  const [quando, setQuando] = useState(false);
   const fai = (p: Promise<unknown>) => { chiudi(); void c.esegui(p); };
   const nomeApri = n.tipo === 'terapia' ? 'Apri la cura' : (n.tipo === 'evento' ? n.ev.tipo : n.tipo === 'impegno' ? n.s.tipo : '') === 'visita' ? 'Apri la visita' : 'Apri il passo';
   return createPortal(
@@ -224,13 +227,15 @@ function FoglioPasso({ r, catena, visita, chiesti, c, scegli, apri, chiudi, azio
       {az && (
         <div className="bin-rapide" role="group" aria-label="Azioni">
           <button type="button" style={{ ['--a' as string]: 'var(--imaging)' } as CSSProperties} onClick={az.sposta}><i aria-hidden="true">↪</i>Cambia da dove nasce</button>
-          <button type="button" style={{ ['--a' as string]: 'var(--visita)' } as CSSProperties} onClick={() => { chiudi(); modificaNodo(n, c); }}><i aria-hidden="true">✎</i>Data e luogo</button>
+          <button type="button" style={{ ['--a' as string]: 'var(--visita)' } as CSSProperties} onClick={() => (n.tipo === 'terapia' ? (chiudi(), modificaNodo(n, c)) : setQuando(true))}><i aria-hidden="true">✎</i>{n.tipo === 'terapia' ? 'Modifica' : 'Quando e dove'}</button>
           {n.tipo === 'impegno' && !n.s.fatto ? <button type="button" style={{ ['--a' as string]: 'var(--esame)' } as CSSProperties} onClick={() => fai(azioni.fatto(n.s.id))}><i aria-hidden="true">✓</i>Segna fatto</button>
             : n.tipo === 'evento' ? <button type="button" style={{ ['--a' as string]: 'var(--terapia)' } as CSSProperties} onClick={() => { if (confirm(`«${n.ev.tit || 'Questo passo'}» torna da fare in agenda. Va bene?`)) fai(azioni.daFare(n.ev.id)); }}><i aria-hidden="true">↺</i>Segna da fare</button>
             : <button type="button" style={{ ['--a' as string]: 'var(--nota)' } as CSSProperties} onClick={az.menu}><i aria-hidden="true">⋯</i>Altro</button>}
           {api ? <button type="button" style={{ ['--a' as string]: 'var(--male, #DE8168)' } as CSSProperties} onClick={() => { if (confirm(`Eliminare «${titolo(n)}»? Non si può annullare.`)) fai(azioni.elimina(api[0]!, api[1]!)); }}><i aria-hidden="true">🗑</i>Elimina</button>
             : <button type="button" style={{ ['--a' as string]: 'var(--nota)' } as CSSProperties} onClick={az.menu}><i aria-hidden="true">⋯</i>Altro</button>}
         </div>)}
+      {quando && n.tipo === 'impegno' && <FoglioPrenotato s={n.s} c={c} chiudi={() => { setQuando(false); chiudi(); }} />}
+      {quando && n.tipo === 'evento' && <FoglioQuando e={n.ev} c={c} chiudi={() => { setQuando(false); chiudi(); }} />}
     </div>,
     document.body,
   );
@@ -373,7 +378,7 @@ function MenuAzioni({ n, c, chiudi, apri, sposta }: { n: Nodo; c: Comuni; chiudi
   const fai = (p: Promise<unknown>) => { chiudi(); void c.esegui(p); };
   const voci: { ico: string; t: string; s?: string; f: () => void; rosso?: boolean }[] = [
     { ico: '↪', t: 'Da dove nasce', s: 'spostalo sotto un altro passo, anche di più percorsi', f: sposta },
-    { ico: '✎', t: 'Modifica', s: 'giorno, posto, medico, nome', f: () => { chiudi(); modificaNodo(n, c); } },
+    { ico: '✎', t: 'Modifica tutto', s: 'il modulo con tutti i campi', f: () => { chiudi(); modificaNodo(n, c); } },
     ...(n.tipo === 'impegno' && !n.s.fatto ? [{ ico: '✓', t: 'Segna fatto', s: 'oggi', f: () => fai(azioni.fatto(n.s.id)) }] : []),
     ...(n.tipo === 'evento' ? [{ ico: '↩', t: n.ev.tipo === 'visita' ? 'Non è stata fatta' : 'Non è stato fatto', s: 'torna da fare, in agenda',
       f: () => { if (confirm(`«${n.ev.tit || 'Questo passo'}» torna da fare in agenda. Va bene?`)) fai(azioni.daFare(n.ev.id)); } }] : []),

@@ -87,7 +87,7 @@ function Riga({ ico, tit, sotto, dopo, onClick, cl }: { ico: string; tit: ReactN
 
 export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; chiudiFoglio: () => void }) {
   const { d, esegui, modifica, puoScrivere, vai } = c;
-  const [prenota, setPrenota] = useState(false);
+  const [prenota, setPrenota] = useState<boolean | 'giorno'>(false);
   const [collega, setCollega] = useState(false);
   const [fatto, setFatto] = useState(false);
   /* un foglio per volta: ricetta, quando e dove, da sapere, nome, «fatto» già segnato */
@@ -140,8 +140,9 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
       btn: [s.tipo === 'sentire' ? "✓ L'ho sentito" : '✓ Fatto', () => setFatto(true)], altri: [['metti un giorno', () => setPrenota(true)]] }
     : fase === 'prenotare' ? { cl: s.entro && s.entro < oggiIso() ? 'rosso' : 'ambra',
       tit: s.entro ? `Da prenotare entro ${giorno(s.entro, !quest(s.entro))}` : 'Da prenotare',
-      nota: s.priorita ? `priorità ${s.priorita} sulla ricetta${lim ? `: va fatto entro il ${corto(lim)}` : ''}` : s.canale === 'privato' ? 'privatamente: chiama il centro' : 'al CUP, in farmacia o dal centro',
-      btn: ['📌 Ho prenotato', () => setPrenota(true)], altri: [giaFatto] }
+      nota: s.priorita ? `priorità ${s.priorita} sulla ricetta${lim ? `: va fatto entro il ${corto(lim)}` : ''}` : s.dove ? `${s.canale === 'privato' ? 'privatamente, ' : ''}da ${s.dove}${s.telefono ? ` · ${s.telefono}` : ''}` : s.canale === 'pubblico' ? 'al CUP, in farmacia o dal centro' : undefined,
+      btn: ['📌 Ho prenotato', () => setPrenota('giorno')], altri: [...(s.telefono ? [[`📞 Chiama ${s.dove || 'il centro'}`, () => { location.href = `tel:${s.telefono.replace(/\s/g, '')}`; }] as [string, () => void]] : []),
+        ...(!s.dove && puoScrivere ? [['scrivi dove e il telefono', () => setPrenota(true)] as [string, () => void]] : []), ['cambia quando', () => setPrenota(true)], giaFatto] }
     : fase === 'prenotato' ? { cl: 'verde', tit: `${prenotabile ? 'È prenotato' : 'In programma'}: ${fraQuanto(s.data)}`, nota: `mettilo nel calendario del telefono, così arriva il promemoria${s.codice ? ` · codice ${s.codice}` : ''}`,
       btn: ['📅 Aggiungi al calendario del telefono', () => ics(s)], altri: [giaFatto, ['cambia giorno o ora', () => setPrenota(true)]] }
     : fase === 'domani' ? { cl: 'ambra', tit: `Domani${ora}: prepararsi`, nota: s.preparazione ? 'guarda la preparazione e cosa portare qui sotto' : 'guarda cosa portare qui sotto',
@@ -267,7 +268,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
       </ApriFoglio>}
       {collega && <CollegaA x={{ tipo: 'impegno', id: s.id }} c={c} propri={s.allegati.map((a) => `documento:${a.id}`)} chiudi={() => setCollega(false)} />}
 
-      {prenota && <FoglioPrenotato s={s} c={c} chiudi={() => setPrenota(false)} />}
+      {prenota && <FoglioPrenotato s={s} c={c} prenota={prenota === 'giorno'} chiudi={() => setPrenota(false)} />}
       {fatto && <FoglioFatto s={s} c={c} chiudi={() => setFatto(false)} />}
       {foglio === 'ricetta' && <FoglioRicetta s={s} c={c} chiudi={() => setFoglio(null)} />}
       {foglio === 'sapere' && <FoglioSapere s={s} c={c} chiudi={() => setFoglio(null)} />}
@@ -286,38 +287,71 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
 
 const err = (m: string) => <p className="im-err" role="alert">{m}</p>;
 
-/** «Ho prenotato» o «cambia»: giorno e posto obbligatori; ora, indirizzo, telefono, codice facoltativi. */
-function FoglioPrenotato({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: () => void }) {
-  const [errore, setErrore] = useState<string>();
-  // sentire il medico, un promemoria, una medicina: solo il giorno (e l'ora), niente posto né prenotazione
+/* tra quanto, a partire da oggi */
+const traMesi = (m: number) => { const x = new Date(`${oggiIso()}T12:00:00`); x.setMonth(x.getMonth() + m); return x.toISOString().slice(0, 10); };
+
+/**
+ * Quando e dove, in un solo foglio e senza intoppi (12/12/2026, feedback di Francesco): si sceglie com'è
+ * adesso — prenotato con il suo giorno, da prenotare entro una data, da prenotare senza scadenza — e si
+ * può passare da uno all'altro in entrambi i sensi. Il posto e il telefono si scrivono in ogni caso e non
+ * sono mai obbligatori.
+ */
+export function FoglioPrenotato({ s, c, chiudi, prenota }: { s: Impegno; c: Comuni; chiudi: () => void; prenota?: boolean }) {
   const prenotabile = PRENOTABILI.includes(s.tipo);
+  const [modo, setModo] = useState<'giorno' | 'entro' | 'libero'>(s.data || prenota ? 'giorno' : s.entro ? 'entro' : prenotabile ? 'libero' : 'giorno');
+  const [entro, setEntro] = useState(s.entro ?? '');
+  const [errore, setErrore] = useState<string>();
+  const [lavoro, setLavoro] = useState(false);
   const { fatto } = parole(s.tipo);
   async function salva(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const v = (k: string) => String(f.get(k) ?? '').trim();
-    if (!v('data')) { setErrore('Manca il giorno dell\'appuntamento.'); return; }
-    if (!v('dove') && prenotabile) { setErrore('Manca il posto: dove bisogna andare?'); return; }
-    if (v('data') < oggiIso()) { setErrore(`Quel giorno è già passato. Se è stat${fatto === 'fatta' ? 'a' : 'o'} ${fatto}, chiudi e premi «${giaFattoEti(s.tipo)}»; se è stato spostato, metti il giorno nuovo.`); return; }
-    if (v('ora') && !/^([01]\d|2[0-3]):[0-5]\d$/.test(v('ora'))) { setErrore('L\'ora va scritta come 08:30.'); return; }
-    await c.esegui(azioni.fissa(s.id, v('data'), v('ora'), prenotabile ? { dove: v('dove'), indirizzo: v('indirizzo'), telefono: v('telefono'), codice: v('codice') } : undefined));
-    chiudi();
+    const altro = { dove: v('dove'), indirizzo: v('indirizzo'), telefono: v('telefono'), codice: v('codice') };
+    setErrore(undefined);
+    if (modo === 'giorno') {
+      if (!v('data')) { setErrore('Scegli il giorno, oppure segna che è ancora da prenotare.'); return; }
+      if (v('data') < oggiIso()) { setErrore(`Quel giorno è già passato. Se è stat${fatto === 'fatta' ? 'a' : 'o'} ${fatto}, usa «${giaFattoEti(s.tipo)}»; se è stato spostato, metti il giorno nuovo.`); return; }
+      if (v('ora') && !/^([01]\d|2[0-3]):[0-5]\d$/.test(v('ora'))) { setErrore('L\'ora va scritta come 08:30.'); return; }
+    }
+    setLavoro(true);
+    try {
+      if (modo === 'giorno') await azioni.fissa(s.id, v('data'), v('ora'), prenotabile ? altro : undefined);
+      else {
+        if (s.data) await azioni.sfissa(s.id);
+        await azioni.modifica('agenda', s.id, { entro: modo === 'entro' && entro ? entro : null, ...(prenotabile ? altro : {}) });
+      }
+      await c.esegui(Promise.resolve());
+      chiudi();
+    } catch (x) { setErrore(messaggio(x)); } finally { setLavoro(false); }
   }
+  const eti = prenotabile ? ['📅 Prenotato', '⏳ Da prenotare'] : ['📅 Un giorno', '⏳ Senza giorno'];
   return (
-    <FoglioBasso titolo={!prenotabile ? 'Il giorno' : s.data ? 'Giorno, ora e posto' : 'Ho prenotato'} chiudi={chiudi}>
+    <FoglioBasso titolo={`Quando${prenotabile ? ' e dove' : ''}: ${s.tit}`} chiudi={chiudi}>
       <form className="im-form" onSubmit={(e) => void salva(e)} noValidate>
-        <Modifichi di={s.tit} cosa={prenotabile ? "l'appuntamento: giorno, ora e posto" : 'il giorno in cui farlo'} solo={prenotabile ? 'quando e dove (non la ricetta né cosa portare)' : 'il giorno e l\'ora'} />
-        <div className="im-due"><label>Che giorno *<input type="date" name="data" defaultValue={s.data ?? ''} /></label>
-          <label>A che ora<input type="time" name="ora" defaultValue={s.ora} /></label></div>
+        <div className="qd-modi" role="radiogroup" aria-label="Com'è adesso">
+          <button type="button" role="radio" aria-checked={modo === 'giorno'} className={modo === 'giorno' ? 'on' : undefined} onClick={() => setModo('giorno')}>{eti[0]}</button>
+          <button type="button" role="radio" aria-checked={modo !== 'giorno'} className={modo !== 'giorno' ? 'on' : undefined} onClick={() => setModo(entro ? 'entro' : 'libero')}>{eti[1]}</button>
+        </div>
+        {modo === 'giorno' && <div className="im-due"><label>Che giorno<input type="date" name="data" min={oggiIso()} defaultValue={s.data ?? ''} /></label>
+          <label>A che ora<input type="time" name="ora" defaultValue={s.ora} /></label></div>}
+        {modo !== 'giorno' && <div className="qd-entro">
+          <span className="qd-lab">{prenotabile ? 'Da prenotare entro' : 'Da fare entro'}</span>
+          <div className="qd-chip">
+            <button type="button" className={modo === 'libero' ? 'on' : undefined} onClick={() => { setModo('libero'); setEntro(''); }}>nessuna scadenza</button>
+            {[[1, '1 mese'], [3, '3 mesi'], [6, '6 mesi'], [12, '1 anno']].map(([m, t]) => {
+              const g = traMesi(m as number); return <button key={g} type="button" className={modo === 'entro' && entro === g ? 'on' : undefined} onClick={() => { setModo('entro'); setEntro(g); }}>{t}</button>; })}
+          </div>
+          <label>oppure una data precisa<input type="date" value={modo === 'entro' ? entro : ''} onChange={(e) => { setEntro(e.target.value); setModo(e.target.value ? 'entro' : 'libero'); }} /></label>
+        </div>}
         {prenotabile && <>
-        <label>Dove (il nome del posto) *<input name="dove" defaultValue={s.dove} placeholder="es. Laboratorio Sant'Anna" /></label>
-        <label>Indirizzo<input name="indirizzo" defaultValue={s.indirizzo} placeholder="via e città, per la mappa" /></label>
-        <div className="im-due"><label>Telefono del posto<input name="telefono" type="tel" defaultValue={s.telefono} /></label>
-          <label>Codice prenotazione<input name="codice" defaultValue={s.codice} placeholder="facoltativo" /></label></div>
+          <label>Dove (se lo sai)<input name="dove" defaultValue={s.dove} placeholder="es. Centro oculistico Rossi" /></label>
+          <div className="im-due"><label>Telefono del posto<input name="telefono" type="tel" defaultValue={s.telefono} /></label>
+            <label>Indirizzo<input name="indirizzo" defaultValue={s.indirizzo} placeholder="via e città" /></label></div>
+          {modo === 'giorno' && <label>Codice prenotazione<input name="codice" defaultValue={s.codice} placeholder="facoltativo" /></label>}
         </>}
         {errore && err(errore)}
-        <button className="im-btn">Salva</button>
-        {s.data && <button type="button" className="tf-link im-indietro" onClick={() => { void c.esegui(azioni.sfissa(s.id)); chiudi(); }}>↩ {prenotabile ? 'non è più prenotato (togli la data)' : 'togli il giorno'}</button>}
+        <button className="im-btn" disabled={lavoro}>{lavoro ? 'Salvo…' : 'Salva'}</button>
       </form>
     </FoglioBasso>
   );
@@ -372,7 +406,7 @@ function FoglioRicetta({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: () => 
 }
 
 /** Da sapere: preparazione, cosa portare (una per riga), perché, domande, chi accompagna, costo. */
-function FoglioSapere({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: () => void }) {
+export function FoglioSapere({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: () => void }) {
   const [errore, setErrore] = useState<string>();
   async function salva(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

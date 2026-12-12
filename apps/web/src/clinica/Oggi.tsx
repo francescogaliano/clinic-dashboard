@@ -8,6 +8,7 @@
  * programma, verde = fatto. Niente giudizi sui valori (regola 5).
  */
 import { DomandeMedico } from './QuadroClinico';
+import { FoglioPrenotato, FoglioSapere } from './Impegno';
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Farmaco, Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto, gg, oggiIso } from './comuni';
@@ -53,16 +54,30 @@ export function Oggi(props: Props) {
   const scadono = d.documenti.filter((x) => x.valido_fino && gg(x.valido_fino) <= 30);
   const futuri = d.eventi.filter((e) => e.data > oggi);
 
-  const scegli = (k: string) => setScelta(k);
+  /* scegliere una cosa (dalla linea, dal calendario, dai numeri) porta alla sua scheda e la fa lampeggiare:
+     altrimenti si tocca e sembra che non succeda niente */
+  const vaiAScheda = (id: string) => setTimeout(() => {
+    const el = document.getElementById(id); if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el.classList.remove('lampo'); void el.offsetWidth; el.classList.add('lampo');
+  }, 60);
+  const scegli = (k: string) => { setScelta(k); vaiAScheda('og-scheda'); };
+  const primaDi = (st: Stato, filtro?: (x: Cosa) => boolean) => cose.find((x) => x.stato === st && (!filtro || filtro(x)));
+  const tocca = (quale: 'ritardo' | 'oggi' | 'poi') => {
+    const x = quale === 'oggi' ? primaDi('oggi', (y) => y.tipo === 'impegno') ?? primaDi('oggi') : quale === 'poi' ? primaDi('poi') : primaDi('ritardo');
+    if (quale === 'oggi' && !impOggi && dosiDaPrendere) { vaiAScheda('og-medicine'); return; }
+    if (quale === 'poi') setCal(true);
+    if (x) scegli(x.k);
+  };
   return (
     <div className="og">
       <div className="og-testa">
         <div className="og-eti">{lungo(oggi)} · {d.profilo.nome || ''}</div>
         <h1>{frase({ ritardo: nRitardo, impegniOggi: impOggi, dosiDaPrendere })}</h1>
         <div className="og-num">
-          <span><b style={{ color: 'var(--male)' }}>{nRitardo}</b> in ritardo</span>
-          <span><b style={{ color: 'var(--terapia)' }}>{impOggi + dosiDaPrendere}</b> oggi</span>
-          <span><b>{fra30}</b> nei prossimi 30 giorni</span>
+          <button type="button" disabled={!nRitardo} onClick={() => tocca('ritardo')}><b style={{ color: 'var(--male)' }}>{nRitardo}</b> in ritardo</button>
+          <button type="button" disabled={!(impOggi + dosiDaPrendere)} onClick={() => tocca('oggi')}><b style={{ color: 'var(--terapia)' }}>{impOggi + dosiDaPrendere}</b> oggi</button>
+          <button type="button" disabled={!fra30} onClick={() => tocca('poi')}><b>{fra30}</b> nei prossimi 30 giorni</button>
         </div>
       </div>
 
@@ -196,17 +211,19 @@ function Calendario({ cose, oggi, scelta, scegli, c }: { cose: Cosa[]; oggi: str
 
 /* ---- la scheda: una cosa alla volta, con le 5 W */
 function Scheda({ cosa, pos, n, c, fatto, prima, dopo }: { cosa: Cosa; pos: number; n: number; c: Props; fatto: (id: string) => void; prima: () => void; dopo: () => void }) {
+  const [foglio, setFoglio] = useState<'quando' | 'prenota' | 'sapere' | null>(null);
   const col = COL_STATO[cosa.stato];
   const quanti = cosa.stato === 'ritardo' ? -gg(cosa.quando) : gg(cosa.quando);
   const stato = cosa.stato === 'ritardo' ? `In ritardo di ${quanti} ${quanti === 1 ? 'giorno' : 'giorni'}`
     : cosa.stato === 'oggi' ? (cosa.tipo === 'dose' ? `Oggi alle ${cosa.ora}` : 'Oggi') : quanti === 1 ? 'Domani' : `Fra ${quanti} giorni`;
   const contenuto = cosa.tipo === 'dose'
     ? <Dose5W cosa={cosa} c={c} />
-    : (() => { const s = c.d.agenda.find((x) => x.id === cosa.id); return s ? <Impegno5W s={s} c={c} cosa={cosa} /> : null; })();
+    : (() => { const s = c.d.agenda.find((x) => x.id === cosa.id); return s ? <Impegno5W s={s} c={c} cosa={cosa} apri={setFoglio} /> : null; })();
   const s = cosa.tipo === 'impegno' ? c.d.agenda.find((x) => x.id === cosa.id) : null;
   const f = cosa.tipo === 'dose' ? c.d.farmaci.find((x) => x.id === cosa.farmaco) : null;
+  const daPrenotare = s && !s.data && FUORI.has(s.tipo);
   return (
-    <section className="og-scheda" aria-label="Da fare" style={{ ['--col' as string]: cosa.stato === 'poi' ? TIPI_EVENTO[aspetto(cosa, c).tipo]?.colore ?? 'var(--ink-2)' : col } as CSSProperties}>
+    <section id="og-scheda" className="og-scheda" aria-label="Da fare" style={{ ['--col' as string]: cosa.stato === 'poi' ? TIPI_EVENTO[aspetto(cosa, c).tipo]?.colore ?? 'var(--ink-2)' : col } as CSSProperties}>
       <div className="og-sc-testa">
         <span className="og-sc-stato" style={{ color: cosa.stato === 'poi' ? 'var(--ink-2)' : col }}><i aria-hidden="true" />{stato}</span>
         <span className="og-sc-pos">{pos + 1} di {n}</span>
@@ -216,10 +233,15 @@ function Scheda({ cosa, pos, n, c, fatto, prima, dopo }: { cosa: Cosa; pos: numb
       <h2>{s ? s.tit : f ? [f.nome, f.dose].filter(Boolean).join(', ') : ''}</h2>
       {contenuto}
       <div className="og-sc-az">
-        {s && c.puoScrivere && <button type="button" className="og-prim" onClick={() => fatto(s.id)}>Segna fatto</button>}
+        {s && c.puoScrivere && (daPrenotare
+          ? <button type="button" className="og-prim" onClick={() => setFoglio('prenota')}>📌 Ho prenotato</button>
+          : <button type="button" className="og-prim" onClick={() => fatto(s.id)}>Segna fatto</button>)}
         {f && c.puoScrivere && cosa.tipo === 'dose' && <button type="button" className="og-prim" onClick={() => void c.esegui(azioni.presa(f.id, oggiIso(), cosa.ora))}>Segna presa</button>}
         <button type="button" className="og-sec" onClick={() => (s ? c.vai('agenda', s.id) : f ? c.vai('farmaco', f.id) : undefined)}>Apri ›</button>
       </div>
+      {s && daPrenotare && c.puoScrivere && <button type="button" className="tf-link og-gia" onClick={() => fatto(s.id)}>✓ È già stato fatto</button>}
+      {s && (foglio === 'quando' || foglio === 'prenota') && <FoglioPrenotato s={s} c={c} prenota={foglio === 'prenota'} chiudi={() => setFoglio(null)} />}
+      {s && foglio === 'sapere' && <FoglioSapere s={s} c={c} chiudi={() => setFoglio(null)} />}
     </section>
   );
 }
@@ -242,7 +264,7 @@ export const I = {
   perche: <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><circle cx="10" cy="10" r="7.2" /><path d="M10 9v4.5M10 6.4v.1" /></svg>,
 };
 
-function Impegno5W({ s, c, cosa }: { s: Impegno; c: Props; cosa: Cosa }) {
+function Impegno5W({ s, c, cosa, apri }: { s: Impegno; c: Props; cosa: Cosa; apri: (f: 'quando' | 'sapere') => void }) {
   const fuori = FUORI.has(s.tipo);
   const medico = s.medico_id ? c.d.medici.find((m) => m.id === s.medico_id) : null;
   const origine = s.origine_id ? c.d.eventi.find((e) => e.id === s.origine_id) : null;
@@ -250,21 +272,23 @@ function Impegno5W({ s, c, cosa }: { s: Impegno; c: Props; cosa: Cosa }) {
   const serve = [s.porta, s.preparazione, s.nre && `ricetta NRE ${s.nre}`, s.codice && `codice ${s.codice}`].filter(Boolean).join(' · ');
   const dove = [s.dove, s.indirizzo].filter(Boolean).join(', ');
   const con = medico?.nome || s.chi;
-  const modifica = () => c.modifica('agenda', s.id);
+  const quandoF = () => apri('quando');
+  const sapereF = () => apri('sapere');
   const quando = s.data
     ? <>{cosa.stato === 'ritardo' ? 'Era ' : ''}{lungo(s.data)}{s.ora && ` alle ${s.ora}`}</>
-    : <>Da fissare, entro {lungo(s.entro!)}</>;
+    : s.entro ? <>Da prenotare, entro {lungo(s.entro)}</> : <>Da prenotare</>;
   const perche = origine ? <>Chiesto da «{origine.tit || TIPI_EVENTO[origine.tipo]?.eti}» del {corto(origine.data)}</>
     : per ? <>Serve per «{per.tit}»</> : s.note ? <>{s.note}</> : null;
   return (
     <div className="og-5w">
-      <Riga5W w="Quando" ico={I.quando}>{quando}</Riga5W>
-      {(dove || fuori) && <Riga5W w="Dove" ico={I.dove} manca={!dove} azione={!dove && c.puoScrivere ? { t: 'Aggiungi', f: modifica } : undefined}>{dove || 'Non è scritto dove'}</Riga5W>}
+      <Riga5W w="Quando" ico={I.quando} azione={c.puoScrivere ? { t: s.data ? 'Cambia' : 'Fissa', f: quandoF } : undefined}>{quando}</Riga5W>
+      {(dove || fuori) && <Riga5W w="Dove" ico={I.dove} manca={!dove} azione={c.puoScrivere ? { t: dove ? 'Cambia' : 'Aggiungi', f: quandoF } : undefined}>
+        {dove || 'Non è scritto dove'}{s.telefono && <> · <a href={`tel:${s.telefono.replace(/\s/g, '')}`} onClick={(e) => e.stopPropagation()}>📞 {s.telefono}</a></>}</Riga5W>}
       {(s.accompagna || con || fuori) && (
-        <Riga5W w="Chi" ico={I.chi} manca={fuori && !s.accompagna} azione={fuori && !s.accompagna && c.puoScrivere ? { t: 'Decidi', f: modifica } : undefined}>
+        <Riga5W w="Chi" ico={I.chi} manca={fuori && !s.accompagna} azione={fuori && !s.accompagna && c.puoScrivere ? { t: 'Decidi', f: sapereF } : undefined}>
           {s.accompagna ? (s.tipo === 'altro' ? `Se ne occupa ${s.accompagna}` : `Va ${s.accompagna}`) : fuori ? 'Non è deciso chi va' : ''}{con && <>{s.accompagna || fuori ? ' · ' : ''}con {con}</>}
         </Riga5W>)}
-      {(serve || fuori) && <Riga5W w="Cosa serve" ico={I.serve} manca={!serve} azione={!serve && c.puoScrivere ? { t: 'Aggiungi', f: modifica } : undefined}>{serve || 'Non è scritto cosa portare'}</Riga5W>}
+      {(serve || fuori) && <Riga5W w="Cosa serve" ico={I.serve} manca={!serve} azione={!serve && c.puoScrivere ? { t: 'Aggiungi', f: sapereF } : undefined}>{serve || 'Non è scritto cosa portare'}</Riga5W>}
       {(s.tipo === 'visita' || s.tipo === 'sentire') && <button type="button" className="og-w og-w-riep" onClick={() => c.vai('riepilogo')}>
         <span className="og-w-ico" aria-hidden="true">{I.perche}</span><span className="og-w-t"><small>Da mostrare al medico</small><span>Riepilogo per il medico ›</span></span></button>}
       {(s.tipo === 'visita' || s.tipo === 'sentire') && <DomandeMedico c={c} />}
@@ -297,7 +321,7 @@ function Medicine({ d, esegui, puoScrivere, vai, dosi }: Props & { dosi: { f: Fa
   const prese = dosi.filter((x) => x.presa).length;
   const finisce = (f: Farmaco) => { const a = autonomia(f, d.dosi); return a !== null && a <= 7; };
   return (
-    <section className="og-box og-med" aria-label="Medicine di oggi">
+    <section id="og-medicine" className="og-box og-med" aria-label="Medicine di oggi">
       <div className="og-med-t"><b>Medicine di oggi</b>{dosi.length > 0 && <small>{prese} {prese === 1 ? 'presa' : 'prese'} su {dosi.length}</small>}
         <button type="button" className="tf-link" onClick={() => vai('cure')}>tutte le cure</button></div>
       {dosi.length > 0 && <>

@@ -2081,3 +2081,36 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .qc-cond .qc-nota-c h3{color:var(--diagnosi)}
 .tf-spiega-c .ev-testo{padding:0; font-size:14.5px; color:var(--ink-2)}
 .tf-spiega-c .pt-tutti.sx{color:var(--esame)}
+
+/* ======== 12/12 sera: quando e dove senza intoppi, Oggi che porta alle cose ======== */
+.qd-modi{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-bottom:4px}
+.qd-modi button{display:flex; flex-direction:column; align-items:flex-start; gap:1px; min-height:56px; padding:8px 10px; border-radius:12px; border:1.5px solid var(--line); background:var(--paper); color:var(--ink); text-align:left}
+.qd-modi button b{font-size:13.5px}
+.qd-modi button small{font-size:11.5px; color:var(--ink-3)}
+.qd-modi button.on{border-color:var(--visita); background:color-mix(in srgb, var(--visita) 18%, var(--panel))}
+.qd-chip{display:flex; flex-wrap:wrap; gap:6px}
+.qd-chip button{min-height:38px; padding:0 12px; border-radius:19px; border:1.5px solid var(--line); background:var(--paper); color:var(--ink); font-size:13.5px}
+.qd-chip button.on{border-color:var(--terapia); background:color-mix(in srgb, var(--terapia) 20%, var(--panel)); font-weight:700}
+.qd-nota{margin:2px 0; font-size:13px; color:var(--ink-2)}
+.og-num button{all:unset; cursor:pointer; display:inline-flex; align-items:baseline; gap:6px; border-radius:10px; padding:2px 4px; margin:-2px -4px}
+.og-num button:disabled{cursor:default}
+.og-num button:not(:disabled):active{background:var(--panel)}
+.og-num button:focus-visible{outline:2px solid var(--visita)}
+.og-scheda{scroll-margin-top:12px}
+.og-scheda.lampo, #og-medicine.lampo{animation:og-lampo 1.2s ease-out}
+@keyframes og-lampo{0%{box-shadow:0 0 0 4px var(--col, var(--terapia))}100%{box-shadow:0 0 0 0 transparent}}
+.og-gia{display:block; margin:4px auto 0; font-size:13.5px}
+.og-w-t a{color:var(--visita); white-space:nowrap}
+/* il foglio «Correggi o altro»: i passi uno per uno e il link restano dentro, con il loro margine */
+.ap-foglio-c .im-det-sez{margin:0}
+.ap-foglio-c .im-det-sez .pas{padding:0 18px; margin:0}
+.ap-foglio-c .pas-testa{flex-wrap:wrap}
+.ap-foglio-c .pas-agg select{max-width:100%}
+.ap-foglio-c > .tf-link.im-tutto{display:block; margin:12px 18px 4px}
+.im > .im-nonfatta{justify-self:start; font-size:13px; margin:-6px 0 0 4px; color:var(--ink-2)}
+/* due scelte chiare: prenotato / da prenotare */
+.qd-modi{grid-template-columns:1fr 1fr; gap:0; padding:4px; border-radius:14px; background:var(--paper); border:1px solid var(--line)}
+.qd-modi button{min-height:46px; border:0; border-radius:10px; background:none; justify-content:center; align-items:center; font-size:15px; font-weight:600; color:var(--ink-2)}
+.qd-modi button.on{background:var(--visita); color:#141817; border:0}
+.qd-entro{display:flex; flex-direction:column; gap:8px; padding:12px; border-radius:14px; background:color-mix(in srgb, var(--terapia) 8%, var(--panel)); border:1px solid color-mix(in srgb, var(--terapia) 30%, transparent)}
+.qd-lab{font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--terapia)}

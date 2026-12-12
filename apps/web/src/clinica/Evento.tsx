@@ -190,6 +190,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
         </button>
         {puoScrivere && <button type="button" className="im-mod" onClick={() => setFoglio('quando')} aria-label="Cambia giorno, posto o medico">✎</button>}
       </div>
+      {puoScrivere && (visita || e.tipo === 'esame' || imaging) && <button type="button" className="tf-link im-nonfatta" onClick={() => setFoglio('fatto')}>↩ {visita ? 'Non è stata fatta? Rimettila da fare' : 'Non è stato fatto? Rimettilo da fare'}</button>}
 
       {adesso && <div className={`im-adesso ${adesso.cl}`}>
         <small>Adesso</small><b>{adesso.tit}</b>{adesso.nota && <span>{adesso.nota}</span>}
@@ -399,7 +400,7 @@ function FoglioFatto({ e, c, cambia, chiudi }: { e: Evento; c: Comuni; cambia: (
   );
 }
 
-function FoglioQuando({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi: () => void }) {
+export function FoglioQuando({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi: () => void }) {
   const [errore, setErrore] = useState<string>();
   async function salva(ev: FormEvent<HTMLFormElement>) {
     ev.preventDefault();
