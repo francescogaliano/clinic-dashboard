@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 export type Banda = { colore: string; icona: string; chip?: { t: string; cl: 'ok' | 'esito' | 'attesa' | 'tardi' | 'chiuso' }; area?: string; tratto?: boolean };
-export type Voce = { cosa: 'evento' | 'impegno' | 'percorso' | 'collega' | 'valore' | 'diario' | 'farmaco' | 'quadro' | 'condizione' | 'riepilogo'; id: string };
+export type Voce = { cosa: 'evento' | 'impegno' | 'percorso' | 'collega' | 'valore' | 'diario' | 'farmaco' | 'quadro' | 'condizione' | 'riepilogo' | 'cronologia'; id: string };
 export const chiaveVoce = (v: Voce) => `${v.cosa}:${v.id}`;
 
 /** Riporta in cima il contenuto del pannello (o la pagina, se il pannello non c'è). */

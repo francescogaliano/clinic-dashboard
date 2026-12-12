@@ -3,6 +3,7 @@
  * al massimo qualche migliaio di righe: la vecchia app li teneva tutti in memoria).
  * Ogni risposta passa dallo stesso contratto Zod del server.
  */
+import { datiOra, registraAnnulla } from './annulla';
 import {
   Area, Collegamento, Condizione, Disciplina, RichiestaValore, StatoPercorsi, Documento, Dose, Evento, Farmaco, Impegno, Medico, Misura, NomePercorso, Pannello, Presidio, Profilo, Analita,
 } from '@quadro/shared';
@@ -57,7 +58,7 @@ const patch = (corpo: unknown): RequestInit => ({ method: 'PATCH', body: JSON.st
 const del: RequestInit = { method: 'DELETE' };
 
 /** Azioni usate dalle viste; dopo ognuna la vista ricarica i dati. */
-export const azioni = {
+const base = {
   nomePercorso: (personaId: string, radice: string, nome: string) => chiama(Ok, `/api/persone/${personaId}/percorsi/${radice}`, { method: 'PUT', body: JSON.stringify({ nome }) }),
   fatto: (id: string, evento_id: string | null = null, crea?: { data: string }) => chiama(Ok, `/api/agenda/${id}/fatto`, post({ evento_id, ...(crea ? { crea } : {}) })),
   /** l'evento registrato per sbaglio torna un impegno da fare (riaperto o creato) e sparisce */
@@ -67,7 +68,7 @@ export const azioni = {
   scollegaImpegno: (id: string) => chiama(Impegno, `/api/agenda/${id}/scollega`, post()),
   sfissa: (id: string) => chiama(Impegno, `/api/agenda/${id}/sfissa`, post()),
   /** «non è stato fatto»: se c'è l'evento registrato torna tutto da fare (e l'evento sparisce), se no si riapre */
-  nonFatto: (s: { id: string; evento_id: string | null }) => (s.evento_id ? azioni.daFare(s.evento_id) : azioni.riapri(s.id)),
+  nonFatto: (s: { id: string; evento_id: string | null }) => (s.evento_id ? base.daFare(s.evento_id) : base.riapri(s.id)),
   riapri: (id: string) => chiama(Ok, `/api/agenda/${id}/riapri`, post()),
   fissa: (id: string, data: string, ora = '', altro: { dove?: string; indirizzo?: string; telefono?: string; codice?: string } = {}) => chiama(Ok, `/api/agenda/${id}/fissa`, post({ data, ora, ...altro })),
   presa: (farmaco: string, giorno: string, slot: string) => chiama(Ok, `/api/farmaci/${farmaco}/dosi`, post({ giorno, slot })),
@@ -94,6 +95,55 @@ export const azioni = {
   scarta: (cond: string, cosa: string) => chiama(Ok, `/api/condizioni/${cond}/scartati/${cosa}`, { method: 'PUT', body: '{}' }),
   /** per quale condizione si prende una cura; «non lo so» la lascia come domanda per il medico */
   curaPer: (farmaco: string, cond: string | null, nonSo = false) => chiama(Ok, `/api/farmaci/${farmaco}`, patch(nonSo ? { condizione_da_chiedere: true } : { condizione_id: cond, condizione_da_chiedere: false })),
+};
+
+/* ---- le inverse: com'era prima, dai dati già in memoria; se non si sa, nessun annulla */
+const TABELLE: Record<string, keyof Dati> = { agenda: 'agenda', eventi: 'eventi', farmaci: 'farmaci', condizioni: 'condizioni' };
+const riga = (cosa: string, id: string): Record<string, unknown> | undefined => {
+  const d = datiOra(); const t = TABELLE[cosa];
+  return d && t ? (d[t] as unknown as { id: string }[]).find((x) => x.id === id) as Record<string, unknown> | undefined : undefined;
+};
+const nome = (cosa: string, id: string) => { const r = riga(cosa, id); return String(r?.tit ?? r?.nome ?? '') || 'la voce'; };
+const nomeCond = (id: string) => nome('condizioni', id);
+const PRENOTAZIONE = ['data', 'entro', 'ora', 'dove', 'indirizzo', 'telefono', 'codice'] as const;
+const com = (r: Record<string, unknown>, k: readonly string[]) => Object.fromEntries(k.filter((x) => x in r).map((x) => [x, r[x]]));
+async function ripristinaPrenotazione(id: string, prima: Record<string, unknown>) {
+  if (prima.data) await base.modifica('agenda', id, com(prima, PRENOTAZIONE));
+  else { await base.sfissa(id); await base.modifica('agenda', id, com(prima, PRENOTAZIONE.filter((k) => k !== 'data' && k !== 'ora'))); }
+}
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function conAnnulla<F extends (...a: any[]) => Promise<unknown>>(f: F, inversa: (...a: Parameters<F>) => [string, string, () => Promise<unknown>] | null): F {
+  return (async (...a: Parameters<F>) => {
+    const inv = inversa(...a);
+    const r = await f(...a);
+    if (inv) registraAnnulla(inv[0], inv[1], inv[2]);
+    return r;
+  }) as F;
+}
+
+export const azioni = {
+  ...base,
+  fatto: conAnnulla(base.fatto, (id) => [`Segnato fatto «${nome('agenda', id)}»`, `agenda/${id}`, async () => {
+    const ev = (datiOra()?.agenda.find((x) => x.id === id))?.evento_id;
+    return ev ? base.daFare(ev) : base.riapri(id);
+  }]),
+  fissa: conAnnulla(base.fissa, (id) => { const r = riga('agenda', id); return r ? [`Fissato il giorno di «${nome('agenda', id)}»`, `agenda/${id}`, () => ripristinaPrenotazione(id, r)] : null; }),
+  sfissa: conAnnulla(base.sfissa, (id) => { const r = riga('agenda', id); return r ? [`«${nome('agenda', id)}» torna da prenotare`, `agenda/${id}`, () => ripristinaPrenotazione(id, r)] : null; }),
+  modifica: conAnnulla(base.modifica, (cosa, id, corpo) => {
+    const r = riga(cosa, id);
+    if (!r || !corpo || typeof corpo !== 'object') return null;
+    const prima = com(r, Object.keys(corpo as object).filter((k) => k in r));
+    if (!Object.keys(prima).length) return null;
+    return [`Cambiato «${nome(cosa, id)}»`, `${cosa}/${id}`, () => base.modifica(cosa, id, prima)];
+  }),
+  presa: conAnnulla(base.presa, (f, g, s) => [`Segnata la dose di ${nome('farmaci', f)}`, `dose/${f}/${g}/${s}`, () => base.togliPresa(f, g, s)]),
+  togliPresa: conAnnulla(base.togliPresa, (f, g, s) => [`Tolta la dose di ${nome('farmaci', f)}`, `dose/${f}/${g}/${s}`, () => base.presa(f, g, s)]),
+  collegaReferto: conAnnulla(base.collegaReferto, (c, e) => [`Collegato un referto a «${nomeCond(c)}»`, `cond/${c}/${e}`, () => base.togliReferto(c, e)]),
+  togliReferto: conAnnulla(base.togliReferto, (c, e) => [`Scollegato un referto da «${nomeCond(c)}»`, `cond/${c}/${e}`, () => base.collegaReferto(c, e)]),
+  curaPer: conAnnulla(base.curaPer, (f) => { const r = riga('farmaci', f); return r ? [`Cambiata la diagnosi di ${nome('farmaci', f)}`, `farmaci/${f}`,
+    () => base.modifica('farmaci', f, { condizione_id: r.condizione_id ?? null, condizione_da_chiedere: Boolean(r.condizione_da_chiedere) })] : null; }),
+  collega: conAnnulla(base.collega, (a, b) => ['Collegati due passi', `coll/${a}/${b}`, () => base.scollega(a, b)]),
+  scollega: conAnnulla(base.scollega, (a, b) => ['Scollegati due passi', `coll/${a}/${b}`, () => base.collega(a, b)]),
 };
 
 export type Cosa = { tipo: 'evento' | 'impegno' | 'documento' | 'medicina'; id: string };

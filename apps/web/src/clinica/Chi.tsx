@@ -23,7 +23,7 @@ export function Avatar({ id, nome, grande }: { id: string; nome: string; grande?
   return <span className={`av${grande ? ' av-g' : ''}`} style={{ background: colore(id) }} aria-hidden="true">{(nome.trim()[0] ?? '?').toUpperCase()}</span>;
 }
 type Props = {
-  seguita: PersonaSeguita; d: Dati | null; chiudi: () => void; apriModulo: (cosa: string) => void;
+  seguita: PersonaSeguita; d: Dati | null; chiudi: () => void; apriModulo: (cosa: string) => void; cronologia?: () => void;
   ricaricaSeguite: () => Promise<void>; ricaricaQuadro: () => Promise<void>;
 };
 
@@ -45,7 +45,7 @@ function Riga({ sinistra, tit, sotto, destra, onClick }: { sinistra?: ReactNode;
 }
 
 /* ----------------------------------------------------------------- scheda */
-function Scheda({ seguita, d, apriModulo, ricaricaSeguite, ricaricaQuadro, chiudi }: Props) {
+function Scheda({ seguita, d, apriModulo, ricaricaSeguite, ricaricaQuadro, chiudi, cronologia }: Props) {
   const resp = seguita.ruolo === 'titolare';
   const [errore, setErrore] = useState<string>();
   if (!d) return <p className="chi-nota">Carico…</p>;
@@ -78,6 +78,7 @@ function Scheda({ seguita, d, apriModulo, ricaricaSeguite, ricaricaQuadro, chiud
       <p className="chi-sez">Dati e consenso</p>
       <div className="chi-lista">
         {seguita.ruolo !== 'lettore' && <Riga sinistra={<span className="chi-ico">🗂</span>} tit="Aree e discipline" sotto="rinomina un'area (anche «multi»), cambia colore, aggiungi specialità" onClick={() => apriModulo('aree')} />}
+        {cronologia && <Riga sinistra={<span className="chi-ico">🕘</span>} tit="Cosa è cambiato" sotto="ogni modifica, chi l'ha fatta e quando; le ultime si annullano" onClick={cronologia} />}
         <Riga sinistra={<span className="chi-ico">📄</span>} tit="Base del trattamento" sotto={seguita.base_giuridica ? ETICHETTA_BASE[seguita.base_giuridica] : 'non indicata'} />
         {resp && vuota && <div className="chi-riga" style={{ display: 'block' }}><ImportaVecchiaApp personaId={seguita.id} nome={seguita.nome} fatto={async () => { await ricaricaQuadro(); chiudi(); }} /></div>}
       </div>

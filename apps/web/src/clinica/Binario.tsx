@@ -25,7 +25,7 @@ import { esitoAtteso } from './Esito';
 import { albero, iconaNodo, passi, type Nodo, type Percorso } from './Percorsi';
 import { azioni } from './dati';
 import { FoglioNasceDa } from './Origini';
-import { FoglioBasso } from './Telefono';
+import { FoglioBasso, useTrascinaGiu } from './Telefono';
 import { useTieniPremuto } from './premuto';
 
 type Riga = {
@@ -171,10 +171,11 @@ function FoglioPasso({ r, catena, visita, chiesti, c, scegli, apri, chiudi, azio
   const ferma = (e: { stopPropagation: () => void }) => e.stopPropagation();
   const api = percorsoApi(n);
   const [quando, setQuando] = useState(false);
+  const trascina = useTrascinaGiu(chiudi, '.tf-maniglia, .bin-f-testa');
   const fai = (p: Promise<unknown>) => { chiudi(); void c.esegui(p); };
   const nomeApri = n.tipo === 'terapia' ? 'Apri la cura' : (n.tipo === 'evento' ? n.ev.tipo : n.tipo === 'impegno' ? n.s.tipo : '') === 'visita' ? 'Apri la visita' : 'Apri il passo';
   return createPortal(
-    <div className="tf-foglio bin-foglio" style={{ ['--col' as string]: colNodo(n) } as CSSProperties} role="dialog" aria-label={titolo(n)} onTouchStart={ferma} onTouchMove={ferma} onTouchEnd={ferma}>
+    <div className="tf-foglio bin-foglio" ref={trascina.ref} {...trascina.tocco} style={{ ['--col' as string]: colNodo(n) } as CSSProperties} role="dialog" aria-label={titolo(n)} onTouchStart={ferma} onTouchMove={ferma} onTouchEnd={ferma}>
       <div className="tf-maniglia" aria-hidden="true" />
       {/* chi è: colore e icona del tipo, poi giorno, posto e stato in etichette */}
       <div className="bin-f-testa">

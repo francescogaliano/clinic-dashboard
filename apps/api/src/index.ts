@@ -19,6 +19,7 @@ import { schede } from './schede';
 import { profilo } from './profilo';
 import { documenti } from './documenti';
 import { importa } from './importa';
+import { cronologia } from './cronologia';
 import { passaggi } from './passaggi';
 import { passkey } from './passkey';
 import { percorsi } from './percorsi';
@@ -107,6 +108,7 @@ app.route('/api', importa);
 app.route('/api', percorsi);
 app.route('/api', legami);
 app.route('/api', passaggi);
+app.route('/api', cronologia);
 
 /* Qualunque altro /api/... non esiste: 404 in JSON, mai la pagina dell'app. */
 app.all('/api/*', (c) => c.json({ errore: 'non trovato' }, 404));

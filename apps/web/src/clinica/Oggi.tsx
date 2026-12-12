@@ -58,7 +58,9 @@ export function Oggi(props: Props) {
      altrimenti si tocca e sembra che non succeda niente */
   const vaiAScheda = (id: string) => setTimeout(() => {
     const el = document.getElementById(id); if (!el) return;
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    /* la testata della scheda subito sotto la testata fissa della pagina */
+    const sotto = document.querySelector('header')?.getBoundingClientRect().bottom ?? 0;
+    window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - sotto - 10, behavior: 'smooth' });
     el.classList.remove('lampo'); void el.offsetWidth; el.classList.add('lampo');
   }, 60);
   const scegli = (k: string) => { setScelta(k); vaiAScheda('og-scheda'); };

@@ -2,6 +2,8 @@
  * Il quadro di una persona: testata, ricerca, sezioni. Ricalca la vecchia app
  * (legacy/, funzione render) con i dati presi dall'API.
  */
+import { BarraAnnulla, CronologiaPagina } from './Cronologia';
+import { impostaDati } from './annulla';
 import { ImportaVecchiaApp } from './Importa';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { tuo, type Io, type PersonaSeguita } from '@quadro/shared';
@@ -67,6 +69,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
   useEffect(() => { setD(null); void ricarica(); }, [ricarica]);
 
   const aree = useMemo(() => mappaAree(d?.aree ?? []), [d]);
+  useEffect(() => { impostaDati(d); }, [d]);
   const esegui = useCallback(async (p: Promise<unknown>) => {
     try { await p; await ricarica(); } catch (x) { setErrore(messaggio(x)); }
   }, [ricarica]);
@@ -180,6 +183,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
     if (t === 'diario') { apriVoce({ cosa: 'diario', id: id ?? 'sciolto' }); return; }
     if (t === 'quadro') { apriVoce({ cosa: 'quadro', id: 'tutto' }); return; }
     if (t === 'riepilogo') { apriVoce({ cosa: 'riepilogo', id: 'tutto' }); return; }
+    if (t === 'cronologia') { apriVoce({ cosa: 'cronologia', id: 'tutto' }); return; }
     if (id && t === 'condizione') { apriVoce({ cosa: 'condizione', id }); return; }
     // un farmaco preciso si apre nel pannello (da ovunque: diario, percorso, calendario, cure)
     if (id && (t === 'farmaco' || t === 'cure') && d?.farmaci.some((f) => f.id === id)) { apriVoce({ cosa: 'farmaco', id }); return; }
@@ -275,8 +279,9 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
           <button key={id} aria-current={tab === id && !cerca ? 'page' : undefined} onClick={() => vai(id)}><span aria-hidden="true">{ico}</span>{eti}</button>
         ))}
       </nav>
+      {puoScrivere && <BarraAnnulla ricarica={ricarica} vai={(t) => vai(t)} />}
       {puoScrivere && <button id="fab" aria-label="Aggiungi" onClick={() => apri({ cosa: 'scegli', id: null })}>＋</button>}
-      {foglioChi && <Chi seguita={persona} d={d} chiudi={chiudiModulo}
+      {foglioChi && <Chi seguita={persona} d={d} chiudi={chiudiModulo} cronologia={() => { chiudiModulo(); vai('cronologia'); }}
         apriModulo={(c) => setModulo({ cosa: c, id: null })} ricaricaSeguite={ricaricaSeguite} ricaricaQuadro={ricarica} />}
       {comuni && (() => { const t = testaVoce(voce, comuni); return (
         <Pannello voce={voce} titolo={t.titolo} sotto={t.sotto} banda={t.banda} puoIndietro={pila.length > 1} puoAvanti={avantiP.length > 0}
@@ -308,6 +313,7 @@ function testaVoce(v: Voce | null, c: Comuni): { titolo: string; sotto?: string;
   if (v.cosa === 'collega') return { titolo: 'Collega a un altro percorso', sotto: nomeP };
   if (v.cosa === 'quadro') { const n = d.condizioni.filter((p) => p.stato !== 'risolto').length; return { titolo: 'Quadro clinico', sotto: `${n} diagnosi in corso` }; }
   if (v.cosa === 'riepilogo') return { titolo: 'Riepilogo per il medico' };
+  if (v.cosa === 'cronologia') return { titolo: 'Cosa è cambiato', sotto: 'Cronologia' };
   if (v.cosa === 'condizione') { const p = d.condizioni.find((x) => x.id === v.id); return p ? bandaCondizione(p, c) : { titolo: 'Diagnosi' }; }
   if (v.cosa === 'diario') return { titolo: 'Diario', sotto: 'episodi e terapie che non stanno in un percorso' };
   if (v.cosa === 'farmaco') { const f = d.farmaci.find((x) => x.id === v.id); return f ? bandaFarmaco(f, c) : { titolo: 'Farmaco' }; }
@@ -328,6 +334,7 @@ function ContenutoVoce({ v, c, chiudi }: { v: Voce; c: Comuni; chiudi: () => voi
   if (v.cosa === 'diario') return <DiarioPagina c={c} />;
   if (v.cosa === 'quadro') return <QuadroPagina c={c} />;
   if (v.cosa === 'riepilogo') return <RiepilogoPagina c={c} />;
+  if (v.cosa === 'cronologia') return <CronologiaPagina c={c} />;
   if (v.cosa === 'condizione') { const p = c.d.condizioni.find((x) => x.id === v.id); return p ? <CondizionePagina p={p} c={c} /> : via; }
   if (v.cosa === 'farmaco') { const f = c.d.farmaci.find((x) => x.id === v.id); return f ? <FarmacoPagina f={f} c={c} /> : via; }
   const s = serie(c.d.analiti, c.d.misure).find((x) => x.chiave === v.id);

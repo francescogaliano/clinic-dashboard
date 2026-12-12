@@ -4,7 +4,7 @@
  * Regola delle viste da telefono: una riga per cosa, un filtro solo, i dettagli
  * si aprono toccando la riga invece di stare tutti in vista.
  */
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useRef, useEffect, useState, type ReactNode } from 'react';
 import type { Aree } from './comuni';
 
 const STRETTO = '(max-width: 640px)';
@@ -33,9 +33,12 @@ export function FoglioBasso({ titolo, chiudi, children }: { titolo: string; chiu
     window.addEventListener('foglio-indietro', prova);
     return () => { window.removeEventListener('keydown', tasto); window.removeEventListener('foglio-indietro', prova); };
   }, [prova]);
+  /* trascinato in giù (dalla maniglia, dal titolo, o dal contenuto quando è già in cima) si chiude;
+     i tocchi non arrivano al pannello sotto, che altrimenti scorrerebbe o si chiuderebbe lui */
+  const { ref: foglio, tocco } = useTrascinaGiu(prova, '.tf-maniglia, .tf-foglio-testa');
   return (
-    <div className="tf-ov" onClick={(e) => { if (e.target === e.currentTarget) prova(); }} role="dialog" aria-modal="true" aria-label={titolo}>
-      <div className="tf-foglio" data-sporco={sporco ? '1' : undefined}
+    <div className="tf-ov" onClick={(e) => { if (e.target === e.currentTarget) prova(); }} role="dialog" aria-modal="true" aria-label={titolo} {...tocco}>
+      <div className="tf-foglio" ref={foglio} data-sporco={sporco ? '1' : undefined}
         onInput={(e) => { const t = e.target as HTMLElement; if (t.matches('input:not([type=file]), textarea, select')) setSporco(true); }}
         onClick={(e) => { if ((e.target as HTMLElement).closest('[role=radio], [role=checkbox]')) setSporco(true); }}>
         <div className="tf-maniglia" aria-hidden="true" />
@@ -119,4 +122,41 @@ export function BarraVista<T extends string>({ sinistra, accanto, valore, opzion
       </div>
     </div>
   );
+}
+
+/**
+ * Un foglio trascinato in giù si chiude: dalla maniglia o dal titolo sempre, dal contenuto solo se è già
+ * in cima. I tocchi si fermano qui, così il pannello sotto non scorre e non si chiude lui.
+ */
+export function useTrascinaGiu(chiudi: () => void, presa: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  const g = useRef<{ y0: number; t0: number; dy: number; testa: boolean; va: boolean | null } | null>(null);
+  const tocco = {
+    onTouchStart: (e: React.TouchEvent) => {
+      e.stopPropagation();
+      g.current = { y0: e.touches[0]!.clientY, t0: Date.now(), dy: 0, testa: Boolean((e.target as HTMLElement).closest(presa)), va: null };
+    },
+    onTouchMove: (e: React.TouchEvent) => {
+      e.stopPropagation();
+      const s = g.current, f = ref.current; if (!s || !f) return;
+      s.dy = e.touches[0]!.clientY - s.y0;
+      if (s.va === null) {
+        if (Math.abs(s.dy) < 8) return;
+        s.va = s.dy > 0 && (s.testa || f.scrollTop <= 0);
+      }
+      if (!s.va) return;
+      f.style.transition = 'none';
+      f.style.transform = `translateY(${Math.max(0, s.dy)}px)`;
+    },
+    onTouchEnd: (e: React.TouchEvent) => {
+      e.stopPropagation();
+      const s = g.current, f = ref.current; g.current = null; if (!s?.va || !f) return;
+      f.style.transition = 'transform .18s ease-out';
+      if (s.dy > 110 || (Date.now() - s.t0 < 400 && s.dy > 60)) {
+        f.style.transform = 'translateY(100%)';
+        setTimeout(chiudi, 150); setTimeout(() => { if (f.isConnected) f.style.transform = ''; }, 400);
+      } else f.style.transform = '';
+    },
+  };
+  return { ref, tocco };
 }
