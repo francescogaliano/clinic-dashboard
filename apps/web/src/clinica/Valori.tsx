@@ -12,6 +12,7 @@
  * unita.ts) nell'unita' della serie, e accanto resta sempre il valore stampato;
  * grandezze diverse non si mescolano mai.
  */
+import { TestoLungo } from './Parti';
 import { useEffect, useRef, useState } from 'react';
 import { VOCI, converti, grandezzaDi, stessaUnita, type Analita, type Misura } from '@quadro/shared';
 import { corto, numero } from './comuni';
@@ -172,10 +173,11 @@ export function ValorePagina({ s, c, chiudi, nelPannello }: { s: Serie; c: Comun
         {!nelPannello && <button type="button" className="tf-link" onClick={chiudi}>‹ Valori</button>}
         {puoScrivere && <button type="button" className="tf-link tf-grigio" onClick={() => c.modifica('analiti', s.a.id)}>modifica parametro</button>}
       </div>
-      <span className="tf-lab">{[area ? `${aree.icona(area)} ${aree.nome(area)}` : '', pannello ? pannello.umano || pannello.nome : '', s.spec].filter(Boolean).join(' · ')}</span>
-      <h2 className="tf-titolo">{s.a.comune || s.a.nome}</h2>
+      {!nelPannello && <span className="tf-lab">{[area ? `${aree.icona(area)} ${aree.nome(area)}` : '', pannello ? pannello.umano || pannello.nome : '', s.spec].filter(Boolean).join(' · ')}</span>}
+      {nelPannello && (pannello || s.spec) && <span className="tf-lab">{[pannello ? pannello.umano || pannello.nome : '', s.spec].filter(Boolean).join(' · ')}</span>}
+      {!nelPannello && <h2 className="tf-titolo">{s.a.comune || s.a.nome}</h2>}
       {s.a.comune && <p className="tf-foglio-sotto" style={{ padding: 0 }}>{s.a.nome}</p>}
-      {s.a.spiega && <p className="tf-spiega">{s.a.spiega}</p>}
+      {s.a.spiega && <div className="tf-spiega-c"><TestoLungo testo={s.a.spiega} righe={3} /></div>}
       <div className="tf-ultimo"><b>{mostra(u)}</b><span>{s.um}</span><small>ultimo, {corto(u.data)}</small></div>
       <div className="tf-grafico fisso"><GraficoPunti s={s} sel={sel} scegli={scegli} /></div>
       <p className="tf-nota">{rif ? <>La fascia grigia è l'intervallo stampato sull'ultimo referto: {rif} {s.um}. </> : 'Il laboratorio non ha indicato un intervallo. '}Quadro non giudica i valori.</p>

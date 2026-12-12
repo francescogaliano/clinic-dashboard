@@ -311,7 +311,12 @@ function testaVoce(v: Voce | null, c: Comuni): { titolo: string; sotto?: string;
   if (v.cosa === 'condizione') { const p = d.condizioni.find((x) => x.id === v.id); return p ? bandaCondizione(p, c) : { titolo: 'Diagnosi' }; }
   if (v.cosa === 'diario') return { titolo: 'Diario', sotto: 'episodi e terapie che non stanno in un percorso' };
   if (v.cosa === 'farmaco') { const f = d.farmaci.find((x) => x.id === v.id); return f ? bandaFarmaco(f, c) : { titolo: 'Farmaco' }; }
-  return { titolo: 'Valore' };
+  /* un valore: verde degli esami, icona e area a parte; il nome comune in grande */
+  const sv = serie(d.analiti, d.misure).find((x) => x.chiave === v.id);
+  if (!sv) return { titolo: 'Valore' };
+  const ar = sv.a.aree[0];
+  return { titolo: sv.a.comune || sv.a.nome, sotto: `Valore · ${sv.misure.length} ${sv.misure.length === 1 ? 'misura' : 'misure'} · ultima ${corto(sv.misure.at(-1)!.data)}`,
+    banda: { colore: 'var(--esame)', icona: '📊', ...(ar ? { area: `${c.aree.icona(ar)} ${c.aree.nome(ar).split(',')[0]!}` } : {}) } };
 }
 
 function ContenutoVoce({ v, c, chiudi }: { v: Voce; c: Comuni; chiudi: () => void }) {

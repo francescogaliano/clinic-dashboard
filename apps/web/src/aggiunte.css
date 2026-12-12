@@ -2075,3 +2075,9 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .md-orig em{font-style:normal; color:var(--ink-3)}
 .md-piede{display:flex; justify-content:center; padding:4px 0 8px}
 @media (max-width:360px){ .md-top{grid-template-columns:1fr} }
+.qc-fila{display:flex; align-items:center; gap:8px; padding:2px 0 4px}
+.qc-fila .pt-tutti{flex:1; text-align:left; color:var(--terapia)}
+.qc-fila .pt-az{--c:var(--esame)}
+.qc-cond .qc-nota-c h3{color:var(--diagnosi)}
+.tf-spiega-c .ev-testo{padding:0; font-size:14.5px; color:var(--ink-2)}
+.tf-spiega-c .pt-tutti.sx{color:var(--esame)}
