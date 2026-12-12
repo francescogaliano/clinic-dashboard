@@ -24,7 +24,7 @@ import { Pannello, chiaveVoce, type Banda, type Voce } from './Pannello';
 import { SchedaImpegno, TIPI_SCHEDA, bandaImpegno } from './Impegno';
 import { SchedaEvento, bandaEvento } from './Evento';
 import { DiarioPagina } from './Diario';
-import { FarmacoPagina } from './Cure';
+import { FarmacoPagina, bandaFarmaco } from './Cure';
 import { CollegaPercorso, PercorsoPagina, passiDi } from './Cammino';
 import { percorsi } from './Percorsi';
 import { ValorePagina, serie } from './Valori';
@@ -310,7 +310,7 @@ function testaVoce(v: Voce | null, c: Comuni): { titolo: string; sotto?: string;
   if (v.cosa === 'riepilogo') return { titolo: 'Riepilogo per il medico' };
   if (v.cosa === 'condizione') { const p = d.condizioni.find((x) => x.id === v.id); return p ? bandaCondizione(p, c) : { titolo: 'Diagnosi' }; }
   if (v.cosa === 'diario') return { titolo: 'Diario', sotto: 'episodi e terapie che non stanno in un percorso' };
-  if (v.cosa === 'farmaco') { const f = d.farmaci.find((x) => x.id === v.id); return { titolo: f?.nome ?? 'Farmaco', sotto: f ? (f.sospeso ? `sospeso il ${corto(f.sospeso.data)}` : f.dal ? `terapia dal ${corto(f.dal)}` : 'terapia') : undefined }; }
+  if (v.cosa === 'farmaco') { const f = d.farmaci.find((x) => x.id === v.id); return f ? bandaFarmaco(f, c) : { titolo: 'Farmaco' }; }
   return { titolo: 'Valore' };
 }
 

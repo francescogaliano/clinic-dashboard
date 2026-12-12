@@ -2029,3 +2029,49 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .dg-chip button.on{border-color:var(--diagnosi); background:color-mix(in srgb, var(--diagnosi) 22%, var(--panel)); font-weight:700}
 .dg-chip .dg-altre{border-style:dashed; color:var(--ink-3)}
 .dg-avviso{margin:8px 0 0; font-size:13px; color:var(--terapia)}
+
+/* ======================= pannello della medicina (12/12/2026, mockup Vis3) ======================= */
+.md-top{display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:10px}
+.md-come{border-radius:16px; padding:12px 14px; background:color-mix(in srgb, var(--terapia) 15%, var(--panel)); border:1px solid color-mix(in srgb, var(--terapia) 45%, transparent); min-width:0}
+.md-come > small, .md-30-t small{display:block; font-size:11.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--terapia)}
+.md-dose{display:block; font-size:24px; line-height:1.15; margin-top:4px; overflow-wrap:anywhere}
+.md-freq{display:block; font-size:14px; margin-top:2px; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden}
+.md-chip{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
+.md-chip span{font-size:12.5px; background:var(--paper); border-radius:8px; padding:3px 8px; color:var(--ink-2); max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.md-chip .forte{color:var(--ink); font-weight:700}
+.md-scorta{border-radius:16px; padding:10px; background:var(--panel); border:1px solid var(--line); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; color:var(--esame); text-align:center}
+.md-scorta.bassa{color:var(--male, #DE8168)}
+.md-scorta small{font-size:11.5px; color:var(--ink-2); line-height:1.3}
+.md-scorta.vuota{border-style:dashed}
+.md-anello-vuoto{width:70px; height:70px; border-radius:50%; border:6px dashed var(--line); display:flex; align-items:center; justify-content:center; font-size:22px; color:var(--ink-3)}
+.md-perq .qc-perq{border-radius:16px; background:color-mix(in srgb, var(--diagnosi) 7%, var(--panel)); border:1px solid color-mix(in srgb, var(--diagnosi) 38%, transparent); padding:12px 14px; margin:0}
+.md-perq.lampo .qc-perq, .md-perq:target .qc-perq{box-shadow:0 0 0 3px var(--diagnosi)}
+.md-30{border-radius:16px; padding:12px 14px; background:var(--panel); border:1px solid var(--line)}
+.md-30-t{display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap}
+.md-30-t small{color:var(--ink-3)}
+.md-30-t b{font-size:14px}
+.md-strisce{display:grid; grid-template-columns:repeat(30, minmax(0,1fr)); gap:3px; height:28px; margin-top:10px; align-items:end}
+.md-strisce i{display:block; height:100%; border-radius:3px; background:var(--line)}
+.md-strisce i.si{background:var(--esame)}
+.md-strisce i.meta{background:color-mix(in srgb, var(--esame) 45%, var(--line))}
+.md-strisce i.no{background:transparent; border:1px dashed var(--line)}
+.md-strisce.bisogno{height:44px}
+.md-strisce.bisogno i{background:var(--line)}
+.md-strisce.bisogno i.si{background:var(--terapia)}
+.md-30-leg{display:flex; flex-wrap:wrap; gap:12px; margin-top:8px; font-size:11.5px; color:var(--ink-3)}
+.md-30-leg i{display:inline-block; width:10px; height:10px; border-radius:2px; background:var(--line); vertical-align:-1px; margin-right:4px}
+.md-30-leg i.si{background:var(--esame)} .md-30-leg i.meta{background:color-mix(in srgb, var(--esame) 45%, var(--line))}
+.md-segna{width:100%; margin-top:10px; min-height:44px}
+.md-riga{display:flex; flex-direction:column; padding:8px 0; border-bottom:1px solid var(--line)}
+.md-riga:last-of-type{border-bottom:0}
+.md-riga small{font-size:11.5px; color:var(--ink-3)}
+.md-riga span{font-size:14px; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden}
+.pt-foglio .md-riga span{display:block}
+.md-orig{display:flex; align-items:center; gap:10px; width:100%; min-height:48px; border:0; background:none; color:inherit; text-align:left; padding:6px 0}
+.md-orig > span:first-child{font-size:18px}
+.md-orig > span:nth-child(2){flex:1; min-width:0}
+.md-orig b{display:block; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.md-orig small{font-size:12px; color:var(--ink-3)}
+.md-orig em{font-style:normal; color:var(--ink-3)}
+.md-piede{display:flex; justify-content:center; padding:4px 0 8px}
+@media (max-width:360px){ .md-top{grid-template-columns:1fr} }
