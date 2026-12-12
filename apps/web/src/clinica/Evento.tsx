@@ -74,12 +74,13 @@ export function bandaEvento(e: Evento, c: Comuni): { titolo: string; sotto: stri
   const p = percorsoDi(percorsi(c.d)).get(e.id);
   const nelP = p && (p.membri.length > 1 || p.attesa.length > 0) ? p : undefined;
   return { titolo: e.tit || t.eti, sotto: `${t.eti} · ${corto(e.data)}`,
-    banda: { colore: nelP ? coloreDi(nelP, c) : t.colore, icona: nelP ? iconaDi(nelP, c) : t.icona, chip: statoEvento(e, c.d).chip } };
+    /* il colore è quello del TIPO (visita blu, esame verde…); l'area è un'etichetta a parte */
+    banda: { colore: t.colore, icona: t.icona, chip: statoEvento(e, c.d).chip, ...(e.aree[0] ? { area: `${c.aree.icona(e.aree[0])} ${c.aree.nome(e.aree[0]).split(',')[0]!}` } : {}) } };
 }
 
-function Riga({ ico, tit, sotto, dopo, onClick, cl }: { ico: string; tit: ReactNode; sotto?: ReactNode; dopo?: ReactNode; onClick?: () => void; cl?: string }) {
+function Riga({ ico, tit, sotto, dopo, onClick, cl, role }: { ico: string; tit: ReactNode; sotto?: ReactNode; dopo?: ReactNode; onClick?: () => void; cl?: string; role?: string | undefined }) {
   const dentro = <><i aria-hidden="true">{ico}</i><span><b>{tit}</b>{sotto && <span className="im-s">{sotto}</span>}</span>{dopo ?? (onClick ? <em aria-hidden="true">›</em> : <span />)}</>;
-  return onClick ? <button type="button" className={`im-r${cl ? ` ${cl}` : ''}`} onClick={onClick}>{dentro}</button> : <div className={`im-r${cl ? ` ${cl}` : ''}`}>{dentro}</div>;
+  return onClick ? <button type="button" role={role} className={`im-r${cl ? ` ${cl}` : ''}`} onClick={onClick}>{dentro}</button> : <div className={`im-r${cl ? ` ${cl}` : ''}`}>{dentro}</div>;
 }
 
 type Foglio = 'quando' | 'detto' | 'esito' | 'nome' | 'aree' | 'fatto' | 'doppione' | 'passo' | 'nasce' | null;
@@ -235,13 +236,13 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
       )}
 
       {TIPI_REFERTO.has(e.tipo) && attive.length > 0 && (
-        <ApriFoglio restaAperto ico="⚕" tit="Di quali diagnosi è" n={sueDiag.length}
+        <Apri ico="⚕" tit="Di quali diagnosi è" n={sueDiag.length} att={!sueDiag.length}
           sotto={sueDiag.length ? sueDiag.map((p) => p.nome).join(' · ') : 'nessuna ancora: un referto può valere per più diagnosi'}>
           {attive.map((p) => { const sua = p.referti.includes(e.id); const proposta = !sua && p.analita_id !== null && d.misure.some((m) => m.evento_id === e.id && m.analita_id === p.analita_id);
             return <Riga key={p.id} ico={aree.icona(p.area)} tit={p.nome} sotto={sua ? 'collegato: è fra i referti suoi' : proposta ? 'contiene il valore che segui · proposto' : undefined}
               dopo={<span className={`ml-chip ${sua ? 'ok' : proposta ? 'attesa' : ''}`}>{sua ? '✓ suo' : '+ collega'}</span>}
-              onClick={puoScrivere ? () => void esegui(sua ? azioni.togliReferto(p.id, e.id) : azioni.collegaReferto(p.id, e.id)) : () => vai('condizione', p.id)} />; })}
-        </ApriFoglio>)}
+              onClick={puoScrivere ? () => void esegui(sua ? azioni.togliReferto(p.id, e.id) : azioni.collegaReferto(p.id, e.id)) : () => vai('condizione', p.id)} role={puoScrivere ? 'checkbox' : undefined} />; })}
+        </Apri>)}
 
       {(docs.length > 0 || puoScrivere) && <Apri ico="📎" tit="Documenti" n={docs.length} sotto={docs.length ? docs.map((a) => a.etichetta).filter(Boolean).slice(0, 2).join(' · ') : 'nessuno ancora: referto, lettera, foto'}>
         {docs.length > 0 && <div className="dt-lista">{docs.map((a) => <LinkDoc key={a.id} a={a} className="dt-doc" />)}</div>}

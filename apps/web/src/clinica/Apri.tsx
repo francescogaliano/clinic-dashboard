@@ -3,29 +3,44 @@
  * una riga che dice cosa c'è dentro, il numero a destra e la freccia. Chiusa, non ingombra; aperta,
  * mostra il contenuto sotto, nello stesso posto (niente pagine nuove, ci si ritrova sempre).
  */
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { FoglioBasso } from './Telefono';
 
 /*
- * Regole (12/12/2026, dopo «con tutto aperto è un accrocchio»): le parti partono SEMPRE chiuse; se ne
- * apre una alla volta (aprendone una, le altre dello stesso pannello si chiudono); aperta, il
- * contenuto sta in un riquadro rientrato sotto la sua riga, così si vede che ne fa parte.
+ * Regole (12/12/2026, «i pannelli sono piatti»): una parte del pannello è un RIQUADRO colorato
+ * (icona su fondo del suo colore, titolo, una riga, numero) in una griglia a due colonne; toccandolo
+ * il contenuto sale in un foglio dal basso, senza allungare il pannello. Toccando una voce dentro il
+ * foglio (che porta altrove) il foglio si chiude; le spunte e le scelte no.
+ * Il colore dice che cosa è: prossimi passi = ambra, da sapere = blu, documenti = grigio,
+ * collegamenti = viola, diagnosi = rosa. Un riquadro «da sistemare» ha il bordo tratteggiato.
  * `aperto` resta per compatibilità ma non apre più niente da solo.
  */
-export function Apri({ ico, tit, sotto, n, id, children }: { ico: string; tit: string; sotto?: ReactNode; n?: number; aperto?: boolean; id?: string; children: ReactNode }) {
+const COLORI: Record<string, string> = {
+  'Prossimi passi': 'var(--terapia)', 'Da sapere': 'var(--visita)', Documenti: 'var(--nota)', 'Collegato a': 'var(--imaging)',
+  'Di quali diagnosi è': 'var(--diagnosi)',
+};
+const SEZIONE = 'apri-sezione';
+export function Apri({ ico, tit, sotto, n, id, col, att, children }: { ico: string; tit: string; sotto?: ReactNode; n?: number; aperto?: boolean; id?: string; col?: string; att?: boolean; children: ReactNode }) {
+  const [aperto, setAperto] = useState(false);
+  useEffect(() => {
+    if (!id) return;
+    const f = (e: Event) => { if ((e as CustomEvent<string>).detail === id) setAperto(true); };
+    window.addEventListener(SEZIONE, f);
+    return () => window.removeEventListener(SEZIONE, f);
+  }, [id]);
   return (
-    <details className="ap" id={id} onToggle={(e) => {
-      const el = e.currentTarget;
-      if (el.open) el.parentElement?.querySelectorAll<HTMLDetailsElement>(':scope > details.ap[open]').forEach((x) => { if (x !== el) x.open = false; });
-    }}>
-      <summary>
-        <i aria-hidden="true">{ico}</i>
-        <span className="ap-t"><b>{tit}</b>{sotto && <small>{sotto}</small>}</span>
-        {n !== undefined && n > 0 && <em className="ap-n">{n}</em>}
-        <span className="ap-v" aria-hidden="true">›</span>
-      </summary>
-      <div className="ap-c">{children}</div>
-    </details>
+    <>
+      <button type="button" id={id} className={`ap-tile${att ? ' att' : ''}`} style={{ ['--c' as string]: col ?? COLORI[tit] ?? 'var(--visita)' } as CSSProperties}
+        onClick={() => setAperto(true)} aria-haspopup="dialog">
+        <span className="ap-tile-i" aria-hidden="true">{ico}</span>
+        {n !== undefined && n > 0 && <em className="ap-tile-n">{n}</em>}
+        <b>{tit}</b>{sotto && <small>{sotto}</small>}
+      </button>
+      {aperto && (
+        <FoglioBasso titolo={tit} chiudi={() => setAperto(false)}>
+          <div className="ap-foglio-c" onClick={(e) => { const b = (e.target as HTMLElement).closest('button, a'); if (b && !b.matches('[role=checkbox], [role=radio], [aria-expanded]')) setAperto(false); }}>{children}</div>
+        </FoglioBasso>)}
+    </>
   );
 }
 
@@ -53,12 +68,10 @@ export function ApriFoglio({ ico, tit, sotto, n, restaAperto, children }: { ico:
   );
 }
 
-/** Apre una riga (per id) e ci porta lo sguardo; false se non c'è. */
+/** Apre la parte con quell'id (il suo foglio); false se nel pannello non c'è. */
 export function apriEVai(id: string): boolean {
-  const el = document.getElementById(id) as HTMLDetailsElement | null;
-  if (!el) return false;
-  el.open = true;
-  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (!document.getElementById(id)) return false;
+  window.dispatchEvent(new CustomEvent(SEZIONE, { detail: id }));
   return true;
 }
 

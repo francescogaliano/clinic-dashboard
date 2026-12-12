@@ -1875,3 +1875,63 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .nd-az{position:sticky; bottom:0; background:var(--panel); padding:10px 0 4px; margin-top:0}
 .nd-sintesi{margin:0; padding:10px 12px; border-radius:12px; background:var(--line-soft); font-size:13.5px; line-height:1.45; color:var(--ink-2)}
 .nd-sintesi.cross{background:color-mix(in srgb, var(--visita) 12%, var(--panel)); color:var(--ink)}
+
+/* =====================================================================================
+   Pannelli meno piatti (12/12/2026, mockup Vis1-3): colore del TIPO in testata, riquadri
+   separati, sezioni come riquadri colorati in griglia, «prossima mossa» in evidenza.
+   ===================================================================================== */
+:root{--diagnosi:#D97A93}
+.pn-testa.banda{background:linear-gradient(180deg, color-mix(in srgb, var(--c) 30%, var(--paper)), color-mix(in srgb, var(--c) 10%, var(--paper))); border-bottom:1px solid color-mix(in srgb, var(--c) 45%, transparent)}
+.pn-testa.banda .pn-s-su{color:var(--c); font-weight:700}
+.pn-area{box-shadow:inset 0 0 0 2.5px var(--c); width:44px; height:44px; font-size:21px}
+.pn-area.tratto{box-shadow:none; border:2.5px dashed var(--c)}
+.pn-area-chip{display:inline-block; margin-left:8px; padding:0 8px; border-radius:10px; background:var(--panel); color:var(--ink); font-weight:600; letter-spacing:0; text-transform:none; font-size:12px; white-space:nowrap; vertical-align:1px}
+
+/* il corpo: una colonna di riquadri staccati; le sezioni in griglia a due */
+.im{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; padding:12px 12px 24px; align-content:start}
+.im > *{grid-column:1 / -1; margin-left:0 !important; margin-right:0 !important}
+.im > .ap-tile{grid-column:auto}
+.im > .im-sez, .im > .im-quando, .im > section{border-radius:16px; background:var(--panel); border:1px solid var(--line); overflow:hidden}
+.im-fasi{padding:2px 4px 0}
+/* quando e chi: un riquadro */
+.im > .im-quando{padding:12px 14px; margin:0}
+.im-cal{border-radius:12px; overflow:hidden}
+/* cosa ha detto: barra nel colore del tipo */
+.im > .im-sez:has(> .ev-testo){border-left:4px solid var(--t)}
+.im-sez > h3{color:var(--t)}
+.ev-testo{padding:2px 14px 12px}
+/* i valori: caselle, in grigio (regola 5: nessun colore di giudizio) */
+.ev-valori{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; padding:4px 12px 12px}
+.ev-valori .ev-v{display:flex; flex-direction:column; align-items:flex-start; gap:1px; padding:9px 10px; border-radius:12px; background:var(--paper); border:1px solid var(--line); min-height:0}
+.ev-valori .ev-v-n{font-size:12px; color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%}
+.ev-valori .ev-v b{font-size:19px}
+.ev-valori .ev-v-r{font-size:11px; color:var(--ink-3)}
+/* «Adesso» diventa la prossima mossa */
+.im > .im-adesso{border:0; border-radius:16px; padding:12px 14px; background:color-mix(in srgb, var(--esame) 14%, var(--panel)); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--esame) 40%, transparent)}
+.im > .im-adesso > small{color:var(--esame)}
+.im > .im-adesso:has(.im-btn){background:#E9B949; color:#141817; box-shadow:none}
+.im > .im-adesso.rosso:has(.im-btn){background:var(--male)}
+.im > .im-adesso:has(.im-btn) > small{color:#141817; opacity:.7}
+.im > .im-adesso:has(.im-btn) > span{color:#141817; opacity:.85}
+.im > .im-adesso:has(.im-btn) .im-btn{background:#141817; color:#F4F1E8; border:0}
+.im > .im-adesso:has(.im-btn) .im-altro{color:#141817; text-decoration:underline}
+/* le sezioni: riquadri colorati */
+.ap-tile{position:relative; display:flex; flex-direction:column; align-items:flex-start; gap:4px; min-height:96px; padding:12px; border-radius:16px; text-align:left; font:inherit; color:var(--ink); cursor:pointer;
+  background:color-mix(in srgb, var(--c) 11%, var(--panel)); border:1px solid color-mix(in srgb, var(--c) 42%, transparent)}
+.ap-tile.att{border:1.5px dashed var(--c)}
+.ap-tile:hover{background:color-mix(in srgb, var(--c) 17%, var(--panel))}
+.ap-tile-i{width:36px; height:36px; border-radius:11px; display:flex; align-items:center; justify-content:center; font-size:18px; background:color-mix(in srgb, var(--c) 35%, var(--panel)); margin-bottom:2px}
+.ap-tile b{font-size:14.5px; font-weight:650; line-height:1.25}
+.ap-tile small{font-size:12px; color:var(--ink-2); line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+.ap-tile-n{position:absolute; top:10px; right:10px; min-width:22px; height:22px; padding:0 6px; border-radius:11px; background:var(--c); color:#141817; font-style:normal; font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center}
+/* «Modifica o aggiungi»: un'azione in fondo, non un'altra sezione */
+.im > .ap-foglio{border:0; display:flex; justify-content:center}
+.im > .ap-foglio .ap-riga{width:auto; display:inline-flex; gap:8px; min-height:44px; padding:6px 16px; border-radius:22px; border:1px solid var(--line); color:var(--visita); font-weight:600}
+.im > .ap-foglio .ap-riga .ap-t small, .im > .ap-foglio .ap-riga .ap-v{display:none}
+.im > .ap-foglio .ap-riga > i{font-size:15px}
+.im > .ap-foglio .ap-riga .ap-t b{font-size:14.5px}
+
+/* Oggi: la riga del quadro clinico ha un'altezza fissa; il testo si taglia, il resto si apre */
+.og-quadro{height:76px; overflow:hidden}
+.og-q-t small{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+.og-q-t b{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}

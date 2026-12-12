@@ -7,7 +7,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-export type Banda = { colore: string; icona: string; chip?: { t: string; cl: 'ok' | 'esito' | 'attesa' | 'tardi' | 'chiuso' } };
+export type Banda = { colore: string; icona: string; chip?: { t: string; cl: 'ok' | 'esito' | 'attesa' | 'tardi' | 'chiuso' }; area?: string; tratto?: boolean };
 export type Voce = { cosa: 'evento' | 'impegno' | 'percorso' | 'collega' | 'valore' | 'diario' | 'farmaco' | 'quadro' | 'condizione' | 'riepilogo'; id: string };
 export const chiaveVoce = (v: Voce) => `${v.cosa}:${v.id}`;
 
@@ -145,8 +145,8 @@ export function Pannello({ voce, titolo, sotto, banda, puoIndietro, puoAvanti, i
           <span className="pn-maniglia" aria-hidden="true" />
           <div className="pn-riga">
             {puoIndietro && <button type="button" className="pn-ind" onClick={indietro} aria-label="Indietro">‹</button>}
-            {ultimo.banda && <span className="pn-area" aria-hidden="true">{ultimo.banda.icona}</span>}
-            <div className="pn-tt">{ultimo.banda && ultimo.sotto && <div className="pn-s pn-s-su">{ultimo.sotto}</div>}<div className="pn-t" id="pnT">{ultimo.titolo}</div>{!ultimo.banda && ultimo.sotto && <div className="pn-s">{ultimo.sotto}</div>}</div>
+            {ultimo.banda && <span className={`pn-area${ultimo.banda.tratto ? ' tratto' : ''}`} aria-hidden="true">{ultimo.banda.icona}</span>}
+            <div className="pn-tt">{ultimo.banda && ultimo.sotto && <div className="pn-s pn-s-su">{ultimo.sotto}{ultimo.banda.area && <span className="pn-area-chip">{ultimo.banda.area}</span>}</div>}<div className="pn-t" id="pnT">{ultimo.titolo}</div>{!ultimo.banda && ultimo.sotto && <div className="pn-s">{ultimo.sotto}</div>}</div>
             {ultimo.banda?.chip && <span className={`ml-chip ${ultimo.banda.chip.cl}`}>{ultimo.banda.chip.t}</span>}
             <button type="button" className="pn-grande" onClick={() => setLargo(!largo)} aria-label={largo ? 'Riduci' : 'A tutto schermo'} title={largo ? 'Riduci' : 'A tutto schermo'}>{largo ? '⤡' : '⤢'}</button>
             <button type="button" className="pn-x" ref={x} onClick={chiudi} aria-label="Chiudi">×</button>

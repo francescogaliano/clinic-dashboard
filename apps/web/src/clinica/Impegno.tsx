@@ -76,7 +76,7 @@ export function bandaImpegno(s: Impegno, c: Comuni): { titolo: string; sotto: st
   const { chip } = faseImpegno(s, c.d);
   const cosa = s.fatto ? t.eti : s.tipo === 'altro' || s.tipo === 'sentire' ? 'Da fare' : `${t.eti} da fare`;
   return { titolo: s.tit, sotto: cosa,
-    banda: { colore: p ? coloreDi(p, c) : t.colore, icona: p ? iconaDi(p, c) : t.icona, chip } };
+    banda: { colore: t.colore, icona: t.icona, chip, tratto: !s.fatto, ...(s.aree[0] ? { area: `${c.aree.icona(s.aree[0])} ${c.aree.nome(s.aree[0]).split(',')[0]!}` } : {}) } };
 }
 
 function Riga({ ico, tit, sotto, dopo, onClick, cl }: { ico: string; tit: ReactNode; sotto?: ReactNode; dopo?: ReactNode; onClick?: () => void; cl?: string }) {
