@@ -167,14 +167,26 @@ function FoglioPasso({ r, catena, visita, chiesti, c, scegli, apri, chiudi, azio
   const portare = eVisita(r) && (visita !== null || tuoi.length > 0);
   /* i gesti del pannello sotto (di lato, giù) non partono da qui */
   const ferma = (e: { stopPropagation: () => void }) => e.stopPropagation();
+  const api = percorsoApi(n);
+  const fai = (p: Promise<unknown>) => { chiudi(); void c.esegui(p); };
+  const nomeApri = n.tipo === 'terapia' ? 'Apri la cura' : (n.tipo === 'evento' ? n.ev.tipo : n.tipo === 'impegno' ? n.s.tipo : '') === 'visita' ? 'Apri la visita' : 'Apri il passo';
   return createPortal(
-    <div className="tf-foglio bin-foglio" role="dialog" aria-label={titolo(n)} onTouchStart={ferma} onTouchMove={ferma} onTouchEnd={ferma}>
+    <div className="tf-foglio bin-foglio" style={{ ['--col' as string]: colNodo(n) } as CSSProperties} role="dialog" aria-label={titolo(n)} onTouchStart={ferma} onTouchMove={ferma} onTouchEnd={ferma}>
       <div className="tf-maniglia" aria-hidden="true" />
-      <div className="tf-foglio-testa"><h2>{titolo(n)}</h2><button type="button" className="icon bin-f-x" onClick={chiudi} aria-label="chiudi">✕</button></div>
-      <p className="tf-foglio-sotto">{[s.testo, dove].filter(Boolean).join(' · ')}{s.stato && <em className="bin-stato"> · {s.stato}</em>}</p>
+      {/* chi è: colore e icona del tipo, poi giorno, posto e stato in etichette */}
+      <div className="bin-f-testa">
+        <span className="bin-f-pal" aria-hidden="true">{n.tipo === 'terapia' ? '💊' : iconaNodo(n, c)}</span>
+        <span className="bin-f-tt"><small>{s.testo.split(' · ')[0]}</small><h2>{titolo(n)}</h2></span>
+        <button type="button" className="icon bin-f-x" onClick={chiudi} aria-label="chiudi">✕</button>
+      </div>
+      <div className="bin-f-chip">
+        {s.testo.split(' · ').slice(1).map((x) => <span key={x}>📅 {x}</span>)}
+        {dove && <span>📍 {dove}</span>}
+        <span className={s.stato ? 'att' : daFare ? 'fare' : 'ok'}>{s.stato ?? (daFare ? 'da fare' : n.tipo === 'terapia' ? 'cura' : '✓ fatto')}</span>
+      </div>
 
       <section className="bin-f-sez">
-        <span className="tf-lab">Come ci si è arrivati</span>
+        <span className="tf-lab">Da dove nasce</span>
         {catena.length === 1 ? <p className="bin-f-nota">Il percorso parte da qui: non nasce da un altro passo.</p> : (
           <ol className="bin-cat">
             {catena.map((x, i) => { const ult = i === catena.length - 1; return (
@@ -207,13 +219,18 @@ function FoglioPasso({ r, catena, visita, chiesti, c, scegli, apri, chiudi, azio
         </section>
       )}
 
+      {/* un pulsante grande per aprirlo, poi le azioni a icona */}
+      <div className="bin-f-az"><button type="button" className="bin-f-apri" onClick={() => apri(n)}>{nomeApri}</button></div>
       {az && (
         <div className="bin-rapide" role="group" aria-label="Azioni">
-          <button type="button" onClick={az.sposta}><span aria-hidden="true">↪</span>Sposta</button>
-          <button type="button" onClick={() => { chiudi(); modificaNodo(n, c); }}><span aria-hidden="true">✎</span>Modifica</button>
-          <button type="button" onClick={az.menu}><span aria-hidden="true">⋯</span>Altro</button>
+          <button type="button" style={{ ['--a' as string]: 'var(--imaging)' } as CSSProperties} onClick={az.sposta}><i aria-hidden="true">↪</i>Cambia da dove nasce</button>
+          <button type="button" style={{ ['--a' as string]: 'var(--visita)' } as CSSProperties} onClick={() => { chiudi(); modificaNodo(n, c); }}><i aria-hidden="true">✎</i>Data e luogo</button>
+          {n.tipo === 'impegno' && !n.s.fatto ? <button type="button" style={{ ['--a' as string]: 'var(--esame)' } as CSSProperties} onClick={() => fai(azioni.fatto(n.s.id))}><i aria-hidden="true">✓</i>Segna fatto</button>
+            : n.tipo === 'evento' ? <button type="button" style={{ ['--a' as string]: 'var(--terapia)' } as CSSProperties} onClick={() => { if (confirm(`«${n.ev.tit || 'Questo passo'}» torna da fare in agenda. Va bene?`)) fai(azioni.daFare(n.ev.id)); }}><i aria-hidden="true">↺</i>Segna da fare</button>
+            : <button type="button" style={{ ['--a' as string]: 'var(--nota)' } as CSSProperties} onClick={az.menu}><i aria-hidden="true">⋯</i>Altro</button>}
+          {api ? <button type="button" style={{ ['--a' as string]: 'var(--male, #DE8168)' } as CSSProperties} onClick={() => { if (confirm(`Eliminare «${titolo(n)}»? Non si può annullare.`)) fai(azioni.elimina(api[0]!, api[1]!)); }}><i aria-hidden="true">🗑</i>Elimina</button>
+            : <button type="button" style={{ ['--a' as string]: 'var(--nota)' } as CSSProperties} onClick={az.menu}><i aria-hidden="true">⋯</i>Altro</button>}
         </div>)}
-      <div className="bin-f-az"><button type="button" className="bin-f-apri" onClick={() => apri(n)}>Apri il passo ›</button></div>
     </div>,
     document.body,
   );

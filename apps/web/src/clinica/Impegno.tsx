@@ -22,7 +22,8 @@ import { esitoAtteso, testoAttesa } from './Esito';
 import { Passaggi, limitePriorita } from './Passaggi';
 import { FoglioFatto, ics } from './Agenda';
 import { CollegaA, CollegatoA, collegatiA } from './Legami';
-import { Apri, ApriFoglio, Modifichi } from './Apri';
+import { ApriFoglio, Modifichi } from './Apri';
+import { Parte } from './Parti';
 import { LinkDoc } from './Documenti';
 import { coloreDi, iconaDi, nomeDi, percorsi, percorsoDi } from './Percorsi';
 import { statoEsito, statoEvento } from './Evento';
@@ -200,23 +201,22 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
       )}
 
       {!s.fatto && (s.preparazione || righePorta.length > 0 || s.note || s.domande || s.accompagna || s.nre || s.codice || s.costo_cent !== null || medico) && (
-        <Apri ico="ℹ️" tit="Da sapere" aperto={fase === 'domani' || fase === 'oggi'}
-          sotto={[s.preparazione && 'preparazione', righePorta.length && `${righePorta.length} ${righePorta.length === 1 ? 'cosa' : 'cose'} da portare`, s.domande && 'domande', s.accompagna && 'chi accompagna', s.nre && 'ricetta', s.costo_cent !== null && 'costo'].filter(Boolean).join(' · ') || 'medico e contatti'}>
-          {s.preparazione && <Riga ico="🍽️" tit="Preparazione" sotto={s.preparazione} cl="forte" />}
-          {righePorta.length > 0 && <div className="im-porta"><span className="im-porta-t">🎒 Da portare</span>
-            {righePorta.map((x, i) => { const si = x.startsWith('✓ '); return (
-              <button key={i} type="button" className={`im-check${si ? ' si' : ''}`} role="checkbox" aria-checked={si} disabled={!puoScrivere} onClick={() => spunta(i)}>
-                <i aria-hidden="true">{si ? '✓' : ''}</i>{si ? x.slice(2) : x}</button>); })}</div>}
-          {s.note && <Riga ico="🩺" tit="Perché" sotto={s.note} />}
-          {s.domande && <Riga ico="❓" tit="Domande da fare" sotto={s.domande} />}
-          {s.accompagna && <Riga ico="🚗" tit="Chi accompagna" sotto={s.accompagna} />}
-          {medico && <Riga ico="👨‍⚕️" tit={medico.nome} sotto={[medico.specialita, medico.struttura].filter(Boolean).join(' · ') || undefined}
-            dopo={medico.cell || medico.tel ? <a className="im-tel" href={`tel:${(medico.cell || medico.tel).replace(/\s/g, '')}`} onClick={(e) => e.stopPropagation()}>☎</a> : undefined} />}
-          {s.nre && <Riga ico="🧾" tit={`Ricetta ${s.nre}`} sotto={s.nre_scade ? <span className={nreScaduta ? 'im-rosso' : undefined}>{nreScaduta ? 'scaduta il' : 'vale fino al'} {corto(s.nre_scade)}</span> : undefined} />}
-          {s.codice && <Riga ico="🎫" tit={`Codice prenotazione ${s.codice}`} />}
-          {s.costo_cent !== null && <Riga ico="💶" tit={`Costo ${euro(s.costo_cent)}`} sotto={s.canale === 'privato' ? 'privato' : s.canale === 'pubblico' ? 'ticket, servizio pubblico' : undefined} />}
-          {puoScrivere && <Riga ico="✎" tit="Cambia queste informazioni" onClick={() => setFoglio('sapere')} />}
-        </Apri>
+        <Parte ico="ℹ️" tit="Da sapere" col="var(--visita)" max={4} azione={puoScrivere ? ['✎ Cambia', () => setFoglio('sapere')] : null}
+          voci={[
+            ...(s.preparazione ? [<Riga key="prep" ico="🍽️" tit="Preparazione" sotto={s.preparazione} cl="forte" />] : []),
+            ...(righePorta.length > 0 ? [<div key="porta" className="im-porta"><span className="im-porta-t">🎒 Da portare</span>
+              {righePorta.map((x, i) => { const si = x.startsWith('✓ '); return (
+                <button key={i} type="button" className={`im-check${si ? ' si' : ''}`} role="checkbox" aria-checked={si} disabled={!puoScrivere} onClick={() => spunta(i)}>
+                  <i aria-hidden="true">{si ? '✓' : ''}</i>{si ? x.slice(2) : x}</button>); })}</div>] : []),
+            ...(s.note ? [<Riga key="note" ico="🩺" tit="Perché" sotto={s.note} />] : []),
+            ...(s.domande ? [<Riga key="dom" ico="❓" tit="Domande da fare" sotto={s.domande} />] : []),
+            ...(s.accompagna ? [<Riga key="acc" ico="🚗" tit="Chi accompagna" sotto={s.accompagna} />] : []),
+            ...(medico ? [<Riga key="med" ico="👨‍⚕️" tit={medico.nome} sotto={[medico.specialita, medico.struttura].filter(Boolean).join(' · ') || undefined}
+              dopo={medico.cell || medico.tel ? <a className="im-tel" href={`tel:${(medico.cell || medico.tel).replace(/\s/g, '')}`} onClick={(e) => e.stopPropagation()}>☎</a> : undefined} />] : []),
+            ...(s.nre ? [<Riga key="nre" ico="🧾" tit={`Ricetta ${s.nre}`} sotto={s.nre_scade ? <span className={nreScaduta ? 'im-rosso' : undefined}>{nreScaduta ? 'scaduta il' : 'vale fino al'} {corto(s.nre_scade)}</span> : undefined} />] : []),
+            ...(s.codice ? [<Riga key="cod" ico="🎫" tit={`Codice prenotazione ${s.codice}`} />] : []),
+            ...(s.costo_cent !== null ? [<Riga key="costo" ico="💶" tit={`Costo ${euro(s.costo_cent)}`} sotto={s.canale === 'privato' ? 'privato' : s.canale === 'pubblico' ? 'ticket, servizio pubblico' : undefined} />] : []),
+          ]} />
       )}
 
       {conEsito && origine && fase !== 'fatto' && (
@@ -225,24 +225,25 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
         </section>
       )}
 
-      {(p || origine || serve || prima.length > 0 || ev || legati) && (
-        <Apri ico="🔗" tit="Collegato a" n={nColl} sotto={[p && 'percorso', origine && 'chi l\'ha prescritto', ev && parole(s.tipo).reg, (serve || prima.length) && 'cosa serve prima', nLegati && `${nLegati} ${nLegati === 1 ? 'altra cosa' : 'altre cose'}`].filter(Boolean).join(' · ') || 'altre cose collegate'}>
-          {p && <Riga ico={iconaDi(p, c)} tit={`Percorso «${nomeDi(p, d)}»`} sotto="tutti i passi, dall'inizio" onClick={() => vai('percorso', p.radice.id)} />}
-          {origine && <Riga ico={TIPI_EVENTO[origine.tipo]?.icona ?? '•'} tit={`Prescritto in: ${origine.tit}`} sotto={`${corto(origine.data)}${chiDiOrigine ? ` · ${chiDiOrigine}` : ''}`} onClick={() => vai('storia', origine.id)} />}
-          {serve && <Riga ico="📋" tit={`Serve per: ${serve.tit}`} sotto={serve.data ? corto(serve.data) : 'da fissare'} onClick={() => vai('agenda', serve.id)} />}
-          {prima.map((x) => <Riga key={x.id} ico="⬅" tit={`Da fare prima: ${x.tit}`} sotto={x.fatto ? 'fatto' : x.data ? corto(x.data) : 'da fissare'} onClick={() => vai('agenda', x.id)} />)}
-          {ev && <Riga ico={TIPI_EVENTO[ev.tipo]?.icona ?? '•'} tit={maiusc(parole(s.tipo).reg)} sotto={`${ev.tit} · ${corto(ev.data)} · com'è andata, esito, cosa ne è nato`} onClick={() => vai('storia', ev.id)} />}
-          <CollegatoA x={{ tipo: 'impegno', id: s.id }} c={c} soloElenco />
-        </Apri>
+      {(p || origine || serve || prima.length > 0 || ev || legati || puoScrivere) && (
+        <Parte ico="🧭" tit="Da dove nasce, dove porta" col="var(--imaging)" n={nColl} azione={puoScrivere ? ['Cambia', () => setFoglio('nasce')] : null} max={4}
+          vuoto="Da nessun passo."
+          voci={[
+            ...(origine ? [<Riga key="o" ico={TIPI_EVENTO[origine.tipo]?.icona ?? '•'} tit={`Nasce da: ${origine.tit}`} sotto={`${corto(origine.data)}${chiDiOrigine ? ` · ${chiDiOrigine}` : ''}`} onClick={() => vai('storia', origine.id)} />] : []),
+            ...prima.map((x) => <Riga key={x.id} ico="⬅" tit={`Da fare prima: ${x.tit}`} sotto={x.fatto ? 'fatto' : x.data ? corto(x.data) : 'da fissare'} onClick={() => vai('agenda', x.id)} />),
+            ...(serve ? [<Riga key="s" ico="➡" tit={`Serve per: ${serve.tit}`} sotto={serve.data ? corto(serve.data) : 'da fissare'} onClick={() => vai('agenda', serve.id)} />] : []),
+            ...(ev ? [<Riga key="ev" ico={TIPI_EVENTO[ev.tipo]?.icona ?? '•'} tit={maiusc(parole(s.tipo).reg)} sotto={`${ev.tit} · ${corto(ev.data)}`} onClick={() => vai('storia', ev.id)} />] : []),
+            ...(legati ? [<CollegatoA key="l" x={{ tipo: 'impegno', id: s.id }} c={c} soloElenco />] : []),
+          ]}>
+          {p && <button type="button" className="pt-tutti sx" onClick={() => vai('percorso', p.radice.id)}>Percorso «{nomeDi(p, d)}» ›</button>}
+        </Parte>
       )}
 
-      {(s.allegati.length > 0 || puoScrivere) && <Apri ico="📎" tit="Documenti" n={s.allegati.length}
-        sotto={s.allegati.length ? s.allegati.map((a) => a.etichetta).filter(Boolean).slice(0, 2).join(' · ') : 'nessuno ancora: impegnativa, prenotazione, referto…'}>
-        {s.allegati.length > 0 && <div className="dt-lista">{s.allegati.map((a) => <LinkDoc key={a.id} a={a} className="dt-doc" />)}</div>}
-        {puoScrivere && <Riga ico="＋" tit="Carica un documento" sotto="foto o PDF: impegnativa, prenotazione, referto, fattura" onClick={caricaDoc} />}</Apri>}
+      {(s.allegati.length > 0 || puoScrivere) && <Parte ico="📎" tit="Documenti" col="var(--nota)" n={s.allegati.length} azione={puoScrivere ? ['＋ Carica', caricaDoc] : null}
+        vuoto="Nessuno ancora: impegnativa, prenotazione, referto." voci={s.allegati.map((a) => <LinkDoc key={a.id} a={a} className="dt-doc" />)} />}
 
       {/* modificare: una riga per cosa, con quello che c'è adesso; niente pulsanti sparsi */}
-      {puoScrivere && <ApriFoglio ico="✎" tit="Modifica o aggiungi" sotto="correggi, aggiungi qualcosa, se è cambiato qualcosa">
+      {puoScrivere && <ApriFoglio ico="✎" tit="Correggi o altro" sotto="nome, ricetta, cose da fare prima o dopo, è saltato">
         <section className="im-sez"><h3>Correggi</h3>
           {!s.fatto && <Riga ico="📅" tit="Giorno, ora, posto" sotto={s.data ? [corto(s.data), s.ora && `ore ${s.ora}`, s.dove].filter(Boolean).join(' · ') : 'non ancora prenotato'} onClick={() => setPrenota(true)} />}
           <Riga ico="↪" tit="Da dove nasce" sotto={nasceDa.length ? nasceDa.map((x) => `${x.tit || TIPI_EVENTO[x.tipo]?.eti}, ${corto(x.data)}`).join(' + ') : 'da nessun passo'} onClick={() => setFoglio('nasce')} />
