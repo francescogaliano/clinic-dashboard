@@ -17,9 +17,10 @@ import { ICONE_MODALITA, type Evento, type Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto, fraQuanto, gg, mese, oggiIso } from './comuni';
 import type { Comuni } from './Quadro';
 import { azioni, type Dati } from './dati';
-import { Percorsi, PassiAnnidati, albero, nomeDi, percorsi, percorsoDi, tutti, coloreDi, type Percorso } from './Percorsi';
+import { Percorsi, albero, nomeDi, percorsi, percorsoDi, tutti, coloreDi, type Percorso } from './Percorsi';
 import { passoBreve } from './Agenda';
-import { etichetta } from './Passaggi';
+import { etichetta, prossimaMossa } from './Passaggi';
+import { Binario } from './Binario';
 import { BarraVista, Data, FoglioBasso } from './Telefono';
 
 
@@ -305,7 +306,23 @@ export function PercorsoPagina({ c, radice, chiudi, nelPannello }: { c: Comuni; 
       </form>}
       {!nelPannello && st.tipo !== 'corso' && <p className={`perc-stato ${st.tipo}`}>{st.tipo === 'concluso' ? `✓ Concluso il ${corto(st.concluso)}` : `⏳ In attesa: ${st.motivo}`}</p>}
 
-      <PassiAnnidati p={p} c={c} />
+      {(() => {
+        /* in cima, sempre: cosa c'è da fare adesso e chi l'ha chiesto */
+        const s = aperti[0];
+        if (!s) return null;
+        const m = prossimaMossa(s);
+        const da = s.origine_id ? d.eventi.find((e) => e.id === s.origine_id) : undefined;
+        return (
+          <button type="button" className="bin-adesso" onClick={() => vai('agenda', s.id)}>
+            <span className="tf-lab">Adesso</span>
+            <b>{s.tit}</b>
+            <small>{s.data ? `il ${corto(s.data)}` : s.entro ? `entro il ${corto(s.entro)}` : 'da fissare'}{da ? ` · chiesto ${da.tipo === 'visita' ? 'alla visita' : `da «${da.tit}»`} del ${corto(da.data)}` : ''}</small>
+            {m && !m.titolo.startsWith('«') && <small className="bin-adesso-m">{m.titolo}</small>}
+            <span className="tf-vai" aria-hidden="true">›</span>
+          </button>
+        );
+      })()}
+      <Binario p={p} c={c} />
       <DiarioElenco voci={diarioDi(p, c)} dal={p.dal} />
       {puoScrivere && <button type="button" className="tf-riga perc-piu" onClick={() => modifica('riunisci:' + p.radice.id, ultimo?.id ?? '')}>
         <span className="tf-ico" aria-hidden="true">＋</span><span className="tf-t"><b>Prossimo passo</b><small>una visita, un esame, «ho sentito il medico»…</small></span>

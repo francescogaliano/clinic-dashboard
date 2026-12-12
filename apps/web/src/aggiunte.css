@@ -1449,3 +1449,43 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 @keyframes pnm-su{from{transform:translateY(100%)} to{transform:none}}
 @keyframes pnm-destra{from{transform:translateX(100%)} to{transform:none}}
 @media (prefers-reduced-motion:reduce){ .ov, .ov > .modal{animation:none} }
+
+/* ------------------------------------------------------------ pagina del percorso: il binario
+   Ogni passo una riga intera; a sinistra la linea principale (colore del percorso) e i rami
+   (colore del tipo), ognuno che esce dal pallino del passo che l'ha chiesto. */
+.bin-adesso{display:grid; grid-template-columns:1fr auto; align-items:center; column-gap:10px; width:100%; text-align:left;
+  margin:14px 0 6px; padding:12px 14px; border:1px solid var(--terapia); border-radius:12px; background:color-mix(in srgb, var(--terapia) 9%, var(--panel))}
+.bin-adesso .tf-lab{grid-column:1; color:var(--terapia); margin:0}
+.bin-adesso b{grid-column:1; font-size:16px; line-height:1.3}
+.bin-adesso small{grid-column:1; color:var(--ink-2); font-size:13px}
+.bin-adesso .tf-vai{grid-column:2; grid-row:1 / span 3}
+.bin{list-style:none; margin:10px 0 18px; padding:0}
+.bin-r{position:relative}
+.bin-r > button{display:flex; width:100%; text-align:left; min-height:48px; padding:0; align-items:stretch}
+.bin-rotaia{position:relative; flex:none; width:var(--bin-w)}
+.bin-r > button:hover .bin-t b, .bin-r > button:focus-visible .bin-t b{text-decoration:underline; text-underline-offset:3px}
+.bin-t{flex:1; min-width:0; padding:7px 4px 10px 8px; display:flex; flex-direction:column; gap:1px}
+.bin-t b{font-size:15px; font-weight:600; line-height:1.3; overflow-wrap:anywhere}
+.bin-t small{font-size:12.5px; color:var(--ink-3); line-height:1.4}
+.bin-t em{font-style:normal}
+.bin-stato{color:var(--terapia)}
+.bin-da{color:var(--col)}
+.bin-ora{color:var(--terapia); font-weight:600}
+.bin-r.prossimo .bin-t b{color:var(--terapia)}
+/* pezzi di linea */
+.bin-v{position:absolute; width:0; border-left:2px solid var(--col, var(--ink-3)); transform:translateX(-1px)}
+.bin-v.principale{border-left:3px solid var(--c, var(--male)); transform:translateX(-1.5px)}
+.bin-v.futuro{border-left-style:dashed}
+.bin-gomito{position:absolute; border-top:2px solid var(--col); border-right:2px solid var(--col); border-top-right-radius:14px; transform:translate(0, -1px)}
+.bin-gomito.futuro{border-style:dashed; border-top-style:dashed}
+/* pallini con l'icona, come nel resto dell'app */
+.bin-pallino{position:absolute; top:5px; width:26px; height:26px; margin-left:-13px; box-sizing:border-box; border-radius:50%;
+  border:2px solid var(--col); background:var(--paper); box-shadow:0 0 0 3px var(--paper);
+  display:flex; align-items:center; justify-content:center; font-size:13px; line-height:1; z-index:1}
+.bin-pallino.aperto{border-style:dashed}
+.bin-pallino.grande{width:30px; height:30px; margin-left:-15px; top:3px; border-width:2.5px; font-size:15px}
+.bin-oggi{display:flex; align-items:center; min-height:22px}
+.bin-oggi-t{flex:1; display:flex; align-items:center; gap:8px; font:500 10.5px/1 var(--mono, ui-monospace, monospace); letter-spacing:.1em; text-transform:uppercase; color:var(--terapia); padding-left:8px}
+.bin-oggi-t::after{content:''; flex:1; height:1px; background:var(--terapia); opacity:.55}
+.bin-oggi .bin-rotaia{align-self:stretch}
+.bin-adesso .bin-adesso-m{color:var(--terapia); font-weight:600}
