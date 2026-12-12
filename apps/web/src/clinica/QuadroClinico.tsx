@@ -126,11 +126,13 @@ export function QuadroPagina({ c }: { c: Comuni }) {
       {vediRisolte && <p className="tf-lab">Risolte · {risolte.length}</p>}
       {mostrate.length === 0 && <p className="empty">{vediRisolte ? 'Nessuna diagnosi risolta.' : 'Nessuna diagnosi registrata: si aggiungono dalla scheda di una visita, o qui sotto se sono già note.'}</p>}
       {mostrate.map((p) => <Scheda key={p.id} p={p} c={c} />)}
-      <div className="qc-az">
-        {puoScrivere && <button type="button" className="og-prim" onClick={() => nuovo('condizioni')}>Aggiungi una diagnosi già nota</button>}
-        <button type="button" className="og-sec" onClick={() => { setVediRisolte(!vediRisolte); setFiltro(null); }}>{vediRisolte ? 'In corso' : `Risolte · ${risolte.length}`}</button>
+      <div className="qc-piede">
+        {puoScrivere && <button type="button" className="qc-agg" onClick={() => nuovo('condizioni')}>
+          <span className="qc-agg-piu" aria-hidden="true">＋</span>
+          <span className="qc-agg-t"><b>Aggiungi una diagnosi già nota</b><small>quelle nuove si registrano dalla visita in cui il medico le ha indicate</small></span>
+        </button>}
+        <button type="button" className="qc-ris" onClick={() => { setVediRisolte(!vediRisolte); setFiltro(null); }}>{vediRisolte ? '‹ Torna a quelle in corso' : `Vedi le risolte · ${risolte.length}`}</button>
       </div>
-      <p className="qc-nota">Una diagnosi nuova si registra dalla scheda della visita in cui il medico l’ha indicata: così entra anche nel suo percorso. Qui si aggiungono quelle già note, di cui non c’è la visita.</p>
       <p className="qc-nota">I valori sono quelli stampati sui referti, nell’ordine in cui sono arrivati. Quadro non li giudica.</p>
     </div>
   );

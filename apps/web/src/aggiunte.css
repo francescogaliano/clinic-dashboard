@@ -1709,3 +1709,12 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .qc-riep-t .qc-pal{width:34px; height:34px; font-size:16px}
 .qc-riep-p{margin:10px 0 0; font-size:13.5px; line-height:1.5; color:var(--ink-2)}
 .qc-riep-b .qc-az{margin-top:10px}
+
+/* piede del quadro clinico: aggiungere è secondario, la via principale è la visita */
+.qc-piede{display:flex; flex-direction:column; gap:6px}
+.qc-agg{display:flex; align-items:center; gap:12px; width:100%; min-height:56px; padding:10px 14px; border:1px dashed var(--line); border-radius:14px; text-align:left; color:var(--ink)}
+.qc-agg-piu{flex:none; display:grid; place-items:center; width:32px; height:32px; border-radius:50%; background:var(--line-soft); font-size:16px}
+.qc-agg-t{display:flex; flex-direction:column; gap:2px; min-width:0}
+.qc-agg-t b{font-weight:600; font-size:15px}
+.qc-agg-t small{font-size:12.5px; line-height:1.35; color:var(--ink-2)}
+.qc-ris{align-self:flex-start; min-height:44px; padding:0 4px; font-size:14px; font-weight:500; color:var(--ink-2)}
