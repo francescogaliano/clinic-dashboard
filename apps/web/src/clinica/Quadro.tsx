@@ -12,7 +12,8 @@ import { api, messaggio } from '../api';
 import { mappaAree } from './comuni';
 import { azioni, caricaTutto, type Dati } from './dati';
 import { caricaDemo, demoDisponibile } from './demo';
-import { Panoramica } from './Panoramica';
+import { Oggi } from './Oggi';
+import { CondizionePagina, QuadroPagina, RiepilogoPagina, bandaCondizione } from './QuadroClinico';
 import { DettaglioEvento, Storia } from './Storia';
 import { Valori } from './Valori';
 import { Cure } from './Cure';
@@ -177,6 +178,9 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
     if (id && t === 'percorso') { apriVoce({ cosa: 'percorso', id }); return; }
     if (id && t === 'valore') { apriVoce({ cosa: 'valore', id }); return; }
     if (t === 'diario') { apriVoce({ cosa: 'diario', id: id ?? 'sciolto' }); return; }
+    if (t === 'quadro') { apriVoce({ cosa: 'quadro', id: 'tutto' }); return; }
+    if (t === 'riepilogo') { apriVoce({ cosa: 'riepilogo', id: 'tutto' }); return; }
+    if (id && t === 'condizione') { apriVoce({ cosa: 'condizione', id }); return; }
     // un farmaco preciso si apre nel pannello (da ovunque: diario, percorso, calendario, cure)
     if (id && (t === 'farmaco' || t === 'cure') && d?.farmaci.some((f) => f.id === id)) { apriVoce({ cosa: 'farmaco', id }); return; }
     if (t === 'percorsi' && id?.startsWith('percorso:')) { apriVoce({ cosa: 'percorso', id: id.slice(9) }); return; }
@@ -259,7 +263,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
               )}
             </div>
           )}
-          {tab === 'oggi' && <Panoramica {...comuni} fatto={fatto} />}
+          {tab === 'oggi' && <Oggi {...comuni} fatto={fatto} />}
           {tab === 'percorsi' && <Storia key="percorsi" {...comuni} gruppo="percorsi" />}
           {tab === 'archivio' && <Storia key="archivio" {...comuni} gruppo="archivio" />}
           {tab === 'valori' && <Valori {...comuni} />}
@@ -302,6 +306,9 @@ function testaVoce(v: Voce | null, c: Comuni): { titolo: string; sotto?: string;
     return { titolo: nomeP, sotto: `Percorso · ${n} ${n === 1 ? 'passo' : 'passi'} · dal ${corto(p.dal)}${aperti.length ? ` · ${aperti.length} da fare` : ''}` };
   }
   if (v.cosa === 'collega') return { titolo: 'Collega a un altro percorso', sotto: nomeP };
+  if (v.cosa === 'quadro') { const n = d.condizioni.filter((p) => p.stato !== 'risolto').length; return { titolo: 'Quadro clinico', sotto: `${n} ${n === 1 ? 'condizione in corso' : 'condizioni in corso'}` }; }
+  if (v.cosa === 'riepilogo') return { titolo: 'Riepilogo per il medico' };
+  if (v.cosa === 'condizione') { const p = d.condizioni.find((x) => x.id === v.id); return p ? bandaCondizione(p, c) : { titolo: 'Condizione' }; }
   if (v.cosa === 'diario') return { titolo: 'Diario', sotto: 'episodi e terapie che non stanno in un percorso' };
   if (v.cosa === 'farmaco') { const f = d.farmaci.find((x) => x.id === v.id); return { titolo: f?.nome ?? 'Farmaco', sotto: f ? (f.sospeso ? `sospeso il ${corto(f.sospeso.data)}` : f.dal ? `terapia dal ${corto(f.dal)}` : 'terapia') : undefined }; }
   return { titolo: 'Valore' };
@@ -314,6 +321,9 @@ function ContenutoVoce({ v, c, chiudi }: { v: Voce; c: Comuni; chiudi: () => voi
   if (v.cosa === 'percorso') return <PercorsoPagina c={c} radice={v.id} chiudi={chiudi} nelPannello />;
   if (v.cosa === 'collega') return <CollegaPercorso c={c} radice={v.id} chiudi={chiudi} />;
   if (v.cosa === 'diario') return <DiarioPagina c={c} />;
+  if (v.cosa === 'quadro') return <QuadroPagina c={c} />;
+  if (v.cosa === 'riepilogo') return <RiepilogoPagina c={c} />;
+  if (v.cosa === 'condizione') { const p = c.d.condizioni.find((x) => x.id === v.id); return p ? <CondizionePagina p={p} c={c} /> : via; }
   if (v.cosa === 'farmaco') { const f = c.d.farmaci.find((x) => x.id === v.id); return f ? <FarmacoPagina f={f} c={c} /> : via; }
   const s = serie(c.d.analiti, c.d.misure).find((x) => x.chiave === v.id);
   return s ? <ValorePagina s={s} c={c} chiudi={chiudi} nelPannello /> : via;

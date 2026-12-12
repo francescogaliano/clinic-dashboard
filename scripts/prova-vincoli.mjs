@@ -86,6 +86,7 @@ const casi = [
   ['condizione con stato scritto male (sparisce dalla sintesi)', "INSERT INTO problemi(id,persona_id,nome,area_id,stato) VALUES('pr2','p','x','cardio','Attivo')"],
   ['condizione con tipo di esito inventato', "INSERT INTO problemi(id,persona_id,nome,area_id,stato,tipo_esito) VALUES('pr3','p','x','cardio','esito','grave')"],
   ['condizione senza nome', "INSERT INTO problemi(id,persona_id,nome,area_id) VALUES('pr4','p','','cardio')"],
+  ['condizione che segue un parametro che non esiste', "INSERT INTO problemi(id,persona_id,nome,area_id,analita_id) VALUES('pr5','p','x','cardio','boh')"],
   ['garanzia del presidio con data scritta male', "INSERT INTO presidi(id,persona_id,nome,garanzia) VALUES('pd1','p','Apparecchio','31/12/2027')"],
   ['presidio in un\'area che non esiste', "INSERT INTO presidi(id,persona_id,nome,area_id) VALUES('pd2','p','Occhiali','boh')"],
   ['documento sotto un evento e un impegno insieme', "INSERT INTO scadenze(id,persona_id,tit) VALUES('s9','p','x'); INSERT INTO allegati(id,persona_id,evento_id,scadenza_id) VALUES('al9','p','e1','s9')"],

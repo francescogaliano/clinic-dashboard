@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Condizione, Evento, Impegno, InvitoCreato, Medico, Persona, Presidio, Spazio, VERSIONI_DOCUMENTI } from '@quadro/shared';
+import { Analita, Condizione, Evento, Impegno, InvitoCreato, Medico, Persona, Presidio, Spazio, VERSIONI_DOCUMENTI } from '@quadro/shared';
 import { client, entraConConsensi, nuovoBanco, type Banco, type Utente } from './aiuti';
 
 /* senza codice fiscale: una data diversa per ogni persona, cosi' non sono doppioni */
@@ -39,7 +39,7 @@ describe('condizioni', () => {
     const anna = await entraConConsensi(b, 'anna@esempio.it');
     const { persona, referto, crea } = await prepara(anna);
     const p = await crea('condizioni', { nome: '  Pressione alta ', area: 'cardio', dal: '2025-06-17', origine_id: referto.id }, Condizione);
-    expect(p).toEqual({ id: p.id, nome: 'Pressione alta', area: 'cardio', disciplina: '', dal: '2025-06-17', stato: 'attivo', tipo_esito: '', note: '', origine_id: referto.id });
+    expect(p).toEqual({ id: p.id, nome: 'Pressione alta', area: 'cardio', disciplina: '', dal: '2025-06-17', stato: 'attivo', tipo_esito: '', note: '', origine_id: referto.id, analita_id: null });
     const riga = b.sqlite.prepare('SELECT persona_id, stato, font_id FROM problemi WHERE id = ?').get(p.id);
     expect(riga).toEqual({ persona_id: persona.id, stato: 'attivo', font_id: referto.id });
   });
@@ -101,6 +101,38 @@ describe('condizioni', () => {
     expect(dopo).toEqual({ ...p, origine_id: null });
     expect((await c.del(`/api/condizioni/${p.id}`)).status).toBe(200);
     expect(b.sqlite.prepare('SELECT COUNT(*) AS n FROM problemi').get()).toEqual({ n: 0 });
+  });
+  it('il valore da seguire: della stessa persona, si toglie, segue il parametro nelle fusioni', async () => {
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const { c, persona, crea } = await prepara(anna);
+    const P = `/api/persone/${persona.id}`;
+    const parametro = async (nome: string, pid = persona.id) =>
+      Analita.parse(await (await c.post(`/api/persone/${pid}/analiti`, { nome, aree: ['cardio'] })).json());
+    const ldl = await parametro('Colesterolo LDL');
+    const p = await crea('condizioni', { nome: 'Colesterolo alto', area: 'cardio' }, Condizione);
+    expect(p.analita_id).toBeNull();
+    // si sceglie, e la risposta è ciò che è stato salvato
+    const r = await c.patch(`/api/condizioni/${p.id}`, { analita_id: ldl.id });
+    expect(r.status).toBe(200);
+    expect(Condizione.parse(await r.json()).analita_id).toBe(ldl.id);
+    // un parametro di un'altra persona no
+    const altra = await prepara(anna, 'Famiglia Rossi');
+    const suo = Analita.parse(await (await altra.c.post(`/api/persone/${altra.persona.id}/analiti`, { nome: 'LDL', aree: ['cardio'] })).json());
+    const no = await c.patch(`/api/condizioni/${p.id}`, { analita_id: suo.id });
+    expect(no.status).toBe(400);
+    expect(await errore(no)).toBe('Parametro non valido');
+    // fondendo il parametro in un altro, la condizione segue la destinazione
+    const ldl2 = await parametro('LDL calcolato');
+    expect((await c.post(`/api/analiti/${ldl.id}/fondi`, { in: ldl2.id })).status).toBe(200);
+    let [ora] = (await (await c.get(`${P}/condizioni`)).json()) as Condizione[];
+    expect(ora!.analita_id).toBe(ldl2.id);
+    // tornare all'ultimo referto
+    expect(Condizione.parse(await (await c.patch(`/api/condizioni/${p.id}`, { analita_id: null })).json()).analita_id).toBeNull();
+    // eliminato il parametro scelto, la condizione resta e torna all'ultimo referto
+    await c.patch(`/api/condizioni/${p.id}`, { analita_id: ldl2.id });
+    expect((await c.del(`/api/analiti/${ldl2.id}`)).status).toBe(200);
+    [ora] = (await (await c.get(`${P}/condizioni`)).json()) as Condizione[];
+    expect(ora).toEqual({ ...p, analita_id: null });
   });
 });
 

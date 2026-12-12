@@ -408,6 +408,8 @@ misure.post('/analiti/:id/fondi', limiteJson, async (c) => {
     alias: await ids('SELECT alias AS k FROM alias_analiti WHERE analita_id = ?'),
     misure: await ids('SELECT id AS k FROM misure WHERE analita_id = ?'),
     monitoraggi: await ids('SELECT id AS k FROM monitoraggi WHERE analita_id = ?'),
+    /* 0023: le condizioni che seguivano questo parametro */
+    condizioni: await ids('SELECT id AS k FROM problemi WHERE analita_id = ?'),
     pannelli: (await db.prepare('SELECT pannello_id, ordine FROM pannelli_righe WHERE analita_id = ?').bind(da).all<{ pannello_id: string; ordine: number }>()).results,
     verso_prima: destinazione,
     /* chi aveva chiesto questo parametro (0017); «spostate» = le richieste che la destinazione non aveva già */
@@ -419,6 +421,7 @@ misure.post('/analiti/:id/fondi', limiteJson, async (c) => {
     db.prepare('UPDATE misure SET analita_id = ? WHERE analita_id = ?').bind(verso, da),
     db.prepare('UPDATE pannelli_righe SET analita_id = ? WHERE analita_id = ?').bind(verso, da),
     db.prepare('UPDATE monitoraggi SET analita_id = ? WHERE analita_id = ?').bind(verso, da),
+    db.prepare('UPDATE problemi SET analita_id = ? WHERE analita_id = ?').bind(verso, da),
     db.prepare('UPDATE alias_analiti SET analita_id = ? WHERE analita_id = ?').bind(verso, da),
     // le richieste passano alla destinazione (quelle doppie se ne vanno con l'origine)
     db.prepare(`UPDATE richieste_valori SET analita_id = ? WHERE analita_id = ? AND NOT EXISTS
@@ -470,7 +473,7 @@ misure.post('/fusioni/:id/annulla', async (c) => {
   if (Date.parse(f.creato) < Date.now() - GIORNI_ANNULLA_FUSIONE * 86400000) return c.json({ errore: `Si può annullare solo entro ${GIORNI_ANNULLA_FUSIONE} giorni` }, 409);
   const o = JSON.parse(f.origine) as {
     id: string; nome: string; comune: string; spiega: string; area_id: string; disciplina: string; tipo: string; um: string; loinc: string | null; catalogo: string | null;
-    aree: { area_id: string; ordine: number }[]; aree_verso: string[]; alias: string[]; misure: string[]; monitoraggi: string[];
+    aree: { area_id: string; ordine: number }[]; aree_verso: string[]; alias: string[]; misure: string[]; monitoraggi: string[]; condizioni?: string[];
     pannelli: { pannello_id: string; ordine: number }[]; verso_prima: { loinc: string | null; catalogo: string | null };
     richieste?: { evento_id: string; da_id: string }[]; richieste_spostate?: { evento_id: string; da_id: string }[];
   };
@@ -494,6 +497,8 @@ misure.post('/fusioni/:id/annulla', async (c) => {
   if (o.alias.length) istruzioni.push(db.prepare(`UPDATE alias_analiti SET analita_id = ? WHERE persona_id = ? AND analita_id = ? AND alias IN (${lista(o.alias)})`).bind(o.id, f.persona_id, v, ...o.alias));
   if (o.misure.length) istruzioni.push(db.prepare(`UPDATE misure SET analita_id = ? WHERE analita_id = ? AND id IN (${lista(o.misure)})`).bind(o.id, v, ...o.misure));
   if (o.monitoraggi.length) istruzioni.push(db.prepare(`UPDATE monitoraggi SET analita_id = ? WHERE analita_id = ? AND id IN (${lista(o.monitoraggi)})`).bind(o.id, v, ...o.monitoraggi));
+  /* fusioni fatte prima della 0023 non hanno l'elenco: le condizioni restano sulla destinazione */
+  if (o.condizioni?.length) istruzioni.push(db.prepare(`UPDATE problemi SET analita_id = ? WHERE analita_id = ? AND id IN (${lista(o.condizioni)})`).bind(o.id, v, ...o.condizioni));
   for (const r of o.richieste_spostate ?? []) istruzioni.push(db.prepare('DELETE FROM richieste_valori WHERE evento_id = ? AND da_id = ? AND analita_id = ?').bind(r.evento_id, r.da_id, v));
   // si rimettono solo le richieste i cui passi esistono ancora
   for (const r of o.richieste ?? []) istruzioni.push(db.prepare(`INSERT INTO richieste_valori (persona_id, evento_id, da_id, analita_id)

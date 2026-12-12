@@ -884,6 +884,8 @@ const CampiCondizione = z.object({
   tipo_esito: z.enum(['', ...TIPI_ESITO]),
   note: Testo(4000),
   origine_id: z.string().max(60).nullable(),   // il referto dove e' emersa
+  /* 0023: il parametro da seguire nel quadro clinico; null = l'ultimo referto dell'area */
+  analita_id: z.string().max(60).nullable(),
 });
 export const NuovaCondizione = CampiCondizione.extend({
   disciplina: CampiCondizione.shape.disciplina.default(''),
@@ -892,6 +894,7 @@ export const NuovaCondizione = CampiCondizione.extend({
   tipo_esito: CampiCondizione.shape.tipo_esito.default(''),
   note: CampiCondizione.shape.note.default(''),
   origine_id: CampiCondizione.shape.origine_id.default(null),
+  analita_id: CampiCondizione.shape.analita_id.default(null),
 });
 export type NuovaCondizione = z.input<typeof NuovaCondizione>;
 export const ModificaCondizione = CampiCondizione.partial().refine((m) => Object.keys(m).length > 0, 'Nessun campo da modificare');
@@ -899,6 +902,7 @@ export type ModificaCondizione = z.input<typeof ModificaCondizione>;
 export const Condizione = z.object({
   id: z.string(), nome: z.string(), area: z.string(), disciplina: z.string(), dal: z.string(),
   stato: z.enum(STATI_CONDIZIONE), tipo_esito: z.string(), note: z.string(), origine_id: z.string().nullable(),
+  analita_id: z.string().nullable(),
 });
 export type Condizione = z.infer<typeof Condizione>;
 

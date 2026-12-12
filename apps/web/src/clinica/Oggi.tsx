@@ -1,0 +1,314 @@
+/*
+ * Oggi: a colpo d'occhio cosa succede, cosa fare e cosa serve (mockup approvato il 12/12/2026,
+ * canvas «Quadro: il foglio del passo sul binario», quinta proposta).
+ * Dall'alto: la frase e tre numeri; la linea del tempo a fermate, con il calendario del mese che si
+ * apre; la scheda di una cosa alla volta con le 5 W (cosa, quando, dove, chi, perché) e cosa serve;
+ * le medicine della giornata; il riepilogo per il medico e il quadro clinico.
+ * Colori come sul binario: rosso = in ritardo, giallo = oggi, tratteggiato nel colore del tipo = in
+ * programma, verde = fatto. Niente giudizi sui valori (regola 5).
+ */
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import type { Farmaco, Impegno } from '@quadro/shared';
+import { TIPI_EVENTO, corto, gg, oggiIso } from './comuni';
+import { azioni } from './dati';
+import { autonomia, previsteIl, residuo } from './scorte';
+import { titoloDoc } from './Documenti';
+import { ORIZZONTE, frase, inFila, settimaneDelMese, type Cosa, type Stato } from './oggi';
+import type { Comuni } from './Quadro';
+
+type Props = Comuni & { fatto: (id: string) => void };
+
+const COL_STATO: Record<Stato, string> = { ritardo: 'var(--male)', oggi: 'var(--terapia)', poi: 'var(--ink-2)' };
+const giorno = (iso: string) => new Date(`${iso}T00:00:00`);
+const breve = (iso: string) => giorno(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }).replace('.', '');
+const lungo = (iso: string) => giorno(iso).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+/* i tipi che si fanno andando da qualche parte: lì «chi va» e «cosa portare» servono */
+const FUORI = new Set(['visita', 'esame', 'imaging', 'vaccino', 'certificato']);
+/* la parola corta sotto ogni fermata */
+const PAROLA: Record<string, string> = { visita: 'visita', esame: 'esame', imaging: 'imaging', terapia: 'cura', nota: 'nota', certificato: 'certificato', vaccino: 'vaccino', sentire: 'telefonata', altro: 'promemoria' };
+
+export function Oggi(props: Props) {
+  const { d, vai, fatto } = props;
+  const oggi = oggiIso();
+  const dosi = useMemo(() => d.farmaci.flatMap((f) => previsteIl(f, oggi).map((ora) => ({
+    f, ora, presa: d.dosi.some((x) => x.farmaco_id === f.id && x.giorno === oggi && x.slot === ora),
+  }))).sort((a, b) => a.ora.localeCompare(b.ora)), [d, oggi]);
+  const cose = useMemo(() => inFila(d.agenda.map((s) => ({ id: s.id, data: s.data, entro: s.entro, ora: s.ora, fatto: s.fatto })),
+    dosi.map((x) => ({ farmaco: x.f.id, ora: x.ora, presa: x.presa })), oggi), [d, dosi, oggi]);
+  const [scelta, setScelta] = useState<string | null>(null);
+  const [cal, setCal] = useState(false);
+  /* la cosa scelta sparisce (fatta, presa): si passa alla prima */
+  const i = Math.max(0, cose.findIndex((x) => x.k === scelta));
+  const cosa = cose[i];
+  useEffect(() => { if (scelta && !cose.some((x) => x.k === scelta)) setScelta(null); }, [cose, scelta]);
+
+  const nRitardo = cose.filter((x) => x.stato === 'ritardo').length;
+  const impOggi = cose.filter((x) => x.tipo === 'impegno' && x.stato === 'oggi').length;
+  const dosiDaPrendere = dosi.filter((x) => !x.presa).length;
+  const fra30 = cose.filter((x) => x.stato === 'poi' && gg(x.quando) <= 30).length;
+
+  /* avvisi che non sono cose da fare ma vanno visti: allergie, documenti in scadenza, date sbagliate */
+  const allergie = d.profilo.allergie && !/nessun/i.test(d.profilo.allergie) ? d.profilo.allergie : '';
+  const scadono = d.documenti.filter((x) => x.valido_fino && gg(x.valido_fino) <= 30);
+  const futuri = d.eventi.filter((e) => e.data > oggi);
+
+  const scegli = (k: string) => setScelta(k);
+  return (
+    <div className="og">
+      <div className="og-testa">
+        <div className="og-eti">{lungo(oggi)} · {d.profilo.nome || ''}</div>
+        <h1>{frase({ ritardo: nRitardo, impegniOggi: impOggi, dosiDaPrendere })}</h1>
+        <div className="og-num">
+          <span><b style={{ color: 'var(--male)' }}>{nRitardo}</b> in ritardo</span>
+          <span><b style={{ color: 'var(--terapia)' }}>{impOggi + dosiDaPrendere}</b> oggi</span>
+          <span><b>{fra30}</b> nei prossimi 30 giorni</span>
+        </div>
+      </div>
+
+      {(allergie || scadono.length > 0) && (
+        <div className="alrt">
+          {allergie && <div><b>Allergie:</b> {allergie}</div>}
+          {scadono.map((x) => <div key={x.id}><b>{titoloDoc(x)}</b> {gg(x.valido_fino) < 0 ? `scaduto il ${corto(x.valido_fino)}` : `scade il ${corto(x.valido_fino)}`}</div>)}
+        </div>
+      )}
+      {futuri.map((e) => (
+        <button key={e.id} type="button" className="coda-avviso futuro" onClick={() => vai('storia', e.id)}>
+          <span aria-hidden="true">⚠</span>
+          <span className="t"><b>{e.tit || TIPI_EVENTO[e.tipo]?.eti} · segnato fatto, ma la data è il {corto(e.data)}</b>
+            <small>aprilo: se è ancora da fare, spostalo in agenda; se è già fatto, correggi la data</small></span>
+          <span className="vai" aria-hidden="true">›</span>
+        </button>))}
+
+      {cose.length === 0 ? (
+        <section className="og-box"><p className="empty">Niente in programma nei prossimi {ORIZZONTE} giorni. Aggiungi visite, esami o promemoria dal ＋.</p></section>
+      ) : <>
+        <section className="og-box og-quando" aria-label="Quando">
+          <Linea cose={cose.slice(0, 6)} scelta={cosa?.k} scegli={scegli} c={props} />
+          <div className="og-leg">
+            <span><i className="og-pal-mini" style={{ borderColor: 'var(--male)', background: 'var(--male-bg)' }} />in ritardo</span>
+            <span><i className="og-pal-mini" style={{ borderColor: 'var(--terapia)', borderWidth: 2.5 }} />oggi</span>
+            <span><i className="og-pal-mini" style={{ borderStyle: 'dashed', borderColor: 'var(--ink-2)' }} />in programma</span>
+            <span>colore del tipo: <i className="og-dot" style={{ background: 'var(--visita)' }} />visita <i className="og-dot" style={{ background: 'var(--esame)' }} />esame <i className="og-dot" style={{ background: 'var(--terapia)' }} />cura</span>
+          </div>
+          <button type="button" className="og-cal-apri" aria-expanded={cal} onClick={() => setCal(!cal)}>
+            <span style={{ flex: 1 }}>{cal ? 'Chiudi il calendario' : `Apri il calendario di ${giorno(oggi).toLocaleDateString('it-IT', { month: 'long' })}`}</span>
+            <span aria-hidden="true" style={{ transform: cal ? 'rotate(180deg)' : undefined }}>▾</span>
+          </button>
+          {cal && <Calendario cose={cose} oggi={oggi} scelta={cosa?.k} scegli={scegli} c={props} />}
+        </section>
+
+        {cosa && <Scheda key={cosa.k} cosa={cosa} pos={i} n={cose.length} c={props} fatto={fatto}
+          prima={() => setScelta(cose[(i + cose.length - 1) % cose.length]!.k)} dopo={() => setScelta(cose[(i + 1) % cose.length]!.k)} />}
+      </>}
+
+      <Medicine {...props} dosi={dosi} />
+
+      <nav className="og-altro" aria-label="Altro">
+        <button type="button" onClick={() => vai('riepilogo')}><b>Riepilogo per il medico</b><small>da leggere in visita</small></button>
+        <button type="button" onClick={() => vai('quadro')}><b>Quadro clinico</b>
+          <small>{(() => { const n = d.condizioni.filter((p) => p.stato !== 'risolto').length; return n ? `${n} ${n === 1 ? 'condizione' : 'condizioni'}` : 'nessuna condizione'; })()}</small></button>
+      </nav>
+    </div>
+  );
+}
+
+/* ---- come si disegna una cosa: icona e colore del tipo (come i pallini del binario) */
+function aspetto(x: Cosa, c: Comuni): { ico: string; tipo: string; tit: string; eti: string } {
+  if (x.tipo === 'dose') {
+    const f = c.d.farmaci.find((y) => y.id === x.farmaco);
+    return { ico: f?.aree[0] ? c.aree.icona(f.aree[0]) : '💊', tipo: 'terapia', tit: f?.nome ?? 'Medicina', eti: 'medicina' };
+  }
+  const s = c.d.agenda.find((y) => y.id === x.id);
+  const area = s?.aree[0];
+  return { ico: area ? c.aree.icona(area) : TIPI_EVENTO[s?.tipo ?? '']?.icona ?? '📌', tipo: s?.tipo ?? 'altro', tit: s?.tit ?? '', eti: PAROLA[s?.tipo ?? ''] ?? 'promemoria' };
+}
+function stilePallino(x: Cosa, tipo: string, scelto: boolean): CSSProperties {
+  const col = x.stato === 'poi' ? TIPI_EVENTO[tipo]?.colore ?? 'var(--nota)' : COL_STATO[x.stato];
+  return {
+    borderStyle: x.stato === 'poi' ? 'dashed' : 'solid', borderColor: col, borderWidth: x.stato === 'oggi' ? 2.5 : 2,
+    background: x.stato === 'ritardo' ? 'var(--male-bg)' : 'var(--paper)',
+    boxShadow: scelto ? `0 0 0 3px var(--panel), 0 0 0 5px ${col}` : '0 0 0 3px var(--panel)',
+  };
+}
+const quandoBreve = (x: Cosa) => (x.stato === 'oggi' ? 'oggi' : breve(x.quando));
+
+function Linea({ cose, scelta, scegli, c }: { cose: Cosa[]; scelta?: string; scegli: (k: string) => void; c: Comuni }) {
+  const n = cose.length;
+  const pos = (k: number) => (n === 1 ? 50 : 8 + (k * 84) / (n - 1));
+  const ultimoRitardo = cose.map((x) => x.stato).lastIndexOf('ritardo');
+  const primoOggi = cose.findIndex((x) => x.stato !== 'ritardo');
+  return (
+    <div className="og-linea">
+      {ultimoRitardo >= 0 && <i className="og-tratto rit" style={{ left: `${pos(0)}%`, width: `${pos(primoOggi < 0 ? ultimoRitardo : primoOggi) - pos(0)}%` }} />}
+      <i className="og-tratto poi" style={{ left: `${pos(Math.max(0, primoOggi))}%`, right: `${100 - pos(n - 1)}%` }} />
+      {cose.map((x, k) => {
+        const a = aspetto(x, c), sc = x.k === scelta;
+        return (
+          <button key={x.k} type="button" className="og-fermata" style={{ left: `${pos(k)}%` }} aria-pressed={sc}
+            aria-label={`${quandoBreve(x)}: ${a.tit}`} onClick={() => scegli(x.k)}>
+            <span className="og-pal" style={stilePallino(x, a.tipo, sc)} aria-hidden="true">{a.ico}</span>
+            <b style={{ color: x.stato === 'poi' ? 'var(--ink)' : COL_STATO[x.stato] }}>{quandoBreve(x)}</b>
+            <small>{a.eti}</small>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function Calendario({ cose, oggi, scelta, scegli, c }: { cose: Cosa[]; oggi: string; scelta?: string; scegli: (k: string) => void; c: Comuni }) {
+  const per = new Map<string, Cosa[]>();
+  cose.forEach((x) => per.set(x.quando, [...(per.get(x.quando) ?? []), x]));
+  return (
+    <div className="og-cal">
+      <div className="og-cal-g" aria-hidden="true">{['L', 'M', 'M', 'G', 'V', 'S', 'D'].map((x, i) => <span key={i}>{x}</span>)}</div>
+      {settimaneDelMese(oggi).map((sett, r) => (
+        <div key={r} className="og-cal-r">
+          {sett.map((g, k) => {
+            if (!g) return <span key={k} />;
+            const qui = per.get(g) ?? [], prima = qui[0];
+            const rit = qui.some((x) => x.stato === 'ritardo'), sc = qui.some((x) => x.k === scelta);
+            const num = <span className={`og-cal-n${g === oggi ? ' oggi' : ''}${rit ? ' rit' : ''}${g < oggi ? ' passato' : ''}`}>{Number(g.slice(8))}</span>;
+            const punto = prima && <i className="og-cal-p" style={{ background: prima.stato === 'poi' ? 'transparent' : COL_STATO[prima.stato],
+              border: prima.stato === 'poi' ? `2px solid ${TIPI_EVENTO[aspetto(prima, c).tipo]?.colore ?? 'var(--nota)'}` : undefined }} />;
+            return prima
+              ? <button key={k} type="button" className={`og-cal-c${rit ? ' rit' : ''}${sc ? ' sc' : ''}`} aria-pressed={sc}
+                  aria-label={`${lungo(g)}: ${qui.map((x) => aspetto(x, c).tit).join(', ')}`} onClick={() => scegli(prima.k)}>{num}{punto}</button>
+              : <span key={k} className="og-cal-c">{num}</span>;
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ---- la scheda: una cosa alla volta, con le 5 W */
+function Scheda({ cosa, pos, n, c, fatto, prima, dopo }: { cosa: Cosa; pos: number; n: number; c: Props; fatto: (id: string) => void; prima: () => void; dopo: () => void }) {
+  const col = COL_STATO[cosa.stato];
+  const quanti = cosa.stato === 'ritardo' ? -gg(cosa.quando) : gg(cosa.quando);
+  const stato = cosa.stato === 'ritardo' ? `In ritardo di ${quanti} ${quanti === 1 ? 'giorno' : 'giorni'}`
+    : cosa.stato === 'oggi' ? (cosa.tipo === 'dose' ? `Oggi alle ${cosa.ora}` : 'Oggi') : quanti === 1 ? 'Domani' : `Fra ${quanti} giorni`;
+  const contenuto = cosa.tipo === 'dose'
+    ? <Dose5W cosa={cosa} c={c} />
+    : (() => { const s = c.d.agenda.find((x) => x.id === cosa.id); return s ? <Impegno5W s={s} c={c} cosa={cosa} /> : null; })();
+  const s = cosa.tipo === 'impegno' ? c.d.agenda.find((x) => x.id === cosa.id) : null;
+  const f = cosa.tipo === 'dose' ? c.d.farmaci.find((x) => x.id === cosa.farmaco) : null;
+  return (
+    <section className="og-scheda" aria-label="Da fare" style={{ ['--col' as string]: cosa.stato === 'poi' ? TIPI_EVENTO[aspetto(cosa, c).tipo]?.colore ?? 'var(--ink-2)' : col } as CSSProperties}>
+      <div className="og-sc-testa">
+        <span className="og-sc-stato" style={{ color: cosa.stato === 'poi' ? 'var(--ink-2)' : col }}><i aria-hidden="true" />{stato}</span>
+        <span className="og-sc-pos">{pos + 1} di {n}</span>
+        <button type="button" className="og-tondo" onClick={prima} aria-label="cosa precedente">‹</button>
+        <button type="button" className="og-tondo" onClick={dopo} aria-label="cosa successiva">›</button>
+      </div>
+      <h2>{s ? s.tit : f ? [f.nome, f.dose].filter(Boolean).join(', ') : ''}</h2>
+      {contenuto}
+      <div className="og-sc-az">
+        {s && c.puoScrivere && <button type="button" className="og-prim" onClick={() => fatto(s.id)}>Segna fatto</button>}
+        {f && c.puoScrivere && cosa.tipo === 'dose' && <button type="button" className="og-prim" onClick={() => void c.esegui(azioni.presa(f.id, oggiIso(), cosa.ora))}>Segna presa</button>}
+        <button type="button" className="og-sec" onClick={() => (s ? c.vai('agenda', s.id) : f ? c.vai('farmaco', f.id) : undefined)}>Apri ›</button>
+      </div>
+    </section>
+  );
+}
+
+function Riga5W({ w, ico, children, manca, azione }: { w: string; ico: ReactNode; children: ReactNode; manca?: boolean; azione?: { t: string; f: () => void } }) {
+  return (
+    <div className={`og-w${manca ? ' manca' : ''}`}>
+      <span className="og-w-ico" aria-hidden="true">{ico}</span>
+      <span className="og-w-t"><small>{w}</small><span>{children}</span></span>
+      {azione && <button type="button" className="og-w-az" onClick={azione.f}>{azione.t}</button>}
+    </div>
+  );
+}
+/* icone di servizio delle 5 W, a tratto: non sono pallini, accompagnano il testo */
+const I = {
+  quando: <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4.5" width="14" height="12.5" rx="2" /><path d="M3 8.5h14M7 2.8v3.4M13 2.8v3.4" /></svg>,
+  dove: <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M10 17.5s-5.5-5.2-5.5-9.3a5.5 5.5 0 0 1 11 0c0 4.1-5.5 9.3-5.5 9.3Z" /><circle cx="10" cy="8.2" r="2" /></svg>,
+  chi: <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><circle cx="10" cy="6.5" r="3.2" /><path d="M3.8 17c.8-3.3 3.3-5.2 6.2-5.2s5.4 1.9 6.2 5.2" /></svg>,
+  serve: <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 7h10l-.8 9.2a1.5 1.5 0 0 1-1.5 1.3H7.3a1.5 1.5 0 0 1-1.5-1.3L5 7Z" /><path d="M7.5 7V5.5a2.5 2.5 0 0 1 5 0V7" /></svg>,
+  perche: <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><circle cx="10" cy="10" r="7.2" /><path d="M10 9v4.5M10 6.4v.1" /></svg>,
+};
+
+function Impegno5W({ s, c, cosa }: { s: Impegno; c: Props; cosa: Cosa }) {
+  const fuori = FUORI.has(s.tipo);
+  const medico = s.medico_id ? c.d.medici.find((m) => m.id === s.medico_id) : null;
+  const origine = s.origine_id ? c.d.eventi.find((e) => e.id === s.origine_id) : null;
+  const per = s.per_id ? c.d.agenda.find((x) => x.id === s.per_id) : null;
+  const serve = [s.porta, s.preparazione, s.nre && `ricetta NRE ${s.nre}`, s.codice && `codice ${s.codice}`].filter(Boolean).join(' · ');
+  const dove = [s.dove, s.indirizzo].filter(Boolean).join(', ');
+  const con = medico?.nome || s.chi;
+  const modifica = () => c.modifica('agenda', s.id);
+  const quando = s.data
+    ? <>{cosa.stato === 'ritardo' ? 'Era ' : ''}{lungo(s.data)}{s.ora && ` alle ${s.ora}`}</>
+    : <>Da fissare, entro {lungo(s.entro!)}</>;
+  const perche = origine ? <>Chiesto da «{origine.tit || TIPI_EVENTO[origine.tipo]?.eti}» del {corto(origine.data)}</>
+    : per ? <>Serve per «{per.tit}»</> : s.note ? <>{s.note}</> : null;
+  return (
+    <div className="og-5w">
+      <Riga5W w="Quando" ico={I.quando}>{quando}</Riga5W>
+      {(dove || fuori) && <Riga5W w="Dove" ico={I.dove} manca={!dove} azione={!dove && c.puoScrivere ? { t: 'Aggiungi', f: modifica } : undefined}>{dove || 'Non è scritto dove'}</Riga5W>}
+      {(s.accompagna || con || fuori) && (
+        <Riga5W w="Chi" ico={I.chi} manca={fuori && !s.accompagna} azione={fuori && !s.accompagna && c.puoScrivere ? { t: 'Decidi', f: modifica } : undefined}>
+          {s.accompagna ? `Va ${s.accompagna}` : fuori ? 'Non è deciso chi va' : ''}{con && <>{s.accompagna || fuori ? ' · ' : ''}con {con}</>}
+        </Riga5W>)}
+      {(serve || fuori) && <Riga5W w="Cosa serve" ico={I.serve} manca={!serve} azione={!serve && c.puoScrivere ? { t: 'Aggiungi', f: modifica } : undefined}>{serve || 'Non è scritto cosa portare'}</Riga5W>}
+      {perche && <Riga5W w="Perché" ico={I.perche}>{perche}</Riga5W>}
+    </div>
+  );
+}
+
+function Dose5W({ cosa, c }: { cosa: Extract<Cosa, { tipo: 'dose' }>; c: Props }) {
+  const f = c.d.farmaci.find((x) => x.id === cosa.farmaco);
+  if (!f) return null;
+  const r = residuo(f, c.d.dosi), a = autonomia(f, c.d.dosi);
+  const serve = r === null ? '' : `Restano ${r} ${f.unita || 'dosi'}${a !== null ? `, circa ${a} ${a === 1 ? 'giorno' : 'giorni'}` : ''}`;
+  return (
+    <div className="og-5w">
+      <Riga5W w="Quando" ico={I.quando}>Oggi alle {cosa.ora}{f.nota && ` · ${f.nota}`}</Riga5W>
+      {serve && <Riga5W w="Cosa serve" ico={I.serve} manca={a !== null && a <= 7}>{serve}</Riga5W>}
+      {f.perche && <Riga5W w="Perché" ico={I.perche}>{f.perche}</Riga5W>}
+    </div>
+  );
+}
+
+/* ---- le medicine della giornata: una linea da 0 a 24 e un riquadro per dose */
+function Medicine({ d, esegui, puoScrivere, vai, dosi }: Props & { dosi: { f: Farmaco; ora: string; presa: boolean }[] }) {
+  const bisogno = d.farmaci.filter((f) => !f.sospeso && !f.orari.length);
+  if (!dosi.length && !bisogno.length) return null;
+  const oggi = oggiIso();
+  const adesso = new Date(), oraPos = ((adesso.getHours() * 60 + adesso.getMinutes()) / 1440) * 100;
+  const pos = (ora: string) => { const [h, m] = ora.split(':').map(Number) as [number, number]; return ((h * 60 + m) / 1440) * 100; };
+  const prese = dosi.filter((x) => x.presa).length;
+  const finisce = (f: Farmaco) => { const a = autonomia(f, d.dosi); return a !== null && a <= 7; };
+  return (
+    <section className="og-box og-med" aria-label="Medicine di oggi">
+      <div className="og-med-t"><b>Medicine di oggi</b>{dosi.length > 0 && <small>{prese} {prese === 1 ? 'presa' : 'prese'} su {dosi.length}</small>}
+        <button type="button" className="tf-link" onClick={() => vai('cure')}>tutte le cure</button></div>
+      {dosi.length > 0 && <>
+        <div className="og-giorno" aria-hidden="true">
+          <i className="og-g-base" /><i className="og-g-fin" style={{ width: `${oraPos}%` }} />
+          {dosi.map((x) => <i key={`${x.f.id}|${x.ora}`} className={`og-g-dose${x.presa ? ' presa' : ''}`} style={{ left: `calc(${pos(x.ora)}% - 7px)` }} />)}
+          <i className="og-g-ora" style={{ left: `${oraPos}%` }} />
+          <small style={{ left: 0 }}>0</small><small className="ora" style={{ left: `${oraPos}%` }}>ora</small><small style={{ right: 0 }}>24</small>
+        </div>
+        <div className="og-dosi">
+          {dosi.map(({ f, ora, presa }) => (
+            <button key={`${f.id}|${ora}`} type="button" className={`og-dose${presa ? ' presa' : ''}`} aria-pressed={presa} disabled={!puoScrivere}
+              aria-label={`${f.nome} delle ${ora}: ${presa ? 'presa, tocca per annullare' : 'segna come presa'}`}
+              onClick={() => void esegui(presa ? azioni.togliPresa(f.id, oggi, ora) : azioni.presa(f.id, oggi, ora))}>
+              <span className="og-dose-v" aria-hidden="true">{presa ? '✓' : ''}</span>
+              <span className="og-dose-t"><b>{f.nome}</b><small>{ora} · {presa ? 'presa' : Number(ora.slice(0, 2)) >= 18 ? 'stasera' : 'da prendere'}</small></span>
+            </button>
+          ))}
+        </div>
+      </>}
+      {bisogno.length > 0 && (
+        <button type="button" className="og-bisogno" onClick={() => { const f = bisogno.find(finisce) ?? bisogno[0]!; vai('farmaco', f.id); }}>
+          <span>Al bisogno: {bisogno.map((f, k) => <span key={f.id}>{k ? ' · ' : ''}{f.nome}{finisce(f) && <b> quasi finito</b>}</span>)}</span>
+          <span aria-hidden="true">›</span>
+        </button>
+      )}
+    </section>
+  );
+}

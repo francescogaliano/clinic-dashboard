@@ -1530,3 +1530,167 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 /* ----- Percorsi: una vista sola. «Vedi la mappa» dalle linee, «‹ Linee» dalla mappa */
 .ml-vista{min-height:44px; white-space:nowrap}
 .leg-riga.con-linee{justify-content:space-between; align-items:center}
+
+/* ===================== Oggi (12/12/2026): frase e numeri, linea del tempo, calendario, una cosa alla volta, medicine */
+.og{display:flex; flex-direction:column; gap:14px}
+.og-testa{padding:2px 4px 0}
+.og-eti{font:500 10.5px 'JetBrains Mono', ui-monospace, monospace; letter-spacing:.09em; text-transform:uppercase; color:var(--ink-2)}
+.og-testa h1{margin-top:5px; font-size:25px; line-height:1.18}
+.og-num{display:flex; flex-wrap:wrap; gap:6px 18px; margin-top:12px; font-size:13px; color:var(--ink-2)}
+.og-num span{display:flex; align-items:baseline; gap:6px}
+.og-num b{font:600 24px/1 Newsreader, Georgia, serif; color:var(--ink)}
+.og .alrt{margin:0}
+.og .coda-avviso{margin:0}
+.og-box{background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:12px}
+.og-quando{padding:14px 10px 8px}
+.og-linea{position:relative; height:92px}
+.og-tratto{position:absolute; top:21px; height:4px; border-radius:2px}
+.og-tratto.rit{background:color-mix(in srgb, var(--male) 45%, var(--panel))}
+.og-tratto.poi{top:22px; height:0; border-top:2px dashed var(--ink-3)}
+.og-fermata{position:absolute; top:0; width:58px; height:92px; margin-left:-29px; display:flex; flex-direction:column; align-items:center; text-align:center}
+.og-pal{display:flex; align-items:center; justify-content:center; width:34px; height:34px; margin-top:6px; border-radius:50%; border:2px solid; font-size:15px; line-height:1}
+.og-fermata b{margin-top:7px; font-size:12px; line-height:1.2; font-weight:600}
+.og-fermata small{font-size:11px; line-height:1.25; color:var(--ink-2)}
+.og-leg{display:flex; flex-wrap:wrap; gap:6px 14px; padding:8px 6px 0; border-top:1px solid var(--line-soft); font-size:12px; color:var(--ink-2)}
+.og-leg span{display:flex; align-items:center; gap:5px}
+.og-pal-mini{width:12px; height:12px; border-radius:50%; border:2px solid}
+.og-dot{width:8px; height:8px; border-radius:50%}
+.og-cal-apri{display:flex; align-items:center; gap:8px; width:100%; min-height:44px; margin-top:4px; padding:0 6px; font-size:14px; font-weight:600; text-align:left}
+.og-cal{padding:2px 2px 6px}
+.og-cal-g, .og-cal-r{display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:4px; text-align:center}
+.og-cal-g{font:500 10.5px 'JetBrains Mono', ui-monospace, monospace; color:var(--ink-2); padding-bottom:4px}
+.og-cal-r + .og-cal-r{margin-top:4px}
+.og-cal-c{display:flex; flex-direction:column; align-items:center; height:44px; padding-top:5px; border-radius:10px}
+.og-cal-c.rit{background:var(--male-bg)}
+.og-cal-c.sc{box-shadow:inset 0 0 0 2px var(--ink)}
+.og-cal-n{display:flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:50%; font-size:13.5px}
+.og-cal-n.passato{color:var(--ink-3)}
+.og-cal-n.rit{color:var(--male); font-weight:700}
+.og-cal-n.oggi{background:var(--ink); color:var(--paper); font-weight:700}
+.og-cal-p{width:6px; height:6px; margin-top:3px; border-radius:50%}
+.og-scheda{background:var(--panel); border:1px solid var(--line); border-radius:20px; overflow:hidden; border-top:5px solid var(--col)}
+.og-sc-testa{display:flex; align-items:center; gap:6px; padding:10px 16px 0}
+.og-sc-stato{flex:1; display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600}
+.og-sc-stato i{width:8px; height:8px; border-radius:50%; background:currentColor}
+.og-sc-pos{font-size:12px; color:var(--ink-3); margin-right:2px}
+.og-tondo{width:40px; height:40px; border-radius:50%; border:1px solid var(--line); font-size:20px; line-height:1; display:flex; align-items:center; justify-content:center}
+.og-scheda h2{margin:6px 16px 0; font-size:23px; line-height:1.18}
+.og-5w{margin-top:10px; border-top:1px solid var(--line-soft)}
+.og-w{display:flex; gap:12px; padding:10px 16px; border-bottom:1px solid var(--line-soft)}
+.og-w:last-child{border-bottom:0}
+.og-w.manca{background:var(--male-bg)}
+.og-w-ico{flex:none; margin-top:1px; color:var(--ink-2)}
+.og-w-t{flex:1; min-width:0; display:flex; flex-direction:column}
+.og-w-t small{font-size:11.5px; color:var(--ink-2)}
+.og-w-t > span{font-size:14.5px; line-height:1.35}
+.og-w.manca .og-w-t > span{color:var(--male); font-weight:600}
+.og-w-az{flex:none; align-self:center; min-height:36px; padding:0 12px; border-radius:18px; border:1px solid color-mix(in srgb, var(--male) 55%, transparent); background:var(--panel); color:var(--male); font-size:13px; font-weight:600}
+.og-sc-az{display:flex; gap:8px; padding:6px 16px 16px; border-top:1px solid var(--line-soft)}
+.og-prim{flex:1.5; min-height:48px; border-radius:14px; background:var(--ink); color:var(--paper); text-align:center; font-weight:600}
+.og-sec{flex:1; min-height:48px; padding:0 16px; border-radius:14px; border:1px solid var(--line); text-align:center; font-weight:500}
+.og-med-t{display:flex; align-items:baseline; gap:8px; padding:0 2px 8px}
+.og-med-t b{font-size:14.5px; font-weight:600}
+.og-med-t small{flex:1; font-size:12.5px; color:var(--ink-2)}
+.og-med-t .tf-link{padding:0; font-size:13px}
+.og-giorno{position:relative; height:30px; margin:2px 6px 0}
+.og-g-base{position:absolute; left:0; right:0; top:9px; height:4px; border-radius:2px; background:var(--line-soft)}
+.og-g-fin{position:absolute; left:0; top:9px; height:4px; border-radius:2px; background:var(--line)}
+.og-g-dose{position:absolute; top:4px; width:14px; height:14px; border-radius:50%; background:var(--terapia); box-shadow:0 0 0 3px var(--panel)}
+.og-g-dose.presa{background:var(--buono)}
+.og-g-ora{position:absolute; top:0; width:2px; height:22px; border-radius:1px; background:var(--ink)}
+.og-giorno small{position:absolute; top:18px; font-size:10.5px; color:var(--ink-2)}
+.og-giorno small.ora{transform:translateX(-50%); font-weight:700; color:var(--ink)}
+.og-dosi{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin-top:6px}
+.og-dose{display:flex; align-items:center; gap:10px; border-radius:14px; padding:10px 12px; text-align:left; background:color-mix(in srgb, var(--terapia) 10%, var(--panel)); box-shadow:inset 0 0 0 1.5px var(--terapia)}
+.og-dose.presa{background:var(--buono-bg); box-shadow:none}
+.og-dose-v{flex:none; width:30px; height:30px; border-radius:50%; border:2px solid var(--terapia); background:var(--panel); display:flex; align-items:center; justify-content:center; font-weight:700}
+.og-dose.presa .og-dose-v{border-color:var(--buono); background:var(--buono); color:var(--panel)}
+.og-dose-t{min-width:0; display:flex; flex-direction:column; line-height:1.25}
+.og-dose-t b{font-size:14px; font-weight:600; overflow-wrap:anywhere}
+.og-dose-t small{font-size:12.5px; color:var(--terapia)}
+.og-dose.presa .og-dose-t small{color:var(--buono)}
+.og-bisogno{display:flex; align-items:center; gap:8px; width:100%; min-height:40px; margin-top:8px; padding:0 4px; font-size:13px; color:var(--ink-2); text-align:left}
+.og-bisogno > span:first-child{flex:1}
+.og-bisogno b{color:var(--male); font-weight:600}
+.og-altro{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px}
+.og-altro button{min-height:56px; border-radius:14px; border:1px solid var(--line); background:var(--panel); padding:8px 12px; text-align:left; display:flex; flex-direction:column}
+.og-altro b{font-size:13.5px; font-weight:600}
+.og-altro small{font-size:12px; color:var(--ink-2)}
+
+/* ===================== Quadro clinico (pannello): aree, una scheda per condizione, la condizione aperta */
+.qc{display:flex; flex-direction:column; gap:12px}
+.qc-aree{display:grid; gap:8px}
+.qc-area{display:flex; flex-direction:column; align-items:center; gap:4px; padding:10px 4px 9px; border-radius:14px; background:var(--panel); border:1px solid var(--line); text-align:center}
+.qc-area.on{box-shadow:inset 0 0 0 2px var(--c)}
+.qc-area.spenta{opacity:.5}
+.qc-area b{font-size:13px; font-weight:650; line-height:1.2}
+.qc-area small{font-size:11.5px; color:var(--ink-2); line-height:1.2}
+.qc-pal{width:36px; height:36px; border-radius:50%; background:var(--paper); box-shadow:inset 0 0 0 2px var(--c); display:flex; align-items:center; justify-content:center; font-size:19px}
+.qc-sc{border-radius:16px; background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--c); overflow:hidden}
+.qc-sc-apri{display:block; width:100%; text-align:left}
+.qc-sc-t{display:flex; align-items:baseline; gap:8px; padding:12px 14px 0}
+.qc-sc-t b{flex:1; font:500 19px/1.2 Newsreader, Georgia, serif}
+.qc-sc-t small{flex:none; font-size:12px; color:var(--ink-2)}
+.qc-sc-corpo{display:grid; grid-template-columns:minmax(0, 1fr) 128px; gap:12px; padding:10px 14px 12px}
+.qc-sc-sx, .qc-sc-dx{display:flex; flex-direction:column; min-width:0}
+.qc-sc-dx{border-left:1px solid var(--line-soft); padding-left:12px}
+.qc-lab{font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-3); font-weight:600}
+.qc-chips{display:flex; flex-wrap:wrap; gap:5px; margin-top:5px}
+.qc-chip{display:inline-flex; align-items:center; gap:5px; padding:3px 8px 3px 4px; border-radius:13px; background:var(--paper); border:1px solid var(--line); font-size:12.5px; font-weight:600}
+.qc-chip i{width:18px; height:18px; border-radius:50%; box-shadow:inset 0 0 0 1.5px var(--terapia); font-style:normal; font-size:10px; display:flex; align-items:center; justify-content:center}
+.qc-vuoto{font-size:13px; color:var(--ink-3)}
+.qc-nota-m{margin-top:7px; font-size:13px; line-height:1.35; color:var(--ink-2)}
+.qc-val{margin-top:2px; white-space:nowrap}
+.qc-val b{font:600 24px/1.1 Newsreader, Georgia, serif}
+.qc-val small, .qc-quando{font-size:11.5px; color:var(--ink-3)}
+.qc-lin{display:block; margin-top:4px}
+.qc-lin path{fill:none; stroke:var(--ink-2); stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+.qc-lin circle{fill:var(--ink)}
+.qc-ref{display:flex; align-items:center; gap:6px; margin-top:4px; font-size:13px; font-weight:600; line-height:1.3}
+.qc-ref i{flex:none; width:22px; height:22px; border-radius:50%; border:2px solid; font-style:normal; font-size:11px; display:flex; align-items:center; justify-content:center; background:var(--paper)}
+.qc-sc-piede{display:flex; align-items:center; border-top:1px solid var(--line-soft); font-size:13px}
+.qc-sc-piede > *{display:flex; align-items:center; min-height:40px; padding:0 14px}
+.qc-sc-piede > :first-child{flex:1; color:var(--visita); font-weight:500; text-align:left}
+.qc-sc-piede > span.qc-vuoto{flex:1}
+.qc-sc-piede > :last-child{flex:none; border-left:1px solid var(--line-soft); color:var(--ink-2)}
+.qc-az{display:flex; gap:8px}
+.qc-nota{font-size:12px; line-height:1.4; color:var(--ink-3); margin:0 4px}
+.qc-schede{display:flex; flex-wrap:wrap; gap:6px}
+.qc-schede button{min-height:34px; padding:0 12px; border-radius:17px; border:1px solid var(--line); color:var(--ink-2); font-size:13px; font-weight:600}
+.qc-schede button.on{background:var(--ink); color:var(--paper); border-color:var(--ink)}
+.qc-big{display:flex; align-items:baseline; gap:6px; margin-top:12px}
+.qc-big b{font:600 30px/1 Newsreader, Georgia, serif}
+.qc-big small{font-size:13px; color:var(--ink-2)}
+.qc-graf{display:block; width:100%; height:auto; margin-top:8px}
+.qc-graf .asse{stroke:var(--line); stroke-width:1}
+.qc-graf .linea{fill:none; stroke:var(--ink-2); stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round}
+.qc-graf .punto{fill:var(--panel); stroke:var(--ink); stroke-width:2.5}
+.qc-graf .v{fill:var(--ink); font-size:13px; font-weight:600}
+.qc-graf .d{fill:var(--ink-3); font:11px 'JetBrains Mono', ui-monospace, monospace}
+.qc-graf .cura line{stroke:var(--terapia); stroke-width:1.5; stroke-dasharray:4 4}
+.qc-graf .cura text{fill:var(--terapia); font-size:11px}
+.qc-cond .tf-lab{margin:4px 2px -4px}
+.qc-righe{padding:0; overflow:hidden}
+.qc-riga{display:flex; align-items:center; gap:12px; width:100%; min-height:52px; padding:8px 12px; text-align:left}
+.qc-riga + .qc-riga{border-top:1px solid var(--line-soft)}
+.qc-riga > span:nth-child(2){flex:1; min-width:0; display:flex; flex-direction:column}
+.qc-riga b{font-size:14px; font-weight:600; line-height:1.3}
+.qc-riga small{font-size:12.5px; color:var(--ink-3)}
+.qc-riga > span:last-child{color:var(--ink-3)}
+.qc-pal-m{flex:none; width:28px; height:28px; border-radius:50%; border:2px solid; background:var(--paper); font-style:normal; font-size:12px; display:flex; align-items:center; justify-content:center}
+.qc-fondo .qc-nota-m{margin:4px 0 0; font-size:14px}
+.qc-legami{display:flex; flex-direction:column; gap:2px; margin-top:8px; padding-top:8px; border-top:1px solid var(--line-soft); font-size:13px; color:var(--ink-3)}
+.qc-legami .tf-link{font-size:13px; padding:4px 0}
+.qc-riep{font-size:14px; line-height:1.6; color:var(--ink-2)}
+.qc-riep + .qc-riep{border-top:1px solid var(--line-soft); padding-top:10px; margin-top:10px}
+@media (min-width:900px){ .og{max-width:640px} }
+.qc-ref-t{display:flex; flex-direction:column; width:100%; margin-top:4px; text-align:left}
+.qc-ref-t b{font-size:15px; font-weight:600}
+.qc-ref-t small{font-size:12.5px; color:var(--ink-3)}
+.qc-valori{display:flex; flex-direction:column; margin-top:8px; border-top:1px solid var(--line-soft)}
+.qc-valori button{display:grid; grid-template-columns:1fr auto 54px; align-items:baseline; gap:8px; min-height:40px; padding:6px 2px; border-bottom:1px solid var(--line-soft); text-align:left}
+.qc-valori span{font-size:13.5px; color:var(--ink-2)}
+.qc-valori b{font-size:15px; font-weight:600}
+.qc-valori small{font-size:11.5px; color:var(--ink-3)}
+.pn-dentro > .qc{padding:0 14px}
+.qc-sc-piede > span.qc-vuoto{color:var(--ink-3); font-weight:400}

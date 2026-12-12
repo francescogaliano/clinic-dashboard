@@ -49,16 +49,17 @@ async function caricaCondizioni(db: D1Database, personaId: string, opz: { soloId
   if (opz.stato) { cond.push('stato = ?'); val.push(opz.stato); }
   // in corso prima, risolte in fondo; dentro ogni stato dalla più recente
   const r = await db.prepare(
-    `SELECT id, nome, area_id AS area, disciplina, dal, stato, tipo_esito, note, font_id AS origine_id FROM problemi
+    `SELECT id, nome, area_id AS area, disciplina, dal, stato, tipo_esito, note, font_id AS origine_id, analita_id FROM problemi
      WHERE ${cond.join(' AND ')}
      ORDER BY CASE stato WHEN 'attivo' THEN 0 WHEN 'cronico' THEN 1 WHEN 'esito' THEN 2 ELSE 3 END, dal DESC, nome, id`,
   ).bind(...val).all<Condizione>();
   return r.results;
 }
 
-async function verificaCondizione(db: D1Database, personaId: string, m: { area?: string | undefined; origine_id?: string | null | undefined }): Promise<string | null> {
+async function verificaCondizione(db: D1Database, personaId: string, m: { area?: string | undefined; origine_id?: string | null | undefined; analita_id?: string | null | undefined }): Promise<string | null> {
   if (m.area !== undefined && !(await areaDellaPersona(db, personaId, m.area))) return 'Area non valida';
   if (m.origine_id && !(await dellaPersona(db, 'eventi', m.origine_id, personaId))) return 'Referto di origine non valido';
+  if (m.analita_id && !(await dellaPersona(db, 'analiti', m.analita_id, personaId))) return 'Parametro non valido';
   return null;
 }
 
@@ -83,15 +84,15 @@ schede.post('/persone/:id/condizioni', limiteJson, async (c) => {
   if (err) return c.json({ errore: err }, 400);
   const id = nuovoId('cond');
   await c.env.DB.batch([
-    c.env.DB.prepare('INSERT INTO problemi (id, persona_id, nome, area_id, disciplina, dal, stato, tipo_esito, note, font_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(id, acc.personaId, m.nome, m.area, m.disciplina, m.dal, m.stato, m.tipo_esito, m.note, m.origine_id),
+    c.env.DB.prepare('INSERT INTO problemi (id, persona_id, nome, area_id, disciplina, dal, stato, tipo_esito, note, font_id, analita_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(id, acc.personaId, m.nome, m.area, m.disciplina, m.dal, m.stato, m.tipo_esito, m.note, m.origine_id, m.analita_id),
     voce(c, acc, 'creazione', 'condizioni/' + id),
   ]);
   const [creata] = await caricaCondizioni(c.env.DB, acc.personaId, { soloId: id });
   return c.json(creata, 201);
 });
 
-const COLONNE_CONDIZIONE = { nome: 'nome', area: 'area_id', disciplina: 'disciplina', dal: 'dal', stato: 'stato', tipo_esito: 'tipo_esito', note: 'note', origine_id: 'font_id' };
+const COLONNE_CONDIZIONE = { nome: 'nome', area: 'area_id', disciplina: 'disciplina', dal: 'dal', stato: 'stato', tipo_esito: 'tipo_esito', note: 'note', origine_id: 'font_id', analita_id: 'analita_id' };
 
 schede.patch('/condizioni/:id', limiteJson, async (c) => {
   const id = c.req.param('id');
