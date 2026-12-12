@@ -1612,10 +1612,6 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .og-bisogno{display:flex; align-items:center; gap:8px; width:100%; min-height:40px; margin-top:8px; padding:0 4px; font-size:13px; color:var(--ink-2); text-align:left}
 .og-bisogno > span:first-child{flex:1}
 .og-bisogno b{color:var(--male); font-weight:600}
-.og-altro{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px}
-.og-altro button{min-height:56px; border-radius:14px; border:1px solid var(--line); background:var(--panel); padding:8px 12px; text-align:left; display:flex; flex-direction:column}
-.og-altro b{font-size:13.5px; font-weight:600}
-.og-altro small{font-size:12px; color:var(--ink-2)}
 
 /* ===================== Quadro clinico (pannello): aree, una scheda per condizione, la condizione aperta */
 .qc{display:flex; flex-direction:column; gap:12px}
@@ -1694,3 +1690,22 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .qc-valori small{font-size:11.5px; color:var(--ink-3)}
 .pn-dentro > .qc{padding:0 14px}
 .qc-sc-piede > span.qc-vuoto{color:var(--ink-3); font-weight:400}
+
+/* Oggi: il quadro clinico sotto la frase; il riepilogo dentro il quadro e nelle visite */
+.og-quadro{display:flex; align-items:center; gap:12px; width:100%; padding:12px 14px; border-radius:16px; background:var(--panel); border:1px solid var(--line); text-align:left}
+.og-q-pal{flex:none; display:flex}
+.og-q-pal i{width:34px; height:34px; border-radius:50%; background:var(--paper); display:flex; align-items:center; justify-content:center; font-size:17px; font-style:normal}
+.og-q-pal i + i{margin-left:-8px}
+.og-q-t{flex:1; min-width:0; display:flex; flex-direction:column}
+.og-q-t b{font-size:15px; font-weight:650}
+.og-q-t small{font-size:12.5px; color:var(--ink-2); line-height:1.35}
+.og-q-vai{flex:none; color:var(--ink-3); font-size:18px}
+.og-w-riep{width:100%; text-align:left}
+.og-w-riep .og-w-t > span{color:var(--visita); font-weight:500}
+.qc-riep-t{display:flex; align-items:center; gap:10px}
+.qc-riep-t > span:last-child{display:flex; flex-direction:column; min-width:0}
+.qc-riep-t b{font-size:15px; font-weight:650}
+.qc-riep-t small{font-size:12.5px; color:var(--ink-2)}
+.qc-riep-t .qc-pal{width:34px; height:34px; font-size:16px}
+.qc-riep-p{margin:10px 0 0; font-size:13.5px; line-height:1.5; color:var(--ink-2)}
+.qc-riep-b .qc-az{margin-top:10px}

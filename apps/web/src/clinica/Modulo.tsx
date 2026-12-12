@@ -62,7 +62,7 @@ const MODULI: Record<string, Spec> = {
         { k: 'unita', eti: 'Unità', nota: 'compresse, gocce…' }, { k: 'scorta_quantita', eti: 'Quante ne restano', tipo: 'numero' }, { k: 'scorta_data', eti: 'Contate il', tipo: 'data' },
         { k: 'aree', eti: 'Aree', tipo: 'aree', largo: true }, { k: 'origine_id', eti: 'Prescritta in', tipo: 'evento' }] },
     ] },
-    condizioni: { tit: 'condizione', percorso: 'condizioni', lista: (x) => x.condizioni, sez: [
+    condizioni: { tit: 'diagnosi o problema', percorso: 'condizioni', lista: (x) => x.condizioni, sez: [
       { campi: [{ k: 'nome', eti: 'Come si chiama', obbl: true, largo: true }, { k: 'area', eti: 'Area', tipo: 'area', obbl: true }, { k: 'disciplina', eti: 'Disciplina' },
         { k: 'dal', eti: 'Da quando', tipo: 'data' }, { k: 'stato', eti: 'Stato', tipo: 'scelta', opzioni: STATI_CONDIZIONE.map((s) => [s, { attivo: 'in corso', cronico: 'cronico / stabile', esito: 'esito / sequela', risolto: 'risolto' }[s]]) },
         { k: 'tipo_esito', eti: 'Tipo di esito', tipo: 'scelta', opzioni: [['', '(non applicabile)'], ...TIPI_ESITO.map((t) => [t, t] as [string, string])] },
@@ -265,6 +265,11 @@ function iniziali(cosa: string, d: Dati): { tipo: string; v: Valori } {
   }
   if (cosa === 'agenda') return { tipo: 'agenda', v: { tipo: 'visita', aree: [] } };
   if (cosa === 'condizioni') return { tipo: cosa, v: { stato: 'attivo', dal: oggi, area: 'generale' } };
+  if (cosa.startsWith('condizioni:da:')) {
+    /* dalla scheda di una visita: «il medico ha indicato una diagnosi» — origine, area, data e disciplina dalla visita */
+    const ev = d.eventi.find((e) => e.id === cosa.slice(14));
+    return { tipo: 'condizioni', v: { stato: 'attivo', dal: ev?.data ?? oggi, area: ev?.aree[0] ?? 'generale', disciplina: ev?.disciplina ?? '', origine_id: ev?.id ?? null } };
+  }
   if (cosa === 'farmaci') return { tipo: cosa, v: { dal: oggi, orari: [], aree: [] } };
   if (cosa.startsWith('farmaci:da:')) {
     const ev = d.eventi.find((e) => e.id === cosa.slice(11));

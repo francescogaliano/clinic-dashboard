@@ -59,6 +59,42 @@ function Lineetta({ s, w = 116, h = 30 }: { s: Serie; w?: number; h?: number }) 
 const ultimo = (s: Serie) => s.misure.at(-1)!;
 const mostra = (s: Serie) => { const m = ultimo(s); return m.valore !== null ? numero(m.valore) : m.testo; };
 
+/** Condividere il riepilogo: il menu del telefono se c'è, altrimenti il testo copiato. */
+export function useCondividi(c: Comuni) {
+  const [fatto, setFatto] = useState('');
+  const condividi = async () => {
+    const nome = [c.d.profilo.nome, c.d.profilo.cognome].filter(Boolean).join(' ');
+    const testo = [`Riepilogo per il medico — ${nome}`, ...comeStaAndando(c.d)].join('\n\n');
+    try {
+      if (navigator.share) { await navigator.share({ title: `Riepilogo — ${nome}`, text: testo }); return; }
+      await navigator.clipboard.writeText(testo); setFatto('Copiato: incollalo dove vuoi');
+    } catch (x) {
+      if ((x as Error)?.name !== 'AbortError') setFatto('Non riesco a condividerlo da qui: aprilo e copialo a mano');
+    }
+  };
+  return { condividi, fatto };
+}
+
+function RiepilogoBreve({ c }: { c: Comuni }) {
+  const righe = comeStaAndando(c.d);
+  const { condividi, fatto } = useCondividi(c);
+  const primo = righe.find((x) => x.startsWith('Condizioni registrate')) ?? righe[0] ?? '';
+  return (
+    <section className="og-box qc-riep-b" aria-label="Riepilogo per il medico">
+      <div className="qc-riep-t">
+        <span className="qc-pal" style={{ ['--c' as string]: 'var(--visita)' } as CSSProperties} aria-hidden="true">🏥</span>
+        <span><b>Riepilogo per il medico</b><small>condizioni, cure, ultimi 30 giorni, prossimi impegni</small></span>
+      </div>
+      {primo && <p className="qc-riep-p">«{primo.length > 190 ? `${primo.slice(0, 190).replace(/\s+\S*$/, '')}…` : primo}»</p>}
+      <div className="qc-az">
+        <button type="button" className="og-prim" onClick={() => c.vai('riepilogo')}>Leggilo intero</button>
+        <button type="button" className="og-sec" onClick={() => void condividi()}>Condividi</button>
+      </div>
+      {fatto && <p className="qc-nota" role="status">{fatto}</p>}
+    </section>
+  );
+}
+
 export function QuadroPagina({ c }: { c: Comuni }) {
   const { d, aree, nuovo, puoScrivere } = c;
   const [filtro, setFiltro] = useState<string | null>(null);
@@ -69,6 +105,7 @@ export function QuadroPagina({ c }: { c: Comuni }) {
   const mostrate = (vediRisolte ? risolte : inCorso).filter((p) => !filtro || p.area === filtro);
   return (
     <div className="qc">
+      {!vediRisolte && <RiepilogoBreve c={c} />}
       {areeQui.length > 0 && !vediRisolte && (
         <div className="qc-aree" style={{ gridTemplateColumns: `repeat(${Math.min(3, areeQui.length)}, minmax(0, 1fr))` }}>
           {areeQui.map((a) => {
@@ -87,12 +124,13 @@ export function QuadroPagina({ c }: { c: Comuni }) {
         </div>
       )}
       {vediRisolte && <p className="tf-lab">Risolte · {risolte.length}</p>}
-      {mostrate.length === 0 && <p className="empty">{vediRisolte ? 'Nessuna condizione risolta.' : 'Nessuna condizione registrata. Aggiungila da qui sotto.'}</p>}
+      {mostrate.length === 0 && <p className="empty">{vediRisolte ? 'Nessuna diagnosi risolta.' : 'Nessuna diagnosi registrata: si aggiungono dalla scheda di una visita, o qui sotto se sono già note.'}</p>}
       {mostrate.map((p) => <Scheda key={p.id} p={p} c={c} />)}
       <div className="qc-az">
-        {puoScrivere && <button type="button" className="og-prim" onClick={() => nuovo('condizioni')}>Aggiungi una condizione</button>}
+        {puoScrivere && <button type="button" className="og-prim" onClick={() => nuovo('condizioni')}>Aggiungi una diagnosi già nota</button>}
         <button type="button" className="og-sec" onClick={() => { setVediRisolte(!vediRisolte); setFiltro(null); }}>{vediRisolte ? 'In corso' : `Risolte · ${risolte.length}`}</button>
       </div>
+      <p className="qc-nota">Una diagnosi nuova si registra dalla scheda della visita in cui il medico l’ha indicata: così entra anche nel suo percorso. Qui si aggiungono quelle già note, di cui non c’è la visita.</p>
       <p className="qc-nota">I valori sono quelli stampati sui referti, nell’ordine in cui sono arrivati. Quadro non li giudica.</p>
     </div>
   );
@@ -217,7 +255,7 @@ export function CondizionePagina({ p, c }: { p: Condizione; c: Comuni }) {
             : puoScrivere ? <button type="button" className="tf-link" onClick={() => modifica('condizioni', p.id)}>+ collega la visita</button> : '—'}</span>
           {x.perc && <span>si segue nel <button type="button" className="tf-link" onClick={() => vai('percorso', x.perc!.radice.id)}>percorso {nomeP} ›</button></span>}
         </div>
-        {puoScrivere && <button type="button" className="og-sec" style={{ marginTop: 10 }} onClick={() => modifica('condizioni', p.id)}>Modifica la condizione</button>}
+        {puoScrivere && <button type="button" className="og-sec" style={{ marginTop: 10 }} onClick={() => modifica('condizioni', p.id)}>Modifica la diagnosi</button>}
       </section>
     </div>
   );
@@ -254,10 +292,13 @@ function Grafico({ s, cure }: { s: Serie; cure: Farmaco[] }) {
 }
 
 export function RiepilogoPagina({ c }: { c: Comuni }) {
+  const { condividi, fatto } = useCondividi(c);
   return (
     <div className="qc">
-      <p className="qc-nota" style={{ marginTop: 0 }}>Da leggere al medico: solo fatti registrati, nessun giudizio.</p>
+      <p className="qc-nota" style={{ marginTop: 0 }}>Da leggere o mostrare al medico: solo fatti registrati, nessun giudizio.</p>
       <div className="og-box">{comeStaAndando(c.d).map((x, i) => <p key={i} className="qc-riep">{x}</p>)}</div>
+      <div className="qc-az"><button type="button" className="og-prim" onClick={() => void condividi()}>Condividi</button></div>
+      {fatto && <p className="qc-nota" role="status">{fatto}</p>}
     </div>
   );
 }

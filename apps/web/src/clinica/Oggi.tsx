@@ -65,6 +65,8 @@ export function Oggi(props: Props) {
         </div>
       </div>
 
+      <QuadroInCima {...props} />
+
       {(allergie || scadono.length > 0) && (
         <div className="alrt">
           {allergie && <div><b>Allergie:</b> {allergie}</div>}
@@ -103,12 +105,21 @@ export function Oggi(props: Props) {
 
       <Medicine {...props} dosi={dosi} />
 
-      <nav className="og-altro" aria-label="Altro">
-        <button type="button" onClick={() => vai('riepilogo')}><b>Riepilogo per il medico</b><small>da leggere in visita</small></button>
-        <button type="button" onClick={() => vai('quadro')}><b>Quadro clinico</b>
-          <small>{(() => { const n = d.condizioni.filter((p) => p.stato !== 'risolto').length; return n ? `${n} ${n === 1 ? 'condizione' : 'condizioni'}` : 'nessuna condizione'; })()}</small></button>
-      </nav>
     </div>
+  );
+}
+
+/* ---- il quadro clinico, subito sotto la frase: i pallini delle aree e i nomi delle diagnosi */
+function QuadroInCima({ d, aree, vai }: Props) {
+  const inCorso = d.condizioni.filter((p) => p.stato !== 'risolto');
+  const areeQui = aree.tutte.filter((a) => inCorso.some((p) => p.area === a.id)).slice(0, 4);
+  return (
+    <button type="button" className="og-quadro" onClick={() => vai('quadro')} aria-label="Apri il quadro clinico">
+      {areeQui.length > 0 && <span className="og-q-pal" aria-hidden="true">{areeQui.map((a) => <i key={a.id} style={{ boxShadow: `inset 0 0 0 2px ${a.colore}, 0 0 0 2px var(--panel)` }}>{aree.icona(a.id)}</i>)}</span>}
+      <span className="og-q-t"><b>Quadro clinico</b>
+        <small>{inCorso.length ? inCorso.map((p) => p.nome.charAt(0).toLowerCase() + p.nome.slice(1)).join(' · ') : 'nessuna diagnosi registrata · riepilogo per il medico'}</small></span>
+      <span aria-hidden="true" className="og-q-vai">›</span>
+    </button>
   );
 }
 
@@ -253,6 +264,8 @@ function Impegno5W({ s, c, cosa }: { s: Impegno; c: Props; cosa: Cosa }) {
           {s.accompagna ? `Va ${s.accompagna}` : fuori ? 'Non è deciso chi va' : ''}{con && <>{s.accompagna || fuori ? ' · ' : ''}con {con}</>}
         </Riga5W>)}
       {(serve || fuori) && <Riga5W w="Cosa serve" ico={I.serve} manca={!serve} azione={!serve && c.puoScrivere ? { t: 'Aggiungi', f: modifica } : undefined}>{serve || 'Non è scritto cosa portare'}</Riga5W>}
+      {(s.tipo === 'visita' || s.tipo === 'sentire') && <button type="button" className="og-w og-w-riep" onClick={() => c.vai('riepilogo')}>
+        <span className="og-w-ico" aria-hidden="true">{I.perche}</span><span className="og-w-t"><small>Da mostrare al medico</small><span>Riepilogo per il medico ›</span></span></button>}
       {perche && <Riga5W w="Perché" ico={I.perche}>{perche}</Riga5W>}
     </div>
   );

@@ -224,7 +224,8 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
             dopo={<span className={`ml-chip ${x.data && gg(x.data) < 0 ? 'tardi' : 'attesa'}`}>da fare</span>} onClick={() => vai('agenda', x.id)} />)}
           {n.terapie.map((f) => <Riga key={f.id} ico="💊" tit={f.nome} sotto={[f.dose, f.freq].filter(Boolean).join(' · ') || 'terapia'}
             dopo={<span className={`ml-chip ${f.sospeso ? '' : 'ok'}`}>{f.sospeso ? 'sospesa' : 'in corso'}</span>} onClick={() => vai('farmaco', f.id)} />)}
-          {n.condizioni.map((x) => <Riga key={x.id} ico="⚕" tit={x.nome} sotto="condizione emersa" onClick={() => modifica('condizioni', x.id)} />)}
+          {n.condizioni.map((x) => <Riga key={x.id} ico="⚕" tit={x.nome} sotto="diagnosi indicata qui · nel quadro clinico" onClick={() => vai('condizione', x.id)} />)}
+          {puoScrivere && visita && <Riga ico="＋" cl="aggiungi" tit="Il medico ha indicato una diagnosi" sotto="la registri qui: entra nel quadro clinico e nel percorso" onClick={() => nuovo(`condizioni:da:${e.id}`)} />}
         </Apri>
       )}
 
