@@ -142,7 +142,9 @@ describe('misure', () => {
     const testi = [
       await (await c.get(`/api/persone/${persona.id}/misure`)).text(),
       await (await c.get(`/api/persone/${persona.id}/analiti`)).text(),
-    ].join(' ');
+    ].join(' ')
+      // gli identificativi sono casuali («…DiR…», «…aLTo…»): si tolgono, contano solo chiavi e testi
+      .replace(/"[a-z]{1,4}_[A-Za-z0-9_-]{8,}"/g, '""');
     expect(testi).not.toMatch(/fuori|alto|basso|anomal|norma|stato|allerta|dir|cut/i);
   });
 
