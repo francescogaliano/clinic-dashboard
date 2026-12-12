@@ -336,13 +336,13 @@ export function FoglioPrenotato({ s, c, chiudi, prenota }: { s: Impegno; c: Comu
         {modo === 'giorno' && <div className="im-due"><label>Che giorno<input type="date" name="data" min={oggiIso()} defaultValue={s.data ?? ''} /></label>
           <label>A che ora<input type="time" name="ora" defaultValue={s.ora} /></label></div>}
         {modo !== 'giorno' && <div className="qd-entro">
-          <span className="qd-lab">{prenotabile ? 'Da prenotare entro' : 'Da fare entro'}</span>
-          <div className="qd-chip">
-            <button type="button" className={modo === 'libero' ? 'on' : undefined} onClick={() => { setModo('libero'); setEntro(''); }}>nessuna scadenza</button>
-            {[[1, '1 mese'], [3, '3 mesi'], [6, '6 mesi'], [12, '1 anno']].map(([m, t]) => {
-              const g = traMesi(m as number); return <button key={g} type="button" className={modo === 'entro' && entro === g ? 'on' : undefined} onClick={() => { setModo('entro'); setEntro(g); }}>{t}</button>; })}
-          </div>
-          <label>oppure una data precisa<input type="date" value={modo === 'entro' ? entro : ''} onChange={(e) => { setEntro(e.target.value); setModo(e.target.value ? 'entro' : 'libero'); }} /></label>
+          <label>{prenotabile ? 'Da prenotare entro' : 'Da fare entro'} <small>(se c'è una scadenza)</small>
+            <input type="date" value={entro} onChange={(e) => { setEntro(e.target.value); setModo(e.target.value ? 'entro' : 'libero'); }} /></label>
+          <p className="qd-veloci">
+            {([[1, 'fra 1 mese'], [3, '3 mesi'], [6, '6 mesi'], [12, '1 anno']] as const).map(([m, t]) => {
+              const g = traMesi(m); return <button key={g} type="button" className={entro === g ? 'on' : undefined} onClick={() => { setModo('entro'); setEntro(g); }}>{t}</button>; })}
+            {entro && <button type="button" onClick={() => { setModo('libero'); setEntro(''); }}>togli la scadenza</button>}
+          </p>
         </div>}
         {prenotabile && <>
           <label>Dove (se lo sai)<input name="dove" defaultValue={s.dove} placeholder="es. Centro oculistico Rossi" /></label>

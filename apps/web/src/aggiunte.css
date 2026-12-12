@@ -2114,3 +2114,8 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .qd-modi button.on{background:var(--visita); color:#141817; border:0}
 .qd-entro{display:flex; flex-direction:column; gap:8px; padding:12px; border-radius:14px; background:color-mix(in srgb, var(--terapia) 8%, var(--panel)); border:1px solid color-mix(in srgb, var(--terapia) 30%, transparent)}
 .qd-lab{font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--terapia)}
+.qd-entro{padding:0; background:none; border:0; gap:4px}
+.qd-entro label small{color:var(--ink-3); font-weight:400}
+.qd-veloci{display:flex; flex-wrap:wrap; gap:4px 14px; margin:2px 0 0}
+.qd-veloci button{border:0; background:none; padding:6px 0; min-height:32px; font-size:13.5px; color:var(--visita); text-decoration:underline; text-underline-offset:3px; text-decoration-color:color-mix(in srgb, var(--visita) 40%, transparent)}
+.qd-veloci button.on{color:var(--ink); font-weight:700; text-decoration:none}
