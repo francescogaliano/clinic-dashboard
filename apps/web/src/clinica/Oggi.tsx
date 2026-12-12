@@ -262,7 +262,7 @@ function Impegno5W({ s, c, cosa }: { s: Impegno; c: Props; cosa: Cosa }) {
       {(dove || fuori) && <Riga5W w="Dove" ico={I.dove} manca={!dove} azione={!dove && c.puoScrivere ? { t: 'Aggiungi', f: modifica } : undefined}>{dove || 'Non è scritto dove'}</Riga5W>}
       {(s.accompagna || con || fuori) && (
         <Riga5W w="Chi" ico={I.chi} manca={fuori && !s.accompagna} azione={fuori && !s.accompagna && c.puoScrivere ? { t: 'Decidi', f: modifica } : undefined}>
-          {s.accompagna ? `Va ${s.accompagna}` : fuori ? 'Non è deciso chi va' : ''}{con && <>{s.accompagna || fuori ? ' · ' : ''}con {con}</>}
+          {s.accompagna ? (s.tipo === 'altro' ? `Se ne occupa ${s.accompagna}` : `Va ${s.accompagna}`) : fuori ? 'Non è deciso chi va' : ''}{con && <>{s.accompagna || fuori ? ' · ' : ''}con {con}</>}
         </Riga5W>)}
       {(serve || fuori) && <Riga5W w="Cosa serve" ico={I.serve} manca={!serve} azione={!serve && c.puoScrivere ? { t: 'Aggiungi', f: modifica } : undefined}>{serve || 'Non è scritto cosa portare'}</Riga5W>}
       {(s.tipo === 'visita' || s.tipo === 'sentire') && <button type="button" className="og-w og-w-riep" onClick={() => c.vai('riepilogo')}>

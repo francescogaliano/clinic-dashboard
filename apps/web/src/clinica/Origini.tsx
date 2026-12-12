@@ -98,3 +98,82 @@ function Foglio({ d, scelti, metti, escludi, data, di, chiudi }: Props & { di: M
     </FoglioBasso>
   );
 }
+
+/**
+ * «Da dove nasce»: un foglio solo, a scelta multipla, per cambiare le origini di un passo già
+ * registrato (dal binario: Sposta; dalla scheda: Modifica → Da dove nasce). Un esame del sangue
+ * che mette insieme le richieste di due visite nasce da tutte e due: il primo scelto è dove si
+ * attacca sul binario («principale»), gli altri lo fanno comparire anche nei loro percorsi.
+ * I passi sono raggruppati per percorso, quello di adesso per primo; quelli che non possono
+ * essere l'origine (vengono dopo, o nascono già da questo passo) stanno in fondo, con il perché.
+ */
+export function FoglioNasceDa({ d, titolo, ora, escludi, data, primo, salva, chiudi }: {
+  d: Dati; titolo: string; ora: string[]; escludi: string | null; data: string | null;
+  /** il percorso da mostrare per primo (quello del binario da cui si arriva) */
+  primo?: string | null;
+  salva: (origini: string[]) => void; chiudi: () => void;
+}) {
+  const [scelti, setScelti] = useState<string[]>(ora);
+  const [testo, setTesto] = useState('');
+  const di = useMemo(() => percorsoDi(percorsi(d)), [d]);
+  const giu = useMemo(() => (escludi ? discendenti(d, escludi) : new Set<string>()), [d, escludi]);
+  const q = testo.trim().toLowerCase();
+  const trova = (e: Evento) => !q || [e.tit, e.dove, e.chi, TIPI_EVENTO[e.tipo]?.eti, corto(e.data)].some((x) => x?.toLowerCase().includes(q));
+  const perche = (e: Evento): string | null => (giu.has(e.id) ? 'nasce già da questo passo' : data && e.data > data ? `viene dopo (${corto(data)})` : null);
+  const tog = (id: string) => setScelti((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  const candidati = d.eventi.filter((e) => e.id !== escludi && trova(e) && !['nota', 'terapia'].includes(e.tipo)).sort((a, b) => b.data.localeCompare(a.data));
+  const no = candidati.filter((e) => perche(e) && !scelti.includes(e.id));
+  const si = candidati.filter((e) => !perche(e) || scelti.includes(e.id));
+  const gruppi = new Map<string, { p: Percorso | null; ev: Evento[] }>();
+  for (const e of si) {
+    const p = di.get(e.id); const k = p && p.membri.length > 1 ? p.radice.id : '';
+    if (!gruppi.has(k)) gruppi.set(k, { p: k ? p! : null, ev: [] });
+    gruppi.get(k)!.ev.push(e);
+  }
+  const ordinati = [...gruppi.values()].sort((a, b) => (a.p?.radice.id === primo ? -1 : b.p?.radice.id === primo ? 1 : !a.p ? 1 : !b.p ? -1 : a.p.al < b.p.al ? 1 : -1));
+  const ev = (id: string) => d.eventi.find((x) => x.id === id);
+  const cambiato = JSON.stringify(scelti) !== JSON.stringify(ora);
+  return (
+    <FoglioBasso titolo={titolo} chiudi={chiudi}>
+      <div className="nd">
+        <p className="gd-sotto">Chi l’ha chiesto. Se l’hanno chiesto più medici (un prelievo che mette insieme due richieste), sceglili tutti: il passo compare in tutti i loro percorsi.</p>
+        <div className="nd-scelti" aria-label="Nasce da">
+          {scelti.length ? scelti.map((id, i) => { const e = ev(id); const p = di.get(id); return (
+            <div key={id} className={`nd-chip${i === 0 ? ' princ' : ''}`}>
+              <span><b>{e?.tit || 'passo'}</b><small>{e ? corto(e.data) : ''}{p && p.membri.length > 1 ? (p.radice.id === primo ? ' · in questo percorso' : ` · altro percorso: «${nomeDi(p, d)}»`) : ''}{i === 0 ? ' · qui si attacca' : ' · compare anche lì'}</small></span>
+              {i > 0 && <button type="button" className="tf-link" onClick={() => setScelti([id, ...scelti.filter((x) => x !== id)])}>rendi principale</button>}
+              <button type="button" className="nd-x" aria-label={`Togli ${e?.tit ?? ''}`} onClick={() => tog(id)}>✕</button>
+            </div>); })
+            : <p className="nd-vuoto">Non nasce da niente: apre un percorso suo.</p>}
+        </div>
+        {(() => {
+          /* in chiaro: in quali percorsi compare, e dove si attacca */
+          const perc = [...new Map(scelti.map((id) => di.get(id)).filter((x): x is Percorso => Boolean(x && x.membri.length > 1)).map((x) => [x.radice.id, x])).values()];
+          const pr = scelti[0] ? ev(scelti[0]) : null;
+          if (!scelti.length) return null;
+          return <p className={`nd-sintesi${perc.length > 1 ? ' cross' : ''}`}>{perc.length > 1
+            ? <>Nasce da <b>{perc.length} percorsi</b>: compare in {perc.map((x) => `«${nomeDi(x, d)}»`).join(' e ')}. Sul binario si attacca sotto «{pr?.tit}»; negli altri compare come passo in comune.</>
+            : <>Nasce {scelti.length > 1 ? `da ${scelti.length} passi ` : ''}nello stesso percorso{perc[0] ? ` «${nomeDi(perc[0], d)}»` : ''}: si attacca sotto «{pr?.tit}».</>}</p>;
+        })()}
+        <div className="origini-cerca"><input value={testo} onChange={(e) => setTesto(e.target.value)} placeholder="🔍 Cerca: titolo, data, luogo…" aria-label="Cerca un passo" /></div>
+        {ordinati.map(({ p, ev: lista }) => (
+          <section key={p?.radice.id ?? 'soli'} className="nd-gruppo">
+            <span className="tf-lab">{p ? `${p.radice.id === primo ? 'Questo percorso' : 'Percorso'} · ${nomeDi(p, d)}` : 'Passi non ancora in un percorso'}</span>
+            <div className="gd-lista" role="group">
+              {lista.map((e) => { const on = scelti.includes(e.id); const t = TIPI_EVENTO[e.tipo]; return (
+                <button key={e.id} type="button" role="checkbox" aria-checked={on} className={on ? 'on' : undefined} onClick={() => tog(e.id)}>
+                  <span className="gd-l-t"><b>{e.tit || t?.eti}</b><small>{[t?.eti, corto(e.data), e.dove].filter(Boolean).join(' · ')}{ora[0] === e.id ? ' · è qui adesso' : ''}</small></span>
+                  <i className="q" aria-hidden="true">{on ? '✓' : ''}</i>
+                </button>); })}
+            </div>
+          </section>))}
+        {no.length > 0 && <details className="nd-no"><summary>Non possono essere l’origine · {no.length}</summary>
+          {no.map((e) => <p key={e.id}><b>{e.tit}</b> <small>{corto(e.data)} · {perche(e)}</small></p>)}</details>}
+        <div className="gd-f-az nd-az">
+          <button type="button" className="og-sec" onClick={chiudi}>Annulla</button>
+          <button type="button" className="og-prim" disabled={!cambiato} onClick={() => { chiudi(); salva(scelti); }}>Salva</button>
+        </div>
+      </div>
+    </FoglioBasso>
+  );
+}

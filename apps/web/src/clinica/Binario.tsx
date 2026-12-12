@@ -20,9 +20,9 @@ import { DomandeMedico } from './QuadroClinico';
 import { TIPI_EVENTO, corto, gg, oggiIso } from './comuni';
 import type { Comuni } from './Quadro';
 import { esitoAtteso } from './Esito';
-import { albero, iconaNodo, nomeDi, passi, percorsi, type Nodo, type Percorso } from './Percorsi';
+import { albero, iconaNodo, passi, type Nodo, type Percorso } from './Percorsi';
 import { azioni } from './dati';
-import { discendenti } from './Origini';
+import { FoglioNasceDa } from './Origini';
 import { FoglioBasso } from './Telefono';
 import { useTieniPremuto } from './premuto';
 
@@ -329,7 +329,7 @@ export function Binario({ p, c }: { p: Percorso; c: Comuni }) {
       azioni={c.puoScrivere ? { menu: () => setMenu(sel.k), sposta: () => setSposta(sel.k) } : null} />}
     {menuR?.n && <MenuAzioni n={menuR.n} c={c} chiudi={() => setMenu(null)} apri={() => { setMenu(null); apri(menuR.n!); }}
       sposta={() => { setMenu(null); setSposta(menuR.k); }} />}
-    {spostaR?.n && <Sposta r={spostaR} righe={righe} p={p} c={c} chiudi={() => setSposta(null)} />}
+    {spostaR?.n && <Sposta r={spostaR} p={p} c={c} chiudi={() => setSposta(null)} />}
     </>
   );
 }
@@ -355,7 +355,7 @@ function MenuAzioni({ n, c, chiudi, apri, sposta }: { n: Nodo; c: Comuni; chiudi
   const x = percorsoApi(n);
   const fai = (p: Promise<unknown>) => { chiudi(); void c.esegui(p); };
   const voci: { ico: string; t: string; s?: string; f: () => void; rosso?: boolean }[] = [
-    { ico: '↪', t: 'Sposta: nasce da un altro passo', s: 'se è nel posto sbagliato del percorso', f: sposta },
+    { ico: '↪', t: 'Da dove nasce', s: 'spostalo sotto un altro passo, anche di più percorsi', f: sposta },
     { ico: '✎', t: 'Modifica', s: 'giorno, posto, medico, nome', f: () => { chiudi(); modificaNodo(n, c); } },
     ...(n.tipo === 'impegno' && !n.s.fatto ? [{ ico: '✓', t: 'Segna fatto', s: 'oggi', f: () => fai(azioni.fatto(n.s.id)) }] : []),
     ...(n.tipo === 'evento' ? [{ ico: '↩', t: n.ev.tipo === 'visita' ? 'Non è stata fatta' : 'Non è stato fatto', s: 'torna da fare, in agenda',
@@ -376,50 +376,13 @@ function MenuAzioni({ n, c, chiudi, apri, sposta }: { n: Nodo; c: Comuni; chiudi
   );
 }
 
-/**
- * «Sposta»: da quale passo nasce. Si sceglie fra i passi fatti di questo percorso che vengono prima
- * (mai un passo che nasce già da questo: si chiuderebbe un giro), un passo di un altro percorso, o
- * nessuno (il passo apre un percorso nuovo). Le stesse regole le controlla l'API.
- */
-function Sposta({ r, righe, p, c, chiudi }: { r: Riga; righe: Riga[]; p: Percorso; c: Comuni; chiudi: () => void }) {
+/** «Sposta»: da dove nasce, a scelta multipla (lo stesso foglio della scheda del passo). */
+function Sposta({ r, p, c, chiudi }: { r: Riga; p: Percorso; c: Comuni; chiudi: () => void }) {
   const n = r.n!;
   const x = percorsoApi(n)!;
-  const ora = origineDi(n) ?? '';
-  const [scelta, setScelta] = useState<string>(ora);
-  const [altri, setAltri] = useState(false);
-  const proprio = n.tipo === 'evento' ? n.ev.id : null;
-  const giu = proprio ? discendenti(c.d, proprio) : new Set<string>();
-  const finoA = n.tipo === 'evento' ? n.ev.data : oggiIso();
-  const ok = (e: { id: string; data: string }) => e.id !== proprio && !giu.has(e.id) && e.data <= finoA;
-  const qui = righe.filter((y) => y.n?.tipo === 'evento' && ok(y.n.ev)).map((y) => (y.n as Extract<Nodo, { tipo: 'evento' }>).ev).sort((a, b) => b.data.localeCompare(a.data));
-  const delPerc = new Set(qui.map((e) => e.id));
-  const fuori = c.d.eventi.filter((e) => !delPerc.has(e.id) && ok(e) && ['visita', 'esame', 'imaging'].includes(e.tipo)).sort((a, b) => b.data.localeCompare(a.data)).slice(0, 12);
-  const nomeP = (id: string) => { const pp = percorsi(c.d).find((y) => y.membri.some((m) => m.ev.id === id)); return pp && pp.radice.id !== p.radice.id ? ` · ${nomeDi(pp, c.d)}` : ''; };
-  const riga = (e: (typeof qui)[number], perc = '') => (
-    <button key={e.id} type="button" role="radio" aria-checked={scelta === e.id} className={scelta === e.id ? 'on' : undefined} onClick={() => setScelta(e.id)}>
-      <span className="gd-l-t"><b>{e.tit || TIPI_EVENTO[e.tipo]?.eti}</b><small>{TIPI_EVENTO[e.tipo]?.eti} · {corto(e.data)}{e.id === ora ? ' · è qui adesso' : ''}{perc}</small></span>
-      <i className="c" aria-hidden="true">{scelta === e.id ? '✓' : ''}</i>
-    </button>);
-  const salva = () => { chiudi(); if (scelta !== ora) void c.esegui(azioni.modifica(x[0]!, x[1]!, { origine_id: scelta || null })); };
-  return (
-    <FoglioBasso titolo={`Da quale passo nasce «${titolo(n)}»?`} chiudi={chiudi}>
-      <div className="bin-sposta">
-        <p className="gd-sotto">Chi l’ha chiesto. Si sposta sotto quel passo, nel suo percorso.</p>
-        <div className="gd-lista" role="radiogroup" aria-label="Nasce da">
-          {qui.map((e) => riga(e))}
-          {!qui.length && <p className="gd-sotto" style={{ padding: '10px 0' }}>In questo percorso non c’è un passo fatto prima di questo.</p>}
-        </div>
-        <button type="button" className="tf-link" onClick={() => setAltri(!altri)}>{altri ? '− Nasconde gli altri percorsi' : '＋ Da un passo di un altro percorso'}</button>
-        {altri && <div className="gd-lista" role="radiogroup" aria-label="Da un altro percorso">{fuori.map((e) => riga(e, nomeP(e.id)))}</div>}
-        <div className="gd-lista" role="radiogroup" aria-label="Nessuno">
-          <button type="button" role="radio" aria-checked={scelta === ''} className={scelta === '' ? 'on' : undefined} onClick={() => setScelta('')}>
-            <span className="gd-l-t"><b>Non nasce da niente</b><small>apre un percorso nuovo</small></span><i className="c" aria-hidden="true">{scelta === '' ? '✓' : ''}</i></button>
-        </div>
-        <div className="gd-f-az">
-          <button type="button" className="og-sec" onClick={chiudi}>Annulla</button>
-          <button type="button" className="og-prim" disabled={scelta === ora} onClick={salva}>Sposta qui</button>
-        </div>
-      </div>
-    </FoglioBasso>
-  );
+  const ora = n.tipo === 'evento' ? [n.ev.origine_id, ...n.ev.anche_da] : n.tipo === 'impegno' ? [n.s.origine_id, ...n.s.anche_da] : n.tipo === 'terapia' ? [n.f.origine_id] : [];
+  const tutte = [...new Set(ora.filter((o): o is string => Boolean(o)))];
+  return <FoglioNasceDa d={c.d} titolo={`Da dove nasce «${titolo(n)}»?`} ora={tutte} escludi={n.tipo === 'evento' ? n.ev.id : null}
+    data={n.tipo === 'evento' ? n.ev.data : null} primo={p.radice.id} chiudi={chiudi}
+    salva={(o) => void c.esegui(azioni.modifica(x[0]!, x[1]!, n.tipo === 'terapia' ? { origine_id: o[0] ?? null } : { origine_id: o[0] ?? null, anche_da: o.slice(1) }))} />;
 }

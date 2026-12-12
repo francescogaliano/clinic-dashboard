@@ -17,11 +17,12 @@ import { messaggio } from '../api';
 import type { Comuni } from './Quadro';
 import type { Banda } from './Pannello';
 import { FoglioBasso } from './Telefono';
+import { FoglioNasceDa } from './Origini';
 import { esitoAtteso, testoAttesa } from './Esito';
 import { Passaggi, limitePriorita } from './Passaggi';
 import { FoglioFatto, ics } from './Agenda';
 import { CollegaA, CollegatoA, collegatiA } from './Legami';
-import { Apri, Modifichi } from './Apri';
+import { Apri, ApriFoglio, Modifichi } from './Apri';
 import { LinkDoc } from './Documenti';
 import { coloreDi, iconaDi, nomeDi, percorsi, percorsoDi } from './Percorsi';
 import { statoEsito, statoEvento } from './Evento';
@@ -89,7 +90,8 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
   const [collega, setCollega] = useState(false);
   const [fatto, setFatto] = useState(false);
   /* un foglio per volta: ricetta, quando e dove, da sapere, nome, «fatto» già segnato */
-  const [foglio, setFoglio] = useState<'ricetta' | 'sapere' | 'nome' | 'fattoGia' | 'prima' | 'dopo' | null>(null);
+  const nasceDa = [s.origine_id, ...s.anche_da].filter((x, i, a): x is string => Boolean(x) && a.indexOf(x) === i).map((id) => c.d.eventi.find((x) => x.id === id)).filter((x): x is NonNullable<typeof x> => Boolean(x));
+  const [foglio, setFoglio] = useState<'ricetta' | 'sapere' | 'nome' | 'fattoGia' | 'prima' | 'dopo' | 'nasce' | null>(null);
   const t = TIPI_EVENTO[s.tipo] ?? TIPI_EVENTO.altro!;
   const { fase, ev } = faseImpegno(s, d);
   const medico = s.medico_id ? d.medici.find((m) => m.id === s.medico_id) : undefined;
@@ -240,9 +242,10 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
         {puoScrivere && <Riga ico="＋" tit="Carica un documento" sotto="foto o PDF: impegnativa, prenotazione, referto, fattura" onClick={caricaDoc} />}</Apri>}
 
       {/* modificare: una riga per cosa, con quello che c'è adesso; niente pulsanti sparsi */}
-      {puoScrivere && <Apri ico="✎" tit="Modifica o aggiungi" sotto="correggi, aggiungi qualcosa, se è cambiato qualcosa">
+      {puoScrivere && <ApriFoglio ico="✎" tit="Modifica o aggiungi" sotto="correggi, aggiungi qualcosa, se è cambiato qualcosa">
         <section className="im-sez"><h3>Correggi</h3>
           {!s.fatto && <Riga ico="📅" tit="Giorno, ora, posto" sotto={s.data ? [corto(s.data), s.ora && `ore ${s.ora}`, s.dove].filter(Boolean).join(' · ') : 'non ancora prenotato'} onClick={() => setPrenota(true)} />}
+          <Riga ico="↪" tit="Da dove nasce" sotto={nasceDa.length ? nasceDa.map((x) => `${x.tit || TIPI_EVENTO[x.tipo]?.eti}, ${corto(x.data)}`).join(' + ') : 'da nessun passo'} onClick={() => setFoglio('nasce')} />
           <Riga ico="🏷" tit="Nome e tipo" sotto={`${s.tit} · ${t.eti}`} onClick={() => setFoglio('nome')} />
           <Riga ico="ℹ️" tit="Da sapere" sotto="preparazione, cosa portare, perché, domande, chi accompagna, costo" onClick={() => setFoglio('sapere')} />
           {haRicetta && <Riga ico="🧾" tit="La ricetta" sotto={s.nre ? `NRE ${s.nre}` : s.passaggi.some((x) => x.chiave === 'impegnativa' && x.stato === 'saltato') ? 'non serve' : fase === 'ricetta' ? 'non ancora avuta' : 'avuta'} onClick={() => setFoglio('ricetta')} />}
@@ -260,7 +263,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
         </section>}
         {(s.passaggi.length > 0 || !s.fatto) && <section className="im-sez"><h3>Tutti i passi, uno per uno</h3><div className="im-det-sez"><Passaggi s={s} c={c} prenota={() => setPrenota(true)} chiudi={() => setFatto(true)} soloElenco /></div></section>}
         <button type="button" className="tf-link im-tutto" onClick={() => modifica('agenda', s.id)}>oppure apri il modulo con tutti i campi insieme</button>
-      </Apri>}
+      </ApriFoglio>}
       {collega && <CollegaA x={{ tipo: 'impegno', id: s.id }} c={c} propri={s.allegati.map((a) => `documento:${a.id}`)} chiudi={() => setCollega(false)} />}
 
       {prenota && <FoglioPrenotato s={s} c={c} chiudi={() => setPrenota(false)} />}
@@ -268,6 +271,8 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
       {foglio === 'ricetta' && <FoglioRicetta s={s} c={c} chiudi={() => setFoglio(null)} />}
       {foglio === 'sapere' && <FoglioSapere s={s} c={c} chiudi={() => setFoglio(null)} />}
       {foglio === 'nome' && <FoglioNome s={s} c={c} chiudi={() => setFoglio(null)} />}
+      {foglio === 'nasce' && <FoglioNasceDa d={c.d} titolo={`Da dove nasce «${s.tit}»?`} ora={nasceDa.map((x) => x.id)} escludi={null} data={null} primo={p?.radice.id ?? null}
+        chiudi={() => setFoglio(null)} salva={(o) => void esegui(azioni.modifica('agenda', s.id, { origine_id: o[0] ?? null, anche_da: o.slice(1) }))} />}
       {(foglio === 'prima' || foglio === 'dopo') && <FoglioPrimaDopo s={s} c={c} quando={foglio} chiudi={() => setFoglio(null)} />}
       {foglio === 'fattoGia' && <FoglioGiaFatto s={s} ev={ev} c={c} chiudi={() => setFoglio(null)} />}
     </div>

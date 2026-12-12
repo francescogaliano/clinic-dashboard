@@ -1838,3 +1838,40 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .bin-sposta{display:flex; flex-direction:column; gap:10px; padding:0 18px 8px}
 .bin-sposta .tf-link{align-self:flex-start; min-height:40px}
 .bin-r > button{-webkit-touch-callout:none; -webkit-user-select:none; user-select:none}
+
+/* parti che si aprono: una alla volta; aperta, il contenuto è un riquadro rientrato sotto la sua riga */
+.ap[open] > summary{background:var(--line-soft); box-shadow:inset 3px 0 0 var(--visita)}
+.ap[open] > summary .ap-t b{color:var(--ink)}
+.ap[open] > .ap-c{margin:0 12px 12px 26px; padding:2px 0 4px; background:var(--paper); border:1px solid var(--line); border-top:0; border-radius:0 0 14px 14px; position:relative}
+.ap[open] > .ap-c::before{content:''; position:absolute; left:-14px; top:0; bottom:14px; width:2px; background:var(--visita); opacity:.45; border-radius:1px}
+.ap[open] > .ap-c .im-r{padding-left:12px; padding-right:12px}
+.ap[open] > .ap-c .im-r > i{width:26px; height:26px; font-size:13px}
+/* la riga che apre un foglio dal basso: stessa forma delle altre */
+.ap-foglio{border-top:1px solid var(--line)}
+.ap-riga{display:grid; grid-template-columns:30px 1fr auto auto; gap:10px; align-items:center; width:100%; padding:13px 16px; min-height:52px; text-align:left; font:inherit; color:var(--ink); background:none; border:0; cursor:pointer}
+.ap-riga:hover{background:var(--line-soft)}
+.ap-riga > i{font-style:normal; font-size:19px; text-align:center}
+.ap-foglio-c{padding:0 0 6px}
+.ap-foglio-c .im-sez > h3{margin-left:18px}
+.ap-foglio-fine{padding:6px 18px 4px}
+.ap-foglio-fine .og-prim{width:100%; min-height:48px}
+.gd-risp{display:flex; flex-direction:column; gap:6px}
+.gd-risp > b{font-size:14.5px}
+
+/* «Da dove nasce», a scelta multipla (Origini.tsx, FoglioNasceDa) */
+.nd{display:flex; flex-direction:column; gap:12px; padding:0 18px 8px}
+.nd-scelti{display:flex; flex-direction:column; gap:6px}
+.nd-chip{display:flex; align-items:center; gap:10px; padding:8px 8px 8px 12px; border-radius:12px; border:1px solid var(--line); background:var(--paper)}
+.nd-chip.princ{border:2px solid var(--visita)}
+.nd-chip > span{flex:1; min-width:0; display:flex; flex-direction:column}
+.nd-chip b{font-size:14.5px}
+.nd-chip small{font-size:12.5px; color:var(--ink-2)}
+.nd-chip .tf-link{flex:none; font-size:12.5px; min-height:36px}
+.nd-x{flex:none; width:36px; height:36px; border-radius:50%; color:var(--ink-3)}
+.nd-vuoto{margin:0; padding:10px 12px; border-radius:12px; border:1px dashed var(--line); font-size:13.5px; color:var(--ink-2)}
+.nd-gruppo{display:flex; flex-direction:column; gap:6px}
+.nd-no summary{cursor:pointer; font-size:13px; color:var(--ink-3); min-height:36px; display:flex; align-items:center}
+.nd-no p{margin:4px 0; font-size:13px; color:var(--ink-3)}
+.nd-az{position:sticky; bottom:0; background:var(--panel); padding:10px 0 4px; margin-top:0}
+.nd-sintesi{margin:0; padding:10px 12px; border-radius:12px; background:var(--line-soft); font-size:13.5px; line-height:1.45; color:var(--ink-2)}
+.nd-sintesi.cross{background:color-mix(in srgb, var(--visita) 12%, var(--panel)); color:var(--ink)}

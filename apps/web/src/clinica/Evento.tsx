@@ -21,9 +21,10 @@ import type { Comuni } from './Quadro';
 import type { Banda } from './Pannello';
 import { FoglioBasso } from './Telefono';
 import { esitoAtteso, testoAttesa, fonteAttesa } from './Esito';
+import { FoglioNasceDa } from './Origini';
 import { CollegaA, CollegatoA, RichiestoDa, ValoriRichiesti, collegatiA } from './Legami';
 import { LinkDoc } from './Documenti';
-import { Apri, Modifichi, apriEVai } from './Apri';
+import { Apri, ApriFoglio, Modifichi, apriEVai } from './Apri';
 import { coloreDi, iconaDi, nomeDi, percorsi, percorsoDi } from './Percorsi';
 import { serie } from './Valori';
 import { TIPI_REFERTO } from './legamiCondizione';
@@ -81,7 +82,7 @@ function Riga({ ico, tit, sotto, dopo, onClick, cl }: { ico: string; tit: ReactN
   return onClick ? <button type="button" className={`im-r${cl ? ` ${cl}` : ''}`} onClick={onClick}>{dentro}</button> : <div className={`im-r${cl ? ` ${cl}` : ''}`}>{dentro}</div>;
 }
 
-type Foglio = 'quando' | 'detto' | 'esito' | 'nome' | 'aree' | 'fatto' | 'doppione' | 'passo' | null;
+type Foglio = 'quando' | 'detto' | 'esito' | 'nome' | 'aree' | 'fatto' | 'doppione' | 'passo' | 'nasce' | null;
 
 /** Come si chiama il «fatto» di un evento: una visita al telefono o per messaggio è «sentito il medico». */
 const DISTANZA = ['telefono', 'email', 'messaggio', 'video'];
@@ -92,6 +93,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
   const { d, vai, modifica, nuovo, puoScrivere, esegui, aree } = c;
   const attive = d.condizioni.filter((p) => p.stato !== 'risolto');
   const sueDiag = attive.filter((p) => p.referti.includes(e.id));
+  const nasceDa = [e.origine_id, ...e.anche_da].filter((x, i, a): x is string => Boolean(x) && a.indexOf(x) === i).map((id) => d.eventi.find((x) => x.id === id)).filter((x): x is Evento => Boolean(x));
   const [foglio, setFoglio] = useState<Foglio>(null);
   const [collega, setCollega] = useState(false);
   const t = TIPI_EVENTO[e.tipo] ?? TIPI_EVENTO.nota!;
@@ -233,13 +235,13 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
       )}
 
       {TIPI_REFERTO.has(e.tipo) && attive.length > 0 && (
-        <Apri ico="⚕" tit="Di quali diagnosi è" n={sueDiag.length} id={`diag-${e.id}`}
+        <ApriFoglio restaAperto ico="⚕" tit="Di quali diagnosi è" n={sueDiag.length}
           sotto={sueDiag.length ? sueDiag.map((p) => p.nome).join(' · ') : 'nessuna ancora: un referto può valere per più diagnosi'}>
           {attive.map((p) => { const sua = p.referti.includes(e.id); const proposta = !sua && p.analita_id !== null && d.misure.some((m) => m.evento_id === e.id && m.analita_id === p.analita_id);
             return <Riga key={p.id} ico={aree.icona(p.area)} tit={p.nome} sotto={sua ? 'collegato: è fra i referti suoi' : proposta ? 'contiene il valore che segui · proposto' : undefined}
               dopo={<span className={`ml-chip ${sua ? 'ok' : proposta ? 'attesa' : ''}`}>{sua ? '✓ suo' : '+ collega'}</span>}
               onClick={puoScrivere ? () => void esegui(sua ? azioni.togliReferto(p.id, e.id) : azioni.collegaReferto(p.id, e.id)) : () => vai('condizione', p.id)} />; })}
-        </Apri>)}
+        </ApriFoglio>)}
 
       {(docs.length > 0 || puoScrivere) && <Apri ico="📎" tit="Documenti" n={docs.length} sotto={docs.length ? docs.map((a) => a.etichetta).filter(Boolean).slice(0, 2).join(' · ') : 'nessuno ancora: referto, lettera, foto'}>
         {docs.length > 0 && <div className="dt-lista">{docs.map((a) => <LinkDoc key={a.id} a={a} className="dt-doc" />)}</div>}
@@ -257,10 +259,11 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
       )}
 
       {/* modificare: una riga per cosa, con quello che c'è adesso; niente pulsanti sparsi */}
-      {puoScrivere && <Apri ico="✎" tit="Modifica o aggiungi" sotto="correggi, aggiungi qualcosa, se è sbagliato">
+      {puoScrivere && <ApriFoglio ico="✎" tit="Modifica o aggiungi" sotto="correggi, aggiungi qualcosa, se è sbagliato">
         <section className="im-sez"><h3>Correggi</h3>
           <Riga ico="📅" tit="Giorno, posto, medico" sotto={[corto(e.data), e.ora && `ore ${e.ora}`, e.dove, chi].filter(Boolean).join(' · ')} onClick={() => setFoglio('quando')} />
           <Riga ico="✍" tit={visita ? 'Cosa ha detto il medico' : imaging ? 'Il testo del referto' : 'Note'} sotto={e.testo.trim() ? `${e.testo.trim().slice(0, 70)}${e.testo.trim().length > 70 ? '…' : ''}` : 'non ancora scritto'} onClick={() => setFoglio('detto')} />
+          <Riga ico="↪" tit="Da dove nasce" sotto={nasceDa.length ? nasceDa.map((x) => `${x.tit || TIPI_EVENTO[x.tipo]?.eti}, ${corto(x.data)}`).join(' + ') : 'da nessun passo: apre un percorso suo'} onClick={() => setFoglio('nasce')} />
           <Riga ico="🏷" tit="Nome e tipo" sotto={`${e.tit || '—'} · ${t.eti}`} onClick={() => setFoglio('nome')} />
           <Riga ico="🗂" tit="Aree del corpo" sotto={e.aree.length ? e.aree.map((a) => c.aree.nome(a)).join(', ') : 'nessuna: sceglila, serve per i percorsi'} onClick={() => setFoglio('aree')} />
           {!visita && <Riga ico="📄" tit="L'esito" sotto={st.esito ? 'arrivato' : 'da ricevere'} onClick={() => setFoglio('esito')} />}
@@ -275,7 +278,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
           <Riga ico="⧉" tit="È un doppione" sotto="c'è già un'altra registrazione della stessa cosa: uniscile" onClick={() => setFoglio('doppione')} />
         </section>
         <button type="button" className="tf-link im-tutto" onClick={() => modifica('eventi', e.id)}>oppure apri il modulo con tutti i campi insieme</button>
-      </Apri>}
+      </ApriFoglio>}
       {collega && <CollegaA x={{ tipo: 'evento', id: e.id }} c={c} propri={e.allegati.map((a) => `documento:${a.id}`)} chiudi={() => setCollega(false)} />}
       {foglio === 'passo' && <FoglioPasso e={e} c={c} prescrivi={prescrivi} prossimo={prossimo} chiudi={() => setFoglio(null)} />}
       {foglio === 'doppione' && <FoglioDoppione e={e} c={c} chiudi={() => setFoglio(null)} />}
@@ -284,6 +287,8 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
       {foglio === 'quando' && <FoglioQuando e={e} c={c} chiudi={() => setFoglio(null)} />}
       {foglio === 'detto' && <FoglioDetto e={e} c={c} chiudi={() => setFoglio(null)} />}
       {foglio === 'nome' && <FoglioNome e={e} c={c} chiudi={() => setFoglio(null)} />}
+      {foglio === 'nasce' && <FoglioNasceDa d={d} titolo={`Da dove nasce «${e.tit || t.eti}»?`} ora={nasceDa.map((x) => x.id)} escludi={e.id} data={e.data}
+        primo={perc?.radice.id ?? null} chiudi={() => setFoglio(null)} salva={(o) => void esegui(azioni.modifica('eventi', e.id, { origine_id: o[0] ?? null, anche_da: o.slice(1) }))} />}
       {foglio === 'aree' && <FoglioAree e={e} c={c} chiudi={() => setFoglio(null)} />}
       {foglio === 'esito' && <FoglioEsitoFatto e={e} c={c} segnato={segnato?.stato ?? null} carica={carica} chiudi={() => setFoglio(null)} />}
     </div>
