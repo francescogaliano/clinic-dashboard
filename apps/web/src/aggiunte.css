@@ -1526,3 +1526,7 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .bin-f-apri:hover{border-color:var(--ink-3)}
 @media (min-width:641px){ .bin-foglio{left:auto; right:16px; bottom:16px; width:420px; max-height:70vh; box-shadow:var(--shadow), 0 10px 40px -18px rgba(0,0,0,.5)}
   .bin.bin-sel{padding-bottom:0} .bin.bin-sel .bin-r{scroll-margin:12px 0} }
+
+/* ----- Percorsi: una vista sola. «Vedi la mappa» dalle linee, «‹ Linee» dalla mappa */
+.ml-vista{min-height:44px; white-space:nowrap}
+.leg-riga.con-linee{justify-content:space-between; align-items:center}

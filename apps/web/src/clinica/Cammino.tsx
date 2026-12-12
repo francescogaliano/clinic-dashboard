@@ -21,7 +21,7 @@ import { Percorsi, albero, nomeDi, percorsi, percorsoDi, tutti, coloreDi, type P
 import { passoBreve } from './Agenda';
 import { etichetta, prossimaMossa } from './Passaggi';
 import { Binario } from './Binario';
-import { BarraVista, Data, FoglioBasso } from './Telefono';
+import { Data, FoglioBasso } from './Telefono';
 
 
 /**
@@ -212,18 +212,15 @@ export function PercorsiElenco({ c, apri, modo, scegli }: { c: Comuni; apri: (ra
   /* in ritardo prima, poi per data; quelli da fissare in fondo */
   const quando = (x: Impegno) => x.data ?? x.entro ?? '9999';
   const fuori = d.agenda.filter((x) => !x.fatto && !dentro.has(x.id)).sort((a, b) => (quando(a) < quando(b) ? -1 : 1));
-  /* due modi di vedere: le linee (stato di ogni percorso) e la mappa della metro con gli incroci.
-     Le schede a cascata non ci sono più: lo stesso albero è nella pagina di ogni percorso */
-  const barra = (
-    <BarraVista eti="Come vedere i percorsi" valore={modo} scegli={scegli}
-      opzioni={[['linee', '🚇', 'Linee'], ['metro', '🗺', 'Mappa']]} />
-  );
-  if (modo !== 'linee') return <>{barra}<div className="leg-riga"><Legenda c={c} /></div><div className="cammino-insieme"><Percorsi {...c} modo={modo} /></div></>;
+  /* una vista sola: le linee. La mappa della metro (con gli incroci) si apre da «Vedi la mappa» e ha
+     la sua legenda; da lì «‹ Linee» riporta qui. Le schede a cascata non ci sono più: lo stesso albero
+     è nella pagina di ogni percorso */
+  if (modo !== 'linee') return <><div className="leg-riga con-linee"><button type="button" className="tf-link ml-vista" onClick={() => scegli('linee')}>‹ Linee</button><Legenda c={c} /></div><div className="cammino-insieme"><Percorsi {...c} modo={modo} /></div></>;
   return (
-    <>{barra}
+    <>
     <div className="tf cammino">
       <section>
-        <div className="tf-sez ml-primo"><span className="tf-lab">Aperti · {aperti.length}</span><Legenda c={c} /></div>
+        <div className="tf-sez ml-primo"><span className="tf-lab">Aperti · {aperti.length}</span><button type="button" className="tf-link ml-vista" onClick={() => scegli('metro')}>Vedi la mappa ›</button></div>
         {!aperti.length && <p className="empty">Nessun percorso aperto. Un percorso nasce quando un passo «nasce da» un altro: per esempio un esame prescritto da una visita.</p>}
         {aperti.map((p) => <LineaMetro key={p.radice.id} p={p} c={c} apri={apri} />)}
         {(() => { const sc = diarioSciolto(aperti, c); return sc.length > 0 && (
