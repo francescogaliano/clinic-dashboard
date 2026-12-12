@@ -62,7 +62,7 @@ export function FoglioEmergenza({ d }: { d: Dati }) {
         {p.telefono && <p style={{ color: 'var(--ink-3)', fontSize: 13 }}>📞 {p.telefono}</p>}
       </div>
       <h3>Allergie</h3><ul><li>{p.allergie || 'non indicate'}</li></ul>
-      <h3>Condizioni attive</h3><ul>{condizioni.length ? condizioni.map((c) => <li key={c.id}>{c.nome}{c.note && <small> ({c.note})</small>}</li>) : <li>nessuna registrata</li>}</ul>
+      <h3>Diagnosi in corso</h3><ul>{condizioni.length ? condizioni.map((c) => <li key={c.id}>{c.nome}{c.note && <small> ({c.note})</small>}</li>) : <li>nessuna registrata</li>}</ul>
       <h3>Terapia in corso</h3><ul>{d.farmaci.filter((f) => !f.sospeso).map((f) => <li key={f.id}>{f.nome}{f.dose && ` ${f.dose}`}{f.freq && ` — ${f.freq}`}{f.perche && <small> ({f.perche})</small>}</li>)}</ul>
       {d.presidi.length > 0 && <><h3>Apparecchi / presidi</h3><ul>{d.presidi.map((x) => <li key={x.id}>{x.nome}</li>)}</ul></>}
       <h3>Medico curante</h3><ul><li><b>{p.mdb_nome || '—'}</b>{p.mdb_indirizzo && ` · ${p.mdb_indirizzo}`}{p.mdb_telefono && ` · ☎ ${p.mdb_telefono}`}{p.mdb_cellulare && ` · 📱 ${p.mdb_cellulare}`}</li></ul>

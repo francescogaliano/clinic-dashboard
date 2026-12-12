@@ -13,11 +13,11 @@ import { TIPI_EVENTO, corto, oggiIso } from './comuni';
 import { azioni } from './dati';
 import { percorsi } from './Percorsi';
 import { serie, type Serie } from './Valori';
+import { cureDi, daChiedere, proposteCure, proposteReferti, refertiDi, TIPI_REFERTO } from './legamiCondizione';
 import { comeStaAndando } from './Panoramica';
 import type { Comuni } from './Quadro';
 import type { Banda } from './Pannello';
 
-const REFERTI = new Set(['esame', 'imaging', 'visita']);
 const numero = (v: number) => v.toLocaleString('it-IT', { maximumFractionDigits: 2 });
 const breve = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }).replace('.', '');
 function daQuanto(dal: string): string {
@@ -28,19 +28,24 @@ function daQuanto(dal: string): string {
   return mesi < 1 ? 'da questo mese' : mesi === 1 ? 'da 1 mese' : mesi < 24 ? `da ${mesi} mesi` : `da ${Math.floor(mesi / 12)} anni`;
 }
 
-/* ---- cosa sta attorno a una condizione: il suo percorso, le cure, i referti, i valori */
-function intorno(p: Condizione, c: Comuni) {
+/* ---- cosa sta attorno a una condizione: i SUOI legami (0024), scelti dall'utente, e le proposte.
+   Niente più dall'area: sotto «pressione alta» usciva la statina del colesterolo. */
+export function intorno(p: Condizione, c: Comuni) {
   const { d } = c;
+  const oggi = oggiIso();
   const perc = percorsi(d).find((x) => x.cond.some((y) => y.id === p.id)) ?? null;
-  /* le cure: quelle nate nel suo percorso; senza percorso, quelle della sua area */
-  const curePerc = perc ? perc.ter.filter((t) => t.tipo === 'avvio' && !t.f.sospeso).map((t) => t.f) : [];
-  const cure: Farmaco[] = curePerc.length ? curePerc : d.farmaci.filter((f) => !f.sospeso && f.aree.includes(p.area));
-  const delPercorso = curePerc.length > 0;
-  const referti = d.eventi.filter((e) => REFERTI.has(e.tipo) && e.aree.includes(p.area) && e.data <= oggiIso())
-    .sort((a, b) => b.data.localeCompare(a.data));
+  const delPercorso = new Set(perc ? perc.ter.filter((t) => t.tipo === 'avvio').map((t) => t.f.id) : []);
+  const cure = cureDi(p, d.farmaci);
+  const referti = refertiDi(p, d.eventi, oggi);
+  const propCure = proposteCure(p, d.farmaci, delPercorso);
+  const propRef = proposteReferti(p, d.eventi, d.misure, oggi);
   const tutte = serie(d.analiti, d.misure);
   const scelta = p.analita_id ? tutte.find((s) => s.a.id === p.analita_id) ?? null : null;
-  return { perc, cure, delPercorso, referti, serie: tutte.filter((s) => s.a.aree.includes(p.area)), scelta };
+  /* i valori dei suoi referti (per scegliere cosa seguire), e quelli dell'area finché non ne ha */
+  const suoi = new Set(referti.map((e) => e.id));
+  const daiReferti = tutte.filter((s) => s.misure.some((m) => m.evento_id && suoi.has(m.evento_id)));
+  return { perc, cure, referti, propCure, propRef, proposte: propCure.length + propRef.length, scelta,
+    serie: daiReferti.length ? daiReferti : scelta ? [] : tutte.filter((s) => s.a.aree.includes(p.area)) };
 }
 
 /** Una lineetta fra i valori registrati, sulla sua scala: l'andamento, non un giudizio. */
@@ -78,12 +83,12 @@ export function useCondividi(c: Comuni) {
 function RiepilogoBreve({ c }: { c: Comuni }) {
   const righe = comeStaAndando(c.d);
   const { condividi, fatto } = useCondividi(c);
-  const primo = righe.find((x) => x.startsWith('Condizioni registrate')) ?? righe[0] ?? '';
+  const primo = righe.find((x) => x.startsWith('Diagnosi registrate')) ?? righe[0] ?? '';
   return (
     <section className="og-box qc-riep-b" aria-label="Riepilogo per il medico">
       <div className="qc-riep-t">
         <span className="qc-pal" style={{ ['--c' as string]: 'var(--visita)' } as CSSProperties} aria-hidden="true">🏥</span>
-        <span><b>Riepilogo per il medico</b><small>condizioni, cure, ultimi 30 giorni, prossimi impegni</small></span>
+        <span><b>Riepilogo per il medico</b><small>diagnosi, cure, ultimi 30 giorni, prossimi impegni</small></span>
       </div>
       {primo && <p className="qc-riep-p">«{primo.length > 190 ? `${primo.slice(0, 190).replace(/\s+\S*$/, '')}…` : primo}»</p>}
       <div className="qc-az">
@@ -103,6 +108,8 @@ export function QuadroPagina({ c }: { c: Comuni }) {
   const [vediRisolte, setVediRisolte] = useState(false);
   const areeQui = aree.tutte.filter((a) => inCorso.some((p) => p.area === a.id));
   const mostrate = (vediRisolte ? risolte : inCorso).filter((p) => !filtro || p.area === filtro);
+  const daConfermare = inCorso.map((p) => ({ p, n: intorno(p, c).proposte })).filter((x) => x.n > 0);
+  const totProposte = daConfermare.reduce((t, x) => t + x.n, 0);
   return (
     <div className="qc">
       {!vediRisolte && <RiepilogoBreve c={c} />}
@@ -110,19 +117,26 @@ export function QuadroPagina({ c }: { c: Comuni }) {
         <div className="qc-aree" style={{ gridTemplateColumns: `repeat(${Math.min(3, areeQui.length)}, minmax(0, 1fr))` }}>
           {areeQui.map((a) => {
             const qui = inCorso.filter((p) => p.area === a.id);
-            const cure = d.farmaci.filter((f) => !f.sospeso && f.aree.includes(a.id)).length;
+            const cure = d.farmaci.filter((f) => !f.sospeso && qui.some((p) => p.id === f.condizione_id)).length;
             const on = filtro === a.id;
             return (
               <button key={a.id} type="button" aria-pressed={on} className={`qc-area${on ? ' on' : ''}${filtro && !on ? ' spenta' : ''}`}
                 style={{ ['--c' as string]: a.colore } as CSSProperties} onClick={() => setFiltro(on ? null : a.id)}>
                 <span className="qc-pal" aria-hidden="true">{aree.icona(a.id)}</span>
                 <b>{a.nome}</b>
-                <small>{qui.length} {qui.length === 1 ? 'condizione' : 'condizioni'} · {cure} {cure === 1 ? 'cura' : 'cure'}</small>
+                <small>{qui.length} diagnosi · {cure} {cure === 1 ? 'cura' : 'cure'}</small>
               </button>
             );
           })}
         </div>
       )}
+      {!vediRisolte && daConfermare.length > 0 && (
+        <button type="button" className="qc-banner" onClick={() => c.vai('condizione', daConfermare[0]!.p.id)}>
+          <i className="qc-pal-m tratt" aria-hidden="true" style={{ borderColor: 'var(--terapia)' }}>💡</i>
+          <span><b>{totProposte} {totProposte === 1 ? 'legame da confermare' : 'legami da confermare'}</b>
+            <small>cure e referti che sembrano di {daConfermare.length === 1 ? daConfermare[0]!.p.nome.toLowerCase() : `${daConfermare.length} diagnosi`}: decidi tu</small></span>
+          <span aria-hidden="true">›</span>
+        </button>)}
       {vediRisolte && <p className="tf-lab">Risolte · {risolte.length}</p>}
       {mostrate.length === 0 && <p className="empty">{vediRisolte ? 'Nessuna diagnosi risolta.' : 'Nessuna diagnosi registrata: si aggiungono dalla scheda di una visita, o qui sotto se sono già note.'}</p>}
       {mostrate.map((p) => <Scheda key={p.id} p={p} c={c} />)}
@@ -150,9 +164,9 @@ function Scheda({ p, c }: { p: Condizione; c: Comuni }) {
         <span className="qc-sc-t"><b>{p.nome}</b><small>{aree.icona(p.area)} {daQuanto(p.dal)}{p.stato !== 'attivo' ? ` · ${p.stato}` : ''}</small></span>
         <span className="qc-sc-corpo">
           <span className="qc-sc-sx">
-            <small className="qc-lab">{x.delPercorso ? 'Si segue con' : x.cure.length ? 'Cure dell’area' : 'Cure'}</small>
+            <small className="qc-lab">Si cura con</small>
             {x.cure.length ? <span className="qc-chips">{x.cure.map((f) => <span key={f.id} className="qc-chip"><i aria-hidden="true">💊</i>{f.nome}</span>)}</span>
-              : <span className="qc-vuoto">nessuna cura registrata</span>}
+              : <span className="qc-vuoto">{x.propCure.length ? 'da confermare' : 'nessuna cura collegata'}</span>}
             {p.note && <span className="qc-nota-m">«{p.note}»</span>}
           </span>
           <span className="qc-sc-dx">
@@ -162,17 +176,18 @@ function Scheda({ p, c }: { p: Condizione; c: Comuni }) {
               <Lineetta s={x.scelta} />
               <small className="qc-quando">{breve(ultimo(x.scelta).data)} · {x.scelta.misure.length} {x.scelta.misure.length === 1 ? 'misura' : 'misure'}</small>
             </> : ref ? <>
-              <small className="qc-lab">Ultimo referto</small>
+              <small className="qc-lab">Ultimo referto suo</small>
               <span className="qc-ref">{ref.tit || TIPI_EVENTO[ref.tipo]?.eti}</span>
               <small className="qc-quando">{breve(ref.data)}{valoriDi(ref) ? ` · ${valoriDi(ref)} ${valoriDi(ref) === 1 ? 'valore' : 'valori'}` : ''}</small>
-            </> : <><small className="qc-lab">Referti</small><span className="qc-vuoto">ancora nessuno</span></>}
+            </> : <><small className="qc-lab">Referti</small><span className="qc-vuoto">nessuno collegato</span></>}
           </span>
         </span>
       </button>
       <div className="qc-sc-piede">
         {x.perc ? <button type="button" onClick={() => vai('percorso', x.perc!.radice.id)}>Percorso: {nomeP} ›</button>
           : <span className="qc-vuoto">nessun percorso</span>}
-        <span>{x.referti.length} {x.referti.length === 1 ? 'referto' : 'referti'}</span>
+        {x.proposte > 0 ? <button type="button" className="qc-da-conf" onClick={() => vai('condizione', p.id)}>{x.proposte} da confermare ›</button>
+          : <span>{x.referti.length} {x.referti.length === 1 ? 'referto suo' : 'referti suoi'}</span>}
       </div>
     </div>
   );
@@ -225,42 +240,87 @@ export function CondizionePagina({ p, c }: { p: Condizione; c: Comuni }) {
         </> : <p className="empty">Nessun valore registrato per {aree.nome(p.area)}.</p>}
       </section>
 
-      {x.cure.length > 0 && <>
-        <p className="tf-lab">{x.delPercorso ? 'Si segue con' : 'Cure dell’area'}</p>
-        <div className="og-box qc-righe">
-          {x.cure.map((f) => (
-            <button key={f.id} type="button" className="qc-riga" onClick={() => vai('farmaco', f.id)}>
-              <i className="qc-pal-m" aria-hidden="true" style={{ borderColor: 'var(--terapia)' }}>💊</i>
-              <span><b>{[f.nome, f.dose].filter(Boolean).join(' ')}</b><small>{[f.freq, f.dal && `dal ${corto(f.dal)}`].filter(Boolean).join(' · ')}</small></span>
-              <span aria-hidden="true">›</span>
-            </button>))}
-        </div>
-      </>}
+      <p className="tf-lab">Si cura con</p>
+      <div className="og-box qc-righe">
+        {x.cure.map((f) => (
+          <button key={f.id} type="button" className="qc-riga" onClick={() => vai('farmaco', f.id)}>
+            <i className="qc-pal-m" aria-hidden="true" style={{ borderColor: 'var(--terapia)' }}>💊</i>
+            <span><b>{[f.nome, f.dose].filter(Boolean).join(' ')}</b><small>{[f.freq, f.dal && `dal ${corto(f.dal)}`].filter(Boolean).join(' · ')}</small></span>
+            <span aria-hidden="true">›</span>
+          </button>))}
+        {!x.cure.length && !x.propCure.length && <p className="qc-vuoto qc-pad">Nessuna cura collegata a questa diagnosi.</p>}
+        {x.propCure.map(({ f, perche }) => (
+          <Proposta key={f.id} ico="💊" col="var(--terapia)" tit={`${f.nome} è per ${p.nome.toLowerCase()}?`}
+            perche={`${perche} Se non ne sei sicuro, lo chiedi al medico.`} puo={puoScrivere}
+            si={() => esegui(azioni.curaPer(f.id, p.id))} no={() => esegui(azioni.scarta(p.id, f.id))}
+            nonSo={() => esegui(azioni.curaPer(f.id, null, true))} />))}
+        {puoScrivere && <Collega etichetta="Collega una cura" voci={d.farmaci.filter((f) => !f.sospeso && f.condizione_id !== p.id).map((f) => ({
+          id: f.id, tit: f.nome, sotto: f.condizione_id ? `ora per ${d.condizioni.find((y) => y.id === f.condizione_id)?.nome ?? 'un’altra diagnosi'}` : f.condizione_da_chiedere ? 'da chiedere al medico' : 'per nessuna diagnosi',
+        }))} vuoto="Non ci sono altre cure in corso." scegli={(id) => esegui(azioni.curaPer(id, p.id))} />}
+      </div>
 
-      {x.referti.length > 0 && <>
-        <p className="tf-lab">Referti · {x.referti.length}</p>
-        <div className="og-box qc-righe">
-          {x.referti.slice(0, 6).map((e) => (
-            <button key={e.id} type="button" className="qc-riga" onClick={() => vai('storia', e.id)}>
-              <i className="qc-pal-m" aria-hidden="true" style={{ borderColor: TIPI_EVENTO[e.tipo]?.colore }}>{aree.icona(p.area)}</i>
+      <p className="tf-lab">Referti suoi · {x.referti.length}</p>
+      <div className="og-box qc-righe">
+        {x.referti.slice(0, 8).map((e) => (
+          <div key={e.id} className="qc-riga-c">
+            <button type="button" className="qc-riga" onClick={() => vai('storia', e.id)}>
+              <i className="qc-pal-m" aria-hidden="true" style={{ borderColor: TIPI_EVENTO[e.tipo]?.colore }}>{TIPI_EVENTO[e.tipo]?.icona ?? aree.icona(p.area)}</i>
               <span><b>{e.tit || TIPI_EVENTO[e.tipo]?.eti}</b><small>{[e.dove, corto(e.data)].filter(Boolean).join(' · ')}</small></span>
               <span aria-hidden="true">›</span>
-            </button>))}
-          {x.referti.length > 6 && <button type="button" className="qc-riga" onClick={() => vai('documenti')}><span><small>e altri {x.referti.length - 6} nell’archivio</small></span><span aria-hidden="true">›</span></button>}
-        </div>
-      </>}
+            </button>
+            {puoScrivere && <button type="button" className="qc-togli" aria-label={`Scollega ${e.tit || 'il referto'}`} onClick={() => void esegui(azioni.togliReferto(p.id, e.id))}>✕</button>}
+          </div>))}
+        {x.referti.length > 8 && <p className="qc-vuoto qc-pad">e altri {x.referti.length - 8}</p>}
+        {!x.referti.length && !x.propRef.length && <p className="qc-vuoto qc-pad">Nessun referto collegato: collegali da qui o dalla scheda del referto.</p>}
+        {x.propRef.map(({ e, perche }) => (
+          <Proposta key={e.id} ico={TIPI_EVENTO[e.tipo]?.icona ?? '🧪'} col={TIPI_EVENTO[e.tipo]?.colore ?? 'var(--esame)'} tit={`${e.tit || TIPI_EVENTO[e.tipo]?.eti}, ${corto(e.data)}: è suo?`}
+            perche={perche} puo={puoScrivere} si={() => esegui(azioni.collegaReferto(p.id, e.id))} no={() => esegui(azioni.scarta(p.id, e.id))} />))}
+        {puoScrivere && <Collega etichetta="Collega un referto" voci={d.eventi.filter((e) => TIPI_REFERTO.has(e.tipo) && e.data <= oggiIso() && !p.referti.includes(e.id))
+          .sort((a, b) => b.data.localeCompare(a.data)).slice(0, 15).map((e) => ({ id: e.id, tit: e.tit || TIPI_EVENTO[e.tipo]?.eti || 'Referto', sotto: [corto(e.data), e.dove].filter(Boolean).join(' · ') }))}
+          vuoto="Non ci sono altri referti registrati." scegli={(id) => esegui(azioni.collegaReferto(p.id, id))} />}
+      </div>
 
       <section className="og-box qc-fondo">
         {p.note && <><small className="qc-lab">Nota del medico</small><p className="qc-nota-m">«{p.note}»</p></>}
         <div className="qc-legami">
           <span>nasce da {origine ? <button type="button" className="tf-link" onClick={() => vai('storia', origine.id)}>{origine.tit || TIPI_EVENTO[origine.tipo]?.eti}, {corto(origine.data)} ›</button>
             : puoScrivere ? <button type="button" className="tf-link" onClick={() => modifica('condizioni', p.id)}>+ collega la visita</button> : '—'}</span>
-          {x.perc && <span>si segue nel <button type="button" className="tf-link" onClick={() => vai('percorso', x.perc!.radice.id)}>percorso {nomeP} ›</button></span>}
+          {x.perc ? <span>si segue nel <button type="button" className="tf-link" onClick={() => vai('percorso', x.perc!.radice.id)}>percorso {nomeP} ›</button></span>
+            : <span className="qc-vuoto">nessun percorso: nasce dal percorso della visita d’origine</span>}
         </div>
         {puoScrivere && <button type="button" className="og-sec" style={{ marginTop: 10 }} onClick={() => modifica('condizioni', p.id)}>Modifica la diagnosi</button>}
       </section>
     </div>
   );
+}
+
+/** Una proposta da confermare: Quadro l'ha trovata nei fatti registrati, decide l'utente. */
+function Proposta({ ico, col, tit, perche, puo, si, no, nonSo }: {
+  ico: string; col: string; tit: string; perche: string; puo: boolean;
+  si: () => Promise<unknown>; no: () => Promise<unknown>; nonSo?: () => Promise<unknown>;
+}) {
+  return (
+    <div className="qc-prop">
+      <div className="qc-prop-t"><i className="qc-pal-m tratt" aria-hidden="true" style={{ borderColor: col }}>{ico}</i><span><b>{tit}</b><small>{perche}</small></span></div>
+      {puo && <div className="qc-prop-az">
+        <button type="button" className="og-prim" onClick={() => void si()}>Sì</button>
+        <button type="button" className="og-sec" onClick={() => void no()}>No</button>
+        {nonSo && <button type="button" className="og-sec lungo" onClick={() => void nonSo()}>Non lo so</button>}
+      </div>}
+      {nonSo && <p className="qc-nota">Con «Non lo so» la domanda va in <b>cosa portare al medico</b> per la prossima visita.</p>}
+    </div>
+  );
+}
+
+/** «＋ Collega…»: si apre un elenco da cui scegliere. */
+function Collega({ etichetta, voci, vuoto, scegli }: { etichetta: string; voci: { id: string; tit: string; sotto: string }[]; vuoto: string; scegli: (id: string) => Promise<unknown> }) {
+  const [aperto, setAperto] = useState(false);
+  return <>
+    <button type="button" className="qc-collega" aria-expanded={aperto} onClick={() => setAperto(!aperto)}><i aria-hidden="true">{aperto ? '−' : '＋'}</i>{etichetta}</button>
+    {aperto && (voci.length ? <div className="qc-scegli">{voci.map((v) => (
+      <button key={v.id} type="button" onClick={() => { setAperto(false); void scegli(v.id); }}><b>{v.tit}</b><small>{v.sotto}</small></button>))}</div>
+      : <p className="qc-vuoto qc-pad">{vuoto}</p>)}
+  </>;
 }
 
 /** Il grafico dei valori: punti con il valore e la data, e una riga tratteggiata dove è iniziata una cura. */
@@ -301,6 +361,48 @@ export function RiepilogoPagina({ c }: { c: Comuni }) {
       <div className="og-box">{comeStaAndando(c.d).map((x, i) => <p key={i} className="qc-riep">{x}</p>)}</div>
       <div className="qc-az"><button type="button" className="og-prim" onClick={() => void condividi()}>Condividi</button></div>
       {fatto && <p className="qc-nota" role="status">{fatto}</p>}
+    </div>
+  );
+}
+
+/** Nella scheda di una cura: per quale diagnosi si prende. La sceglie l'utente; «Non lo so» diventa una domanda per il medico. */
+export function PerQualeDiagnosi({ f, c }: { f: Farmaco; c: Comuni }) {
+  const { d, aree, vai, esegui, puoScrivere } = c;
+  const [cambia, setCambia] = useState(false);
+  const cond = f.condizione_id ? d.condizioni.find((p) => p.id === f.condizione_id) : null;
+  const scelte = d.condizioni.filter((p) => p.stato !== 'risolto' && p.id !== f.condizione_id);
+  const scegliendo = puoScrivere && (cambia || (!cond && !f.condizione_da_chiedere));
+  return (
+    <section className="qc-perq" aria-label="Per quale diagnosi">
+      <small className="qc-lab">Per quale diagnosi</small>
+      {cond ? <button type="button" className="qc-riga" onClick={() => vai('condizione', cond.id)}>
+          <i className="qc-pal-m" aria-hidden="true" style={{ borderColor: aree.colore(cond.area) }}>{aree.icona(cond.area)}</i>
+          <span><b>{cond.nome}</b><small>scelta da te · nel quadro clinico</small></span><span aria-hidden="true">›</span></button>
+        : f.condizione_da_chiedere ? <div className="qc-domanda"><b>Da chiedere al medico</b><small>Hai risposto «Non lo so»: è fra le domande da portare alla prossima visita.</small></div>
+          : <p className="qc-vuoto">Non è indicata. Se il referto o la ricetta non lo dicono, chiedilo al medico.</p>}
+      {scegliendo ? <>
+        {scelte.length > 0 && <div className="qc-chips qc-chips-sc">{scelte.map((p) => (
+          <button key={p.id} type="button" className="qc-chip" onClick={() => { setCambia(false); void esegui(azioni.curaPer(f.id, p.id)); }}>
+            <i aria-hidden="true">{aree.icona(p.area)}</i>{p.nome}</button>))}</div>}
+        {!f.condizione_da_chiedere && <button type="button" className="tf-link" onClick={() => { setCambia(false); void esegui(azioni.curaPer(f.id, null, true)); }}>Non lo so: lo chiedo al medico</button>}
+        {cond && <button type="button" className="tf-link" onClick={() => { setCambia(false); void esegui(azioni.curaPer(f.id, null)); }}>Togli il collegamento</button>}
+      </> : puoScrivere && <button type="button" className="tf-link" onClick={() => setCambia(true)}>{cond ? 'Cambia' : 'Il medico me l’ha detto: scegli la diagnosi'}</button>}
+    </section>
+  );
+}
+
+/** Le domande aperte per il medico («Non lo so»), da portare alla prossima visita. */
+export function DomandeMedico({ c, chiudi }: { c: Comuni; chiudi?: () => void }) {
+  const domande = daChiedere(c.d.farmaci);
+  if (!domande.length) return null;
+  return (
+    <div className="qc-dom">
+      <small className="qc-lab">Domande per il medico</small>
+      {domande.map((f) => (
+        <button key={f.id} type="button" className="qc-dom-r" onClick={() => { chiudi?.(); c.vai('farmaco', f.id); }}>
+          <i className="qc-pal-m tratt" aria-hidden="true" style={{ borderColor: 'var(--terapia)' }}>❓</i>
+          <span><b>A cosa serve {f.nome}?</b><small>per quale diagnosi: quando te lo dice, la scegli qui</small></span><span aria-hidden="true">›</span>
+        </button>))}
     </div>
   );
 }

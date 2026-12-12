@@ -398,6 +398,11 @@ eventi.post('/eventi/:id/fondi', limiteJson, async (c) => {
     db.prepare('UPDATE farmaci SET font_id = ?1 WHERE font_id = ?2').bind(id, da),
     db.prepare('UPDATE farmaci_fasi SET font_id = ?1 WHERE font_id = ?2').bind(id, da),
     db.prepare('UPDATE problemi SET font_id = ?1 WHERE font_id = ?2').bind(id, da),
+    // i legami delle condizioni (0024) passano a chi resta
+    db.prepare(`INSERT INTO problemi_eventi (persona_id, problema_id, evento_id)
+      SELECT persona_id, problema_id, ?1 FROM problemi_eventi WHERE evento_id = ?2 ON CONFLICT DO NOTHING`).bind(id, da),
+    db.prepare(`INSERT INTO problemi_scartati (persona_id, problema_id, evento_id)
+      SELECT persona_id, problema_id, ?1 FROM problemi_scartati WHERE evento_id = ?2 ON CONFLICT DO NOTHING`).bind(id, da),
     db.prepare('DELETE FROM eventi WHERE id = ?').bind(da),
     voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'eventi/' + id, dettaglio: { unito: da } }),
   ]);

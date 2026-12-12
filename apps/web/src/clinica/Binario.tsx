@@ -16,6 +16,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { catenaDi, daPortare } from './catena';
+import { DomandeMedico } from './QuadroClinico';
 import { TIPI_EVENTO, corto, gg, oggiIso } from './comuni';
 import type { Comuni } from './Quadro';
 import { esitoAtteso } from './Esito';
@@ -194,8 +195,9 @@ function FoglioPasso({ r, catena, visita, chiesti, c, scegli, apri, chiudi }: {
             </button>); })}
           {pn && !chiesti.length && <p className="bin-f-nota">Da quella visita non è nato nessun altro passo.</p>}
           {tuoi.length > 0 && <p className="bin-f-tuoi"><small>Scritto da te</small>{tuoi.join(' · ')}</p>}
+          {daFare && <DomandeMedico c={c} chiudi={chiudi} />}
           {daFare && <button type="button" className="bin-port" onClick={() => { chiudi(); c.vai('riepilogo'); }}>
-            <span className="bin-port-t"><b>Riepilogo per il medico</b><small>condizioni, cure e ultimi 30 giorni, da leggere o mostrare</small></span>
+            <span className="bin-port-t"><b>Riepilogo per il medico</b><small>diagnosi, cure e ultimi 30 giorni, da leggere o mostrare</small></span>
             <span className="tf-vai" aria-hidden="true">›</span></button>}
         </section>
       )}

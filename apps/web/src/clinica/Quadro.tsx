@@ -306,9 +306,9 @@ function testaVoce(v: Voce | null, c: Comuni): { titolo: string; sotto?: string;
     return { titolo: nomeP, sotto: `Percorso · ${n} ${n === 1 ? 'passo' : 'passi'} · dal ${corto(p.dal)}${aperti.length ? ` · ${aperti.length} da fare` : ''}` };
   }
   if (v.cosa === 'collega') return { titolo: 'Collega a un altro percorso', sotto: nomeP };
-  if (v.cosa === 'quadro') { const n = d.condizioni.filter((p) => p.stato !== 'risolto').length; return { titolo: 'Quadro clinico', sotto: `${n} ${n === 1 ? 'condizione in corso' : 'condizioni in corso'}` }; }
+  if (v.cosa === 'quadro') { const n = d.condizioni.filter((p) => p.stato !== 'risolto').length; return { titolo: 'Quadro clinico', sotto: `${n} diagnosi in corso` }; }
   if (v.cosa === 'riepilogo') return { titolo: 'Riepilogo per il medico' };
-  if (v.cosa === 'condizione') { const p = d.condizioni.find((x) => x.id === v.id); return p ? bandaCondizione(p, c) : { titolo: 'Condizione' }; }
+  if (v.cosa === 'condizione') { const p = d.condizioni.find((x) => x.id === v.id); return p ? bandaCondizione(p, c) : { titolo: 'Diagnosi' }; }
   if (v.cosa === 'diario') return { titolo: 'Diario', sotto: 'episodi e terapie che non stanno in un percorso' };
   if (v.cosa === 'farmaco') { const f = d.farmaci.find((x) => x.id === v.id); return { titolo: f?.nome ?? 'Farmaco', sotto: f ? (f.sospeso ? `sospeso il ${corto(f.sospeso.data)}` : f.dal ? `terapia dal ${corto(f.dal)}` : 'terapia') : undefined }; }
   return { titolo: 'Valore' };

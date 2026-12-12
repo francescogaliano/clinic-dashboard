@@ -33,7 +33,7 @@ async function areeValide(db: D1Database, personaId: string, aree: string[]): Pr
 type RigaFarmaco = {
   id: string; nome: string; principio: string; perche: string; dose: string; freq: string; orari_json: string; sett: string;
   nota: string; dal: string; fine: string; trattamento: string; unita: string; font_id: string | null;
-  conteggio_q: number | null; conteggio_data: string | null; sospeso_data: string | null; sospeso_motivo: string;
+  conteggio_q: number | null; conteggio_data: string | null; problema_id: string | null; problema_da_chiedere: number; sospeso_data: string | null; sospeso_motivo: string;
 };
 type RigaFase = { id: string; farmaco_id: string; dal: string; dose: string; freq: string; nota: string; font_id: string | null; sospesa: number; causa: string };
 
@@ -58,6 +58,7 @@ async function caricaFarmaci(db: D1Database, personaId: string, soloId?: string)
     orari: JSON.parse(r.orari_json) as string[], sett: r.sett, nota: r.nota, dal: r.dal, fine: r.fine,
     trattamento: r.trattamento, unita: r.unita, aree: areeDi.get(r.id) ?? [], origine_id: r.font_id,
     scorta_quantita: r.conteggio_q, scorta_data: r.conteggio_data ?? '',
+    condizione_id: r.problema_id, condizione_da_chiedere: Boolean(r.problema_da_chiedere),
     sospeso: r.sospeso_data ? { data: r.sospeso_data, motivo: r.sospeso_motivo } : null,
     fasi: fasiDi.get(r.id) ?? [],
   }));
@@ -73,15 +74,24 @@ farmaci.get('/persone/:id/farmaci', async (c) => {
 
 /* ---------------------------------------------------------- scrittura */
 
+/** La condizione di una cura: della STESSA persona, e mai insieme a «non lo so». */
+async function verificaPerCondizione(db: D1Database, personaId: string, m: { condizione_id?: string | null | undefined; condizione_da_chiedere?: boolean | undefined }): Promise<string | null> {
+  if (m.condizione_id && m.condizione_da_chiedere) return 'O una condizione o «non lo so»: non tutte e due';
+  if (m.condizione_id && !(await dellaPersona(db, 'problemi', m.condizione_id, personaId))) return 'Condizione non valida';
+  return null;
+}
+
 /** Campi API -> colonne. Elenco chiuso: nessun nome di colonna arriva dalla richiesta. */
 const COLONNE = {
   nome: 'nome', principio: 'principio', perche: 'perche', dose: 'dose', freq: 'freq', sett: 'sett', nota: 'nota',
   dal: 'dal', fine: 'fine', trattamento: 'trattamento', unita: 'unita', origine_id: 'font_id',
   scorta_quantita: 'conteggio_q', scorta_data: 'conteggio_data',
+  condizione_id: 'problema_id', condizione_da_chiedere: 'problema_da_chiedere',
 } as const;
 
 function valoreColonna(k: keyof typeof COLONNE, v: unknown): unknown {
   if (k === 'scorta_data') return v === '' ? null : v;
+  if (k === 'condizione_da_chiedere') return v ? 1 : 0;
   return v ?? null;
 }
 
@@ -100,13 +110,15 @@ farmaci.post('/persone/:id/farmaci', limiteJson, async (c) => {
   const f = d.data;
   if (!(await areeValide(c.env.DB, acc.personaId, f.aree))) return c.json({ errore: 'Area non valida' }, 400);
   if (f.origine_id && !(await dellaPersona(c.env.DB, 'eventi', f.origine_id, acc.personaId))) return c.json({ errore: 'Visita di prescrizione non valida' }, 400);
+  const errC = await verificaPerCondizione(c.env.DB, acc.personaId, f);
+  if (errC) return c.json({ errore: errC }, 400);
   const id = nuovoId('fa');
   await c.env.DB.batch([
     c.env.DB.prepare(
-      `INSERT INTO farmaci (id, persona_id, nome, principio, perche, dose, freq, orari_json, sett, nota, dal, fine, trattamento, unita, font_id, conteggio_q, conteggio_data)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO farmaci (id, persona_id, nome, principio, perche, dose, freq, orari_json, sett, nota, dal, fine, trattamento, unita, font_id, conteggio_q, conteggio_data, problema_id, problema_da_chiedere)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(id, acc.personaId, f.nome, f.principio, f.perche, f.dose, f.freq, JSON.stringify(f.orari), f.sett, f.nota, f.dal, f.fine,
-      f.trattamento, f.unita, f.origine_id, f.scorta_quantita, f.scorta_data || null),
+      f.trattamento, f.unita, f.origine_id, f.scorta_quantita, f.scorta_data || null, f.condizione_id, f.condizione_da_chiedere ? 1 : 0),
     ...righeAree(c.env.DB, id, acc.personaId, f.aree),
     voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: 'farmaci/' + id }),
   ]);
@@ -123,6 +135,11 @@ farmaci.patch('/farmaci/:id', limiteJson, async (c) => {
   const m = d.data;
   if (m.aree && !(await areeValide(c.env.DB, acc.personaId, m.aree))) return c.json({ errore: 'Area non valida' }, 400);
   if (m.origine_id && !(await dellaPersona(c.env.DB, 'eventi', m.origine_id, acc.personaId))) return c.json({ errore: 'Visita di prescrizione non valida' }, 400);
+  const errC = await verificaPerCondizione(c.env.DB, acc.personaId, m);
+  if (errC) return c.json({ errore: errC }, 400);
+  // scegliere la condizione chiude la domanda; «non lo so» toglie la scelta
+  if (m.condizione_id && m.condizione_da_chiedere === undefined) m.condizione_da_chiedere = false;
+  if (m.condizione_da_chiedere && m.condizione_id === undefined) m.condizione_id = null;
   const campi = (Object.keys(COLONNE) as (keyof typeof COLONNE)[]).filter((k) => m[k] !== undefined);
   const istruzioni: D1PreparedStatement[] = [];
   if (campi.length || m.orari) {

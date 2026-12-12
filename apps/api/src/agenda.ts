@@ -377,7 +377,8 @@ agenda.post('/eventi/:id/da-fare', async (c) => {
       (SELECT COUNT(*) FROM misure WHERE evento_id = ?1) AS valori,
       (SELECT COUNT(*) FROM allegati WHERE evento_id = ?1) AS documenti,
       (SELECT COUNT(*) FROM esiti_evento WHERE evento_id = ?1) AS esito,
-      (SELECT COUNT(*) FROM collegamenti WHERE da_evento = ?1) + (SELECT COUNT(*) FROM eventi_collegati WHERE a = ?1 OR b = ?1) AS legami,
+      (SELECT COUNT(*) FROM collegamenti WHERE da_evento = ?1) + (SELECT COUNT(*) FROM eventi_collegati WHERE a = ?1 OR b = ?1)
+        + (SELECT COUNT(*) FROM problemi_eventi WHERE evento_id = ?1) AS legami,
       (SELECT COUNT(*) FROM nomi_percorso WHERE radice_id = ?1) + (SELECT COUNT(*) FROM percorsi_conclusi WHERE radice_id = ?1) AS percorso,
       (SELECT COUNT(*) FROM richieste_valori WHERE evento_id = ?1 OR da_id = ?1) AS richieste`).bind(id)
     .first<{ nati: number; valori: number; documenti: number; esito: number; legami: number; percorso: number; richieste: number }>();

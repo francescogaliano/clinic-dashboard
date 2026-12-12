@@ -614,6 +614,10 @@ const CampiFarmaco = z.object({
   origine_id: z.string().max(60).nullable(),   // la visita che l'ha prescritta
   scorta_quantita: z.number().finite().nonnegative().nullable(),
   scorta_data: DataIsoOVuota,
+  /* 0024: per quale condizione si prende, scelto dall'utente. «Non lo so» (da_chiedere)
+     resta come domanda per il medico; le due cose insieme le rifiuta il database. */
+  condizione_id: z.string().max(60).nullable(),
+  condizione_da_chiedere: z.boolean(),
 });
 export const NuovoFarmaco = CampiFarmaco.extend({
   principio: CampiFarmaco.shape.principio.default(''),
@@ -631,6 +635,8 @@ export const NuovoFarmaco = CampiFarmaco.extend({
   origine_id: CampiFarmaco.shape.origine_id.default(null),
   scorta_quantita: CampiFarmaco.shape.scorta_quantita.default(null),
   scorta_data: CampiFarmaco.shape.scorta_data.default(''),
+  condizione_id: CampiFarmaco.shape.condizione_id.default(null),
+  condizione_da_chiedere: CampiFarmaco.shape.condizione_da_chiedere.default(false),
 });
 export type NuovoFarmaco = z.input<typeof NuovoFarmaco>;
 export const ModificaFarmaco = CampiFarmaco.partial().refine((m) => Object.keys(m).length > 0, 'Nessun campo da modificare');
@@ -674,6 +680,7 @@ export const Farmaco = z.object({
   orari: z.array(z.string()), sett: z.string(), nota: z.string(), dal: z.string(), fine: z.string(),
   trattamento: z.string(), unita: z.string(), aree: z.array(z.string()), origine_id: z.string().nullable(),
   scorta_quantita: z.number().nullable(), scorta_data: z.string(),
+  condizione_id: z.string().nullable(), condizione_da_chiedere: z.boolean(),
   sospeso: z.object({ data: z.string(), motivo: z.string() }).nullable(),
   fasi: z.array(Fase),
 });
@@ -903,6 +910,8 @@ export const Condizione = z.object({
   id: z.string(), nome: z.string(), area: z.string(), disciplina: z.string(), dal: z.string(),
   stato: z.enum(STATI_CONDIZIONE), tipo_esito: z.string(), note: z.string(), origine_id: z.string().nullable(),
   analita_id: z.string().nullable(),
+  /* 0024: i referti collegati dall'utente e le proposte a cui ha detto «No» (id di cure o referti) */
+  referti: z.array(z.string()), scartati: z.array(z.string()),
 });
 export type Condizione = z.infer<typeof Condizione>;
 

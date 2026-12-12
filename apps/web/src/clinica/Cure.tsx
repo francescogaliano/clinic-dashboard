@@ -4,6 +4,7 @@
  * preso; nessun calcolo di dose, nessun consiglio («parlane col medico»).
  */
 
+import { PerQualeDiagnosi } from './QuadroClinico';
 import type { Farmaco } from '@quadro/shared';
 import { corto, oggiIso } from './comuni';
 import type { Comuni } from './Quadro';
@@ -126,6 +127,7 @@ function Scheda({ f, c, aperta, apri, nelPannello }: { f: Farmaco; c: Comuni; ap
       {aperta && (
         <div className="fcard-body">
           {dl.length > 0 && <dl className="fcard-dl">{dl.map(([t, v]) => <div key={t}><dt>{t}</dt><dd>{v}</dd></div>)}</dl>}
+          {!f.sospeso && <PerQualeDiagnosi f={f} c={c} />}
           {fasi.length > 0 && (
             <div style={{ margin: '2px 0 12px' }}>
               <p style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em', color: 'var(--ink-3)', marginBottom: 6 }}>Percorso della dose</p>

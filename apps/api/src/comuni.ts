@@ -42,7 +42,7 @@ export async function accessoRiga(c: Context<Contesto>, tabella: 'eventi' | 'ana
 }
 
 /** La riga appartiene alla persona? (riferimenti fra dati: mai verso un'altra persona) */
-export async function dellaPersona(db: D1Database, tabella: 'eventi' | 'analiti' | 'scadenze' | 'medici' | 'allegati' | 'farmaci', id: string, personaId: string): Promise<boolean> {
+export async function dellaPersona(db: D1Database, tabella: 'eventi' | 'analiti' | 'scadenze' | 'medici' | 'allegati' | 'farmaci' | 'problemi', id: string, personaId: string): Promise<boolean> {
   const r = await db.prepare(`SELECT persona_id FROM ${tabella} WHERE id = ?`).bind(id).first<{ persona_id: string }>();
   return r?.persona_id === personaId;
 }

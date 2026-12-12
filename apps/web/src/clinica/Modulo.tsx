@@ -101,7 +101,7 @@ const PICKER: [string, string, string, string][] = [
   ['farmaci', '💊 Una medicina', 'var(--terapia)', 'dose, orari, da quando, scorta'],
   ['Scheda', '', '', ''],
   ['documento', '📄 Un documento', 'var(--ink-3)', 'referto, impegnativa, esenzione, tessera'],
-  ['condizioni', '⚕ Una condizione', 'var(--male)', 'diagnosi, problema, come sta andando'],
+  ['condizioni', '⚕ Una diagnosi già nota', 'var(--male)', 'quelle nuove si registrano dalla visita'],
   ['valore', '📊 Un valore', 'var(--esame)', 'pressione, peso, una misura sola'],
   ['medici', '👨‍⚕️ Un medico', 'var(--visita)', 'nella rubrica'],
   ['presidi', '🦻 Un apparecchio o ausilio', 'var(--nota)', 'occhiali, apparecchio acustico'],

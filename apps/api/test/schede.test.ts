@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Analita, Condizione, Evento, Impegno, InvitoCreato, Medico, Persona, Presidio, Spazio, VERSIONI_DOCUMENTI } from '@quadro/shared';
+import { Analita, Condizione, Evento, Farmaco, Impegno, InvitoCreato, Medico, Persona, Presidio, Spazio, VERSIONI_DOCUMENTI } from '@quadro/shared';
 import { client, entraConConsensi, nuovoBanco, type Banco, type Utente } from './aiuti';
 
 /* senza codice fiscale: una data diversa per ogni persona, cosi' non sono doppioni */
@@ -39,7 +39,7 @@ describe('condizioni', () => {
     const anna = await entraConConsensi(b, 'anna@esempio.it');
     const { persona, referto, crea } = await prepara(anna);
     const p = await crea('condizioni', { nome: '  Pressione alta ', area: 'cardio', dal: '2025-06-17', origine_id: referto.id }, Condizione);
-    expect(p).toEqual({ id: p.id, nome: 'Pressione alta', area: 'cardio', disciplina: '', dal: '2025-06-17', stato: 'attivo', tipo_esito: '', note: '', origine_id: referto.id, analita_id: null });
+    expect(p).toEqual({ id: p.id, nome: 'Pressione alta', area: 'cardio', disciplina: '', dal: '2025-06-17', stato: 'attivo', tipo_esito: '', note: '', origine_id: referto.id, analita_id: null, referti: [referto.id], scartati: [] });
     const riga = b.sqlite.prepare('SELECT persona_id, stato, font_id FROM problemi WHERE id = ?').get(p.id);
     expect(riga).toEqual({ persona_id: persona.id, stato: 'attivo', font_id: referto.id });
   });
@@ -98,7 +98,7 @@ describe('condizioni', () => {
     const p = await crea('condizioni', { nome: 'Pressione alta', area: 'cardio', origine_id: referto.id }, Condizione);
     expect((await c.del(`/api/eventi/${referto.id}`)).status).toBe(200);
     const [dopo] = (await (await c.get(`/api/persone/${persona.id}/condizioni`)).json()) as Condizione[];
-    expect(dopo).toEqual({ ...p, origine_id: null });
+    expect(dopo).toEqual({ ...p, origine_id: null, referti: [] });
     expect((await c.del(`/api/condizioni/${p.id}`)).status).toBe(200);
     expect(b.sqlite.prepare('SELECT COUNT(*) AS n FROM problemi').get()).toEqual({ n: 0 });
   });
@@ -133,6 +133,53 @@ describe('condizioni', () => {
     expect((await c.del(`/api/analiti/${ldl2.id}`)).status).toBe(200);
     [ora] = (await (await c.get(`${P}/condizioni`)).json()) as Condizione[];
     expect(ora).toEqual({ ...p, analita_id: null });
+  });
+
+  it('i legami (0024): cura per una condizione o «non lo so», referti anche per più condizioni, «no» ricordato, tutto della stessa persona', async () => {
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const { c, persona, referto, crea } = await prepara(anna);
+    const P = `/api/persone/${persona.id}`;
+    const pre = await crea('condizioni', { nome: 'Pressione alta', area: 'cardio' }, Condizione);
+    const col = await crea('condizioni', { nome: 'Colesterolo alto', area: 'cardio' }, Condizione);
+    const cura = Farmaco.parse(await (await c.post(`${P}/farmaci`, { nome: 'Atorvastatina', origine_id: referto.id })).json());
+    expect(cura).toMatchObject({ condizione_id: null, condizione_da_chiedere: false });
+    // «non lo so»: resta una domanda; scegliere poi la condizione la chiude
+    let f = Farmaco.parse(await (await c.patch(`/api/farmaci/${cura.id}`, { condizione_da_chiedere: true })).json());
+    expect(f).toMatchObject({ condizione_id: null, condizione_da_chiedere: true });
+    f = Farmaco.parse(await (await c.patch(`/api/farmaci/${cura.id}`, { condizione_id: col.id })).json());
+    expect(f).toMatchObject({ condizione_id: col.id, condizione_da_chiedere: false });
+    // le due cose insieme no; una condizione di un'altra persona no
+    const due = await c.patch(`/api/farmaci/${cura.id}`, { condizione_id: col.id, condizione_da_chiedere: true });
+    expect(due.status).toBe(400);
+    const altra = await prepara(anna, 'Famiglia Rossi');
+    const sua = await altra.crea('condizioni', { nome: 'Altro', area: 'cardio' }, Condizione);
+    const fuori = await c.patch(`/api/farmaci/${cura.id}`, { condizione_id: sua.id });
+    expect(fuori.status).toBe(400);
+    expect(await errore(fuori)).toBe('Condizione non valida');
+    // un prelievo collegato a due condizioni; la risposta è la condizione riletta
+    const prelievo = Evento.parse(await (await c.post(`${P}/eventi`, { data: '2026-11-29', tipo: 'esame', tit: 'Prelievo' })).json());
+    let r = await c.put(`/api/condizioni/${col.id}/referti/${prelievo.id}`, {});
+    expect(r.status).toBe(200);
+    expect(Condizione.parse(await r.json()).referti).toEqual([prelievo.id]);
+    expect(Condizione.parse(await (await c.put(`/api/condizioni/${pre.id}/referti/${prelievo.id}`, {})).json()).referti).toEqual([prelievo.id]);
+    // due volte non fa doppioni
+    expect(Condizione.parse(await (await c.put(`/api/condizioni/${col.id}/referti/${prelievo.id}`, {})).json()).referti).toEqual([prelievo.id]);
+    // un referto di un'altra persona no
+    const suoRef = Evento.parse(await (await altra.c.post(`/api/persone/${altra.persona.id}/eventi`, { data: '2026-11-01', tipo: 'esame' })).json());
+    expect((await c.put(`/api/condizioni/${col.id}/referti/${suoRef.id}`, {})).status).toBe(400);
+    // «no» alla proposta: ricordato; collegare dopo lo toglie dagli scartati
+    expect(Condizione.parse(await (await c.put(`/api/condizioni/${pre.id}/scartati/${cura.id}`, {})).json()).scartati).toEqual([cura.id]);
+    await c.del(`/api/condizioni/${pre.id}/referti/${prelievo.id}`);
+    expect(Condizione.parse(await (await c.put(`/api/condizioni/${pre.id}/scartati/${prelievo.id}`, {})).json()).scartati).toEqual([cura.id, prelievo.id].sort());
+    const ripreso = Condizione.parse(await (await c.put(`/api/condizioni/${pre.id}/referti/${prelievo.id}`, {})).json());
+    expect(ripreso).toMatchObject({ referti: [prelievo.id], scartati: [cura.id] });
+    expect((await c.put(`/api/condizioni/${pre.id}/scartati/${suoRef.id}`, {})).status).toBe(400);
+    // togliere un referto
+    expect(Condizione.parse(await (await c.del(`/api/condizioni/${col.id}/referti/${prelievo.id}`)).json()).referti).toEqual([]);
+    // eliminata la condizione, la cura resta senza condizione
+    expect((await c.del(`/api/condizioni/${col.id}`)).status).toBe(200);
+    const [dopo] = (await (await c.get(`${P}/farmaci`)).json()) as Farmaco[];
+    expect(dopo).toMatchObject({ id: cura.id, condizione_id: null, condizione_da_chiedere: false });
   });
 });
 

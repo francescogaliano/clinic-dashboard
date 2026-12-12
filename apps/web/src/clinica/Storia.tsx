@@ -301,7 +301,7 @@ export function DettaglioEvento({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi
         {figli.map((x) => <Rimando key={x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '•'} col={TIPI_EVENTO[x.tipo]?.colore} tit={x.tit} sotto={`${TIPI_EVENTO[x.tipo]?.eti ?? ''} · ${corto(x.data)}`} onClick={() => vai('storia', x.id)} />)}
         {prescritti.map((x) => <Rimando key={x.id} ico="⏳" col="var(--terapia)" tratteggio tit={x.tit} sotto={x.data ? `fissato il ${corto(x.data)}` : `da fissare${x.entro ? ` · entro ${corto(x.entro)}` : ''}`} onClick={() => vai('agenda', x.id)} />)}
         {terapie.map((f) => <Rimando key={f.id} ico="💊" col="var(--terapia)" tit={f.nome} sotto={['terapia avviata', f.dose, f.freq].filter(Boolean).join(' · ')} onClick={() => vai('farmaco', f.id)} />)}
-        {condizioni.map((x) => <Rimando key={x.id} ico="⚕" col="var(--male)" tit={x.nome} sotto="condizione emersa" onClick={() => modifica('condizioni', x.id)} />)}
+        {condizioni.map((x) => <Rimando key={x.id} ico="⚕" col="var(--male)" tit={x.nome} sotto="diagnosi indicata qui" onClick={() => modifica('condizioni', x.id)} />)}
       </div></section>}
 
       <CollegatoA x={{ tipo: 'evento', id: e.id }} c={c} propri={e.allegati.map((a) => `documento:${a.id}`)} />
@@ -338,7 +338,7 @@ function Catena({ e, d, vai, modifica }: { e: Evento; d: Dati } & Pick<Comuni, '
       {terapie.length > 0 && <div style={fila}>{eti('💊 terapia')}{terapie.map((f) => (
         <button key={f.id} className="icon" onClick={() => vai('cure', f.id)} style={{ fontSize: 12, color: 'var(--terapia)', background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 20, padding: '2px 9px' }}>
           {f.nome} <span style={{ color: 'var(--ink-3)', fontWeight: 400 }}>{[f.dose, f.freq].filter(Boolean).join(' ')}</span></button>))}</div>}
-      {condizioni.length > 0 && <div style={fila}>{eti('⚕ condizioni')}{condizioni.map((p) => <button key={p.id} className="tag" style={{ cursor: 'pointer' }} onClick={() => modifica('condizioni', p.id)}>⚕ {p.nome}</button>)}</div>}
+      {condizioni.length > 0 && <div style={fila}>{eti('⚕ diagnosi')}{condizioni.map((p) => <button key={p.id} className="tag" style={{ cursor: 'pointer' }} onClick={() => modifica('condizioni', p.id)}>⚕ {p.nome}</button>)}</div>}
     </div>
   );
 }

@@ -26,6 +26,7 @@ import { LinkDoc } from './Documenti';
 import { Apri, Modifichi, apriEVai } from './Apri';
 import { coloreDi, iconaDi, nomeDi, percorsi, percorsoDi } from './Percorsi';
 import { serie } from './Valori';
+import { TIPI_REFERTO } from './legamiCondizione';
 import { TIPI_SCHEDA } from './Impegno';
 
 const giorno = (x: string) => new Date(`${x.slice(0, 10)}T12:00:00`).toLocaleDateString('it-IT', {
@@ -88,7 +89,9 @@ export const nomeFattoEvento = (e: Evento) =>
   e.tipo === 'visita' ? (DISTANZA.includes(e.modalita) ? 'Sentito il medico' : 'Visita fatta') : e.tipo === 'esame' ? 'Esame fatto' : 'Fatto';
 
 export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
-  const { d, vai, modifica, nuovo, puoScrivere, esegui } = c;
+  const { d, vai, modifica, nuovo, puoScrivere, esegui, aree } = c;
+  const attive = d.condizioni.filter((p) => p.stato !== 'risolto');
+  const sueDiag = attive.filter((p) => p.referti.includes(e.id));
   const [foglio, setFoglio] = useState<Foglio>(null);
   const [collega, setCollega] = useState(false);
   const t = TIPI_EVENTO[e.tipo] ?? TIPI_EVENTO.nota!;
@@ -216,7 +219,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
 
       {(n.tanti > 0 || puoScrivere) && (
         <Apri ico="📋" tit="Prossimi passi" n={n.tanti} id={`nato-${e.id}`} aperto={visita && n.prescritti.length > 0}
-          sotto={[n.prescritti.length && `${n.prescritti.length} da fare`, n.figli.length && `${n.figli.length} ${n.figli.length === 1 ? 'fatto' : 'fatti'}`, n.terapie.length && `${n.terapie.length} ${n.terapie.length === 1 ? 'medicina' : 'medicine'}`, n.condizioni.length && `${n.condizioni.length} ${n.condizioni.length === 1 ? 'condizione' : 'condizioni'}`].filter(Boolean).join(' · ') || 'nessuno ancora: aggiungi qui cosa è stato deciso'}>
+          sotto={[n.prescritti.length && `${n.prescritti.length} da fare`, n.figli.length && `${n.figli.length} ${n.figli.length === 1 ? 'fatto' : 'fatti'}`, n.terapie.length && `${n.terapie.length} ${n.terapie.length === 1 ? 'medicina' : 'medicine'}`, n.condizioni.length && `${n.condizioni.length} diagnosi`].filter(Boolean).join(' · ') || 'nessuno ancora: aggiungi qui cosa è stato deciso'}>
           {puoScrivere && <Riga ico="＋" cl="aggiungi" tit="Aggiungi un prossimo passo" sotto={visita ? 'esami, medicine o controlli chiesti, sentire il medico…' : 'portarlo al medico, sentire il medico, un altro esame…'} onClick={() => setFoglio('passo')} />}
           {n.figli.map((x) => <Riga key={x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '•'} tit={x.tit || TIPI_EVENTO[x.tipo]?.eti} sotto={`${TIPI_EVENTO[x.tipo]?.eti ?? ''} · fatto ${corto(x.data)}`}
             dopo={<span className="ml-chip ok">fatto</span>} onClick={() => vai('storia', x.id)} />)}
@@ -228,6 +231,15 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
           {puoScrivere && visita && <Riga ico="＋" cl="aggiungi" tit="Il medico ha indicato una diagnosi" sotto="la registri qui: entra nel quadro clinico e nel percorso" onClick={() => nuovo(`condizioni:da:${e.id}`)} />}
         </Apri>
       )}
+
+      {TIPI_REFERTO.has(e.tipo) && attive.length > 0 && (
+        <Apri ico="⚕" tit="Di quali diagnosi è" n={sueDiag.length} id={`diag-${e.id}`}
+          sotto={sueDiag.length ? sueDiag.map((p) => p.nome).join(' · ') : 'nessuna ancora: un referto può valere per più diagnosi'}>
+          {attive.map((p) => { const sua = p.referti.includes(e.id); const proposta = !sua && p.analita_id !== null && d.misure.some((m) => m.evento_id === e.id && m.analita_id === p.analita_id);
+            return <Riga key={p.id} ico={aree.icona(p.area)} tit={p.nome} sotto={sua ? 'collegato: è fra i referti suoi' : proposta ? 'contiene il valore che segui · proposto' : undefined}
+              dopo={<span className={`ml-chip ${sua ? 'ok' : proposta ? 'attesa' : ''}`}>{sua ? '✓ suo' : '+ collega'}</span>}
+              onClick={puoScrivere ? () => void esegui(sua ? azioni.togliReferto(p.id, e.id) : azioni.collegaReferto(p.id, e.id)) : () => vai('condizione', p.id)} />; })}
+        </Apri>)}
 
       {(docs.length > 0 || puoScrivere) && <Apri ico="📎" tit="Documenti" n={docs.length} sotto={docs.length ? docs.map((a) => a.etichetta).filter(Boolean).slice(0, 2).join(' · ') : 'nessuno ancora: referto, lettera, foto'}>
         {docs.length > 0 && <div className="dt-lista">{docs.map((a) => <LinkDoc key={a.id} a={a} className="dt-doc" />)}</div>}

@@ -7,6 +7,7 @@
  * Colori come sul binario: rosso = in ritardo, giallo = oggi, tratteggiato nel colore del tipo = in
  * programma, verde = fatto. Niente giudizi sui valori (regola 5).
  */
+import { DomandeMedico } from './QuadroClinico';
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Farmaco, Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto, gg, oggiIso } from './comuni';
@@ -266,6 +267,7 @@ function Impegno5W({ s, c, cosa }: { s: Impegno; c: Props; cosa: Cosa }) {
       {(serve || fuori) && <Riga5W w="Cosa serve" ico={I.serve} manca={!serve} azione={!serve && c.puoScrivere ? { t: 'Aggiungi', f: modifica } : undefined}>{serve || 'Non è scritto cosa portare'}</Riga5W>}
       {(s.tipo === 'visita' || s.tipo === 'sentire') && <button type="button" className="og-w og-w-riep" onClick={() => c.vai('riepilogo')}>
         <span className="og-w-ico" aria-hidden="true">{I.perche}</span><span className="og-w-t"><small>Da mostrare al medico</small><span>Riepilogo per il medico ›</span></span></button>}
+      {(s.tipo === 'visita' || s.tipo === 'sentire') && <DomandeMedico c={c} />}
       {perche && <Riga5W w="Perché" ico={I.perche}>{perche}</Riga5W>}
     </div>
   );

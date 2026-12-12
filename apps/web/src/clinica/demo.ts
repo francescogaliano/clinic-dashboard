@@ -83,9 +83,22 @@ export async function caricaDemo(personaId: string, avanzamento: (s: string) => 
   }
 
   avanzamento('condizioni e apparecchi');
+  const cond = new Map<string, string>();
   for (const p of db.problemi ?? []) {
-    await chiama(Id, `${P}/condizioni`, post({ nome: p.n, area: p.area || 'generale', disciplina: vuota(p.disciplina), dal: vuota(p.dal), stato: p.stato || 'attivo',
+    const r = await chiama(Id, `${P}/condizioni`, post({ nome: p.n, area: p.area || 'generale', disciplina: vuota(p.disciplina), dal: vuota(p.dal), stato: p.stato || 'attivo',
       tipo_esito: vuota(p.tipoEsito), note: vuota(p.note), origine_id: mappa.ev.get(p.fontId) ?? null }));
+    cond.set(p.n, r.id);
+  }
+  /* 0024: nel profilo dimostrativo alcune diagnosi seguono un valore e hanno già i loro referti;
+     il resto resta da confermare, così si vedono le proposte */
+  const segue: [string, string, boolean][] = [['Colesterolo alto', 'Colesterolo LDL', false], ['Vitamina D bassa', 'Vitamina D', true], ['Pressione alta', 'Pressione sistolica', true]];
+  for (const [n, a, collega] of segue) {
+    const id = cond.get(n), an = mappa.an.get(a);
+    if (!id || !an) continue;
+    await chiama(z.unknown(), `/api/condizioni/${id}`, { method: 'PATCH', body: JSON.stringify({ analita_id: an }) });
+    if (!collega) continue;
+    const eventi = [...new Set(misure.filter((m: { analita_id: string; evento_id: string | null }) => m.analita_id === an && m.evento_id).map((m: { evento_id: string | null }) => m.evento_id!))];
+    for (const e of eventi) await chiama(z.unknown(), `/api/condizioni/${id}/referti/${e}`, { method: 'PUT', body: '{}' });
   }
   for (const p of db.presidi ?? []) {
     await chiama(Id, `${P}/presidi`, post({ nome: p.n, tipo: vuota(p.tipo), lato: vuota(p.lato), dal: vuota(p.dal), garanzia: vuota(p.garanzia),
@@ -119,6 +132,8 @@ export async function caricaDemo(personaId: string, avanzamento: (s: string) => 
     for (const fa of f.fasi ?? []) await chiama(Id, `/api/farmaci/${r.id}/fasi`, post({ dal: fa.dal, dose: vuota(fa.dose), freq: vuota(fa.freq), nota: vuota(fa.nota),
       origine_id: mappa.ev.get(fa.fontId) ?? null, sospesa: Boolean(fa.sospesa), causa: vuota(fa.causa) }));
     if (f.sospeso?.data) await chiama(z.unknown(), `/api/farmaci/${r.id}/sospendi`, post({ data: f.sospeso.data, motivo: vuota(f.sospeso.motivo) }));
+    const per = ({ Ramipril: 'Pressione alta', Colecalciferolo: 'Vitamina D bassa' } as Record<string, string>)[f.n];
+    if (per && cond.has(per)) await chiama(z.unknown(), `/api/farmaci/${r.id}`, { method: 'PATCH', body: JSON.stringify({ condizione_id: cond.get(per) }) });
   }
   const prese = Object.keys(db.log ?? {}).map((k) => k.split('|')).filter(([, n]) => mappa.fa.has(n!));
   await aGruppi(prese, 8, async ([g, n, slot]) => {

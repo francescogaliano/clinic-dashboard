@@ -48,12 +48,24 @@ async function caricaCondizioni(db: D1Database, personaId: string, opz: { soloId
   if (opz.soloId) { cond.push('id = ?'); val.push(opz.soloId); }
   if (opz.stato) { cond.push('stato = ?'); val.push(opz.stato); }
   // in corso prima, risolte in fondo; dentro ogni stato dalla più recente
-  const r = await db.prepare(
-    `SELECT id, nome, area_id AS area, disciplina, dal, stato, tipo_esito, note, font_id AS origine_id, analita_id FROM problemi
-     WHERE ${cond.join(' AND ')}
-     ORDER BY CASE stato WHEN 'attivo' THEN 0 WHEN 'cronico' THEN 1 WHEN 'esito' THEN 2 ELSE 3 END, dal DESC, nome, id`,
-  ).bind(...val).all<Condizione>();
-  return r.results;
+  const [base, ref, sca] = await db.batch([
+    db.prepare(
+      `SELECT id, nome, area_id AS area, disciplina, dal, stato, tipo_esito, note, font_id AS origine_id, analita_id FROM problemi
+       WHERE ${cond.join(' AND ')}
+       ORDER BY CASE stato WHEN 'attivo' THEN 0 WHEN 'cronico' THEN 1 WHEN 'esito' THEN 2 ELSE 3 END, dal DESC, nome, id`,
+    ).bind(...val),
+    // i referti collegati, dal più recente
+    db.prepare(`SELECT x.problema_id AS k, x.evento_id AS v FROM problemi_eventi x JOIN eventi e ON e.id = x.evento_id
+      WHERE x.persona_id = ? ORDER BY e.data DESC, e.id`).bind(personaId),
+    db.prepare('SELECT problema_id AS k, COALESCE(farmaco_id, evento_id) AS v FROM problemi_scartati WHERE persona_id = ? ORDER BY v').bind(personaId),
+  ]);
+  const per = (r: D1Result | undefined) => {
+    const m = new Map<string, string[]>();
+    for (const x of (r?.results ?? []) as { k: string; v: string }[]) m.set(x.k, [...(m.get(x.k) ?? []), x.v]);
+    return m;
+  };
+  const referti = per(ref), scartati = per(sca);
+  return ((base?.results ?? []) as Omit<Condizione, 'referti' | 'scartati'>[]).map((p) => ({ ...p, referti: referti.get(p.id) ?? [], scartati: scartati.get(p.id) ?? [] }));
 }
 
 async function verificaCondizione(db: D1Database, personaId: string, m: { area?: string | undefined; origine_id?: string | null | undefined; analita_id?: string | null | undefined }): Promise<string | null> {
@@ -86,6 +98,8 @@ schede.post('/persone/:id/condizioni', limiteJson, async (c) => {
   await c.env.DB.batch([
     c.env.DB.prepare('INSERT INTO problemi (id, persona_id, nome, area_id, disciplina, dal, stato, tipo_esito, note, font_id, analita_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(id, acc.personaId, m.nome, m.area, m.disciplina, m.dal, m.stato, m.tipo_esito, m.note, m.origine_id, m.analita_id),
+    // la visita in cui è stata indicata è il suo primo referto (0024)
+    ...(m.origine_id ? [c.env.DB.prepare('INSERT INTO problemi_eventi (persona_id, problema_id, evento_id) VALUES (?, ?, ?)').bind(acc.personaId, id, m.origine_id)] : []),
     voce(c, acc, 'creazione', 'condizioni/' + id),
   ]);
   const [creata] = await caricaCondizioni(c.env.DB, acc.personaId, { soloId: id });
@@ -113,6 +127,56 @@ schede.delete('/condizioni/:id', async (c) => {
   if (acc instanceof Response) return acc;
   await c.env.DB.batch([c.env.DB.prepare('DELETE FROM problemi WHERE id = ?').bind(id), voce(c, acc, 'eliminazione', 'condizioni/' + id)]);
   return c.json({ eliminato: true });
+});
+
+/* ---------------------------------------------- i legami di una condizione (0024)
+ * I referti di una condizione li sceglie l'utente (un prelievo può valere per più
+ * condizioni). «No» a una proposta si ricorda, così non torna. Tutto della STESSA persona;
+ * la risposta è la condizione riletta dal database. */
+
+async function condizioneRiletta(c: Context<Contesto>, acc: Exclude<Accesso, Response>, id: string) {
+  const [agg] = await caricaCondizioni(c.env.DB, acc.personaId, { soloId: id });
+  return c.json(agg);
+}
+
+schede.put('/condizioni/:id/referti/:evento', async (c) => {
+  const id = c.req.param('id'), ev = c.req.param('evento');
+  const acc = await accessoRiga(c, 'problemi', id, 'scrivere');
+  if (acc instanceof Response) return acc;
+  if (!(await dellaPersona(c.env.DB, 'eventi', ev, acc.personaId))) return c.json({ errore: 'Referto non valido' }, 400);
+  await c.env.DB.batch([
+    c.env.DB.prepare('INSERT INTO problemi_eventi (persona_id, problema_id, evento_id) VALUES (?, ?, ?) ON CONFLICT DO NOTHING').bind(acc.personaId, id, ev),
+    // collegarlo vale come risposta: se era stato scartato, non lo è più
+    c.env.DB.prepare('DELETE FROM problemi_scartati WHERE problema_id = ? AND evento_id = ?').bind(id, ev),
+    voce(c, acc, 'modifica', 'condizioni/' + id, { referto: ev }),
+  ]);
+  return condizioneRiletta(c, acc, id);
+});
+
+schede.delete('/condizioni/:id/referti/:evento', async (c) => {
+  const id = c.req.param('id'), ev = c.req.param('evento');
+  const acc = await accessoRiga(c, 'problemi', id, 'scrivere');
+  if (acc instanceof Response) return acc;
+  await c.env.DB.batch([
+    c.env.DB.prepare('DELETE FROM problemi_eventi WHERE problema_id = ? AND evento_id = ?').bind(id, ev),
+    voce(c, acc, 'modifica', 'condizioni/' + id, { tolto_referto: ev }),
+  ]);
+  return condizioneRiletta(c, acc, id);
+});
+
+/** «No» a una proposta: `cosa` è una cura o un referto della stessa persona. */
+schede.put('/condizioni/:id/scartati/:cosa', async (c) => {
+  const id = c.req.param('id'), cosa = c.req.param('cosa');
+  const acc = await accessoRiga(c, 'problemi', id, 'scrivere');
+  if (acc instanceof Response) return acc;
+  const db = c.env.DB;
+  const farmaco = await dellaPersona(db, 'farmaci', cosa, acc.personaId);
+  if (!farmaco && !(await dellaPersona(db, 'eventi', cosa, acc.personaId))) return c.json({ errore: 'Proposta non valida' }, 400);
+  await db.batch([
+    db.prepare(`INSERT INTO problemi_scartati (persona_id, problema_id, ${farmaco ? 'farmaco_id' : 'evento_id'}) VALUES (?, ?, ?) ON CONFLICT DO NOTHING`).bind(acc.personaId, id, cosa),
+    voce(c, acc, 'modifica', 'condizioni/' + id, { scartato: cosa }),
+  ]);
+  return condizioneRiletta(c, acc, id);
 });
 
 /* ================================================================ medici */

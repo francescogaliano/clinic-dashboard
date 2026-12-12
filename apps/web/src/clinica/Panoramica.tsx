@@ -24,8 +24,8 @@ export function comeStaAndando(d: Dati): string[] {
   const out: string[] = [];
   if (d.profilo.riassunto) out.push(d.profilo.riassunto);
   const att = d.condizioni.filter((p) => p.stato === 'attivo'), cro = d.condizioni.filter((p) => p.stato === 'cronico' || p.stato === 'esito');
-  const parti = [cro.length ? `condizioni croniche/esiti: ${elenco(cro.map((x) => x.nome), 4)}` : '', att.length ? `in corso: ${elenco(att.map((x) => x.nome), 4)}` : ''].filter(Boolean);
-  if (parti.length) out.push(`Condizioni registrate — ${parti.join(' · ')}.`);
+  const parti = [cro.length ? `croniche o esiti: ${elenco(cro.map((x) => x.nome), 4)}` : '', att.length ? `in corso: ${elenco(att.map((x) => x.nome), 4)}` : ''].filter(Boolean);
+  if (parti.length) out.push(`Diagnosi registrate — ${parti.join(' · ')}.`);
   const far = d.farmaci.filter((f) => !f.sospeso);
   if (far.length) out.push(`In terapia con ${elenco(far.map((f: Farmaco) => [f.nome, f.dose, f.freq].filter(Boolean).join(' ')), 4)}.`);
   const recenti = d.eventi.filter((e) => gg(e.data) >= -30);

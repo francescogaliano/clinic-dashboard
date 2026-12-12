@@ -88,6 +88,12 @@ export const azioni = {
   passaggio: (id: string, corpo: unknown) => chiama(Ok, `/api/passaggi/${id}`, patch(corpo)),
   nuovoPassaggio: (impegno: string, corpo: unknown) => chiama(Ok, `/api/agenda/${impegno}/passaggi`, post(corpo)),
   fondi: (resta: string, da: string) => chiama(Ok, `/api/eventi/${resta}/fondi`, post({ da })),
+  /* i legami di una condizione (0024) */
+  collegaReferto: (cond: string, evento: string) => chiama(Ok, `/api/condizioni/${cond}/referti/${evento}`, { method: 'PUT', body: '{}' }),
+  togliReferto: (cond: string, evento: string) => chiama(Ok, `/api/condizioni/${cond}/referti/${evento}`, del),
+  scarta: (cond: string, cosa: string) => chiama(Ok, `/api/condizioni/${cond}/scartati/${cosa}`, { method: 'PUT', body: '{}' }),
+  /** per quale condizione si prende una cura; «non lo so» la lascia come domanda per il medico */
+  curaPer: (farmaco: string, cond: string | null, nonSo = false) => chiama(Ok, `/api/farmaci/${farmaco}`, patch(nonSo ? { condizione_da_chiedere: true } : { condizione_id: cond, condizione_da_chiedere: false })),
 };
 
 export type Cosa = { tipo: 'evento' | 'impegno' | 'documento' | 'medicina'; id: string };
