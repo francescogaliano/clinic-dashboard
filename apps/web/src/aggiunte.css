@@ -1765,3 +1765,60 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .qc-dom-r b{font-size:14px; font-weight:650}
 .qc-dom-r small{font-size:12.5px; color:var(--ink-2)}
 .qc-dom-r > span:last-child{color:var(--ink-3)}
+
+/* moduli guidati del ＋ (Guidato.tsx): la scheda 5W che si riempie, una domanda alla volta in un foglio basso */
+.gd{display:flex; flex-direction:column; min-height:100%}
+.gd-testa{display:flex; align-items:center; gap:12px}
+.gd-testa h2{flex:1; margin:0}
+.gd-pal{flex:none; width:38px; height:38px; box-sizing:border-box; border-radius:50%; border:2px solid var(--c); background:var(--paper); display:flex; align-items:center; justify-content:center; font-size:18px}
+.gd-pal.tratt{border-style:dashed}
+.gd-corpo{display:flex; flex-direction:column; gap:12px; padding-bottom:24px}
+.gd-tit{display:flex; align-items:center; gap:8px; border-bottom:2px solid var(--line); padding:2px 0 6px}
+.gd-tit:focus-within{border-bottom-color:var(--visita)}
+.gd-tit input{flex:1; min-width:0; border:0; background:transparent; padding:6px 2px; font:500 23px/1.25 Newsreader, Georgia, serif; color:var(--ink); outline:none; box-shadow:none}
+.gd-tit input::placeholder{color:var(--ink-3)}
+.gd-via{flex:none; min-height:40px; padding:0 14px; border-radius:20px; background:var(--ink); color:var(--paper); font-weight:600; font-size:14px}
+.gd-scheda{border-radius:16px; background:var(--panel); border:1px solid var(--line); padding:2px 14px}
+.gd-riga{width:100%; text-align:left; min-height:56px; border-radius:0}
+.gd-riga + .gd-riga{border-top:1px solid var(--line-soft)}
+.gd-riga.on{box-shadow:inset 3px 0 0 var(--visita); background:var(--line-soft); margin:0 -14px; padding-left:17px; padding-right:14px; width:calc(100% + 28px)}
+.gd-riga .og-w-t > span{font-weight:600}
+.gd-riga .og-w-t > span.gd-vuoto{font-weight:400; color:var(--ink-3)}
+.gd-freccia{margin-left:auto; color:var(--ink-3); font-size:18px}
+.gd-piede{display:flex; flex-direction:column; align-items:stretch; gap:6px}
+.gd-piede .primary{width:100%; min-height:50px; font-size:16px}
+.gd-piede small{text-align:center; color:var(--ink-3); font-size:12.5px}
+.gd-lista{display:flex; flex-direction:column; border-radius:14px; border:1px solid var(--line); background:var(--paper); padding:0 12px}
+.gd-lista > button{display:flex; align-items:center; gap:12px; min-height:52px; padding:6px 0; text-align:left; width:100%}
+.gd-lista > button + button{border-top:1px solid var(--line-soft)}
+.gd-l-t{flex:1; min-width:0; display:flex; flex-direction:column}
+.gd-l-t b{font-size:15px; font-weight:600}
+.gd-l-t small{font-size:12.5px; color:var(--ink-2)}
+.gd-lista i{flex:none; width:22px; height:22px; box-sizing:border-box; border:2px solid var(--line); display:flex; align-items:center; justify-content:center; font-style:normal; font-size:12px; font-weight:700; color:var(--paper)}
+.gd-lista i.c{border-radius:50%}
+.gd-lista i.q{border-radius:7px}
+.gd-lista button.on i{background:var(--visita); border-color:var(--visita)}
+.gd-sugg{margin-top:-4px}
+.gd-campo{display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--ink-2)}
+.gd-campo input, .gd-campo textarea{font-size:16px}
+.gd-due{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px}
+.gd-sotto{margin:2px 2px 0; font-size:12.5px; line-height:1.4; color:var(--ink-3)}
+.gd-file{display:flex; align-items:center; gap:12px; min-height:56px; padding:8px 12px; border-radius:14px; border:1px dashed var(--visita); cursor:pointer}
+.gd-file input{position:absolute; width:1px; height:1px; opacity:0}
+.gd-file-i{flex:none; width:32px; height:32px; border-radius:50%; border:2px solid var(--visita); display:flex; align-items:center; justify-content:center}
+.gd-file > span:last-child{display:flex; flex-direction:column}
+.gd-file small{font-size:12.5px; color:var(--ink-2)}
+.gd-file:focus-within{outline:2px solid var(--visita)}
+.gd{flex:1 0 auto}
+.gd-foglio{position:sticky; bottom:0; z-index:5; margin-top:-8px; max-height:72dvh; overflow-y:auto; overscroll-behavior:contain; background:var(--panel); color:var(--ink);
+  border-radius:20px 20px 0 0; border-top:1px solid var(--line); box-shadow:0 -14px 34px rgba(0,0,0,.35); padding:8px 16px calc(16px + env(safe-area-inset-bottom)); animation:tf-sale .18s ease-out}
+.gd-f-testa{display:flex; align-items:baseline; gap:10px; margin:2px 0 10px}
+.gd-f-testa h3{flex:1; margin:0; font:500 21px/1.2 Newsreader, Georgia, serif}
+.gd-f-testa small{color:var(--ink-3); font-size:12.5px; white-space:nowrap}
+.gd-f-testa .icon{align-self:center}
+.gd-f-corpo{display:flex; flex-direction:column; gap:10px}
+.gd-f-az{display:flex; gap:8px; margin-top:14px}
+.gd-f-az > button{min-height:50px}
+.gd-f-az > .og-sec{flex:1}
+.gd-f-az > .og-prim{flex:2}
+.gd-basta{display:block; margin:8px auto 0; min-height:40px}

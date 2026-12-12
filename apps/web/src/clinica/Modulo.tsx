@@ -5,6 +5,7 @@
  * nelle modifiche parziali). La risposta valida è quella del server.
  */
 import { SceltaOrigini } from './Origini';
+import { Guidato, GUIDATI } from './Guidato';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type MutableRefObject, type ReactNode } from 'react';
 import { ICONE_MODALITA, Impegno, MODALITA, NOMI_MODALITA, STATI_CONDIZIONE, TIPI_DOCUMENTO, TIPI_ESITO, TIPI_IMPEGNO, normalizzaNome, risolviValore, type TipoDocumento, type Evento, suggerisciTipoDoc, PRIORITA, NOMI_PRIORITA } from '@quadro/shared';
 import { z } from 'zod';
@@ -14,7 +15,8 @@ import { azioni, type Dati } from './dati';
 import { FoglioEmergenza, FoglioVisita } from './Fogli';
 import { percorsi } from './Percorsi';
 
-export type Richiesta = { cosa: string; id: string | null };
+/** `dopo`: i moduli da aprire in fila dopo questo (le decisioni di una visita: diagnosi, cure, esami). */
+export type Richiesta = { cosa: string; id: string | null; dopo?: Richiesta[] };
 type Valori = Record<string, unknown>;
 type Campo = {
   /** passato: una data che non può essere nel futuro (un evento è già successo) */
@@ -110,7 +112,7 @@ const PICKER: [string, string, string, string][] = [
 ];
 
 /** `uscita`: un modulo con dati non salvati la riempie, così chiudere da fuori passa da lui e chiede cosa fare. */
-type Props = { richiesta: Richiesta; d: Dati; aree: Aree; personaId: string; chiudi: () => void; cambia: (r: Richiesta) => void; salvato: () => Promise<void>; uscita?: MutableRefObject<(() => void) | null>;
+export type Props = { richiesta: Richiesta; d: Dati; aree: Aree; personaId: string; chiudi: () => void; cambia: (r: Richiesta) => void; salvato: () => Promise<void>; uscita?: MutableRefObject<(() => void) | null>;
   /** ricarica i dati senza chiudere: per passare a un modulo che segue («Cosa ha prescritto?») */
   ricarica?: () => Promise<void>;
   /** dopo aver creato una cosa nuova, la si apre nel suo pannello (si vede subito dov'è finita) */
@@ -119,7 +121,12 @@ type Props = { richiesta: Richiesta; d: Dati; aree: Aree; personaId: string; chi
 export function Modulo(p0: Props) {
   const { richiesta, chiudi } = p0;
   const uscita = useRef<(() => void) | null>(null);
-  const p = { ...p0, uscita };
+  /* in fila: salvato questo, si apre il prossimo (le decisioni di una visita), senza riaprire pannelli */
+  const coda = richiesta.dopo ?? [];
+  const salvato = coda.length && p0.ricarica
+    ? async () => { await p0.ricarica!(); p0.cambia({ ...coda[0]!, dopo: coda.slice(1) }); }
+    : p0.salvato;
+  const p = { ...p0, uscita, salvato, ...(coda.length ? { apriDopo: undefined } : {}) };
   const esci = () => (uscita.current ?? chiudi)();
   useEffect(() => {
     const tasto = (e: KeyboardEvent) => { if (e.key === 'Escape') esci(); };
@@ -127,7 +134,8 @@ export function Modulo(p0: Props) {
     return () => window.removeEventListener('keydown', tasto);
   });
   let corpo: ReactNode;
-  if (richiesta.cosa === 'scegli') corpo = <Scegli {...p} />;
+  if (richiesta.id === null && GUIDATI.test(richiesta.cosa)) corpo = <Guidato {...p} />;
+  else if (richiesta.cosa === 'scegli') corpo = <Scegli {...p} />;
   else if (richiesta.cosa.startsWith('riunisci:')) corpo = <Riunisci {...p} />;
   else if (richiesta.cosa === 'profilo') corpo = <ModuloProfilo {...p} />;
   else if (richiesta.cosa === 'valore') corpo = <ModuloValore {...p} />;
@@ -468,7 +476,7 @@ function CampoInput({ c, v, setV, d, aree, escludi }: { c: Campo; v: Valori; set
   );
 }
 
-async function carica(percorso: string, file: File) {
+export async function carica(percorso: string, file: File) {
   const r = await fetch(`${percorso}?nome=${encodeURIComponent(file.name)}`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
   if (!r.ok) {
     const e = (await r.json().catch(() => null)) as { errore?: string } | null;
@@ -478,11 +486,11 @@ async function carica(percorso: string, file: File) {
 
 /* ------------------------------------------------ valori di un referto */
 
-type RigaValore = { nome: string; valore: string; um: string; min: string; max: string };
-const rigaVuota = (): RigaValore => ({ nome: '', valore: '', um: '', min: '', max: '' });
+export type RigaValore = { nome: string; valore: string; um: string; min: string; max: string };
+export const rigaVuota = (): RigaValore => ({ nome: '', valore: '', um: '', min: '', max: '' });
 const num = (s: string) => (s.trim() === '' ? null : Number(s.replace(',', '.')));
 
-function ValoriReferto({ d, righe, setRighe }: { d: Dati; righe: RigaValore[]; setRighe: (r: RigaValore[]) => void }) {
+export function ValoriReferto({ d, righe, setRighe }: { d: Dati; righe: RigaValore[]; setRighe: (r: RigaValore[]) => void }) {
   const cambia = (i: number, k: keyof RigaValore, x: string) => setRighe(righe.map((r, j) => (j === i ? { ...r, [k]: x } : r)));
   return (
     <>
@@ -523,7 +531,7 @@ function Riconosciuto({ d, nome, um }: { d: Dati; nome: string; um: string }) {
  * LOINC, unità) e il nome stampato diventa un sinonimo. Con più candidati
  * non si sceglie: si chiede di precisare.
  */
-async function salvaValori(d: Dati, personaId: string, eventoId: string, data: string, area: string, righe: RigaValore[]) {
+export async function salvaValori(d: Dati, personaId: string, eventoId: string, data: string, area: string, righe: RigaValore[]) {
   const analiti = d.analiti.map((a) => ({ id: a.id, nome: a.nome, alias: [...a.alias], loinc: a.loinc, catalogo: a.catalogo, um: a.um }));
   const misure = [];
   for (const r of righe.filter((x) => x.nome.trim() && x.valore.trim())) {
