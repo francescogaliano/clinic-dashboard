@@ -13,7 +13,7 @@ import { nomeDi, percorsi, percorsoDi, type Percorso } from './Percorsi';
 import { FoglioBasso } from './Telefono';
 
 /** Gli eventi che discendono da `id` (per origine principale o «nasce anche da»). */
-function discendenti(d: Dati, id: string): Set<string> {
+export function discendenti(d: Dati, id: string): Set<string> {
   const figli = new Map<string, string[]>();
   for (const e of d.eventi) for (const o of [e.origine_id, ...e.anche_da]) if (o) figli.set(o, [...(figli.get(o) ?? []), e.id]);
   const visti = new Set<string>(), coda = [id];

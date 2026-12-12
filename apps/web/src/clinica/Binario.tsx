@@ -20,7 +20,11 @@ import { DomandeMedico } from './QuadroClinico';
 import { TIPI_EVENTO, corto, gg, oggiIso } from './comuni';
 import type { Comuni } from './Quadro';
 import { esitoAtteso } from './Esito';
-import { albero, iconaNodo, passi, type Nodo, type Percorso } from './Percorsi';
+import { albero, iconaNodo, nomeDi, passi, percorsi, type Nodo, type Percorso } from './Percorsi';
+import { azioni } from './dati';
+import { discendenti } from './Origini';
+import { FoglioBasso } from './Telefono';
+import { useTieniPremuto } from './premuto';
 
 type Riga = {
   k: string;
@@ -141,9 +145,10 @@ function esitoDi(n: Nodo, c: Comuni): { testo?: string; nota: string; aperto?: b
 }
 
 /** Il foglio del passo: basso e senza velo, così la catena accesa sul binario si vede ancora. */
-function FoglioPasso({ r, catena, visita, chiesti, c, scegli, apri, chiudi }: {
+function FoglioPasso({ r, catena, visita, chiesti, c, scegli, apri, chiudi, azioni: az }: {
   r: Riga; catena: Riga[]; visita: Riga | null; chiesti: Riga[]; c: Comuni;
   scegli: (k: string) => void; apri: (n: Nodo) => void; chiudi: () => void;
+  azioni: { menu: () => void; sposta: () => void } | null;
 }) {
   useEffect(() => {
     const tasto = (e: KeyboardEvent) => { if (e.key === 'Escape') chiudi(); };
@@ -202,6 +207,12 @@ function FoglioPasso({ r, catena, visita, chiesti, c, scegli, apri, chiudi }: {
         </section>
       )}
 
+      {az && (
+        <div className="bin-rapide" role="group" aria-label="Azioni">
+          <button type="button" onClick={az.sposta}><span aria-hidden="true">↪</span>Sposta</button>
+          <button type="button" onClick={() => { chiudi(); modificaNodo(n, c); }}><span aria-hidden="true">✎</span>Modifica</button>
+          <button type="button" onClick={az.menu}><span aria-hidden="true">⋯</span>Altro</button>
+        </div>)}
       <div className="bin-f-az"><button type="button" className="bin-f-apri" onClick={() => apri(n)}>Apri il passo ›</button></div>
     </div>,
     document.body,
@@ -210,6 +221,9 @@ function FoglioPasso({ r, catena, visita, chiesti, c, scegli, apri, chiudi }: {
 
 export function Binario({ p, c }: { p: Percorso; c: Comuni }) {
   const [scelto, setScelto] = useState<string | null>(null);
+  /* tenendo premuto un passo: il menu delle azioni; «Sposta»: da quale passo nasce */
+  const [menu, setMenu] = useState<string | null>(null);
+  const [sposta, setSposta] = useState<string | null>(null);
   const lista = useRef<HTMLOListElement>(null);
   /* un altro percorso: il foglio si chiude */
   useEffect(() => { setScelto(null); }, [p.radice.id]);
@@ -229,6 +243,8 @@ export function Binario({ p, c }: { p: Percorso; c: Comuni }) {
   const prossimo = righe.find((r) => r.n?.tipo === 'impegno');
   /* il passo scelto, la sua catena e cosa portare */
   const sel = scelto ? righe.find((r) => r.k === scelto && r.n !== null) ?? null : null;
+  const menuR = menu ? righe.find((r) => r.k === menu) ?? null : null;
+  const spostaR = sposta ? righe.find((r) => r.k === sposta) ?? null : null;
   const catena = sel ? catenaDi(sel) : [];
   const dentro = new Set(catena);
   const { visita, chiesti } = sel && eVisita(sel) ? daPortare(righe, sel, eVisita, ePasso) : { visita: null, chiesti: [] as Riga[] };
@@ -288,7 +304,7 @@ export function Binario({ p, c }: { p: Percorso; c: Comuni }) {
         const spento = sel !== null && !dentro.has(r) && !daPort;
         return (
           <li key={r.k} className={`bin-r${ilProssimo ? ' prossimo' : ''}${eScelto ? ' bin-qui' : ''}${spento ? ' bin-buio' : ''}`}>
-            <button type="button" aria-pressed={eScelto} onClick={() => setScelto(eScelto ? null : r.k)}>
+            <TastoPasso premuto={eScelto} tocco={() => setScelto(eScelto ? null : r.k)} lungo={() => c.puoScrivere && setMenu(r.k)}>
               <span className="bin-rotaia" aria-hidden="true">
                 {pezzi}
                 <span className={`bin-pallino${aperto ? ' aperto' : ''}${ilProssimo ? ' grande' : ''}`} style={{ left: xDi(r.corsia), ['--col' as string]: ilProssimo ? 'var(--terapia)' : col } as CSSProperties}>
@@ -304,12 +320,106 @@ export function Binario({ p, c }: { p: Percorso; c: Comuni }) {
                 </small>
                 {daPort && <small className="bin-porta">da portare alla visita</small>}
               </span>
-            </button>
+            </TastoPasso>
           </li>
         );
       })}
     </ol>
-    {sel && <FoglioPasso r={sel} catena={catena} visita={visita} chiesti={chiesti} c={c} scegli={setScelto} apri={apri} chiudi={() => setScelto(null)} />}
+    {sel && !menu && !sposta && <FoglioPasso r={sel} catena={catena} visita={visita} chiesti={chiesti} c={c} scegli={setScelto} apri={apri} chiudi={() => setScelto(null)}
+      azioni={c.puoScrivere ? { menu: () => setMenu(sel.k), sposta: () => setSposta(sel.k) } : null} />}
+    {menuR?.n && <MenuAzioni n={menuR.n} c={c} chiudi={() => setMenu(null)} apri={() => { setMenu(null); apri(menuR.n!); }}
+      sposta={() => { setMenu(null); setSposta(menuR.k); }} />}
+    {spostaR?.n && <Sposta r={spostaR} righe={righe} p={p} c={c} chiudi={() => setSposta(null)} />}
     </>
+  );
+}
+
+/* -------------------------------------------------------- azioni su un passo */
+
+/** Il pulsante di un passo: tocco = foglio; tenendo premuto (o tasto destro) = menu delle azioni. */
+function TastoPasso({ premuto, tocco, lungo, children }: { premuto: boolean; tocco: () => void; lungo: () => void; children: ReactNode }) {
+  const g = useTieniPremuto(lungo);
+  const { eraLungo, ...gesti } = g;
+  return <button type="button" aria-pressed={premuto} {...gesti} onClick={() => { if (!eraLungo()) tocco(); }}>{children}</button>;
+}
+
+const percorsoApi = (n: Nodo) => (n.tipo === 'evento' ? ['eventi', n.ev.id] : n.tipo === 'impegno' ? ['agenda', n.s.id] : n.tipo === 'terapia' ? ['farmaci', n.f.id] : null);
+function modificaNodo(n: Nodo, c: Comuni) {
+  const x = percorsoApi(n);
+  if (x) c.modifica(x[0]!, x[1]!);
+}
+const origineDi = (n: Nodo) => (n.tipo === 'evento' ? n.ev.origine_id : n.tipo === 'impegno' ? n.s.origine_id : n.tipo === 'terapia' ? n.f.origine_id : null);
+
+/** Il menu di tutte le azioni possibili su un passo, tenendolo premuto. */
+function MenuAzioni({ n, c, chiudi, apri, sposta }: { n: Nodo; c: Comuni; chiudi: () => void; apri: () => void; sposta: () => void }) {
+  const x = percorsoApi(n);
+  const fai = (p: Promise<unknown>) => { chiudi(); void c.esegui(p); };
+  const voci: { ico: string; t: string; s?: string; f: () => void; rosso?: boolean }[] = [
+    { ico: '↪', t: 'Sposta: nasce da un altro passo', s: 'se è nel posto sbagliato del percorso', f: sposta },
+    { ico: '✎', t: 'Modifica', s: 'giorno, posto, medico, nome', f: () => { chiudi(); modificaNodo(n, c); } },
+    ...(n.tipo === 'impegno' && !n.s.fatto ? [{ ico: '✓', t: 'Segna fatto', s: 'oggi', f: () => fai(azioni.fatto(n.s.id)) }] : []),
+    ...(n.tipo === 'evento' ? [{ ico: '↩', t: n.ev.tipo === 'visita' ? 'Non è stata fatta' : 'Non è stato fatto', s: 'torna da fare, in agenda',
+      f: () => { if (confirm(`«${n.ev.tit || 'Questo passo'}» torna da fare in agenda. Va bene?`)) fai(azioni.daFare(n.ev.id)); } }] : []),
+    { ico: '›', t: 'Apri il passo', s: 'tutto quello che c’è, anche «è un doppione»', f: apri },
+    ...(x ? [{ ico: '🗑', t: 'Elimina', s: 'chiede conferma', rosso: true, f: () => { if (confirm(`Eliminare «${titolo(n)}»? Non si può annullare.`)) fai(azioni.elimina(x[0]!, x[1]!)); } }] : []),
+  ];
+  return (
+    <FoglioBasso titolo={titolo(n)} chiudi={chiudi}>
+      <p className="tf-foglio-sotto">Cosa vuoi fare?</p>
+      <div className="bin-menu">
+        {voci.map((v) => (
+          <button key={v.t} type="button" className={v.rosso ? 'rosso' : undefined} onClick={v.f}>
+            <span className="bin-menu-i" aria-hidden="true">{v.ico}</span><span><b>{v.t}</b>{v.s && <small>{v.s}</small>}</span>
+          </button>))}
+      </div>
+    </FoglioBasso>
+  );
+}
+
+/**
+ * «Sposta»: da quale passo nasce. Si sceglie fra i passi fatti di questo percorso che vengono prima
+ * (mai un passo che nasce già da questo: si chiuderebbe un giro), un passo di un altro percorso, o
+ * nessuno (il passo apre un percorso nuovo). Le stesse regole le controlla l'API.
+ */
+function Sposta({ r, righe, p, c, chiudi }: { r: Riga; righe: Riga[]; p: Percorso; c: Comuni; chiudi: () => void }) {
+  const n = r.n!;
+  const x = percorsoApi(n)!;
+  const ora = origineDi(n) ?? '';
+  const [scelta, setScelta] = useState<string>(ora);
+  const [altri, setAltri] = useState(false);
+  const proprio = n.tipo === 'evento' ? n.ev.id : null;
+  const giu = proprio ? discendenti(c.d, proprio) : new Set<string>();
+  const finoA = n.tipo === 'evento' ? n.ev.data : oggiIso();
+  const ok = (e: { id: string; data: string }) => e.id !== proprio && !giu.has(e.id) && e.data <= finoA;
+  const qui = righe.filter((y) => y.n?.tipo === 'evento' && ok(y.n.ev)).map((y) => (y.n as Extract<Nodo, { tipo: 'evento' }>).ev).sort((a, b) => b.data.localeCompare(a.data));
+  const delPerc = new Set(qui.map((e) => e.id));
+  const fuori = c.d.eventi.filter((e) => !delPerc.has(e.id) && ok(e) && ['visita', 'esame', 'imaging'].includes(e.tipo)).sort((a, b) => b.data.localeCompare(a.data)).slice(0, 12);
+  const nomeP = (id: string) => { const pp = percorsi(c.d).find((y) => y.membri.some((m) => m.ev.id === id)); return pp && pp.radice.id !== p.radice.id ? ` · ${nomeDi(pp, c.d)}` : ''; };
+  const riga = (e: (typeof qui)[number], perc = '') => (
+    <button key={e.id} type="button" role="radio" aria-checked={scelta === e.id} className={scelta === e.id ? 'on' : undefined} onClick={() => setScelta(e.id)}>
+      <span className="gd-l-t"><b>{e.tit || TIPI_EVENTO[e.tipo]?.eti}</b><small>{TIPI_EVENTO[e.tipo]?.eti} · {corto(e.data)}{e.id === ora ? ' · è qui adesso' : ''}{perc}</small></span>
+      <i className="c" aria-hidden="true">{scelta === e.id ? '✓' : ''}</i>
+    </button>);
+  const salva = () => { chiudi(); if (scelta !== ora) void c.esegui(azioni.modifica(x[0]!, x[1]!, { origine_id: scelta || null })); };
+  return (
+    <FoglioBasso titolo={`Da quale passo nasce «${titolo(n)}»?`} chiudi={chiudi}>
+      <div className="bin-sposta">
+        <p className="gd-sotto">Chi l’ha chiesto. Si sposta sotto quel passo, nel suo percorso.</p>
+        <div className="gd-lista" role="radiogroup" aria-label="Nasce da">
+          {qui.map((e) => riga(e))}
+          {!qui.length && <p className="gd-sotto" style={{ padding: '10px 0' }}>In questo percorso non c’è un passo fatto prima di questo.</p>}
+        </div>
+        <button type="button" className="tf-link" onClick={() => setAltri(!altri)}>{altri ? '− Nasconde gli altri percorsi' : '＋ Da un passo di un altro percorso'}</button>
+        {altri && <div className="gd-lista" role="radiogroup" aria-label="Da un altro percorso">{fuori.map((e) => riga(e, nomeP(e.id)))}</div>}
+        <div className="gd-lista" role="radiogroup" aria-label="Nessuno">
+          <button type="button" role="radio" aria-checked={scelta === ''} className={scelta === '' ? 'on' : undefined} onClick={() => setScelta('')}>
+            <span className="gd-l-t"><b>Non nasce da niente</b><small>apre un percorso nuovo</small></span><i className="c" aria-hidden="true">{scelta === '' ? '✓' : ''}</i></button>
+        </div>
+        <div className="gd-f-az">
+          <button type="button" className="og-sec" onClick={chiudi}>Annulla</button>
+          <button type="button" className="og-prim" disabled={scelta === ora} onClick={salva}>Sposta qui</button>
+        </div>
+      </div>
+    </FoglioBasso>
   );
 }

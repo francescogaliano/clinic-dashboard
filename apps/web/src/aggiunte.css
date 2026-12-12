@@ -1822,3 +1822,19 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .gd-f-az > .og-sec{flex:1}
 .gd-f-az > .og-prim{flex:2}
 .gd-basta{display:block; margin:8px auto 0; min-height:40px}
+
+/* azioni su un passo del binario: rapide nel foglio, tutte tenendo premuto, «Sposta» */
+.bin-rapide{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding:4px 18px 0}
+.bin-rapide button{min-height:60px; border-radius:12px; border:1px solid var(--line); background:var(--paper); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:13px; font-weight:600}
+.bin-rapide button span{font-size:17px; font-weight:400}
+.bin-menu{display:flex; flex-direction:column; padding:0 18px 8px}
+.bin-menu button{display:flex; align-items:center; gap:12px; min-height:52px; padding:6px 0; text-align:left; width:100%}
+.bin-menu button + button{border-top:1px solid var(--line-soft)}
+.bin-menu button > span:last-child{display:flex; flex-direction:column}
+.bin-menu b{font-size:15px; font-weight:600}
+.bin-menu small{font-size:12.5px; color:var(--ink-3)}
+.bin-menu .rosso b{color:var(--male)}
+.bin-menu-i{flex:none; width:28px; text-align:center; font-size:17px; color:var(--ink-2)}
+.bin-sposta{display:flex; flex-direction:column; gap:10px; padding:0 18px 8px}
+.bin-sposta .tf-link{align-self:flex-start; min-height:40px}
+.bin-r > button{-webkit-touch-callout:none; -webkit-user-select:none; user-select:none}
