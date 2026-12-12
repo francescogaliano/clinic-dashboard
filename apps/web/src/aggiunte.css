@@ -1489,3 +1489,40 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .bin-oggi-t::after{content:''; flex:1; height:1px; background:var(--terapia); opacity:.55}
 .bin-oggi .bin-rotaia{align-self:stretch}
 .bin-adesso .bin-adesso-m{color:var(--terapia); font-weight:600}
+
+/* ----- binario: un passo scelto. La catena resta accesa, il resto si spegne; sotto sale il foglio */
+.bin-v, .bin-gomito, .bin-pallino, .bin-t, .bin-oggi-t{transition:opacity .15s ease}
+.bin-v.bin-buio, .bin-gomito.bin-buio{opacity:.2}
+.bin-r.bin-buio .bin-pallino{opacity:.3}
+.bin-r.bin-buio .bin-t, .bin-oggi.bin-buio .bin-oggi-t{opacity:.4}
+.bin-r.bin-qui > button{background:color-mix(in srgb, var(--ink) 6%, transparent); border-radius:10px}
+.bin-r.bin-qui .bin-pallino{box-shadow:0 0 0 3px var(--paper), 0 0 0 5px var(--col)}
+.bin.bin-sel .bin-r{scroll-margin:12px 0 calc(52dvh + 16px)}
+.bin.bin-sel{padding-bottom:52dvh}
+.bin-t small.bin-porta{color:var(--terapia); font-weight:600}
+.bin-foglio{position:fixed; left:0; right:0; bottom:0; z-index:150; max-height:52dvh; box-shadow:0 -18px 40px -22px rgba(0,0,0,.45)}
+.bin-foglio .tf-foglio-testa{align-items:flex-start; padding-right:8px}
+.bin-f-x{flex:none; min-width:44px; min-height:44px; font-size:16px}
+.bin-f-sez{display:block; margin:0 18px; padding:10px 0 4px; border-top:1px solid var(--line-soft)}
+.bin-f-nota{color:var(--ink-2); font-size:13.5px; margin:4px 0 0}
+.bin-cat{list-style:none; margin:4px 0 0; padding:0}
+.bin-cat button{display:flex; gap:10px; width:100%; min-height:44px; padding:6px 0; text-align:left; align-items:flex-start}
+.bin-cat i{position:relative; flex:none; width:12px; height:12px; margin:4px 1px 0; box-sizing:border-box; border-radius:50%; border:2px solid var(--col); background:var(--panel)}
+.bin-cat li:not(.qui) i::after{content:''; position:absolute; left:3px; top:12px; height:34px; border-left:2px solid var(--line)}
+.bin-cat li.qui i{background:var(--col)}
+.bin-cat span{display:flex; flex-direction:column; min-width:0}
+.bin-cat b{font-size:14.5px; font-weight:500; line-height:1.3; overflow-wrap:anywhere}
+.bin-cat li.qui b{font-weight:600}
+.bin-cat small, .bin-port small{font-size:12.5px; color:var(--ink-3)}
+.bin-port{display:flex; gap:10px; width:100%; min-height:44px; padding:9px 0 8px; text-align:left; border-bottom:1px solid var(--line-soft)}
+.bin-port-t{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px}
+.bin-port-t b{font-size:14.5px; font-weight:600; line-height:1.3; overflow-wrap:anywhere}
+.bin-port-esito{font-size:13.5px; line-height:1.4; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden}
+.bin-port small.bin-stato{color:var(--terapia)}
+.bin-f-tuoi{font-size:13.5px; margin:9px 0 0}
+.bin-f-tuoi small{display:block; color:var(--ink-3); font-size:12.5px}
+.bin-f-az{padding:12px 18px 0}
+.bin-f-apri{width:100%; min-height:46px; border:1px solid var(--line); border-radius:12px; text-align:center; font-size:14.5px; font-weight:500}
+.bin-f-apri:hover{border-color:var(--ink-3)}
+@media (min-width:641px){ .bin-foglio{left:auto; right:16px; bottom:16px; width:420px; max-height:70vh; box-shadow:var(--shadow), 0 10px 40px -18px rgba(0,0,0,.5)}
+  .bin.bin-sel{padding-bottom:0} .bin.bin-sel .bin-r{scroll-margin:12px 0} }

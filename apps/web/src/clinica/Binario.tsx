@@ -7,8 +7,15 @@
  * Le righe hanno altezza libera (un nome lungo va a capo), quindi il disegno è fatto riga per riga:
  * ogni riga disegna i pezzi di linea che la attraversano, l'uscita dei rami che nascono lì
  * (un gomito dal pallino alla corsia) e l'arrivo dei rami che finiscono lì.
+ *
+ * Toccando un passo sale un foglio basso (senza velo: il binario resta visibile e toccabile) con
+ * «come ci si è arrivati» e «cosa portare al medico». La catena resta accesa sul binario, il resto
+ * si spegne; un passo da portare resta acceso anche se sta su un ramo. Il pannello del passo si apre
+ * dal foglio («Apri il passo»).
  */
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { catenaDi, daPortare } from './catena';
 import { TIPI_EVENTO, corto, gg, oggiIso } from './comuni';
 import type { Comuni } from './Quadro';
 import { esitoAtteso } from './Esito';
@@ -111,7 +118,102 @@ function sotto(r: Riga, c: Comuni): { testo: string; da?: string; stato?: string
   return { testo: '' };
 }
 
+const ePasso = (r: Riga) => r.n?.tipo === 'evento' || r.n?.tipo === 'impegno';
+/** Una visita (fatta o da fare) o una telefonata al medico: è lì che si portano gli esiti. */
+const eVisita = (r: Riga) => (r.n?.tipo === 'evento' && r.n.ev.tipo === 'visita') || (r.n?.tipo === 'impegno' && (r.n.s.tipo === 'visita' || r.n.s.tipo === 'sentire'));
+const colNodo = (n: Nodo) => (n.tipo === 'terapia' ? 'var(--terapia)' : colTipo(n.tipo === 'evento' ? n.ev.tipo : n.tipo === 'impegno' ? n.s.tipo : ''));
+
+/** L'esito di un passo chiesto, così com'è registrato: mai un giudizio (regola 5). */
+function esitoDi(n: Nodo, c: Comuni): { testo?: string; nota: string; aperto?: boolean } {
+  if (n.tipo === 'impegno') return { nota: n.s.data ? `ancora da fare · il ${corto(n.s.data)}` : n.s.entro ? `ancora da fare · entro il ${corto(n.s.entro)}` : 'ancora da fare · da fissare', aperto: true };
+  if (n.tipo !== 'evento') return { nota: '' };
+  const e = n.ev, d = c.d;
+  if (e.data > oggiIso()) return { nota: 'data nel futuro', aperto: true };
+  const docs = [...e.allegati, ...d.documenti.filter((x) => x.evento_id === e.id && !e.allegati.some((a) => a.id === x.id))];
+  const valori = d.misure.filter((m) => m.evento_id === e.id).length;
+  const parti = [
+    docs.length ? (docs.length === 1 ? `documento: ${docs[0]!.etichetta || docs[0]!.nome_file}` : `${docs.length} documenti`) : null,
+    valori ? `${valori} ${valori === 1 ? 'valore registrato' : 'valori registrati'}` : null,
+  ].filter(Boolean);
+  if (esitoAtteso(e, d)) return { nota: 'esito da ricevere', aperto: true };
+  return { testo: e.testo.trim() || undefined, nota: parti.join(' · ') || (e.testo.trim() ? '' : 'nessun esito registrato') };
+}
+
+/** Il foglio del passo: basso e senza velo, così la catena accesa sul binario si vede ancora. */
+function FoglioPasso({ r, catena, visita, chiesti, c, scegli, apri, chiudi }: {
+  r: Riga; catena: Riga[]; visita: Riga | null; chiesti: Riga[]; c: Comuni;
+  scegli: (k: string) => void; apri: (n: Nodo) => void; chiudi: () => void;
+}) {
+  useEffect(() => {
+    const tasto = (e: KeyboardEvent) => { if (e.key === 'Escape') chiudi(); };
+    window.addEventListener('keydown', tasto);
+    window.addEventListener('foglio-indietro', chiudi);
+    return () => { window.removeEventListener('keydown', tasto); window.removeEventListener('foglio-indietro', chiudi); };
+  }, [chiudi]);
+  const n = r.n!;
+  const s = sotto(r, c);
+  const dove = n.tipo === 'evento' ? n.ev.dove : n.tipo === 'impegno' ? n.s.dove : '';
+  /* «Scritto da te»: i documenti da portare segnati sull'impegno (anche su quello che la visita ha chiuso) */
+  const imp = n.tipo === 'impegno' ? n.s : n.tipo === 'evento' ? c.d.agenda.find((x) => x.evento_id === n.ev.id) : undefined;
+  const tuoi = (imp?.porta ?? '').split('\n').map((x) => x.trim()).filter(Boolean);
+  const daFare = n.tipo === 'impegno' || r.futuro;
+  const pn = visita?.n?.tipo === 'evento' ? visita.n.ev : null;
+  const portare = eVisita(r) && (visita !== null || tuoi.length > 0);
+  /* i gesti del pannello sotto (di lato, giù) non partono da qui */
+  const ferma = (e: { stopPropagation: () => void }) => e.stopPropagation();
+  return createPortal(
+    <div className="tf-foglio bin-foglio" role="dialog" aria-label={titolo(n)} onTouchStart={ferma} onTouchMove={ferma} onTouchEnd={ferma}>
+      <div className="tf-maniglia" aria-hidden="true" />
+      <div className="tf-foglio-testa"><h2>{titolo(n)}</h2><button type="button" className="icon bin-f-x" onClick={chiudi} aria-label="chiudi">✕</button></div>
+      <p className="tf-foglio-sotto">{[s.testo, dove].filter(Boolean).join(' · ')}{s.stato && <em className="bin-stato"> · {s.stato}</em>}</p>
+
+      <section className="bin-f-sez">
+        <span className="tf-lab">Come ci si è arrivati</span>
+        {catena.length === 1 ? <p className="bin-f-nota">Il percorso parte da qui: non nasce da un altro passo.</p> : (
+          <ol className="bin-cat">
+            {catena.map((x, i) => { const ult = i === catena.length - 1; return (
+              <li key={x.k} className={ult ? 'qui' : undefined} style={{ ['--col' as string]: colNodo(x.n!) } as CSSProperties}>
+                <button type="button" onClick={() => scegli(x.k)} aria-current={ult ? 'step' : undefined}>
+                  <i aria-hidden="true" />
+                  <span><b>{titolo(x.n!)}</b><small>{sotto(x, c).testo}{ult ? ' · questo passo' : ' · ha chiesto il passo dopo'}</small></span>
+                </button>
+              </li>); })}
+          </ol>)}
+      </section>
+
+      {portare && (
+        <section className="bin-f-sez">
+          <span className="tf-lab">{daFare ? 'Cosa portare al medico' : 'Cosa c\'era da portare'}</span>
+          {pn && <p className="bin-f-nota">Gli esiti dei passi chiesti {pn.tipo === 'visita' ? 'alla visita' : `da «${pn.tit}»`} del {corto(pn.data)}</p>}
+          {chiesti.map((x) => { const e = esitoDi(x.n!, c); return (
+            <button type="button" key={x.k} className="bin-port" onClick={() => apri(x.n!)}>
+              <span className="bin-port-t"><b>{titolo(x.n!)}</b>
+                {e.testo && <span className="bin-port-esito">«{e.testo}»</span>}
+                {e.nota && <small className={e.aperto ? 'bin-stato' : undefined}>{e.nota}</small>}</span>
+              <span className="tf-vai" aria-hidden="true">›</span>
+            </button>); })}
+          {pn && !chiesti.length && <p className="bin-f-nota">Da quella visita non è nato nessun altro passo.</p>}
+          {tuoi.length > 0 && <p className="bin-f-tuoi"><small>Scritto da te</small>{tuoi.join(' · ')}</p>}
+        </section>
+      )}
+
+      <div className="bin-f-az"><button type="button" className="bin-f-apri" onClick={() => apri(n)}>Apri il passo ›</button></div>
+    </div>,
+    document.body,
+  );
+}
+
 export function Binario({ p, c }: { p: Percorso; c: Comuni }) {
+  const [scelto, setScelto] = useState<string | null>(null);
+  const lista = useRef<HTMLOListElement>(null);
+  /* un altro percorso: il foglio si chiude */
+  useEffect(() => { setScelto(null); }, [p.radice.id]);
+  /* il passo scelto resta in vista sopra il foglio */
+  useEffect(() => {
+    if (!scelto) return;
+    const fermo = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    lista.current?.querySelector('.bin-r.bin-qui')?.scrollIntoView({ block: 'nearest', behavior: fermo ? 'auto' : 'smooth' });
+  }, [scelto]);
   const radice = albero(c.d, p.radice);
   if (!passi(radice).length && !radice.figli.some((f) => f.tipo === 'terapia')) return null;
   const { righe, corsie } = righeBinario(radice);
@@ -120,6 +222,13 @@ export function Binario({ p, c }: { p: Percorso; c: Comuni }) {
   const larga = xDi(corsie - 1) + 18;
   const ultimaPrincipale = righe.map((r) => r.corsia === 0 && r.n !== null).lastIndexOf(true);
   const prossimo = righe.find((r) => r.n?.tipo === 'impegno');
+  /* il passo scelto, la sua catena e cosa portare */
+  const sel = scelto ? righe.find((r) => r.k === scelto && r.n !== null) ?? null : null;
+  const catena = sel ? catenaDi(sel) : [];
+  const dentro = new Set(catena);
+  const { visita, chiesti } = sel && eVisita(sel) ? daPortare(righe, sel, eVisita, ePasso) : { visita: null, chiesti: [] as Riga[] };
+  /* la strada principale è accesa fino all'ultimo passo della catena che ci sta sopra */
+  const selI = Math.max(-1, ...catena.filter((r) => r.corsia === 0).map((r) => righe.indexOf(r)));
   const apri = (n: Nodo) => {
     if (n.tipo === 'evento') c.vai('storia', n.ev.id);
     else if (n.tipo === 'impegno') c.vai('agenda', n.s.id);
@@ -127,34 +236,40 @@ export function Binario({ p, c }: { p: Percorso; c: Comuni }) {
   };
 
   return (
-    <ol className="bin" style={{ ['--bin-w' as string]: `${larga}px` } as CSSProperties} aria-label="I passi del percorso, in ordine di tempo">
+    <>
+    <ol ref={lista} className={`bin${sel ? ' bin-sel' : ''}`} style={{ ['--bin-w' as string]: `${larga}px` } as CSSProperties} aria-label="I passi del percorso, in ordine di tempo">
       {righe.map((r, i) => {
         /* i pezzi di linea di questa riga */
         const pezzi: ReactNode[] = [];
         // strada principale: dalla prima riga all'ultima della corsia 0
         if (i <= ultimaPrincipale) {
           const futuro = righe.slice(0, i + 1).some((x) => x.n === null); // dopo «oggi» la linea è tratteggiata
-          const top = i === 0 ? DOT_Y : 0;
-          const fine = i === ultimaPrincipale;
-          pezzi.push(<i key="p" className={`bin-v principale${futuro ? ' futuro' : ''}`} style={{ left: xDi(0), top, ...(fine ? { height: DOT_Y - top } : { bottom: 0 }) }} />);
+          const cl = (acceso: boolean) => `bin-v principale${futuro ? ' futuro' : ''}${acceso ? '' : ' bin-buio'}`;
+          /* sopra e sotto il pallino sono due pezzi: la catena può finire proprio qui */
+          if (r.corsia !== 0) pezzi.push(<i key="p" className={cl(!sel || i < selI)} style={{ left: xDi(0), top: 0, bottom: 0 }} />);
+          else {
+            if (i > 0) pezzi.push(<i key="pa" className={cl(!sel || i <= selI)} style={{ left: xDi(0), top: 0, height: DOT_Y }} />);
+            if (i < ultimaPrincipale) pezzi.push(<i key="pb" className={cl(!sel || i < selI)} style={{ left: xDi(0), top: DOT_Y, bottom: 0 }} />);
+          }
         }
         // i rami: chi passa di qui, chi nasce qui, chi arriva qui
         righe.forEach((b, j) => {
           if (!b.n || b.corsia <= 0 || !b.padre) return;
           const da = righe.indexOf(b.padre);
           const col = b.n.tipo === 'terapia' ? 'var(--terapia)' : colTipo(b.n.tipo === 'evento' ? b.n.ev.tipo : b.n.tipo === 'impegno' ? b.n.s.tipo : '');
-          const cls = `bin-v${b.futuro ? ' futuro' : ''}`;
+          const buio = sel && !dentro.has(b) ? ' bin-buio' : '';
+          const cls = `bin-v${b.futuro ? ' futuro' : ''}${buio}`;
           const st = { ['--col' as string]: col } as CSSProperties;
           if (i === da) {
             const x0 = xDi(b.padre.corsia), x1 = xDi(b.corsia);
             if (x1 === x0) pezzi.push(<i key={'n' + b.k} className={cls} style={{ ...st, left: x1, top: DOT_Y, bottom: 0 }} />);
-            else pezzi.push(<i key={'n' + b.k} className={`bin-gomito${b.futuro ? ' futuro' : ''}`} style={{ ...st, left: x0, width: x1 - x0, top: DOT_Y, bottom: 0 }} />);
+            else pezzi.push(<i key={'n' + b.k} className={`bin-gomito${b.futuro ? ' futuro' : ''}${buio}`} style={{ ...st, left: x0, width: x1 - x0, top: DOT_Y, bottom: 0 }} />);
           } else if (i > da && i < j) pezzi.push(<i key={'t' + b.k} className={cls} style={{ ...st, left: xDi(b.corsia), top: 0, bottom: 0 }} />);
           else if (i === j) pezzi.push(<i key={'a' + b.k} className={cls} style={{ ...st, left: xDi(b.corsia), top: 0, height: DOT_Y }} />);
         });
 
         if (!r.n) return (
-          <li key="oggi" className="bin-r bin-oggi" aria-label="oggi">
+          <li key="oggi" className={`bin-r bin-oggi${sel ? ' bin-buio' : ''}`} aria-label="oggi">
             <span className="bin-rotaia" aria-hidden="true">{pezzi}</span>
             <span className="bin-oggi-t">oggi</span>
           </li>
@@ -163,10 +278,12 @@ export function Binario({ p, c }: { p: Percorso; c: Comuni }) {
         const s = sotto(r, c);
         const aperto = n.tipo === 'impegno' || r.futuro;
         const ilProssimo = r === prossimo;
-        const col = n.tipo === 'terapia' ? 'var(--terapia)' : colTipo(n.tipo === 'evento' ? n.ev.tipo : n.tipo === 'impegno' ? n.s.tipo : '');
+        const col = colNodo(n);
+        const eScelto = r === sel, daPort = chiesti.includes(r);
+        const spento = sel !== null && !dentro.has(r) && !daPort;
         return (
-          <li key={r.k} className={`bin-r${ilProssimo ? ' prossimo' : ''}`}>
-            <button type="button" onClick={() => apri(n)}>
+          <li key={r.k} className={`bin-r${ilProssimo ? ' prossimo' : ''}${eScelto ? ' bin-qui' : ''}${spento ? ' bin-buio' : ''}`}>
+            <button type="button" aria-pressed={eScelto} onClick={() => setScelto(eScelto ? null : r.k)}>
               <span className="bin-rotaia" aria-hidden="true">
                 {pezzi}
                 <span className={`bin-pallino${aperto ? ' aperto' : ''}${ilProssimo ? ' grande' : ''}`} style={{ left: xDi(r.corsia), ['--col' as string]: ilProssimo ? 'var(--terapia)' : col } as CSSProperties}>
@@ -180,11 +297,14 @@ export function Binario({ p, c }: { p: Percorso; c: Comuni }) {
                   {s.stato && <em className="bin-stato"> · {s.stato}</em>}
                   {s.da && <em className="bin-da" style={{ ['--col' as string]: col } as CSSProperties}> · {s.da}</em>}
                 </small>
+                {daPort && <small className="bin-porta">da portare alla visita</small>}
               </span>
             </button>
           </li>
         );
       })}
     </ol>
+    {sel && <FoglioPasso r={sel} catena={catena} visita={visita} chiesti={chiesti} c={c} scegli={setScelto} apri={apri} chiudi={() => setScelto(null)} />}
+    </>
   );
 }
