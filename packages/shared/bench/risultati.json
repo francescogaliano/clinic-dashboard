@@ -1,0 +1,3746 @@
+{
+ "data": "2026-12-13T18:03:06.443Z",
+ "dizionario": "2026.12.13-1",
+ "voci": 84,
+ "nomi": 511,
+ "dizionarioByte": 31259,
+ "taratura": {
+  "sogliaFuzzy": 0.81,
+  "margine": 0
+ },
+ "memoriaHeapMB": 40.774,
+ "risultati": {
+  "A": {
+   "sviluppo": {
+    "casi": 1034,
+    "conVoce": 969,
+    "senzaVoce": 65,
+    "esatti": 840,
+    "esattiGiusti": 840,
+    "suggeriti": 0,
+    "suggeritiGiusti": 0,
+    "precisione": 1,
+    "precisioneAutomatica": 1,
+    "recall": 0.867,
+    "falsiAccorpamentiAutomatici": 0,
+    "suggerimentiSbagliati": 0,
+    "mancati": 129,
+    "astensioneCorretta": 1,
+    "top3": 0.867,
+    "perTipo": {
+     "forma": {
+      "casi": 206,
+      "giusti": 205
+     },
+     "maiuscole": {
+      "casi": 206,
+      "giusti": 205
+     },
+     "prefisso": {
+      "casi": 194,
+      "giusti": 193
+     },
+     "codice": {
+      "casi": 120,
+      "giusti": 120
+     },
+     "ocr": {
+      "casi": 138,
+      "giusti": 13
+     },
+     "nota": {
+      "casi": 86,
+      "giusti": 85
+     },
+     "ignoto": {
+      "casi": 58,
+      "giusti": 58
+     },
+     "ambiguo": {
+      "casi": 6,
+      "giusti": 6
+     },
+     "contesto": {
+      "casi": 5,
+      "giusti": 5
+     },
+     "distinto": {
+      "casi": 15,
+      "giusti": 15
+     }
+    },
+    "errori": [
+     {
+      "nome": "Emogloina",
+      "um": "g/dL",
+      "atteso": "emoglobina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Hemogloobin",
+      "um": "g/dL",
+      "atteso": "emoglobina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Ernatocrito",
+      "um": "%",
+      "atteso": "ematocrito",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Emtaocrito (Hct)",
+      "um": "%",
+      "atteso": "ematocrito",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Le ucociti",
+      "um": "10^3/µL",
+      "atteso": "leucociti",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Globli bianchi",
+      "um": "10^3/µL",
+      "atteso": "leucociti",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Eritr0citi",
+      "um": "10^6/µL",
+      "atteso": "eritrociti",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Gloobuli rossi",
+      "um": "",
+      "atteso": "eritrociti",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Eriitrociti (RBC)",
+      "um": "10^6/µL",
+      "atteso": "eritrociti",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Piasrine",
+      "um": "10^3/µL",
+      "atteso": "piastrine",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Conta plastrinica",
+      "um": "10^3/µL",
+      "atteso": "piastrine",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Platclets",
+      "um": "10^3/µL",
+      "atteso": "piastrine",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Emoglbina corpuscolare media",
+      "um": "pg",
+      "atteso": "mch",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Conc. emoglobinca corpuscolare media",
+      "um": "g/dL",
+      "atteso": "mchc",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Ampeizza distribuzione eritrocitaria",
+      "um": "%",
+      "atteso": "rdw",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Neutroili %",
+      "um": "%",
+      "atteso": "neutrofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Neutroflli percentuale",
+      "um": "%",
+      "atteso": "neutrofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Ncutrophils %",
+      "um": "%",
+      "atteso": "neutrofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Neturofili #",
+      "um": "10^3/µL",
+      "atteso": "neutrofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Ncutrofili assoluti",
+      "um": "10^3/µL",
+      "atteso": "neutrofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Granulociti neutrofli #",
+      "um": "10^3/µL",
+      "atteso": "neutrofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Linfciti %",
+      "um": "%",
+      "atteso": "linfociti_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Linfocti percentuale",
+      "um": "%",
+      "atteso": "linfociti_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Linfoicti #",
+      "um": "10^3/µL",
+      "atteso": "linfociti_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Linfociti asso1uti",
+      "um": "10^3/µL",
+      "atteso": "linfociti_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Mnoociti #",
+      "um": "10^3/µL",
+      "atteso": "monociti_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Monoctii assoluti",
+      "um": "10^3/µL",
+      "atteso": "monociti_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "E0sinofili %",
+      "um": "%",
+      "atteso": "eosinofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Granulociti eosniofili %",
+      "um": "%",
+      "atteso": "eosinofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Eosinfili #",
+      "um": "10^3/µL",
+      "atteso": "eosinofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Eosin0fili assoluti",
+      "um": "10^3/µL",
+      "atteso": "eosinofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Basoflli %",
+      "um": "%",
+      "atteso": "basofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Granulociti basofli %",
+      "um": "%",
+      "atteso": "basofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Basoflii #",
+      "um": "10^3/µL",
+      "atteso": "basofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Basofili assolui",
+      "um": "10^3/µL",
+      "atteso": "basofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Eritrosedimenazione",
+      "um": "mm/h",
+      "atteso": "ves",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Glicema",
+      "um": "mg/dL",
+      "atteso": "glicemia",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Gicemia a digiuno",
+      "um": "mg/dL",
+      "atteso": "glicemia",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Gluc0sio sierico",
+      "um": "mg/dL",
+      "atteso": "glicemia",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Glucose, fastig",
+      "um": "mg/dL",
+      "atteso": "glicemia",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Gilcemia post-prandiale",
+      "um": "mg/dL",
+      "atteso": "glucosio_pp",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Glicernia 2 ore dopo pasto",
+      "um": "mg/dL",
+      "atteso": "glucosio_pp",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Ernoglobina glicosilata",
+      "um": "%",
+      "atteso": "hba1c_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Hb glicaat",
+      "um": "%",
+      "atteso": "hba1c_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Emoglobina glicaat",
+      "um": "mmol/mol",
+      "atteso": "hba1c_ifcc",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Colesterolo tota le",
+      "um": "mg/dL",
+      "atteso": "colesterolo_totale",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Colestterolo tot.",
+      "um": "mg/dL",
+      "atteso": "colesterolo_totale",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Colestcrolo LDL",
+      "um": "mg/dL",
+      "atteso": "ldl",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Colesteolo LDL (Friedewald)",
+      "um": "mg/dL",
+      "atteso": "ldl",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "LDL cholesetrol",
+      "um": "mg/dL",
+      "atteso": "ldl",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Colesteorlo non-HDL",
+      "um": "",
+      "atteso": "colesterolo_non_hdl",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Colesteolo non HDL",
+      "um": "",
+      "atteso": "colesterolo_non_hdl",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Trgiliceridi",
+      "um": "mg/dL",
+      "atteso": "trigliceridi",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Trigliceidemia",
+      "um": "mg/dL",
+      "atteso": "trigliceridi",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Omocistina",
+      "um": "µmol/L",
+      "atteso": "omocisteina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Hoomocysteine",
+      "um": "µmol/L",
+      "atteso": "omocisteina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Creatiina",
+      "um": "mg/dL",
+      "atteso": "creatinina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Creatinina sieria",
+      "um": "mg/dL",
+      "atteso": "creatinina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Creatinina urin aria",
+      "um": "mg/dL",
+      "atteso": "creatinina_urine",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Urea sier ica",
+      "um": "",
+      "atteso": "urea",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Blood urea nirogen",
+      "um": "mg/dL",
+      "atteso": "bun",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "GFR stlmato",
+      "um": "mL/min/1.73m²",
+      "atteso": "egfr",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Ntaremia",
+      "um": "mmol/L",
+      "atteso": "sodio",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Sodiurn",
+      "um": "mmol/L",
+      "atteso": "sodio",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Pottassio",
+      "um": "mmol/L",
+      "atteso": "potassio",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Kaliernia",
+      "um": "mmol/L",
+      "atteso": "potassio",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Potassiurn",
+      "um": "mmol/L",
+      "atteso": "potassio",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Clloremia",
+      "um": "",
+      "atteso": "cloro",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Cloride",
+      "um": "mmol/L",
+      "atteso": "cloro",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Calclo",
+      "um": "mg/dL",
+      "atteso": "calcio",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Calccemia",
+      "um": "",
+      "atteso": "calcio",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Calclum",
+      "um": "mg/dL",
+      "atteso": "calcio",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Magne5io",
+      "um": "",
+      "atteso": "magnesio",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Magnessemia",
+      "um": "mg/dL",
+      "atteso": "magnesio",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Fosf oro",
+      "um": "mg/dL",
+      "atteso": "fosforo",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Fossfato",
+      "um": "mg/dL",
+      "atteso": "fosforo",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Phosphors",
+      "um": "mg/dL",
+      "atteso": "fosforo",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Gamma glutamil transpeptidasi",
+      "um": "U/L",
+      "atteso": "ggt",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "gamma glutamil transpeptidasi",
+      "um": "U/L",
+      "atteso": "ggt",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Siero - Gamma glutamil transpeptidasi",
+      "um": "U/L",
+      "atteso": "ggt",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "7738 Gamma glutamil transpeptidasi",
+      "um": "U/L",
+      "atteso": "ggt",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Gamma glutamil transpeptldasi",
+      "um": "U/L",
+      "atteso": "ggt",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Fosfatsi alcalina",
+      "um": "U/L",
+      "atteso": "fosfatasi_alcalina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Alkaline posphatase",
+      "um": "U/L",
+      "atteso": "fosfatasi_alcalina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Bilirubina tot ale",
+      "um": "mg/dL",
+      "atteso": "bilirubina_totale",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Bilirubineia totale",
+      "um": "mg/dL",
+      "atteso": "bilirubina_totale",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Bilirrubina diretta",
+      "um": "mg/dL",
+      "atteso": "bilirubina_diretta",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Bilirubina dirretta (coniugata)",
+      "um": "mg/dL",
+      "atteso": "bilirubina_diretta",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Bilirubna indiretta",
+      "um": "mg/dL",
+      "atteso": "bilirubina_indiretta",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Albumian",
+      "um": "g/dL",
+      "atteso": "albumina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Allbumina sierica",
+      "um": "g/dL",
+      "atteso": "albumina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Protidcmia totale",
+      "um": "g/dL",
+      "atteso": "proteine_totali",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Amliasi",
+      "um": "U/L",
+      "atteso": "amilasi",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Amylose",
+      "um": "U/L",
+      "atteso": "amilasi",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Liasi",
+      "um": "U/L",
+      "atteso": "lipasi",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Lippase",
+      "um": "U/L",
+      "atteso": "lipasi",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Creatichinasi",
+      "um": "U/L",
+      "atteso": "ck",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Crreatine kinase",
+      "um": "U/L",
+      "atteso": "ck",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Ferritian",
+      "um": "ng/mL",
+      "atteso": "ferritina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Transfrrina",
+      "um": "mg/dL",
+      "atteso": "transferrina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Tarnsferrin",
+      "um": "",
+      "atteso": "transferrina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Vitamlna B12",
+      "um": "",
+      "atteso": "vitamina_b12",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Coalamina",
+      "um": "pg/mL",
+      "atteso": "vitamina_b12",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Cianocobalamnia",
+      "um": "",
+      "atteso": "vitamina_b12",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Foalti sierici",
+      "um": "ng/mL",
+      "atteso": "folati",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Vitaina D (25-OH)",
+      "um": "ng/mL",
+      "atteso": "vitamina_d",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Vitaimna D",
+      "um": "ng/mL",
+      "atteso": "vitamina_d",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "TSH refelx",
+      "um": "mUI/L",
+      "atteso": "tsh",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Tiroxina libbera",
+      "um": "ng/dL",
+      "atteso": "ft4",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Triiiodotironina libera",
+      "um": "pg/mL",
+      "atteso": "ft3",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Triiodotiroonina",
+      "um": "ng/dL",
+      "atteso": "t3_totale",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Tiroixna",
+      "um": "",
+      "atteso": "t4_totale",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Antigene prostatico spccifico",
+      "um": "",
+      "atteso": "psa",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "PSA liebro",
+      "um": "ng/mL",
+      "atteso": "psa_libero",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "C reactive proteiin",
+      "um": "mg/L",
+      "atteso": "pcr",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "NTproBBNP",
+      "um": "pg/mL",
+      "atteso": "nt_probnp",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Tempo di protrmobina INR",
+      "um": "",
+      "atteso": "inr",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Tempo di trombopllastina parziale attivata",
+      "um": "s",
+      "atteso": "aptt",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Fibrinoggeno",
+      "um": "mg/dL",
+      "atteso": "fibrinogeno",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Fibriogen",
+      "um": "mg/dL",
+      "atteso": "fibrinogeno",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Microalbuinuria",
+      "um": "mg/L",
+      "atteso": "microalbuminuria",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Albumina uriaria",
+      "um": "mg/L",
+      "atteso": "microalbuminuria",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Proteine urinaarie",
+      "um": "mg/dL",
+      "atteso": "proteine_urine",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Prot eine nelle urine",
+      "um": "mg/dL",
+      "atteso": "proteine_urine",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Pressione sistoliica",
+      "um": "mmHg",
+      "atteso": "pressione_sistolica",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Freqenza cardiaca",
+      "um": "bpm",
+      "atteso": "frequenza_cardiaca",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Battti",
+      "um": "bpm",
+      "atteso": "frequenza_cardiaca",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Satrazione",
+      "um": "%",
+      "atteso": "saturazione",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Saturazzione di ossigeno",
+      "um": "%",
+      "atteso": "saturazione",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     }
+    ],
+    "msPerNome": 0.029
+   },
+   "validazione": {
+    "casi": 813,
+    "conVoce": 748,
+    "senzaVoce": 65,
+    "esatti": 574,
+    "esattiGiusti": 574,
+    "suggeriti": 0,
+    "suggeritiGiusti": 0,
+    "precisione": 1,
+    "precisioneAutomatica": 1,
+    "recall": 0.767,
+    "falsiAccorpamentiAutomatici": 0,
+    "suggerimentiSbagliati": 0,
+    "mancati": 174,
+    "astensioneCorretta": 1,
+    "top3": 0.767,
+    "perTipo": {
+     "forma": {
+      "casi": 162,
+      "giusti": 142
+     },
+     "maiuscole": {
+      "casi": 162,
+      "giusti": 142
+     },
+     "prefisso": {
+      "casi": 149,
+      "giusti": 128
+     },
+     "codice": {
+      "casi": 89,
+      "giusti": 81
+     },
+     "nota": {
+      "casi": 73,
+      "giusti": 59
+     },
+     "ocr": {
+      "casi": 95,
+      "giusti": 4
+     },
+     "ignoto": {
+      "casi": 58,
+      "giusti": 58
+     },
+     "ambiguo": {
+      "casi": 6,
+      "giusti": 6
+     },
+     "contesto": {
+      "casi": 5,
+      "giusti": 5
+     },
+     "distinto": {
+      "casi": 14,
+      "giusti": 14
+     }
+    },
+    "errori": [
+     {
+      "nome": "[A38] Emoglobina (Hb)",
+      "um": "g/dL",
+      "atteso": "emoglobina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Ernoglobina (Hb)",
+      "um": "g/dL",
+      "atteso": "emoglobina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "EMOGLOBINA TOTAE",
+      "um": "g/dL",
+      "atteso": "emoglobina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Hernatocrit",
+      "um": "%",
+      "atteso": "ematocrito",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Leucoicti (WBC)",
+      "um": "10^3/µL",
+      "atteso": "leucociti",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Emzaie",
+      "um": "10^6/µL",
+      "atteso": "eritrociti",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "[A85] Piastrine (PLT)",
+      "um": "10^3/µL",
+      "atteso": "piastrine",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Piastrlne (PLT)",
+      "um": "10^3/µL",
+      "atteso": "piastrine",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Tormbociti",
+      "um": "10^3/µL",
+      "atteso": "piastrine",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Volume corpuscloare medio",
+      "um": "fL",
+      "atteso": "mcv",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Volume globlare medio (MCV)",
+      "um": "fL",
+      "atteso": "mcv",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Contenuto emoglobinioc medio",
+      "um": "pg",
+      "atteso": "mch",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "MCH (contenuto Hb medio)",
+      "um": "pg",
+      "atteso": "mch",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "mch (contenuto hb medio)",
+      "um": "pg",
+      "atteso": "mch",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "P-MCH (contenuto Hb medio)",
+      "um": "pg",
+      "atteso": "mch",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "MCH (contenuto Hb medio) (*)",
+      "um": "pg",
+      "atteso": "mch",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Concetrazione emoglobinica media",
+      "um": "g/dL",
+      "atteso": "mchc",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "NEU%",
+      "um": "%",
+      "atteso": "neutrofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "NEU%",
+      "um": "%",
+      "atteso": "neutrofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "fS-NEU%",
+      "um": "%",
+      "atteso": "neutrofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "NEU% *",
+      "um": "%",
+      "atteso": "neutrofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Granulociti neurtofili %",
+      "um": "%",
+      "atteso": "neutrofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "NEU#",
+      "um": "10^3/µL",
+      "atteso": "neutrofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "NEU#",
+      "um": "10^3/µL",
+      "atteso": "neutrofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "fS-NEU#",
+      "um": "10^3/µL",
+      "atteso": "neutrofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "NEU# *",
+      "um": "10^3/µL",
+      "atteso": "neutrofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "LYM%",
+      "um": "%",
+      "atteso": "linfociti_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "LYM%",
+      "um": "%",
+      "atteso": "linfociti_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "fS-LYM%",
+      "um": "%",
+      "atteso": "linfociti_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "LYM% *",
+      "um": "%",
+      "atteso": "linfociti_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Lypmhocytes %",
+      "um": "%",
+      "atteso": "linfociti_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "LYM#",
+      "um": "10^3/µL",
+      "atteso": "linfociti_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "lym#",
+      "um": "10^3/µL",
+      "atteso": "linfociti_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "fS-LYM#",
+      "um": "10^3/µL",
+      "atteso": "linfociti_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "[A89] LYM#",
+      "um": "10^3/µL",
+      "atteso": "linfociti_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Linfociti conta assolta",
+      "um": "10^3/µL",
+      "atteso": "linfociti_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "MONO%",
+      "um": "%",
+      "atteso": "monociti_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "MONO%",
+      "um": "%",
+      "atteso": "monociti_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "S-MONO%",
+      "um": "%",
+      "atteso": "monociti_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "[A92] MONO%",
+      "um": "%",
+      "atteso": "monociti_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "MONO#",
+      "um": "10^3/µL",
+      "atteso": "monociti_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "mono#",
+      "um": "10^3/µL",
+      "atteso": "monociti_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "fS-MONO#",
+      "um": "10^3/µL",
+      "atteso": "monociti_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "MONO# *",
+      "um": "10^3/µL",
+      "atteso": "monociti_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "EOS%",
+      "um": "%",
+      "atteso": "eosinofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "eos%",
+      "um": "%",
+      "atteso": "eosinofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Siero - EOS%",
+      "um": "%",
+      "atteso": "eosinofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "8298 EOS%",
+      "um": "%",
+      "atteso": "eosinofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "EOS#",
+      "um": "10^3/µL",
+      "atteso": "eosinofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "eos#",
+      "um": "10^3/µL",
+      "atteso": "eosinofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "fS-EOS#",
+      "um": "10^3/µL",
+      "atteso": "eosinofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "EOS# (*)",
+      "um": "10^3/µL",
+      "atteso": "eosinofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "BASO%",
+      "um": "%",
+      "atteso": "basofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "baso%",
+      "um": "%",
+      "atteso": "basofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "fS-BASO%",
+      "um": "%",
+      "atteso": "basofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "8792 BASO%",
+      "um": "%",
+      "atteso": "basofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "BASO#",
+      "um": "10^3/µL",
+      "atteso": "basofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "BASO#",
+      "um": "10^3/µL",
+      "atteso": "basofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "P-BASO#",
+      "um": "10^3/µL",
+      "atteso": "basofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "5917 BASO#",
+      "um": "10^3/µL",
+      "atteso": "basofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Velocità di eritrsoedimentazione",
+      "um": "mm/h",
+      "atteso": "ves",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "VES (1a ora)",
+      "um": "mm/h",
+      "atteso": "ves",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "ves (1a ora)",
+      "um": "mm/h",
+      "atteso": "ves",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "S-VES (1a ora)",
+      "um": "mm/h",
+      "atteso": "ves",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "VES (1a ora) (*)",
+      "um": "mm/h",
+      "atteso": "ves",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Glcuosio",
+      "um": "",
+      "atteso": "glicemia",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Gluosio ematico",
+      "um": "mg/dL",
+      "atteso": "glicemia",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Blood gluocse",
+      "um": "mg/dL",
+      "atteso": "glicemia",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Glucosio post prand iale",
+      "um": "mg/dL",
+      "atteso": "glucosio_pp",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Glcemia postprandiale",
+      "um": "mg/dL",
+      "atteso": "glucosio_pp",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Emoglobina glicta IFCC",
+      "um": "mmol/mol",
+      "atteso": "hba1c_ifcc",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Colestero lo",
+      "um": "mg/dL",
+      "atteso": "colesterolo_totale",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Colesterolcmia",
+      "um": "mg/dL",
+      "atteso": "colesterolo_totale",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Total cholesterrol",
+      "um": "mg/dL",
+      "atteso": "colesterolo_totale",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "HDL coesterolo",
+      "um": "mg/dL",
+      "atteso": "hdl",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "HDL cholestrol",
+      "um": "mg/dL",
+      "atteso": "hdl",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "LDL colestero1o calcolato",
+      "um": "",
+      "atteso": "ldl",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "LDL direetto",
+      "um": "mg/dL",
+      "atteso": "ldl",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Triglyceriddes",
+      "um": "mg/dL",
+      "atteso": "trigliceridi",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Uricemiia",
+      "um": "mg/dL",
+      "atteso": "acido_urico",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Omocisteinemla",
+      "um": "µmol/L",
+      "atteso": "omocisteina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Creatininernia",
+      "um": "mg/dL",
+      "atteso": "creatinina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "CREA",
+      "um": "mg/dL",
+      "atteso": "creatinina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "CREA",
+      "um": "mg/dL",
+      "atteso": "creatinina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "P-CREA",
+      "um": "mg/dL",
+      "atteso": "creatinina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "7637 CREA",
+      "um": "mg/dL",
+      "atteso": "creatinina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Creatniinuria",
+      "um": "mg/dL",
+      "atteso": "creatinina_urine",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Creatininna nelle urine",
+      "um": "mg/dL",
+      "atteso": "creatinina_urine",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Uremia",
+      "um": "mg/dL",
+      "atteso": "urea",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Azoto urieco",
+      "um": "mg/dL",
+      "atteso": "bun",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "VFG stimata",
+      "um": "mL/min/1.73m²",
+      "atteso": "egfr",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "vfg stimata",
+      "um": "mL/min/1.73m²",
+      "atteso": "egfr",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Siero - VFG stimata",
+      "um": "mL/min/1.73m²",
+      "atteso": "egfr",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "2565 VFG stimata",
+      "um": "mL/min/1.73m²",
+      "atteso": "egfr",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "VFG stiata",
+      "um": "mL/min/1.73m²",
+      "atteso": "egfr",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Soiemia",
+      "um": "",
+      "atteso": "sodio",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Potassiernia",
+      "um": "mmol/L",
+      "atteso": "potassio",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Clouri",
+      "um": "mmol/L",
+      "atteso": "cloro",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Calcio totlae",
+      "um": "",
+      "atteso": "calcio",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Mg",
+      "um": "mg/dL",
+      "atteso": "magnesio",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "MG",
+      "um": "mg/dL",
+      "atteso": "magnesio",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "fS-Mg",
+      "um": "mg/dL",
+      "atteso": "magnesio",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Mg (*)",
+      "um": "mg/dL",
+      "atteso": "magnesio",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Magnesiurn",
+      "um": "mg/dL",
+      "atteso": "magnesio",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Fosforeia",
+      "um": "mg/dL",
+      "atteso": "fosforo",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "P inorganico",
+      "um": "mg/dL",
+      "atteso": "fosforo",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "p inorganico",
+      "um": "mg/dL",
+      "atteso": "fosforo",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "fS-P inorganico",
+      "um": "mg/dL",
+      "atteso": "fosforo",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "[A23] P inorganico",
+      "um": "mg/dL",
+      "atteso": "fosforo",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "P inogranico",
+      "um": "mg/dL",
+      "atteso": "fosforo",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Aspartato arninotransferasi",
+      "um": "U/L",
+      "atteso": "ast",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Transaminsi GOT",
+      "um": "U/L",
+      "atteso": "ast",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Alainna aminotransferasi",
+      "um": "U/L",
+      "atteso": "alt",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Traansaminasi GPT",
+      "um": "U/L",
+      "atteso": "alt",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Fosf. alcalia",
+      "um": "",
+      "atteso": "fosfatasi_alcalina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Biliubina tot.",
+      "um": "mg/dL",
+      "atteso": "bilirubina_totale",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Total bilirubni",
+      "um": "mg/dL",
+      "atteso": "bilirubina_totale",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Bilirubina coniuata",
+      "um": "mg/dL",
+      "atteso": "bilirubina_diretta",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Direct bilirbuin",
+      "um": "mg/dL",
+      "atteso": "bilirubina_diretta",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Bilirubina non coniiugata",
+      "um": "mg/dL",
+      "atteso": "bilirubina_indiretta",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Indirect biilirubin",
+      "um": "",
+      "atteso": "bilirubina_indiretta",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Albbuminemia",
+      "um": "g/dL",
+      "atteso": "albumina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Alburnin",
+      "um": "g/dL",
+      "atteso": "albumina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Protidernia",
+      "um": "",
+      "atteso": "proteine_totali",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Total potein",
+      "um": "g/dL",
+      "atteso": "proteine_totali",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Amilaseima",
+      "um": "U/L",
+      "atteso": "amilasi",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Amilasi totaale",
+      "um": "U/L",
+      "atteso": "amilasi",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Llpasemia",
+      "um": "U/L",
+      "atteso": "lipasi",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Lottato deidrogenasi",
+      "um": "U/L",
+      "atteso": "ldh",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "LD",
+      "um": "U/L",
+      "atteso": "ldh",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "LD",
+      "um": "U/L",
+      "atteso": "ldh",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Siero - LD",
+      "um": "U/L",
+      "atteso": "ldh",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "LD *",
+      "um": "U/L",
+      "atteso": "ldh",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Creatinfofochinasi",
+      "um": "U/L",
+      "atteso": "ck",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Siderernia",
+      "um": "µg/dL",
+      "atteso": "ferro",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Ferro sieirco",
+      "um": "µg/dL",
+      "atteso": "ferro",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Ferritniemia",
+      "um": "ng/mL",
+      "atteso": "ferritina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "FERR",
+      "um": "ng/mL",
+      "atteso": "ferritina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "ferr",
+      "um": "ng/mL",
+      "atteso": "ferritina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "P-FERR",
+      "um": "ng/mL",
+      "atteso": "ferritina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "7501 FERR",
+      "um": "ng/mL",
+      "atteso": "ferritina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Transferrrinemia",
+      "um": "mg/dL",
+      "atteso": "transferrina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Acido folicco",
+      "um": "ng/mL",
+      "atteso": "folati",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Folae",
+      "um": "ng/mL",
+      "atteso": "folati",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "P-25-OH Vitamina D",
+      "um": "ng/mL",
+      "atteso": "vitamina_d",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "25-OH Vitarnina D",
+      "um": "ng/mL",
+      "atteso": "vitamina_d",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "25-idrossi vitamina D",
+      "um": "ng/mL",
+      "atteso": "vitamina_d",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "25-idrossi vitamina d",
+      "um": "ng/mL",
+      "atteso": "vitamina_d",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "S-25-idrossi vitamina D",
+      "um": "ng/mL",
+      "atteso": "vitamina_d",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "[A46] 25-idrossi vitamina D",
+      "um": "ng/mL",
+      "atteso": "vitamina_d",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "25-idrossi vtiamina D",
+      "um": "ng/mL",
+      "atteso": "vitamina_d",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "25(OH)D",
+      "um": "",
+      "atteso": "vitamina_d",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "25(OH)D",
+      "um": "",
+      "atteso": "vitamina_d",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "fS-25(OH)D",
+      "um": "",
+      "atteso": "vitamina_d",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "25(OH)D (*)",
+      "um": "",
+      "atteso": "vitamina_d",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Ormone tireotsimolante",
+      "um": "mUI/L",
+      "atteso": "tsh",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "T4 libear",
+      "um": "ng/dL",
+      "atteso": "ft4",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "T3 libea",
+      "um": "pg/mL",
+      "atteso": "ft3",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "T3 toale",
+      "um": "ng/dL",
+      "atteso": "t3_totale",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Triiodotiroinna totale",
+      "um": "ng/dL",
+      "atteso": "t3_totale",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "T4 toale",
+      "um": "",
+      "atteso": "t4_totale",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Tirxoina totale",
+      "um": "",
+      "atteso": "t4_totale",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "PSA tota1e",
+      "um": "",
+      "atteso": "psa",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Proteina C reaattiva",
+      "um": "mg/L",
+      "atteso": "pcr",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Protcina C-reattiva",
+      "um": "mg/L",
+      "atteso": "pcr",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Tempo di protrornbina",
+      "um": "s",
+      "atteso": "pt",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Prothrommbin time",
+      "um": "s",
+      "atteso": "pt",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Fibrinogenernia",
+      "um": "mg/dL",
+      "atteso": "fibrinogeno",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Microalbumina urinariia",
+      "um": "",
+      "atteso": "microalbuminuria",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Prooteinuria",
+      "um": "",
+      "atteso": "proteine_urine",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Peso c0rporeo",
+      "um": "kg",
+      "atteso": "peso",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Pressinoe massima",
+      "um": "",
+      "atteso": "pressione_sistolica",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Sstolic blood pressure",
+      "um": "",
+      "atteso": "pressione_sistolica",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Pressi0ne minima",
+      "um": "mmHg",
+      "atteso": "pressione_diastolica",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     }
+    ],
+    "msPerNome": 0.033
+   }
+  },
+  "B": {
+   "sviluppo": {
+    "casi": 1034,
+    "conVoce": 969,
+    "senzaVoce": 65,
+    "esatti": 840,
+    "esattiGiusti": 840,
+    "suggeriti": 106,
+    "suggeritiGiusti": 106,
+    "precisione": 1,
+    "precisioneAutomatica": 1,
+    "recall": 0.976,
+    "falsiAccorpamentiAutomatici": 0,
+    "suggerimentiSbagliati": 0,
+    "mancati": 23,
+    "astensioneCorretta": 1,
+    "top3": 0.976,
+    "perTipo": {
+     "forma": {
+      "casi": 206,
+      "giusti": 206
+     },
+     "maiuscole": {
+      "casi": 206,
+      "giusti": 206
+     },
+     "prefisso": {
+      "casi": 194,
+      "giusti": 194
+     },
+     "codice": {
+      "casi": 120,
+      "giusti": 120
+     },
+     "ocr": {
+      "casi": 138,
+      "giusti": 115
+     },
+     "nota": {
+      "casi": 86,
+      "giusti": 86
+     },
+     "ignoto": {
+      "casi": 58,
+      "giusti": 58
+     },
+     "ambiguo": {
+      "casi": 6,
+      "giusti": 6
+     },
+     "contesto": {
+      "casi": 5,
+      "giusti": 5
+     },
+     "distinto": {
+      "casi": 15,
+      "giusti": 15
+     }
+    },
+    "errori": [
+     {
+      "nome": "Emtaocrito (Hct)",
+      "um": "%",
+      "atteso": "ematocrito",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Le ucociti",
+      "um": "10^3/µL",
+      "atteso": "leucociti",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Eriitrociti (RBC)",
+      "um": "10^6/µL",
+      "atteso": "eritrociti",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Granulociti neutrofli #",
+      "um": "10^3/µL",
+      "atteso": "neutrofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Linfociti asso1uti",
+      "um": "10^3/µL",
+      "atteso": "linfociti_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Granulociti eosniofili %",
+      "um": "%",
+      "atteso": "eosinofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Granulociti basofli %",
+      "um": "%",
+      "atteso": "basofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Basofili assolui",
+      "um": "10^3/µL",
+      "atteso": "basofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Glucose, fastig",
+      "um": "mg/dL",
+      "atteso": "glicemia",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Colesterolo tota le",
+      "um": "mg/dL",
+      "atteso": "colesterolo_totale",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Creatinina sieria",
+      "um": "mg/dL",
+      "atteso": "creatinina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Creatinina urin aria",
+      "um": "mg/dL",
+      "atteso": "creatinina_urine",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Urea sier ica",
+      "um": "",
+      "atteso": "urea",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Fosf oro",
+      "um": "mg/dL",
+      "atteso": "fosforo",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Bilirubina tot ale",
+      "um": "mg/dL",
+      "atteso": "bilirubina_totale",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Bilirrubina diretta",
+      "um": "mg/dL",
+      "atteso": "bilirubina_diretta",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Bilirubina dirretta (coniugata)",
+      "um": "mg/dL",
+      "atteso": "bilirubina_diretta",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Bilirubna indiretta",
+      "um": "mg/dL",
+      "atteso": "bilirubina_indiretta",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Tiroxina libbera",
+      "um": "ng/dL",
+      "atteso": "ft4",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "PSA liebro",
+      "um": "ng/mL",
+      "atteso": "psa_libero",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Albumina uriaria",
+      "um": "mg/L",
+      "atteso": "microalbuminuria",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Proteine urinaarie",
+      "um": "mg/dL",
+      "atteso": "proteine_urine",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Prot eine nelle urine",
+      "um": "mg/dL",
+      "atteso": "proteine_urine",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     }
+    ],
+    "msPerNome": 0.075
+   },
+   "validazione": {
+    "casi": 813,
+    "conVoce": 748,
+    "senzaVoce": 65,
+    "esatti": 574,
+    "esattiGiusti": 574,
+    "suggeriti": 65,
+    "suggeritiGiusti": 65,
+    "precisione": 1,
+    "precisioneAutomatica": 1,
+    "recall": 0.854,
+    "falsiAccorpamentiAutomatici": 0,
+    "suggerimentiSbagliati": 0,
+    "mancati": 109,
+    "astensioneCorretta": 1,
+    "top3": 0.854,
+    "perTipo": {
+     "forma": {
+      "casi": 162,
+      "giusti": 142
+     },
+     "maiuscole": {
+      "casi": 162,
+      "giusti": 142
+     },
+     "prefisso": {
+      "casi": 149,
+      "giusti": 128
+     },
+     "codice": {
+      "casi": 89,
+      "giusti": 81
+     },
+     "nota": {
+      "casi": 73,
+      "giusti": 59
+     },
+     "ocr": {
+      "casi": 95,
+      "giusti": 69
+     },
+     "ignoto": {
+      "casi": 58,
+      "giusti": 58
+     },
+     "ambiguo": {
+      "casi": 6,
+      "giusti": 6
+     },
+     "contesto": {
+      "casi": 5,
+      "giusti": 5
+     },
+     "distinto": {
+      "casi": 14,
+      "giusti": 14
+     }
+    },
+    "errori": [
+     {
+      "nome": "[A38] Emoglobina (Hb)",
+      "um": "g/dL",
+      "atteso": "emoglobina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Ernoglobina (Hb)",
+      "um": "g/dL",
+      "atteso": "emoglobina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "EMOGLOBINA TOTAE",
+      "um": "g/dL",
+      "atteso": "emoglobina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Leucoicti (WBC)",
+      "um": "10^3/µL",
+      "atteso": "leucociti",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "[A85] Piastrine (PLT)",
+      "um": "10^3/µL",
+      "atteso": "piastrine",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Piastrlne (PLT)",
+      "um": "10^3/µL",
+      "atteso": "piastrine",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Volume globlare medio (MCV)",
+      "um": "fL",
+      "atteso": "mcv",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "MCH (contenuto Hb medio)",
+      "um": "pg",
+      "atteso": "mch",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "mch (contenuto hb medio)",
+      "um": "pg",
+      "atteso": "mch",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "P-MCH (contenuto Hb medio)",
+      "um": "pg",
+      "atteso": "mch",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "MCH (contenuto Hb medio) (*)",
+      "um": "pg",
+      "atteso": "mch",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Concetrazione emoglobinica media",
+      "um": "g/dL",
+      "atteso": "mchc",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "NEU%",
+      "um": "%",
+      "atteso": "neutrofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "NEU%",
+      "um": "%",
+      "atteso": "neutrofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "fS-NEU%",
+      "um": "%",
+      "atteso": "neutrofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "NEU% *",
+      "um": "%",
+      "atteso": "neutrofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Granulociti neurtofili %",
+      "um": "%",
+      "atteso": "neutrofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "NEU#",
+      "um": "10^3/µL",
+      "atteso": "neutrofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "NEU#",
+      "um": "10^3/µL",
+      "atteso": "neutrofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "fS-NEU#",
+      "um": "10^3/µL",
+      "atteso": "neutrofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "NEU# *",
+      "um": "10^3/µL",
+      "atteso": "neutrofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "LYM%",
+      "um": "%",
+      "atteso": "linfociti_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "LYM%",
+      "um": "%",
+      "atteso": "linfociti_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "fS-LYM%",
+      "um": "%",
+      "atteso": "linfociti_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "LYM% *",
+      "um": "%",
+      "atteso": "linfociti_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "LYM#",
+      "um": "10^3/µL",
+      "atteso": "linfociti_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "lym#",
+      "um": "10^3/µL",
+      "atteso": "linfociti_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "fS-LYM#",
+      "um": "10^3/µL",
+      "atteso": "linfociti_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "[A89] LYM#",
+      "um": "10^3/µL",
+      "atteso": "linfociti_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Linfociti conta assolta",
+      "um": "10^3/µL",
+      "atteso": "linfociti_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "MONO%",
+      "um": "%",
+      "atteso": "monociti_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "MONO%",
+      "um": "%",
+      "atteso": "monociti_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "S-MONO%",
+      "um": "%",
+      "atteso": "monociti_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "[A92] MONO%",
+      "um": "%",
+      "atteso": "monociti_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "MONO#",
+      "um": "10^3/µL",
+      "atteso": "monociti_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "mono#",
+      "um": "10^3/µL",
+      "atteso": "monociti_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "fS-MONO#",
+      "um": "10^3/µL",
+      "atteso": "monociti_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "MONO# *",
+      "um": "10^3/µL",
+      "atteso": "monociti_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "EOS%",
+      "um": "%",
+      "atteso": "eosinofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "eos%",
+      "um": "%",
+      "atteso": "eosinofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Siero - EOS%",
+      "um": "%",
+      "atteso": "eosinofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "8298 EOS%",
+      "um": "%",
+      "atteso": "eosinofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "EOS#",
+      "um": "10^3/µL",
+      "atteso": "eosinofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "eos#",
+      "um": "10^3/µL",
+      "atteso": "eosinofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "fS-EOS#",
+      "um": "10^3/µL",
+      "atteso": "eosinofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "EOS# (*)",
+      "um": "10^3/µL",
+      "atteso": "eosinofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "BASO%",
+      "um": "%",
+      "atteso": "basofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "baso%",
+      "um": "%",
+      "atteso": "basofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "fS-BASO%",
+      "um": "%",
+      "atteso": "basofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "8792 BASO%",
+      "um": "%",
+      "atteso": "basofili_pct",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "BASO#",
+      "um": "10^3/µL",
+      "atteso": "basofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "BASO#",
+      "um": "10^3/µL",
+      "atteso": "basofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "P-BASO#",
+      "um": "10^3/µL",
+      "atteso": "basofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "5917 BASO#",
+      "um": "10^3/µL",
+      "atteso": "basofili_n",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "VES (1a ora)",
+      "um": "mm/h",
+      "atteso": "ves",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "ves (1a ora)",
+      "um": "mm/h",
+      "atteso": "ves",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "S-VES (1a ora)",
+      "um": "mm/h",
+      "atteso": "ves",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "VES (1a ora) (*)",
+      "um": "mm/h",
+      "atteso": "ves",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Glucosio post prand iale",
+      "um": "mg/dL",
+      "atteso": "glucosio_pp",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "LDL direetto",
+      "um": "mg/dL",
+      "atteso": "ldl",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "CREA",
+      "um": "mg/dL",
+      "atteso": "creatinina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "CREA",
+      "um": "mg/dL",
+      "atteso": "creatinina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "P-CREA",
+      "um": "mg/dL",
+      "atteso": "creatinina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "7637 CREA",
+      "um": "mg/dL",
+      "atteso": "creatinina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "VFG stimata",
+      "um": "mL/min/1.73m²",
+      "atteso": "egfr",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "vfg stimata",
+      "um": "mL/min/1.73m²",
+      "atteso": "egfr",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Siero - VFG stimata",
+      "um": "mL/min/1.73m²",
+      "atteso": "egfr",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "2565 VFG stimata",
+      "um": "mL/min/1.73m²",
+      "atteso": "egfr",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "VFG stiata",
+      "um": "mL/min/1.73m²",
+      "atteso": "egfr",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Calcio totlae",
+      "um": "",
+      "atteso": "calcio",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Mg",
+      "um": "mg/dL",
+      "atteso": "magnesio",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "MG",
+      "um": "mg/dL",
+      "atteso": "magnesio",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "fS-Mg",
+      "um": "mg/dL",
+      "atteso": "magnesio",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Mg (*)",
+      "um": "mg/dL",
+      "atteso": "magnesio",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "P inorganico",
+      "um": "mg/dL",
+      "atteso": "fosforo",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "p inorganico",
+      "um": "mg/dL",
+      "atteso": "fosforo",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "fS-P inorganico",
+      "um": "mg/dL",
+      "atteso": "fosforo",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "[A23] P inorganico",
+      "um": "mg/dL",
+      "atteso": "fosforo",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "P inogranico",
+      "um": "mg/dL",
+      "atteso": "fosforo",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Bilirubina coniuata",
+      "um": "mg/dL",
+      "atteso": "bilirubina_diretta",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Direct bilirbuin",
+      "um": "mg/dL",
+      "atteso": "bilirubina_diretta",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Bilirubina non coniiugata",
+      "um": "mg/dL",
+      "atteso": "bilirubina_indiretta",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Indirect biilirubin",
+      "um": "",
+      "atteso": "bilirubina_indiretta",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Amilasi totaale",
+      "um": "U/L",
+      "atteso": "amilasi",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "LD",
+      "um": "U/L",
+      "atteso": "ldh",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "LD",
+      "um": "U/L",
+      "atteso": "ldh",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Siero - LD",
+      "um": "U/L",
+      "atteso": "ldh",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "LD *",
+      "um": "U/L",
+      "atteso": "ldh",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Ferro sieirco",
+      "um": "µg/dL",
+      "atteso": "ferro",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "FERR",
+      "um": "ng/mL",
+      "atteso": "ferritina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "ferr",
+      "um": "ng/mL",
+      "atteso": "ferritina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "P-FERR",
+      "um": "ng/mL",
+      "atteso": "ferritina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "7501 FERR",
+      "um": "ng/mL",
+      "atteso": "ferritina",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "P-25-OH Vitamina D",
+      "um": "ng/mL",
+      "atteso": "vitamina_d",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "25-idrossi vitamina D",
+      "um": "ng/mL",
+      "atteso": "vitamina_d",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "25-idrossi vitamina d",
+      "um": "ng/mL",
+      "atteso": "vitamina_d",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "S-25-idrossi vitamina D",
+      "um": "ng/mL",
+      "atteso": "vitamina_d",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "[A46] 25-idrossi vitamina D",
+      "um": "ng/mL",
+      "atteso": "vitamina_d",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "25-idrossi vtiamina D",
+      "um": "ng/mL",
+      "atteso": "vitamina_d",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "25(OH)D",
+      "um": "",
+      "atteso": "vitamina_d",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "25(OH)D",
+      "um": "",
+      "atteso": "vitamina_d",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "fS-25(OH)D",
+      "um": "",
+      "atteso": "vitamina_d",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "25(OH)D (*)",
+      "um": "",
+      "atteso": "vitamina_d",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "T4 libear",
+      "um": "ng/dL",
+      "atteso": "ft4",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "T3 libea",
+      "um": "pg/mL",
+      "atteso": "ft3",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "T3 toale",
+      "um": "ng/dL",
+      "atteso": "t3_totale",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "T4 toale",
+      "um": "",
+      "atteso": "t4_totale",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "PSA tota1e",
+      "um": "",
+      "atteso": "psa",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     },
+     {
+      "nome": "Microalbumina urinariia",
+      "um": "",
+      "atteso": "microalbuminuria",
+      "stato": "UNKNOWN",
+      "voce": null,
+      "candidati": []
+     }
+    ],
+    "msPerNome": 0.591
+   }
+  }
+ }
+}

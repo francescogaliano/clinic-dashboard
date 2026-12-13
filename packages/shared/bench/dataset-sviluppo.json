@@ -1,0 +1,6235 @@
+[
+ {
+  "nome": "Emoglobina",
+  "um": "g/dL",
+  "atteso": "emoglobina",
+  "tipo": "forma"
+ },
+ {
+  "nome": "EMOGLOBINA",
+  "um": "g/dL",
+  "atteso": "emoglobina",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Emoglobina",
+  "um": "g/dL",
+  "atteso": "emoglobina",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Emoglobina *",
+  "um": "g/dL",
+  "atteso": "emoglobina",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Emogloina",
+  "um": "g/dL",
+  "atteso": "emoglobina",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Hb",
+  "um": "g/dL",
+  "atteso": "emoglobina",
+  "tipo": "forma"
+ },
+ {
+  "nome": "hb",
+  "um": "g/dL",
+  "atteso": "emoglobina",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Hb",
+  "um": "g/dL",
+  "atteso": "emoglobina",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Hb (*)",
+  "um": "g/dL",
+  "atteso": "emoglobina",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Hemoglobin",
+  "um": "g/dL",
+  "atteso": "emoglobina",
+  "tipo": "forma"
+ },
+ {
+  "nome": "HEMOGLOBIN",
+  "um": "g/dL",
+  "atteso": "emoglobina",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Hemoglobin",
+  "um": "g/dL",
+  "atteso": "emoglobina",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Hemoglobin *",
+  "um": "g/dL",
+  "atteso": "emoglobina",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Hemogloobin",
+  "um": "g/dL",
+  "atteso": "emoglobina",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Hgb",
+  "um": "g/dL",
+  "atteso": "emoglobina",
+  "tipo": "forma"
+ },
+ {
+  "nome": "hgb",
+  "um": "g/dL",
+  "atteso": "emoglobina",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Hgb",
+  "um": "g/dL",
+  "atteso": "emoglobina",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Hgb (*)",
+  "um": "g/dL",
+  "atteso": "emoglobina",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Ematocrito",
+  "um": "%",
+  "atteso": "ematocrito",
+  "tipo": "forma"
+ },
+ {
+  "nome": "EMATOCRITO",
+  "um": "%",
+  "atteso": "ematocrito",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-Ematocrito",
+  "um": "%",
+  "atteso": "ematocrito",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Ematocrito (*)",
+  "um": "%",
+  "atteso": "ematocrito",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Ernatocrito",
+  "um": "%",
+  "atteso": "ematocrito",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Ematocrito (Hct)",
+  "um": "%",
+  "atteso": "ematocrito",
+  "tipo": "forma"
+ },
+ {
+  "nome": "EMATOCRITO (HCT)",
+  "um": "%",
+  "atteso": "ematocrito",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Ematocrito (Hct)",
+  "um": "%",
+  "atteso": "ematocrito",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Ematocrito (Hct) (*)",
+  "um": "%",
+  "atteso": "ematocrito",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Emtaocrito (Hct)",
+  "um": "%",
+  "atteso": "ematocrito",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Ht",
+  "um": "%",
+  "atteso": "ematocrito",
+  "tipo": "forma"
+ },
+ {
+  "nome": "ht",
+  "um": "%",
+  "atteso": "ematocrito",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Ht",
+  "um": "%",
+  "atteso": "ematocrito",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A17] Ht",
+  "um": "%",
+  "atteso": "ematocrito",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Leucociti",
+  "um": "10^3/µL",
+  "atteso": "leucociti",
+  "tipo": "forma"
+ },
+ {
+  "nome": "leucociti",
+  "um": "10^3/µL",
+  "atteso": "leucociti",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-Leucociti",
+  "um": "10^3/µL",
+  "atteso": "leucociti",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A33] Leucociti",
+  "um": "10^3/µL",
+  "atteso": "leucociti",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Le ucociti",
+  "um": "10^3/µL",
+  "atteso": "leucociti",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Globuli bianchi",
+  "um": "10^3/µL",
+  "atteso": "leucociti",
+  "tipo": "forma"
+ },
+ {
+  "nome": "globuli bianchi",
+  "um": "10^3/µL",
+  "atteso": "leucociti",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Globuli bianchi",
+  "um": "10^3/µL",
+  "atteso": "leucociti",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Globuli bianchi *",
+  "um": "10^3/µL",
+  "atteso": "leucociti",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Globli bianchi",
+  "um": "10^3/µL",
+  "atteso": "leucociti",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "GB",
+  "um": "10^3/µL",
+  "atteso": "leucociti",
+  "tipo": "forma"
+ },
+ {
+  "nome": "gb",
+  "um": "10^3/µL",
+  "atteso": "leucociti",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - GB",
+  "um": "10^3/µL",
+  "atteso": "leucociti",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "GB (*)",
+  "um": "10^3/µL",
+  "atteso": "leucociti",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Eritrociti",
+  "um": "10^6/µL",
+  "atteso": "eritrociti",
+  "tipo": "forma"
+ },
+ {
+  "nome": "ERITROCITI",
+  "um": "10^6/µL",
+  "atteso": "eritrociti",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Eritrociti",
+  "um": "10^6/µL",
+  "atteso": "eritrociti",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Eritrociti (*)",
+  "um": "10^6/µL",
+  "atteso": "eritrociti",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Eritr0citi",
+  "um": "10^6/µL",
+  "atteso": "eritrociti",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Globuli rossi",
+  "um": "",
+  "atteso": "eritrociti",
+  "tipo": "forma"
+ },
+ {
+  "nome": "GLOBULI ROSSI",
+  "um": "",
+  "atteso": "eritrociti",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Globuli rossi",
+  "um": "",
+  "atteso": "eritrociti",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "7820 Globuli rossi",
+  "um": "",
+  "atteso": "eritrociti",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Gloobuli rossi",
+  "um": "",
+  "atteso": "eritrociti",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Eritrociti (RBC)",
+  "um": "10^6/µL",
+  "atteso": "eritrociti",
+  "tipo": "forma"
+ },
+ {
+  "nome": "ERITROCITI (RBC)",
+  "um": "10^6/µL",
+  "atteso": "eritrociti",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Eritrociti (RBC)",
+  "um": "10^6/µL",
+  "atteso": "eritrociti",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Eritrociti (RBC) *",
+  "um": "10^6/µL",
+  "atteso": "eritrociti",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Eriitrociti (RBC)",
+  "um": "10^6/µL",
+  "atteso": "eritrociti",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Piastrine",
+  "um": "10^3/µL",
+  "atteso": "piastrine",
+  "tipo": "forma"
+ },
+ {
+  "nome": "PIASTRINE",
+  "um": "10^3/µL",
+  "atteso": "piastrine",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-Piastrine",
+  "um": "10^3/µL",
+  "atteso": "piastrine",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Piastrine (*)",
+  "um": "10^3/µL",
+  "atteso": "piastrine",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Piasrine",
+  "um": "10^3/µL",
+  "atteso": "piastrine",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Conta piastrinica",
+  "um": "10^3/µL",
+  "atteso": "piastrine",
+  "tipo": "forma"
+ },
+ {
+  "nome": "CONTA PIASTRINICA",
+  "um": "10^3/µL",
+  "atteso": "piastrine",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Conta piastrinica",
+  "um": "10^3/µL",
+  "atteso": "piastrine",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A93] Conta piastrinica",
+  "um": "10^3/µL",
+  "atteso": "piastrine",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Conta plastrinica",
+  "um": "10^3/µL",
+  "atteso": "piastrine",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Platelets",
+  "um": "10^3/µL",
+  "atteso": "piastrine",
+  "tipo": "forma"
+ },
+ {
+  "nome": "PLATELETS",
+  "um": "10^3/µL",
+  "atteso": "piastrine",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Platelets",
+  "um": "10^3/µL",
+  "atteso": "piastrine",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "9668 Platelets",
+  "um": "10^3/µL",
+  "atteso": "piastrine",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Platclets",
+  "um": "10^3/µL",
+  "atteso": "piastrine",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "MCV",
+  "um": "fL",
+  "atteso": "mcv",
+  "tipo": "forma"
+ },
+ {
+  "nome": "MCV",
+  "um": "fL",
+  "atteso": "mcv",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-MCV",
+  "um": "fL",
+  "atteso": "mcv",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "MCV *",
+  "um": "fL",
+  "atteso": "mcv",
+  "tipo": "codice"
+ },
+ {
+  "nome": "V.C.M.",
+  "um": "fL",
+  "atteso": "mcv",
+  "tipo": "forma"
+ },
+ {
+  "nome": "v.c.m.",
+  "um": "fL",
+  "atteso": "mcv",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - V.C.M.",
+  "um": "fL",
+  "atteso": "mcv",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A34] V.C.M.",
+  "um": "fL",
+  "atteso": "mcv",
+  "tipo": "nota"
+ },
+ {
+  "nome": "MCH",
+  "um": "pg",
+  "atteso": "mch",
+  "tipo": "forma"
+ },
+ {
+  "nome": "mch",
+  "um": "pg",
+  "atteso": "mch",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-MCH",
+  "um": "pg",
+  "atteso": "mch",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "6556 MCH",
+  "um": "pg",
+  "atteso": "mch",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Emoglobina corpuscolare media",
+  "um": "pg",
+  "atteso": "mch",
+  "tipo": "forma"
+ },
+ {
+  "nome": "emoglobina corpuscolare media",
+  "um": "pg",
+  "atteso": "mch",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Emoglobina corpuscolare media",
+  "um": "pg",
+  "atteso": "mch",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A98] Emoglobina corpuscolare media",
+  "um": "pg",
+  "atteso": "mch",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Emoglbina corpuscolare media",
+  "um": "pg",
+  "atteso": "mch",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "MCHC",
+  "um": "g/dL",
+  "atteso": "mchc",
+  "tipo": "forma"
+ },
+ {
+  "nome": "MCHC",
+  "um": "g/dL",
+  "atteso": "mchc",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-MCHC",
+  "um": "g/dL",
+  "atteso": "mchc",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "MCHC *",
+  "um": "g/dL",
+  "atteso": "mchc",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Conc. emoglobinica corpuscolare media",
+  "um": "g/dL",
+  "atteso": "mchc",
+  "tipo": "forma"
+ },
+ {
+  "nome": "conc. emoglobinica corpuscolare media",
+  "um": "g/dL",
+  "atteso": "mchc",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Conc. emoglobinica corpuscolare media",
+  "um": "g/dL",
+  "atteso": "mchc",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A98] Conc. emoglobinica corpuscolare media",
+  "um": "g/dL",
+  "atteso": "mchc",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Conc. emoglobinca corpuscolare media",
+  "um": "g/dL",
+  "atteso": "mchc",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "RDW",
+  "um": "%",
+  "atteso": "rdw",
+  "tipo": "forma"
+ },
+ {
+  "nome": "RDW",
+  "um": "%",
+  "atteso": "rdw",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-RDW",
+  "um": "%",
+  "atteso": "rdw",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "2950 RDW",
+  "um": "%",
+  "atteso": "rdw",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Ampiezza distribuzione eritrocitaria",
+  "um": "%",
+  "atteso": "rdw",
+  "tipo": "forma"
+ },
+ {
+  "nome": "AMPIEZZA DISTRIBUZIONE ERITROCITARIA",
+  "um": "%",
+  "atteso": "rdw",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Ampiezza distribuzione eritrocitaria",
+  "um": "%",
+  "atteso": "rdw",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Ampiezza distribuzione eritrocitaria (*)",
+  "um": "%",
+  "atteso": "rdw",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Ampeizza distribuzione eritrocitaria",
+  "um": "%",
+  "atteso": "rdw",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Neutrofili %",
+  "um": "%",
+  "atteso": "neutrofili_pct",
+  "tipo": "forma"
+ },
+ {
+  "nome": "NEUTROFILI %",
+  "um": "%",
+  "atteso": "neutrofili_pct",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Neutrofili %",
+  "um": "%",
+  "atteso": "neutrofili_pct",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A63] Neutrofili %",
+  "um": "%",
+  "atteso": "neutrofili_pct",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Neutroili %",
+  "um": "%",
+  "atteso": "neutrofili_pct",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Neutrofili percentuale",
+  "um": "%",
+  "atteso": "neutrofili_pct",
+  "tipo": "forma"
+ },
+ {
+  "nome": "NEUTROFILI PERCENTUALE",
+  "um": "%",
+  "atteso": "neutrofili_pct",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Neutrofili percentuale",
+  "um": "%",
+  "atteso": "neutrofili_pct",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A89] Neutrofili percentuale",
+  "um": "%",
+  "atteso": "neutrofili_pct",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Neutroflli percentuale",
+  "um": "%",
+  "atteso": "neutrofili_pct",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Neutrophils %",
+  "um": "%",
+  "atteso": "neutrofili_pct",
+  "tipo": "forma"
+ },
+ {
+  "nome": "neutrophils %",
+  "um": "%",
+  "atteso": "neutrofili_pct",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-Neutrophils %",
+  "um": "%",
+  "atteso": "neutrofili_pct",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Neutrophils % (*)",
+  "um": "%",
+  "atteso": "neutrofili_pct",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Ncutrophils %",
+  "um": "%",
+  "atteso": "neutrofili_pct",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Neutrofili #",
+  "um": "10^3/µL",
+  "atteso": "neutrofili_n",
+  "tipo": "forma"
+ },
+ {
+  "nome": "neutrofili #",
+  "um": "10^3/µL",
+  "atteso": "neutrofili_n",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Neutrofili #",
+  "um": "10^3/µL",
+  "atteso": "neutrofili_n",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A16] Neutrofili #",
+  "um": "10^3/µL",
+  "atteso": "neutrofili_n",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Neturofili #",
+  "um": "10^3/µL",
+  "atteso": "neutrofili_n",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Neutrofili assoluti",
+  "um": "10^3/µL",
+  "atteso": "neutrofili_n",
+  "tipo": "forma"
+ },
+ {
+  "nome": "neutrofili assoluti",
+  "um": "10^3/µL",
+  "atteso": "neutrofili_n",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Neutrofili assoluti",
+  "um": "10^3/µL",
+  "atteso": "neutrofili_n",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A72] Neutrofili assoluti",
+  "um": "10^3/µL",
+  "atteso": "neutrofili_n",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Ncutrofili assoluti",
+  "um": "10^3/µL",
+  "atteso": "neutrofili_n",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Granulociti neutrofili #",
+  "um": "10^3/µL",
+  "atteso": "neutrofili_n",
+  "tipo": "forma"
+ },
+ {
+  "nome": "GRANULOCITI NEUTROFILI #",
+  "um": "10^3/µL",
+  "atteso": "neutrofili_n",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Granulociti neutrofili #",
+  "um": "10^3/µL",
+  "atteso": "neutrofili_n",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "1528 Granulociti neutrofili #",
+  "um": "10^3/µL",
+  "atteso": "neutrofili_n",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Granulociti neutrofli #",
+  "um": "10^3/µL",
+  "atteso": "neutrofili_n",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Linfociti %",
+  "um": "%",
+  "atteso": "linfociti_pct",
+  "tipo": "forma"
+ },
+ {
+  "nome": "LINFOCITI %",
+  "um": "%",
+  "atteso": "linfociti_pct",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Linfociti %",
+  "um": "%",
+  "atteso": "linfociti_pct",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "6123 Linfociti %",
+  "um": "%",
+  "atteso": "linfociti_pct",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Linfciti %",
+  "um": "%",
+  "atteso": "linfociti_pct",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Linfociti percentuale",
+  "um": "%",
+  "atteso": "linfociti_pct",
+  "tipo": "forma"
+ },
+ {
+  "nome": "LINFOCITI PERCENTUALE",
+  "um": "%",
+  "atteso": "linfociti_pct",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-Linfociti percentuale",
+  "um": "%",
+  "atteso": "linfociti_pct",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "3557 Linfociti percentuale",
+  "um": "%",
+  "atteso": "linfociti_pct",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Linfocti percentuale",
+  "um": "%",
+  "atteso": "linfociti_pct",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Linfociti #",
+  "um": "10^3/µL",
+  "atteso": "linfociti_n",
+  "tipo": "forma"
+ },
+ {
+  "nome": "linfociti #",
+  "um": "10^3/µL",
+  "atteso": "linfociti_n",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Linfociti #",
+  "um": "10^3/µL",
+  "atteso": "linfociti_n",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A29] Linfociti #",
+  "um": "10^3/µL",
+  "atteso": "linfociti_n",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Linfoicti #",
+  "um": "10^3/µL",
+  "atteso": "linfociti_n",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Linfociti assoluti",
+  "um": "10^3/µL",
+  "atteso": "linfociti_n",
+  "tipo": "forma"
+ },
+ {
+  "nome": "linfociti assoluti",
+  "um": "10^3/µL",
+  "atteso": "linfociti_n",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Linfociti assoluti",
+  "um": "10^3/µL",
+  "atteso": "linfociti_n",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Linfociti assoluti *",
+  "um": "10^3/µL",
+  "atteso": "linfociti_n",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Linfociti asso1uti",
+  "um": "10^3/µL",
+  "atteso": "linfociti_n",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Monociti %",
+  "um": "%",
+  "atteso": "monociti_pct",
+  "tipo": "forma"
+ },
+ {
+  "nome": "monociti %",
+  "um": "%",
+  "atteso": "monociti_pct",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Monociti %",
+  "um": "%",
+  "atteso": "monociti_pct",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "6449 Monociti %",
+  "um": "%",
+  "atteso": "monociti_pct",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Mono citi %",
+  "um": "%",
+  "atteso": "monociti_pct",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Monociti percentuale",
+  "um": "%",
+  "atteso": "monociti_pct",
+  "tipo": "forma"
+ },
+ {
+  "nome": "monociti percentuale",
+  "um": "%",
+  "atteso": "monociti_pct",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Monociti percentuale",
+  "um": "%",
+  "atteso": "monociti_pct",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Monociti percentuale (*)",
+  "um": "%",
+  "atteso": "monociti_pct",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Mon ociti percentuale",
+  "um": "%",
+  "atteso": "monociti_pct",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Monociti #",
+  "um": "10^3/µL",
+  "atteso": "monociti_n",
+  "tipo": "forma"
+ },
+ {
+  "nome": "monociti #",
+  "um": "10^3/µL",
+  "atteso": "monociti_n",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-Monociti #",
+  "um": "10^3/µL",
+  "atteso": "monociti_n",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Monociti # *",
+  "um": "10^3/µL",
+  "atteso": "monociti_n",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Mnoociti #",
+  "um": "10^3/µL",
+  "atteso": "monociti_n",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Monociti assoluti",
+  "um": "10^3/µL",
+  "atteso": "monociti_n",
+  "tipo": "forma"
+ },
+ {
+  "nome": "MONOCITI ASSOLUTI",
+  "um": "10^3/µL",
+  "atteso": "monociti_n",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Monociti assoluti",
+  "um": "10^3/µL",
+  "atteso": "monociti_n",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Monociti assoluti (*)",
+  "um": "10^3/µL",
+  "atteso": "monociti_n",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Monoctii assoluti",
+  "um": "10^3/µL",
+  "atteso": "monociti_n",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Eosinofili %",
+  "um": "%",
+  "atteso": "eosinofili_pct",
+  "tipo": "forma"
+ },
+ {
+  "nome": "EOSINOFILI %",
+  "um": "%",
+  "atteso": "eosinofili_pct",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-Eosinofili %",
+  "um": "%",
+  "atteso": "eosinofili_pct",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "4255 Eosinofili %",
+  "um": "%",
+  "atteso": "eosinofili_pct",
+  "tipo": "nota"
+ },
+ {
+  "nome": "E0sinofili %",
+  "um": "%",
+  "atteso": "eosinofili_pct",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Granulociti eosinofili %",
+  "um": "%",
+  "atteso": "eosinofili_pct",
+  "tipo": "forma"
+ },
+ {
+  "nome": "granulociti eosinofili %",
+  "um": "%",
+  "atteso": "eosinofili_pct",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Granulociti eosinofili %",
+  "um": "%",
+  "atteso": "eosinofili_pct",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Granulociti eosinofili % (*)",
+  "um": "%",
+  "atteso": "eosinofili_pct",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Granulociti eosniofili %",
+  "um": "%",
+  "atteso": "eosinofili_pct",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Eosinofili #",
+  "um": "10^3/µL",
+  "atteso": "eosinofili_n",
+  "tipo": "forma"
+ },
+ {
+  "nome": "eosinofili #",
+  "um": "10^3/µL",
+  "atteso": "eosinofili_n",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-Eosinofili #",
+  "um": "10^3/µL",
+  "atteso": "eosinofili_n",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "7550 Eosinofili #",
+  "um": "10^3/µL",
+  "atteso": "eosinofili_n",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Eosinfili #",
+  "um": "10^3/µL",
+  "atteso": "eosinofili_n",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Eosinofili assoluti",
+  "um": "10^3/µL",
+  "atteso": "eosinofili_n",
+  "tipo": "forma"
+ },
+ {
+  "nome": "eosinofili assoluti",
+  "um": "10^3/µL",
+  "atteso": "eosinofili_n",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Eosinofili assoluti",
+  "um": "10^3/µL",
+  "atteso": "eosinofili_n",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "1702 Eosinofili assoluti",
+  "um": "10^3/µL",
+  "atteso": "eosinofili_n",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Eosin0fili assoluti",
+  "um": "10^3/µL",
+  "atteso": "eosinofili_n",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Basofili %",
+  "um": "%",
+  "atteso": "basofili_pct",
+  "tipo": "forma"
+ },
+ {
+  "nome": "basofili %",
+  "um": "%",
+  "atteso": "basofili_pct",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Basofili %",
+  "um": "%",
+  "atteso": "basofili_pct",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "7183 Basofili %",
+  "um": "%",
+  "atteso": "basofili_pct",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Basoflli %",
+  "um": "%",
+  "atteso": "basofili_pct",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Granulociti basofili %",
+  "um": "%",
+  "atteso": "basofili_pct",
+  "tipo": "forma"
+ },
+ {
+  "nome": "granulociti basofili %",
+  "um": "%",
+  "atteso": "basofili_pct",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Granulociti basofili %",
+  "um": "%",
+  "atteso": "basofili_pct",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A11] Granulociti basofili %",
+  "um": "%",
+  "atteso": "basofili_pct",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Granulociti basofli %",
+  "um": "%",
+  "atteso": "basofili_pct",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Basofili #",
+  "um": "10^3/µL",
+  "atteso": "basofili_n",
+  "tipo": "forma"
+ },
+ {
+  "nome": "BASOFILI #",
+  "um": "10^3/µL",
+  "atteso": "basofili_n",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-Basofili #",
+  "um": "10^3/µL",
+  "atteso": "basofili_n",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Basofili # (*)",
+  "um": "10^3/µL",
+  "atteso": "basofili_n",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Basoflii #",
+  "um": "10^3/µL",
+  "atteso": "basofili_n",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Basofili assoluti",
+  "um": "10^3/µL",
+  "atteso": "basofili_n",
+  "tipo": "forma"
+ },
+ {
+  "nome": "BASOFILI ASSOLUTI",
+  "um": "10^3/µL",
+  "atteso": "basofili_n",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Basofili assoluti",
+  "um": "10^3/µL",
+  "atteso": "basofili_n",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A24] Basofili assoluti",
+  "um": "10^3/µL",
+  "atteso": "basofili_n",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Basofili assolui",
+  "um": "10^3/µL",
+  "atteso": "basofili_n",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "VES",
+  "um": "mm/h",
+  "atteso": "ves",
+  "tipo": "forma"
+ },
+ {
+  "nome": "VES",
+  "um": "mm/h",
+  "atteso": "ves",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-VES",
+  "um": "mm/h",
+  "atteso": "ves",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "VES *",
+  "um": "mm/h",
+  "atteso": "ves",
+  "tipo": "nota"
+ },
+ {
+  "nome": "V.E.S.",
+  "um": "mm/h",
+  "atteso": "ves",
+  "tipo": "forma"
+ },
+ {
+  "nome": "v.e.s.",
+  "um": "mm/h",
+  "atteso": "ves",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-V.E.S.",
+  "um": "mm/h",
+  "atteso": "ves",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "6408 V.E.S.",
+  "um": "mm/h",
+  "atteso": "ves",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Eritrosedimentazione",
+  "um": "mm/h",
+  "atteso": "ves",
+  "tipo": "forma"
+ },
+ {
+  "nome": "ERITROSEDIMENTAZIONE",
+  "um": "mm/h",
+  "atteso": "ves",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Eritrosedimentazione",
+  "um": "mm/h",
+  "atteso": "ves",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "2995 Eritrosedimentazione",
+  "um": "mm/h",
+  "atteso": "ves",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Eritrosedimenazione",
+  "um": "mm/h",
+  "atteso": "ves",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Glicemia",
+  "um": "mg/dL",
+  "atteso": "glicemia",
+  "tipo": "forma"
+ },
+ {
+  "nome": "glicemia",
+  "um": "mg/dL",
+  "atteso": "glicemia",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-Glicemia",
+  "um": "mg/dL",
+  "atteso": "glicemia",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Glicemia (*)",
+  "um": "mg/dL",
+  "atteso": "glicemia",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Glicema",
+  "um": "mg/dL",
+  "atteso": "glicemia",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "GLU",
+  "um": "mg/dL",
+  "atteso": "glicemia",
+  "tipo": "forma"
+ },
+ {
+  "nome": "glu",
+  "um": "mg/dL",
+  "atteso": "glicemia",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-GLU",
+  "um": "mg/dL",
+  "atteso": "glicemia",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "5958 GLU",
+  "um": "mg/dL",
+  "atteso": "glicemia",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Glicemia a digiuno",
+  "um": "mg/dL",
+  "atteso": "glicemia",
+  "tipo": "forma"
+ },
+ {
+  "nome": "GLICEMIA A DIGIUNO",
+  "um": "mg/dL",
+  "atteso": "glicemia",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Glicemia a digiuno",
+  "um": "mg/dL",
+  "atteso": "glicemia",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Glicemia a digiuno *",
+  "um": "mg/dL",
+  "atteso": "glicemia",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Gicemia a digiuno",
+  "um": "mg/dL",
+  "atteso": "glicemia",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Glucosio sierico",
+  "um": "mg/dL",
+  "atteso": "glicemia",
+  "tipo": "forma"
+ },
+ {
+  "nome": "glucosio sierico",
+  "um": "mg/dL",
+  "atteso": "glicemia",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Glucosio sierico",
+  "um": "mg/dL",
+  "atteso": "glicemia",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A93] Glucosio sierico",
+  "um": "mg/dL",
+  "atteso": "glicemia",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Gluc0sio sierico",
+  "um": "mg/dL",
+  "atteso": "glicemia",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Glucose, fasting",
+  "um": "mg/dL",
+  "atteso": "glicemia",
+  "tipo": "forma"
+ },
+ {
+  "nome": "GLUCOSE, FASTING",
+  "um": "mg/dL",
+  "atteso": "glicemia",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Glucose, fasting",
+  "um": "mg/dL",
+  "atteso": "glicemia",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Glucose, fasting *",
+  "um": "mg/dL",
+  "atteso": "glicemia",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Glucose, fastig",
+  "um": "mg/dL",
+  "atteso": "glicemia",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Glicemia post-prandiale",
+  "um": "mg/dL",
+  "atteso": "glucosio_pp",
+  "tipo": "forma"
+ },
+ {
+  "nome": "GLICEMIA POST-PRANDIALE",
+  "um": "mg/dL",
+  "atteso": "glucosio_pp",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Glicemia post-prandiale",
+  "um": "mg/dL",
+  "atteso": "glucosio_pp",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A91] Glicemia post-prandiale",
+  "um": "mg/dL",
+  "atteso": "glucosio_pp",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Gilcemia post-prandiale",
+  "um": "mg/dL",
+  "atteso": "glucosio_pp",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Glicemia 2 ore dopo pasto",
+  "um": "mg/dL",
+  "atteso": "glucosio_pp",
+  "tipo": "forma"
+ },
+ {
+  "nome": "GLICEMIA 2 ORE DOPO PASTO",
+  "um": "mg/dL",
+  "atteso": "glucosio_pp",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-Glicemia 2 ore dopo pasto",
+  "um": "mg/dL",
+  "atteso": "glucosio_pp",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "5783 Glicemia 2 ore dopo pasto",
+  "um": "mg/dL",
+  "atteso": "glucosio_pp",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Glicernia 2 ore dopo pasto",
+  "um": "mg/dL",
+  "atteso": "glucosio_pp",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Emoglobina glicata",
+  "um": "%",
+  "atteso": "hba1c_pct",
+  "tipo": "forma"
+ },
+ {
+  "nome": "EMOGLOBINA GLICATA",
+  "um": "%",
+  "atteso": "hba1c_pct",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Emoglobina glicata",
+  "um": "%",
+  "atteso": "hba1c_pct",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "3241 Emoglobina glicata",
+  "um": "%",
+  "atteso": "hba1c_pct",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Emoglobina gl icata",
+  "um": "%",
+  "atteso": "hba1c_pct",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Emoglobina glicosilata",
+  "um": "%",
+  "atteso": "hba1c_pct",
+  "tipo": "forma"
+ },
+ {
+  "nome": "EMOGLOBINA GLICOSILATA",
+  "um": "%",
+  "atteso": "hba1c_pct",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-Emoglobina glicosilata",
+  "um": "%",
+  "atteso": "hba1c_pct",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "2509 Emoglobina glicosilata",
+  "um": "%",
+  "atteso": "hba1c_pct",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Ernoglobina glicosilata",
+  "um": "%",
+  "atteso": "hba1c_pct",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Hb glicata",
+  "um": "%",
+  "atteso": "hba1c_pct",
+  "tipo": "forma"
+ },
+ {
+  "nome": "hb glicata",
+  "um": "%",
+  "atteso": "hba1c_pct",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Hb glicata",
+  "um": "%",
+  "atteso": "hba1c_pct",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Hb glicata (*)",
+  "um": "%",
+  "atteso": "hba1c_pct",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Hb glicaat",
+  "um": "%",
+  "atteso": "hba1c_pct",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Emoglobina glicata",
+  "um": "mmol/mol",
+  "atteso": "hba1c_ifcc",
+  "tipo": "forma"
+ },
+ {
+  "nome": "emoglobina glicata",
+  "um": "mmol/mol",
+  "atteso": "hba1c_ifcc",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Emoglobina glicata",
+  "um": "mmol/mol",
+  "atteso": "hba1c_ifcc",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A38] Emoglobina glicata",
+  "um": "mmol/mol",
+  "atteso": "hba1c_ifcc",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Emoglobina glicaat",
+  "um": "mmol/mol",
+  "atteso": "hba1c_ifcc",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "HbA1c (IFCC)",
+  "um": "mmol/mol",
+  "atteso": "hba1c_ifcc",
+  "tipo": "forma"
+ },
+ {
+  "nome": "HBA1C (IFCC)",
+  "um": "mmol/mol",
+  "atteso": "hba1c_ifcc",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-HbA1c (IFCC)",
+  "um": "mmol/mol",
+  "atteso": "hba1c_ifcc",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "HbA1c (IFCC) *",
+  "um": "mmol/mol",
+  "atteso": "hba1c_ifcc",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Colesterolo totale",
+  "um": "mg/dL",
+  "atteso": "colesterolo_totale",
+  "tipo": "forma"
+ },
+ {
+  "nome": "colesterolo totale",
+  "um": "mg/dL",
+  "atteso": "colesterolo_totale",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Colesterolo totale",
+  "um": "mg/dL",
+  "atteso": "colesterolo_totale",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Colesterolo totale (*)",
+  "um": "mg/dL",
+  "atteso": "colesterolo_totale",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Colesterolo tota le",
+  "um": "mg/dL",
+  "atteso": "colesterolo_totale",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "COL TOT",
+  "um": "",
+  "atteso": "colesterolo_totale",
+  "tipo": "forma"
+ },
+ {
+  "nome": "COL TOT",
+  "um": "",
+  "atteso": "colesterolo_totale",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-COL TOT",
+  "um": "",
+  "atteso": "colesterolo_totale",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "COL TOT (*)",
+  "um": "",
+  "atteso": "colesterolo_totale",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Colesterolo tot.",
+  "um": "mg/dL",
+  "atteso": "colesterolo_totale",
+  "tipo": "forma"
+ },
+ {
+  "nome": "colesterolo tot.",
+  "um": "mg/dL",
+  "atteso": "colesterolo_totale",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-Colesterolo tot.",
+  "um": "mg/dL",
+  "atteso": "colesterolo_totale",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "5833 Colesterolo tot.",
+  "um": "mg/dL",
+  "atteso": "colesterolo_totale",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Colestterolo tot.",
+  "um": "mg/dL",
+  "atteso": "colesterolo_totale",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "CHOL",
+  "um": "mg/dL",
+  "atteso": "colesterolo_totale",
+  "tipo": "forma"
+ },
+ {
+  "nome": "chol",
+  "um": "mg/dL",
+  "atteso": "colesterolo_totale",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-CHOL",
+  "um": "mg/dL",
+  "atteso": "colesterolo_totale",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A79] CHOL",
+  "um": "mg/dL",
+  "atteso": "colesterolo_totale",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Colesterolo HDL",
+  "um": "mg/dL",
+  "atteso": "hdl",
+  "tipo": "forma"
+ },
+ {
+  "nome": "colesterolo hdl",
+  "um": "mg/dL",
+  "atteso": "hdl",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-Colesterolo HDL",
+  "um": "mg/dL",
+  "atteso": "hdl",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Colesterolo HDL (*)",
+  "um": "mg/dL",
+  "atteso": "hdl",
+  "tipo": "nota"
+ },
+ {
+  "nome": "C olesterolo HDL",
+  "um": "mg/dL",
+  "atteso": "hdl",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "HDL-C",
+  "um": "mg/dL",
+  "atteso": "hdl",
+  "tipo": "forma"
+ },
+ {
+  "nome": "HDL-C",
+  "um": "mg/dL",
+  "atteso": "hdl",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-HDL-C",
+  "um": "mg/dL",
+  "atteso": "hdl",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "HDL-C (*)",
+  "um": "mg/dL",
+  "atteso": "hdl",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Colesterolo H.D.L.",
+  "um": "mg/dL",
+  "atteso": "hdl",
+  "tipo": "forma"
+ },
+ {
+  "nome": "COLESTEROLO H.D.L.",
+  "um": "mg/dL",
+  "atteso": "hdl",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-Colesterolo H.D.L.",
+  "um": "mg/dL",
+  "atteso": "hdl",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Colesterolo H.D.L. (*)",
+  "um": "mg/dL",
+  "atteso": "hdl",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Colest erolo H.D.L.",
+  "um": "mg/dL",
+  "atteso": "hdl",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Colesterolo LDL",
+  "um": "mg/dL",
+  "atteso": "ldl",
+  "tipo": "forma"
+ },
+ {
+  "nome": "colesterolo ldl",
+  "um": "mg/dL",
+  "atteso": "ldl",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Colesterolo LDL",
+  "um": "mg/dL",
+  "atteso": "ldl",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A63] Colesterolo LDL",
+  "um": "mg/dL",
+  "atteso": "ldl",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Colestcrolo LDL",
+  "um": "mg/dL",
+  "atteso": "ldl",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "LDL-C",
+  "um": "mg/dL",
+  "atteso": "ldl",
+  "tipo": "forma"
+ },
+ {
+  "nome": "ldl-c",
+  "um": "mg/dL",
+  "atteso": "ldl",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - LDL-C",
+  "um": "mg/dL",
+  "atteso": "ldl",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A34] LDL-C",
+  "um": "mg/dL",
+  "atteso": "ldl",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Colesterolo LDL (Friedewald)",
+  "um": "mg/dL",
+  "atteso": "ldl",
+  "tipo": "forma"
+ },
+ {
+  "nome": "colesterolo ldl (friedewald)",
+  "um": "mg/dL",
+  "atteso": "ldl",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Colesterolo LDL (Friedewald)",
+  "um": "mg/dL",
+  "atteso": "ldl",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A34] Colesterolo LDL (Friedewald)",
+  "um": "mg/dL",
+  "atteso": "ldl",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Colesteolo LDL (Friedewald)",
+  "um": "mg/dL",
+  "atteso": "ldl",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "LDL cholesterol",
+  "um": "mg/dL",
+  "atteso": "ldl",
+  "tipo": "forma"
+ },
+ {
+  "nome": "LDL CHOLESTEROL",
+  "um": "mg/dL",
+  "atteso": "ldl",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-LDL cholesterol",
+  "um": "mg/dL",
+  "atteso": "ldl",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "3114 LDL cholesterol",
+  "um": "mg/dL",
+  "atteso": "ldl",
+  "tipo": "codice"
+ },
+ {
+  "nome": "LDL cholesetrol",
+  "um": "mg/dL",
+  "atteso": "ldl",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Colesterolo non-HDL",
+  "um": "",
+  "atteso": "colesterolo_non_hdl",
+  "tipo": "forma"
+ },
+ {
+  "nome": "colesterolo non-hdl",
+  "um": "",
+  "atteso": "colesterolo_non_hdl",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Colesterolo non-HDL",
+  "um": "",
+  "atteso": "colesterolo_non_hdl",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Colesterolo non-HDL *",
+  "um": "",
+  "atteso": "colesterolo_non_hdl",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Colesteorlo non-HDL",
+  "um": "",
+  "atteso": "colesterolo_non_hdl",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Colesterolo non HDL",
+  "um": "",
+  "atteso": "colesterolo_non_hdl",
+  "tipo": "forma"
+ },
+ {
+  "nome": "COLESTEROLO NON HDL",
+  "um": "",
+  "atteso": "colesterolo_non_hdl",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Colesterolo non HDL",
+  "um": "",
+  "atteso": "colesterolo_non_hdl",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A62] Colesterolo non HDL",
+  "um": "",
+  "atteso": "colesterolo_non_hdl",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Colesteolo non HDL",
+  "um": "",
+  "atteso": "colesterolo_non_hdl",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Trigliceridi",
+  "um": "mg/dL",
+  "atteso": "trigliceridi",
+  "tipo": "forma"
+ },
+ {
+  "nome": "TRIGLICERIDI",
+  "um": "mg/dL",
+  "atteso": "trigliceridi",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Trigliceridi",
+  "um": "mg/dL",
+  "atteso": "trigliceridi",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Trigliceridi *",
+  "um": "mg/dL",
+  "atteso": "trigliceridi",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Trgiliceridi",
+  "um": "mg/dL",
+  "atteso": "trigliceridi",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Trigliceridemia",
+  "um": "mg/dL",
+  "atteso": "trigliceridi",
+  "tipo": "forma"
+ },
+ {
+  "nome": "trigliceridemia",
+  "um": "mg/dL",
+  "atteso": "trigliceridi",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-Trigliceridemia",
+  "um": "mg/dL",
+  "atteso": "trigliceridi",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A98] Trigliceridemia",
+  "um": "mg/dL",
+  "atteso": "trigliceridi",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Trigliceidemia",
+  "um": "mg/dL",
+  "atteso": "trigliceridi",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "TRIGL",
+  "um": "mg/dL",
+  "atteso": "trigliceridi",
+  "tipo": "forma"
+ },
+ {
+  "nome": "trigl",
+  "um": "mg/dL",
+  "atteso": "trigliceridi",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - TRIGL",
+  "um": "mg/dL",
+  "atteso": "trigliceridi",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A86] TRIGL",
+  "um": "mg/dL",
+  "atteso": "trigliceridi",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Acido urico",
+  "um": "mg/dL",
+  "atteso": "acido_urico",
+  "tipo": "forma"
+ },
+ {
+  "nome": "acido urico",
+  "um": "mg/dL",
+  "atteso": "acido_urico",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-Acido urico",
+  "um": "mg/dL",
+  "atteso": "acido_urico",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A20] Acido urico",
+  "um": "mg/dL",
+  "atteso": "acido_urico",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Uric acid",
+  "um": "",
+  "atteso": "acido_urico",
+  "tipo": "forma"
+ },
+ {
+  "nome": "URIC ACID",
+  "um": "",
+  "atteso": "acido_urico",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Uric acid",
+  "um": "",
+  "atteso": "acido_urico",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "5889 Uric acid",
+  "um": "",
+  "atteso": "acido_urico",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Omocisteina",
+  "um": "µmol/L",
+  "atteso": "omocisteina",
+  "tipo": "forma"
+ },
+ {
+  "nome": "OMOCISTEINA",
+  "um": "µmol/L",
+  "atteso": "omocisteina",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-Omocisteina",
+  "um": "µmol/L",
+  "atteso": "omocisteina",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Omocisteina (*)",
+  "um": "µmol/L",
+  "atteso": "omocisteina",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Omocistina",
+  "um": "µmol/L",
+  "atteso": "omocisteina",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Homocysteine",
+  "um": "µmol/L",
+  "atteso": "omocisteina",
+  "tipo": "forma"
+ },
+ {
+  "nome": "homocysteine",
+  "um": "µmol/L",
+  "atteso": "omocisteina",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-Homocysteine",
+  "um": "µmol/L",
+  "atteso": "omocisteina",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "7035 Homocysteine",
+  "um": "µmol/L",
+  "atteso": "omocisteina",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Hoomocysteine",
+  "um": "µmol/L",
+  "atteso": "omocisteina",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Creatinina",
+  "um": "mg/dL",
+  "atteso": "creatinina",
+  "tipo": "forma"
+ },
+ {
+  "nome": "CREATININA",
+  "um": "mg/dL",
+  "atteso": "creatinina",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Creatinina",
+  "um": "mg/dL",
+  "atteso": "creatinina",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Creatinina (*)",
+  "um": "mg/dL",
+  "atteso": "creatinina",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Creatiina",
+  "um": "mg/dL",
+  "atteso": "creatinina",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Creatinina sierica",
+  "um": "mg/dL",
+  "atteso": "creatinina",
+  "tipo": "forma"
+ },
+ {
+  "nome": "CREATININA SIERICA",
+  "um": "mg/dL",
+  "atteso": "creatinina",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Creatinina sierica",
+  "um": "mg/dL",
+  "atteso": "creatinina",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Creatinina sierica (*)",
+  "um": "mg/dL",
+  "atteso": "creatinina",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Creatinina sieria",
+  "um": "mg/dL",
+  "atteso": "creatinina",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Creatinine",
+  "um": "mg/dL",
+  "atteso": "creatinina",
+  "tipo": "forma"
+ },
+ {
+  "nome": "CREATININE",
+  "um": "mg/dL",
+  "atteso": "creatinina",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Creatinine",
+  "um": "mg/dL",
+  "atteso": "creatinina",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Creatinine *",
+  "um": "mg/dL",
+  "atteso": "creatinina",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Creatin ine",
+  "um": "mg/dL",
+  "atteso": "creatinina",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Creatinina urinaria",
+  "um": "mg/dL",
+  "atteso": "creatinina_urine",
+  "tipo": "forma"
+ },
+ {
+  "nome": "creatinina urinaria",
+  "um": "mg/dL",
+  "atteso": "creatinina_urine",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "dU-Creatinina urinaria",
+  "um": "mg/dL",
+  "atteso": "creatinina_urine",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Creatinina urinaria *",
+  "um": "mg/dL",
+  "atteso": "creatinina_urine",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Creatinina urin aria",
+  "um": "mg/dL",
+  "atteso": "creatinina_urine",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "U-Creatinina",
+  "um": "mg/dL",
+  "atteso": "creatinina_urine",
+  "tipo": "forma"
+ },
+ {
+  "nome": "U-CREATININA",
+  "um": "mg/dL",
+  "atteso": "creatinina_urine",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "U-Creatinina (*)",
+  "um": "mg/dL",
+  "atteso": "creatinina_urine",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Urea",
+  "um": "mg/dL",
+  "atteso": "urea",
+  "tipo": "forma"
+ },
+ {
+  "nome": "UREA",
+  "um": "mg/dL",
+  "atteso": "urea",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Urea",
+  "um": "mg/dL",
+  "atteso": "urea",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Urea (*)",
+  "um": "mg/dL",
+  "atteso": "urea",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Urea sierica",
+  "um": "",
+  "atteso": "urea",
+  "tipo": "forma"
+ },
+ {
+  "nome": "UREA SIERICA",
+  "um": "",
+  "atteso": "urea",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Urea sierica",
+  "um": "",
+  "atteso": "urea",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Urea sierica *",
+  "um": "",
+  "atteso": "urea",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Urea sier ica",
+  "um": "",
+  "atteso": "urea",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "BUN",
+  "um": "",
+  "atteso": "bun",
+  "tipo": "forma"
+ },
+ {
+  "nome": "bun",
+  "um": "",
+  "atteso": "bun",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-BUN",
+  "um": "",
+  "atteso": "bun",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "1105 BUN",
+  "um": "",
+  "atteso": "bun",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Blood urea nitrogen",
+  "um": "mg/dL",
+  "atteso": "bun",
+  "tipo": "forma"
+ },
+ {
+  "nome": "blood urea nitrogen",
+  "um": "mg/dL",
+  "atteso": "bun",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Blood urea nitrogen",
+  "um": "mg/dL",
+  "atteso": "bun",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A25] Blood urea nitrogen",
+  "um": "mg/dL",
+  "atteso": "bun",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Blood urea nirogen",
+  "um": "mg/dL",
+  "atteso": "bun",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "eGFR",
+  "um": "mL/min/1.73m²",
+  "atteso": "egfr",
+  "tipo": "forma"
+ },
+ {
+  "nome": "EGFR",
+  "um": "mL/min/1.73m²",
+  "atteso": "egfr",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-eGFR",
+  "um": "mL/min/1.73m²",
+  "atteso": "egfr",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "4861 eGFR",
+  "um": "mL/min/1.73m²",
+  "atteso": "egfr",
+  "tipo": "codice"
+ },
+ {
+  "nome": "eGFR (CKD-EPI)",
+  "um": "mL/min/1.73m²",
+  "atteso": "egfr",
+  "tipo": "forma"
+ },
+ {
+  "nome": "EGFR (CKD-EPI)",
+  "um": "mL/min/1.73m²",
+  "atteso": "egfr",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-eGFR (CKD-EPI)",
+  "um": "mL/min/1.73m²",
+  "atteso": "egfr",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "eGFR (CKD-EPI) *",
+  "um": "mL/min/1.73m²",
+  "atteso": "egfr",
+  "tipo": "nota"
+ },
+ {
+  "nome": "GFR stimato",
+  "um": "mL/min/1.73m²",
+  "atteso": "egfr",
+  "tipo": "forma"
+ },
+ {
+  "nome": "GFR STIMATO",
+  "um": "mL/min/1.73m²",
+  "atteso": "egfr",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-GFR stimato",
+  "um": "mL/min/1.73m²",
+  "atteso": "egfr",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A11] GFR stimato",
+  "um": "mL/min/1.73m²",
+  "atteso": "egfr",
+  "tipo": "nota"
+ },
+ {
+  "nome": "GFR stlmato",
+  "um": "mL/min/1.73m²",
+  "atteso": "egfr",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Sodio",
+  "um": "mmol/L",
+  "atteso": "sodio",
+  "tipo": "forma"
+ },
+ {
+  "nome": "SODIO",
+  "um": "mmol/L",
+  "atteso": "sodio",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Sodio",
+  "um": "mmol/L",
+  "atteso": "sodio",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Sodio *",
+  "um": "mmol/L",
+  "atteso": "sodio",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Natremia",
+  "um": "mmol/L",
+  "atteso": "sodio",
+  "tipo": "forma"
+ },
+ {
+  "nome": "NATREMIA",
+  "um": "mmol/L",
+  "atteso": "sodio",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Natremia",
+  "um": "mmol/L",
+  "atteso": "sodio",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Natremia *",
+  "um": "mmol/L",
+  "atteso": "sodio",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Ntaremia",
+  "um": "mmol/L",
+  "atteso": "sodio",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Sodium",
+  "um": "mmol/L",
+  "atteso": "sodio",
+  "tipo": "forma"
+ },
+ {
+  "nome": "SODIUM",
+  "um": "mmol/L",
+  "atteso": "sodio",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Sodium",
+  "um": "mmol/L",
+  "atteso": "sodio",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Sodium *",
+  "um": "mmol/L",
+  "atteso": "sodio",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Sodiurn",
+  "um": "mmol/L",
+  "atteso": "sodio",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Potassio",
+  "um": "mmol/L",
+  "atteso": "potassio",
+  "tipo": "forma"
+ },
+ {
+  "nome": "potassio",
+  "um": "mmol/L",
+  "atteso": "potassio",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Potassio",
+  "um": "mmol/L",
+  "atteso": "potassio",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A13] Potassio",
+  "um": "mmol/L",
+  "atteso": "potassio",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Pottassio",
+  "um": "mmol/L",
+  "atteso": "potassio",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Kaliemia",
+  "um": "mmol/L",
+  "atteso": "potassio",
+  "tipo": "forma"
+ },
+ {
+  "nome": "kaliemia",
+  "um": "mmol/L",
+  "atteso": "potassio",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Kaliemia",
+  "um": "mmol/L",
+  "atteso": "potassio",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Kaliemia (*)",
+  "um": "mmol/L",
+  "atteso": "potassio",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Kaliernia",
+  "um": "mmol/L",
+  "atteso": "potassio",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Potassium",
+  "um": "mmol/L",
+  "atteso": "potassio",
+  "tipo": "forma"
+ },
+ {
+  "nome": "potassium",
+  "um": "mmol/L",
+  "atteso": "potassio",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Potassium",
+  "um": "mmol/L",
+  "atteso": "potassio",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A14] Potassium",
+  "um": "mmol/L",
+  "atteso": "potassio",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Potassiurn",
+  "um": "mmol/L",
+  "atteso": "potassio",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Cloro",
+  "um": "mmol/L",
+  "atteso": "cloro",
+  "tipo": "forma"
+ },
+ {
+  "nome": "CLORO",
+  "um": "mmol/L",
+  "atteso": "cloro",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-Cloro",
+  "um": "mmol/L",
+  "atteso": "cloro",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Cloro (*)",
+  "um": "mmol/L",
+  "atteso": "cloro",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Cloremia",
+  "um": "",
+  "atteso": "cloro",
+  "tipo": "forma"
+ },
+ {
+  "nome": "CLOREMIA",
+  "um": "",
+  "atteso": "cloro",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Cloremia",
+  "um": "",
+  "atteso": "cloro",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Cloremia (*)",
+  "um": "",
+  "atteso": "cloro",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Clloremia",
+  "um": "",
+  "atteso": "cloro",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Chloride",
+  "um": "mmol/L",
+  "atteso": "cloro",
+  "tipo": "forma"
+ },
+ {
+  "nome": "chloride",
+  "um": "mmol/L",
+  "atteso": "cloro",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-Chloride",
+  "um": "mmol/L",
+  "atteso": "cloro",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Chloride (*)",
+  "um": "mmol/L",
+  "atteso": "cloro",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Cloride",
+  "um": "mmol/L",
+  "atteso": "cloro",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Calcio",
+  "um": "mg/dL",
+  "atteso": "calcio",
+  "tipo": "forma"
+ },
+ {
+  "nome": "calcio",
+  "um": "mg/dL",
+  "atteso": "calcio",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Calcio",
+  "um": "mg/dL",
+  "atteso": "calcio",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A52] Calcio",
+  "um": "mg/dL",
+  "atteso": "calcio",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Calclo",
+  "um": "mg/dL",
+  "atteso": "calcio",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Calcemia",
+  "um": "",
+  "atteso": "calcio",
+  "tipo": "forma"
+ },
+ {
+  "nome": "calcemia",
+  "um": "",
+  "atteso": "calcio",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-Calcemia",
+  "um": "",
+  "atteso": "calcio",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A28] Calcemia",
+  "um": "",
+  "atteso": "calcio",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Calccemia",
+  "um": "",
+  "atteso": "calcio",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Calcium",
+  "um": "mg/dL",
+  "atteso": "calcio",
+  "tipo": "forma"
+ },
+ {
+  "nome": "calcium",
+  "um": "mg/dL",
+  "atteso": "calcio",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Calcium",
+  "um": "mg/dL",
+  "atteso": "calcio",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Calcium (*)",
+  "um": "mg/dL",
+  "atteso": "calcio",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Calclum",
+  "um": "mg/dL",
+  "atteso": "calcio",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Magnesio",
+  "um": "",
+  "atteso": "magnesio",
+  "tipo": "forma"
+ },
+ {
+  "nome": "MAGNESIO",
+  "um": "",
+  "atteso": "magnesio",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Magnesio",
+  "um": "",
+  "atteso": "magnesio",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Magnesio *",
+  "um": "",
+  "atteso": "magnesio",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Magne5io",
+  "um": "",
+  "atteso": "magnesio",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Magnesemia",
+  "um": "mg/dL",
+  "atteso": "magnesio",
+  "tipo": "forma"
+ },
+ {
+  "nome": "magnesemia",
+  "um": "mg/dL",
+  "atteso": "magnesio",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Magnesemia",
+  "um": "mg/dL",
+  "atteso": "magnesio",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A32] Magnesemia",
+  "um": "mg/dL",
+  "atteso": "magnesio",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Magnessemia",
+  "um": "mg/dL",
+  "atteso": "magnesio",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Fosforo",
+  "um": "mg/dL",
+  "atteso": "fosforo",
+  "tipo": "forma"
+ },
+ {
+  "nome": "FOSFORO",
+  "um": "mg/dL",
+  "atteso": "fosforo",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Fosforo",
+  "um": "mg/dL",
+  "atteso": "fosforo",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Fosforo (*)",
+  "um": "mg/dL",
+  "atteso": "fosforo",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Fosf oro",
+  "um": "mg/dL",
+  "atteso": "fosforo",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Fosfato",
+  "um": "mg/dL",
+  "atteso": "fosforo",
+  "tipo": "forma"
+ },
+ {
+  "nome": "FOSFATO",
+  "um": "mg/dL",
+  "atteso": "fosforo",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Fosfato",
+  "um": "mg/dL",
+  "atteso": "fosforo",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Fosfato (*)",
+  "um": "mg/dL",
+  "atteso": "fosforo",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Fossfato",
+  "um": "mg/dL",
+  "atteso": "fosforo",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Phosphorus",
+  "um": "mg/dL",
+  "atteso": "fosforo",
+  "tipo": "forma"
+ },
+ {
+  "nome": "phosphorus",
+  "um": "mg/dL",
+  "atteso": "fosforo",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Phosphorus",
+  "um": "mg/dL",
+  "atteso": "fosforo",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Phosphorus (*)",
+  "um": "mg/dL",
+  "atteso": "fosforo",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Phosphors",
+  "um": "mg/dL",
+  "atteso": "fosforo",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "AST",
+  "um": "U/L",
+  "atteso": "ast",
+  "tipo": "forma"
+ },
+ {
+  "nome": "ast",
+  "um": "U/L",
+  "atteso": "ast",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-AST",
+  "um": "U/L",
+  "atteso": "ast",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A57] AST",
+  "um": "U/L",
+  "atteso": "ast",
+  "tipo": "codice"
+ },
+ {
+  "nome": "AST (GOT)",
+  "um": "U/L",
+  "atteso": "ast",
+  "tipo": "forma"
+ },
+ {
+  "nome": "AST (GOT)",
+  "um": "U/L",
+  "atteso": "ast",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - AST (GOT)",
+  "um": "U/L",
+  "atteso": "ast",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "AST (GOT) (*)",
+  "um": "U/L",
+  "atteso": "ast",
+  "tipo": "nota"
+ },
+ {
+  "nome": "SGOT",
+  "um": "U/L",
+  "atteso": "ast",
+  "tipo": "forma"
+ },
+ {
+  "nome": "sgot",
+  "um": "U/L",
+  "atteso": "ast",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-SGOT",
+  "um": "U/L",
+  "atteso": "ast",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A41] SGOT",
+  "um": "U/L",
+  "atteso": "ast",
+  "tipo": "codice"
+ },
+ {
+  "nome": "AST/GOT",
+  "um": "U/L",
+  "atteso": "ast",
+  "tipo": "forma"
+ },
+ {
+  "nome": "AST/GOT",
+  "um": "U/L",
+  "atteso": "ast",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-AST/GOT",
+  "um": "U/L",
+  "atteso": "ast",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "5036 AST/GOT",
+  "um": "U/L",
+  "atteso": "ast",
+  "tipo": "nota"
+ },
+ {
+  "nome": "ALT",
+  "um": "U/L",
+  "atteso": "alt",
+  "tipo": "forma"
+ },
+ {
+  "nome": "ALT",
+  "um": "U/L",
+  "atteso": "alt",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-ALT",
+  "um": "U/L",
+  "atteso": "alt",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A98] ALT",
+  "um": "U/L",
+  "atteso": "alt",
+  "tipo": "codice"
+ },
+ {
+  "nome": "ALT (GPT)",
+  "um": "",
+  "atteso": "alt",
+  "tipo": "forma"
+ },
+ {
+  "nome": "alt (gpt)",
+  "um": "",
+  "atteso": "alt",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - ALT (GPT)",
+  "um": "",
+  "atteso": "alt",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A79] ALT (GPT)",
+  "um": "",
+  "atteso": "alt",
+  "tipo": "nota"
+ },
+ {
+  "nome": "SGPT",
+  "um": "U/L",
+  "atteso": "alt",
+  "tipo": "forma"
+ },
+ {
+  "nome": "sgpt",
+  "um": "U/L",
+  "atteso": "alt",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-SGPT",
+  "um": "U/L",
+  "atteso": "alt",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "7513 SGPT",
+  "um": "U/L",
+  "atteso": "alt",
+  "tipo": "nota"
+ },
+ {
+  "nome": "ALT/GPT",
+  "um": "",
+  "atteso": "alt",
+  "tipo": "forma"
+ },
+ {
+  "nome": "alt/gpt",
+  "um": "",
+  "atteso": "alt",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-ALT/GPT",
+  "um": "",
+  "atteso": "alt",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "ALT/GPT (*)",
+  "um": "",
+  "atteso": "alt",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Gamma GT",
+  "um": "U/L",
+  "atteso": "ggt",
+  "tipo": "forma"
+ },
+ {
+  "nome": "GAMMA GT",
+  "um": "U/L",
+  "atteso": "ggt",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Gamma GT",
+  "um": "U/L",
+  "atteso": "ggt",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Gamma GT (*)",
+  "um": "U/L",
+  "atteso": "ggt",
+  "tipo": "nota"
+ },
+ {
+  "nome": "γ-GT",
+  "um": "U/L",
+  "atteso": "ggt",
+  "tipo": "forma"
+ },
+ {
+  "nome": "γ-gt",
+  "um": "U/L",
+  "atteso": "ggt",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-γ-GT",
+  "um": "U/L",
+  "atteso": "ggt",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A90] γ-GT",
+  "um": "U/L",
+  "atteso": "ggt",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Gamma glutamil transpeptidasi",
+  "um": "U/L",
+  "atteso": "ggt",
+  "tipo": "forma"
+ },
+ {
+  "nome": "gamma glutamil transpeptidasi",
+  "um": "U/L",
+  "atteso": "ggt",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Gamma glutamil transpeptidasi",
+  "um": "U/L",
+  "atteso": "ggt",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "7738 Gamma glutamil transpeptidasi",
+  "um": "U/L",
+  "atteso": "ggt",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Gamma glutamil transpeptldasi",
+  "um": "U/L",
+  "atteso": "ggt",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Fosfatasi alcalina",
+  "um": "U/L",
+  "atteso": "fosfatasi_alcalina",
+  "tipo": "forma"
+ },
+ {
+  "nome": "FOSFATASI ALCALINA",
+  "um": "U/L",
+  "atteso": "fosfatasi_alcalina",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Fosfatasi alcalina",
+  "um": "U/L",
+  "atteso": "fosfatasi_alcalina",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Fosfatasi alcalina *",
+  "um": "U/L",
+  "atteso": "fosfatasi_alcalina",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Fosfatsi alcalina",
+  "um": "U/L",
+  "atteso": "fosfatasi_alcalina",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "FAL",
+  "um": "U/L",
+  "atteso": "fosfatasi_alcalina",
+  "tipo": "forma"
+ },
+ {
+  "nome": "fal",
+  "um": "U/L",
+  "atteso": "fosfatasi_alcalina",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-FAL",
+  "um": "U/L",
+  "atteso": "fosfatasi_alcalina",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "FAL (*)",
+  "um": "U/L",
+  "atteso": "fosfatasi_alcalina",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Alkaline phosphatase",
+  "um": "U/L",
+  "atteso": "fosfatasi_alcalina",
+  "tipo": "forma"
+ },
+ {
+  "nome": "alkaline phosphatase",
+  "um": "U/L",
+  "atteso": "fosfatasi_alcalina",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Alkaline phosphatase",
+  "um": "U/L",
+  "atteso": "fosfatasi_alcalina",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "2921 Alkaline phosphatase",
+  "um": "U/L",
+  "atteso": "fosfatasi_alcalina",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Alkaline posphatase",
+  "um": "U/L",
+  "atteso": "fosfatasi_alcalina",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Bilirubina totale",
+  "um": "mg/dL",
+  "atteso": "bilirubina_totale",
+  "tipo": "forma"
+ },
+ {
+  "nome": "bilirubina totale",
+  "um": "mg/dL",
+  "atteso": "bilirubina_totale",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Bilirubina totale",
+  "um": "mg/dL",
+  "atteso": "bilirubina_totale",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "7424 Bilirubina totale",
+  "um": "mg/dL",
+  "atteso": "bilirubina_totale",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Bilirubina tot ale",
+  "um": "mg/dL",
+  "atteso": "bilirubina_totale",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "BIL TOT",
+  "um": "mg/dL",
+  "atteso": "bilirubina_totale",
+  "tipo": "forma"
+ },
+ {
+  "nome": "BIL TOT",
+  "um": "mg/dL",
+  "atteso": "bilirubina_totale",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-BIL TOT",
+  "um": "mg/dL",
+  "atteso": "bilirubina_totale",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "BIL TOT *",
+  "um": "mg/dL",
+  "atteso": "bilirubina_totale",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Bilirubinemia totale",
+  "um": "mg/dL",
+  "atteso": "bilirubina_totale",
+  "tipo": "forma"
+ },
+ {
+  "nome": "BILIRUBINEMIA TOTALE",
+  "um": "mg/dL",
+  "atteso": "bilirubina_totale",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Bilirubinemia totale",
+  "um": "mg/dL",
+  "atteso": "bilirubina_totale",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Bilirubinemia totale *",
+  "um": "mg/dL",
+  "atteso": "bilirubina_totale",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Bilirubineia totale",
+  "um": "mg/dL",
+  "atteso": "bilirubina_totale",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Bilirubina diretta",
+  "um": "mg/dL",
+  "atteso": "bilirubina_diretta",
+  "tipo": "forma"
+ },
+ {
+  "nome": "BILIRUBINA DIRETTA",
+  "um": "mg/dL",
+  "atteso": "bilirubina_diretta",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Bilirubina diretta",
+  "um": "mg/dL",
+  "atteso": "bilirubina_diretta",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A27] Bilirubina diretta",
+  "um": "mg/dL",
+  "atteso": "bilirubina_diretta",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Bilirrubina diretta",
+  "um": "mg/dL",
+  "atteso": "bilirubina_diretta",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "BIL DIR",
+  "um": "mg/dL",
+  "atteso": "bilirubina_diretta",
+  "tipo": "forma"
+ },
+ {
+  "nome": "BIL DIR",
+  "um": "mg/dL",
+  "atteso": "bilirubina_diretta",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-BIL DIR",
+  "um": "mg/dL",
+  "atteso": "bilirubina_diretta",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "BIL DIR *",
+  "um": "mg/dL",
+  "atteso": "bilirubina_diretta",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Bilirubina diretta (coniugata)",
+  "um": "mg/dL",
+  "atteso": "bilirubina_diretta",
+  "tipo": "forma"
+ },
+ {
+  "nome": "bilirubina diretta (coniugata)",
+  "um": "mg/dL",
+  "atteso": "bilirubina_diretta",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Bilirubina diretta (coniugata)",
+  "um": "mg/dL",
+  "atteso": "bilirubina_diretta",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Bilirubina diretta (coniugata) *",
+  "um": "mg/dL",
+  "atteso": "bilirubina_diretta",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Bilirubina dirretta (coniugata)",
+  "um": "mg/dL",
+  "atteso": "bilirubina_diretta",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Bilirubina indiretta",
+  "um": "mg/dL",
+  "atteso": "bilirubina_indiretta",
+  "tipo": "forma"
+ },
+ {
+  "nome": "bilirubina indiretta",
+  "um": "mg/dL",
+  "atteso": "bilirubina_indiretta",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-Bilirubina indiretta",
+  "um": "mg/dL",
+  "atteso": "bilirubina_indiretta",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "7235 Bilirubina indiretta",
+  "um": "mg/dL",
+  "atteso": "bilirubina_indiretta",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Bilirubna indiretta",
+  "um": "mg/dL",
+  "atteso": "bilirubina_indiretta",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "BIL IND",
+  "um": "mg/dL",
+  "atteso": "bilirubina_indiretta",
+  "tipo": "forma"
+ },
+ {
+  "nome": "BIL IND",
+  "um": "mg/dL",
+  "atteso": "bilirubina_indiretta",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - BIL IND",
+  "um": "mg/dL",
+  "atteso": "bilirubina_indiretta",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "8735 BIL IND",
+  "um": "mg/dL",
+  "atteso": "bilirubina_indiretta",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Albumina",
+  "um": "g/dL",
+  "atteso": "albumina",
+  "tipo": "forma"
+ },
+ {
+  "nome": "ALBUMINA",
+  "um": "g/dL",
+  "atteso": "albumina",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Albumina",
+  "um": "g/dL",
+  "atteso": "albumina",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Albumina (*)",
+  "um": "g/dL",
+  "atteso": "albumina",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Albumian",
+  "um": "g/dL",
+  "atteso": "albumina",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Albumina sierica",
+  "um": "g/dL",
+  "atteso": "albumina",
+  "tipo": "forma"
+ },
+ {
+  "nome": "ALBUMINA SIERICA",
+  "um": "g/dL",
+  "atteso": "albumina",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Albumina sierica",
+  "um": "g/dL",
+  "atteso": "albumina",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Albumina sierica (*)",
+  "um": "g/dL",
+  "atteso": "albumina",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Allbumina sierica",
+  "um": "g/dL",
+  "atteso": "albumina",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "ALB",
+  "um": "g/dL",
+  "atteso": "albumina",
+  "tipo": "forma"
+ },
+ {
+  "nome": "ALB",
+  "um": "g/dL",
+  "atteso": "albumina",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-ALB",
+  "um": "g/dL",
+  "atteso": "albumina",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "ALB (*)",
+  "um": "g/dL",
+  "atteso": "albumina",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Proteine totali",
+  "um": "g/dL",
+  "atteso": "proteine_totali",
+  "tipo": "forma"
+ },
+ {
+  "nome": "proteine totali",
+  "um": "g/dL",
+  "atteso": "proteine_totali",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Proteine totali",
+  "um": "g/dL",
+  "atteso": "proteine_totali",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A25] Proteine totali",
+  "um": "g/dL",
+  "atteso": "proteine_totali",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Pr oteine totali",
+  "um": "g/dL",
+  "atteso": "proteine_totali",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Protidemia totale",
+  "um": "g/dL",
+  "atteso": "proteine_totali",
+  "tipo": "forma"
+ },
+ {
+  "nome": "PROTIDEMIA TOTALE",
+  "um": "g/dL",
+  "atteso": "proteine_totali",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Protidemia totale",
+  "um": "g/dL",
+  "atteso": "proteine_totali",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "1103 Protidemia totale",
+  "um": "g/dL",
+  "atteso": "proteine_totali",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Protidcmia totale",
+  "um": "g/dL",
+  "atteso": "proteine_totali",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Proteine tot.",
+  "um": "",
+  "atteso": "proteine_totali",
+  "tipo": "forma"
+ },
+ {
+  "nome": "proteine tot.",
+  "um": "",
+  "atteso": "proteine_totali",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Proteine tot.",
+  "um": "",
+  "atteso": "proteine_totali",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Proteine tot. *",
+  "um": "",
+  "atteso": "proteine_totali",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Pro teine tot.",
+  "um": "",
+  "atteso": "proteine_totali",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Amilasi",
+  "um": "U/L",
+  "atteso": "amilasi",
+  "tipo": "forma"
+ },
+ {
+  "nome": "amilasi",
+  "um": "U/L",
+  "atteso": "amilasi",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Amilasi",
+  "um": "U/L",
+  "atteso": "amilasi",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "2710 Amilasi",
+  "um": "U/L",
+  "atteso": "amilasi",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Amliasi",
+  "um": "U/L",
+  "atteso": "amilasi",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Amylase",
+  "um": "U/L",
+  "atteso": "amilasi",
+  "tipo": "forma"
+ },
+ {
+  "nome": "AMYLASE",
+  "um": "U/L",
+  "atteso": "amilasi",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Amylase",
+  "um": "U/L",
+  "atteso": "amilasi",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "7619 Amylase",
+  "um": "U/L",
+  "atteso": "amilasi",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Amylose",
+  "um": "U/L",
+  "atteso": "amilasi",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Lipasi",
+  "um": "U/L",
+  "atteso": "lipasi",
+  "tipo": "forma"
+ },
+ {
+  "nome": "LIPASI",
+  "um": "U/L",
+  "atteso": "lipasi",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Lipasi",
+  "um": "U/L",
+  "atteso": "lipasi",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Lipasi (*)",
+  "um": "U/L",
+  "atteso": "lipasi",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Liasi",
+  "um": "U/L",
+  "atteso": "lipasi",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Lipase",
+  "um": "U/L",
+  "atteso": "lipasi",
+  "tipo": "forma"
+ },
+ {
+  "nome": "LIPASE",
+  "um": "U/L",
+  "atteso": "lipasi",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Lipase",
+  "um": "U/L",
+  "atteso": "lipasi",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A62] Lipase",
+  "um": "U/L",
+  "atteso": "lipasi",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Lippase",
+  "um": "U/L",
+  "atteso": "lipasi",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "LDH",
+  "um": "",
+  "atteso": "ldh",
+  "tipo": "forma"
+ },
+ {
+  "nome": "ldh",
+  "um": "",
+  "atteso": "ldh",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-LDH",
+  "um": "",
+  "atteso": "ldh",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "2725 LDH",
+  "um": "",
+  "atteso": "ldh",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Latticodeidrogenasi",
+  "um": "U/L",
+  "atteso": "ldh",
+  "tipo": "forma"
+ },
+ {
+  "nome": "LATTICODEIDROGENASI",
+  "um": "U/L",
+  "atteso": "ldh",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Latticodeidrogenasi",
+  "um": "U/L",
+  "atteso": "ldh",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "7857 Latticodeidrogenasi",
+  "um": "U/L",
+  "atteso": "ldh",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Latticodeidr ogenasi",
+  "um": "U/L",
+  "atteso": "ldh",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "CK",
+  "um": "U/L",
+  "atteso": "ck",
+  "tipo": "forma"
+ },
+ {
+  "nome": "ck",
+  "um": "U/L",
+  "atteso": "ck",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - CK",
+  "um": "U/L",
+  "atteso": "ck",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "CK (*)",
+  "um": "U/L",
+  "atteso": "ck",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Creatinchinasi",
+  "um": "U/L",
+  "atteso": "ck",
+  "tipo": "forma"
+ },
+ {
+  "nome": "CREATINCHINASI",
+  "um": "U/L",
+  "atteso": "ck",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Creatinchinasi",
+  "um": "U/L",
+  "atteso": "ck",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Creatinchinasi *",
+  "um": "U/L",
+  "atteso": "ck",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Creatichinasi",
+  "um": "U/L",
+  "atteso": "ck",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Creatine kinase",
+  "um": "U/L",
+  "atteso": "ck",
+  "tipo": "forma"
+ },
+ {
+  "nome": "CREATINE KINASE",
+  "um": "U/L",
+  "atteso": "ck",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Creatine kinase",
+  "um": "U/L",
+  "atteso": "ck",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Creatine kinase (*)",
+  "um": "U/L",
+  "atteso": "ck",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Crreatine kinase",
+  "um": "U/L",
+  "atteso": "ck",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Ferro",
+  "um": "µg/dL",
+  "atteso": "ferro",
+  "tipo": "forma"
+ },
+ {
+  "nome": "FERRO",
+  "um": "µg/dL",
+  "atteso": "ferro",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-Ferro",
+  "um": "µg/dL",
+  "atteso": "ferro",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A89] Ferro",
+  "um": "µg/dL",
+  "atteso": "ferro",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Fe",
+  "um": "µg/dL",
+  "atteso": "ferro",
+  "tipo": "forma"
+ },
+ {
+  "nome": "FE",
+  "um": "µg/dL",
+  "atteso": "ferro",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Fe",
+  "um": "µg/dL",
+  "atteso": "ferro",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Fe (*)",
+  "um": "µg/dL",
+  "atteso": "ferro",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Iron",
+  "um": "µg/dL",
+  "atteso": "ferro",
+  "tipo": "forma"
+ },
+ {
+  "nome": "IRON",
+  "um": "µg/dL",
+  "atteso": "ferro",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Iron",
+  "um": "µg/dL",
+  "atteso": "ferro",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Iron (*)",
+  "um": "µg/dL",
+  "atteso": "ferro",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Ferritina",
+  "um": "ng/mL",
+  "atteso": "ferritina",
+  "tipo": "forma"
+ },
+ {
+  "nome": "FERRITINA",
+  "um": "ng/mL",
+  "atteso": "ferritina",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Ferritina",
+  "um": "ng/mL",
+  "atteso": "ferritina",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A19] Ferritina",
+  "um": "ng/mL",
+  "atteso": "ferritina",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Ferritian",
+  "um": "ng/mL",
+  "atteso": "ferritina",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Ferritin",
+  "um": "ng/mL",
+  "atteso": "ferritina",
+  "tipo": "forma"
+ },
+ {
+  "nome": "FERRITIN",
+  "um": "ng/mL",
+  "atteso": "ferritina",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Ferritin",
+  "um": "ng/mL",
+  "atteso": "ferritina",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "2966 Ferritin",
+  "um": "ng/mL",
+  "atteso": "ferritina",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Fe rritin",
+  "um": "ng/mL",
+  "atteso": "ferritina",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Transferrina",
+  "um": "mg/dL",
+  "atteso": "transferrina",
+  "tipo": "forma"
+ },
+ {
+  "nome": "transferrina",
+  "um": "mg/dL",
+  "atteso": "transferrina",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Transferrina",
+  "um": "mg/dL",
+  "atteso": "transferrina",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A63] Transferrina",
+  "um": "mg/dL",
+  "atteso": "transferrina",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Transfrrina",
+  "um": "mg/dL",
+  "atteso": "transferrina",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Transferrin",
+  "um": "",
+  "atteso": "transferrina",
+  "tipo": "forma"
+ },
+ {
+  "nome": "transferrin",
+  "um": "",
+  "atteso": "transferrina",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Transferrin",
+  "um": "",
+  "atteso": "transferrina",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A83] Transferrin",
+  "um": "",
+  "atteso": "transferrina",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Tarnsferrin",
+  "um": "",
+  "atteso": "transferrina",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Vitamina B12",
+  "um": "",
+  "atteso": "vitamina_b12",
+  "tipo": "forma"
+ },
+ {
+  "nome": "vitamina b12",
+  "um": "",
+  "atteso": "vitamina_b12",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Vitamina B12",
+  "um": "",
+  "atteso": "vitamina_b12",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A13] Vitamina B12",
+  "um": "",
+  "atteso": "vitamina_b12",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Vitamlna B12",
+  "um": "",
+  "atteso": "vitamina_b12",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Cobalamina",
+  "um": "pg/mL",
+  "atteso": "vitamina_b12",
+  "tipo": "forma"
+ },
+ {
+  "nome": "cobalamina",
+  "um": "pg/mL",
+  "atteso": "vitamina_b12",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Cobalamina",
+  "um": "pg/mL",
+  "atteso": "vitamina_b12",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Cobalamina *",
+  "um": "pg/mL",
+  "atteso": "vitamina_b12",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Coalamina",
+  "um": "pg/mL",
+  "atteso": "vitamina_b12",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Cianocobalamina",
+  "um": "",
+  "atteso": "vitamina_b12",
+  "tipo": "forma"
+ },
+ {
+  "nome": "cianocobalamina",
+  "um": "",
+  "atteso": "vitamina_b12",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Cianocobalamina",
+  "um": "",
+  "atteso": "vitamina_b12",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Cianocobalamina (*)",
+  "um": "",
+  "atteso": "vitamina_b12",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Cianocobalamnia",
+  "um": "",
+  "atteso": "vitamina_b12",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Folati",
+  "um": "ng/mL",
+  "atteso": "folati",
+  "tipo": "forma"
+ },
+ {
+  "nome": "FOLATI",
+  "um": "ng/mL",
+  "atteso": "folati",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Folati",
+  "um": "ng/mL",
+  "atteso": "folati",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A96] Folati",
+  "um": "ng/mL",
+  "atteso": "folati",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Fo lati",
+  "um": "ng/mL",
+  "atteso": "folati",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Folati sierici",
+  "um": "ng/mL",
+  "atteso": "folati",
+  "tipo": "forma"
+ },
+ {
+  "nome": "FOLATI SIERICI",
+  "um": "ng/mL",
+  "atteso": "folati",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Folati sierici",
+  "um": "ng/mL",
+  "atteso": "folati",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Folati sierici (*)",
+  "um": "ng/mL",
+  "atteso": "folati",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Foalti sierici",
+  "um": "ng/mL",
+  "atteso": "folati",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Vitamina D (25-OH)",
+  "um": "ng/mL",
+  "atteso": "vitamina_d",
+  "tipo": "forma"
+ },
+ {
+  "nome": "VITAMINA D (25-OH)",
+  "um": "ng/mL",
+  "atteso": "vitamina_d",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Vitamina D (25-OH)",
+  "um": "ng/mL",
+  "atteso": "vitamina_d",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Vitamina D (25-OH) (*)",
+  "um": "ng/mL",
+  "atteso": "vitamina_d",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Vitaina D (25-OH)",
+  "um": "ng/mL",
+  "atteso": "vitamina_d",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Vitamina D",
+  "um": "ng/mL",
+  "atteso": "vitamina_d",
+  "tipo": "forma"
+ },
+ {
+  "nome": "vitamina d",
+  "um": "ng/mL",
+  "atteso": "vitamina_d",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Vitamina D",
+  "um": "ng/mL",
+  "atteso": "vitamina_d",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Vitamina D (*)",
+  "um": "ng/mL",
+  "atteso": "vitamina_d",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Vitaimna D",
+  "um": "ng/mL",
+  "atteso": "vitamina_d",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Vit. D 25 OH",
+  "um": "ng/mL",
+  "atteso": "vitamina_d",
+  "tipo": "forma"
+ },
+ {
+  "nome": "VIT. D 25 OH",
+  "um": "ng/mL",
+  "atteso": "vitamina_d",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Vit. D 25 OH",
+  "um": "ng/mL",
+  "atteso": "vitamina_d",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "7736 Vit. D 25 OH",
+  "um": "ng/mL",
+  "atteso": "vitamina_d",
+  "tipo": "nota"
+ },
+ {
+  "nome": "TSH",
+  "um": "mUI/L",
+  "atteso": "tsh",
+  "tipo": "forma"
+ },
+ {
+  "nome": "TSH",
+  "um": "mUI/L",
+  "atteso": "tsh",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-TSH",
+  "um": "mUI/L",
+  "atteso": "tsh",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "TSH *",
+  "um": "mUI/L",
+  "atteso": "tsh",
+  "tipo": "nota"
+ },
+ {
+  "nome": "TSH reflex",
+  "um": "mUI/L",
+  "atteso": "tsh",
+  "tipo": "forma"
+ },
+ {
+  "nome": "tsh reflex",
+  "um": "mUI/L",
+  "atteso": "tsh",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - TSH reflex",
+  "um": "mUI/L",
+  "atteso": "tsh",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "8538 TSH reflex",
+  "um": "mUI/L",
+  "atteso": "tsh",
+  "tipo": "nota"
+ },
+ {
+  "nome": "TSH refelx",
+  "um": "mUI/L",
+  "atteso": "tsh",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "FT4",
+  "um": "ng/dL",
+  "atteso": "ft4",
+  "tipo": "forma"
+ },
+ {
+  "nome": "FT4",
+  "um": "ng/dL",
+  "atteso": "ft4",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-FT4",
+  "um": "ng/dL",
+  "atteso": "ft4",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A58] FT4",
+  "um": "ng/dL",
+  "atteso": "ft4",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Tiroxina libera",
+  "um": "ng/dL",
+  "atteso": "ft4",
+  "tipo": "forma"
+ },
+ {
+  "nome": "tiroxina libera",
+  "um": "ng/dL",
+  "atteso": "ft4",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Tiroxina libera",
+  "um": "ng/dL",
+  "atteso": "ft4",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Tiroxina libera (*)",
+  "um": "ng/dL",
+  "atteso": "ft4",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Tiroxina libbera",
+  "um": "ng/dL",
+  "atteso": "ft4",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "fT4",
+  "um": "",
+  "atteso": "ft4",
+  "tipo": "forma"
+ },
+ {
+  "nome": "ft4",
+  "um": "",
+  "atteso": "ft4",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-fT4",
+  "um": "",
+  "atteso": "ft4",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "9257 fT4",
+  "um": "",
+  "atteso": "ft4",
+  "tipo": "codice"
+ },
+ {
+  "nome": "FT3",
+  "um": "pg/mL",
+  "atteso": "ft3",
+  "tipo": "forma"
+ },
+ {
+  "nome": "ft3",
+  "um": "pg/mL",
+  "atteso": "ft3",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-FT3",
+  "um": "pg/mL",
+  "atteso": "ft3",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "FT3 *",
+  "um": "pg/mL",
+  "atteso": "ft3",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Triiodotironina libera",
+  "um": "pg/mL",
+  "atteso": "ft3",
+  "tipo": "forma"
+ },
+ {
+  "nome": "TRIIODOTIRONINA LIBERA",
+  "um": "pg/mL",
+  "atteso": "ft3",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Triiodotironina libera",
+  "um": "pg/mL",
+  "atteso": "ft3",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Triiodotironina libera (*)",
+  "um": "pg/mL",
+  "atteso": "ft3",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Triiiodotironina libera",
+  "um": "pg/mL",
+  "atteso": "ft3",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "fT3",
+  "um": "pg/mL",
+  "atteso": "ft3",
+  "tipo": "forma"
+ },
+ {
+  "nome": "FT3",
+  "um": "pg/mL",
+  "atteso": "ft3",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - fT3",
+  "um": "pg/mL",
+  "atteso": "ft3",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A27] fT3",
+  "um": "pg/mL",
+  "atteso": "ft3",
+  "tipo": "codice"
+ },
+ {
+  "nome": "T3",
+  "um": "ng/dL",
+  "atteso": "t3_totale",
+  "tipo": "forma"
+ },
+ {
+  "nome": "t3",
+  "um": "ng/dL",
+  "atteso": "t3_totale",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-T3",
+  "um": "ng/dL",
+  "atteso": "t3_totale",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A50] T3",
+  "um": "ng/dL",
+  "atteso": "t3_totale",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Triiodotironina",
+  "um": "ng/dL",
+  "atteso": "t3_totale",
+  "tipo": "forma"
+ },
+ {
+  "nome": "TRIIODOTIRONINA",
+  "um": "ng/dL",
+  "atteso": "t3_totale",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Triiodotironina",
+  "um": "ng/dL",
+  "atteso": "t3_totale",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "9300 Triiodotironina",
+  "um": "ng/dL",
+  "atteso": "t3_totale",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Triiodotiroonina",
+  "um": "ng/dL",
+  "atteso": "t3_totale",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "T4",
+  "um": "µg/dL",
+  "atteso": "t4_totale",
+  "tipo": "forma"
+ },
+ {
+  "nome": "T4",
+  "um": "µg/dL",
+  "atteso": "t4_totale",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-T4",
+  "um": "µg/dL",
+  "atteso": "t4_totale",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "2829 T4",
+  "um": "µg/dL",
+  "atteso": "t4_totale",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Tiroxina",
+  "um": "",
+  "atteso": "t4_totale",
+  "tipo": "forma"
+ },
+ {
+  "nome": "TIROXINA",
+  "um": "",
+  "atteso": "t4_totale",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Tiroxina",
+  "um": "",
+  "atteso": "t4_totale",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "9922 Tiroxina",
+  "um": "",
+  "atteso": "t4_totale",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Tiroixna",
+  "um": "",
+  "atteso": "t4_totale",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "PSA",
+  "um": "ng/mL",
+  "atteso": "psa",
+  "tipo": "forma"
+ },
+ {
+  "nome": "psa",
+  "um": "ng/mL",
+  "atteso": "psa",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-PSA",
+  "um": "ng/mL",
+  "atteso": "psa",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "PSA *",
+  "um": "ng/mL",
+  "atteso": "psa",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Antigene prostatico specifico",
+  "um": "",
+  "atteso": "psa",
+  "tipo": "forma"
+ },
+ {
+  "nome": "antigene prostatico specifico",
+  "um": "",
+  "atteso": "psa",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - Antigene prostatico specifico",
+  "um": "",
+  "atteso": "psa",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Antigene prostatico specifico *",
+  "um": "",
+  "atteso": "psa",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Antigene prostatico spccifico",
+  "um": "",
+  "atteso": "psa",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Total PSA",
+  "um": "ng/mL",
+  "atteso": "psa",
+  "tipo": "forma"
+ },
+ {
+  "nome": "total psa",
+  "um": "ng/mL",
+  "atteso": "psa",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Total PSA",
+  "um": "ng/mL",
+  "atteso": "psa",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Total PSA *",
+  "um": "ng/mL",
+  "atteso": "psa",
+  "tipo": "nota"
+ },
+ {
+  "nome": "PSA libero",
+  "um": "ng/mL",
+  "atteso": "psa_libero",
+  "tipo": "forma"
+ },
+ {
+  "nome": "psa libero",
+  "um": "ng/mL",
+  "atteso": "psa_libero",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-PSA libero",
+  "um": "ng/mL",
+  "atteso": "psa_libero",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "PSA libero (*)",
+  "um": "ng/mL",
+  "atteso": "psa_libero",
+  "tipo": "codice"
+ },
+ {
+  "nome": "PSA liebro",
+  "um": "ng/mL",
+  "atteso": "psa_libero",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "PSA free",
+  "um": "ng/mL",
+  "atteso": "psa_libero",
+  "tipo": "forma"
+ },
+ {
+  "nome": "psa free",
+  "um": "ng/mL",
+  "atteso": "psa_libero",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-PSA free",
+  "um": "ng/mL",
+  "atteso": "psa_libero",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "PSA free *",
+  "um": "ng/mL",
+  "atteso": "psa_libero",
+  "tipo": "codice"
+ },
+ {
+  "nome": "PCR",
+  "um": "mg/L",
+  "atteso": "pcr",
+  "tipo": "forma"
+ },
+ {
+  "nome": "pcr",
+  "um": "mg/L",
+  "atteso": "pcr",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-PCR",
+  "um": "mg/L",
+  "atteso": "pcr",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "4513 PCR",
+  "um": "mg/L",
+  "atteso": "pcr",
+  "tipo": "codice"
+ },
+ {
+  "nome": "CRP",
+  "um": "mg/L",
+  "atteso": "pcr",
+  "tipo": "forma"
+ },
+ {
+  "nome": "CRP",
+  "um": "mg/L",
+  "atteso": "pcr",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-CRP",
+  "um": "mg/L",
+  "atteso": "pcr",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A20] CRP",
+  "um": "mg/L",
+  "atteso": "pcr",
+  "tipo": "nota"
+ },
+ {
+  "nome": "C reactive protein",
+  "um": "mg/L",
+  "atteso": "pcr",
+  "tipo": "forma"
+ },
+ {
+  "nome": "c reactive protein",
+  "um": "mg/L",
+  "atteso": "pcr",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-C reactive protein",
+  "um": "mg/L",
+  "atteso": "pcr",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A23] C reactive protein",
+  "um": "mg/L",
+  "atteso": "pcr",
+  "tipo": "nota"
+ },
+ {
+  "nome": "C reactive proteiin",
+  "um": "mg/L",
+  "atteso": "pcr",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "NT-proBNP",
+  "um": "pg/mL",
+  "atteso": "nt_probnp",
+  "tipo": "forma"
+ },
+ {
+  "nome": "nt-probnp",
+  "um": "pg/mL",
+  "atteso": "nt_probnp",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "NT-proBNP *",
+  "um": "pg/mL",
+  "atteso": "nt_probnp",
+  "tipo": "codice"
+ },
+ {
+  "nome": "NTproBNP",
+  "um": "pg/mL",
+  "atteso": "nt_probnp",
+  "tipo": "forma"
+ },
+ {
+  "nome": "NTPROBNP",
+  "um": "pg/mL",
+  "atteso": "nt_probnp",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - NTproBNP",
+  "um": "pg/mL",
+  "atteso": "nt_probnp",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "NTproBNP (*)",
+  "um": "pg/mL",
+  "atteso": "nt_probnp",
+  "tipo": "codice"
+ },
+ {
+  "nome": "NTproBBNP",
+  "um": "pg/mL",
+  "atteso": "nt_probnp",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "INR",
+  "um": "",
+  "atteso": "inr",
+  "tipo": "forma"
+ },
+ {
+  "nome": "INR",
+  "um": "",
+  "atteso": "inr",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-INR",
+  "um": "",
+  "atteso": "inr",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "INR *",
+  "um": "",
+  "atteso": "inr",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Tempo di protrombina INR",
+  "um": "",
+  "atteso": "inr",
+  "tipo": "forma"
+ },
+ {
+  "nome": "tempo di protrombina inr",
+  "um": "",
+  "atteso": "inr",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-Tempo di protrombina INR",
+  "um": "",
+  "atteso": "inr",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "4458 Tempo di protrombina INR",
+  "um": "",
+  "atteso": "inr",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Tempo di protrmobina INR",
+  "um": "",
+  "atteso": "inr",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "PT",
+  "um": "",
+  "atteso": "pt",
+  "tipo": "forma"
+ },
+ {
+  "nome": "PT",
+  "um": "",
+  "atteso": "pt",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - PT",
+  "um": "",
+  "atteso": "pt",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "PT *",
+  "um": "",
+  "atteso": "pt",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Tempo di Quick",
+  "um": "",
+  "atteso": "pt",
+  "tipo": "forma"
+ },
+ {
+  "nome": "tempo di quick",
+  "um": "",
+  "atteso": "pt",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Tempo di Quick",
+  "um": "",
+  "atteso": "pt",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Tempo di Quick (*)",
+  "um": "",
+  "atteso": "pt",
+  "tipo": "codice"
+ },
+ {
+  "nome": "aPTT",
+  "um": "s",
+  "atteso": "aptt",
+  "tipo": "forma"
+ },
+ {
+  "nome": "APTT",
+  "um": "s",
+  "atteso": "aptt",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Siero - aPTT",
+  "um": "s",
+  "atteso": "aptt",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A15] aPTT",
+  "um": "s",
+  "atteso": "aptt",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Tempo di tromboplastina parziale attivata",
+  "um": "s",
+  "atteso": "aptt",
+  "tipo": "forma"
+ },
+ {
+  "nome": "TEMPO DI TROMBOPLASTINA PARZIALE ATTIVATA",
+  "um": "s",
+  "atteso": "aptt",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "fS-Tempo di tromboplastina parziale attivata",
+  "um": "s",
+  "atteso": "aptt",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "5106 Tempo di tromboplastina parziale attivata",
+  "um": "s",
+  "atteso": "aptt",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Tempo di trombopllastina parziale attivata",
+  "um": "s",
+  "atteso": "aptt",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Fibrinogeno",
+  "um": "mg/dL",
+  "atteso": "fibrinogeno",
+  "tipo": "forma"
+ },
+ {
+  "nome": "fibrinogeno",
+  "um": "mg/dL",
+  "atteso": "fibrinogeno",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "P-Fibrinogeno",
+  "um": "mg/dL",
+  "atteso": "fibrinogeno",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "5942 Fibrinogeno",
+  "um": "mg/dL",
+  "atteso": "fibrinogeno",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Fibrinoggeno",
+  "um": "mg/dL",
+  "atteso": "fibrinogeno",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Fibrinogen",
+  "um": "mg/dL",
+  "atteso": "fibrinogeno",
+  "tipo": "forma"
+ },
+ {
+  "nome": "fibrinogen",
+  "um": "mg/dL",
+  "atteso": "fibrinogeno",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "S-Fibrinogen",
+  "um": "mg/dL",
+  "atteso": "fibrinogeno",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "Fibrinogen *",
+  "um": "mg/dL",
+  "atteso": "fibrinogeno",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Fibriogen",
+  "um": "mg/dL",
+  "atteso": "fibrinogeno",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Microalbuminuria",
+  "um": "mg/L",
+  "atteso": "microalbuminuria",
+  "tipo": "forma"
+ },
+ {
+  "nome": "microalbuminuria",
+  "um": "mg/L",
+  "atteso": "microalbuminuria",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Urine - Microalbuminuria",
+  "um": "mg/L",
+  "atteso": "microalbuminuria",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "[A52] Microalbuminuria",
+  "um": "mg/L",
+  "atteso": "microalbuminuria",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Microalbuinuria",
+  "um": "mg/L",
+  "atteso": "microalbuminuria",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Albumina urinaria",
+  "um": "mg/L",
+  "atteso": "microalbuminuria",
+  "tipo": "forma"
+ },
+ {
+  "nome": "ALBUMINA URINARIA",
+  "um": "mg/L",
+  "atteso": "microalbuminuria",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Urine - Albumina urinaria",
+  "um": "mg/L",
+  "atteso": "microalbuminuria",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "7246 Albumina urinaria",
+  "um": "mg/L",
+  "atteso": "microalbuminuria",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Albumina uriaria",
+  "um": "mg/L",
+  "atteso": "microalbuminuria",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Proteine urinarie",
+  "um": "mg/dL",
+  "atteso": "proteine_urine",
+  "tipo": "forma"
+ },
+ {
+  "nome": "proteine urinarie",
+  "um": "mg/dL",
+  "atteso": "proteine_urine",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "dU-Proteine urinarie",
+  "um": "mg/dL",
+  "atteso": "proteine_urine",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "4893 Proteine urinarie",
+  "um": "mg/dL",
+  "atteso": "proteine_urine",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Proteine urinaarie",
+  "um": "mg/dL",
+  "atteso": "proteine_urine",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Proteine nelle urine",
+  "um": "mg/dL",
+  "atteso": "proteine_urine",
+  "tipo": "forma"
+ },
+ {
+  "nome": "proteine nelle urine",
+  "um": "mg/dL",
+  "atteso": "proteine_urine",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "U-Proteine nelle urine",
+  "um": "mg/dL",
+  "atteso": "proteine_urine",
+  "tipo": "prefisso"
+ },
+ {
+  "nome": "1017 Proteine nelle urine",
+  "um": "mg/dL",
+  "atteso": "proteine_urine",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Prot eine nelle urine",
+  "um": "mg/dL",
+  "atteso": "proteine_urine",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Peso",
+  "um": "kg",
+  "atteso": "peso",
+  "tipo": "forma"
+ },
+ {
+  "nome": "peso",
+  "um": "kg",
+  "atteso": "peso",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Peso (*)",
+  "um": "kg",
+  "atteso": "peso",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Weight",
+  "um": "kg",
+  "atteso": "peso",
+  "tipo": "forma"
+ },
+ {
+  "nome": "WEIGHT",
+  "um": "kg",
+  "atteso": "peso",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "[A28] Weight",
+  "um": "kg",
+  "atteso": "peso",
+  "tipo": "nota"
+ },
+ {
+  "nome": "W eight",
+  "um": "kg",
+  "atteso": "peso",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Pressione sistolica",
+  "um": "mmHg",
+  "atteso": "pressione_sistolica",
+  "tipo": "forma"
+ },
+ {
+  "nome": "pressione sistolica",
+  "um": "mmHg",
+  "atteso": "pressione_sistolica",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Pressione sistolica *",
+  "um": "mmHg",
+  "atteso": "pressione_sistolica",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Pressione sistoliica",
+  "um": "mmHg",
+  "atteso": "pressione_sistolica",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "PAS",
+  "um": "mmHg",
+  "atteso": "pressione_sistolica",
+  "tipo": "forma"
+ },
+ {
+  "nome": "pas",
+  "um": "mmHg",
+  "atteso": "pressione_sistolica",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "[A38] PAS",
+  "um": "mmHg",
+  "atteso": "pressione_sistolica",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Pressione diastolica",
+  "um": "mmHg",
+  "atteso": "pressione_diastolica",
+  "tipo": "forma"
+ },
+ {
+  "nome": "pressione diastolica",
+  "um": "mmHg",
+  "atteso": "pressione_diastolica",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "9465 Pressione diastolica",
+  "um": "mmHg",
+  "atteso": "pressione_diastolica",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Pressione diastol ica",
+  "um": "mmHg",
+  "atteso": "pressione_diastolica",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "PAD",
+  "um": "mmHg",
+  "atteso": "pressione_diastolica",
+  "tipo": "forma"
+ },
+ {
+  "nome": "PAD",
+  "um": "mmHg",
+  "atteso": "pressione_diastolica",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "PAD (*)",
+  "um": "mmHg",
+  "atteso": "pressione_diastolica",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Frequenza cardiaca",
+  "um": "bpm",
+  "atteso": "frequenza_cardiaca",
+  "tipo": "forma"
+ },
+ {
+  "nome": "FREQUENZA CARDIACA",
+  "um": "bpm",
+  "atteso": "frequenza_cardiaca",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "2519 Frequenza cardiaca",
+  "um": "bpm",
+  "atteso": "frequenza_cardiaca",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Freqenza cardiaca",
+  "um": "bpm",
+  "atteso": "frequenza_cardiaca",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Battiti",
+  "um": "bpm",
+  "atteso": "frequenza_cardiaca",
+  "tipo": "forma"
+ },
+ {
+  "nome": "BATTITI",
+  "um": "bpm",
+  "atteso": "frequenza_cardiaca",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "[A33] Battiti",
+  "um": "bpm",
+  "atteso": "frequenza_cardiaca",
+  "tipo": "nota"
+ },
+ {
+  "nome": "Battti",
+  "um": "bpm",
+  "atteso": "frequenza_cardiaca",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Saturazione",
+  "um": "%",
+  "atteso": "saturazione",
+  "tipo": "forma"
+ },
+ {
+  "nome": "saturazione",
+  "um": "%",
+  "atteso": "saturazione",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "Saturazione *",
+  "um": "%",
+  "atteso": "saturazione",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Satrazione",
+  "um": "%",
+  "atteso": "saturazione",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Saturazione di ossigeno",
+  "um": "%",
+  "atteso": "saturazione",
+  "tipo": "forma"
+ },
+ {
+  "nome": "saturazione di ossigeno",
+  "um": "%",
+  "atteso": "saturazione",
+  "tipo": "maiuscole"
+ },
+ {
+  "nome": "[A75] Saturazione di ossigeno",
+  "um": "%",
+  "atteso": "saturazione",
+  "tipo": "codice"
+ },
+ {
+  "nome": "Saturazzione di ossigeno",
+  "um": "%",
+  "atteso": "saturazione",
+  "tipo": "ocr"
+ },
+ {
+  "nome": "Procalcitonina",
+  "um": "ng/mL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "PROCALCITONINA",
+  "um": "ng/mL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "Cortisolo",
+  "um": "µg/dL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "CORTISOLO",
+  "um": "µg/dL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "CA 125",
+  "um": "U/mL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "CA 125",
+  "um": "U/mL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "CEA",
+  "um": "ng/mL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "CEA",
+  "um": "ng/mL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "Peptide C",
+  "um": "ng/mL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "PEPTIDE C",
+  "um": "ng/mL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "Ammoniemia",
+  "um": "µg/dL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "AMMONIEMIA",
+  "um": "µg/dL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "Beta-HCG",
+  "um": "mUI/mL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "BETA-HCG",
+  "um": "mUI/mL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "Testosterone libero",
+  "um": "pg/mL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "TESTOSTERONE LIBERO",
+  "um": "pg/mL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "Prolattina",
+  "um": "ng/mL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "PROLATTINA",
+  "um": "ng/mL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "Zinco",
+  "um": "µg/dL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "ZINCO",
+  "um": "µg/dL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "Ceruloplasmina",
+  "um": "mg/dL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "CERULOPLASMINA",
+  "um": "mg/dL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "Mioglobina",
+  "um": "ng/mL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "MIOGLOBINA",
+  "um": "ng/mL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "HBsAg",
+  "um": "",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "HBSAG",
+  "um": "",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "Calcio ionizzato",
+  "um": "mmol/L",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "CALCIO IONIZZATO",
+  "um": "mmol/L",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "Eritropoietina",
+  "um": "mUI/mL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "ERITROPOIETINA",
+  "um": "mUI/mL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "Apolipoproteina B",
+  "um": "mg/dL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "APOLIPOPROTEINA B",
+  "um": "mg/dL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "Proteina C",
+  "um": "%",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "PROTEINA C",
+  "um": "%",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "Antitrombina III",
+  "um": "%",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "ANTITROMBINA III",
+  "um": "%",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "Rapporto colesterolo totale/HDL",
+  "um": "",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "RAPPORTO COLESTEROLO TOTALE/HDL",
+  "um": "",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "Emoglobina libera plasmatica",
+  "um": "mg/dL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "EMOGLOBINA LIBERA PLASMATICA",
+  "um": "mg/dL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "Sodio urinario",
+  "um": "mmol/L",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "SODIO URINARIO",
+  "um": "mmol/L",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "Glucosio urine",
+  "um": "mg/dL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "GLUCOSIO URINE",
+  "um": "mg/dL",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "Vitamina B6",
+  "um": "µg/L",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "VITAMINA B6",
+  "um": "µg/L",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "Transferrina saturazione",
+  "um": "%",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "TRANSFERRINA SATURAZIONE",
+  "um": "%",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "Glicemia",
+  "um": "mmol/L",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "GLICEMIA",
+  "um": "mmol/L",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "Colesterolo totale",
+  "um": "mmol/L",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "COLESTEROLO TOTALE",
+  "um": "mmol/L",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "Esame urine",
+  "um": "",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "ESAME URINE",
+  "um": "",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "pH",
+  "um": "",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "PH",
+  "um": "",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "Lattato",
+  "um": "mmol/L",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "LATTATO",
+  "um": "mmol/L",
+  "atteso": null,
+  "tipo": "ignoto"
+ },
+ {
+  "nome": "Neutrofili",
+  "um": "",
+  "atteso": null,
+  "accettabili": [
+   "neutrofili_pct",
+   "neutrofili_n"
+  ],
+  "tipo": "ambiguo"
+ },
+ {
+  "nome": "Monociti",
+  "um": "",
+  "atteso": null,
+  "accettabili": [
+   "monociti_pct",
+   "monociti_n"
+  ],
+  "tipo": "ambiguo"
+ },
+ {
+  "nome": "Basofili",
+  "um": "",
+  "atteso": null,
+  "accettabili": [
+   "basofili_pct",
+   "basofili_n"
+  ],
+  "tipo": "ambiguo"
+ },
+ {
+  "nome": "Azotemia",
+  "um": "mg/dL",
+  "atteso": null,
+  "accettabili": [
+   "urea",
+   "bun"
+  ],
+  "tipo": "ambiguo"
+ },
+ {
+  "nome": "HbA1c",
+  "um": "",
+  "atteso": null,
+  "accettabili": [
+   "hba1c_pct",
+   "hba1c_ifcc"
+  ],
+  "tipo": "ambiguo"
+ },
+ {
+  "nome": "Granulociti neutrofili",
+  "um": "",
+  "atteso": null,
+  "accettabili": [
+   "neutrofili_pct",
+   "neutrofili_n"
+  ],
+  "tipo": "ambiguo"
+ },
+ {
+  "nome": "Creatinina",
+  "um": "mg/dL",
+  "sezione": "URINE DELLE 24 ORE",
+  "atteso": "creatinina_urine",
+  "tipo": "contesto"
+ },
+ {
+  "nome": "Proteine",
+  "um": "mg/dL",
+  "sezione": "ESAME URINE",
+  "atteso": "proteine_urine",
+  "tipo": "contesto"
+ },
+ {
+  "nome": "Albumina",
+  "um": "mg/L",
+  "sezione": "URINE",
+  "atteso": "microalbuminuria",
+  "tipo": "contesto"
+ },
+ {
+  "nome": "Sodio",
+  "um": "mmol/L",
+  "sezione": "Urine 24 ore",
+  "atteso": null,
+  "tipo": "contesto"
+ },
+ {
+  "nome": "Glucosio",
+  "um": "mg/dL",
+  "sezione": "Biochimica",
+  "atteso": "glicemia",
+  "tipo": "contesto"
+ },
+ {
+  "nome": "Colesterolo totale",
+  "um": "mg/dL",
+  "atteso": "colesterolo_totale",
+  "tipo": "distinto"
+ },
+ {
+  "nome": "Colesterolo LDL",
+  "um": "mg/dL",
+  "atteso": "ldl",
+  "tipo": "distinto"
+ },
+ {
+  "nome": "Bilirubina diretta",
+  "um": "mg/dL",
+  "atteso": "bilirubina_diretta",
+  "tipo": "distinto"
+ },
+ {
+  "nome": "Creatinina",
+  "um": "mg/dL",
+  "atteso": "creatinina",
+  "tipo": "distinto"
+ },
+ {
+  "nome": "T3",
+  "um": "ng/dL",
+  "atteso": "t3_totale",
+  "tipo": "distinto"
+ },
+ {
+  "nome": "T4",
+  "um": "µg/dL",
+  "atteso": "t4_totale",
+  "tipo": "distinto"
+ },
+ {
+  "nome": "PSA totale",
+  "um": "ng/mL",
+  "atteso": "psa",
+  "tipo": "distinto"
+ },
+ {
+  "nome": "Neutrofili",
+  "um": "%",
+  "atteso": "neutrofili_pct",
+  "tipo": "distinto"
+ },
+ {
+  "nome": "Glicemia a digiuno",
+  "um": "mg/dL",
+  "atteso": "glicemia",
+  "tipo": "distinto"
+ },
+ {
+  "nome": "Emoglobina",
+  "um": "g/dL",
+  "atteso": "emoglobina",
+  "tipo": "distinto"
+ },
+ {
+  "nome": "Emoglobina glicata",
+  "um": "mmol/mol",
+  "atteso": "hba1c_ifcc",
+  "tipo": "distinto"
+ },
+ {
+  "nome": "Azoto ureico",
+  "um": "mg/dL",
+  "atteso": "bun",
+  "tipo": "distinto"
+ },
+ {
+  "nome": "Microalbuminuria",
+  "um": "mg/L",
+  "atteso": "microalbuminuria",
+  "tipo": "distinto"
+ },
+ {
+  "nome": "MCHC",
+  "um": "g/dL",
+  "atteso": "mchc",
+  "tipo": "distinto"
+ },
+ {
+  "nome": "ALT",
+  "um": "U/L",
+  "atteso": "alt",
+  "tipo": "distinto"
+ }
+]
