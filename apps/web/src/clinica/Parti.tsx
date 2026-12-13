@@ -6,9 +6,9 @@ import { FoglioBasso } from './Telefono';
  * il suo numero e la sua azione in testata. Il contenuto non cresce all'infinito: si vedono le prime
  * voci e «Vedi tutti» apre l'elenco intero in un foglio dal basso; un testo lungo si taglia e si apre.
  */
-export function Parte({ ico, tit, col, n, azione, vuoto, voci, max = 3, tutti, tuttiEti, id, att, children, dopo }: {
+export function Parte({ ico, tit, col, n, azione, vuoto, voci, max = 3, tutti, tuttiEti, id, att, children, dopo, info }: {
   ico: string; tit: string; col: string; n?: number; azione?: [string, () => void] | null; vuoto?: string;
-  voci?: ReactNode[]; max?: number; tutti?: () => void; tuttiEti?: string; dopo?: ReactNode; id?: string; att?: boolean; children?: ReactNode;
+  voci?: ReactNode[]; max?: number; tutti?: () => void; tuttiEti?: string; dopo?: ReactNode; info?: ReactNode; id?: string; att?: boolean; children?: ReactNode;
 }) {
   const [tuttiAperto, setTutti] = useState(false);
   const lista = voci ?? [];
@@ -17,7 +17,7 @@ export function Parte({ ico, tit, col, n, azione, vuoto, voci, max = 3, tutti, t
     <section id={id} className={`pt${att ? ' att' : ''}`} style={{ ['--c' as string]: col } as CSSProperties}>
       <div className="pt-testa">
         <span className="pt-i" aria-hidden="true">{ico}</span>
-        <h3><span>{tit}</span>{n !== undefined && n > 0 && <em>{n}</em>}</h3>
+        <h3><span>{tit}</span>{n !== undefined && n > 0 && <em>{n}</em>}{info && <Info titolo={tit}>{info}</Info>}</h3>
         {azione && <button type="button" className="pt-az" onClick={azione[1]}>{azione[0]}</button>}
       </div>
       <div className="pt-corpo">
@@ -75,4 +75,20 @@ export function vaiAParte(id: string) {
   if (!el) return;
   el.scrollIntoView({ behavior: 'smooth', block: 'center' });
   el.classList.add('lampo'); setTimeout(() => el.classList.remove('lampo'), 1200);
+}
+
+/**
+ * (i): la spiegazione c'è, ma non occupa la pagina. Un tocco apre un foglio con il testo.
+ * Si usa al posto delle note lunghe sotto le cose (12/12/2026, «meno testo, più (i)»).
+ */
+export function Info({ titolo, children, eti }: { titolo: string; children: ReactNode; eti?: string }) {
+  const [aperto, setAperto] = useState(false);
+  return (
+    <>
+      <button type="button" className={`info${eti ? ' con-eti' : ''}`} onClick={(e) => { e.stopPropagation(); setAperto(true); }} aria-label={`Spiegazione: ${titolo}`}>
+        <span aria-hidden="true">i</span>{eti && <small>{eti}</small>}
+      </button>
+      {aperto && <FoglioBasso titolo={titolo} chiudi={() => setAperto(false)}><div className="info-testo">{children}</div></FoglioBasso>}
+    </>
+  );
 }

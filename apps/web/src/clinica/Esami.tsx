@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import type { Evento } from '@quadro/shared';
 import { TIPI_EVENTO, corto } from './comuni';
 import type { Comuni } from './Quadro';
+import { Premibile } from './MenuCosa';
 
 const CATEGORIE = [
   { tipo: 'visita', eti: 'Visite specialistiche', icona: '🏥' },
@@ -23,10 +24,10 @@ export function RigaEvento({ e, c, aperta, apri }: { e: Evento; c: Comuni; apert
   void aperta; void apri;
   return (
     <div className="evbox" style={{ marginBottom: 6 }}>
-      <span className="evbox-band" style={{ background: aree.colore(area) }} title={aree.nome(area)} />
+      <span className="evbox-band" style={{ background: TIPI_EVENTO[e.tipo]?.colore ?? 'var(--nota)' }} title={TIPI_EVENTO[e.tipo]?.eti} />
       <div className="evbox-body">
-        <button onClick={() => c.vai('storia', e.id)} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '11px 14px', width: '100%', textAlign: 'left' }}>
-          <span style={{ fontSize: 19, flexShrink: 0, lineHeight: 1 }}>{area ? aree.icona(area) : TIPI_EVENTO[e.tipo]?.icona}</span>
+        <Premibile cosa={{ tipo: 'evento', id: e.id }} c={c} onClick={() => c.vai('storia', e.id)} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '11px 14px', width: '100%', textAlign: 'left' }}>
+          <span className="ev-tile" style={{ ['--c' as string]: TIPI_EVENTO[e.tipo]?.colore ?? 'var(--nota)' }} aria-hidden="true">{TIPI_EVENTO[e.tipo]?.icona}{area && <i title={aree.nome(area)}>{aree.icona(area)}</i>}</span>
           <span style={{ fontSize: 12, color: 'var(--ink-3)', minWidth: 72, flexShrink: 0 }}>{corto(e.data)}{e.ora && <><br />{e.ora}</>}</span>
           <span style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
             <b style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 13.5 }}>{e.tit || TIPI_EVENTO[e.tipo]?.eti}</b>
@@ -36,7 +37,7 @@ export function RigaEvento({ e, c, aperta, apri }: { e: Evento; c: Comuni; apert
             {e.allegati.length > 0 && <span style={{ fontSize: 12 }} title="allegati">📎</span>}
             {mis > 0 && <span className="tag" style={{ whiteSpace: 'nowrap' }}>📊 {mis} val.</span>}
           </span>
-        </button>
+        </Premibile>
       </div>
     </div>
   );
@@ -56,7 +57,7 @@ export function Esami(c: Comuni) {
         const lista = d.eventi.filter((e) => e.tipo === cat.tipo).sort((a, b) => (a.data < b.data ? 1 : -1));
         return (
           <div key={cat.tipo}>
-            <p className="lead" style={{ marginTop: 18 }}>{cat.icona} {cat.eti}{lista.length ? ` (${lista.length})` : ''}</p>
+            <p className="lista-sez" style={{ ['--c' as string]: TIPI_EVENTO[cat.tipo]?.colore ?? 'var(--nota)' }}><span aria-hidden="true">{cat.icona}</span>{cat.eti}{lista.length > 0 && <em>{lista.length}</em>}</p>
             {!lista.length ? <p className="empty">Niente ancora.</p> : lista.map((e) => (
               <RigaEvento key={e.id} e={e} c={c} aperta={aperto === e.id} apri={() => setAperto(aperto === e.id ? null : e.id)} />
             ))}

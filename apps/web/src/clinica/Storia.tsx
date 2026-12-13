@@ -43,10 +43,11 @@ export function Storia(c: Comuni & { gruppo: Gruppo }) {
   useEffect(() => { if (fuoco) setVista(vistaDa(fuoco)); }, [fuoco]); // eslint-disable-line react-hooks/exhaustive-deps
   type VistaT = 'filo' | 'corsie';
   const [vistaT, setVistaT] = useState<VistaT>(() => {
-    try { const v = localStorage.getItem('quadro-vista-storia'); if (v === 'filo' || v === 'corsie') return v; } catch { /* nessuna preferenza */ }
-    return window.innerWidth >= 900 ? 'corsie' : 'filo';
+    /* 13/12/2026: le corsie sono la vista di partenza (come le linee nei percorsi); l'elenco si apre da «Vedi l'elenco» */
+    try { const v = localStorage.getItem('quadro-vista-tempo'); if (v === 'filo' || v === 'corsie') return v; } catch { /* nessuna preferenza */ }
+    return 'corsie';
   });
-  const scegliT = (v: VistaT) => { setVistaT(v); try { localStorage.setItem('quadro-vista-storia', v); } catch { /* solo in memoria */ } };
+  const scegliT = (v: VistaT) => { setVistaT(v); try { localStorage.setItem('quadro-vista-tempo', v); } catch { /* solo in memoria */ } };
   const [area, setArea] = useState('tutte');
   /* la mappa ricorda se si guardava a schede o a linee della metro */
   const [zoom, setZoom] = useState<'anno' | 'tutto'>('anno');
@@ -85,9 +86,16 @@ export function Storia(c: Comuni & { gruppo: Gruppo }) {
   return (
     <>
       {scambio}
-      <BarraVista eti="Come vedere il tempo" valore={vistaT} scegli={scegliT}
-        accanto={<FiltroArea aree={aree} conta={conta} valore={area} scegli={setArea} compatto />}
-        opzioni={[['filo', '📋', 'Elenco'], ['corsie', '🛤', 'Corsie']]} />
+      {/* come «Vedi la mappa» nei percorsi: una vista principale (le corsie), l'altra con un link; l'area è un'icona */}
+      <div className="tf-sez ml-primo cal-testa">
+        {vistaT === 'corsie'
+          ? <span className="tf-lab">Corsie per area{area !== 'tutte' ? ` · ${aree.nome(area).split(',')[0]}` : ''}</span>
+          : <button type="button" className="tf-link ml-vista" onClick={() => scegliT('corsie')}>‹ Corsie</button>}
+        <span className="cal-dx">
+          <FiltroArea aree={aree} conta={conta} valore={area} scegli={setArea} compatto />
+          {vistaT === 'corsie' && <button type="button" className="tf-link ml-vista" onClick={() => scegliT('filo')}>Vedi l’elenco ›</button>}
+        </span>
+      </div>
       {vistaT === 'corsie' && !telefono && <BarraVista eti="Quanto tempo" valore={zoom} scegli={setZoom} piccolo
         opzioni={[['anno', '', 'Ultimo anno'], ['tutto', '', 'Tutto']]} />}
       {vistaT === 'filo' ? <AsseTempo c={c} area={area} /> : <Corsie c={c} area={area} anno={zoom === 'anno'} />}

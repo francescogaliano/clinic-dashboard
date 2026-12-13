@@ -17,7 +17,7 @@ import { cureDi, daChiedere, proposteCure, proposteReferti, refertiDi, TIPI_REFE
 import { comeStaAndando } from './Panoramica';
 import type { Comuni } from './Quadro';
 import type { Banda } from './Pannello';
-import { CosaManca, Parte, TestoLungo, type Voce } from './Parti';
+import { CosaManca, Info, Parte, TestoLungo, type Voce } from './Parti';
 import { FoglioBasso } from './Telefono';
 
 const numero = (v: number) => v.toLocaleString('it-IT', { maximumFractionDigits: 2 });
@@ -149,7 +149,7 @@ export function QuadroPagina({ c }: { c: Comuni }) {
         </button>}
         <button type="button" className="qc-ris" onClick={() => { setVediRisolte(!vediRisolte); setFiltro(null); }}>{vediRisolte ? '‹ Torna a quelle in corso' : `Vedi le risolte · ${risolte.length}`}</button>
       </div>
-      <p className="qc-nota">I valori sono quelli stampati sui referti, nell’ordine in cui sono arrivati. Quadro non li giudica.</p>
+      <p className="qc-nota">Valori come stampati <Info titolo="I valori">I valori sono quelli stampati sui referti, nell’ordine in cui sono arrivati. Quadro non li giudica.</Info></p>
     </div>
   );
 }
@@ -231,7 +231,7 @@ export function CondizionePagina({ p, c }: { p: Condizione; c: Comuni }) {
             </div>)}
           <div className="qc-big"><b>{mostra(s)}</b> <small>{s.um} · {corto(ultimo(s).data)}</small></div>
           <Grafico s={s} cure={x.cure} />
-          <p className="qc-nota">Come stampato sui referti. Nessuna soglia, nessun giudizio.</p>
+          <p className="qc-nota">Come stampato sui referti <Info titolo="I valori">Quadro mostra i valori come sono scritti sui referti. Non mette soglie, non colora in rosso o in verde, non giudica: per capire cosa significano, chiedi al medico.</Info></p>
           {puoScrivere && (x.scelta?.chiave === s.chiave
             ? <button type="button" className="tf-link" onClick={() => segui(null)}>È il valore seguito nel quadro · torna all’ultimo referto</button>
             : <button type="button" className="tf-link" onClick={() => segui(s.a.id)}>Segui {s.a.nome} nel quadro clinico</button>)}
@@ -244,7 +244,7 @@ export function CondizionePagina({ p, c }: { p: Condizione; c: Comuni }) {
                 <span>{y.a.nome}{y.spec && ` ${y.spec}`}</span><b>{m.valore !== null ? numero(m.valore) : m.testo}</b><small>{y.um}</small>
               </button>); })}
           </div>
-          <p className="qc-nota">Tocca un valore per vederne l’andamento e, se vuoi, seguirlo nel quadro clinico.</p>
+          <p className="qc-nota">Tocca un valore <Info titolo="Seguire un valore">Toccando un valore vedi come è andato nel tempo. Se vuoi, lo «segui»: diventa il valore mostrato in grande per questa diagnosi.</Info></p>
         </> : <p className="empty">Nessun valore registrato per {aree.nome(p.area)}.</p>}
       </section>
 
@@ -259,7 +259,7 @@ export function CondizionePagina({ p, c }: { p: Condizione; c: Comuni }) {
         dopo={<>
           <InFila titolo={`Cure da confermare per «${p.nome}»`} voci={x.propCure.map(({ f, perche }) => (
             <Proposta key={f.id} ico="💊" col="var(--terapia)" tit={`${f.nome} è per ${p.nome.toLowerCase()}?`}
-              perche={`${perche} «No» se la prende per altro, o non per una diagnosi (un integratore, per prevenire). «Non lo so»: lo chiedi al medico.`} puo={puoScrivere}
+              perche={perche} puo={puoScrivere}
               si={() => esegui(azioni.curaPer(f.id, p.id))} no={() => esegui(azioni.scarta(p.id, f.id))}
               nonSo={() => esegui(azioni.curaPer(f.id, null, true))} />))} />
           {puoScrivere && <Collega etichetta="Collega una cura" voci={d.farmaci.filter((f) => !f.sospeso && f.condizione_id !== p.id).map((f) => ({
@@ -329,7 +329,7 @@ function Proposta({ ico, col, tit, perche, puo, si, no, nonSo }: {
         <button type="button" className="og-sec" onClick={() => void no()}>No</button>
         {nonSo && <button type="button" className="og-sec lungo" onClick={() => void nonSo()}>Non lo so</button>}
       </div>}
-      {nonSo && <p className="qc-nota">Con «Non lo so» la domanda va in <b>cosa portare al medico</b> per la prossima visita.</p>}
+      {nonSo && <p className="qc-nota qc-prop-info">Cosa vuol dire ciascuno <Info titolo="Sì, No, Non lo so"><p><b>Sì</b>: la prende per questa diagnosi.</p><p><b>No</b>: la prende per altro, o non per una diagnosi (un integratore, per prevenire). Non te la ripropone.</p><p><b>Non lo so</b>: diventa una domanda in «cosa portare al medico» per la prossima visita.</p></Info></p>}
     </div>
   );
 }
@@ -379,7 +379,7 @@ export function RiepilogoPagina({ c }: { c: Comuni }) {
   const { condividi, fatto } = useCondividi(c);
   return (
     <div className="qc">
-      <p className="qc-nota" style={{ marginTop: 0 }}>Da leggere o mostrare al medico: solo fatti registrati, nessun giudizio.</p>
+      <p className="qc-nota" style={{ marginTop: 0 }}>Da mostrare al medico <Info titolo="Il riepilogo">Un riassunto da leggere o mostrare al medico: solo fatti registrati (diagnosi, medicine, ultimi referti), nessun giudizio.</Info></p>
       <div className="og-box">{comeStaAndando(c.d).map((x, i) => <p key={i} className="qc-riep">{x}</p>)}</div>
       <div className="qc-az"><button type="button" className="og-prim" onClick={() => void condividi()}>Condividi</button></div>
       {fatto && <p className="qc-nota" role="status">{fatto}</p>}

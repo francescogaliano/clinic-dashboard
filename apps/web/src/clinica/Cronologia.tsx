@@ -11,6 +11,7 @@ import { chiama, messaggio } from '../api';
 import { annullabili, esegui as annullaUna, iscriviti } from './annulla';
 import { TIPI_EVENTO, corto } from './comuni';
 import type { Comuni } from './Quadro';
+import { Info } from './Parti';
 
 const usaPila = () => useSyncExternalStore(iscriviti, annullabili);
 
@@ -83,7 +84,7 @@ export function CronologiaPagina({ c }: { c: Comuni }) {
               </div>))}
           </div>
         </section>)}
-      <p className="pt-spiega">Tutto quello che è cambiato, da chi e quando. Eliminare e «non è stata fatta» non si annullano: chiedono conferma prima.</p>
+      <p className="pt-spiega">Tutto quello che è cambiato <Info titolo="Cosa è cambiato">Qui c'è ogni modifica, chi l'ha fatta e quando. Le azioni appena fatte si annullano dal riquadro in alto o dalla barra in basso. Eliminare e «non è stata fatta» non si annullano: per questo chiedono conferma prima.</Info></p>
       {errore && <p className="alrt">{errore}</p>}
       {!voci && !errore && <p className="pt-vuoto">Carico…</p>}
       {voci && !voci.length && <p className="pt-vuoto">Ancora nessuna modifica.</p>}

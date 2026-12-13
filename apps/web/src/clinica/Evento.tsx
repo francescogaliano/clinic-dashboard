@@ -253,12 +253,12 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
       {conDiag && (
         <Parte ico="⚕" tit="Di quali diagnosi è" col="var(--diagnosi)" n={sueDiag.length} id={`diag-${e.id}`} att={!sueDiag.length} max={Math.max(1, diagVicine)}
           tuttiEti={`Le altre diagnosi (${attive.length - diagVicine}) ›`}
+          info={<><p>Collega questo referto alle diagnosi che riguarda: lo ritroverai nella loro pagina. Un referto può valere per più diagnosi.</p><p>Le proposte vengono da cose registrate: stessa parte del corpo, stesso percorso, o il valore che segui. Quadro non decide: scegli tu.</p></>}
           azione={puoScrivere && visita ? ['＋ Nuova', () => nuovo(`condizioni:da:${e.id}`)] : null}
           voci={diagOrdinate.map(({ p, sua, perche }) => (
             <Riga key={p.id} ico={aree.icona(p.area)} tit={p.nome} sotto={sua ? 'collegata a questo referto' : perche ? `proposta: ${perche}` : 'nessun legame trovato: collegala se è sua'}
               dopo={<span className={`ml-chip ${sua ? 'ok' : perche ? 'attesa' : ''}`}>{sua ? '✓ collegata' : '+ collega'}</span>}
               onClick={puoScrivere ? () => void esegui(sua ? azioni.togliReferto(p.id, e.id) : azioni.collegaReferto(p.id, e.id)) : () => vai('condizione', p.id)} role={puoScrivere ? 'checkbox' : undefined} />))}>
-          <p className="pt-spiega">{sueDiag.length ? 'Un referto può valere per più diagnosi.' : 'A quale diagnosi appartiene? Le proposte vengono da questa visita: stessa parte del corpo, stesso percorso o il valore che segui.'}</p>
         </Parte>)}
 
       {(docs.length > 0 || puoScrivere) && (

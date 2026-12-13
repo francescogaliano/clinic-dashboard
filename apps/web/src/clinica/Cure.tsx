@@ -249,7 +249,7 @@ function Scheda({ f, c, aperta, apri, nelPannello }: { f: Farmaco; c: Comuni; ap
   return (
     <div className={`fcard${f.sospeso ? ' sosp' : ''}`}>
       <button type="button" className="fcard-head" onClick={apri} aria-expanded={nelPannello ? undefined : aperta} disabled={nelPannello} style={{ width: '100%', textAlign: 'left' }}>
-        <div className="fcard-ico">{f.aree[0] ? aree.icona(f.aree[0]) : '💊'}</div>
+        <div className="fcard-ico">💊{f.aree[0] && <i title={aree.nome(f.aree[0])}>{aree.icona(f.aree[0])}</i>}</div>
         <div className="fcard-main"><h3>{f.nome}</h3>{sotto && <div className="fcard-sub">{sotto}</div>}</div>
         {f.sospeso ? <span className="fcard-bdg" style={{ background: 'var(--line-soft)', color: 'var(--ink-3)' }}>sospesa</span>
           : bassa && <span className="fcard-bdg" style={{ background: 'var(--male-bg)', color: 'var(--male)' }}>scorta bassa</span>}

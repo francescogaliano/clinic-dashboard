@@ -16,6 +16,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ICONE_MODALITA, type Evento, type Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto, fraQuanto, gg, mese, oggiIso } from './comuni';
 import type { Comuni } from './Quadro';
+import { Premibile, useMenuCosa } from './MenuCosa';
 import { azioni, type Dati } from './dati';
 import { Percorsi, albero, nomeDi, percorsi, percorsoDi, tutti, coloreDi, type Percorso } from './Percorsi';
 import { passoBreve } from './Agenda';
@@ -109,17 +110,19 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
   /* ogni fermata ha la sua icona; toccandola (o passandoci sopra col mouse) si vede cos'è.
      Sul telefono non c'è «hover»: il tocco sulla fermata apre il fumetto, il tocco altrove apre il percorso */
   const scelta = scelto !== undefined;
+  const premuto = useMenuCosa(c);
   const ico = (x: { aree: string[]; tipo: string; modalita?: string }) => (x.modalita && ICONE_MODALITA[x.modalita as keyof typeof ICONE_MODALITA]) || (x.aree[0] ? c.aree.icona(x.aree[0]) : TIPI_EVENTO[x.tipo]?.icona ?? '•');
   const fermata = (k: string, x: Evento | Impegno, cls: string, futuro: boolean) => (
     <i key={k} className={`${cls}${fumetto?.k === k ? ' su' : ''}`} style={{ ['--s' as string]: colTipo(x.tipo) }}
       role={scelta ? undefined : 'button'} tabIndex={scelta ? undefined : 0} aria-label={`${x.tit}, ${corto(futuro ? (x as Impegno).data ?? (x as Impegno).entro : (x as Evento).data)}`}
-      onClick={scelta ? undefined : (e) => { e.stopPropagation();
+      {...(scelta ? {} : premuto.gesti({ tipo: futuro ? 'impegno' : 'evento', id: x.id }))}
+      onClick={scelta ? undefined : (e) => { e.stopPropagation(); if (premuto.eraLungo()) return;
         // col mouse il fumetto c'è già (hover): il clic apre il passo; col dito il tocco apre/chiude il fumetto
         if (puntatore) { tieni(); setFumetto(null); c.vai(futuro ? 'agenda' : 'storia', x.id); } else setFumetto(fumetto?.k === k ? null : { k, x, futuro }); }}
       onMouseEnter={scelta || !puntatore ? undefined : () => { tieni(); setFumetto({ k, x, futuro }); }}
       onMouseLeave={scelta || !puntatore ? undefined : lascia}>{ico(x as Evento)}</i>
   );
-  return (
+  return (<>
     <div role="button" tabIndex={0} aria-pressed={scelto} className={`ml${spento ? ' spento' : ''}${scelto ? ' scelto' : ''}`} style={{ ['--c' as string]: coloreDi(p, c) }}
       onClick={() => apri(p.radice.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); apri(p.radice.id); } }}>
       {/* testata: banda nel colore del percorso, icona dell'area, titolo, stato a colpo d'occhio */}
@@ -175,6 +178,7 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
       </span>
       {incroci.size > 0 && <span className="ml-inc"><i aria-hidden="true">⇄</i> incrocia {[...incroci].map((x) => `«${x}»`).join(', ')}</span>}
     </div>
+    {premuto.menu}</>
   );
 }
 
@@ -186,13 +190,13 @@ function RigaImpegno({ s, c }: { s: Impegno; c: Comuni }) {
   const quando = s.data ? (g! < 0 ? `in ritardo di ${-g!} ${g === -1 ? 'giorno' : 'giorni'}` : [s.ora, s.dove].filter(Boolean).join(' · ') || fraQuanto(s.data))
     : s.entro ? `da fissare, entro ${corto(s.entro)}` : 'da fissare';
   return (
-    <button type="button" className="tf-riga" style={{ ['--c' as string]: g !== null && g < 0 ? 'var(--male)' : t.colore }} onClick={() => c.vai('agenda', s.id)}>
+    <Premibile cosa={{ tipo: 'impegno', id: s.id }} c={c} className="tf-riga" style={{ ['--c' as string]: g !== null && g < 0 ? 'var(--male)' : t.colore }} onClick={() => c.vai('agenda', s.id)}>
       {s.data ? <Data iso={s.data} rosso={g! < 0} /> : <span className="tf-ico" aria-hidden="true">{t.icona}</span>}
       <span className="tf-t"><b>{s.tit}</b>
         <small>{t.eti} · {g !== null && g < 0 ? <span style={{ color: 'var(--male)' }}>{quando}</span> : quando}</small>
         {passo && <span className="tf-passo">Prossimo passo: <b>{passo}</b></span>}</span>
       <span className="tf-vai" aria-hidden="true">›</span>
-    </button>
+    </Premibile>
   );
 }
 

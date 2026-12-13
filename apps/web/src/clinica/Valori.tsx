@@ -12,7 +12,7 @@
  * unita.ts) nell'unita' della serie, e accanto resta sempre il valore stampato;
  * grandezze diverse non si mescolano mai.
  */
-import { TestoLungo } from './Parti';
+import { Info, TestoLungo } from './Parti';
 import { useEffect, useRef, useState } from 'react';
 import { VOCI, converti, grandezzaDi, stessaUnita, type Analita, type Misura } from '@quadro/shared';
 import { corto, numero } from './comuni';
@@ -180,7 +180,7 @@ export function ValorePagina({ s, c, chiudi, nelPannello }: { s: Serie; c: Comun
       {s.a.spiega && <div className="tf-spiega-c"><TestoLungo testo={s.a.spiega} righe={3} /></div>}
       <div className="tf-ultimo"><b>{mostra(u)}</b><span>{s.um}</span><small>ultimo, {corto(u.data)}</small></div>
       <div className="tf-grafico fisso"><GraficoPunti s={s} sel={sel} scegli={scegli} /></div>
-      <p className="tf-nota">{rif ? <>La fascia grigia è l'intervallo stampato sull'ultimo referto: {rif} {s.um}. </> : 'Il laboratorio non ha indicato un intervallo. '}Quadro non giudica i valori.</p>
+      <p className="tf-nota">{rif ? <>Fascia grigia: {rif} {s.um}, dall’ultimo referto</> : 'Nessun intervallo sul referto'} <Info titolo="La fascia grigia">{rif ? <>La fascia grigia è l’intervallo stampato dal laboratorio sull’ultimo referto ({rif} {s.um}). Laboratori diversi possono usare intervalli diversi.</> : 'Il laboratorio non ha indicato un intervallo.'} Quadro non giudica i valori: per capire cosa significano, chiedi al medico.</Info></p>
       {s.misure.some((m) => m.orig) && <p className="nota-conv">Tutte in {s.um}. I punti vuoti erano in {[...new Set(s.misure.filter((m) => m.orig).map((m) => m.orig!.um))].join(', ')} e sono stati convertiti: stessa grandezza, solo una moltiplicazione.</p>}
       {puoScrivere && unioni.map((f) => <SeparaDiNuovo key={f.id} c={c} f={f} />)}
       <div className="tf-sez" style={{ padding: '18px 0 6px' }}><span className="tf-lab">Tutte le misure · {s.misure.length}</span></div>
@@ -227,7 +227,7 @@ function ValoriLarga(c: Comuni) {
     <>
       <p className="lead">{d.misure.length} misure archiviate
         {puoScrivere && <><button className="act" onClick={() => nuovo('esame')}>+ referto</button><button className="act" onClick={() => nuovo('valore')}>+ valore singolo</button></>}</p>
-      <p style={{ fontSize: 12.5, color: 'var(--ink-3)', margin: '-4px 0 10px' }}>Valori e intervalli come stampati sui referti di ogni laboratorio. Quadro li archivia e li mette in fila, non li giudica.</p>
+      <p className="tf-nota" style={{ margin: '-4px 0 10px' }}>Come stampati sui referti <Info titolo="I valori">Valori e intervalli sono quelli stampati sui referti di ogni laboratorio. Quadro li archivia e li mette in fila, non li giudica.</Info></p>
       {puoScrivere && <AvvisoSistemare n={coda.length} apri={() => setSistemare(true)} />}
       {sistemare && <FoglioSistemare c={c} coda={coda} ignora={ignora} chiudi={() => setSistemare(false)} />}
     </>

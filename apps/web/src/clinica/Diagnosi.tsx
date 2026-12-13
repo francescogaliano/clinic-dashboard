@@ -9,6 +9,7 @@ import { chiama, messaggio, post } from '../api';
 import { TIPI_EVENTO, corto, mappaAree, oggiIso } from './comuni';
 import { Scelte, Testo } from './Guidato';
 import type { Props } from './Modulo';
+import { Info } from './Parti';
 
 export const DIAGNOSI_GUIDATA = /^condizioni(:da:.+)?$/;
 const Id = z.object({ id: z.string() }).passthrough();
@@ -59,11 +60,10 @@ export function DiagnosiGuidata({ richiesta, d, personaId, chiudi, salvato, apri
     <div className="gd">
       <div className="mhead gd-testa">
         <span className="gd-pal" style={{ ['--c' as string]: 'var(--diagnosi)' }} aria-hidden="true">⚕</span>
-        <h2>Una diagnosi</h2>
+        <h2>Una diagnosi <Info titolo="Cos'è una diagnosi">È quello che il medico ha detto o scritto che ha: «pressione alta», «emicrania con aura». Quadro la tiene in ordine con le sue cure e i suoi referti; non la decide e non la deduce.</Info></h2>
         <button type="button" className="icon" onClick={chiudi} aria-label="chiudi">✕</button>
       </div>
       <div className="mbody gd-corpo dg">
-        <p className="dg-cosa">È quello che il medico ha detto o scritto che ha: «pressione alta», «emicrania con aura». Quadro la tiene in ordine con le sue cure e i suoi referti, non la decide.</p>
 
         <section className="dg-sez"><h3><i>1</i>Come si chiama?</h3>
           <div className="gd-tit"><input value={nome} autoFocus placeholder="con le parole del medico o del referto" aria-label="Come si chiama" onChange={(e) => setNome(e.target.value)} /></div>

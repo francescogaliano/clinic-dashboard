@@ -63,8 +63,11 @@ export function FiltroArea({ aree, conta, valore, scegli, compatto }: { aree: Ar
       {compatto
         /* un bottone quadrato accanto alla vista: l'imbuto, o l'icona dell'area scelta (con un punto) */
         ? <button type="button" className={`filtro-q${valore !== 'tutte' ? ' attivo' : ''}`} onClick={() => setAperto(true)} aria-haspopup="dialog"
-            aria-label={`Area: ${valore === 'tutte' ? 'tutte' : aree.nome(valore)}`} title={`Area: ${valore === 'tutte' ? 'tutte' : aree.nome(valore)}`}>
-            <span aria-hidden="true">{valore === 'tutte' ? '⏷' : aree.icona(valore)}</span><small>{valore === 'tutte' ? 'Aree' : 'Area'}</small></button>
+            aria-label={`Filtra per area: ${valore === 'tutte' ? 'tutte' : aree.nome(valore)}`} title={`Area: ${valore === 'tutte' ? 'tutte' : aree.nome(valore)}`}>
+            {valore === 'tutte'
+              ? <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4.5h14l-5.3 6.4v4.6l-3.4 1.8v-6.4L3 4.5Z" /></svg>
+              : <span aria-hidden="true">{aree.icona(valore)}</span>}
+          </button>
         : <button type="button" className="tf-sel" onClick={() => setAperto(true)} aria-haspopup="dialog">Area: <b>{nome}</b></button>}
       {aperto && (
         <FoglioBasso titolo="Mostra l'area" chiudi={() => setAperto(false)}>

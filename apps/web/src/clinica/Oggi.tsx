@@ -9,6 +9,7 @@
  */
 import { DomandeMedico } from './QuadroClinico';
 import { FoglioPrenotato, FoglioSapere } from './Impegno';
+import { useMenuCosa } from './MenuCosa';
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Farmaco, Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto, gg, oggiIso } from './comuni';
@@ -166,7 +167,9 @@ function Linea({ cose, scelta, scegli, c }: { cose: Cosa[]; scelta?: string; sce
   const pos = (k: number) => (n === 1 ? 50 : 8 + (k * 84) / (n - 1));
   const ultimoRitardo = cose.map((x) => x.stato).lastIndexOf('ritardo');
   const primoOggi = cose.findIndex((x) => x.stato !== 'ritardo');
+  const premuto = useMenuCosa(c);
   return (
+    <>
     <div className="og-linea">
       {ultimoRitardo >= 0 && <i className="og-tratto rit" style={{ left: `${pos(0)}%`, width: `${pos(primoOggi < 0 ? ultimoRitardo : primoOggi) - pos(0)}%` }} />}
       <i className="og-tratto poi" style={{ left: `${pos(Math.max(0, primoOggi))}%`, right: `${100 - pos(n - 1)}%` }} />
@@ -174,7 +177,8 @@ function Linea({ cose, scelta, scegli, c }: { cose: Cosa[]; scelta?: string; sce
         const a = aspetto(x, c), sc = x.k === scelta;
         return (
           <button key={x.k} type="button" className="og-fermata" style={{ left: `${pos(k)}%` }} aria-pressed={sc}
-            aria-label={`${quandoBreve(x)}: ${a.tit}`} onClick={() => scegli(x.k)}>
+            aria-label={`${quandoBreve(x)}: ${a.tit}`} {...(x.tipo === 'impegno' ? premuto.gesti({ tipo: 'impegno', id: x.id }) : {})}
+            onClick={() => { if (!premuto.eraLungo()) scegli(x.k); }}>
             <span className="og-pal" style={stilePallino(x, a.tipo, sc)} aria-hidden="true">{a.ico}</span>
             <b style={{ color: x.stato === 'poi' ? 'var(--ink)' : COL_STATO[x.stato] }}>{quandoBreve(x)}</b>
             <small>{a.eti}</small>
@@ -182,6 +186,7 @@ function Linea({ cose, scelta, scegli, c }: { cose: Cosa[]; scelta?: string; sce
         );
       })}
     </div>
+    {premuto.menu}</>
   );
 }
 
