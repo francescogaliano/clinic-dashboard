@@ -1,0 +1,60 @@
+{
+ "tipo_doc": "referto",
+ "tipo_evento": "esame",
+ "data": "2026-11-25",
+ "disciplina": "Laboratorio",
+ "struttura": "Laboratorio Analisi Mediche Valverde",
+ "medico": "Elena Riva",
+ "valori": [
+  {
+   "stampa": "Glucosio a digiuno",
+   "sezione": "Chimica clinica",
+   "voce": "glicemia",
+   "um": "mg/dL",
+   "min": 70,
+   "max": 100,
+   "valore": 104
+  },
+  {
+   "stampa": "Colesterolo totale",
+   "sezione": "Chimica clinica",
+   "voce": "colesterolo_totale",
+   "um": "mg/dL",
+   "min": null,
+   "max": 200,
+   "valore": 188
+  },
+  {
+   "stampa": "Trigliceridi",
+   "sezione": "Chimica clinica",
+   "voce": "trigliceridi",
+   "um": "mg/dL",
+   "min": null,
+   "max": 150,
+   "valore": 120
+  },
+  {
+   "stampa": "PSA totale",
+   "sezione": "Chimica clinica",
+   "voce": "psa",
+   "um": "ng/mL",
+   "min": null,
+   "max": 4,
+   "valore": 1.4
+  },
+  {
+   "stampa": "TSH",
+   "sezione": "Chimica clinica",
+   "voce": "tsh",
+   "um": "mUI/L",
+   "min": 0.27,
+   "max": 4.2,
+   "valore": 1.8
+  }
+ ],
+ "diagnosi": [],
+ "farmaci": [],
+ "controlli": [],
+ "paziente": "Ugo Dimostrativo",
+ "sha256_pdf": "9ff6e3eaddb2b961d1bcb411aba5b65ece27345be63d2fbf0a0468a354d60cce"
+}

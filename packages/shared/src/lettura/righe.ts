@@ -23,12 +23,16 @@ export function costruisciRighe(parole: Parola[], fonte: Fonte, pagine: number, 
   const perPagina = new Map<number, Parola[]>();
   for (const p of parole) if (p.t.trim()) perPagina.set(p.pagina, [...(perPagina.get(p.pagina) ?? []), p]);
   for (const [pagina, ps] of [...perPagina].sort((a, b) => a[0] - b[0])) {
-    const ordinate = [...ps].sort((a, b) => a.y + a.h / 2 - (b.y + b.h / 2));
+    /* foto e scansioni sono spesso un po' storte: senza raddrizzare, il nome a sinistra e il valore a destra
+       della stessa riga finiscono su due righe diverse */
+    const pend = fonte === 'ocr' ? pendenza(ps) : 0;
+    const cy = (p: Parola) => p.y + p.h / 2 - pend * (p.x + p.w / 2);
+    const ordinate = [...ps].sort((a, b) => cy(a) - cy(b));
     const gruppi: Parola[][] = [];
     for (const p of ordinate) {
-      const centro = p.y + p.h / 2;
+      const centro = cy(p);
       const g = gruppi.find((g) => {
-        const c = g.reduce((s, q) => s + q.y + q.h / 2, 0) / g.length;
+        const c = g.reduce((s, q) => s + cy(q), 0) / g.length;
         const h = g.reduce((s, q) => s + q.h, 0) / g.length;
         return Math.abs(c - centro) < Math.max(h, p.h) * 0.55;
       });
@@ -51,6 +55,28 @@ export function costruisciRighe(parole: Parola[], fonte: Fonte, pagine: number, 
   righe.sort((a, b) => a.pagina - b.pagina || a.y - b.y);
   righe.forEach((r, i) => { r.id = `p${r.pagina}r${i + 1}`; });
   return { fonte, pagine, righe, avvisi };
+}
+
+/**
+ * Pendenza della pagina (dy/dx nelle coordinate normalizzate): mediana fra parole vicine sulla stessa riga.
+ * Con meno di 5 coppie si considera dritta.
+ */
+export function pendenza(ps: Parola[]): number {
+  const centro = (p: Parola) => [p.x + p.w / 2, p.y + p.h / 2] as const;
+  const pend: number[] = [];
+  for (const p of ps) {
+    let migliore: Parola | null = null;
+    for (const q of ps) {
+      if (q === p || q.x <= p.x + p.w * 0.5) continue;
+      const vuoto = q.x - (p.x + p.w);
+      if (vuoto > p.h * 3 || Math.abs(centro(q)[1] - centro(p)[1]) > Math.min(p.h, q.h) * 0.5) continue;
+      if (!migliore || q.x < migliore.x) migliore = q;
+    }
+    if (migliore) { const [x1, y1] = centro(p); const [x2, y2] = centro(migliore); if (x2 - x1 > 0) pend.push((y2 - y1) / (x2 - x1)); }
+  }
+  if (pend.length < 5) return 0;
+  pend.sort((a, b) => a - b);
+  return pend[Math.floor(pend.length / 2)]!;
 }
 
 /** Testo del documento, una riga per riga: serve all'impronta del contenuto e al campo «testo» del referto. */

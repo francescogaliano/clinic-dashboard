@@ -8,3 +8,4 @@ export * from './estrai';
 export * from './proposte';
 export * from './duplicati';
 export * from './lettori';
+export * from './forma';

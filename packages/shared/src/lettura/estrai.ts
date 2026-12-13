@@ -200,13 +200,23 @@ export function leggiIntervallo(s: string): { min: number | null; max: number | 
 }
 
 const eUnita = (s: string) => Boolean(leggiUnita(s)) || /^(x?10\^?\d+\/\w+|[µu]?[gm]?\/?d?l|u\/l|ui\/l|mui\/l|mm\/h|%|mmol\/l|mg\/dl|g\/dl)$/i.test(s.trim());
+/* titoli di colonna: i laboratori li scrivono in tanti modi; «valori di riferimento» va provato prima di «valore» */
 const TITOLI_COLONNA: [string, RegExp][] = [
-  ['nome', /^(esame|esami|analisi|test|parametro|prestazione|descrizione)$/i],
-  ['valore', /^(risultato|esito|valore|risultati)$/i],
-  ['um', /^(u\.?\s?m\.?|unit[aà]|unita' di misura|unità di misura)$/i],
-  ['rif', /^(valori di riferimento|intervallo( di riferimento)?|riferimento|range|v\.?\s?r\.?|valori normali)$/i],
+  ['rif', /^(valori? (di )?riferimento|valori normali|intervall[oi]( di riferimento)?|riferiment[oi]|range( di riferimento)?|limiti( di riferimento)?|v\.?\s?r\.?|v\.?\s?n\.?|val\.? rif\.?)\b/i],
+  ['nome', /^(esam[ei]|analisi|test|parametr[oi]|prestazion[ei]|descrizione|determinazion[ei]|indagin[ei]|accertament[oi])\b/i],
+  ['valore', /^(risultat[oi]|esit[oi]|valor[ei]|dato rilevato)$/i],
+  ['um', /^(u\.?\s?m\.?|unit[aà']*( di misura)?)$/i],
   ['metodo', /^(metodo|metodica)$/i],
 ];
+
+/** «95 mg/dL», «18 ng/mL L»: valore e unita' nella stessa cella */
+const RE_VALORE_UNITA = /^([<>≤≥]?\s*\d+(?:[.,]\d+)?)\s+(\S+)((?:\s+[*HLhl↑↓+]+)?)$/;
+const conUnita = (t: string) => { const m = RE_VALORE_UNITA.exec(t.trim()); return m && eUnita(m[2]!) ? m : null; };
+function separaUnita(campi: Record<string, string>) {
+  if (campi.um || !campi.valore) return;
+  const m = conUnita(campi.valore);
+  if (m) { campi.valore = (m[1]! + m[3]!).trim(); campi.um = m[2]!; }
+}
 
 function valoriLaboratorio(righe: Riga[], fonte: DocumentoLetto['fonte']): { valori: ValoreProposto[]; usate: Set<string> } {
   const valori: ValoreProposto[] = [];
@@ -216,19 +226,23 @@ function valoriLaboratorio(righe: Riga[], fonte: DocumentoLetto['fonte']): { val
   for (const r of righe) {
     const tipi = r.celle.map((c) => TITOLI_COLONNA.find(([, re]) => re.test(c.testo.trim()))?.[0] ?? null);
     if (tipi.filter(Boolean).length >= 2) { colonne = r.celle.map((c, i) => ({ tipo: tipi[i] ?? '?', x: c.x })); usate.add(r.id); continue; }
-    if (!colonne) continue;
     /* titolo di sezione: una sola cella, senza cifre, nella colonna dei nomi */
     if (r.celle.length === 1 && !/\d/.test(r.testo) && r.testo.length < 50 && !RE_MEDICO.test(r.testo) && !/:/.test(r.testo)) { sezione = r.testo.trim(); continue; }
     if (r.celle.length < 2) continue;
     const campi: Record<string, string> = {};
-    for (const c of r.celle) {
-      const vicina = colonne.reduce((a, b) => (Math.abs(b.x - c.x) < Math.abs(a.x - c.x) ? b : a));
-      const k = Math.abs(vicina.x - c.x) < 0.06 ? vicina.tipo : null;
+    for (const [j, c] of r.celle.entries()) {
+      /* con l'intestazione: la colonna piu' vicina; senza: il primo e' il nome, gli altri si riconoscono dal contenuto */
+      const vicina = colonne?.reduce((a, b) => (Math.abs(b.x - c.x) < Math.abs(a.x - c.x) ? b : a));
+      const k = vicina && Math.abs(vicina.x - c.x) < 0.06 ? vicina.tipo : !colonne && j === 0 ? 'nome' : null;
       /* senza una colonna vicina si riconosce dal contenuto */
-      const tipo = k ?? (eUnita(c.testo) ? 'um' : leggiIntervallo(c.testo) ? 'rif' : leggiValore(c.testo) ? 'valore' : 'nome');
+      const tipo = k ?? (conUnita(c.testo) ? 'valore' : eUnita(c.testo) ? 'um' : leggiIntervallo(c.testo) ? 'rif' : leggiValore(c.testo) ? 'valore' : 'nome');
       campi[tipo] = campi[tipo] ? campi[tipo] + ' ' + c.testo : c.testo;
     }
+    separaUnita(campi);
     if (!campi.nome || !campi.valore || !/\p{L}{2}/u.test(campi.nome)) continue;
+    /* senza intestazione la riga deve avere la forma di un valore di laboratorio: unita' o intervallo stampati,
+       nessuna etichetta «Nato il:», nessuna data */
+    if (!colonne && ((!campi.um && !campi.rif) || /:/.test(campi.nome) || /\d{1,2}[/.]\d{1,2}[/.]\d{2,4}/.test(r.testo))) continue;
     /* unita' finita nella colonna dei riferimenti e viceversa (colonne strette) */
     if (campi.rif && !leggiIntervallo(campi.rif) && eUnita(campi.rif) && !campi.um) { campi.um = campi.rif; delete campi.rif; }
     const v = leggiValore(campi.valore);

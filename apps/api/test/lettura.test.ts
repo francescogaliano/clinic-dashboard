@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { bozza, confrontaDocumento, confrontaMisure, estrai, leggiIntervallo, leggiValore, riparaUnita, testoPerImpronta, type DocumentoLetto, type Estrazione } from '@quadro/shared/lettura';
+import { bozza, costruisciRighe, formaAnonima, confrontaDocumento, confrontaMisure, estrai, leggiIntervallo, leggiValore, riparaUnita, testoPerImpronta, type DocumentoLetto, type Estrazione } from '@quadro/shared/lettura';
 import { NuovaCondizione, NuovaMisura, NuovoEvento, NuovoFarmaco, NuovoImpegno, NuovoMedico } from '@quadro/shared';
 
 const carica = (insieme: string, nome: string, fonte: 'pdf_testo' | 'ocr'): Estrazione =>
@@ -55,6 +55,37 @@ describe('estrazione', () => {
     const t = 'Gentile cliente, la sua bolletta e\' pronta';
     const doc: DocumentoLetto = { fonte: 'pdf_testo', pagine: 1, avvisi: [], righe: [{ id: 'p1r1', pagina: 1, y: 0.1, h: 0.02, testo: t, celle: [{ x: 0.1, x2: 0.6, testo: t }], conf: null }] };
     expect(estrai(doc).avvisi.join(' ')).toMatch(/non so ancora riconoscerne il contenuto/);
+  });
+  it('laboratorio senza riga di intestazione, unita\' attaccata al valore: si legge dalla forma delle righe', () => {
+    for (const fonte of ['pdf_testo', 'ocr'] as const) {
+      const e = carica('validazione', 'lab_senza_titoli', fonte);
+      const glicemia = e.valori.find((v) => v.parametro.voce === 'glicemia');
+      expect(glicemia ?? null, fonte).toMatchObject({ valore: 95, um: 'mg/dL', min: 70, max: 100 });
+      expect(e.valori.length, fonte).toBeGreaterThanOrEqual(fonte === 'ocr' ? 7 : 8);
+      expect(e.valori.some((v) => /paziente|nato|prelievo/i.test(v.nome_referto))).toBe(false);
+    }
+  });
+  it('titoli di colonna scritti in un altro modo («Prestazione», «Unità di misura», «Intervalli di riferimento»)', () => {
+    const e = carica('sviluppo', 'lab_intervalli', 'pdf_testo');
+    expect(e.valori.map((v) => [v.parametro.voce, v.valore, v.min, v.max])).toEqual([
+      ['glicemia', 104, 70, 100], ['colesterolo_totale', 188, null, 200], ['trigliceridi', 120, null, 150], ['psa', 1.4, null, 4], ['tsh', 1.8, 0.27, 4.2]]);
+  });
+  it('foto storta: nome a sinistra e valore a destra restano sulla stessa riga', () => {
+    /* 20 parole su 4 righe, pendenza 0.03: il valore a destra e' piu' in basso della riga successiva a sinistra */
+    const parole = [0, 1, 2, 3].flatMap((i) => [
+      ...['Primo', 'nome', 'lungo'].map((t, j) => ({ t, x: 0.1 + j * 0.06, w: 0.05, y: 0.2 + i * 0.03 + (0.1 + j * 0.06) * 0.03, h: 0.012, pagina: 1, conf: 90 })),
+      { t: String(10 + i), x: 0.6, w: 0.04, y: 0.2 + i * 0.03 + 0.6 * 0.03, h: 0.012, pagina: 1, conf: 90 },
+      { t: 'mg/dL', x: 0.645, w: 0.05, y: 0.2 + i * 0.03 + 0.645 * 0.03, h: 0.012, pagina: 1, conf: 90 },
+    ]);
+    const doc = costruisciRighe(parole, 'ocr', 1);
+    expect(doc.righe.map((r) => r.testo)).toEqual(['Primo nome lungo  10 mg/dL', 'Primo nome lungo  11 mg/dL', 'Primo nome lungo  12 mg/dL', 'Primo nome lungo  13 mg/dL']);
+  });
+  it('la forma del documento non contiene dati: nomi, numeri, date e codici sono mascherati', () => {
+    const doc = JSON.parse(readFileSync(new URL('../../../bench-lettura/corpus/sviluppo/lab_aurora.pdf_testo.json', import.meta.url), 'utf8')) as DocumentoLetto;
+    const f = formaAnonima(doc);
+    for (const dato of ['Ugo', 'DIMOSTRATIVO', 'Galli', 'Aurora', 'Glucosio', 'Creatinina', '112', '1948', '2026', 'DMSGUO']) expect(f).not.toContain(dato);
+    expect(f).toContain('RISULTATO');
+    expect(f).toContain('mg/dL');
   });
   it('un dubbio scritto dal medico resta un dubbio', () => {
     expect(carica('validazione', 'neurologia', 'pdf_testo').diagnosi).toMatchObject([{ certezza: 'da_confermare' }]);

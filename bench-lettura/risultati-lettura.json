@@ -2,36 +2,36 @@
  "sviluppo pdf_testo": {
   "campi": {
    "tipo_documento": [
-    6,
-    6
+    7,
+    7
    ],
    "tipo_evento": [
-    6,
-    6
+    7,
+    7
    ],
    "data": [
-    6,
-    6
+    7,
+    7
    ],
    "disciplina": [
-    6,
-    6
+    7,
+    7
    ],
    "struttura": [
-    6,
-    6
+    7,
+    7
    ],
    "medico": [
-    6,
-    6
+    7,
+    7
    ],
    "paziente": [
-    6,
-    6
+    7,
+    7
    ],
    "rettifica": [
-    6,
-    6
+    7,
+    7
    ],
    "nre": [
     1,
@@ -55,12 +55,12 @@
    ]
   },
   "valori": {
-   "attesi": 41,
-   "nome": 41,
-   "giusti": 41,
-   "numero": 41,
-   "trovati": 41,
-   "parametroGiusto": 41,
+   "attesi": 46,
+   "nome": 46,
+   "giusti": 46,
+   "numero": 46,
+   "trovati": 46,
+   "parametroGiusto": 46,
    "parametroSbagliatoAuto": 0,
    "daVerificare": 0,
    "sbagliatiNonSegnalati": 0
@@ -84,36 +84,36 @@
  "sviluppo ocr": {
   "campi": {
    "tipo_documento": [
-    6,
-    6
+    7,
+    7
    ],
    "tipo_evento": [
-    6,
-    6
+    7,
+    7
    ],
    "data": [
-    6,
-    6
+    7,
+    7
    ],
    "disciplina": [
-    6,
-    6
+    7,
+    7
    ],
    "struttura": [
-    6,
-    6
+    7,
+    7
    ],
    "medico": [
-    6,
-    6
+    7,
+    7
    ],
    "paziente": [
-    6,
-    6
+    7,
+    7
    ],
    "rettifica": [
-    6,
-    6
+    7,
+    7
    ],
    "nre": [
     1,
@@ -137,14 +137,14 @@
    ]
   },
   "valori": {
-   "attesi": 41,
-   "nome": 41,
-   "giusti": 40,
-   "numero": 41,
-   "trovati": 41,
-   "parametroGiusto": 41,
+   "attesi": 46,
+   "nome": 46,
+   "giusti": 44,
+   "numero": 46,
+   "trovati": 46,
+   "parametroGiusto": 46,
    "parametroSbagliatoAuto": 0,
-   "daVerificare": 22,
+   "daVerificare": 25,
    "sbagliatiNonSegnalati": 0
   },
   "diagnosi": {
@@ -166,36 +166,36 @@
  "validazione pdf_testo": {
   "campi": {
    "tipo_documento": [
-    5,
-    5
+    6,
+    6
    ],
    "tipo_evento": [
-    5,
-    5
+    6,
+    6
    ],
    "data": [
-    5,
-    5
+    6,
+    6
    ],
    "disciplina": [
-    5,
-    5
+    6,
+    6
    ],
    "struttura": [
-    5,
-    5
+    6,
+    6
    ],
    "medico": [
-    5,
-    5
+    6,
+    6
    ],
    "paziente": [
-    5,
-    5
+    6,
+    6
    ],
    "rettifica": [
-    5,
-    5
+    6,
+    6
    ],
    "nre": [
     1,
@@ -219,12 +219,12 @@
    ]
   },
   "valori": {
-   "attesi": 20,
-   "nome": 20,
-   "giusti": 20,
-   "numero": 20,
-   "trovati": 20,
-   "parametroGiusto": 19,
+   "attesi": 28,
+   "nome": 28,
+   "giusti": 28,
+   "numero": 28,
+   "trovati": 28,
+   "parametroGiusto": 27,
    "parametroSbagliatoAuto": 0,
    "daVerificare": 0,
    "sbagliatiNonSegnalati": 0
@@ -248,36 +248,36 @@
  "validazione ocr": {
   "campi": {
    "tipo_documento": [
-    5,
-    5
+    6,
+    6
    ],
    "tipo_evento": [
-    5,
-    5
+    6,
+    6
    ],
    "data": [
-    5,
-    5
+    6,
+    6
    ],
    "disciplina": [
-    5,
-    5
+    6,
+    6
    ],
    "struttura": [
-    5,
-    5
+    6,
+    6
    ],
    "medico": [
-    5,
-    5
+    6,
+    6
    ],
    "paziente": [
-    5,
-    5
+    6,
+    6
    ],
    "rettifica": [
-    5,
-    5
+    6,
+    6
    ],
    "nre": [
     1,
@@ -301,14 +301,14 @@
    ]
   },
   "valori": {
-   "attesi": 20,
-   "nome": 19,
-   "giusti": 16,
-   "numero": 17,
-   "trovati": 20,
-   "parametroGiusto": 19,
+   "attesi": 28,
+   "nome": 26,
+   "giusti": 21,
+   "numero": 22,
+   "trovati": 27,
+   "parametroGiusto": 26,
    "parametroSbagliatoAuto": 0,
-   "daVerificare": 14,
+   "daVerificare": 21,
    "sbagliatiNonSegnalati": 0
   },
   "diagnosi": {

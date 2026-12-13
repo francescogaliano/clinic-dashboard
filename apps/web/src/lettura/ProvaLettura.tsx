@@ -10,7 +10,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { NOMI_PRIORITA, type PersonaSeguita } from '@quadro/shared';
 import {
-  bozza, confrontaDocumento, confrontaMisure, estrai, leggiImmagini, leggiPdf, testoPerImpronta,
+  bozza, confrontaDocumento, confrontaMisure, estrai, formaAnonima, leggiImmagini, leggiPdf, testoPerImpronta,
   type Bozza, type DocumentoLetto, type DocumentoNoto, type EsitoDocumento, type Estrazione, type ValoreProposto,
 } from '@quadro/shared/lettura';
 import { VOCE } from '@quadro/shared/normalizzazione';
@@ -315,6 +315,8 @@ function Risultato({ l, persona, sbagliati, segna, apriRiga, tutti, mostraTutti,
           </section>
         )}
 
+        <FormaDaCopiare l={l} />
+
         <details className="pl-parte pl-p-grigio">
           <summary className="pl-parte-testa"><span className="pl-quadratino" aria-hidden="true">📄</span><b>Testo letto · {e.testo.split('\n').length} righe</b></summary>
           <pre className="pl-testo">{e.testo}</pre>
@@ -377,8 +379,28 @@ function FoglioRiga({ l, i, sbagliato, segna, chiudi, prossimo }: { l: Letto; i:
 
 /* posizione delle righe, per ritagliarle dalla pagina (solo per le scansioni) */
 const rigaMeta = new WeakMap<Letto, Map<string, { y: number; h: number; x0: number; x1: number }>>();
+const formaDi = new WeakMap<Letto, string>();
 function ricordaRighe(l: Letto, doc: DocumentoLetto) {
+  formaDi.set(l, formaAnonima(doc));
   rigaMeta.set(l, new Map(doc.righe.map((r) => [r.id, { y: r.y, h: r.h, x0: Math.min(...r.celle.map((c) => c.x)), x1: Math.max(...r.celle.map((c) => c.x2)) }])));
+}
+
+/* La forma del documento senza contenuto (lettere «a», cifre «9»): Francesco la incolla in chat quando
+   qualcosa non viene letto, e nessun dato sanitario esce dal telefono. */
+function FormaDaCopiare({ l }: { l: Letto }) {
+  const [copiato, setCopiato] = useState(false);
+  const testo = () => [
+    formaDi.get(l) ?? '',
+    `trovati: valori ${l.e.valori.length} · diagnosi ${l.e.diagnosi.length} · medicine ${l.e.farmaci.length} · passi ${l.e.controlli.length} · ricetta ${l.e.ricetta ? 'sì' : 'no'}`,
+    `avvisi: ${l.e.avvisi.map((a) => a.replace(/«[^»]*»/g, '«…»')).join(' / ') || '-'}`,
+  ].join('\n');
+  return (
+    <div className="pl-link-fila">
+      <button onClick={() => { void navigator.clipboard?.writeText(testo()).then(() => setCopiato(true), () => setCopiato(false)); }}>
+        {copiato ? 'Copiata: incollala in chat' : 'Non ha letto bene? Copia la forma del documento (senza dati)'}
+      </button>
+    </div>
+  );
 }
 
 /* ------------------------------------------------------------------ bilancio */

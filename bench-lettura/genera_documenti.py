@@ -10,6 +10,7 @@ simulata (immagine con rumore, leggera rotazione, PDF senza testo).
 
   python3 bench-lettura/genera_documenti.py
 """
+import sys
 import json, os, random, subprocess, hashlib, zlib
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
@@ -86,7 +87,8 @@ def referto_lab(percorso, d):
         f.riga(d["rettifica"], dim=10, grassetto=True)
     f.spazio()
     xs = d["colonne_x"]
-    f.colonne(d["titoli"], xs, grassetto=True)
+    if d.get("titoli"):
+        f.colonne(d["titoli"], xs, grassetto=True)
     virgola = d.get("virgola", False)
     for sez, righe in d["sezioni"]:
         f.spazio(0.5)
@@ -95,6 +97,8 @@ def referto_lab(percorso, d):
             val = v["testo"] if "testo" in v else num(v["valore"], virgola)
             if v.get("segno"):
                 val = val + " " + v["segno"]
+            if d.get("unita_incollata") and v.get("um") and "testo" not in v:
+                val = f"{num(v['valore'], virgola)} {v['um']}" + (" " + v["segno"] if v.get("segno") else "")
             celle = {"nome": v["stampa"], "valore": val, "um": v.get("um", ""), "rif": rif(v, virgola), "metodo": v.get("metodo", "")}
             f.colonne([celle[k] for k in d["ordine"]], xs)
     f.spazio(2)
@@ -189,6 +193,31 @@ LAB_A_SEZIONI = [
     ("URINE - ESAME CHIMICO", [
         V("Proteine", "proteine_urine", testo="Negativo", um="mg/dL", rif_testo="Negativo"),
         V("Glucosio", None, testo="Negativo", um="mg/dL", rif_testo="Negativo"),
+    ]),
+]
+
+LAB_C_SEZIONI = [
+    ("BIOCHIMICA", [
+        V("GLICEMIA", "glicemia", 95, "mg/dL", 70, 100),
+        V("CREATININA", "creatinina", 0.92, "mg/dL", 0.6, 1.3),
+        V("SODIO", "sodio", 140, "mmol/L", 135, 145),
+        V("POTASSIO", "potassio", 4.3, "mmol/L", 3.5, 5.1),
+        V("FERRITINA", "ferritina", 85, "ng/mL", 30, 400),
+        V("VITAMINA D 25-OH", "vitamina_d", 18, "ng/mL", 30, 100, segno="L"),
+    ]),
+    ("EMATOLOGIA", [
+        V("EMOGLOBINA", "emoglobina", 14.2, "g/dL", 13, 17),
+        V("PIASTRINE", "piastrine", 245, "10^3/uL", 150, 400),
+    ]),
+]
+
+LAB_D_SEZIONI = [
+    ("Chimica clinica", [
+        V("Glucosio a digiuno", "glicemia", 104, "mg/dL", 70, 100, segno="H"),
+        V("Colesterolo totale", "colesterolo_totale", 188, "mg/dL", mx=200),
+        V("Trigliceridi", "trigliceridi", 120, "mg/dL", mx=150),
+        V("PSA totale", "psa", 1.4, "ng/mL", mx=4),
+        V("TSH", "tsh", 1.8, "mUI/L", 0.27, 4.2),
     ]),
 ]
 
@@ -367,6 +396,21 @@ def documenti():
         return dict(tipo_doc="referto", tipo_evento=tipo_ev, data=data, disciplina="Laboratorio", struttura=struttura,
                     medico=medico, valori=valori, diagnosi=[], farmaci=[], controlli=[])
 
+    lab_c = dict(
+        intestazione=["CENTRO ANALISI COLLINA", "Via del Belvedere 9 - Collina (CL)"],
+        date_righe=["Prelievo del 20/11/2026"], titoli=None, unita_incollata=True,
+        ordine=["nome", "valore", "rif"], colonne_x=[18, 90, 140], virgola=True, sezioni=LAB_C_SEZIONI,
+        firma=["Il Biologo responsabile", "Dott. Marco Ferri"],
+    )
+    lab_c["atteso"] = atteso_lab(lab_c, "2026-11-20", "Centro Analisi Collina", "Marco Ferri")
+    lab_d = dict(
+        intestazione=["Laboratorio Analisi Mediche Valverde", "Via Roma 1 - Valverde"],
+        date_righe=["Data accettazione: 25/11/2026"],
+        titoli=["Prestazione", "Risultato", "Unità di misura", "Intervalli di riferimento"], ordine=["nome", "valore", "um", "rif"],
+        colonne_x=[18, 90, 118, 152], sezioni=LAB_D_SEZIONI,
+        firma=["Firmato digitalmente da Dott.ssa Elena Riva"],
+    )
+    lab_d["atteso"] = atteso_lab(lab_d, "2026-11-25", "Laboratorio Analisi Mediche Valverde", "Elena Riva")
     lab_a["atteso"] = atteso_lab(lab_a, "2026-11-03", "Laboratorio Analisi Aurora S.r.l.", "Sara Galli")
     lab_a_rett["atteso"] = {**atteso_lab(lab_a_rett, "2026-11-03", "Laboratorio Analisi Aurora S.r.l.", "Sara Galli"), "rettifica": True}
     lab_b["atteso"] = atteso_lab(lab_b, "2026-11-15", "Poliambulatorio Nord - Laboratorio di Patologia Clinica", "Giorgio Sala")
@@ -402,9 +446,10 @@ def documenti():
 
     return {
         "sviluppo": {"ricetta_ecografia": ("ricetta", ric_eco), "lab_aurora": ("lab", lab_a), "lab_aurora_rettifica": ("lab", lab_a_rett), "visita_cardiologica": ("lettera", visita_cardio),
-                     "ecografia_addome": ("lettera", eco), "dimissione_medicina": ("lettera", dimissione)},
+                     "ecografia_addome": ("lettera", eco), "dimissione_medicina": ("lettera", dimissione),
+                     "lab_intervalli": ("lab", lab_d)},
         "validazione": {"ricetta_visita": ("ricetta", ric_visita), "lab_poliambulatorio": ("lab", lab_b), "neurologia": ("lettera", neuro), "rx_torace": ("lettera", rx),
-                        "pronto_soccorso": ("lettera", ps)},
+                        "pronto_soccorso": ("lettera", ps), "lab_senza_titoli": ("lab", lab_c)},
     }
 
 
@@ -426,10 +471,13 @@ def scansione(pdf, png, pdf_scan, seme):
 
 
 if __name__ == "__main__":
+    solo = set(sys.argv[1:])  # nomi da rigenerare; senza: tutti
     for insieme, docs in documenti().items():
         cartella = os.path.join(QUI, "corpus", insieme)
         os.makedirs(cartella, exist_ok=True)
         for i, (nome, (genere, d)) in enumerate(docs.items()):
+            if solo and nome not in solo:
+                continue
             pdf = os.path.join(cartella, nome + ".pdf")
             {"lab": referto_lab, "lettera": lettera, "ricetta": ricetta}[genere](pdf, d)
             scansione(pdf, os.path.join(cartella, nome + "_scansione.png"), os.path.join(cartella, nome + "_scansione.pdf"), seme=zlib.crc32(nome.encode()) + i)
