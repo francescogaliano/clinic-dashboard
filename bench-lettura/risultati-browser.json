@@ -1,0 +1,134 @@
+{
+ "scaricare": {
+  "appJs": 516573,
+  "pdfWorker": 1271915,
+  "tessWorker": 111307,
+  "ocrCore": 3899472,
+  "linguaIta": 1660998
+ },
+ "risultati": [
+  {
+   "cpu": "1x",
+   "file": "validazione/lab_poliambulatorio.pdf",
+   "fonte": "pdf_testo",
+   "ms": 158,
+   "msCaricaOcr": 0,
+   "valori": 20,
+   "diagnosi": 0,
+   "controlli": 0,
+   "avvisi": [],
+   "mbRamInPiu": 26,
+   "richiesteEsterne": 0
+  },
+  {
+   "cpu": "1x",
+   "file": "validazione/lab_poliambulatorio_scansione.pdf",
+   "fonte": "ocr",
+   "ms": 2236,
+   "msCaricaOcr": 332,
+   "valori": 20,
+   "diagnosi": 0,
+   "controlli": 0,
+   "avvisi": [
+    "18 valori da controllare a occhio"
+   ],
+   "mbRamInPiu": 187,
+   "richiesteEsterne": 0
+  },
+  {
+   "cpu": "1x",
+   "file": "sviluppo/dimissione_medicina_scansione.pdf",
+   "fonte": "ocr",
+   "ms": 1267,
+   "msCaricaOcr": 0,
+   "valori": 0,
+   "diagnosi": 2,
+   "controlli": 2,
+   "avvisi": [],
+   "mbRamInPiu": 275,
+   "richiesteEsterne": 0
+  },
+  {
+   "cpu": "4x",
+   "file": "validazione/lab_poliambulatorio.pdf",
+   "fonte": "pdf_testo",
+   "ms": 235,
+   "msCaricaOcr": 0,
+   "valori": 20,
+   "diagnosi": 0,
+   "controlli": 0,
+   "avvisi": [],
+   "mbRamInPiu": 26,
+   "richiesteEsterne": 0
+  },
+  {
+   "cpu": "4x",
+   "file": "validazione/lab_poliambulatorio_scansione.pdf",
+   "fonte": "ocr",
+   "ms": 2721,
+   "msCaricaOcr": 364,
+   "valori": 20,
+   "diagnosi": 0,
+   "controlli": 0,
+   "avvisi": [
+    "18 valori da controllare a occhio"
+   ],
+   "mbRamInPiu": 191,
+   "richiesteEsterne": 0
+  },
+  {
+   "cpu": "4x",
+   "file": "sviluppo/dimissione_medicina_scansione.pdf",
+   "fonte": "ocr",
+   "ms": 1499,
+   "msCaricaOcr": 0,
+   "valori": 0,
+   "diagnosi": 2,
+   "controlli": 2,
+   "avvisi": [],
+   "mbRamInPiu": 278,
+   "richiesteEsterne": 0
+  },
+  {
+   "cpu": "6x",
+   "file": "validazione/lab_poliambulatorio.pdf",
+   "fonte": "pdf_testo",
+   "ms": 279,
+   "msCaricaOcr": 0,
+   "valori": 20,
+   "diagnosi": 0,
+   "controlli": 0,
+   "avvisi": [],
+   "mbRamInPiu": 26,
+   "richiesteEsterne": 0
+  },
+  {
+   "cpu": "6x",
+   "file": "validazione/lab_poliambulatorio_scansione.pdf",
+   "fonte": "ocr",
+   "ms": 3045,
+   "msCaricaOcr": 391,
+   "valori": 20,
+   "diagnosi": 0,
+   "controlli": 0,
+   "avvisi": [
+    "18 valori da controllare a occhio"
+   ],
+   "mbRamInPiu": 191,
+   "richiesteEsterne": 0
+  },
+  {
+   "cpu": "6x",
+   "file": "sviluppo/dimissione_medicina_scansione.pdf",
+   "fonte": "ocr",
+   "ms": 1504,
+   "msCaricaOcr": 0,
+   "valori": 0,
+   "diagnosi": 2,
+   "controlli": 2,
+   "avvisi": [],
+   "mbRamInPiu": 278,
+   "richiesteEsterne": 0
+  }
+ ]
+}

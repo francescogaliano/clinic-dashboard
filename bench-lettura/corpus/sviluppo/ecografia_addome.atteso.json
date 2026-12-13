@@ -1,0 +1,19 @@
+{
+ "tipo_doc": "referto",
+ "tipo_evento": "imaging",
+ "data": "2026-09-20",
+ "disciplina": "Radiologia",
+ "struttura": "Centro Diagnostico Medico Delta",
+ "medico": "Luca Ferri",
+ "diagnosi": [
+  {
+   "nome": "Steatosi epatica di grado lieve",
+   "certezza": "certo"
+  }
+ ],
+ "farmaci": [],
+ "controlli": [],
+ "paziente": "Ugo Dimostrativo",
+ "sha256_pdf": "4de512c3290a97438840efb0051c868558018c8ed14cd52469aeab99b9a4a532",
+ "valori": []
+}

@@ -1,0 +1,70 @@
+{
+ "tipo_doc": "referto",
+ "tipo_evento": "visita",
+ "data": "2026-10-12",
+ "disciplina": "Cardiologia",
+ "valori": [
+  {
+   "stampa": "PA",
+   "voce": "pressione_sistolica",
+   "valore": 135,
+   "um": "mmHg",
+   "min": null,
+   "max": null
+  },
+  {
+   "stampa": "PA",
+   "voce": "pressione_diastolica",
+   "valore": 85,
+   "um": "mmHg",
+   "min": null,
+   "max": null
+  },
+  {
+   "stampa": "FC",
+   "voce": "frequenza_cardiaca",
+   "valore": 72,
+   "um": "bpm",
+   "min": null,
+   "max": null
+  }
+ ],
+ "struttura": "Ospedale Civile San Lorenzo",
+ "medico": "Marco Bianchi",
+ "diagnosi": [
+  {
+   "nome": "Ipertensione arteriosa",
+   "certezza": "certo"
+  },
+  {
+   "nome": "Dislipidemia",
+   "certezza": "certo"
+  }
+ ],
+ "farmaci": [
+  {
+   "nome": "Ramipril",
+   "dose": "5 mg"
+  },
+  {
+   "nome": "Atorvastatina",
+   "dose": "20 mg"
+  }
+ ],
+ "controlli": [
+  {
+   "tipo": "visita",
+   "entro": "2027-04-12"
+  },
+  {
+   "tipo": "esame",
+   "entro": "2027-04-12"
+  },
+  {
+   "tipo": "esame",
+   "entro": "2027-01-12"
+  }
+ ],
+ "paziente": "Ugo Dimostrativo",
+ "sha256_pdf": "80a26a353e96ad369d0682465be21f8954ee4e66682f39f318c647047a4dcd5c"
+}

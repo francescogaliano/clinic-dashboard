@@ -1,0 +1,13 @@
+{
+ "name": "quadro-bench-lettura",
+ "private": true,
+ "type": "module",
+ "description": "Banco di prova della lettura dei documenti. Fuori dai workspace.",
+ "dependencies": {
+  "@tesseract.js-data/ita": "^1.0.0",
+  "esbuild": "^0.28.2",
+  "pdfjs-dist": "^6.5.438",
+  "playwright-core": "^1.66.0",
+  "tesseract.js": "^7.0.0"
+ }
+}

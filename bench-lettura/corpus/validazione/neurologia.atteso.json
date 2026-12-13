@@ -1,0 +1,33 @@
+{
+ "tipo_doc": "referto",
+ "tipo_evento": "visita",
+ "data": "2026-12-05",
+ "disciplina": "Neurologia",
+ "struttura": "Casa di Cura Villa Serena",
+ "medico": "Anna Moretti",
+ "diagnosi": [
+  {
+   "nome": "Polineuropatia sensitiva distale",
+   "certezza": "da_confermare"
+  }
+ ],
+ "farmaci": [
+  {
+   "nome": "Pregabalin",
+   "dose": "75 mg"
+  }
+ ],
+ "controlli": [
+  {
+   "tipo": "esame",
+   "entro": "2027-02-03"
+  },
+  {
+   "tipo": "visita",
+   "entro": null
+  }
+ ],
+ "paziente": "Ugo Dimostrativo",
+ "sha256_pdf": "8fd28e6200795904f4e3bd9d1006edc1d64e54619285adfcfd6ac2f97ee5064d",
+ "valori": []
+}

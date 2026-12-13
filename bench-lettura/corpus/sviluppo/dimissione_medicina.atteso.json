@@ -1,0 +1,41 @@
+{
+ "tipo_doc": "lettera_dimissione",
+ "tipo_evento": "visita",
+ "data": "2026-08-09",
+ "disciplina": "Medicina interna",
+ "struttura": "Azienda Ospedaliera di Borgo Alto",
+ "medico": "Giulia Russo",
+ "diagnosi": [
+  {
+   "nome": "Polmonite comunitaria lobare inferiore destra",
+   "certezza": "certo"
+  },
+  {
+   "nome": "Diabete mellito tipo 2",
+   "certezza": "certo"
+  }
+ ],
+ "farmaci": [
+  {
+   "nome": "Amoxicillina/acido clavulanico",
+   "dose": "875/125 mg"
+  },
+  {
+   "nome": "Metformina",
+   "dose": "500 mg"
+  }
+ ],
+ "controlli": [
+  {
+   "tipo": "imaging",
+   "entro": "2026-09-06"
+  },
+  {
+   "tipo": "visita",
+   "entro": "2026-10-09"
+  }
+ ],
+ "paziente": "Ugo Dimostrativo",
+ "sha256_pdf": "f19f864e7473a48ba02d43e2b3ac9c21bce5832636bd81e3bc480ce3e1e77241",
+ "valori": []
+}

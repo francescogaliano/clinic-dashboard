@@ -1,5 +1,5 @@
 {
- "data": "2026-12-13T18:20:13.482Z",
+ "data": "2026-12-13T18:48:15.939Z",
  "dizionario": "2026.12.13-1",
  "voci": 84,
  "nomi": 511,
@@ -8,7 +8,7 @@
   "sogliaFuzzy": 0.81,
   "margine": 0
  },
- "memoriaHeapMB": 64.828,
+ "memoriaHeapMB": 49.736,
  "risultati": {
   "A": {
    "sviluppo": {
@@ -1103,7 +1103,7 @@
       "candidati": []
      }
     ],
-    "msPerNome": 0.023
+    "msPerNome": 0.037
    },
    "validazione": {
     "casi": 813,
@@ -2557,7 +2557,7 @@
       "candidati": []
      }
     ],
-    "msPerNome": 0.026
+    "msPerNome": 0.033
    }
   },
   "B": {
@@ -2567,16 +2567,16 @@
     "senzaVoce": 65,
     "esatti": 840,
     "esattiGiusti": 840,
-    "suggeriti": 104,
-    "suggeritiGiusti": 104,
+    "suggeriti": 106,
+    "suggeritiGiusti": 106,
     "precisione": 1,
     "precisioneAutomatica": 1,
-    "recall": 0.974,
+    "recall": 0.976,
     "falsiAccorpamentiAutomatici": 0,
     "suggerimentiSbagliati": 0,
-    "mancati": 25,
+    "mancati": 23,
     "astensioneCorretta": 1,
-    "top3": 0.976,
+    "top3": 0.978,
     "perTipo": {
      "forma": {
       "casi": 206,
@@ -2596,7 +2596,7 @@
      },
      "ocr": {
       "casi": 138,
-      "giusti": 113
+      "giusti": 115
      },
      "nota": {
       "casi": 86,
@@ -2621,25 +2621,9 @@
     },
     "errori": [
      {
-      "nome": "Emtaocrito (Hct)",
-      "um": "%",
-      "atteso": "ematocrito",
-      "stato": "UNKNOWN",
-      "voce": null,
-      "candidati": []
-     },
-     {
       "nome": "Le ucociti",
       "um": "10^3/µL",
       "atteso": "leucociti",
-      "stato": "UNKNOWN",
-      "voce": null,
-      "candidati": []
-     },
-     {
-      "nome": "Eriitrociti (RBC)",
-      "um": "10^6/µL",
-      "atteso": "eritrociti",
       "stato": "UNKNOWN",
       "voce": null,
       "candidati": []
@@ -2825,7 +2809,7 @@
       "candidati": []
      }
     ],
-    "msPerNome": 0.079
+    "msPerNome": 0.069
    },
    "validazione": {
     "casi": 813,
@@ -2833,16 +2817,16 @@
     "senzaVoce": 65,
     "esatti": 574,
     "esattiGiusti": 574,
-    "suggeriti": 65,
-    "suggeritiGiusti": 65,
+    "suggeriti": 69,
+    "suggeritiGiusti": 69,
     "precisione": 1,
     "precisioneAutomatica": 1,
-    "recall": 0.854,
+    "recall": 0.86,
     "falsiAccorpamentiAutomatici": 0,
     "suggerimentiSbagliati": 0,
-    "mancati": 109,
+    "mancati": 105,
     "astensioneCorretta": 1,
-    "top3": 0.854,
+    "top3": 0.86,
     "perTipo": {
      "forma": {
       "casi": 162,
@@ -2866,7 +2850,7 @@
      },
      "ocr": {
       "casi": 95,
-      "giusti": 69
+      "giusti": 73
      },
      "ignoto": {
       "casi": 58,
@@ -2895,14 +2879,6 @@
       "candidati": []
      },
      {
-      "nome": "Ernoglobina (Hb)",
-      "um": "g/dL",
-      "atteso": "emoglobina",
-      "stato": "UNKNOWN",
-      "voce": null,
-      "candidati": []
-     },
-     {
       "nome": "EMOGLOBINA TOTAE",
       "um": "g/dL",
       "atteso": "emoglobina",
@@ -2911,33 +2887,9 @@
       "candidati": []
      },
      {
-      "nome": "Leucoicti (WBC)",
-      "um": "10^3/µL",
-      "atteso": "leucociti",
-      "stato": "UNKNOWN",
-      "voce": null,
-      "candidati": []
-     },
-     {
       "nome": "[A85] Piastrine (PLT)",
       "um": "10^3/µL",
       "atteso": "piastrine",
-      "stato": "UNKNOWN",
-      "voce": null,
-      "candidati": []
-     },
-     {
-      "nome": "Piastrlne (PLT)",
-      "um": "10^3/µL",
-      "atteso": "piastrine",
-      "stato": "UNKNOWN",
-      "voce": null,
-      "candidati": []
-     },
-     {
-      "nome": "Volume globlare medio (MCV)",
-      "um": "fL",
-      "atteso": "mcv",
       "stato": "UNKNOWN",
       "voce": null,
       "candidati": []
@@ -3759,7 +3711,7 @@
       "candidati": []
      }
     ],
-    "msPerNome": 0.573
+    "msPerNome": 0.576
    }
   }
  }
