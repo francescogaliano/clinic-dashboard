@@ -15,6 +15,7 @@ import { chiama, messaggio, post } from '../api';
 import { TIPI_EVENTO, corto, euro, oggiIso, type Aree } from './comuni';
 import { SceltaMedico } from './Medico';
 import { FoglioDose } from './Dose';
+import { RigaPasso } from './ScegliPasso';
 import { comeSiPrende, doseIl } from './scorte';
 import { azioni, type Dati } from './dati';
 import { FoglioEmergenza, FoglioVisita } from './Fogli';
@@ -499,8 +500,10 @@ function CampoInput({ c, v, setV, d, aree, escludi, personaId, ricarica }: { c: 
     }
     case 'come': { const f = d.farmaci.find((x) => x.id === escludi); input = f ? <RigaCome f={f} d={d} ricarica={ricarica} /> : null; break; }
     case 'medico': input = <SceltaMedico val={s(val)} cambia={(id) => imposta(id || null)} medici={d.medici} personaId={personaId} />; break;
-    case 'evento': input = <select value={s(val)} onChange={(e) => imposta(e.target.value || null)}><option value="">(nessuno)</option>
-      {d.eventi.filter((e) => e.id !== escludi).sort((a, b) => (a.data < b.data ? 1 : -1)).map((e) => <option key={e.id} value={e.id}>{corto(e.data)} — {e.tit}</option>)}</select>; break;
+    /* 13/12/2026: il passo si sceglie dai percorsi (con le probabili e il perché), non da una tendina di date */
+    case 'evento': input = <RigaPasso val={s(val) || null} d={d} aree={aree} titolo={c.k === 'origine_id' && v.nome !== undefined && 'principio' in v ? 'Dove è stata prescritta?' : `${c.eti}: quale passo?`}
+      ctx={{ dal: String(v.dal ?? '') || undefined, aree: Array.isArray(v.aree) ? v.aree as string[] : v.area ? [String(v.area)] : [], soloVisite: 'principio' in v, escludi, personaId, ricarica }}
+      cambia={imposta} />; break;
     case 'origini': {
       const scelti = origini(v);
       const metti = (ids: string[]) => setV({ ...v, origine_id: ids[0] ?? null, anche_da: ids.slice(1) });

@@ -2442,3 +2442,39 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .rc-az{display:flex; gap:8px; margin-top:4px}
 .rc-az button{flex:1; display:flex; flex-direction:column; align-items:flex-start; padding:9px 11px; border-radius:12px; border:1px solid var(--line); background:var(--paper); color:var(--ink); font:inherit; font-weight:600; font-size:14px}
 .rc-az button small{font-weight:400; font-size:11.5px; color:var(--ink-3)}
+/* scegliere il passo dai percorsi (13/12/2026) */
+.sp-riga{display:flex; align-items:center; gap:12px; width:100%; padding:10px 12px; border-radius:14px; border:1px solid color-mix(in srgb, var(--visita) 55%, var(--line)); background:color-mix(in srgb, var(--visita) 9%, var(--panel)); color:var(--ink); font:inherit; text-align:left}
+.sp-riga.vuota{border-style:dashed; background:none}
+.sp-t{flex:1; min-width:0; display:flex; flex-direction:column}
+.sp-t b{font-size:14.5px}
+.sp-t small{font-size:12.5px; color:var(--ink-2)}
+.sp-t small em{font-style:normal}
+.sp-t > em{font-style:normal; font-size:12px; color:var(--terapia); margin-top:2px}
+.sp-az{flex:none; color:#8ab4f8; font-size:13.5px}
+.sp-corpo{padding:0 14px 18px; display:flex; flex-direction:column; gap:6px}
+.sp-cerca{min-height:44px; border-radius:14px; border:1px solid var(--line); background:var(--paper); color:var(--ink); font:inherit; padding:0 12px}
+.sp-lab{margin:10px 2px 2px; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-3); font-weight:600}
+.sp-nota{margin:4px 2px; font-size:12.5px; color:var(--ink-3)}
+.sp-voce{display:flex; align-items:center; gap:12px; width:100%; padding:10px 12px; border-radius:14px; border:1px solid var(--line); background:var(--paper); color:var(--ink); font:inherit; text-align:left}
+.sp-voce.on{border-color:var(--terapia); background:color-mix(in srgb, var(--terapia) 12%, var(--paper))}
+.sp-voce > i{flex:none; width:24px; height:24px; border-radius:50%; border:2px solid var(--line); display:flex; align-items:center; justify-content:center; font-style:normal; font-weight:800; font-size:13px}
+.sp-voce.on > i{background:var(--terapia); border-color:var(--terapia); color:#141817}
+.sp-voce.nuova{border-style:dashed; border-color:var(--visita)}
+.sp-perc{border-radius:16px; border:1px solid var(--line); background:var(--paper); overflow:hidden}
+.sp-perc.on{border-color:var(--pc)}
+.sp-perc-t{display:flex; align-items:center; gap:10px; width:100%; padding:10px 12px; background:none; border:0; color:var(--ink); font:inherit; text-align:left}
+.sp-perc-t > i{font-style:normal; color:var(--ink-3)}
+.sp-barra{width:6px; align-self:stretch; border-radius:3px; background:var(--pc)}
+.sp-rotaia{list-style:none; margin:0; padding:4px 12px 10px; border-top:1px solid var(--line)}
+.sp-rotaia li{position:relative; display:flex; align-items:center; gap:12px; padding:8px 0}
+.sp-rotaia li + li::before{content:''; position:absolute; left:17px; top:-8px; height:16px; width:3px; background:var(--pc); opacity:.5}
+.sp-rotaia li.spento{opacity:.45}
+.sp-rotaia li.on .sp-t{padding:6px 8px; margin:-4px 0; border-radius:10px; background:color-mix(in srgb, var(--terapia) 14%, transparent); border:1px solid var(--terapia)}
+.sp-rotaia li > button{flex:none; padding:5px 11px; border-radius:12px; border:1px solid var(--line); background:none; color:var(--ink-2); font:inherit; font-size:12.5px}
+.sp-rotaia li > button.on{background:var(--terapia); border-color:var(--terapia); color:#141817; font-weight:700}
+.sp-deciso{color:var(--ink-3) !important; margin-top:2px}
+.sp-nuova{display:flex; flex-direction:column; gap:8px; padding:12px; border-radius:14px; border:1px dashed var(--visita)}
+.sp-nuova label{display:flex; flex-direction:column; gap:4px; font-size:12.5px; color:var(--ink-2)}
+.sp-nuova input{min-height:40px; border-radius:10px; border:1px solid var(--line); background:var(--paper); color:var(--ink); font:inherit; padding:0 10px}
+.sp-nuova-az{display:flex; justify-content:flex-end; gap:12px; align-items:center}
+.sp-nuova-az button:not(.tf-link){padding:9px 14px; border-radius:12px; border:0; background:var(--visita); color:#141817; font:inherit; font-weight:700}
