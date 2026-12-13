@@ -144,21 +144,21 @@ export async function caricaDemo(personaId: string, avanzamento: (s: string) => 
 }
 
 /*
- * 13/12/2026: una visita con sei cure decise insieme (mockup Dose1–Dose6), con date relative a oggi così
+ * 13/12/2026: una visita con sei cure decise insieme (mockup Dose1–Dose6; nomi inventati, regola 1), con date relative a oggi così
  * la discesa a scalini ha sempre un passo «adesso» e passi futuri. Tutto inventato (regola 1).
  */
 async function curaAScalare(P: string) {
   const piu = (n: number) => { const t = new Date(); t.setDate(t.getDate() + n); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
-  const med = await chiama(Id, `${P}/medici`, post({ nome: 'Dott.ssa Elena Conti', specialita: 'Reumatologia', struttura: 'Ambulatorio di prova', indirizzo: 'Via di Prova 9, Milano' }));
-  const visita = await chiama(Id, `${P}/eventi`, post({ tipo: 'visita', data: piu(-10), tit: 'Visita reumatologica', aree: ['ossa'], medico_id: med.id,
-    testo: 'Si comincia la cura per le articolazioni; il cortisone si scala piano.' }));
+  const med = await chiama(Id, `${P}/medici`, post({ nome: 'Dott.ssa Elena Prova', specialita: 'Ortopedia', struttura: 'Ambulatorio di prova', indirizzo: 'Via di Prova 9, Milano' }));
+  const visita = await chiama(Id, `${P}/eventi`, post({ tipo: 'visita', data: piu(-10), tit: 'Visita ortopedica di prova', aree: ['ossa'], medico_id: med.id,
+    testo: 'Cura inventata per il profilo dimostrativo; una delle medicine si scala piano.' }));
   const nuova = (c: Record<string, unknown>) => chiama(Id, `${P}/farmaci`, post({ dal: piu(-10), aree: ['ossa'], origine_id: visita.id, unita: 'compresse', ...c }));
-  const reuma = await nuova({ nome: 'Reumaflex', dose: '1 iniezione sottocute (10 mg)', modo: 'giorni', giorni: ['mar'], orari: ['09:00'], unita: 'iniezioni' });
-  await nuova({ nome: 'Folina', dose: '1 compressa (5 mg)', modo: 'dopo', dopo_id: reuma.id, orari: ['09:00'] });
-  await nuova({ nome: 'Plaquenil', dose: '1 compressa', orari: ['20:00'] });
-  await nuova({ nome: 'Neodidro', dose: '1 capsula', modo: 'mese', giorno_mese: 1, orari: ['09:00'], unita: 'capsule' });
-  await nuova({ nome: 'Voltafast', dose: '1 bustina', modo: 'bisogno', orari: [], bisogno_se: 'ha dolore alle articolazioni', bisogno_max: 2, bisogno_per: 'giorno', bisogno_ore: 8, unita: 'bustine' });
-  const delta = await nuova({ nome: 'Deltacortene', dose: '1 compressa (25 mg)', freq: 'ogni mattina', orari: ['08:00'] });
+  const reuma = await nuova({ nome: 'Artrivol', dose: '1 iniezione sottocute (10 mg)', modo: 'giorni', giorni: ['mar'], orari: ['09:00'], unita: 'iniezioni' });
+  await nuova({ nome: 'Folidex', dose: '1 compressa (5 mg)', modo: 'dopo', dopo_id: reuma.id, orari: ['09:00'] });
+  await nuova({ nome: 'Clorinal', dose: '1 compressa', orari: ['20:00'] });
+  await nuova({ nome: 'Vitadrop', dose: '1 capsula', modo: 'mese', giorno_mese: 1, orari: ['09:00'], unita: 'capsule' });
+  await nuova({ nome: 'Dolorid', dose: '1 bustina', modo: 'bisogno', orari: [], bisogno_se: 'ha dolore alle articolazioni', bisogno_max: 2, bisogno_per: 'giorno', bisogno_ore: 8, unita: 'bustine' });
+  const delta = await nuova({ nome: 'Cortisan', dose: '1 compressa (25 mg)', freq: 'ogni mattina', orari: ['08:00'] });
   await chiama(z.unknown(), `/api/farmaci/${delta.id}/programma`, post({ origine_id: visita.id, fine: piu(18), passi: [
     { dal: piu(-3), dose: '¾ compressa', freq: 'ogni mattina' }, { dal: piu(4), dose: '½ compressa', freq: 'ogni mattina' }, { dal: piu(11), dose: '¼ compressa', freq: 'ogni mattina' }] }));
 }
