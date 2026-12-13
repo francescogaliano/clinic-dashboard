@@ -14,6 +14,7 @@ import { CosaManca, Parte, vaiAParte, type Voce } from './Parti';
 import type { Comuni } from './Quadro';
 import { azioni } from './dati';
 import { FoglioDose, FoglioScalare, StoriaDose } from './Dose';
+import { Scalini } from './Binario';
 import { autonomia, comeSiPrende, dosiPreviste, faseIl, giorniIndietro, previsteIl, residuo } from './scorte';
 
 /** Dose in vigore OGGI: lo scalino con data fino a oggi (quelli futuri di un programma a scalare non ancora), o quella iniziale. */
@@ -150,6 +151,7 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
             <span className="md-freq">{cur.interrotta ? cur.testo : f.modo ? comeSiPrende(f, d.farmaci) : cur.freq || (fisso ? '' : 'al bisogno')}</span>
             {prossima && <span className="md-poi">dal {corto(prossima.dal)}: {prossima.sospesa ? 'pausa' : prossima.dose || prossima.freq}</span>}
             {f.fine && f.fine >= oggiIso() && <span className="md-poi">fine programmata: {corto(f.fine)}</span>}
+            <Scalini f={f} />
             <div className="md-chip">
               {f.orari.map((o) => <span key={o} className="forte">⏰ {o}</span>)}
               {f.sett && !f.modo && <span>ogni {f.sett}</span>}

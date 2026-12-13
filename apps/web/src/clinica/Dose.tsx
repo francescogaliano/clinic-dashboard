@@ -210,10 +210,11 @@ export function FoglioScalare({ f, c, chiudi }: { f: Farmaco; c: Comuni; chiudi:
 export function StoriaDose({ f, fasi }: { f: Farmaco; fasi: Fase[] }) {
   const oggi = oggiIso();
   const ora = faseIl(f, oggi);
-  const voci = [{ id: 'inizio', dal: f.dal, dose: f.dose, freq: f.freq, sospesa: false, causa: '', nota: '' }, ...fasi]
+  const voci = [...(f.dose.trim() || !fasi.length ? [{ id: 'inizio', dal: f.dal, dose: f.dose, freq: f.freq, sospesa: false, causa: '', nota: '' }] : []), ...fasi]
     .map((x) => ({ ...x, stato: x.id === 'inizio' ? (ora ? 'prima' : 'adesso') : x.dal > oggi ? 'poi' : x.id === ora?.id ? 'adesso' : 'prima' }));
   return (
     <div className="ds-storia">
+      {f.fine && <div className={`ds-s ${f.fine > oggi ? 'poi' : 'prima'} fine`}><i aria-hidden="true" /><span className="ds-s-d">{corto(f.fine)}</span><span className="ds-s-t"><b>basta</b><small>fine programmata</small></span></div>}
       {[...voci].reverse().map((x) => (
         <div key={x.id} className={`ds-s ${x.stato}`}>
           <i aria-hidden="true" />
@@ -221,7 +222,6 @@ export function StoriaDose({ f, fasi }: { f: Farmaco; fasi: Fase[] }) {
           <span className="ds-s-t"><b>{x.sospesa ? `⏸ pausa${x.causa ? ` (${x.causa})` : ''}` : x.dose || '—'}</b>{(x.freq || x.nota) && <small>{[x.freq, x.nota].filter(Boolean).join(' · ')}</small>}</span>
           {x.stato === 'adesso' && <em>adesso</em>}
         </div>))}
-      {f.fine && <div className={`ds-s ${f.fine > oggi ? 'poi' : 'prima'} fine`}><i aria-hidden="true" /><span className="ds-s-d">{corto(f.fine)}</span><span className="ds-s-t"><b>basta</b><small>fine programmata</small></span></div>}
     </div>
   );
 }

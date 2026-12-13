@@ -22,7 +22,7 @@ import { catenaDi, daPortare } from './catena';
 import { DomandeMedico } from './QuadroClinico';
 import { TIPI_EVENTO, corto, gg, oggiIso } from './comuni';
 import type { Farmaco } from '@quadro/shared';
-import { comeSiPrende } from './scorte';
+import { comeSiPrende, faseIl } from './scorte';
 import type { Comuni } from './Quadro';
 import { esitoAtteso } from './Esito';
 import { albero, iconaNodo, passi, type Nodo, type Percorso } from './Percorsi';
@@ -100,9 +100,23 @@ export function righeBinario(radice: Nodo): { righe: Riga[]; corsie: number } {
   return { righe, corsie };
 }
 
+/** I passi della dose come scalini: passati, quello di oggi, futuri tratteggiati, poi «basta» (mockup Dose5). */
+export function Scalini({ f }: { f: Farmaco }) {
+  const oggi = oggiIso();
+  const ora = faseIl(f, oggi);
+  /* dal vecchio formato la dose iniziale può mancare e stare tutta nei cambi: allora non è un passo */
+  const passi = [...(f.dose.trim() || !f.fasi.length ? [{ id: 'inizio', dal: f.dal, dose: f.dose, sospesa: false }] : []), ...[...f.fasi].sort((a, b) => (a.dal < b.dal ? -1 : 1))];
+  if (passi.length < 2 && !f.fine) return null;
+  const breve = (d: string) => { const m = /^([¼½¾]|\d+(?:[.,]\d+)?(?: ?[¼½¾])?)\s/.exec(d.trim()); return m ? m[1]! : d.trim() || '—'; };
+  return <span className="bin-scalini" aria-label={`Dose: ${scalaDose(f)}`}>
+    {passi.map((x, i) => { const st = x.dal > oggi ? 'poi' : (ora ? x.id === ora.id : x.id === 'inizio') ? 'ora' : 'prima';
+      return <span key={x.id} className={`sc-${st}`} title={`${x.dal ? corto(x.dal) : ''} · ${x.dose}`}>{i > 0 && <i aria-hidden="true">→</i>}<em>{x.sospesa ? 'pausa' : breve(x.dose)}</em></span>; })}
+    {f.fine && <span className={f.fine > oggi ? 'sc-poi sc-fine' : 'sc-prima sc-fine'}><i aria-hidden="true">→</i><em>basta</em></span>}
+  </span>;
+}
 /** «1 compressa → ½ → ¼ → basta»: i passi della dose di una medicina, in ordine (13/12/2026). */
 function scalaDose(f: Farmaco) {
-  const passi = [f.dose, ...[...f.fasi].sort((a, b) => (a.dal < b.dal ? -1 : 1)).map((x) => (x.sospesa ? 'pausa' : x.dose))].filter(Boolean);
+  const passi = [...(f.dose.trim() || !f.fasi.length ? [f.dose] : []), ...[...f.fasi].sort((a, b) => (a.dal < b.dal ? -1 : 1)).map((x) => (x.sospesa ? 'pausa' : x.dose))].filter(Boolean);
   const senzaDoppi = passi.filter((x, i) => i === 0 || x !== passi[i - 1]);
   return [...senzaDoppi, ...(f.fine ? [`basta dal ${corto(f.fine)}`] : [])].join(' → ') || '—';
 }
@@ -204,7 +218,7 @@ function FoglioPasso({ r, catena, visita, chiesti, c, scegli, apri, chiudi, azio
         {(n.cure ?? [n]).map((x) => (
           <button type="button" key={x.f.id} className="bin-port" onClick={() => { chiudi(); c.vai('farmaco', x.f.id); }}>
             <span className="bin-port-t"><b>{x.come === 'avvio' ? '' : 'Cambia '}{x.f.nome}</b>
-              <span className="bin-scala">{scalaDose(x.f)}</span>
+              <span className="bin-scala"><Scalini f={x.f} /></span>
               <small>{comeSiPrende(x.f, c.d.farmaci)}</small></span>
             <span className="tf-vai" aria-hidden="true">›</span></button>))}
       </section>}
@@ -362,6 +376,8 @@ export function Binario({ p, c }: { p: Percorso; c: Comuni }) {
                   {s.da && <em className="bin-da" style={{ ['--col' as string]: col } as CSSProperties}> · {s.da}</em>}
                 </small>
                 {daPort && <small className="bin-porta">da portare alla visita</small>}
+                {n.tipo === 'terapia' && <span className="bin-cure">{(n.cure ?? [n]).map((x) => (
+                  <span key={x.f.id} className="bin-cura"><b>{x.f.nome}</b><small>{comeSiPrende(x.f, c.d.farmaci)}</small><Scalini f={x.f} /></span>))}</span>}
               </span>
             </TastoPasso>
           </li>
