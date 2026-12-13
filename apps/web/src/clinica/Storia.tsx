@@ -16,6 +16,7 @@ import { Esami } from './Esami';
 import { Documenti, LinkDoc } from './Documenti';
 import { Corsie, FiloTelefono } from './Timeline';
 import { BarraVista, FiltroArea, useTelefono } from './Telefono';
+import { CalendarioMese } from './Mese';
 
 const TIPI_STORIA = ['visita', 'esame', 'imaging', 'terapia', 'nota'] as const;
 type Voce = { data: string; tit: string; t: string; fut: boolean; ev?: Evento; sc?: Impegno; id: string };
@@ -41,13 +42,13 @@ export function Storia(c: Comuni & { gruppo: Gruppo }) {
   };
   const [vista, setVista] = useState<Vista>(vistaDa(fuoco));
   useEffect(() => { if (fuoco) setVista(vistaDa(fuoco)); }, [fuoco]); // eslint-disable-line react-hooks/exhaustive-deps
-  type VistaT = 'filo' | 'corsie';
+  type VistaT = 'mese' | 'filo' | 'corsie';
   const [vistaT, setVistaT] = useState<VistaT>(() => {
-    /* 13/12/2026: le corsie sono la vista di partenza (come le linee nei percorsi); l'elenco si apre da «Vedi l'elenco» */
-    try { const v = localStorage.getItem('quadro-vista-tempo'); if (v === 'filo' || v === 'corsie') return v; } catch { /* nessuna preferenza */ }
-    return 'corsie';
+    /* 13/12/2026: il mese è la vista di partenza (si tocca un giorno e si vede cosa c'è); poi corsie ed elenco */
+    try { const v = localStorage.getItem('quadro-vista-cal'); if (v === 'mese' || v === 'filo' || v === 'corsie') return v; } catch { /* nessuna preferenza */ }
+    return 'mese';
   });
-  const scegliT = (v: VistaT) => { setVistaT(v); try { localStorage.setItem('quadro-vista-tempo', v); } catch { /* solo in memoria */ } };
+  const scegliT = (v: VistaT) => { setVistaT(v); try { localStorage.setItem('quadro-vista-cal', v); } catch { /* solo in memoria */ } };
   const [area, setArea] = useState('tutte');
   /* la mappa ricorda se si guardava a schede o a linee della metro */
   const [zoom, setZoom] = useState<'anno' | 'tutto'>('anno');
@@ -87,18 +88,18 @@ export function Storia(c: Comuni & { gruppo: Gruppo }) {
     <>
       {scambio}
       {/* come «Vedi la mappa» nei percorsi: una vista principale (le corsie), l'altra con un link; l'area è un'icona */}
-      <div className="tf-sez ml-primo cal-testa">
-        {vistaT === 'corsie'
-          ? <span className="tf-lab">Corsie per area{area !== 'tutte' ? ` · ${aree.nome(area).split(',')[0]}` : ''}</span>
-          : <button type="button" className="tf-link ml-vista" onClick={() => scegliT('corsie')}>‹ Corsie</button>}
-        <span className="cal-dx">
-          <FiltroArea aree={aree} conta={conta} valore={area} scegli={setArea} compatto />
-          {vistaT === 'corsie' && <button type="button" className="tf-link ml-vista" onClick={() => scegliT('filo')}>Vedi l’elenco ›</button>}
-        </span>
+      {/* tre modi di vedere il tempo, come un interruttore; l'area è un'icona a imbuto accanto */}
+      <div className="cal-testa cal-viste">
+        <div className="cal-seg" role="tablist" aria-label="Come vedere il calendario">
+          {([['mese', 'Mese'], ['corsie', 'Corsie'], ['filo', 'Elenco']] as [VistaT, string][]).map(([v, eti]) => (
+            <button key={v} type="button" role="tab" aria-selected={vistaT === v} className={vistaT === v ? 'on' : undefined} onClick={() => scegliT(v)}>{eti}</button>))}
+        </div>
+        <FiltroArea aree={aree} conta={conta} valore={area} scegli={setArea} compatto />
       </div>
+      {area !== 'tutte' && <p className="cal-filtro">Solo {aree.icona(area)} {aree.nome(area).split(',')[0]} · <button type="button" className="tf-link" onClick={() => setArea('tutte')}>tutte le aree</button></p>}
       {vistaT === 'corsie' && !telefono && <BarraVista eti="Quanto tempo" valore={zoom} scegli={setZoom} piccolo
         opzioni={[['anno', '', 'Ultimo anno'], ['tutto', '', 'Tutto']]} />}
-      {vistaT === 'filo' ? <AsseTempo c={c} area={area} /> : <Corsie c={c} area={area} anno={zoom === 'anno'} />}
+      {vistaT === 'mese' ? <CalendarioMese c={c} area={area} /> : vistaT === 'filo' ? <AsseTempo c={c} area={area} /> : <Corsie c={c} area={area} anno={zoom === 'anno'} />}
     </>
   );
 }

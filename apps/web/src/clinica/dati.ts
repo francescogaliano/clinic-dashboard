@@ -12,7 +12,9 @@ import { chiama, post } from '../api';
 import { oggiIso } from './comuni';
 
 export type Dati = {
-  profilo: Profilo; aree: Area[]; eventi: Evento[]; agenda: Impegno[]; farmaci: Farmaco[]; dosi: Dose[];
+  profilo: Profilo; aree: Area[]; eventi: Evento[]; agenda: Impegno[];
+  /** 0026: gli impegni chiusi come «non si farà»: fuori dall'agenda (non sono da fare), ma si aprono e si vedono barrati */
+  nonSiFa: Impegno[]; farmaci: Farmaco[]; dosi: Dose[];
   analiti: Analita[]; misure: Misura[]; pannelli: Pannello[]; condizioni: Condizione[]; medici: Medico[]; presidi: Presidio[]; documenti: Documento[]; discipline: { area_id: string; nome: string }[];
   /** nomi dati ai percorsi: radice -> nome */
   nomiPercorso: Map<string, string>;
@@ -49,7 +51,7 @@ export async function caricaTutto(personaId: string): Promise<Dati> {
     chiama(Collegamento.array(), `${p}/collegamenti`),
     chiama(StatoPercorsi, `${p}/percorsi/stato`),
   ]);
-  return { profilo, aree, eventi, agenda, farmaci, dosi, analiti, misure, pannelli, condizioni, medici, presidi, documenti, discipline,
+  return { profilo, aree, eventi, agenda: agenda.filter((x) => !x.non_si_fa), nonSiFa: agenda.filter((x) => x.non_si_fa), farmaci, dosi, analiti, misure, pannelli, condizioni, medici, presidi, documenti, discipline,
     nomiPercorso: new Map(nomi.map((x) => [x.radice_id, x.nome])), richieste, collegamenti, statoPercorsi };
 }
 
@@ -70,6 +72,9 @@ const base = {
   /** «non è stato fatto»: se c'è l'evento registrato torna tutto da fare (e l'evento sparisce), se no si riapre */
   nonFatto: (s: { id: string; evento_id: string | null }) => (s.evento_id ? base.daFare(s.evento_id) : base.riapri(s.id)),
   riapri: (id: string) => chiama(Ok, `/api/agenda/${id}/riapri`, post()),
+  nonSiFa: (id: string, motivo: string, nota = '') => chiama(Impegno, `/api/agenda/${id}/non-si-fa`, post({ motivo, nota })),
+  siFa: (id: string) => chiama(Impegno, `/api/agenda/${id}/si-fa`, post()),
+  nuovoImpegno: (personaId: string, corpo: Record<string, unknown>) => chiama(Impegno, `/api/persone/${personaId}/agenda`, post(corpo)),
   fissa: (id: string, data: string, ora = '', altro: { dove?: string; indirizzo?: string; telefono?: string; codice?: string } = {}) => chiama(Ok, `/api/agenda/${id}/fissa`, post({ data, ora, ...altro })),
   presa: (farmaco: string, giorno: string, slot: string) => chiama(Ok, `/api/farmaci/${farmaco}/dosi`, post({ giorno, slot })),
   togliPresa: (farmaco: string, giorno: string, slot: string) => chiama(Ok, `/api/farmaci/${farmaco}/dosi/${giorno}/${encodeURIComponent(slot)}`, del),
@@ -144,6 +149,11 @@ export const azioni = {
   togliReferto: conAnnulla(base.togliReferto, (c, e) => [`Scollegato un referto da «${nomeCond(c)}»`, `cond/${c}/${e}`, () => base.collegaReferto(c, e)]),
   curaPer: conAnnulla(base.curaPer, (f) => { const r = riga('farmaci', f); return r ? [`Cambiata la diagnosi di ${nome('farmaci', f)}`, `farmaci/${f}`,
     () => base.modifica('farmaci', f, { condizione_id: r.condizione_id ?? null, condizione_da_chiedere: Boolean(r.condizione_da_chiedere) })] : null; }),
+  nonSiFa: conAnnulla(base.nonSiFa, (id) => [`«${nome('agenda', id)}» non si farà`, `agenda/${id}`, () => base.siFa(id)]),
+  siFa: conAnnulla(base.siFa, (id) => {
+    const r = datiOra()?.nonSiFa.find((x) => x.id === id);
+    return r ? [`«${r.tit}» torna da fare`, `nonsifa/${id}`, () => base.nonSiFa(id, r.non_si_fa_motivo, r.non_si_fa_nota)] : null;
+  }),
   sospendi: conAnnulla(base.sospendi, (f) => [`Sospesa ${nome('farmaci', f)}`, `farmaci/${f}`, () => base.riprendi(f)]),
   riprendi: conAnnulla(base.riprendi, (f) => { const r = riga('farmaci', f) as { sospeso?: { data: string; motivo: string } | null } | undefined;
     return r?.sospeso ? [`Ripresa ${nome('farmaci', f)}`, `farmaci/${f}`, () => base.sospendi(f, r.sospeso!.data, r.sospeso!.motivo)] : null; }),

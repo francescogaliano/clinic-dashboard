@@ -144,7 +144,7 @@
    "max": 100,
    "dir": "alto",
    "comune": "Ossigeno nel sangue",
-   "spiega": "La percentuale di globuli rossi carichi di ossigeno. Sotto il 95% si parla di ipossia.",
+   "spiega": "La percentuale di emoglobina che trasporta ossigeno, misurata con il saturimetro al dito.",
    "area": "cardio",
    "disciplina": "Cardiologia",
    "lato_richiesto": false
@@ -157,7 +157,7 @@
    "max": 125,
    "dir": "dentro",
    "comune": "Segnale di fatica del cuore",
-   "spiega": "Prodotto quando il cuore lavora sotto sforzo. Valori alti si associano all'insufficienza cardiaca.",
+   "spiega": "Una sostanza che il cuore rilascia quando le sue pareti sono messe in tensione. Si misura nel sangue.",
    "area": "cardio",
    "disciplina": "Cardiologia",
    "lato_richiesto": false
@@ -170,7 +170,7 @@
    "max": 15,
    "dir": "dentro",
    "comune": "Rischio vascolare",
-   "spiega": "Un aminoacido che, a livelli elevati, danneggia le pareti dei vasi. Diminuisce con B12 e folato.",
+   "spiega": "Un aminoacido del sangue, legato al ricambio della vitamina B12 e del folato.",
    "area": "cardio",
    "disciplina": "Cardiologia",
    "lato_richiesto": false
@@ -183,7 +183,7 @@
    "max": 75,
    "dir": "dentro",
    "comune": "Funzione di pompa del cuore",
-   "spiega": "Percentuale di sangue che il ventricolo spinge a ogni battito. Normale ≥55%; sotto 40% è insufficienza cardiaca.",
+   "spiega": "La percentuale di sangue che il ventricolo spinge fuori a ogni battito, misurata con l'ecocardiogramma.",
    "area": "cardio",
    "disciplina": "Cardiologia",
    "lato_richiesto": false
@@ -196,7 +196,7 @@
    "max": 4,
    "dir": "basso",
    "comune": "Attacchi di mal di testa al mese",
-   "spiega": "Quante crisi ci sono state nel mese. Sopra una certa soglia si valuta una cura di prevenzione.",
+   "spiega": "Quante crisi ci sono state nel mese, contate dal diario.",
    "area": "neuro",
    "disciplina": "Neurologia",
    "lato_richiesto": false
@@ -209,7 +209,7 @@
    "max": null,
    "dir": "alto",
    "comune": "Capacità polmonare (1° sec.)",
-   "spiega": "Quanta aria riesce a soffiare fuori in un secondo. Ridotta nell'asma e nella BPCO.",
+   "spiega": "Quanta aria si riesce a soffiare fuori nel primo secondo di un'espirazione forzata.",
    "area": "polmoni",
    "disciplina": "Pneumologia",
    "lato_richiesto": false
@@ -235,7 +235,7 @@
    "max": 5,
    "dir": "basso",
    "comune": "Apnee all'ora",
-   "spiega": "Quante volte il respiro si ferma durante il sonno in un'ora. Sopra 5 apnea notturna; sopra 30 è grave.",
+   "spiega": "Quante volte all'ora il respiro si ferma o si riduce durante il sonno.",
    "area": "polmoni",
    "disciplina": "Pneumologia",
    "lato_richiesto": false
@@ -261,7 +261,7 @@
    "max": 40,
    "dir": "dentro",
    "comune": "Fegato",
-   "spiega": "Un enzima che aumenta quando le cellule del fegato sono sofferenti.",
+   "spiega": "Un enzima presente soprattutto nelle cellule del fegato e dei muscoli.",
    "area": "gastro",
    "disciplina": "Epatologia",
    "lato_richiesto": false
@@ -274,7 +274,7 @@
    "max": 41,
    "dir": "dentro",
    "comune": "Fegato",
-   "spiega": "Come il precedente, ma più specifico del fegato. Si controlla anche perché alcune terapie lo alzano.",
+   "spiega": "Un enzima presente soprattutto nelle cellule del fegato.",
    "area": "gastro",
    "disciplina": "Epatologia",
    "lato_richiesto": false
@@ -287,7 +287,7 @@
    "max": 60,
    "dir": "dentro",
    "comune": "Fegato e vie biliari",
-   "spiega": "Sale con l'alcol, con alcuni farmaci e quando la bile fa fatica a defluire.",
+   "spiega": "Un enzima del fegato e delle vie biliari.",
    "area": "gastro",
    "disciplina": "Epatologia",
    "lato_richiesto": false
@@ -300,7 +300,7 @@
    "max": 5,
    "dir": "alto",
    "comune": "Proteina del sangue",
-   "spiega": "Prodotta dal fegato: scende con la malnutrizione, le infiammazioni croniche e le malattie epatiche.",
+   "spiega": "La proteina più abbondante del sangue, prodotta dal fegato.",
    "area": "gastro",
    "disciplina": "Scienza della Nutrizione",
    "lato_richiesto": false
@@ -313,7 +313,7 @@
    "max": 1.2,
    "dir": "dentro",
    "comune": "Bilirubina",
-   "spiega": "Pigmento prodotto dalla disgregazione dei globuli rossi, smaltito dal fegato. Alta causa ittero.",
+   "spiega": "Un pigmento che nasce dal ricambio dei globuli rossi e che il fegato elimina con la bile.",
    "area": "gastro",
    "disciplina": "Epatologia",
    "lato_richiesto": false
@@ -326,7 +326,7 @@
    "max": 50,
    "dir": "dentro",
    "comune": "Infiammazione intestinale",
-   "spiega": "Proteina rilasciata dai globuli bianchi nell'intestino. Alta indica infiammazione, possibile IBD.",
+   "spiega": "Una proteina rilasciata dai globuli bianchi nell'intestino, misurata nelle feci.",
    "area": "gastro",
    "disciplina": "Gastroenterologia",
    "lato_richiesto": false
@@ -341,7 +341,7 @@
    ],
    "norma": 0,
    "comune": "Sangue nascosto nelle feci",
-   "spiega": "Test che rileva sangue invisibile a occhio nudo. Usato per lo screening del colon.",
+   "spiega": "Un test che cerca nelle feci tracce di sangue non visibili a occhio nudo.",
    "area": "gastro",
    "disciplina": "Gastroenterologia",
    "lato_richiesto": false
@@ -354,7 +354,7 @@
    "max": 1.2,
    "dir": "dentro",
    "comune": "Come lavorano i reni",
-   "spiega": "Uno scarto che i reni devono eliminare: se si accumula nel sangue, vuol dire che stanno filtrando meno.",
+   "spiega": "Uno scarto dei muscoli che i reni eliminano con le urine.",
    "area": "ureno",
    "disciplina": "Nefrologia",
    "lato_richiesto": false
@@ -367,7 +367,7 @@
    "max": 120,
    "dir": "alto",
    "comune": "Capacità di filtro dei reni",
-   "spiega": "Stima quanto sangue i reni ripuliscono ogni minuto. Più è alto, meglio funzionano.",
+   "spiega": "La stima di quanto sangue i reni filtrano ogni minuto, calcolata dalla creatinina.",
    "area": "ureno",
    "disciplina": "Nefrologia",
    "lato_richiesto": false
@@ -380,7 +380,7 @@
    "max": 45,
    "dir": "dentro",
    "comune": "Azoto nel sangue",
-   "spiega": "Misura i prodotti di scarto proteici. Alta quando i reni non riescono a smaltirli.",
+   "spiega": "La quantità di urea nel sangue: uno scarto delle proteine che i reni eliminano.",
    "area": "ureno",
    "disciplina": "Nefrologia",
    "lato_richiesto": false
@@ -393,7 +393,7 @@
    "max": 4,
    "dir": "dentro",
    "comune": "Prostata",
-   "spiega": "Un valore che si alza in diverse condizioni della prostata, non solo in quelle gravi.",
+   "spiega": "Una proteina prodotta dalla prostata, misurata nel sangue.",
    "area": "ureno",
    "disciplina": "Urologia",
    "lato_richiesto": false
@@ -406,7 +406,7 @@
    "max": null,
    "dir": "dentro",
    "comune": "PSA libero",
-   "spiega": "Quota del PSA non legata a proteine. Il rapporto PSA libero/totale aiuta a distinguere tumore da ipertrofia benigna.",
+   "spiega": "La parte del PSA che circola senza essere legata ad altre proteine. Di solito si legge insieme al totale.",
    "area": "ureno",
    "disciplina": "Urologia",
    "lato_richiesto": false
@@ -419,7 +419,7 @@
    "max": 150,
    "dir": "dentro",
    "comune": "Proteine nelle urine",
-   "spiega": "Proteine che passano nelle urine quando il filtro renale è danneggiato.",
+   "spiega": "Le proteine presenti nelle urine.",
    "area": "ureno",
    "disciplina": "Nefrologia",
    "lato_richiesto": false
@@ -432,7 +432,7 @@
    "max": 10,
    "dir": "dentro",
    "comune": "Globuli rossi nelle urine",
-   "spiega": "Possono indicare calcoli, infezioni o problemi renali.",
+   "spiega": "I globuli rossi presenti nelle urine.",
    "area": "ureno",
    "disciplina": "Nefrologia",
    "lato_richiesto": false
@@ -445,7 +445,7 @@
    "max": 99,
    "dir": "dentro",
    "comune": "Zucchero nel sangue",
-   "spiega": "Quanto zucchero c'è nel sangue a digiuno. Se resta alto a lungo si entra nel territorio del diabete.",
+   "spiega": "Quanto zucchero c'è nel sangue al momento del prelievo, a digiuno.",
    "area": "metab",
    "disciplina": "Diabetologia",
    "lato_richiesto": false
@@ -458,7 +458,7 @@
    "max": 5.6,
    "dir": "dentro",
    "comune": "Media dello zucchero di tre mesi",
-   "spiega": "Dice com'è andato lo zucchero negli ultimi due o tre mesi, non solo la mattina del prelievo. È il valore che i medici guardano davvero.",
+   "spiega": "Dice com'è andato lo zucchero nel sangue negli ultimi due o tre mesi, non solo la mattina del prelievo.",
    "area": "metab",
    "disciplina": "Diabetologia",
    "lato_richiesto": false
@@ -471,7 +471,7 @@
    "max": 200,
    "dir": "dentro",
    "comune": "Colesterolo totale",
-   "spiega": "La somma di tutte le forme di colesterolo. Da solo dice poco: conta soprattutto quanto ne è del tipo cattivo.",
+   "spiega": "La somma di tutte le forme di colesterolo nel sangue (LDL, HDL e altre).",
    "area": "metab",
    "disciplina": "Cardiologia",
    "lato_richiesto": false
@@ -484,7 +484,7 @@
    "max": 116,
    "dir": "dentro",
    "comune": "Colesterolo cattivo",
-   "spiega": "È il grasso che col tempo si deposita nelle arterie: più resta alto, più aumenta il rischio per il cuore. Si abbassa con l'alimentazione e con le statine.",
+   "spiega": "Il colesterolo trasportato dalle LDL, le particelle che lo portano dal fegato ai tessuti. Comunemente detto «colesterolo cattivo».",
    "area": "metab",
    "disciplina": "Cardiologia",
    "lato_richiesto": false
@@ -497,7 +497,7 @@
    "max": 100,
    "dir": "alto",
    "comune": "Colesterolo buono",
-   "spiega": "Ripulisce le arterie dal colesterolo in eccesso. Qui più è alto, meglio è: il contrario degli altri grassi.",
+   "spiega": "Il colesterolo trasportato dalle HDL, le particelle che lo riportano dai tessuti al fegato. Comunemente detto «colesterolo buono».",
    "area": "metab",
    "disciplina": "Cardiologia",
    "lato_richiesto": false
@@ -510,7 +510,7 @@
    "max": 150,
    "dir": "dentro",
    "comune": "Grassi nel sangue",
-   "spiega": "Altri grassi che circolano nel sangue, legati soprattutto a zuccheri, alcol e peso.",
+   "spiega": "Altri grassi che circolano nel sangue.",
    "area": "metab",
    "disciplina": "Cardiologia",
    "lato_richiesto": false
@@ -523,7 +523,7 @@
    "max": 4,
    "dir": "dentro",
    "comune": "Tiroide",
-   "spiega": "L'ormone che comanda la tiroide: se è alto la tiroide sta lavorando poco, se è basso troppo.",
+   "spiega": "L'ormone dell'ipofisi che regola il lavoro della tiroide.",
    "area": "metab",
    "disciplina": "Endocrinologia",
    "lato_richiesto": false
@@ -549,7 +549,7 @@
    "max": 1.8,
    "dir": "dentro",
    "comune": "Tiroxina libera (FT4)",
-   "spiega": "Forma inattiva dell'ormone tiroideo, convertita in FT3. Bassa nell'ipotiroidismo.",
+   "spiega": "La forma libera della tiroxina, l'ormone prodotto dalla tiroide; nell'organismo diventa FT3.",
    "area": "metab",
    "disciplina": "Endocrinologia",
    "lato_richiesto": false
@@ -562,7 +562,7 @@
    "max": 100,
    "dir": "alto",
    "comune": "Vitamina D, per le ossa",
-   "spiega": "Serve a fissare il calcio nelle ossa e alla forza muscolare. In Italia è bassa in moltissime persone.",
+   "spiega": "Serve a fissare il calcio nelle ossa e al lavoro dei muscoli. Si forma soprattutto con il sole.",
    "area": "metab",
    "disciplina": "Endocrinologia",
    "lato_richiesto": false
@@ -575,7 +575,7 @@
    "max": 65,
    "dir": "dentro",
    "comune": "Paratormone",
-   "spiega": "L'ormone che regola il calcio nel sangue e nelle ossa. Alterato nell'osteoporosi e nelle malattie renali.",
+   "spiega": "L'ormone delle paratiroidi che regola il calcio nel sangue e nelle ossa.",
    "area": "metab",
    "disciplina": "Endocrinologia",
    "lato_richiesto": false
@@ -601,7 +601,7 @@
    "max": 24.9,
    "dir": "dentro",
    "comune": "Indice di massa corporea (BMI)",
-   "spiega": "Rapporto peso/altezza². Normale 18.5–24.9; sopra 25 sovrappeso, sopra 30 obesità.",
+   "spiega": "Il peso diviso per l'altezza al quadrato (kg/m²).",
    "area": "metab",
    "disciplina": "Scienza della Nutrizione",
    "lato_richiesto": false
@@ -614,7 +614,7 @@
    "dir": "alto",
    "maxScala": 30,
    "comune": "Stato nutrizionale",
-   "spiega": "Mini Nutritional Assessment: valuta il rischio di malnutrizione. Sotto 24 si approfondisce, sotto 17 è malnutrizione conclamata.",
+   "spiega": "Mini Nutritional Assessment: un questionario sullo stato di nutrizione. Il punteggio va da 0 a 30.",
    "area": "metab",
    "disciplina": "Scienza della Nutrizione",
    "lato_richiesto": false
@@ -627,7 +627,7 @@
    "max": 17,
    "dir": "dentro",
    "comune": "Quanto ossigeno trasporta il sangue",
-   "spiega": "Se scende si parla di anemia: stanchezza, fiato corto, pallore.",
+   "spiega": "La proteina dei globuli rossi che trasporta l'ossigeno.",
    "area": "sangue",
    "disciplina": "Ematologia",
    "lato_richiesto": false
@@ -640,7 +640,7 @@
    "max": 10,
    "dir": "dentro",
    "comune": "Difese dell'organismo",
-   "spiega": "Salgono durante le infezioni, scendono con alcune terapie.",
+   "spiega": "Le cellule del sangue che difendono dalle infezioni.",
    "area": "sangue",
    "disciplina": "Ematologia",
    "lato_richiesto": false
@@ -653,7 +653,7 @@
    "max": 400,
    "dir": "dentro",
    "comune": "Capacità di coagulare",
-   "spiega": "Servono a fermare le emorragie. Contano soprattutto se si prendono anticoagulanti.",
+   "spiega": "Le cellule del sangue che servono a fermare le emorragie.",
    "area": "sangue",
    "disciplina": "Ematologia",
    "lato_richiesto": false
@@ -666,7 +666,7 @@
    "max": 400,
    "dir": "dentro",
    "comune": "Scorte di ferro",
-   "spiega": "Il magazzino del ferro. Bassa vuol dire riserve esaurite, anche prima che compaia l'anemia.",
+   "spiega": "La proteina che fa da magazzino del ferro nell'organismo.",
    "area": "sangue",
    "disciplina": "Ematologia",
    "lato_richiesto": false
@@ -692,7 +692,7 @@
    "max": 900,
    "dir": "dentro",
    "comune": "Vitamina B12",
-   "spiega": "Serve al sangue e ai nervi. Cala con l'età, con la gastrite e con alcuni farmaci per lo stomaco.",
+   "spiega": "Serve al sangue e ai nervi; si assorbe nello stomaco e nell'intestino.",
    "area": "sangue",
    "disciplina": "Ematologia",
    "lato_richiesto": false
@@ -705,7 +705,7 @@
    "max": 20,
    "dir": "alto",
    "comune": "Vitamina B9",
-   "spiega": "Fondamentale per i nervi e la produzione del sangue. Bassa può contribuire all'anemia e al calo cognitivo.",
+   "spiega": "Una vitamina del gruppo B che serve alla produzione del sangue e ai nervi.",
    "area": "sangue",
    "disciplina": "Ematologia",
    "lato_richiesto": false
@@ -718,7 +718,7 @@
    "max": 145,
    "dir": "dentro",
    "comune": "Sali nel sangue",
-   "spiega": "Si altera con la disidratazione, con alcuni diuretici e bevendo troppa o troppo poca acqua.",
+   "spiega": "Il sale principale del sangue: regola l'acqua nell'organismo.",
    "area": "sangue",
    "disciplina": "Ematologia",
    "lato_richiesto": false
@@ -731,7 +731,7 @@
    "max": 5.1,
    "dir": "dentro",
    "comune": "Sali nel sangue",
-   "spiega": "Importante per il cuore. Alcuni farmaci per la pressione lo fanno salire, i diuretici lo fanno scendere.",
+   "spiega": "Un sale del sangue che serve ai muscoli e al cuore.",
    "area": "sangue",
    "disciplina": "Ematologia",
    "lato_richiesto": false
@@ -744,7 +744,7 @@
    "max": 10.5,
    "dir": "dentro",
    "comune": "Calcio nel sangue",
-   "spiega": "Regolato da reni, intestino e paratiroidi. Alterazioni causano problemi muscolari, ossei e cardiaci.",
+   "spiega": "Il calcio nel sangue, regolato da reni, intestino e paratiroidi.",
    "area": "sangue",
    "disciplina": "Endocrinologia",
    "lato_richiesto": false
@@ -757,7 +757,7 @@
    "max": 2.2,
    "dir": "dentro",
    "comune": "Magnesio nel sangue",
-   "spiega": "Importante per muscoli e cuore. Spesso basso con diuretici prolungati o diarrea cronica.",
+   "spiega": "Un sale del sangue che serve ai muscoli e ai nervi.",
    "area": "sangue",
    "disciplina": "Ematologia",
    "lato_richiesto": false
@@ -770,7 +770,7 @@
    "max": 4.5,
    "dir": "dentro",
    "comune": "Fosforo nel sangue",
-   "spiega": "Lavora in coppia con il calcio per la salute delle ossa. Si altera con i problemi renali.",
+   "spiega": "Lavora in coppia con il calcio nelle ossa; i reni ne regolano la quantità.",
    "area": "sangue",
    "disciplina": "Endocrinologia",
    "lato_richiesto": false
@@ -783,7 +783,7 @@
    "max": 7,
    "dir": "dentro",
    "comune": "Acido urico",
-   "spiega": "Scarto del metabolismo; quando è alto si deposita nelle articolazioni (gotta) e nel rene.",
+   "spiega": "Uno scarto del ricambio delle cellule, eliminato soprattutto dai reni.",
    "area": "sangue",
    "disciplina": "Reumatologia",
    "lato_richiesto": false
@@ -796,7 +796,7 @@
    "max": 5,
    "dir": "dentro",
    "comune": "Infiammazione in corso",
-   "spiega": "Sale in fretta quando c'è un'infiammazione o un'infezione, e scende altrettanto in fretta.",
+   "spiega": "Una proteina che il fegato produce quando c'è un'infiammazione; cambia nel giro di pochi giorni.",
    "area": "sangue",
    "disciplina": "Ematologia",
    "lato_richiesto": false
@@ -809,7 +809,7 @@
    "max": 20,
    "dir": "dentro",
    "comune": "Infiammazione lenta",
-   "spiega": "Sale con le infiammazioni croniche, più lentamente della PCR. Utile per il follow-up.",
+   "spiega": "La velocità con cui i globuli rossi si depositano in una provetta; cambia più lentamente della PCR.",
    "area": "sangue",
    "disciplina": "Ematologia",
    "lato_richiesto": false
@@ -822,7 +822,7 @@
    "max": 1.2,
    "dir": "dentro",
    "comune": "Fluidità del sangue",
-   "spiega": "Misura la coagulazione. Chi prende warfarin ha un INR target più alto (tipicamente 2–3).",
+   "spiega": "Misura il tempo di coagulazione del sangue in un modo confrontabile fra laboratori.",
    "area": "sangue",
    "disciplina": "Ematologia",
    "lato_richiesto": false
@@ -835,7 +835,7 @@
    "max": 500,
    "dir": "dentro",
    "comune": "Coaguli in circolo",
-   "spiega": "Sale quando si formano coaguli. Usato per escludere trombosi ed embolia polmonare.",
+   "spiega": "Un frammento che si forma quando l'organismo scioglie un coagulo.",
    "area": "sangue",
    "disciplina": "Ematologia",
    "lato_richiesto": false
@@ -848,7 +848,7 @@
    "max": 100,
    "dir": "dentro",
    "comune": "Anticorpi allergici (IgE)",
-   "spiega": "Immunoglobuline E: alte nelle allergie e in alcune parassitosi.",
+   "spiega": "Gli anticorpi coinvolti nelle allergie.",
    "area": "sangue",
    "disciplina": "Immuno-Allergologia",
    "lato_richiesto": false
@@ -861,7 +861,7 @@
    "dir": "alto",
    "maxScala": 30,
    "comune": "Test della memoria",
-   "spiega": "Trenta domande semplici su memoria, attenzione e orientamento. Il punteggio va da 0 a 30 e più è alto meglio è; sotto la soglia si approfondisce.",
+   "spiega": "Trenta domande semplici su memoria, attenzione e orientamento. Il punteggio va da 0 a 30.",
    "area": "mente",
    "disciplina": "Neuropsicologia",
    "lato_richiesto": false
@@ -874,7 +874,7 @@
    "dir": "alto",
    "maxScala": 30,
    "comune": "Test della memoria, versione fine",
-   "spiega": "Simile al precedente ma più sensibile ai disturbi lievi. Anche qui più alto è meglio.",
+   "spiega": "Un test su memoria, attenzione, linguaggio e orientamento, simile al precedente. Il punteggio va da 0 a 30.",
    "area": "mente",
    "disciplina": "Neuropsicologia",
    "lato_richiesto": false
@@ -887,7 +887,7 @@
    "dir": "alto",
    "maxScala": 30,
    "comune": "Test della memoria (corretto per età e scolarità)",
-   "spiega": "Versione del MMSE con soglia personalizzata in base all'età e agli anni di istruzione.",
+   "spiega": "Il punteggio del MMSE aggiustato per l'età e gli anni di studio.",
    "area": "mente",
    "disciplina": "Neuropsicologia",
    "lato_richiesto": false
@@ -900,7 +900,7 @@
    "dir": "basso",
    "maxScala": null,
    "comune": "Velocità nel collegare i numeri",
-   "spiega": "Si misura in secondi: quanto ci mette a unire numeri in ordine. Qui più veloce è meglio.",
+   "spiega": "Si misura in secondi: quanto ci si mette a unire numeri in ordine.",
    "area": "mente",
    "disciplina": "Neuropsicologia",
    "lato_richiesto": false
@@ -965,7 +965,7 @@
    "dir": "basso",
    "maxScala": 15,
    "comune": "Test dell'umore — versione breve",
-   "spiega": "15 domande sull'umore dell'ultimo mese. Sopra 5 si sospetta una depressione, sopra 10 è probabile.",
+   "spiega": "15 domande sull'umore dell'ultimo mese. Il punteggio va da 0 a 15.",
    "area": "mente",
    "disciplina": "Geriatria",
    "lato_richiesto": false
@@ -983,7 +983,7 @@
    ],
    "norma": 0,
    "comune": "Stadio del declino cognitivo",
-   "spiega": "Valuta globalmente la demenza su sei aree: memoria, orientamento, giudizio, relazioni, lavoro, cura di sé.",
+   "spiega": "Una scala che considera sei aree: memoria, orientamento, giudizio, relazioni, lavoro, cura di sé.",
    "area": "mente",
    "disciplina": "Neuropsicologia",
    "lato_richiesto": false
@@ -996,7 +996,7 @@
    "dir": "alto",
    "maxScala": 6,
    "comune": "Autonomia di base (ADL)",
-   "spiega": "Valuta 6 funzioni: lavarsi, vestirsi, igiene, spostarsi, continenza, mangiare. Punteggio 0–6: 6 è totale autonomia.",
+   "spiega": "Considera 6 funzioni: lavarsi, vestirsi, igiene, spostarsi, continenza, mangiare. Punteggio da 0 a 6.",
    "area": "mente",
    "disciplina": "Geriatria",
    "lato_richiesto": false
@@ -1009,7 +1009,7 @@
    "dir": "alto",
    "maxScala": 8,
    "comune": "Autonomia strumentale (IADL)",
-   "spiega": "Valuta 8 attività: telefonare, fare la spesa, cucinare, casa, mezzi, farmaci, denaro. Punteggio 0–8: più alto è meglio.",
+   "spiega": "Considera 8 attività: telefonare, fare la spesa, cucinare, casa, mezzi, farmaci, denaro. Punteggio da 0 a 8.",
    "area": "mente",
    "disciplina": "Geriatria",
    "lato_richiesto": false
@@ -1022,7 +1022,7 @@
    "dir": "alto",
    "maxScala": 30,
    "comune": "Test cognitivo globale (MMSE)",
-   "spiega": "Trenta domande su memoria, attenzione e orientamento. Punteggio 0–30; più alto è meglio.",
+   "spiega": "Trenta domande su memoria, attenzione e orientamento. Punteggio da 0 a 30.",
    "area": "mente",
    "disciplina": "Neuropsicologia",
    "lato_richiesto": false
@@ -1126,7 +1126,7 @@
    "dir": "basso",
    "maxScala": null,
    "comune": "FCSRT: beneficio dall'indizio",
-   "spiega": "Quanto l'indizio aiuta nel recupero. Valori bassi indicano una ridotta capacità di codifica del materiale verbale.",
+   "spiega": "Quanto l'indizio aiuta a ricordare le parole.",
    "area": "mente",
    "disciplina": "Neuropsicologia",
    "lato_richiesto": false
@@ -1282,7 +1282,7 @@
    "max": 2,
    "dir": "basso",
    "comune": "Stroop: errori",
-   "spiega": "Errori nel test Stroop. Indicatore di difficoltà nel controllo inibitorio.",
+   "spiega": "Gli errori nel test di interferenza colore-parola.",
    "area": "mente",
    "disciplina": "Neuropsicologia",
    "lato_richiesto": false
@@ -1451,7 +1451,7 @@
    "max": 25,
    "dir": "basso",
    "comune": "Volume minimo che si sente",
-   "spiega": "Il volume più basso percepito a una certa frequenza. Si misura in decibel: più il numero è basso, meglio si sente.",
+   "spiega": "Il volume più basso che si sente a una certa frequenza, in decibel.",
    "area": "udito",
    "disciplina": "Audiologia e Foniatria",
    "lato_richiesto": false
@@ -1464,7 +1464,7 @@
    "max": 100,
    "dir": "alto",
    "comune": "Parole capite su cento",
-   "spiega": "Quante parole vengono riconosciute correttamente. Più è alta, meglio è.",
+   "spiega": "Quante parole vengono riconosciute correttamente, in percentuale.",
    "area": "udito",
    "disciplina": "Audiologia e Foniatria",
    "lato_richiesto": false
@@ -1495,7 +1495,7 @@
    "max": 25,
    "dir": "basso",
    "comune": "Soglia a 250 Hz (orecchio destro)",
-   "spiega": "Volume minimo percepito a 250 Hz (toni gravi) dall'orecchio destro. Normale: ≤25 dB HL.",
+   "spiega": "Volume minimo percepito a 250 Hz (toni gravi) dall'orecchio destro.",
    "area": "udito",
    "disciplina": "Audiologia e Foniatria",
    "lato_richiesto": true
@@ -1508,7 +1508,7 @@
    "max": 25,
    "dir": "basso",
    "comune": "Soglia a 500 Hz (orecchio destro)",
-   "spiega": "Volume minimo percepito a 500 Hz dall'orecchio destro. Normale: ≤25 dB HL.",
+   "spiega": "Volume minimo percepito a 500 Hz dall'orecchio destro.",
    "area": "udito",
    "disciplina": "Audiologia e Foniatria",
    "lato_richiesto": true
@@ -1521,7 +1521,7 @@
    "max": 25,
    "dir": "basso",
    "comune": "Soglia a 1 kHz (orecchio destro)",
-   "spiega": "Volume minimo percepito a 1000 Hz dall'orecchio destro. Normale: ≤25 dB HL.",
+   "spiega": "Volume minimo percepito a 1000 Hz dall'orecchio destro.",
    "area": "udito",
    "disciplina": "Audiologia e Foniatria",
    "lato_richiesto": true
@@ -1534,7 +1534,7 @@
    "max": 25,
    "dir": "basso",
    "comune": "Soglia a 2 kHz (orecchio destro)",
-   "spiega": "Volume minimo percepito a 2000 Hz dall'orecchio destro. Normale: ≤25 dB HL.",
+   "spiega": "Volume minimo percepito a 2000 Hz dall'orecchio destro.",
    "area": "udito",
    "disciplina": "Audiologia e Foniatria",
    "lato_richiesto": true
@@ -1547,7 +1547,7 @@
    "max": 25,
    "dir": "basso",
    "comune": "Soglia a 4 kHz (orecchio destro)",
-   "spiega": "Frequenza più colpita dall'ipoacusia da rumore e dall'invecchiamento. Normale: ≤25 dB HL.",
+   "spiega": "Volume minimo percepito a 4000 Hz dall'orecchio destro.",
    "area": "udito",
    "disciplina": "Audiologia e Foniatria",
    "lato_richiesto": true
@@ -1573,7 +1573,7 @@
    "max": 25,
    "dir": "basso",
    "comune": "Soglia a 250 Hz (orecchio sinistro)",
-   "spiega": "Volume minimo percepito a 250 Hz dall'orecchio sinistro. Normale: ≤25 dB HL.",
+   "spiega": "Volume minimo percepito a 250 Hz dall'orecchio sinistro.",
    "area": "udito",
    "disciplina": "Audiologia e Foniatria",
    "lato_richiesto": true
@@ -1586,7 +1586,7 @@
    "max": 25,
    "dir": "basso",
    "comune": "Soglia a 500 Hz (orecchio sinistro)",
-   "spiega": "Volume minimo percepito a 500 Hz dall'orecchio sinistro. Normale: ≤25 dB HL.",
+   "spiega": "Volume minimo percepito a 500 Hz dall'orecchio sinistro.",
    "area": "udito",
    "disciplina": "Audiologia e Foniatria",
    "lato_richiesto": true
@@ -1599,7 +1599,7 @@
    "max": 25,
    "dir": "basso",
    "comune": "Soglia a 1 kHz (orecchio sinistro)",
-   "spiega": "Volume minimo percepito a 1000 Hz dall'orecchio sinistro. Normale: ≤25 dB HL.",
+   "spiega": "Volume minimo percepito a 1000 Hz dall'orecchio sinistro.",
    "area": "udito",
    "disciplina": "Audiologia e Foniatria",
    "lato_richiesto": true
@@ -1612,7 +1612,7 @@
    "max": 25,
    "dir": "basso",
    "comune": "Soglia a 2 kHz (orecchio sinistro)",
-   "spiega": "Volume minimo percepito a 2000 Hz dall'orecchio sinistro. Normale: ≤25 dB HL.",
+   "spiega": "Volume minimo percepito a 2000 Hz dall'orecchio sinistro.",
    "area": "udito",
    "disciplina": "Audiologia e Foniatria",
    "lato_richiesto": true
@@ -1625,7 +1625,7 @@
    "max": 25,
    "dir": "basso",
    "comune": "Soglia a 4 kHz (orecchio sinistro)",
-   "spiega": "Frequenza più colpita dall'ipoacusia. Normale: ≤25 dB HL.",
+   "spiega": "Volume minimo percepito a 4000 Hz dall'orecchio sinistro.",
    "area": "udito",
    "disciplina": "Audiologia e Foniatria",
    "lato_richiesto": true
@@ -1651,7 +1651,7 @@
    "max": 25,
    "dir": "basso",
    "comune": "Perdita uditiva media — orecchio destro",
-   "spiega": "Media della soglia a 500, 1000, 2000 e 4000 Hz per l'orecchio destro. Normale: ≤25 dB HL.",
+   "spiega": "Media della soglia a 500, 1000, 2000 e 4000 Hz per l'orecchio destro.",
    "area": "udito",
    "disciplina": "Audiologia e Foniatria",
    "lato_richiesto": true
@@ -1664,7 +1664,7 @@
    "max": 25,
    "dir": "basso",
    "comune": "Perdita uditiva media — orecchio sinistro",
-   "spiega": "Media della soglia a 500, 1000, 2000 e 4000 Hz per l'orecchio sinistro. Normale: ≤25 dB HL.",
+   "spiega": "Media della soglia a 500, 1000, 2000 e 4000 Hz per l'orecchio sinistro.",
    "area": "udito",
    "disciplina": "Audiologia e Foniatria",
    "lato_richiesto": true
@@ -1781,7 +1781,7 @@
    "max": 21,
    "dir": "dentro",
    "comune": "Pressione interna dell'occhio destro",
-   "spiega": "Aumentata nel glaucoma. Si misura in mmHg; sopra 21 si monitora con attenzione.",
+   "spiega": "La pressione dentro l'occhio destro, in mmHg.",
    "area": "vista",
    "disciplina": "Oculistica",
    "lato_richiesto": true
@@ -1794,7 +1794,7 @@
    "max": 21,
    "dir": "dentro",
    "comune": "Pressione interna dell'occhio sinistro",
-   "spiega": "Come il destro, ma per l'occhio sinistro.",
+   "spiega": "La pressione dentro l'occhio sinistro, in mmHg.",
    "area": "vista",
    "disciplina": "Oculistica",
    "lato_richiesto": true
@@ -1853,7 +1853,7 @@
    "max": 1,
    "dir": "alto",
    "comune": "Densità ossea al femore",
-   "spiega": "Confronta la densità dell'osso con quella di un adulto sano. Sotto −1,0 è osteopenia, sotto −2,5 è osteoporosi.",
+   "spiega": "Confronta la densità dell'osso del femore con quella di un giovane adulto, in deviazioni standard.",
    "area": "ossa",
    "disciplina": "Ortopedia",
    "lato_richiesto": false
@@ -1879,7 +1879,7 @@
    "max": null,
    "dir": "alto",
    "comune": "Forza della presa della mano",
-   "spiega": "Forza muscolare misurata con dinamometro (kg). Valori bassi per l'età indicano sarcopenia.",
+   "spiega": "La forza della stretta della mano, misurata con un dinamometro (kg).",
    "area": "ossa",
    "disciplina": "Fisiatria",
    "lato_richiesto": false
@@ -1892,7 +1892,7 @@
    "dir": "basso",
    "maxScala": null,
    "comune": "Test Alzarsi e Camminare",
-   "spiega": "Secondi per alzarsi da una sedia, fare tre metri, tornare e rimettersi a sedere. Sopra 12 secondi il rischio di cadute aumenta.",
+   "spiega": "Secondi per alzarsi da una sedia, fare tre metri, tornare e rimettersi a sedere.",
    "area": "ossa",
    "disciplina": "Fisiatria",
    "lato_richiesto": false
@@ -1905,7 +1905,7 @@
    "dir": "alto",
    "maxScala": 28,
    "comune": "Test di equilibrio e andatura",
-   "spiega": "Valuta equilibrio e modo di camminare (max 28 punti). Sotto 19: alto rischio cadute; 19–24: rischio moderato.",
+   "spiega": "Considera equilibrio e modo di camminare. Punteggio da 0 a 28.",
    "area": "ossa",
    "disciplina": "Fisiatria",
    "lato_richiesto": false
@@ -1945,7 +1945,7 @@
    "tipo": "testo",
    "um": "",
    "comune": "Conclusione scritta dal medico",
-   "spiega": "Il giudizio finale, riportato per intero.",
+   "spiega": "La conclusione scritta nel referto, riportata per intero.",
    "area": "sangue",
    "disciplina": "",
    "lato_richiesto": false

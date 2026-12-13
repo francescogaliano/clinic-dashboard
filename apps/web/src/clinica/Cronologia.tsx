@@ -5,10 +5,11 @@
  *   sotto tutto quello che è cambiato (chi, quando, cosa), letto dal registro, che non ha dati clinici:
  *   i nomi li mette l'app con i dati che ha già, e una cosa eliminata resta «eliminata».
  */
+import { MOTIVO_ETI } from './NonSiFa';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { z } from 'zod';
 import { chiama, messaggio } from '../api';
-import { annullabili, esegui as annullaUna, iscriviti } from './annulla';
+import { annullabili, esegui as annullaUna, esiste, iscriviti } from './annulla';
 import { TIPI_EVENTO, corto } from './comuni';
 import type { Comuni } from './Quadro';
 import { Info } from './Parti';
@@ -30,7 +31,7 @@ export function BarraAnnulla({ ricarica, vai }: { ricarica: () => Promise<void>;
   return (
     <div className="ann-barra" role="status">
       <span className="ann-t">{errore ?? (ultima.fatto ? `Annullato: ${ultima.testo.charAt(0).toLowerCase()}${ultima.testo.slice(1)}` : ultima.testo)}</span>
-      {!ultima.fatto && <button type="button" className="ann-btn" onClick={() => { void annullaUna(ultima.id).then(ricarica).catch((x) => setErrore(`Non si è potuto annullare: ${messaggio(x)}`)); }}>Annulla</button>}
+      {!ultima.fatto && esiste(ultima.chiave) && <button type="button" className="ann-btn" onClick={() => { void annullaUna(ultima.id).then(ricarica).catch((x) => setErrore(`Non si è potuto annullare: ${messaggio(x)}`)); }}>Annulla</button>}
       <button type="button" className="ann-storia" onClick={() => { setVisibile(null); vai('cronologia'); }} aria-label="Cronologia">🕘</button>
     </div>
   );
@@ -55,7 +56,7 @@ export function CronologiaPagina({ c }: { c: Comuni }) {
     if (!id) return null;
     const ev = t === 'eventi' ? c.d.eventi.find((x) => x.id === id) : null;
     if (ev) return ev.tit || TIPI_EVENTO[ev.tipo]?.eti || '';
-    const r = t === 'agenda' ? c.d.agenda.find((x) => x.id === id) : t === 'farmaci' ? c.d.farmaci.find((x) => x.id === id)
+    const r = t === 'agenda' ? (c.d.agenda.find((x) => x.id === id) ?? c.d.nonSiFa.find((x) => x.id === id)) : t === 'farmaci' ? c.d.farmaci.find((x) => x.id === id)
       : t === 'condizioni' ? c.d.condizioni.find((x) => x.id === id) : t === 'documenti' ? c.d.documenti.find((x) => x.id === id) : null;
     return r ? ('tit' in r ? r.tit : 'nome' in r ? r.nome : 'etichetta' in r ? (r as { etichetta: string }).etichetta : '') || null : null;
   };
@@ -63,7 +64,7 @@ export function CronologiaPagina({ c }: { c: Comuni }) {
     const [t, id] = risorsa.split('/');
     if (!id) return undefined;
     if (t === 'eventi' && c.d.eventi.some((x) => x.id === id)) return () => c.vai('storia', id);
-    if (t === 'agenda' && c.d.agenda.some((x) => x.id === id)) return () => c.vai('agenda', id);
+    if (t === 'agenda' && (c.d.agenda.some((x) => x.id === id) || c.d.nonSiFa.some((x) => x.id === id))) return () => c.vai('agenda', id);
     if (t === 'farmaci' && c.d.farmaci.some((x) => x.id === id)) return () => c.vai('farmaco', id);
     if (t === 'condizioni' && c.d.condizioni.some((x) => x.id === id)) return () => c.vai('condizione', id);
     return undefined;
@@ -79,8 +80,8 @@ export function CronologiaPagina({ c }: { c: Comuni }) {
           <div className="pt-corpo">
             {pila.slice(0, 10).map((x) => (
               <div key={x.id} className="cr-riga">
-                <span className="cr-t"><b className={x.fatto ? 'annullata' : undefined}>{x.testo}</b><small>{ora(new Date(x.quando).toISOString())}{x.fatto ? ' · annullata' : ''}</small></span>
-                {!x.fatto && <button type="button" className="pt-az" onClick={() => void c.esegui(annullaUna(x.id))}>Annulla</button>}
+                <span className="cr-t"><b className={x.fatto ? 'annullata' : undefined}>{x.testo}</b><small>{ora(new Date(x.quando).toISOString())}{x.fatto ? ' · annullata' : !esiste(x.chiave) ? ' · non c’è più' : ''}</small></span>
+                {!x.fatto && esiste(x.chiave) && <button type="button" className="pt-az" onClick={() => void c.esegui(annullaUna(x.id))}>Annulla</button>}
               </div>))}
           </div>
         </section>)}
@@ -101,6 +102,7 @@ export function CronologiaPagina({ c }: { c: Comuni }) {
               : parti[2] === 'richieste' ? `cambiati i valori richiesti di ${q}`
               : dt.fatto ? `segnato fatto ${q}` : dt.fissato ? `fissato il giorno di ${q}` : dt.sfissato ? `${q} torna da prenotare`
               : dt.riaperto ? `${q} torna da fare` : dt.scollegato ? `${q} staccato dalla registrazione` : dt.torna_da_fare ? `${q} non era stato fatto: tolta la registrazione`
+              : dt.non_si_fa ? `${q} non si farà (${(MOTIVO_ETI[String(dt.non_si_fa)] ?? '').toLowerCase()})` : dt.si_fa ? `${q} rimesso da fare`
               : dt.da_impegno ? `registrato ${q}` : dt.da_evento ? `${q} rimesso in agenda` : dt.sospeso ? `sospesa ${q}` : dt.ripreso ? `ripresa ${q}` : dt.unito ? `unito un doppione in ${q}`
               : `${AZIONE[v.azione] ?? v.azione} ${q}`;
             const dentro = <><span className="cr-ico" aria-hidden="true">{parti[2] === 'dosi' ? '💊' : ico}</span>

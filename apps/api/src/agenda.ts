@@ -3,7 +3,7 @@
  * packages/shared per le regole (data contro entro, note contro porta, per_id).
  */
 import { Hono } from 'hono';
-import { ChiudiImpegno, FissaImpegno, ModificaImpegno, NuovoImpegno, TIPI_CON_PASSAGGI, type Allegato, type Impegno } from '@quadro/shared';
+import { ChiudiImpegno, FissaImpegno, ModificaImpegno, NonSiFa, NuovoImpegno, TIPI_CON_PASSAGGI, type Allegato, type Impegno } from '@quadro/shared';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { nuovoId } from './cripto';
@@ -22,14 +22,15 @@ async function caricaImpegni(db: D1Database, personaId: string, opz: { soloId?: 
   const cond = ['s.persona_id = ?'];
   const val: string[] = [personaId];
   if (opz.soloId) { cond.push('s.id = ?'); val.push(opz.soloId); }
-  if (opz.stato === 'aperti') cond.push('s.fatto = 0');
+  if (opz.stato === 'aperti') cond.push('s.fatto = 0 AND s.non_si_fa IS NULL');
   if (opz.stato === 'fatti') cond.push('s.fatto = 1');
   const w = cond.join(' AND ');
   const [base, aree, all] = await db.batch([
     // aperti: prima i più vicini (data fissata o finestra), senza data in fondo; fatti: dal più recente
     db.prepare(`SELECT s.id, s.tit, s.tipo, s.disciplina, s.data, s.entro, s.ora, s.dove, s.chi, s.note, s.porta, s.domande,
                 s.origine_id, s.per_id, s.medico_id, s.fatto, s.evento_id, s.fatto_il, s.canale, s.priorita,
-                s.preparazione, s.indirizzo, s.telefono, s.codice, s.nre, s.nre_scade, s.accompagna, s.costo_cent FROM scadenze s WHERE ${w}
+                s.preparazione, s.indirizzo, s.telefono, s.codice, s.nre, s.nre_scade, s.accompagna, s.costo_cent,
+                s.non_si_fa, s.non_si_fa_motivo, s.non_si_fa_nota FROM scadenze s WHERE ${w}
                 ORDER BY s.fatto, CASE WHEN s.fatto = 0 THEN COALESCE(s.data, s.entro) IS NULL END,
                          CASE WHEN s.fatto = 0 THEN COALESCE(s.data, s.entro) END,
                          CASE WHEN s.fatto = 1 THEN COALESCE(s.data, s.entro) END DESC, s.id`).bind(...val),
@@ -210,8 +211,9 @@ agenda.post('/agenda/:id/fissa', limiteJson, async (c) => {
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const f = d.data;
   if (f.medico_id && !(await dellaPersona(c.env.DB, 'medici', f.medico_id, acc.personaId))) return c.json({ errore: 'Medico non valido' }, 400);
-  const st = await c.env.DB.prepare('SELECT fatto FROM scadenze WHERE id = ?').bind(id).first<{ fatto: number }>();
+  const st = await c.env.DB.prepare('SELECT fatto, non_si_fa FROM scadenze WHERE id = ?').bind(id).first<{ fatto: number; non_si_fa: string | null }>();
   if (st?.fatto) return c.json({ errore: "È già segnato fatto: per cambiare il giorno, correggilo nella visita (o nell'esame) registrata" }, 400);
+  if (st?.non_si_fa) return c.json({ errore: "È segnato «non si farà»: prima rimettilo da fare" }, 400);
   if (f.data < oggiRoma()) return c.json({ errore: "Quel giorno è già passato: se è stato fatto, segnalo fatto; se è stato spostato, metti il giorno nuovo" }, 400);
   await c.env.DB.batch([
     c.env.DB.prepare(`UPDATE scadenze SET data = ?, entro = NULL, ora = ?, dove = COALESCE(?, dove), chi = COALESCE(?, chi), medico_id = COALESCE(?, medico_id),
@@ -242,6 +244,39 @@ agenda.post('/agenda/:id/sfissa', async (c) => {
   return c.json(agg);
 });
 
+/**
+ * «Non si farà più» (0026): l'impegno resta, chiuso con il motivo (il referto non arriverà, il medico
+ * ha detto che non serve, abbiamo deciso di non farlo) e il giorno in cui lo si è segnato. Esce da
+ * Oggi e dagli impegni aperti; «si farà» lo rimette da fare com'era.
+ */
+agenda.post('/agenda/:id/non-si-fa', limiteJson, async (c) => {
+  const id = c.req.param('id');
+  const acc = await accessoRiga(c, 'scadenze', id, 'scrivere');
+  if (acc instanceof Response) return acc;
+  const d = NonSiFa.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  const s = await c.env.DB.prepare('SELECT fatto, non_si_fa FROM scadenze WHERE id = ?').bind(id).first<{ fatto: number; non_si_fa: string | null }>();
+  if (s?.fatto) return c.json({ errore: "È già segnato fatto: se non è stato fatto, prima rimettilo da fare" }, 400);
+  await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE scadenze SET non_si_fa = ?, non_si_fa_motivo = ?, non_si_fa_nota = ? WHERE id = ?').bind(oggiRoma(), d.data.motivo, d.data.nota, id),
+    voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'agenda/' + id, dettaglio: { non_si_fa: d.data.motivo } }),
+  ]);
+  const [agg] = await caricaImpegni(c.env.DB, acc.personaId, { soloId: id, stato: 'tutti' });
+  return c.json(agg);
+});
+
+agenda.post('/agenda/:id/si-fa', async (c) => {
+  const id = c.req.param('id');
+  const acc = await accessoRiga(c, 'scadenze', id, 'scrivere');
+  if (acc instanceof Response) return acc;
+  await c.env.DB.batch([
+    c.env.DB.prepare("UPDATE scadenze SET non_si_fa = NULL, non_si_fa_motivo = '', non_si_fa_nota = '' WHERE id = ?").bind(id),
+    voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'agenda/' + id, dettaglio: { si_fa: true } }),
+  ]);
+  const [agg] = await caricaImpegni(c.env.DB, acc.personaId, { soloId: id, stato: 'tutti' });
+  return c.json(agg);
+});
+
 /** Chiude l'impegno, facoltativamente con l'evento (della stessa persona) che l'ha soddisfatto. */
 agenda.post('/agenda/:id/fatto', limiteJson, async (c) => {
   const id = c.req.param('id');
@@ -251,9 +286,10 @@ agenda.post('/agenda/:id/fatto', limiteJson, async (c) => {
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   if (d.data.evento_id && !(await dellaPersona(c.env.DB, 'eventi', d.data.evento_id, acc.personaId))) return c.json({ errore: 'Evento non valido' }, 400);
   const oggi = oggiRoma();
-  const s1 = await c.env.DB.prepare('SELECT fatto, tipo FROM scadenze WHERE id = ?').bind(id).first<{ fatto: number; tipo: string }>();
+  const s1 = await c.env.DB.prepare('SELECT fatto, tipo, non_si_fa FROM scadenze WHERE id = ?').bind(id).first<{ fatto: number; tipo: string; non_si_fa: string | null }>();
   let dataFatto = oggi;
   if (s1?.fatto) return c.json({ errore: "È già segnato fatto" }, 400);
+  if (s1?.non_si_fa) return c.json({ errore: "È segnato «non si farà»: prima rimettilo da fare" }, 400);
   if (d.data.evento_id) {
     // una stessa visita (o esame) puo' chiudere piu' impegni: un doppione, o due cose fatte in una volta sola
     const ev = await c.env.DB.prepare('SELECT data, tipo FROM eventi WHERE id = ?').bind(d.data.evento_id).first<{ data: string; tipo: string }>();

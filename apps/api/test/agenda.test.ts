@@ -625,3 +625,41 @@ describe('analisi della logica, quarto giro (11/12): il ritorno non perde niente
     expect((await a.c.patch(`/api/eventi/${fe.evento_id}`, { tipo: 'imaging' })).status).toBe(200);
   });
 });
+
+describe('agenda: «non si farà più» (0026)', () => {
+  it('chiude l\'impegno con il motivo, lo toglie dagli aperti, non si può segnare fatto né fissare; «si farà» lo rimette com\'era', async () => {
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const { c, persona, nuovo } = await prepara(anna);
+    const i = await nuovo({ tit: 'Ritirare il referto', tipo: 'altro', entro: '2026-12-20' });
+    expect((await c.post(`/api/agenda/${i.id}/non-si-fa`, { motivo: 'pigrizia' })).status).toBe(400);
+    const r = await c.post(`/api/agenda/${i.id}/non-si-fa`, { motivo: 'referto_perso', nota: 'Il centro l\'ha perso' });
+    expect(r.status).toBe(200);
+    // la risposta è ciò che è SALVATO (riletto dal database)
+    const s = Impegno.parse(await r.json());
+    expect(s).toMatchObject({ non_si_fa: '2026-12-10', non_si_fa_motivo: 'referto_perso', non_si_fa_nota: 'Il centro l\'ha perso', fatto: false, entro: '2026-12-20' });
+    const aperti = Impegno.array().parse(await (await c.get(`/api/persone/${persona.id}/agenda`)).json());
+    expect(aperti.some((x) => x.id === i.id)).toBe(false);
+    const tutti = Impegno.array().parse(await (await c.get(`/api/persone/${persona.id}/agenda?stato=tutti`)).json());
+    expect(tutti.find((x) => x.id === i.id)?.non_si_fa).toBe('2026-12-10');
+    expect((await c.post(`/api/agenda/${i.id}/fatto`, {})).status).toBe(400);
+    expect((await c.post(`/api/agenda/${i.id}/fissa`, { data: '2026-12-22' })).status).toBe(400);
+    const v = b.sqlite.prepare("SELECT dettaglio FROM registro_accessi WHERE azione = 'modifica' AND risorsa = ? ORDER BY quando DESC").get(`agenda/${i.id}`) as { dettaglio: string };
+    expect(v.dettaglio).toContain('referto_perso');
+    expect(v.dettaglio).not.toContain('perso\'');
+    const t = Impegno.parse(await (await c.post(`/api/agenda/${i.id}/si-fa`)).json());
+    expect(t).toMatchObject({ non_si_fa: null, non_si_fa_motivo: '', non_si_fa_nota: '', entro: '2026-12-20', fatto: false });
+    expect((await c.post(`/api/agenda/${i.id}/fatto`, {})).status).toBe(200);
+    // segnato fatto, non può più diventare «non si farà»
+    expect((await c.post(`/api/agenda/${i.id}/non-si-fa`, { motivo: 'deciso' })).status).toBe(400);
+  });
+
+  it('un altro spazio non lo può chiudere né riaprire', async () => {
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const { nuovo } = await prepara(anna);
+    const i = await nuovo({ tit: 'Visita', tipo: 'visita' });
+    const bruno = await entraConConsensi(b, 'bruno@esempio.it');
+    const cb = client(b, bruno.cookie);
+    expect((await cb.post(`/api/agenda/${i.id}/non-si-fa`, { motivo: 'deciso' })).status).toBe(404);
+    expect((await cb.post(`/api/agenda/${i.id}/si-fa`)).status).toBe(404);
+  });
+});

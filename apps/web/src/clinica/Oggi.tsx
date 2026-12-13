@@ -10,13 +10,15 @@
 import { DomandeMedico } from './QuadroClinico';
 import { FoglioPrenotato, FoglioSapere } from './Impegno';
 import { useMenuCosa } from './MenuCosa';
+import { TondoMedico, areaMedico } from './Medico';
+import { CalendarioMese } from './Mese';
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Farmaco, Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto, gg, oggiIso } from './comuni';
 import { azioni } from './dati';
 import { autonomia, previsteIl, residuo } from './scorte';
 import { titoloDoc } from './Documenti';
-import { ORIZZONTE, frase, inFila, settimaneDelMese, type Cosa, type Stato } from './oggi';
+import { ORIZZONTE, frase, inFila, type Cosa, type Stato } from './oggi';
 import type { Comuni } from './Quadro';
 
 type Props = Comuni & { fatto: (id: string) => void };
@@ -109,13 +111,12 @@ export function Oggi(props: Props) {
             <span><i className="og-pal-mini" style={{ borderColor: 'var(--male)', background: 'var(--male-bg)' }} />in ritardo</span>
             <span><i className="og-pal-mini" style={{ borderColor: 'var(--terapia)', borderWidth: 2.5 }} />oggi</span>
             <span><i className="og-pal-mini" style={{ borderStyle: 'dashed', borderColor: 'var(--ink-2)' }} />in programma</span>
-            <span>colore del tipo: <i className="og-dot" style={{ background: 'var(--visita)' }} />visita <i className="og-dot" style={{ background: 'var(--esame)' }} />esame <i className="og-dot" style={{ background: 'var(--terapia)' }} />cura</span>
           </div>
           <button type="button" className="og-cal-apri" aria-expanded={cal} onClick={() => setCal(!cal)}>
-            <span style={{ flex: 1 }}>{cal ? 'Chiudi il calendario' : `Apri il calendario di ${giorno(oggi).toLocaleDateString('it-IT', { month: 'long' })}`}</span>
+            <span style={{ flex: 1 }}>{cal ? 'Chiudi il calendario' : 'Apri il calendario: tocca un giorno per vedere cosa c’è'}</span>
             <span aria-hidden="true" style={{ transform: cal ? 'rotate(180deg)' : undefined }}>▾</span>
           </button>
-          {cal && <Calendario cose={cose} oggi={oggi} scelta={cosa?.k} scegli={scegli} c={props} />}
+          {cal && <CalendarioMese c={props} compatto />}
         </section>
 
         {cosa && <Scheda key={cosa.k} cosa={cosa} pos={i} n={cose.length} c={props} fatto={fatto}
@@ -187,32 +188,6 @@ function Linea({ cose, scelta, scegli, c }: { cose: Cosa[]; scelta?: string; sce
       })}
     </div>
     {premuto.menu}</>
-  );
-}
-
-function Calendario({ cose, oggi, scelta, scegli, c }: { cose: Cosa[]; oggi: string; scelta?: string; scegli: (k: string) => void; c: Comuni }) {
-  const per = new Map<string, Cosa[]>();
-  cose.forEach((x) => per.set(x.quando, [...(per.get(x.quando) ?? []), x]));
-  return (
-    <div className="og-cal">
-      <div className="og-cal-g" aria-hidden="true">{['L', 'M', 'M', 'G', 'V', 'S', 'D'].map((x, i) => <span key={i}>{x}</span>)}</div>
-      {settimaneDelMese(oggi).map((sett, r) => (
-        <div key={r} className="og-cal-r">
-          {sett.map((g, k) => {
-            if (!g) return <span key={k} />;
-            const qui = per.get(g) ?? [], prima = qui[0];
-            const rit = qui.some((x) => x.stato === 'ritardo'), sc = qui.some((x) => x.k === scelta);
-            const num = <span className={`og-cal-n${g === oggi ? ' oggi' : ''}${rit ? ' rit' : ''}${g < oggi ? ' passato' : ''}`}>{Number(g.slice(8))}</span>;
-            const punto = prima && <i className="og-cal-p" style={{ background: prima.stato === 'poi' ? 'transparent' : COL_STATO[prima.stato],
-              border: prima.stato === 'poi' ? `2px solid ${TIPI_EVENTO[aspetto(prima, c).tipo]?.colore ?? 'var(--nota)'}` : undefined }} />;
-            return prima
-              ? <button key={k} type="button" className={`og-cal-c${rit ? ' rit' : ''}${sc ? ' sc' : ''}`} aria-pressed={sc}
-                  aria-label={`${lungo(g)}: ${qui.map((x) => aspetto(x, c).tit).join(', ')}`} onClick={() => scegli(prima.k)}>{num}{punto}</button>
-              : <span key={k} className="og-cal-c">{num}</span>;
-          })}
-        </div>
-      ))}
-    </div>
   );
 }
 
@@ -292,7 +267,7 @@ function Impegno5W({ s, c, cosa, apri }: { s: Impegno; c: Props; cosa: Cosa; apr
       {(dove || fuori) && <Riga5W w="Dove" ico={I.dove} manca={!dove} azione={c.puoScrivere ? { t: dove ? 'Cambia' : 'Aggiungi', f: quandoF } : undefined}>
         {dove || 'Non è scritto dove'}{s.telefono && <> · <a href={`tel:${s.telefono.replace(/\s/g, '')}`} onClick={(e) => e.stopPropagation()}>📞 {s.telefono}</a></>}</Riga5W>}
       {(s.accompagna || con || fuori) && (
-        <Riga5W w="Chi" ico={I.chi} manca={fuori && !s.accompagna} azione={fuori && !s.accompagna && c.puoScrivere ? { t: 'Decidi', f: sapereF } : undefined}>
+        <Riga5W w="Chi" ico={medico ? <TondoMedico nome={medico.nome} area={areaMedico(medico.id, medico.specialita, c.d)} aree={c.aree} /> : I.chi} manca={fuori && !s.accompagna} azione={fuori && !s.accompagna && c.puoScrivere ? { t: 'Decidi', f: sapereF } : undefined}>
           {s.accompagna ? (s.tipo === 'altro' ? `Se ne occupa ${s.accompagna}` : `Va ${s.accompagna}`) : fuori ? 'Non è deciso chi va' : ''}{con && <>{s.accompagna || fuori ? ' · ' : ''}con {con}</>}
         </Riga5W>)}
       {(serve || fuori) && <Riga5W w="Cosa serve" ico={I.serve} manca={!serve} azione={!serve && c.puoScrivere ? { t: 'Aggiungi', f: sapereF } : undefined}>{serve || 'Non è scritto cosa portare'}</Riga5W>}

@@ -850,6 +850,10 @@ export const FissaImpegno = z.object({
   telefono: CampiImpegno.shape.telefono.optional(),
   codice: CampiImpegno.shape.codice.optional(),
 });
+/** «Non si farà più» (0026): resta nello storico con il motivo; gli stessi valori stanno nel database. */
+export const MOTIVI_NON_SI_FA = ['referto_perso', 'non_serve', 'deciso', 'altro'] as const;
+export const NonSiFa = z.object({ motivo: z.enum(MOTIVI_NON_SI_FA), nota: Testo(2000).default('') });
+
 /** Chiusura: facoltativamente con l'evento (visita, esame) che l'ha soddisfatto. */
 export const ChiudiImpegno = z.object({
   evento_id: z.string().max(60).nullable().default(null),
@@ -869,6 +873,8 @@ export const Impegno = z.object({
   canale: z.enum(['', ...CANALI]), priorita: z.enum(['', ...PRIORITA]), passaggi: z.array(Passaggio),
   preparazione: z.string(), indirizzo: z.string(), telefono: z.string(), codice: z.string(),
   nre: z.string(), nre_scade: z.string().nullable(), accompagna: z.string(), costo_cent: z.number().nullable(),
+  /* 0026: chiuso come «non si farà» (il giorno in cui è stato segnato), con il motivo */
+  non_si_fa: z.string().nullable(), non_si_fa_motivo: z.enum(['', ...MOTIVI_NON_SI_FA]), non_si_fa_nota: z.string(),
 });
 export type Impegno = z.infer<typeof Impegno>;
 

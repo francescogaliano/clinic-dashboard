@@ -71,7 +71,10 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
   const aree = useMemo(() => mappaAree(d?.aree ?? []), [d]);
   useEffect(() => { impostaDati(d); }, [d]);
   const esegui = useCallback(async (p: Promise<unknown>) => {
-    try { await p; await ricarica(); } catch (x) { setErrore(messaggio(x)); }
+    try { await p; await ricarica(); } catch (x) {
+      const m = messaggio(x);
+      setErrore(/^non trovat/i.test(m.trim()) ? 'Non si trova più: forse nel frattempo è stato eliminato.' : m);
+    }
   }, [ricarica]);
 
   /* Tasto indietro del telefono e del browser: ogni sezione e ogni finestra aperta sono un passo
@@ -177,7 +180,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
   const vai = (t: string, id?: string) => {
     // un dettaglio preciso si apre nel pannello, da ovunque (anche da un altro pannello)
     if (id && d && t === 'storia' && d.eventi.some((e) => e.id === id)) { apriVoce({ cosa: 'evento', id }); return; }
-    if (id && d && t === 'agenda' && d.agenda.some((s) => s.id === id)) { apriVoce({ cosa: 'impegno', id }); return; }
+    if (id && d && t === 'agenda' && trovaImpegno(d, id)) { apriVoce({ cosa: 'impegno', id }); return; }
     if (id && t === 'percorso') { apriVoce({ cosa: 'percorso', id }); return; }
     if (id && t === 'valore') { apriVoce({ cosa: 'valore', id }); return; }
     if (t === 'diario') { apriVoce({ cosa: 'diario', id: id ?? 'sciolto' }); return; }
@@ -209,8 +212,19 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
   const chiudiModulo = () => { if ((history.state as Stato | null)?.modulo) history.back(); else setModulo(null); };
   const nuovo = (cosa: string) => apri({ cosa, id: null });
   const modifica = (cosa: string, id: string) => apri({ cosa, id });
-  const fatto = (id: string) => void esegui(azioni.fatto(id));
-  const comuni = d ? { d, aree, vai, nuovo, modifica, esegui, fuoco, puoScrivere, nomi } : null;
+  /* «Segna fatto» da Oggi: dopo, si apre subito la scheda di ciò che è stato fatto (la visita o l'esame
+     registrati), con la barra «Annulla» e la prima cosa che manca: la cosa non sparisce da sotto il dito. */
+  const fatto = (id: string) => void (async () => {
+    try {
+      await azioni.fatto(id);
+      const nuovi = await caricaTutto(persona.id);
+      setD(nuovi); setErrore(undefined);
+      const ev = nuovi.agenda.find((x) => x.id === id)?.evento_id;
+      apriVoce(ev ? { cosa: 'evento', id: ev } : { cosa: 'impegno', id });
+    } catch (x) { setErrore(messaggio(x)); }
+  })();
+  const aggiungiIl = (giorno: string) => apri({ cosa: 'scegli', id: null, giorno });
+  const comuni = d ? { d, aree, vai, nuovo, modifica, esegui, fuoco, puoScrivere, nomi, aggiungiIl } : null;
 
   const nomeCompleto = [persona.nome, persona.cognome].filter(Boolean).join(' ');
   const foglioChi = modulo && (COSE_CHI as readonly string[]).includes(modulo.cosa);
@@ -250,7 +264,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
         </nav>
       </header>
       <main>
-        {errore && <div className="alrt" role="alert">{errore}</div>}
+        {errore && <div className="alrt alrt-chiudi" role="alert"><span>{errore}</span><button type="button" className="icon" aria-label="chiudi l'avviso" onClick={() => setErrore(undefined)}>✕</button></div>}
         {!d && !errore && <p className="empty">Carico il quadro…</p>}
         {comuni && cerca && <Ricerca {...comuni} testo={cerca} />}
         {comuni && !cerca && <>
@@ -299,9 +313,9 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
 function testaVoce(v: Voce | null, c: Comuni): { titolo: string; sotto?: string; banda?: Banda } {
   const d = c.d;
   if (!v) return { titolo: '' };
-  if (v.cosa === 'impegno') { const s = d.agenda.find((x) => x.id === v.id); if (s) return bandaImpegno(s, c); }
+  if (v.cosa === 'impegno') { const s = trovaImpegno(d, v.id); if (s) return bandaImpegno(s, c); }
   if (v.cosa === 'evento') { const e = d.eventi.find((x) => x.id === v.id); if (e && TIPI_SCHEDA.includes(e.tipo)) return bandaEvento(e, c); return { titolo: e ? `${TIPI_EVENTO[e.tipo]?.eti ?? 'Evento'} · ${corto(e.data)}` : 'Evento' }; }
-  if (v.cosa === 'impegno') { const s = d.agenda.find((x) => x.id === v.id); return { titolo: s ? `${TIPI_EVENTO[s.tipo]?.eti ?? 'Impegno'} · ${s.fatto ? 'fatto' : s.data ? corto(s.data) : 'da fissare'}` : 'Impegno' }; }
+  if (v.cosa === 'impegno') { const s = trovaImpegno(d, v.id); return { titolo: s ? `${TIPI_EVENTO[s.tipo]?.eti ?? 'Impegno'} · ${s.non_si_fa ? 'non si farà' : s.fatto ? 'fatto' : s.data ? corto(s.data) : 'da fissare'}` : 'Impegno' }; }
   const nomeP = d.nomiPercorso.get(v.id) ?? d.eventi.find((x) => x.id === v.id)?.tit ?? '';
   if (v.cosa === 'percorso') {
     const p = percorsi(d).find((x) => x.radice.id === v.id);
@@ -328,7 +342,7 @@ function testaVoce(v: Voce | null, c: Comuni): { titolo: string; sotto?: string;
 function ContenutoVoce({ v, c, chiudi }: { v: Voce; c: Comuni; chiudi: () => void }) {
   const via = <p className="empty">Non c'è più.</p>;
   if (v.cosa === 'evento') { const e = c.d.eventi.find((x) => x.id === v.id); if (e && TIPI_SCHEDA.includes(e.tipo)) return <SchedaEvento e={e} c={c} />; return e ? <DettaglioEvento e={e} c={c} chiudi={chiudi} /> : via; }
-  if (v.cosa === 'impegno') { const s = c.d.agenda.find((x) => x.id === v.id); return s ? <SchedaImpegno s={s} c={c} chiudiFoglio={chiudi} /> : via; }
+  if (v.cosa === 'impegno') { const s = trovaImpegno(c.d, v.id); return s ? <SchedaImpegno s={s} c={c} chiudiFoglio={chiudi} /> : via; }
   if (v.cosa === 'percorso') return <PercorsoPagina c={c} radice={v.id} chiudi={chiudi} nelPannello />;
   if (v.cosa === 'collega') return <CollegaPercorso c={c} radice={v.id} chiudi={chiudi} />;
   if (v.cosa === 'diario') return <DiarioPagina c={c} />;
@@ -343,9 +357,14 @@ function ContenutoVoce({ v, c, chiudi }: { v: Voce; c: Comuni; chiudi: () => voi
 
 const vuoto = (d: Dati) => !d.eventi.length && !d.agenda.length && !d.farmaci.length && !d.misure.length && !d.condizioni.length;
 
+/** un impegno aperto, fatto o chiuso come «non si farà» */
+const trovaImpegno = (d: Dati, id: string) => d.agenda.find((x) => x.id === id) ?? d.nonSiFa.find((x) => x.id === id);
+
 export type Comuni = {
   d: Dati; aree: ReturnType<typeof mappaAree>; vai: (tab: string, id?: string) => void; nuovo: (cosa: string) => void;
   modifica: (cosa: string, id: string) => void; esegui: (p: Promise<unknown>) => Promise<void>; fuoco: string | undefined; puoScrivere: boolean;
   /** utente -> nome o email, per «chi ha segnato cosa» */
   nomi: Map<string, string>;
+  /** dal calendario: «Aggiungi» per un giorno preciso, con l'elenco completo e la data già scritta */
+  aggiungiIl?: (giorno: string) => void;
 };

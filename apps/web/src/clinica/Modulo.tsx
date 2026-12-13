@@ -17,7 +17,8 @@ import { FoglioEmergenza, FoglioVisita } from './Fogli';
 import { percorsi } from './Percorsi';
 
 /** `dopo`: i moduli da aprire in fila dopo questo (le decisioni di una visita: diagnosi, cure, esami). */
-export type Richiesta = { cosa: string; id: string | null; dopo?: Richiesta[] };
+/** `giorno`: aggiunto dal calendario per quel giorno (la data va già scritta dove ha senso) */
+export type Richiesta = { cosa: string; id: string | null; dopo?: Richiesta[]; giorno?: string };
 type Valori = Record<string, unknown>;
 type Campo = {
   /** passato: una data che non può essere nel futuro (un evento è già successo) */
@@ -157,14 +158,40 @@ function Testa({ tit, chiudi }: { tit: string; chiudi: () => void }) {
   return <div className="mhead"><h2>{tit}</h2><button type="button" className="icon" onClick={chiudi} aria-label="chiudi" title="chiudi">✕</button></div>;
 }
 
-function Scegli({ chiudi, cambia }: Props) {
+/** Le voci dell'elenco, a gruppi: [titolo, voci] */
+const GRUPPI: [string, [string, string, string, string][]][] = (() => {
+  const out: [string, [string, string, string, string][]][] = [];
+  for (const r of PICKER) { if (!r[1]) out.push([r[0], []]); else out[out.length - 1]![1].push(r); }
+  return out;
+})();
+
+function Scegli({ richiesta, chiudi, cambia }: Props) {
+  /* dal calendario (un giorno preciso) l'elenco è sempre COMPLETO, come dal ＋: cambia solo l'ordine dei
+     gruppi, e la data va dove ha senso (le cose fatte in un giorno passato o oggi, quelle da fare da oggi in poi) */
+  const giorno = richiesta.giorno;
+  const oggi = oggiIso();
+  const quando = giorno ? new Date(`${giorno}T12:00:00`).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+  const gruppi: [string, [string, string, string, string][], boolean][] = !giorno ? GRUPPI.map(([t, v]) => [t, v, false])
+    : (() => {
+      const da = (t: string) => GRUPPI.find((x) => x[0] === t)![1];
+      const futuro = giorno > oggi, passato = giorno < oggi;
+      return [
+        ...(futuro ? [] : [[passato ? `Già fatto ${quando}` : 'Già fatto oggi', da('Già fatto'), true]]),
+        ...(passato ? [] : [[futuro ? `Da fare ${quando}` : 'Da fare oggi', da('Da fare'), true]]),
+        [`Medicine · dal ${quando}`, da('Medicine'), true],
+        ...(futuro ? [['Già fatto (oggi o prima, senza questa data)', da('Già fatto'), false]] : []),
+        ...(passato ? [['Da fare (da oggi in poi, senza questa data)', da('Da fare'), false]] : []),
+        ['Scheda · senza data', da('Scheda'), false],
+      ] as [string, [string, string, string, string][], boolean][];
+    })();
   return (
     <>
-      <Testa tit="Cosa vuoi aggiungere?" chiudi={chiudi} />
+      <Testa tit={giorno ? `Aggiungi · ${quando}` : 'Cosa vuoi aggiungere?'} chiudi={chiudi} />
       <div className="mbody"><div className="picker">
-        {PICKER.map(([k, eti, col, sub]) => !eti
-          ? <div key={k} className="picker-hdr">{k}</div>
-          : <button key={k} onClick={() => cambia({ cosa: k, id: null })}><b><i style={{ background: col }} />{eti}</b><small>{sub}</small></button>)}
+        {gruppi.map(([t, voci, conData]) => [
+          <div key={t} className="picker-hdr">{t}</div>,
+          ...voci.map(([k, eti, col, sub]) => <button key={`${t}${k}`} onClick={() => cambia({ cosa: k, id: null, ...(conData && giorno ? { giorno } : {}) })}><b><i style={{ background: col }} />{eti}</b><small>{sub}</small></button>),
+        ])}
       </div></div>
       <div className="mfoot" />
     </>
@@ -290,7 +317,12 @@ function iniziali(cosa: string, d: Dati): { tipo: string; v: Valori } {
 
 function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato, uscita, cambia, ricarica, apriDopo }: Props) {
   const nuova = richiesta.id === null;
-  const { tipo, v: v0 } = useMemo(() => (nuova ? iniziali(richiesta.cosa, d) : { tipo: richiesta.cosa, v: {} }), [nuova, richiesta.cosa, d]);
+  const { tipo, v: v0 } = useMemo(() => {
+    if (!nuova) return { tipo: richiesta.cosa, v: {} };
+    const x = iniziali(richiesta.cosa, d);
+    /* dal calendario: una medicina che inizia quel giorno */
+    return richiesta.giorno && x.tipo === 'farmaci' ? { ...x, v: { ...x.v, dal: richiesta.giorno } } : x;
+  }, [nuova, richiesta.cosa, richiesta.giorno, d]);
   const spec = MODULI[tipo]!;
   const esistente = useMemo(() => (nuova ? null : (spec.lista(d).find((x) => x.id === richiesta.id) as Valori | undefined) ?? null), [nuova, spec, d, richiesta.id]);
   const partenza: Valori = esistente ?? v0;

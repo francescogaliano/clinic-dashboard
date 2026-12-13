@@ -12,6 +12,7 @@
  *   → dettagli chiusi: modifiche a pezzi, ognuna con i suoi controlli; il modulo intero solo come link.
  * Regola 5: i valori si mostrano come stampati, senza colori o giudizi; l'intervallo è quello del referto.
  */
+import { MOTIVO_ETI } from './NonSiFa';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import type { Evento } from '@quadro/shared';
 import { TIPI_EVENTO, corto, gg, numero, oggiIso } from './comuni';
@@ -38,7 +39,7 @@ const err = (m: string) => <p className="im-err" role="alert">{m}</p>;
 /** Che cosa ne è già nato: eventi figli, impegni prescritti ancora aperti, terapie, condizioni. */
 function nati(e: Evento, d: Comuni['d']) {
   const figli = d.eventi.filter((x) => x.origine_id === e.id || x.anche_da.includes(e.id)).sort((a, b) => (a.data < b.data ? -1 : 1));
-  const prescritti = d.agenda.filter((x) => (x.origine_id === e.id || x.anche_da.includes(e.id)) && !x.evento_id);
+  const prescritti = [...d.agenda, ...d.nonSiFa].filter((x) => (x.origine_id === e.id || x.anche_da.includes(e.id)) && !x.evento_id);
   const terapie = d.farmaci.filter((f) => f.origine_id === e.id);
   const condizioni = d.condizioni.filter((x) => x.origine_id === e.id);
   return { figli, prescritti, terapie, condizioni, tanti: figli.length + prescritti.length + terapie.length + condizioni.length };
@@ -173,7 +174,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
     { t: visita ? 'Foto del referto o della lettera' : 'Il documento', s: 'così lo ritrovi quando serve', ok: docs.length > 0, az: ['＋ Foto', carica] as [string, () => void], col: 'var(--nota)' },
   ] : [];
 
-  const statoImpegno = (s: (typeof n.prescritti)[number]) => (s.data ? (gg(s.data) < 0 ? 'passato: fatto?' : `fissato ${corto(s.data)}`) : `da prenotare${s.entro ? ` entro ${corto(s.entro)}` : ''}`);
+  const statoImpegno = (s: (typeof n.prescritti)[number]) => (s.non_si_fa ? `non si farà · ${MOTIVO_ETI[s.non_si_fa_motivo]?.toLowerCase() ?? ''}` : s.data ? (gg(s.data) < 0 ? 'passato: fatto?' : `fissato ${corto(s.data)}`) : `da prenotare${s.entro ? ` entro ${corto(s.entro)}` : ''}`);
 
   return (
     <div className="im" style={{ ['--t' as string]: t.colore }}>
@@ -241,7 +242,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
           azione={puoScrivere ? ['＋ Aggiungi', () => setFoglio('passo')] : null} vuoto="Nessuno ancora: aggiungi cosa è stato deciso."
           voci={[
             ...n.prescritti.map((x) => <Riga key={x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '⏳'} tit={x.tit} sotto={statoImpegno(x)}
-              dopo={<span className={`ml-chip ${x.data && gg(x.data) < 0 ? 'tardi' : 'attesa'}`}>da fare</span>} onClick={() => vai('agenda', x.id)} />),
+              dopo={x.non_si_fa ? <span className="ml-chip">non si farà</span> : <span className={`ml-chip ${x.data && gg(x.data) < 0 ? 'tardi' : 'attesa'}`}>da fare</span>} onClick={() => vai('agenda', x.id)} />),
             ...n.figli.map((x) => <Riga key={x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '•'} tit={x.tit || TIPI_EVENTO[x.tipo]?.eti} sotto={`${TIPI_EVENTO[x.tipo]?.eti ?? ''} · fatto ${corto(x.data)}`}
               dopo={<span className="ml-chip ok">fatto</span>} onClick={() => vai('storia', x.id)} />),
             ...n.terapie.map((f) => <Riga key={f.id} ico="💊" tit={f.nome} sotto={[f.dose, f.freq].filter(Boolean).join(' · ') || 'terapia'}
@@ -256,9 +257,13 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
           info={<><p>Collega questo referto alle diagnosi che riguarda: lo ritroverai nella loro pagina. Un referto può valere per più diagnosi.</p><p>Le proposte vengono da cose registrate: stessa parte del corpo, stesso percorso, o il valore che segui. Quadro non decide: scegli tu.</p></>}
           azione={puoScrivere && visita ? ['＋ Nuova', () => nuovo(`condizioni:da:${e.id}`)] : null}
           voci={diagOrdinate.map(({ p, sua, perche }) => (
-            <Riga key={p.id} ico={aree.icona(p.area)} tit={p.nome} sotto={sua ? 'collegata a questo referto' : perche ? `proposta: ${perche}` : 'nessun legame trovato: collegala se è sua'}
-              dopo={<span className={`ml-chip ${sua ? 'ok' : perche ? 'attesa' : ''}`}>{sua ? '✓ collegata' : '+ collega'}</span>}
-              onClick={puoScrivere ? () => void esegui(sua ? azioni.togliReferto(p.id, e.id) : azioni.collegaReferto(p.id, e.id)) : () => vai('condizione', p.id)} role={puoScrivere ? 'checkbox' : undefined} />))}>
+            /* il tocco sul nome APRE la diagnosi; collegare e scollegare hanno un pulsante loro (un tocco distratto non deve rompere un legame) */
+            <div key={p.id} className="im-r-due">
+              <Riga ico={aree.icona(p.area)} tit={p.nome} sotto={sua ? '✓ collegata a questo referto' : perche ? `proposta: ${perche}` : 'nessun legame trovato: collegala se è sua'} onClick={() => vai('condizione', p.id)} />
+              {puoScrivere && (sua
+                ? <button type="button" className="im-scollega" aria-label={`Scollega ${p.nome} da questo referto`} title="Scollega" onClick={() => void esegui(azioni.togliReferto(p.id, e.id))}>✕</button>
+                : <button type="button" className={`ml-chip ${perche ? 'attesa' : ''} im-collega`} onClick={() => void esegui(azioni.collegaReferto(p.id, e.id))}>+ collega</button>)}
+            </div>))}>
         </Parte>)}
 
       {(docs.length > 0 || puoScrivere) && (

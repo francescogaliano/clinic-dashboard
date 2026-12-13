@@ -216,7 +216,7 @@ export function Corsie({ c, area, anno }: { c: Comuni; area: string; anno: boole
   const inizio = giorno(date[0]!)!;
   for (let m = new Date(inizio.getFullYear(), inizio.getMonth() + 1, 1); gg(m.toISOString().slice(0, 10)) <= g1; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) {
     const iso = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}-01`;
-    mesi.push({ x: px(iso), eti: m.toLocaleDateString('it-IT', { month: 'short' }) + (m.getMonth() === 0 ? ` ${String(m.getFullYear()).slice(2)}` : '') });
+    mesi.push({ x: px(iso), eti: m.toLocaleDateString('it-IT', { month: 'short' }) + (m.getMonth() === 0 ? ` ${m.getFullYear()}` : '') });
   }
   const xo = px(oggiIso());
   xoRif.current = xo;

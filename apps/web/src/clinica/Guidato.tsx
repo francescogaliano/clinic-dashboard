@@ -18,6 +18,7 @@ import { carica, rigaVuota, salvaValori, ValoriReferto, type Props, type RigaVal
 import { cerca, type Prestazione } from './prestazioni';
 import { daChiedere } from './legamiCondizione';
 import { autonomia } from './scorte';
+import { nomeDi, percorsi, percorsoDi } from './Percorsi';
 
 export const GUIDATI = /^(da-visita|da-esame|sentire|promemoria|visita|sentito|esame|imaging|nota|visita-da:.+|esame-da:.+)$/;
 const Id = z.object({ id: z.string() }).passthrough();
@@ -33,6 +34,10 @@ type S = {
   domande: string; aperte: string[]; origine: string; note: string; modalita: string;
   programmati: string[]; giorno: string; dataF: string; oraF: string; testo: string; nonAncora: boolean;
   decisioni: string[]; mesi: string; diagnosi: string[];
+  /* esame e visita chiesti dal medico: si salvano subito con la visita, così non si perdono */
+  esameTit: string; esameEntro: string; visitaTit: string; visitaEntro: string;
+  /* lo stesso medico ha già un percorso: lo si continua ('' = sì, proposto) o no; il controllo nuovo sostituisce quello in agenda? */
+  percorso: string; sostituisce: string;
   /* secondo blocco: promemoria (cosa, medicina, documento), sintomo (durata, cosa è stato fatto), risposte alle domande aperte */
   ricorda: string; farmaco: string; documento: string; durata: string; fatto: string[]; farmacoPreso: string; link: string; risposte: Record<string, string>;
 };
@@ -40,11 +45,13 @@ const VUOTO: S = {
   tit: '', tipo: 'visita', ricetta: '', nre: '', priorita: '', nre_scade: '', quando: '', data: '', ora: '', entroK: '', entro: '',
   dove: '', indirizzo: '', telefono: '', canale: '', codice: '', medico: '', accompagna: '',
   porta: [], portaAltro: '', prep: [], prepAltro: '', domande: '', aperte: [], origine: '', note: '', modalita: '',
-  programmati: [], giorno: '', dataF: '', oraF: '', testo: '', nonAncora: false, decisioni: [], mesi: '', diagnosi: [],
+  programmati: [], giorno: '', dataF: '', oraF: '', testo: '', nonAncora: false, decisioni: [], mesi: '', diagnosi: [], esameTit: '', esameEntro: '', visitaTit: '', visitaEntro: '', percorso: '', sostituisce: '',
   ricorda: '', farmaco: '', documento: '', durata: '', fatto: [], farmacoPreso: '', link: '', risposte: {},
 };
 
 const piu = (giorni: number, da = oggiIso()) => { const t = new Date(`${da}T12:00:00`); t.setDate(t.getDate() + giorni); return t.toISOString().slice(0, 10); };
+/** «Controllo dal cardiologo» resta così; «Visita cardiologica» diventa «Controllo: Visita cardiologica» (mai «Controllo: Controllo…») */
+export const titoloControllo = (tit: string) => { const t = tit.trim(); return /^controll/i.test(t) ? t : t ? `Controllo: ${t}` : 'Controllo'; };
 const piuMesi = (m: number) => { const t = new Date(`${oggiIso()}T12:00:00`); t.setMonth(t.getMonth() + m); return t.toISOString().slice(0, 10); };
 const lungo = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'long' });
 
@@ -86,8 +93,13 @@ export function Guidato({ richiesta, d, personaId, chiudi, salvato, uscita, camb
     origine: daEvento?.id ?? '',
     medico: genere === 'da-visita' && daEvento?.medico_id ? daEvento.medico_id : '',
     modalita: genere === 'sentire' ? 'telefono' : genere === 'sentito' ? 'email' : '',
-    tit: genere === 'sentito' ? '' : genere === 'da-visita' && daEvento ? `Controllo: ${daEvento.tit}` : '',
-  }), [genere, daEvento]);
+    tit: genere === 'sentito' ? '' : genere === 'da-visita' && daEvento ? titoloControllo(daEvento.tit) : '',
+    /* dal calendario: la data del giorno scelto, dove ha senso */
+    ...(richiesta.giorno ? (fatto
+      ? (richiesta.giorno === oggiIso() ? { giorno: 'oggi' } : { giorno: 'altro', dataF: richiesta.giorno })
+      : genere === 'da-visita' || genere === 'da-esame' ? { quando: 'fissata', data: richiesta.giorno }
+      : { entroK: 'data', entro: richiesta.giorno }) : {}),
+  }), [genere, daEvento, fatto, richiesta.giorno]);
   const [s, setS] = useState<S>(partenza);
   const metti = (x: Partial<S>) => setS((v) => ({ ...v, ...x }));
   const [righe, setRighe] = useState<RigaValore[]>([rigaVuota()]);
@@ -99,6 +111,13 @@ export function Guidato({ richiesta, d, personaId, chiudi, salvato, uscita, camb
   /* le domande già passate (Avanti o Salta): la guida non le ripropone */
   const [visti, setVisti] = useState<string[]>([]);
   const titRef = useRef<HTMLInputElement>(null);
+  /* quando una scelta apre un riquadro sotto (quale esame, tra quanto il controllo), lo si porta in vista: sul telefono resterebbe fuori schermo */
+  const decPrima = useRef<string[]>([]);
+  useEffect(() => {
+    const nuova = s.decisioni.find((k) => !decPrima.current.includes(k));
+    decPrima.current = s.decisioni;
+    if (nuova && ['esame', 'visita', 'controllo'].includes(nuova)) setTimeout(() => document.querySelector(`.gd-dec[data-k="${nuova}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+  }, [s.decisioni]);
   useEffect(() => { titRef.current?.focus(); }, []);
   const sporco = JSON.stringify(s) !== JSON.stringify(partenza) || file !== null || righe.some((r) => r.nome.trim());
   const esci = () => (sporco ? setChiedi(true) : chiudi());
@@ -132,6 +151,17 @@ export function Guidato({ richiesta, d, personaId, chiudi, salvato, uscita, camb
     .sort((a, b) => Math.abs(+new Date(a.data ?? a.entro ?? '2100-01-01') - Date.now()) - Math.abs(+new Date(b.data ?? b.entro ?? '2100-01-01') - Date.now())).slice(0, 4) : [];
   const recenti = d.eventi.filter((e) => e.data <= oggi && ['visita', 'esame', 'imaging'].includes(e.tipo)).sort((a, b) => b.data.localeCompare(a.data)).slice(0, 4);
   const attive = d.condizioni.filter((p) => p.stato !== 'risolto');
+  /* lo stesso medico ha già visite o esami: la nuova continua il suo percorso (prova del 13/12: due percorsi del cuore) */
+  const ultimoDelMedico = (genere === 'visita' || genere === 'sentito') && s.medico
+    ? d.eventi.filter((e) => e.medico_id === s.medico && e.data <= oggiIso() && ['visita', 'esame', 'imaging'].includes(e.tipo)).sort((a, b) => b.data.localeCompare(a.data))[0] : undefined;
+  const percorsoMedico = useMemo(() => (ultimoDelMedico ? percorsoDi(percorsi(d)).get(ultimoDelMedico.id) : undefined), [d, ultimoDelMedico]);
+  const nomePercorsoMedico = percorsoMedico ? nomeDi(percorsoMedico, d) : ultimoDelMedico?.tit ?? '';
+  const chiudeImpegno = s.programmati.some((id) => d.agenda.find((a) => a.id === id)?.origine_id);
+  const continua = Boolean(ultimoDelMedico) && !chiudeImpegno && s.percorso !== 'no';
+  /* un controllo già in agenda dallo stesso medico (o dallo stesso percorso): quello nuovo lo sostituisce? */
+  const controlloGia = (genere === 'visita' || genere === 'sentito') ? d.agenda.find((a) => !a.fatto && a.tipo === 'visita' && !s.programmati.includes(a.id)
+    && ((s.medico && a.medico_id === s.medico) || (percorsoMedico && a.origine_id && percorsoMedico.membri.some((m) => m.ev.id === a.origine_id)))) : undefined;
+  const sostituisce = Boolean(controlloGia) && s.decisioni.includes('controllo') && s.sostituisce !== 'no';
 
   /* -------------------------------------------------- le date */
   const prioVera = ['U', 'B', 'D', 'P'].includes(s.priorita) ? s.priorita : '';
@@ -215,6 +245,12 @@ export function Guidato({ richiesta, d, personaId, chiudi, salvato, uscita, camb
     corpo: <><Scelte nome="Entro quando" val={s.entroK} scegli={(k) => metti({ entroK: k, entro: k === 'oggi' ? oggi : k === 'sett' ? piu(7) : k === 'mese' ? piuMesi(1) : '' })}
       opz={[{ k: 'oggi', t: 'Oggi' }, { k: 'sett', t: 'Entro una settimana', s: lungo(piu(7)) }, { k: 'mese', t: 'Entro un mese', s: lungo(piuMesi(1)) }, { k: 'data', t: 'Entro un’altra data' }]} />
       {s.entroK === 'data' && <Testo eti="Entro il" tipo="date" val={s.entro} metti={(x) => metti({ entro: x })} />}</> };
+  P.percorso = { k: 'percorso', w: 'Percorso', ico: 'perche', domanda: 'Fa parte di un percorso?', vuoto: 'Tocca per scegliere', se: true,
+    val: continua ? `Continua «${nomePercorsoMedico}»` : s.percorso === 'no' ? 'No, è una cosa nuova' : null,
+    corpo: <>{ultimoDelMedico && <p className="gd-sotto">{nomeMedico(s.medico)} segue già «{nomePercorsoMedico}»: ultima volta il {corto(ultimoDelMedico.data)}.</p>}
+      <Scelte nome="Percorso" val={continua ? 'si' : 'no'} scegli={(k) => metti({ percorso: k })} opz={[
+        { k: 'si', t: `Sì, continua «${nomePercorsoMedico}»`, s: ultimoDelMedico ? `si attacca dopo «${ultimoDelMedico.tit || TIPI_EVENTO[ultimoDelMedico.tipo]?.eti}» del ${corto(ultimoDelMedico.data)}` : undefined },
+        { k: 'no', t: 'No, è una cosa nuova', s: 'apre un percorso a parte' }]} /></> };
   /* ---- già fatto */
   P.programmato = { k: 'programmato', w: 'Era in programma', ico: 'perche', domanda: 'Era in programma?', vuoto: 'Tocca per scegliere',
     val: s.programmati.length ? `${s.programmati.map((id) => d.agenda.find((a) => a.id === id)?.tit).filter(Boolean).join(' · ')} · si segna fatto` : visti.includes('programmato') ? 'No, è una cosa nuova' : null,
@@ -246,13 +282,28 @@ export function Guidato({ richiesta, d, personaId, chiudi, salvato, uscita, camb
         : <Testo lungo eti="Con parole tue" val={s.testo} metti={(x) => metti({ testo: x })} />}
       {risposte}
     </> };
+  const ENTRO_DEC: Opz[] = [{ k: '1', t: 'Entro 1 mese', s: lungo(piuMesi(1)) }, { k: '2', t: 'Entro 2 mesi', s: lungo(piuMesi(2)) }, { k: '3', t: 'Entro 3 mesi', s: lungo(piuMesi(3)) }, { k: '6', t: 'Entro 6 mesi', s: lungo(piuMesi(6)) }];
   const DECISIONI: Opz[] = [{ k: 'diagnosi', t: 'Ha indicato una diagnosi' }, { k: 'cure', t: 'Ha prescritto o cambiato una cura', s: 'nuova, dose diversa, sospesa' },
     { k: 'esame', t: 'Ha chiesto un esame' }, { k: 'visita', t: 'Ha chiesto un’altra visita' }, { k: 'controllo', t: 'Un controllo tra…' }, { k: 'niente', t: 'Niente di nuovo' }];
   P.deciso = { k: 'deciso', w: 'Cosa ha deciso', ico: 'perche', domanda: 'Cosa ha deciso?', vuoto: 'Diagnosi, cure, esami, controlli', se: true,
-    val: s.decisioni.map((k) => (k === 'controllo' && s.mesi ? `Controllo tra ${s.mesi} mesi` : DECISIONI.find((x) => x.k === k)?.t)).filter(Boolean).join(' · ') || null,
-    corpo: <><Scelte multi nome="Cosa ha deciso" val={s.decisioni} scegli={(k) => metti({ decisioni: k === 'niente' ? ['niente'] : tog(s.decisioni.filter((x) => x !== 'niente'), k) })} opz={DECISIONI} />
-      {s.decisioni.includes('controllo') && <Scelte nome="Tra quanto" val={s.mesi} scegli={(k) => metti({ mesi: k })} opz={['1', '3', '6', '12'].map((m) => ({ k: m, t: `Tra ${m} ${m === '1' ? 'mese' : 'mesi'}`, s: `entro ${lungo(piuMesi(Number(m)))}` }))} />}
-      <p className="gd-sotto">Dopo il salvataggio si aprono uno alla volta, già collegati a questa visita.</p></> };
+    val: s.decisioni.map((k) => (k === 'controllo' && s.mesi ? `Controllo tra ${s.mesi} ${s.mesi === '1' ? 'mese' : 'mesi'}` : k === 'esame' && s.esameTit.trim() ? `Esame: ${s.esameTit.trim()}` : k === 'visita' && s.visitaTit.trim() ? `Visita: ${s.visitaTit.trim()}` : DECISIONI.find((x) => x.k === k)?.t)).filter(Boolean).join(' · ') || null,
+    corpo: <><Scelte multi nome="Cosa ha deciso" val={s.decisioni} scegli={(k) => {
+      const dec = k === 'niente' ? ['niente'] : tog(s.decisioni.filter((x) => x !== 'niente'), k);
+      /* il controllo ha sempre una durata: 6 mesi finché non se ne sceglie un'altra */
+      metti({ decisioni: dec, ...(k === 'controllo' && dec.includes('controllo') && !s.mesi ? { mesi: '6' } : {}) });
+    }} opz={DECISIONI} />
+      {s.decisioni.includes('esame') && <div className="gd-dec" data-k="esame">
+        <Testo eti="Quale esame?" val={s.esameTit} metti={(x) => metti({ esameTit: x })} ph="per esempio esami del sangue: colesterolo e reni" />
+        <Scelte nome="Entro quando l'esame" val={s.esameEntro} scegli={(k) => metti({ esameEntro: s.esameEntro === k ? '' : k })} opz={ENTRO_DEC} /></div>}
+      {s.decisioni.includes('visita') && <div className="gd-dec" data-k="visita">
+        <Testo eti="Quale visita?" val={s.visitaTit} metti={(x) => metti({ visitaTit: x })} ph="per esempio visita oculistica" />
+        <Scelte nome="Entro quando la visita" val={s.visitaEntro} scegli={(k) => metti({ visitaEntro: s.visitaEntro === k ? '' : k })} opz={ENTRO_DEC} /></div>}
+      {s.decisioni.includes('controllo') && <div className="gd-dec" data-k="controllo"><p className="gd-sotto">Il controllo, tra quanto</p>
+        <Scelte nome="Tra quanto" val={s.mesi} scegli={(k) => metti({ mesi: k })} opz={['1', '3', '6', '12'].map((m) => ({ k: m, t: `Tra ${m} ${m === '1' ? 'mese' : 'mesi'}`, s: `entro ${lungo(piuMesi(Number(m)))}` }))} />
+        {controlloGia && <><p className="gd-sotto"><b>C’è già un controllo in agenda:</b> «{controlloGia.tit}» {controlloGia.data ? `fissato il ${corto(controlloGia.data)}` : controlloGia.entro ? `da prenotare entro il ${corto(controlloGia.entro)}` : 'da prenotare'}. Quello nuovo lo sostituisce?</p>
+          <Scelte nome="Sostituisce" val={sostituisce ? 'si' : 'no'} scegli={(k) => metti({ sostituisce: k })} opz={[
+            { k: 'si', t: 'Sì, sostituiscilo', s: 'il vecchio si chiude come «non serve più» (non si cancella)' }, { k: 'no', t: 'No, sono due controlli diversi', s: 'restano tutti e due' }]} /></>}</div>}
+      <p className="gd-sotto">Esami, visite e controlli si salvano con la visita, da prenotare. Diagnosi e cure si scrivono subito dopo.</p></> };
   /* ---- secondo blocco */
   const RICORDA: Opz[] = [{ k: 'ricetta', t: 'Una ricetta da rinnovare', s: 'di una medicina' }, { k: 'referto', t: 'Ritirare un referto' },
     { k: 'documento', t: 'Rinnovare un documento in scadenza', s: 'esenzione, certificato, tessera…' }, { k: 'prenotare', t: 'Prenotare qualcosa' }, { k: 'altro', t: 'Altro…', s: 'lo scrivi in alto' }];
@@ -316,8 +367,8 @@ export function Guidato({ richiesta, d, personaId, chiudi, salvato, uscita, camb
     : genere === 'da-esame' ? ['ricetta', 'quando', 'dove', 'prep', 'chi', 'perche']
     : genere === 'sentire' ? ['chi', 'come', 'domande', 'entro']
     : genere === 'promemoria' ? ['ricorda', 'entroR', 'chiR']
-    : genere === 'visita' ? [...(candidati.length ? ['programmato'] : []), 'giorno', 'chi', 'dove', 'detto', 'deciso']
-    : genere === 'sentito' ? [...(candidati.length ? ['programmato'] : []), 'chi', 'come', 'giorno', 'detto', 'deciso']
+    : genere === 'visita' ? [...(candidati.length ? ['programmato'] : []), 'giorno', 'chi', ...(ultimoDelMedico && !chiudeImpegno ? ['percorso'] : []), 'dove', 'detto', 'deciso']
+    : genere === 'sentito' ? [...(candidati.length ? ['programmato'] : []), 'chi', ...(ultimoDelMedico && !chiudeImpegno ? ['percorso'] : []), 'come', 'giorno', 'detto', 'deciso']
     : genere === 'nota' ? ['quandoN', 'durata', 'fattoN', ...(attive.length ? ['diagnosiN'] : [])]
     : [...(candidati.length ? ['programmato'] : []), 'giorno', 'dove', 'detto', ...(attive.length ? ['diagnosi'] : [])];
   const passi = ordine.map((k) => P[k]!);
@@ -368,7 +419,8 @@ export function Guidato({ richiesta, d, personaId, chiudi, salvato, uscita, camb
         const corpo = {
           tipo: s.tipo, data: dataFatto, ora: s.oraF, tit: s.tit.trim(), dove: s.dove.trim(), medico_id: s.medico || null,
           testo: [genere === 'nota' && s.durata ? `Durata: ${s.durata.toLowerCase()}.` : '', s.testo.trim(), genere === 'imaging' && s.link.trim() ? `Immagini: ${s.link.trim()}` : ''].filter(Boolean).join('\n'),
-          modalita: genere === 'visita' ? 'presenza' : genere === 'sentito' ? s.modalita || 'telefono' : '', aree: aree.length ? aree : s.diagnosi[0] && genere === 'nota' ? [attive.find((p) => p.id === s.diagnosi[0])?.area ?? ''].filter(Boolean) : [], origine_id: prog[0]?.origine_id ?? null,
+          modalita: genere === 'visita' ? 'presenza' : genere === 'sentito' ? s.modalita || 'telefono' : '', aree: aree.length ? aree : continua && ultimoDelMedico?.aree.length ? ultimoDelMedico.aree : s.diagnosi[0] && genere === 'nota' ? [attive.find((p) => p.id === s.diagnosi[0])?.area ?? ''].filter(Boolean) : [],
+          origine_id: prog[0]?.origine_id ?? (continua && ultimoDelMedico ? ultimoDelMedico.id : null),
         };
         id = (await chiama(Id, `/api/persone/${personaId}/eventi`, post(corpo))).id;
         for (const a of prog) await azioni.fatto(a.id, id);
@@ -376,11 +428,13 @@ export function Guidato({ richiesta, d, personaId, chiudi, salvato, uscita, camb
         if (righe.some((r) => r.nome.trim() && r.valore.trim())) await salvaValori(d, personaId, id, dataFatto, aree[0] ?? 'generale', righe);
         for (const p of s.diagnosi) await azioni.collegaReferto(p, id);
         if (s.nonAncora) await chiama(Id, `/api/persone/${personaId}/agenda`, post({ tit: `Ritirare il referto: ${s.tit.trim()}`, tipo: 'altro', entro: piu(14), dove: s.dove.trim(), origine_id: id, aree }));
-        if (s.decisioni.includes('controllo') && s.mesi) await chiama(Id, `/api/persone/${personaId}/agenda`, post({ tit: `Controllo: ${s.tit.trim()}`, tipo: 'visita', entro: piuMesi(Number(s.mesi)), medico_id: s.medico || null, origine_id: id, aree }));
+        if (s.decisioni.includes('controllo') && sostituisce && controlloGia) await azioni.nonSiFa(controlloGia.id, 'non_serve', `sostituito dal controllo deciso il ${corto(dataFatto)}`);
+        if (s.decisioni.includes('controllo')) await chiama(Id, `/api/persone/${personaId}/agenda`, post({ tit: titoloControllo(s.tit), tipo: 'visita', entro: piuMesi(Number(s.mesi || '6')), medico_id: s.medico || null, origine_id: id, aree }));
+        /* esame e visita chiesti: salvati subito, da prenotare, già collegati a questa visita */
+        if (s.decisioni.includes('esame')) await chiama(Id, `/api/persone/${personaId}/agenda`, post({ tit: s.esameTit.trim() || `Esame chiesto: ${s.tit.trim()}`, tipo: 'esame', entro: s.esameEntro ? piuMesi(Number(s.esameEntro)) : null, origine_id: id, aree }));
+        if (s.decisioni.includes('visita')) await chiama(Id, `/api/persone/${personaId}/agenda`, post({ tit: s.visitaTit.trim() || `Visita chiesta: ${s.tit.trim()}`, tipo: 'visita', entro: s.visitaEntro ? piuMesi(Number(s.visitaEntro)) : null, origine_id: id, aree }));
         if (s.decisioni.includes('diagnosi')) coda.push({ cosa: `condizioni:da:${id}`, id: null });
         if (s.decisioni.includes('cure')) coda.push({ cosa: 'prescrizioni', id });
-        if (s.decisioni.includes('esame')) coda.push({ cosa: `esame-da:${id}`, id: null });
-        if (s.decisioni.includes('visita')) coda.push({ cosa: `visita-da:${id}`, id: null });
         for (const [f, r] of Object.entries(s.risposte)) if (r && r !== 'no') await azioni.curaPer(f, r);
         if (genere === 'nota' && s.fatto.includes('medicina') && s.farmacoPreso) await azioni.presa(s.farmacoPreso, dataFatto, `bisogno${Date.now()}`);
         if (genere === 'nota' && s.fatto.includes('medico')) coda.push({ cosa: 'sentito', id: null });

@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import type { Evento } from '@quadro/shared';
 import { TIPI_EVENTO, corto } from './comuni';
 import type { Comuni } from './Quadro';
+import { TondoMedico, areaMedico } from './Medico';
 import { Premibile } from './MenuCosa';
 
 const CATEGORIE = [
@@ -44,7 +45,7 @@ export function RigaEvento({ e, c, aperta, apri }: { e: Evento; c: Comuni; apert
 }
 
 export function Esami(c: Comuni) {
-  const { d, nuovo, modifica, fuoco, puoScrivere } = c;
+  const { d, aree, nuovo, modifica, fuoco, puoScrivere } = c;
   const [aperto, setAperto] = useState<string | null>(fuoco ?? null);
   useEffect(() => { if (fuoco) setAperto(fuoco); }, [fuoco]);
   return (
@@ -71,27 +72,27 @@ export function Esami(c: Comuni) {
         {puoScrivere && <button type="button" className="tf-link md-agg" onClick={() => nuovo('medici')}>＋ aggiungi</button>}</p>
       {!d.medici.length && !d.profilo.mdb_nome ? <p className="empty">Nessun medico in rubrica. Aggiungi chi segue la persona: specialità, struttura, telefono e orari.</p> : <>
         {d.profilo.mdb_nome && (
-          <div className="dr">
-            <div className="dr-testa"><span className="dr-spec">Medico di base</span></div>
-            <b className="dr-nome">{d.profilo.mdb_nome}</b>
+          <div className="dr" style={{ ['--c' as string]: aree.colore('generale') }}>
+            <div className="dr-testa"><TondoMedico nome={d.profilo.mdb_nome} area="generale" aree={aree} grande /><span className="dr-chi"><span className="dr-spec">Medico di base</span>
+            <b className="dr-nome">{d.profilo.mdb_nome}</b></span></div>
             {d.profilo.mdb_indirizzo && <small className="dr-dove">📍 {d.profilo.mdb_indirizzo}</small>}
             <div className="dr-contatti">{[d.profilo.mdb_telefono, d.profilo.mdb_cellulare].filter(Boolean).map((t) => <a key={t} href={`tel:${t!.replace(/\s/g, '')}`}>📞 {t}</a>)}</div>
           </div>)}
-        {d.medici.map((m) => (
-          <div key={m.id} className="dr">
+        {d.medici.map((m) => { const area = areaMedico(m.id, m.specialita, d); return (
+          <div key={m.id} className="dr" style={{ ['--c' as string]: aree.colore(area) }}>
             <div className="dr-testa">
-              {m.specialita && <span className="dr-spec">{m.specialita}</span>}
-              {m.eventi + m.impegni > 0 && <small className="dr-conta">{[m.eventi && `${m.eventi} ${m.eventi === 1 ? 'visita o esame' : 'visite ed esami'}`, m.impegni && `${m.impegni} da fare`].filter(Boolean).join(' · ')}</small>}
+              <TondoMedico nome={m.nome} area={area} aree={aree} grande />
+              <span className="dr-chi">{m.specialita && <span className="dr-spec">{m.specialita}</span>}<b className="dr-nome">{m.nome}</b></span>
               {puoScrivere && <button type="button" className="dr-mod" onClick={() => modifica('medici', m.id)} aria-label={`Modifica ${m.nome}`}>✎</button>}
             </div>
-            <b className="dr-nome">{m.nome}</b>
+            {m.eventi + m.impegni > 0 && <small className="dr-conta">{[m.eventi && `${m.eventi} ${m.eventi === 1 ? 'visita o esame' : 'visite ed esami'}`, m.impegni && `${m.impegni} da fare`].filter(Boolean).join(' · ')}</small>}
             {(m.struttura || m.indirizzo || m.struttura_indirizzo) && <small className="dr-dove">📍 {[m.struttura, m.indirizzo || m.struttura_indirizzo].filter(Boolean).join(' · ')}</small>}
             {(m.tel || m.cell || m.struttura_tel || m.email) && <div className="dr-contatti">
               {[m.tel, m.cell, m.struttura_tel].filter(Boolean).map((t) => <a key={t} href={`tel:${t!.replace(/\s/g, '')}`}>📞 {t}</a>)}
               {m.email && <a href={`mailto:${m.email}`}>✉ Email</a>}</div>}
             {m.orari && <small className="dr-dove">🕒 {m.orari}</small>}
           </div>
-        ))}
+        ); })}
       </>}
     </>
   );

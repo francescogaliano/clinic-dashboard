@@ -2196,9 +2196,9 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .ag-passo{font-size:12.5px; color:var(--visita); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 /* medici */
 .lista-sez .md-agg{margin-left:auto; font-size:13.5px; color:var(--visita)}
-.dr{border-radius:14px; background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--visita); padding:10px 12px 12px 14px; margin:0 0 8px; display:flex; flex-direction:column; gap:4px}
+.dr{border-radius:14px; background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--c, var(--visita)); padding:10px 12px 12px 14px; margin:0 0 8px; display:flex; flex-direction:column; gap:4px}
 .dr-testa{display:flex; align-items:center; gap:8px; min-height:28px}
-.dr-spec{font-size:11.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--visita); background:color-mix(in srgb, var(--visita) 16%, var(--panel)); border-radius:8px; padding:2px 8px}
+.dr-spec{align-self:flex-start; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--c, var(--visita)); background:color-mix(in srgb, var(--c, var(--visita)) 16%, var(--panel)); border-radius:8px; padding:2px 8px}
 .dr-conta{font-size:12px; color:var(--ink-3)}
 .dr-mod{margin-left:auto; width:34px; height:34px; border-radius:50%; border:1px solid var(--line); background:none; color:var(--ink-2)}
 .dr-nome{font-size:16px; font-weight:650}
@@ -2215,3 +2215,96 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .corsia-terapia{overflow:clip}
 .corsia-terapia .ct-nome{position:sticky; left:150px; padding-right:6px}
 @media (max-width:640px){ .corsia-terapia .ct-nome{left:10px} }
+/* cosa ha deciso: il riquadro di ogni decisione (quale esame, tra quanto) */
+.gd-dec{display:flex; flex-direction:column; gap:8px; margin-top:8px; padding:10px; border-radius:14px; background:var(--paper); border:1px solid var(--terapia)}
+/* riga con un'azione separata: il tocco sulla riga apre, il pulsante a destra collega o scollega */
+.im-r-due{display:flex; align-items:center; gap:6px}
+.im-r-due > .im-r{flex:1; min-width:0}
+.im-scollega{flex:none; width:40px; height:40px; border-radius:50%; border:1px solid var(--line, #2C3432); color:var(--ink-3); font-size:14px; display:flex; align-items:center; justify-content:center}
+.im-collega{flex:none; cursor:pointer}
+.alrt-chiudi{display:flex; align-items:flex-start; gap:8px}
+.alrt-chiudi > span{flex:1}
+.alrt-chiudi > button{flex:none; width:32px; height:32px; margin:-6px -6px -6px 0}
+
+/* medici: cerchio con le iniziali (le persone sono tonde, le cose quadrate), colore dell'area della specialità */
+.dr-tondo{position:relative; flex:none; width:34px; height:34px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center;
+  font-size:13px; font-weight:750; letter-spacing:.02em; color:var(--c); background:color-mix(in srgb, var(--c) 20%, var(--panel)); border:2px solid var(--c)}
+.dr-tondo.grande{width:46px; height:46px; font-size:16px}
+.dr-tondo i{position:absolute; right:-5px; bottom:-4px; font-style:normal; font-size:12px; line-height:1; background:var(--panel); border-radius:50%; padding:1px}
+.dr-chi{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px}
+.dr .dr-testa{align-items:center; gap:12px}
+/* corsie: il nome sta staccato dalla banda colorata anche scorrendo, tutto maiuscolo (13/12/2026) */
+.corsia-nome{left:10px; padding:0 10px 0 6px; border-radius:8px; margin-left:10px}
+.corsia-nome b{text-transform:uppercase; letter-spacing:.06em; font-size:12px; font-weight:800}
+/* ===== calendario a mese e foglio del giorno (13/12/2026) ===== */
+.cal-viste{display:flex; align-items:center; gap:10px; margin:6px 0 6px}
+.cal-seg{flex:1; display:flex; gap:2px; padding:3px; border-radius:13px; background:var(--paper); border:1px solid var(--line)}
+.cal-seg button{flex:1; min-height:36px; border-radius:10px; border:0; background:none; color:var(--ink-3); font:inherit; font-size:14px; font-weight:500}
+.cal-seg button.on{background:var(--line); color:var(--ink); font-weight:700}
+.cal-filtro{margin:0 2px 6px; font-size:13px; color:var(--ink-2)}
+.mese{margin:0 0 12px}
+.mese-testa{display:flex; align-items:center; gap:8px; padding:6px 0 8px}
+.mese-testa h3{flex:1; margin:0; text-align:center; font:500 22px/1.1 Newsreader, Georgia, serif; text-transform:none}
+.mese-testa h3 span{text-transform:capitalize}
+.mese-testa h3 small{font-family:inherit; font-size:15px; color:var(--ink-3)}
+.mese-fr{flex:none; width:40px; height:40px; border-radius:50%; background:var(--panel); border:1px solid var(--line); color:var(--ink); font-size:21px; line-height:1; display:flex; align-items:center; justify-content:center}
+.mese-oggi{flex:none; min-height:30px; padding:0 11px; border-radius:16px; border:1.5px solid color-mix(in srgb, var(--visita) 70%, transparent); background:none; color:var(--visita); font:inherit; font-size:13px; font-weight:700}
+.mese-g{display:grid; grid-template-columns:repeat(7,1fr); gap:4px; padding:0 0 3px}
+.mese-g span{text-align:center; font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-3); font-weight:600}
+.mese-g span:nth-child(n+6){color:var(--ink-2)}
+.mese-griglia{display:grid; grid-template-columns:repeat(7,1fr); gap:4px}
+.mese-c{height:52px; box-sizing:border-box; border-radius:12px; border:1px solid transparent; background:none; color:var(--ink); font:inherit; padding:5px 0 0; display:flex; flex-direction:column; align-items:center; gap:5px; min-width:0}
+.mese-c.vuota{pointer-events:none}
+.mese-c.piena{background:var(--panel)}
+.mese-c.passato .mese-n{color:var(--ink-3)}
+.mese-c.piena.passato .mese-n{color:var(--ink-2)}
+.mese-c.rit{border:1.5px solid var(--male)}
+.mese-c.sc{border:2px solid var(--visita); background:color-mix(in srgb, var(--visita) 18%, var(--panel))}
+.mese-n{width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:14.5px; font-weight:500}
+.mese-c.piena .mese-n{font-weight:700}
+.mese-c.oggi .mese-n{background:var(--ink); color:var(--paper); font-weight:700}
+.mese-p{display:flex; gap:3px; align-items:center; height:8px}
+.mese-p i, .mese-leg i{width:7px; height:7px; border-radius:50%; background:var(--c); border:1.5px solid var(--c); box-sizing:border-box; display:inline-block}
+.mese-p i.vuoto, .mese-leg i.vuoto{background:transparent}
+.mese-p em{font-style:normal; font-size:9.5px; font-weight:700; color:var(--ink-2)}
+.mese-leg{display:flex; flex-wrap:wrap; gap:6px 12px; padding:10px 2px 0; font-size:12px; color:var(--ink-2)}
+.mese-leg span{display:inline-flex; align-items:center; gap:5px}
+.mese-leg b.rit{display:inline-block; width:12px; height:10px; border-radius:3px; border:1.5px solid var(--male)}
+.mese.compatto{margin:10px 0 0}
+.mese.compatto .mese-c{height:46px}
+.fg-testa{display:flex; align-items:center; gap:8px; margin:-4px 0 10px}
+.fg-sotto{flex:1; text-align:center; font-size:13px; color:var(--ink-2)}
+.fg-lista{display:flex; flex-direction:column; gap:8px}
+.fg-riga{display:flex; align-items:center; gap:10px; width:100%; box-sizing:border-box; border-radius:14px; padding:10px; text-align:left; font:inherit; color:var(--ink);
+  background:color-mix(in srgb, var(--c) 8%, var(--panel)); border:1px solid color-mix(in srgb, var(--c) 35%, var(--line)); border-left:4px solid var(--c)}
+.fg-riga.barrata .fg-t b{text-decoration:line-through; color:var(--ink-2)}
+.fg-ora{flex:none; width:46px; font-size:14px; font-weight:700; font-variant-numeric:tabular-nums}
+.fg-ora small{display:block; font-size:11.5px; font-weight:500; line-height:1.2; color:var(--ink-3)}
+.fg-t{flex:1; min-width:0}
+.fg-t b{display:block; font-size:14.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.fg-t small{display:block; font-size:12px; color:var(--ink-2); overflow-wrap:anywhere}
+.fg-stato{flex:none; font-size:11.5px; font-weight:700; color:var(--s); background:color-mix(in srgb, var(--s) 18%, transparent); border-radius:10px; padding:2px 8px; white-space:nowrap}
+.fg-vuoto{margin:4px 0 0; text-align:center; color:var(--ink-3); font-size:14px}
+.fg-agg{display:block; width:100%; margin:14px 0 4px; min-height:48px; border-radius:16px; border:0; background:var(--visita); color:#141817; font:inherit; font-size:15.5px; font-weight:700}
+.fg-corpo{padding:0 16px 18px}
+.mese.compatto .mese-c.piena{background:var(--paper)}
+.mese.compatto .mese-fr{background:var(--paper)}
+/* «non si farà più» (0026) */
+.ns-corpo{display:flex; flex-direction:column; gap:8px; padding:0 16px 18px}
+.ns-lista{display:flex; flex-direction:column; gap:8px}
+.ns-opz{display:flex; flex-direction:column; gap:2px; width:100%; text-align:left; padding:12px 14px; border-radius:14px; background:var(--paper); border:1px solid var(--line); color:var(--ink); font:inherit}
+.ns-opz b{font-size:14.5px}
+.ns-opz small{font-size:12.5px; color:var(--ink-2)}
+.ns-opz.on{border:2px solid var(--male); background:color-mix(in srgb, var(--male) 14%, var(--panel))}
+.ns-campo{display:flex; flex-direction:column; gap:4px; font-size:12.5px; color:var(--ink-3)}
+.ns-campo textarea{font:inherit; font-size:14.5px; color:var(--ink); background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:10px 12px}
+.ns-nota{margin:2px 2px; font-size:13px; line-height:1.4; color:var(--ink-2)}
+.ns-salva{min-height:48px; border-radius:16px; border:0; background:var(--visita); color:#141817; font:inherit; font-size:15.5px; font-weight:700; margin-top:4px}
+.ns-salva:disabled{opacity:.5}
+.ns-card{margin:12px 0 0; padding:14px; border-radius:16px; background:color-mix(in srgb, var(--male) 8%, var(--panel)); border:1px solid color-mix(in srgb, var(--male) 40%, var(--line)); display:flex; flex-direction:column; gap:6px}
+.ns-testa{display:flex; align-items:center; gap:8px}
+.ns-testa span{font-size:20px; color:var(--male)}
+.ns-testa b{flex:1; font-size:16px}
+.ns-testa small{font-size:12px; color:var(--ink-3)}
+.ns-motivo{margin:0; font-size:14.5px}
+.ns-orig{display:block; width:100%; margin:12px 0 0; padding:12px 14px; border-radius:14px; background:var(--panel); border:1px solid var(--line); color:var(--ink); text-align:left; font:inherit; font-size:14px}
