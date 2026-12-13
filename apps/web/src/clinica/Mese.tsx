@@ -14,7 +14,7 @@ import { previsteIl } from './scorte';
 
 export type VoceGiorno = {
   k: string; tipo: 'evento' | 'impegno'; id: string; giorno: string; ora: string;
-  tit: string; ico: string; col: string; sotto: string; area: string;
+  tit: string; ico: string; col: string; sotto: string; area: string; gen: string;
   stato: 'fatto' | 'ritardo' | 'fissato' | 'entro' | 'nonsifa';
 };
 
@@ -37,7 +37,7 @@ export function vociCalendario(c: Pick<Comuni, 'd'>, area = 'tutte'): Map<string
   const metti = (v: VoceGiorno, aree: string[]) => { if (area !== 'tutte' && !aree.includes(area)) return; out.set(v.giorno, [...(out.get(v.giorno) ?? []), v]); };
   for (const e of d.eventi) {
     const t = TIPI_EVENTO[e.tipo];
-    metti({ k: `e${e.id}`, tipo: 'evento', id: e.id, giorno: e.data, ora: e.ora, tit: e.tit || t?.eti || 'Passo', ico: t?.icona ?? '•', col: t?.colore ?? 'var(--nota)',
+    metti({ k: `e${e.id}`, tipo: 'evento', gen: e.tipo, id: e.id, giorno: e.data, ora: e.ora, tit: e.tit || t?.eti || 'Passo', ico: t?.icona ?? '•', col: t?.colore ?? 'var(--nota)',
       sotto: [medico(e.medico_id) || e.chi, e.dove].filter(Boolean).join(' · '), area: e.aree[0] ?? '', stato: 'fatto' }, e.aree);
   }
   for (const s of [...d.agenda, ...(d.nonSiFa ?? [])]) {
@@ -47,7 +47,7 @@ export function vociCalendario(c: Pick<Comuni, 'd'>, area = 'tutte'): Map<string
     const t = TIPI_EVENTO[s.tipo];
     const nonsifa = Boolean(s.non_si_fa);
     const stato: VoceGiorno['stato'] = nonsifa ? 'nonsifa' : quando < oggi ? 'ritardo' : s.data ? 'fissato' : 'entro';
-    metti({ k: `s${s.id}`, tipo: 'impegno', id: s.id, giorno: quando, ora: s.data ? s.ora : '', tit: s.tit, ico: t?.icona ?? '📌', col: t?.colore ?? 'var(--nota)',
+    metti({ k: `s${s.id}`, tipo: 'impegno', gen: s.tipo, id: s.id, giorno: quando, ora: s.data ? s.ora : '', tit: s.tit, ico: t?.icona ?? '📌', col: t?.colore ?? 'var(--nota)',
       sotto: s.data ? [medico(s.medico_id) || s.chi, s.dove].filter(Boolean).join(' · ') : `da prenotare: ${quando < oggi ? 'scadeva' : 'scade'} questo giorno`, area: s.aree[0] ?? '', stato }, s.aree);
   }
   for (const l of out.values()) l.sort((a, b) => (a.ora || '99').localeCompare(b.ora || '99') || a.tit.localeCompare(b.tit));
@@ -120,13 +120,21 @@ export function CalendarioMese({ c, area = 'tutte', compatto }: { c: Comuni; are
 }
 
 /** Il foglio del giorno: le cose, ‹ › per spostarsi, «Aggiungi» con la data già scritta. */
+/* 13/12/2026: nel foglio del giorno le cose si raggruppano per tipo, come le vede chi organizza */
+const GRUPPI = [
+  { k: 'visite', t: 'Visite', ico: '🏥', col: 'var(--visita)', tipi: ['visita', 'sentire'] },
+  { k: 'esami', t: 'Esami', ico: '🔬', col: 'var(--esame)', tipi: ['esame', 'imaging', 'vaccino'] },
+  { k: 'medicine', t: 'Medicine', ico: '💊', col: 'var(--terapia)', tipi: ['terapia'] },
+  { k: 'sintomi', t: 'Sintomi e note', ico: '📝', col: 'var(--nota)', tipi: ['nota'] },
+  { k: 'altro', t: 'Altro', ico: '📌', col: 'var(--nota)', tipi: ['certificato', 'altro'] },
+];
 export function FoglioGiorno({ c, giorno, voci, cambia, chiudi }: { c: Comuni; giorno: string; voci: Map<string, VoceGiorno[]>; cambia: (g: string) => void; chiudi: () => void }) {
   const oggi = oggiIso();
   const qui = voci.get(giorno) ?? [];
   /* le medicine di un giorno passato (o di oggi): quante dosi segnate su quante previste, come riga a sé */
   const medicine = useMemo(() => {
     if (giorno > oggi) return null;
-    const previste = c.d.farmaci.reduce((n, f) => n + previsteIl(f, giorno).length, 0);
+    const previste = c.d.farmaci.reduce((n, f) => n + previsteIl(f, giorno, c.d.farmaci).length, 0);
     if (!previste) return null;
     const segnate = c.d.dosi.filter((x) => x.giorno === giorno && c.d.farmaci.some((f) => f.id === x.farmaco_id && !x.slot.startsWith('bisogno'))).length;
     return { previste, segnate: Math.min(segnate, previste) };
@@ -143,25 +151,31 @@ export function FoglioGiorno({ c, giorno, voci, cambia, chiudi }: { c: Comuni; g
         <button type="button" className="mese-fr" onClick={() => cambia(piuGiorni(giorno, 1))} aria-label="giorno dopo">›</button>
       </div>
       <div className="fg-lista">
-        {qui.map((v) => {
+        {GRUPPI.map((gr) => { const vv = qui.filter((v) => gr.tipi.includes(v.gen) || (gr.k === 'altro' && !GRUPPI.some((x) => x.tipi.includes(v.gen))))
+            .sort((a, b) => (a.ora || '99').localeCompare(b.ora || '99'));
+          const conMed = gr.k === 'medicine' && medicine;
+          if (!vv.length && !conMed) return null;
+          return <div key={gr.k} className="fg-gruppo" style={{ ['--c' as string]: gr.col } as CSSProperties}>
+            <p className="fg-gr-t"><span aria-hidden="true">{gr.ico}</span>{gr.t}<small>{vv.length + (conMed ? 1 : 0)}</small></p>
+        {vv.map((v) => {
           const [eti, col] = STATO_ETI[v.stato];
           return (
-            <Premibile key={v.k} cosa={{ tipo: v.tipo, id: v.id }} c={c} className={`fg-riga${v.stato === 'nonsifa' ? ' barrata' : ''}`} style={{ ['--c' as string]: v.col } as CSSProperties} onClick={() => apri(v)}>
-              <span className="fg-ora">{v.ora || <small>in<br />giornata</small>}</span>
+            <Premibile key={v.k} cosa={{ tipo: v.tipo, id: v.id }} c={c} className={`fg-riga${v.stato === 'nonsifa' ? ' barrata' : ''}${v.ora ? '' : ' senza-ora'}`} style={{ ['--c' as string]: v.col } as CSSProperties} onClick={() => apri(v)}>
+              {v.ora && <span className="fg-ora">{v.ora}</span>}
               <span className="ev-tile" aria-hidden="true">{v.ico}{v.area && <i>{c.aree.icona(v.area)}</i>}</span>
               <span className="fg-t"><b>{v.tit}</b>{v.sotto && <small>{v.sotto}</small>}</span>
               <span className="fg-stato" style={{ ['--s' as string]: col } as CSSProperties}>{eti}</span>
             </Premibile>
           );
         })}
-        {medicine && (
-          <button type="button" className="fg-riga" style={{ ['--c' as string]: 'var(--terapia)' } as CSSProperties} onClick={() => { chiudi(); c.vai('cure'); }}>
-            <span className="fg-ora"><small>in<br />giornata</small></span>
+        {conMed && (
+          <button type="button" className="fg-riga senza-ora" style={{ ['--c' as string]: 'var(--terapia)' } as CSSProperties} onClick={() => { chiudi(); c.vai('cure'); }}>
             <span className="ev-tile" aria-hidden="true">💊</span>
             <span className="fg-t"><b>Medicine del giorno</b><small>{medicine.segnate} di {medicine.previste} dosi segnate</small></span>
             <span className="fg-stato" style={{ ['--s' as string]: medicine.segnate === medicine.previste ? 'var(--esame)' : 'var(--terapia)' } as CSSProperties}>
               {medicine.segnate === medicine.previste ? 'tutte' : `${medicine.previste - medicine.segnate} da segnare`}</span>
           </button>)}
+          </div>; })}
         {!qui.length && !medicine && <p className="fg-vuoto">Niente in programma questo giorno.</p>}
       </div>
       {c.puoScrivere && c.aggiungiIl && (

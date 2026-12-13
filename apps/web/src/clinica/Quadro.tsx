@@ -233,7 +233,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
     } catch (x) { setErrore(messaggio(x)); }
   })();
   const aggiungiIl = (giorno: string) => apri({ cosa: 'scegli', id: null, giorno });
-  const comuni = d ? { d, aree, vai, nuovo, modifica, esegui, fuoco, puoScrivere, nomi, aggiungiIl } : null;
+  const comuni = d ? { d, aree, vai, nuovo, modifica, esegui, fuoco, puoScrivere, nomi, aggiungiIl, personaId: persona.id } : null;
 
   const nomeCompleto = [persona.nome, persona.cognome].filter(Boolean).join(' ');
   const foglioChi = modulo && (COSE_CHI as readonly string[]).includes(modulo.cosa);
@@ -378,7 +378,7 @@ const trovaImpegno = (d: Dati, id: string) => d.agenda.find((x) => x.id === id) 
 
 export type Comuni = {
   d: Dati; aree: ReturnType<typeof mappaAree>; vai: (tab: string, id?: string) => void; nuovo: (cosa: string) => void;
-  modifica: (cosa: string, id: string) => void; esegui: (p: Promise<unknown>) => Promise<void>; fuoco: string | undefined; puoScrivere: boolean;
+  modifica: (cosa: string, id: string) => void; esegui: (p: Promise<unknown>) => Promise<void>; personaId: string; fuoco: string | undefined; puoScrivere: boolean;
   /** utente -> nome o email, per «chi ha segnato cosa» */
   nomi: Map<string, string>;
   /** dal calendario: «Aggiungi» per un giorno preciso, con l'elenco completo e la data già scritta */

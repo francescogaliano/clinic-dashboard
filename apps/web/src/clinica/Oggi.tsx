@@ -35,7 +35,7 @@ const PAROLA: Record<string, string> = { visita: 'visita', esame: 'esame', imagi
 export function Oggi(props: Props) {
   const { d, vai, fatto } = props;
   const oggi = oggiIso();
-  const dosi = useMemo(() => d.farmaci.flatMap((f) => previsteIl(f, oggi).map((ora) => ({
+  const dosi = useMemo(() => d.farmaci.flatMap((f) => previsteIl(f, oggi, d.farmaci).map((ora) => ({
     f, ora, presa: d.dosi.some((x) => x.farmaco_id === f.id && x.giorno === oggi && x.slot === ora),
   }))).sort((a, b) => a.ora.localeCompare(b.ora)), [d, oggi]);
   const cose = useMemo(() => inFila(d.agenda.map((s) => ({ id: s.id, data: s.data, entro: s.entro, ora: s.ora, fatto: s.fatto })),

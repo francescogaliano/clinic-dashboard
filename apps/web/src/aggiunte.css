@@ -2324,3 +2324,77 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 #fab{transition:transform .2s ease, opacity .2s ease}
 #fab.via{transform:translateY(90px); opacity:0; pointer-events:none}
 .pt-corpo .im-r.intero .im-s{display:block; -webkit-line-clamp:unset}
+.md-poi{display:block; font-size:12.5px; color:var(--terapia); margin-top:3px; font-weight:600}
+/* ===== cambiare la dose, programma a scalare, storia (13/12/2026) ===== */
+.ds-corpo{padding:0 16px 18px; display:flex; flex-direction:column; gap:8px}
+.ds-ora{margin:0 2px 4px; font-size:13.5px; color:var(--ink-2)}
+.ds-righe{border-radius:16px; border:1px solid var(--line); background:var(--paper); overflow:hidden}
+.ds-riga + .ds-riga{border-top:1px solid var(--line-soft, var(--line))}
+.ds-r-t{display:flex; align-items:center; gap:10px; width:100%; min-height:56px; padding:8px 14px; background:none; border:0; text-align:left; font:inherit; color:var(--ink)}
+.ds-r-t > span{flex:1; min-width:0}
+.ds-r-t small{display:block; font-size:11.5px; color:var(--ink-3)}
+.ds-r-t b{display:block; font-size:14.5px; font-weight:600; overflow-wrap:anywhere}
+.ds-r-t i{font-style:normal; color:var(--ink-3)}
+.ds-riga.on > .ds-r-t{box-shadow:inset 3px 0 0 var(--terapia); background:color-mix(in srgb, var(--terapia) 8%, var(--paper))}
+.ds-r-c{padding:4px 14px 14px; display:flex; flex-direction:column; gap:8px}
+.ds-quanti{display:flex; gap:6px; flex-wrap:wrap}
+.ds-quanti button{min-width:46px; min-height:42px; border-radius:12px; border:1px solid var(--line); background:var(--panel); color:var(--ink); font:inherit; font-size:16px; font-weight:700}
+.ds-quanti button.on{background:var(--terapia); border-color:var(--terapia); color:#141817}
+.ds-orari{display:flex; gap:6px; flex-wrap:wrap}
+.ds-orari button{min-height:36px; padding:0 12px; border-radius:18px; border:1px solid var(--terapia); background:none; color:var(--ink); font:inherit; font-weight:600}
+.ds-orari button i{font-style:normal; color:var(--ink-3); margin-left:4px}
+.ds-agg{display:flex; gap:8px}
+.ds-agg input{flex:1; min-height:42px; border-radius:12px; border:1px solid var(--line); background:var(--panel); color:var(--ink); font:inherit; padding:0 10px}
+.ds-agg button{min-height:42px; padding:0 14px; border-radius:12px; border:0; background:var(--terapia); color:#141817; font:inherit; font-weight:700}
+.ds-agg button:disabled{opacity:.4}
+.ds-scalare{display:flex; align-items:center; gap:12px; width:100%; padding:12px; border-radius:14px; border:1px dashed var(--terapia); background:color-mix(in srgb, var(--terapia) 10%, var(--panel)); color:var(--ink); font:inherit; text-align:left}
+.ds-scalare > span:nth-child(2){flex:1}
+.ds-scalare b{display:block; font-size:14.5px}
+.ds-scalare small{display:block; font-size:12.5px; color:var(--ink-2)}
+.ds-scalare i{font-style:normal; color:var(--terapia)}
+.ds-salva{min-height:50px; border-radius:16px; border:0; background:var(--terapia); color:#141817; font:inherit; font-size:15.5px; font-weight:700; margin-top:4px}
+.ds-salva:disabled{opacity:.5}
+.ds-passi{display:flex; flex-direction:column; gap:6px}
+.ds-passo{border-radius:14px; background:var(--paper); border:1px solid var(--line); overflow:hidden}
+.ds-passo.on{border-color:var(--terapia)}
+.ds-p-t, .ds-passo.basta{display:flex; align-items:center; gap:10px; width:100%; padding:10px 12px; background:none; border:0; text-align:left; font:inherit; color:var(--ink)}
+.ds-passo.basta{border:1px solid var(--line)}
+.ds-passo.basta.on{border-color:color-mix(in srgb, var(--male) 60%, var(--line)); background:color-mix(in srgb, var(--male) 8%, var(--panel))}
+.ds-p-t > span:nth-child(2), .ds-passo.basta > span:nth-child(2){flex:1; min-width:0}
+.ds-p-t b, .ds-passo.basta b{display:block; font-size:14.5px}
+.ds-p-t small, .ds-passo.basta small{display:block; font-size:12.5px; color:var(--ink-3)}
+.ds-p-t i{font-style:normal; color:var(--ink-3)}
+.ds-q{flex:none; width:44px; height:44px; border-radius:12px; background:color-mix(in srgb, var(--terapia) 28%, var(--panel)); color:var(--terapia); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:16px}
+.ds-passo.basta .ds-q{background:none; border:1.5px dashed var(--male); color:var(--male)}
+.ds-passo.agg{padding:10px; text-align:center; border-style:dashed; color:var(--terapia); font:inherit; font-weight:600; font-size:14px; background:none}
+.ds-grafico{display:flex; align-items:flex-end; gap:2px; height:56px; margin-top:8px}
+.ds-grafico span{display:flex; justify-content:center; font-size:11px; font-weight:800; color:#141817; background:var(--terapia); border-radius:4px 4px 0 0; padding-top:2px}
+.ds-grafico span + span{opacity:.75}
+.ds-grafico em{height:6px; border-radius:3px; background:color-mix(in srgb, var(--male) 45%, transparent)}
+.ds-assi{display:flex; justify-content:space-between; font-size:11.5px; color:var(--ink-3)}
+.ds-storia{display:flex; flex-direction:column}
+.ds-s{display:flex; align-items:center; gap:12px; padding:9px 0; border-bottom:1px solid var(--line-soft, var(--line))}
+.ds-s:last-child{border-bottom:0}
+.ds-s > i{flex:none; width:12px; height:12px; border-radius:50%; background:var(--terapia)}
+.ds-s.prima{opacity:.6}
+.ds-s.prima > i{background:var(--ink-3)}
+.ds-s.poi > i{background:none; border:2px dashed var(--terapia)}
+.ds-s.fine > i{border-color:var(--male)}
+.ds-s-d{flex:none; width:70px; font-size:13px; color:var(--ink-2)}
+.ds-s-t{flex:1; min-width:0}
+.ds-s-t b{display:block; font-size:14px}
+.ds-s-t small{display:block; font-size:12px; color:var(--ink-3)}
+.ds-s em{font-style:normal; font-size:11.5px; font-weight:700; color:#141817; background:var(--terapia); border-radius:9px; padding:1px 8px}
+/* scelte mai chiuse: «＋ un altro…» (13/12/2026) */
+.gd-lista .gd-agg{border-top:1px dashed var(--line); color:var(--accento, #8ab4f8)}
+.gd-lista .gd-agg b{font-weight:600}
+.gd-nuovo{display:flex; gap:8px; padding:10px 12px; border-top:1px dashed var(--line)}
+.gd-nuovo input{flex:1; min-width:0; min-height:44px; border-radius:12px; border:1px solid var(--line); background:var(--panel); color:var(--ink); font:inherit; padding:0 12px}
+.gd-nuovo button{min-height:44px; padding:0 14px; border-radius:12px; border:0; background:var(--ink); color:var(--paper); font:inherit; font-weight:700}
+.gd-nuovo button:disabled{opacity:.4}
+/* foglio del giorno per tipo (13/12/2026) */
+.fg-gruppo{display:flex; flex-direction:column; gap:8px}
+.fg-gruppo + .fg-gruppo{margin-top:10px}
+.fg-gr-t{display:flex; align-items:center; gap:8px; margin:2px 4px 0; font-size:12.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--c)}
+.fg-gr-t small{font-size:12px; font-weight:600; color:var(--ink-3); letter-spacing:0}
+.fg-riga.senza-ora{grid-template-columns:auto 1fr auto}

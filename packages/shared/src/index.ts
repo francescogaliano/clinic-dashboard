@@ -597,6 +597,11 @@ export type Pannello = z.infer<typeof Pannello>;
 const DataIsoOVuota = z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/, 'Data nel formato AAAA-MM-GG');
 const Orario = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Orario nel formato HH:MM');
 
+/** 0027: come si prende (oltre agli orari di ogni giorno). Gli stessi valori stanno nel database. */
+export const MODI_FARMACO = ['', 'giorni', 'mese', 'ogni', 'ciclo', 'dopo', 'una_volta', 'bisogno'] as const;
+export const GIORNI_SETT = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'] as const;
+const Intero = (min: number, max: number) => z.number().int().min(min).max(max).nullable();
+
 const CampiFarmaco = z.object({
   nome: z.string().trim().min(1, 'Serve il nome della medicina').max(120),
   principio: Testo(200),        // principio attivo
@@ -618,6 +623,11 @@ const CampiFarmaco = z.object({
      resta come domanda per il medico; le due cose insieme le rifiuta il database. */
   condizione_id: z.string().max(60).nullable(),
   condizione_da_chiedere: z.boolean(),
+  modo: z.enum(MODI_FARMACO),
+  giorni: z.array(z.enum(GIORNI_SETT)).max(7).refine((g) => new Set(g).size === g.length, 'Giorni ripetuti'),
+  giorno_mese: Intero(1, 31), ogni: Intero(2, 366), ciclo_si: Intero(1, 366), ciclo_no: Intero(1, 366),
+  dopo_id: z.string().max(60).nullable(),
+  bisogno_se: Testo(300), bisogno_max: Intero(1, 24), bisogno_per: z.enum(['', 'giorno', 'settimana']), bisogno_ore: Intero(1, 72),
 });
 export const NuovoFarmaco = CampiFarmaco.extend({
   principio: CampiFarmaco.shape.principio.default(''),
@@ -637,6 +647,13 @@ export const NuovoFarmaco = CampiFarmaco.extend({
   scorta_data: CampiFarmaco.shape.scorta_data.default(''),
   condizione_id: CampiFarmaco.shape.condizione_id.default(null),
   condizione_da_chiedere: CampiFarmaco.shape.condizione_da_chiedere.default(false),
+  modo: CampiFarmaco.shape.modo.default(''),
+  giorni: CampiFarmaco.shape.giorni.default([]),
+  giorno_mese: CampiFarmaco.shape.giorno_mese.default(null), ogni: CampiFarmaco.shape.ogni.default(null),
+  ciclo_si: CampiFarmaco.shape.ciclo_si.default(null), ciclo_no: CampiFarmaco.shape.ciclo_no.default(null),
+  dopo_id: CampiFarmaco.shape.dopo_id.default(null),
+  bisogno_se: CampiFarmaco.shape.bisogno_se.default(''), bisogno_max: CampiFarmaco.shape.bisogno_max.default(null),
+  bisogno_per: CampiFarmaco.shape.bisogno_per.default(''), bisogno_ore: CampiFarmaco.shape.bisogno_ore.default(null),
 });
 export type NuovoFarmaco = z.input<typeof NuovoFarmaco>;
 export const ModificaFarmaco = CampiFarmaco.partial().refine((m) => Object.keys(m).length > 0, 'Nessun campo da modificare');
@@ -667,6 +684,13 @@ export const NuovaFase = CampiFase.extend({
   causa: CampiFase.shape.causa.default(''),
 });
 export type NuovaFase = z.input<typeof NuovaFase>;
+/** Programma a scalare (13/12/2026): più scalini insieme, in ordine di data, e la fine («basta»). Tutto o niente. */
+export const ProgrammaDose = z.object({
+  passi: z.array(z.object({ dal: DataIso, dose: Testo(100), freq: Testo(100).default(''), nota: Testo(300).default('') })).min(1).max(20)
+    .refine((p) => p.every((x, i) => i === 0 || x.dal > p[i - 1]!.dal), 'I passi vanno in ordine di data, uno per giorno'),
+  fine: DataIsoOVuota.default(''),
+  origine_id: z.string().max(60).nullable().default(null),
+}).refine((x) => !x.fine || x.fine > x.passi.at(-1)!.dal, { message: 'La fine viene dopo l\'ultimo passo', path: ['fine'] });
 export const ModificaFase = CampiFase.partial().refine((m) => Object.keys(m).length > 0, 'Nessun campo da modificare');
 
 export const Fase = z.object({
@@ -683,6 +707,9 @@ export const Farmaco = z.object({
   condizione_id: z.string().nullable(), condizione_da_chiedere: z.boolean(),
   sospeso: z.object({ data: z.string(), motivo: z.string() }).nullable(),
   fasi: z.array(Fase),
+  modo: z.enum(MODI_FARMACO), giorni: z.array(z.string()), giorno_mese: z.number().nullable(), ogni: z.number().nullable(),
+  ciclo_si: z.number().nullable(), ciclo_no: z.number().nullable(), dopo_id: z.string().nullable(),
+  bisogno_se: z.string(), bisogno_max: z.number().nullable(), bisogno_per: z.enum(['', 'giorno', 'settimana']), bisogno_ore: z.number().nullable(),
 });
 export type Farmaco = z.infer<typeof Farmaco>;
 

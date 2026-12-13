@@ -10,6 +10,8 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Condizione, Evento, Farmaco } from '@quadro/shared';
 import { TIPI_EVENTO, corto, oggiIso } from './comuni';
+import { z } from 'zod';
+import { chiama, post } from '../api';
 import { azioni } from './dati';
 import { percorsi } from './Percorsi';
 import { serie, type Serie } from './Valori';
@@ -420,11 +422,28 @@ export function PerQualeDiagnosi({ f, c }: { f: Farmaco; c: Comuni }) {
         {scelte.length > 0 && <div className="qc-chips qc-chips-sc">{scelte.map((p) => (
           <button key={p.id} type="button" className="qc-chip" onClick={() => { setCambia(false); void esegui(azioni.curaPer(f.id, p.id)); }}>
             <i aria-hidden="true">{aree.icona(p.area)}</i>{p.nome}</button>))}</div>}
+        <NuovaDiagnosiPer f={f} c={c} fatto={() => setCambia(false)} />
         {!f.condizione_da_chiedere && <button type="button" className="tf-link" onClick={() => { setCambia(false); void esegui(azioni.curaPer(f.id, null, true)); }}>Non lo so: lo chiedo al medico</button>}
         {cond && <button type="button" className="tf-link" onClick={() => { setCambia(false); void esegui(azioni.curaPer(f.id, null)); }}>Togli il collegamento</button>}
       </> : puoScrivere && <button type="button" className="tf-link" onClick={() => setCambia(true)}>{cond ? 'Cambia' : 'Il medico me l’ha detto: scegli la diagnosi'}</button>}
     </section>
   );
+}
+
+/** «＋ Un’altra diagnosi»: la scelta non resta chiusa su quelle che ci sono (13/12/2026). */
+function NuovaDiagnosiPer({ f, c, fatto }: { f: Farmaco; c: Comuni; fatto: () => void }) {
+  const [apri, setApri] = useState(false);
+  const [nome, setNome] = useState('');
+  const crea = async () => {
+    const n = nome.trim(); if (!n) return;
+    const gia = c.d.condizioni.find((p) => p.nome.trim().toLowerCase() === n.toLowerCase());
+    const id = gia?.id ?? (await chiama(z.object({ id: z.string() }).passthrough(), `/api/persone/${c.personaId}/condizioni`, post({ nome: n, area: f.aree[0] ?? (c.d.aree.find((a) => a.id === 'generale')?.id ?? c.d.aree[0]?.id ?? 'generale') }))).id;
+    await c.esegui(azioni.curaPer(f.id, id)); setNome(''); setApri(false); fatto();
+  };
+  return apri ? <div className="gd-nuovo" style={{ borderTop: 0, padding: '6px 0' }}>
+      <input autoFocus value={nome} placeholder="con le parole del medico" aria-label="Un’altra diagnosi" onChange={(e) => setNome(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void crea(); }} />
+      <button type="button" disabled={!nome.trim()} onClick={() => void crea()}>Aggiungi</button></div>
+    : <button type="button" className="tf-link" onClick={() => setApri(true)}>＋ Un’altra diagnosi</button>;
 }
 
 /** Le domande aperte per il medico («Non lo so»), da portare alla prossima visita. */

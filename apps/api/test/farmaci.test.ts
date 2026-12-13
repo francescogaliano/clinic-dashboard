@@ -195,3 +195,59 @@ describe('permessi sulle medicine', () => {
     ]) expect(r.status).toBe(404);
   });
 });
+
+describe('medicine: come si prende (0027) e programma a scalare', () => {
+  it('ogni forma salva i suoi dati e li rilegge; senza i dati che servono il database rifiuta', async () => {
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const { c, persona } = await prepara(anna);
+    const nuova = async (x: Record<string, unknown>) => c.post(`/api/persone/${persona.id}/farmaci`, { ...MEDICINA, ...x });
+    const giorni = Farmaco.parse(await (await nuova({ modo: 'giorni', giorni: ['lun', 'mer', 'ven'] })).json());
+    expect(giorni).toMatchObject({ modo: 'giorni', giorni: ['lun', 'mer', 'ven'] });
+    expect(Farmaco.parse(await (await nuova({ modo: 'mese', giorno_mese: 1 })).json())).toMatchObject({ modo: 'mese', giorno_mese: 1 });
+    expect(Farmaco.parse(await (await nuova({ modo: 'ogni', ogni: 3, dal: '2026-12-01' })).json())).toMatchObject({ modo: 'ogni', ogni: 3 });
+    expect(Farmaco.parse(await (await nuova({ modo: 'ciclo', ciclo_si: 21, ciclo_no: 7, dal: '2026-12-01' })).json())).toMatchObject({ ciclo_si: 21, ciclo_no: 7 });
+    const dopo = Farmaco.parse(await (await nuova({ nome: 'Folina', modo: 'dopo', dopo_id: giorni.id })).json());
+    expect(dopo.dopo_id).toBe(giorni.id);
+    expect(Farmaco.parse(await (await nuova({ modo: 'una_volta', dal: '2026-12-11', fine: '2026-12-11' })).json())).toMatchObject({ modo: 'una_volta' });
+    const bis = Farmaco.parse(await (await nuova({ nome: 'Voltafast', orari: [], modo: 'bisogno', bisogno_se: 'se ha dolore', bisogno_max: 2, bisogno_per: 'giorno', bisogno_ore: 8 })).json());
+    expect(bis).toMatchObject({ bisogno_se: 'se ha dolore', bisogno_max: 2, bisogno_per: 'giorno', bisogno_ore: 8 });
+    // senza i dati che servono: 400 dal database, con un messaggio comprensibile
+    for (const x of [{ modo: 'giorni' }, { modo: 'mese' }, { modo: 'ogni' }, { modo: 'ciclo', ciclo_si: 5 }, { modo: 'una_volta' }, { modo: 'bisogno', bisogno_max: 2 }]) {
+      const r = await nuova(x);
+      expect(r.status).toBe(400);
+      expect(((await r.json()) as { errore: string }).errore).toMatch(/come si prende/);
+    }
+    expect((await nuova({ giorni: ['lunedi'] })).status).toBe(400);
+    // modifica parziale: cambiare i giorni non tocca la dose
+    const g2 = Farmaco.parse(await (await c.patch(`/api/farmaci/${giorni.id}`, { giorni: ['mar'] })).json());
+    expect(g2).toMatchObject({ giorni: ['mar'], dose: '1 compressa', modo: 'giorni' });
+    expect((await c.patch(`/api/farmaci/${giorni.id}`, { dopo_id: giorni.id })).status).toBe(400);
+  });
+
+  it('«il giorno dopo»: l\'altra medicina deve essere della stessa persona', async () => {
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const a = await prepara(anna);
+    const z = await prepara(anna, 'Famiglia 2');
+    const fz = Farmaco.parse(await (await z.c.post(`/api/persone/${z.persona.id}/farmaci`, MEDICINA)).json());
+    expect((await a.c.post(`/api/persone/${a.persona.id}/farmaci`, { ...MEDICINA, modo: 'dopo', dopo_id: fz.id })).status).toBe(400);
+  });
+
+  it('programma a scalare: gli scalini tutti insieme, in ordine, e la fine; doppioni rifiutati senza salvare metà', async () => {
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const { c, persona } = await prepara(anna);
+    const f = Farmaco.parse(await (await c.post(`/api/persone/${persona.id}/farmaci`, { ...MEDICINA, dal: '2026-12-01' })).json());
+    const passi = [{ dal: '2026-12-14', dose: '1 compressa' }, { dal: '2026-12-21', dose: '½ compressa' }, { dal: '2026-12-28', dose: '¼ compressa' }];
+    expect((await c.post(`/api/farmaci/${f.id}/programma`, { passi: [...passi].reverse() })).status).toBe(400);
+    expect((await c.post(`/api/farmaci/${f.id}/programma`, { passi, fine: '2026-12-20' })).status).toBe(400);
+    const r = await c.post(`/api/farmaci/${f.id}/programma`, { passi, fine: '2027-01-04' });
+    expect(r.status).toBe(201);
+    const g = Farmaco.parse(await r.json());
+    expect(g.fasi.map((x) => [x.dal, x.dose])).toEqual(passi.map((x) => [x.dal, x.dose]));
+    expect(g.fine).toBe('2027-01-04');
+    // un passo nello stesso giorno di uno che c'è: niente salvato, nemmeno gli altri passi
+    const conflitto = await c.post(`/api/farmaci/${f.id}/programma`, { passi: [{ dal: '2026-12-15', dose: 'nuovo' }, { dal: '2026-12-21', dose: 'già c\'è' }] });
+    expect(conflitto.status).toBe(409);
+    const h = Farmaco.parse(await (await c.get(`/api/persone/${persona.id}/farmaci`)).json().then((l) => (l as unknown[])[0]));
+    expect(h.fasi.some((x) => x.dal === '2026-12-15')).toBe(false);
+  });
+});

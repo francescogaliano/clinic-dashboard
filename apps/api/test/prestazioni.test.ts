@@ -14,7 +14,8 @@ describe('ricerca delle prestazioni', () => {
   });
   it('niente doppioni, nemmeno fra già usate e catalogo', () => {
     const r = cerca('ecocardio', [{ nome: 'Ecocardiogramma', tipo: 'esame' }], ['esame']);
-    expect(r.map((p) => p.nome)).toEqual(['Ecocardiogramma']);
+    expect(r.map((p) => p.nome).filter((n) => n === 'Ecocardiogramma')).toEqual(['Ecocardiogramma']);
+    expect(cerca('pet', [], ['imaging'], 20).map((p) => p.nome)).toContain('PET-TC');
     expect(new Set(PRESTAZIONI.map((p) => p.nome)).size).toBe(PRESTAZIONI.length);
   });
 });

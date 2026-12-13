@@ -8,21 +8,70 @@ import { gg, giorno, oggiIso } from './comuni';
 
 const SETT = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
 
-/** Dentro un tratto sospeso temporaneamente (fase con sospesa=true) non ci sono dosi previste. */
-function interrottaIl(f: Farmaco, iso: string): boolean {
-  const fasi = f.fasi.filter((x) => x.dal && x.dal <= iso).sort((a, b) => (a.dal < b.dal ? -1 : 1));
-  return Boolean(fasi.at(-1)?.sospesa);
+const SIGLE = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
+
+/** Lo scalino in vigore in un giorno (l'ultimo con data fino a quel giorno), se c'è. */
+export function faseIl(f: Pick<Farmaco, 'fasi'>, iso: string) {
+  return f.fasi.filter((x) => x.dal && x.dal <= iso).sort((a, b) => (a.dal < b.dal ? -1 : 1)).at(-1);
+}
+/** La dose di un giorno: quella dello scalino in vigore, o quella iniziale (programma a scalare, 13/12/2026). */
+export function doseIl(f: Pick<Farmaco, 'fasi' | 'dose' | 'freq'>, iso: string) {
+  const u = faseIl(f, iso);
+  return { dose: u?.dose || f.dose, freq: u?.freq || f.freq, sospesa: Boolean(u?.sospesa), fase: u };
 }
 
-/** Orari previsti in un giorno (AAAA-MM-GG). */
-export function previsteIl(f: Farmaco, iso: string): string[] {
-  if (f.sospeso || !f.orari.length) return [];
+/** Dentro un tratto sospeso temporaneamente (fase con sospesa=true) non ci sono dosi previste. */
+function interrottaIl(f: Farmaco, iso: string): boolean {
+  return Boolean(faseIl(f, iso)?.sospesa);
+}
+const giorniFra = (a: string, b: string) => Math.round((+giorno(b)! - +giorno(a)!) / 86_400_000);
+
+/** È un giorno in cui si prende? (le forme di 0027; il «giorno dopo» guarda il calendario dell'altra medicina) */
+function giornoSi(f: Farmaco, iso: string, tutti?: Farmaco[], prof = 0): boolean {
+  const d = giorno(iso)!;
+  if (f.sett && !f.modo && SETT[d.getDay()] !== f.sett.toLowerCase()) return false;
+  switch (f.modo) {
+    case 'giorni': return f.giorni.includes(SIGLE[d.getDay()]!);
+    case 'mese': return d.getDate() === f.giorno_mese;
+    case 'ogni': return Boolean(f.ogni && f.dal) && giorniFra(f.dal, iso) % f.ogni! === 0;
+    case 'ciclo': { if (!f.dal || !f.ciclo_si || !f.ciclo_no) return false; return giorniFra(f.dal, iso) % (f.ciclo_si + f.ciclo_no) < f.ciclo_si; }
+    case 'una_volta': return iso === f.dal;
+    case 'dopo': {
+      const altra = tutti?.find((x) => x.id === f.dopo_id);
+      if (!altra || prof > 3) return false;
+      const ieri = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
+      return previsteIl(altra, isoDi(ieri), tutti, prof + 1).length > 0;
+    }
+    case 'bisogno': return false;
+    default: return true;
+  }
+}
+
+/** Orari previsti in un giorno (AAAA-MM-GG). `tutti`: le altre medicine, per «il giorno dopo un'altra». */
+export function previsteIl(f: Farmaco, iso: string, tutti?: Farmaco[], prof = 0): string[] {
+  if (f.sospeso || !f.orari.length || f.modo === 'bisogno') return [];
   if (f.dal && iso < f.dal) return [];
   if (f.fine && iso > f.fine) return [];
-  const d = giorno(iso)!;
-  if (f.sett && SETT[d.getDay()] !== f.sett.toLowerCase()) return [];
+  if (!giornoSi(f, iso, tutti, prof)) return [];
   if (interrottaIl(f, iso)) return [];
   return f.orari;
+}
+
+/** Come si prende, in parole: «lun, mer, ven alle 08:00», «il 1 del mese», «al bisogno, se…». Solo le regole scritte. */
+export function comeSiPrende(f: Farmaco, tutti: Farmaco[] = []): string {
+  const ore = f.orari.length ? ` alle ${f.orari.join(' e ')}` : '';
+  const nomi: Record<string, string> = { lun: 'lunedì', mar: 'martedì', mer: 'mercoledì', gio: 'giovedì', ven: 'venerdì', sab: 'sabato', dom: 'domenica' };
+  switch (f.modo) {
+    case 'giorni': return f.giorni.length === 1 ? `una volta a settimana, il ${nomi[f.giorni[0]!]}${ore}` : `${f.giorni.join(', ')}${ore}`;
+    case 'mese': return `una volta al mese, il ${f.giorno_mese}${ore}`;
+    case 'ogni': return `ogni ${f.ogni} giorni${ore}`;
+    case 'ciclo': return `a cicli: ${f.ciclo_si} giorni sì, ${f.ciclo_no} no${ore}`;
+    case 'dopo': return `il giorno dopo ${tutti.find((x) => x.id === f.dopo_id)?.nome ?? 'un’altra medicina'}${ore}`;
+    case 'una_volta': return `una volta sola${f.dal ? `, il ${giorno(f.dal)!.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}` : ''}${ore}`;
+    case 'bisogno': return ['al bisogno', f.bisogno_se && (f.bisogno_se.startsWith('se ') ? f.bisogno_se : `se ${f.bisogno_se}`),
+      f.bisogno_max && `al massimo ${f.bisogno_max} ${f.bisogno_per === 'settimana' ? 'a settimana' : 'al giorno'}`, f.bisogno_ore && `a ${f.bisogno_ore} ore di distanza`].filter(Boolean).join(', ');
+    default: return f.orari.length ? `ogni giorno${ore}` : 'al bisogno';
+  }
 }
 
 export function isoDi(d: Date) {
@@ -40,7 +89,7 @@ export function dosiPreviste(farmaci: Farmaco[], giorni: number): number {
   const adesso = new Date().toTimeString().slice(0, 5);
   const oggi = oggiIso();
   let n = 0;
-  for (const iso of giorniIndietro(giorni)) for (const f of farmaci) n += previsteIl(f, iso).filter((o) => iso !== oggi || o <= adesso).length;
+  for (const iso of giorniIndietro(giorni)) for (const f of farmaci) n += previsteIl(f, iso, farmaci).filter((o) => iso !== oggi || o <= adesso).length;
   return n;
 }
 
@@ -54,10 +103,17 @@ export function residuo(f: Farmaco, dosi: Dose[]): number | null {
 export function autonomia(f: Farmaco, dosi: Dose[]): number | null {
   const r = residuo(f, dosi);
   if (r === null) return null;
-  if (!f.orari.length) {
+  if (!f.orari.length || f.modo === 'bisogno') {
     const usi = dosi.filter((x) => x.farmaco_id === f.id && gg(x.giorno) >= -30).length;
     return usi ? Math.round((r / usi) * 30) : null;
   }
-  if (f.sett) return r * 7;
-  return Math.round(r / f.orari.length);
+  if (!f.modo && !f.sett) return Math.round(r / f.orari.length);
+  /* calendari non quotidiani: si contano le dosi dei prossimi giorni finché bastano (al massimo un anno) */
+  const o = giorno(oggiIso())!;
+  let resto = r;
+  for (let k = 0; k < 366; k++) {
+    resto -= previsteIl(f, isoDi(new Date(o.getFullYear(), o.getMonth(), o.getDate() + k))).length;
+    if (resto < 0) return k;
+  }
+  return 366;
 }

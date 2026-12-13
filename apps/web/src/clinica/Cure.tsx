@@ -13,12 +13,12 @@ import type { Banda } from './Pannello';
 import { CosaManca, Parte, vaiAParte, type Voce } from './Parti';
 import type { Comuni } from './Quadro';
 import { azioni } from './dati';
-import { autonomia, dosiPreviste, giorniIndietro, previsteIl, residuo } from './scorte';
+import { FoglioDose, FoglioScalare, StoriaDose } from './Dose';
+import { autonomia, comeSiPrende, dosiPreviste, faseIl, giorniIndietro, previsteIl, residuo } from './scorte';
 
-/** Dose in vigore: l'ultima fase, o quella iniziale. */
+/** Dose in vigore OGGI: lo scalino con data fino a oggi (quelli futuri di un programma a scalare non ancora), o quella iniziale. */
 function doseCorrente(f: Farmaco) {
-  const fasi = [...f.fasi].sort((a, b) => (a.dal < b.dal ? -1 : 1));
-  const u = fasi.at(-1);
+  const u = faseIl(f, oggiIso());
   if (u?.sospesa) return { interrotta: true, testo: `⏸ interrotta${u.causa ? ` — ${u.causa}` : ''}`, dose: '', freq: '' };
   const dose = u?.dose || f.dose, freq = u?.freq || f.freq;
   return { interrotta: false, testo: [dose, freq].filter(Boolean).join(' · '), dose, freq };
@@ -27,7 +27,7 @@ function doseCorrente(f: Farmaco) {
 export function DoseOggi({ c, compatta = false }: { c: Comuni; compatta?: boolean }) {
   const { d, esegui, puoScrivere } = c;
   const oggi = oggiIso();
-  const voci = d.farmaci.flatMap((f) => previsteIl(f, oggi).map((ora) => ({ f, ora, presa: d.dosi.some((x) => x.farmaco_id === f.id && x.giorno === oggi && x.slot === ora) })))
+  const voci = d.farmaci.flatMap((f) => previsteIl(f, oggi, d.farmaci).map((ora) => ({ f, ora, presa: d.dosi.some((x) => x.farmaco_id === f.id && x.giorno === oggi && x.slot === ora) })))
     .sort((a, b) => (a.ora < b.ora ? -1 : 1));
   if (!voci.length) return null;
   const prese = voci.filter((v) => v.presa).length;
@@ -113,6 +113,8 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
   const fisso = f.orari.length > 0;
   const origine = f.origine_id ? d.eventi.find((e) => e.id === f.origine_id) : null;
   const fasi = [...f.fasi].sort((a, b) => (a.dal < b.dal ? -1 : 1));
+  const prossima = fasi.find((x) => x.dal > oggiIso());
+  const [dose, setDose] = useState<null | 'cambia' | 'scalare' | 'come'>(null);
   /* gli ultimi 30 giorni: per una cura a orari, prese su previste; al bisogno, quante volte */
   const giorni = giorniIndietro(29);
   const oggi = oggiIso();
@@ -120,7 +122,7 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
   const mie = d.dosi.filter((x) => x.farmaco_id === f.id);
   const strisce = giorni.map((g) => {
     const prese = mie.filter((x) => x.giorno === g).length;
-    const prev = fisso ? previsteIl(f, g).filter((o) => g !== oggi || o <= adesso).length : 0;
+    const prev = fisso ? previsteIl(f, g, d.farmaci).filter((o) => g !== oggi || o <= adesso).length : 0;
     return { g, prese, prev };
   });
   const tot = strisce.reduce((a, x) => ({ prese: a.prese + Math.min(x.prese, x.prev || x.prese), prev: a.prev + x.prev }), { prese: 0, prev: 0 });
@@ -145,10 +147,12 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
           <section className="md-come">
             <small>Come si prende</small>
             {cur.interrotta ? <b className="md-dose">Interrotta</b> : <b className="md-dose">{cur.dose || '—'}</b>}
-            <span className="md-freq">{cur.interrotta ? cur.testo : cur.freq || (fisso ? '' : 'al bisogno')}</span>
+            <span className="md-freq">{cur.interrotta ? cur.testo : f.modo ? comeSiPrende(f, d.farmaci) : cur.freq || (fisso ? '' : 'al bisogno')}</span>
+            {prossima && <span className="md-poi">dal {corto(prossima.dal)}: {prossima.sospesa ? 'pausa' : prossima.dose || prossima.freq}</span>}
+            {f.fine && f.fine >= oggiIso() && <span className="md-poi">fine programmata: {corto(f.fine)}</span>}
             <div className="md-chip">
               {f.orari.map((o) => <span key={o} className="forte">⏰ {o}</span>)}
-              {f.sett && <span>ogni {f.sett}</span>}
+              {f.sett && !f.modo && <span>ogni {f.sett}</span>}
               {f.nota && <span>{f.nota}</span>}
             </div>
           </section>
@@ -173,7 +177,7 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
 
       {/* le due azioni che servono davvero, in vista (prova del 13/12: «ha smesso» era un link in fondo) */}
       {puoScrivere && !f.sospeso && <div className="md-azioni">
-        <button type="button" onClick={() => modifica('farmaci', f.id)}>✎ Cambia la dose</button>
+        <button type="button" onClick={() => setDose('cambia')}>✎ Cambia la dose</button>
         <button type="button" onClick={() => setSospendi(true)}>⏸ Ha smesso di prenderla</button></div>}
 
       {!f.sospeso && <div id={`perq-${f.id}`} className="md-perq"><PerQualeDiagnosi f={f} c={c} /></div>}
@@ -201,9 +205,10 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
           ...(f.trattamento ? [<Riga key="tr" t="Gruppo di cura" v={f.trattamento} />] : []),
         ]} />
 
-      <Parte ico="📈" tit="Storia della dose" col="var(--terapia)" n={fasi.length} max={3} vuoto="La dose non è mai cambiata."
-        voci={[...[...fasi].reverse(), { dal: f.dal, dose: f.dose, freq: f.freq, sospesa: false, causa: '', id: 'inizio' }].map((x) => (
-          <Riga key={x.id} t={x.dal ? corto(x.dal) : '—'} v={x.sospesa ? `⏸ interrotta${x.causa ? ` (${x.causa})` : ''}` : [x.dose, x.freq].filter(Boolean).join(' · ') + (x.id === 'inizio' ? ' · all’inizio' : '')} />))} />
+      <Parte ico="📈" tit="Storia della dose" col="var(--terapia)" n={fasi.length} max={6} vuoto="La dose non è mai cambiata."
+        azione={puoScrivere && !f.sospeso ? ['✎ Cambia', () => setDose('cambia')] : null}>
+        <StoriaDose f={f} fasi={fasi} />
+      </Parte>
 
       <Parte ico="🧭" tit="Da dove nasce" col="var(--imaging)" azione={puoScrivere ? ['Cambia', () => modifica('farmaci', f.id)] : null}>
         {origine ? <button type="button" className="md-orig" onClick={() => vai('storia', origine.id)}>
@@ -213,6 +218,8 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
 
       {puoScrivere && <div className="md-piede">
         <button type="button" className="tf-link" onClick={() => modifica('farmaci', f.id)}>✎ Correggi o cambia la dose</button></div>}
+      {dose === 'cambia' && <FoglioDose f={f} c={c} chiudi={() => setDose(null)} scalare={() => setDose('scalare')} />}
+      {dose === 'scalare' && <FoglioScalare f={f} c={c} chiudi={() => setDose(null)} />}
       {sospendi && <FoglioBasso titolo={`Sospendere ${f.nome}?`} chiudi={() => setSospendi(false)}>
         <form className="im-form" onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget);
           setSospendi(false); void esegui(azioni.sospendi(f.id, String(fd.get('data') || oggiIso()), String(fd.get('motivo') ?? '').trim())); }}>

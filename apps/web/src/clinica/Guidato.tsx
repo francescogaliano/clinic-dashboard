@@ -57,15 +57,30 @@ const lungo = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('i
 
 /* ---------------------------------------------------------------- le scelte */
 type Opz = { k: string; t: string; s?: string | undefined };
-export function Scelte({ opz, val, multi, scegli, nome }: { opz: Opz[]; val: string | string[]; multi?: boolean; scegli: (k: string) => void; nome: string }) {
+/** Un valore scritto a mano in una scelta fra cose che esistono: si crea davvero solo al salvataggio. */
+export const NUOVO = 'nuovo:';
+export const nomeNuovo = (k: string) => (k.startsWith(NUOVO) ? k.slice(NUOVO.length) : '');
+export function Scelte({ opz, val, multi, scegli, nome, nuovo }: { opz: Opz[]; val: string | string[]; multi?: boolean; scegli: (k: string) => void; nome: string;
+  /** 13/12/2026: mai una scelta chiusa su ciò che c'è già. «＋ …» apre un campo e il nome nuovo si aggiunge salvando. */
+  nuovo?: { eti: string; ph: string; nota?: string } }) {
   const on = (k: string) => (Array.isArray(val) ? val.includes(k) : val === k);
+  const [scrivi, setScrivi] = useState(false);
+  const [testo, setTesto] = useState('');
+  const sospesi = (Array.isArray(val) ? val : [val]).filter((k) => k.startsWith(NUOVO) && !opz.some((o) => o.k === k))
+    .map((k) => ({ k, t: nomeNuovo(k), s: nuovo?.nota ?? 'nuovo: si aggiunge salvando' }));
+  const aggiungi = () => { const t = testo.trim(); if (!t) return; const gia = opz.find((o) => o.t.trim().toLowerCase() === t.toLowerCase());
+    scegli(gia ? gia.k : NUOVO + t); setTesto(''); setScrivi(false); };
   return (
     <div className="gd-lista" role={multi ? 'group' : 'radiogroup'} aria-label={nome}>
-      {opz.map((o) => (
+      {[...opz, ...sospesi].map((o) => (
         <button key={o.k} type="button" role={multi ? 'checkbox' : 'radio'} aria-checked={on(o.k)} className={on(o.k) ? 'on' : undefined} onClick={() => scegli(o.k)}>
           <span className="gd-l-t"><b>{o.t}</b>{o.s && <small>{o.s}</small>}</span>
           <i className={multi ? 'q' : 'c'} aria-hidden="true">{on(o.k) ? '✓' : ''}</i>
         </button>))}
+      {nuovo && (scrivi ? <div className="gd-nuovo"><input autoFocus value={testo} placeholder={nuovo.ph} aria-label={nuovo.eti} onChange={(e) => setTesto(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); aggiungi(); } }} />
+          <button type="button" disabled={!testo.trim()} onClick={aggiungi}>Aggiungi</button></div>
+        : <button type="button" className="gd-agg" onClick={() => setScrivi(true)}><span className="gd-l-t"><b>＋ {nuovo.eti}</b></span></button>)}
     </div>
   );
 }
@@ -205,11 +220,10 @@ export function Guidato({ richiesta, d, personaId, chiudi, salvato, uscita, camb
       <Testo eti="Indirizzo" val={s.indirizzo} metti={(x) => metti({ indirizzo: x })} ph="via e città" />
     </> };
   P.chi = { k: 'chi', w: 'Chi', ico: 'chi', domanda: genere === 'sentire' ? 'Chi senti?' : 'Chi?', vuoto: genere === 'sentire' ? 'Tocca per scegliere' : 'Il medico, chi accompagna', se: genere !== 'sentire',
-    val: [s.medico && nomeMedico(s.medico), s.accompagna && `accompagna ${s.accompagna}`].filter(Boolean).join(' · ') || null,
+    val: [s.medico && (nomeNuovo(s.medico) || nomeMedico(s.medico)), s.accompagna && `accompagna ${s.accompagna}`].filter(Boolean).join(' · ') || null,
     corpo: <>
-      <Scelte nome="Medico" val={s.medico} scegli={(k) => metti({ medico: s.medico === k ? '' : k })}
+      <Scelte nome="Medico" val={s.medico} scegli={(k) => metti({ medico: s.medico === k ? '' : k })} nuovo={{ eti: 'Un altro medico', ph: 'per esempio Dott.ssa Bianchi', nota: 'nuovo: entra nella rubrica salvando' }}
         opz={medici.map((m) => ({ k: m.id, t: m.nome, s: [m.specialita, genere === 'sentire' ? m.tel || m.cell || m.email : ''].filter(Boolean).join(' · ') }))} />
-      {!medici.length && <p className="gd-sotto">La rubrica è vuota: i medici si aggiungono dal ＋ → «Un medico».</p>}
       {genere !== 'sentire' && <Testo eti="Chi accompagna" val={s.accompagna} metti={(x) => metti({ accompagna: x })} ph="per esempio Francesca, passa alle 7:45" />}
     </> };
   const PORTA: Opz[] = [{ k: 'Impegnativa', t: 'L’impegnativa' }, { k: 'Esami precedenti', t: 'Esami precedenti' }, { k: 'Elenco delle cure', t: 'L’elenco delle cure' },
@@ -310,14 +324,15 @@ export function Guidato({ richiesta, d, personaId, chiudi, salvato, uscita, camb
   const inCorso = d.farmaci.filter((f) => !f.sospeso);
   const autDi = (id: string) => { const f = d.farmaci.find((x) => x.id === id); return f ? autonomia(f, d.dosi) : null; };
   const docScadenza = d.documenti.filter((x) => x.valido_fino).sort((a, b) => String(a.valido_fino).localeCompare(String(b.valido_fino)));
-  const titDa = (k: string, f = s.farmaco, doc = s.documento) => k === 'ricetta' && f ? `Ricetta: ${d.farmaci.find((x) => x.id === f)?.nome ?? ''}`
+  const titDa = (k: string, f = s.farmaco, doc = s.documento) => k === 'ricetta' && f ? `Ricetta: ${d.farmaci.find((x) => x.id === f)?.nome ?? nomeNuovo(f)}`
     : k === 'documento' && doc ? `Rinnovare: ${docScadenza.find((x) => x.id === doc)?.etichetta || 'documento'}` : k === 'referto' ? 'Ritirare il referto' : '';
   P.ricorda = { k: 'ricorda', w: 'Cosa', ico: 'perche', domanda: 'Cosa devi ricordare?', vuoto: 'Tocca per scegliere',
-    val: s.ricorda ? [RICORDA.find((x) => x.k === s.ricorda)?.t, s.farmaco && d.farmaci.find((x) => x.id === s.farmaco)?.nome].filter(Boolean).join(' · ') : null,
+    val: s.ricorda ? [RICORDA.find((x) => x.k === s.ricorda)?.t, s.farmaco && (d.farmaci.find((x) => x.id === s.farmaco)?.nome ?? nomeNuovo(s.farmaco))].filter(Boolean).join(' · ') : null,
     corpo: <>
       <Scelte nome="Cosa" val={s.ricorda} scegli={(k) => metti({ ricorda: k, ...(!s.tit.trim() || s.tit === titDa(s.ricorda) ? { tit: titDa(k) } : {}) })} opz={RICORDA} />
       {s.ricorda === 'ricetta' && <><p className="gd-sotto">Di quale medicina</p>
         <Scelte nome="Medicina" val={s.farmaco} scegli={(k) => metti({ farmaco: k, ...(!s.tit.trim() || s.tit === titDa('ricetta') ? { tit: titDa('ricetta', k) } : {}) })}
+          nuovo={{ eti: 'Un’altra medicina', ph: 'il nome sulla scatola', nota: 'nuova: entra nelle cure salvando' }}
           opz={inCorso.map((f) => { const a = autonomia(f, d.dosi), r = residuo(f, d.dosi); return { k: f.id, t: f.nome, s: a !== null ? `bastano ancora ${a} giorni · fino al ${lungo(piu(a))}` : r !== null ? `ne restano ${r} ${f.unita || 'dosi'} (al bisogno: i giorni non si possono contare)` : 'la scorta non è contata' }; })} /></>}
       {s.ricorda === 'documento' && <><p className="gd-sotto">Quale documento</p>
         {docScadenza.length ? <Scelte nome="Documento" val={s.documento} scegli={(k) => metti({ documento: k, ...(!s.tit.trim() || s.tit === titDa('documento') ? { tit: titDa('documento', s.farmaco, k) } : {}) })}
@@ -348,19 +363,22 @@ export function Guidato({ richiesta, d, personaId, chiudi, salvato, uscita, camb
     val: s.durata || null, corpo: <Scelte nome="Durata" val={s.durata} scegli={(k) => metti({ durata: s.durata === k ? '' : k })} opz={DURATA} /> };
   const alBisogno = inCorso.filter((f) => !f.orari.length);
   P.fattoN = { k: 'fattoN', w: 'Cosa è stato fatto', ico: 'serve', domanda: 'Cosa è stato fatto?', vuoto: 'Una medicina, il medico…', se: true,
-    val: s.fatto.map((k) => (k === 'medicina' && s.farmacoPreso ? d.farmaci.find((f) => f.id === s.farmacoPreso)?.nome : ({ medicina: 'Una medicina', medico: 'Sentito il medico', niente: 'Niente' } as Record<string, string>)[k])).filter(Boolean).join(' · ') || null,
+    val: s.fatto.map((k) => (k === 'medicina' && s.farmacoPreso ? d.farmaci.find((f) => f.id === s.farmacoPreso)?.nome ?? nomeNuovo(s.farmacoPreso) : ({ medicina: 'Una medicina', medico: 'Sentito il medico', niente: 'Niente' } as Record<string, string>)[k])).filter(Boolean).join(' · ') || null,
     corpo: <><Scelte multi nome="Cosa è stato fatto" val={s.fatto} scegli={(k) => metti({ fatto: k === 'niente' ? ['niente'] : tog(s.fatto.filter((x) => x !== 'niente'), k) })}
-      opz={[{ k: 'medicina', t: 'Preso una medicina', s: alBisogno.length ? 'al bisogno: si segna anche la dose' : undefined }, { k: 'medico', t: 'Sentito il medico', s: 'dopo il salvataggio lo registri' }, { k: 'niente', t: 'Niente' }]} />
-      {s.fatto.includes('medicina') && alBisogno.length > 0 && <Scelte nome="Quale medicina" val={s.farmacoPreso} scegli={(k) => metti({ farmacoPreso: s.farmacoPreso === k ? '' : k })} opz={alBisogno.map((f) => ({ k: f.id, t: f.nome, s: f.freq }))} />}
+      opz={[{ k: 'medicina', t: 'Preso una medicina', s: 'si segna anche la dose' }, { k: 'medico', t: 'Sentito il medico', s: 'dopo il salvataggio lo registri' }, { k: 'niente', t: 'Niente' }]} />
+      {s.fatto.includes('medicina') && <Scelte nome="Quale medicina" val={s.farmacoPreso} scegli={(k) => metti({ farmacoPreso: s.farmacoPreso === k ? '' : k })}
+        nuovo={{ eti: 'Un’altra medicina', ph: 'per esempio Tachipirina 1000', nota: 'nuova: entra nelle cure come «al bisogno»' }}
+        opz={[...alBisogno, ...inCorso.filter((f) => f.orari.length)].map((f) => ({ k: f.id, t: f.nome, s: f.orari.length ? `una dose in più · di solito ${f.freq || f.orari.join(', ')}` : f.freq || 'al bisogno' }))} />}
       <Testo lungo eti="Con parole tue" val={s.testo} metti={(x) => metti({ testo: x })} ph="cosa è successo, come è andata" /></> };
   P.diagnosiN = { k: 'diagnosiN', w: 'Di quale diagnosi', ico: 'chi', domanda: 'Di quale diagnosi?', vuoto: 'Se lo sai', se: true,
-    val: s.diagnosi.length ? attive.find((p) => p.id === s.diagnosi[0])?.nome ?? null : null,
-    corpo: <><Scelte nome="Diagnosi" val={s.diagnosi[0] ?? ''} scegli={(k) => metti({ diagnosi: s.diagnosi[0] === k ? [] : [k] })} opz={attive.map((p) => ({ k: p.id, t: p.nome }))} />
+    val: s.diagnosi.length ? attive.find((p) => p.id === s.diagnosi[0])?.nome ?? nomeNuovo(s.diagnosi[0]!) : null,
+    corpo: <><Scelte nome="Diagnosi" val={s.diagnosi[0] ?? ''} scegli={(k) => metti({ diagnosi: s.diagnosi[0] === k ? [] : [k] })} opz={attive.map((p) => ({ k: p.id, t: p.nome }))}
+      nuovo={{ eti: 'Un’altra diagnosi', ph: 'con le parole del medico', nota: 'nuova: si aggiunge salvando' }} />
       <p className="gd-sotto">Va nel suo diario: lo ritrovi aprendo la diagnosi, da mostrare al medico.</p></> };
   P.diagnosi = { k: 'diagnosi', w: 'Di quali diagnosi è', ico: 'chi', domanda: 'Di quali diagnosi è?', vuoto: 'Se lo sai', se: true,
-    val: s.diagnosi.map((id) => attive.find((p) => p.id === id)?.nome).filter(Boolean).join(' · ') || null,
-    corpo: <><Scelte multi nome="Diagnosi" val={s.diagnosi} scegli={(k) => metti({ diagnosi: tog(s.diagnosi, k) })} opz={attive.map((p) => ({ k: p.id, t: p.nome }))} />
-      {!attive.length && <p className="gd-sotto">Nessuna diagnosi registrata.</p>}
+    val: s.diagnosi.map((id) => attive.find((p) => p.id === id)?.nome ?? nomeNuovo(id)).filter(Boolean).join(' · ') || null,
+    corpo: <><Scelte multi nome="Diagnosi" val={s.diagnosi} scegli={(k) => metti({ diagnosi: tog(s.diagnosi, k) })} opz={attive.map((p) => ({ k: p.id, t: p.nome }))}
+      nuovo={{ eti: 'Un’altra diagnosi', ph: 'con le parole del medico, o «da capire»', nota: 'nuova: si aggiunge salvando' }} />
       <p className="gd-sotto">Un esame può valere per più diagnosi. Puoi farlo anche dopo, dalla scheda dell’esame.</p></> };
 
   const ordine: string[] = genere === 'da-visita' ? ['ricetta', 'quando', 'dove', 'chi', 'serve', 'domande', 'perche']
@@ -369,8 +387,8 @@ export function Guidato({ richiesta, d, personaId, chiudi, salvato, uscita, camb
     : genere === 'promemoria' ? ['ricorda', 'entroR', 'chiR']
     : genere === 'visita' ? [...(candidati.length ? ['programmato'] : []), 'giorno', 'chi', ...(ultimoDelMedico && !chiudeImpegno ? ['percorso'] : []), 'dove', 'detto', 'deciso']
     : genere === 'sentito' ? [...(candidati.length ? ['programmato'] : []), 'chi', ...(ultimoDelMedico && !chiudeImpegno ? ['percorso'] : []), 'come', 'giorno', 'detto', 'deciso']
-    : genere === 'nota' ? ['quandoN', 'durata', 'fattoN', ...(attive.length ? ['diagnosiN'] : [])]
-    : [...(candidati.length ? ['programmato'] : []), 'giorno', 'dove', 'detto', ...(!chiudeImpegno && recenti.length ? ['perche'] : []), ...(attive.length ? ['diagnosi'] : [])];
+    : genere === 'nota' ? ['quandoN', 'durata', 'fattoN', 'diagnosiN']
+    : [...(candidati.length ? ['programmato'] : []), 'giorno', 'dove', 'detto', ...(!chiudeImpegno && recenti.length ? ['perche'] : []), 'diagnosi'];
   const passi = ordine.map((k) => P[k]!);
   const prossimo = (dopo: string | null) => {
     const i = dopo ? ordine.indexOf(dopo) : -1;
@@ -395,7 +413,22 @@ export function Guidato({ richiesta, d, personaId, chiudi, salvato, uscita, camb
     if (fatto && dataFatto > oggi) { setErrore('Una cosa già fatta non può avere una data futura.'); setAperto('giorno'); return; }
     if (!fatto && s.quando === 'fissata' && !s.data) { setErrore('Manca il giorno dell’appuntamento.'); setAperto('quando'); return; }
     setInvio(true); setErrore(undefined);
+    const st = s;
     try {
+      /* i nomi scritti a mano nelle scelte («＋ un altro…») diventano schede vere, poi il resto si salva come sempre */
+      const crea = async (cosa: string, corpo: Record<string, unknown>) => (await chiama(Id, `/api/persone/${personaId}/${cosa}`, post(corpo))).id;
+      const risolto: Partial<typeof st> = {};
+      if (nomeNuovo(st.medico)) { risolto.medico = await crea('medici', { nome: nomeNuovo(st.medico) }); metti({ medico: risolto.medico }); }
+      if (nomeNuovo(st.farmacoPreso)) { risolto.farmacoPreso = await crea('farmaci', { nome: nomeNuovo(st.farmacoPreso), dal: dataFatto || oggi, orari: [] }); metti({ farmacoPreso: risolto.farmacoPreso }); }
+      if (nomeNuovo(st.farmaco)) { risolto.farmaco = await crea('farmaci', { nome: nomeNuovo(st.farmaco), dal: oggi }); metti({ farmaco: risolto.farmaco }); }
+      if (st.diagnosi.some((k) => nomeNuovo(k))) {
+        const ids: string[] = [];
+        /* l'area serve: quella del passo da cui nasce, altrimenti «generale» (si cambia dalla diagnosi) */
+        const prima = (st.origine ? d.eventi.find((e) => e.id === st.origine)?.aree : null)?.[0] ?? d.aree.find((a) => a.id === 'generale')?.id ?? d.aree[0]?.id ?? 'generale';
+        for (const k of st.diagnosi) { ids.push(nomeNuovo(k) ? await crea('condizioni', { nome: nomeNuovo(k), area: prima, dal: dataFatto || '' }) : k); metti({ diagnosi: [...ids, ...st.diagnosi.slice(ids.length)] }); }
+        risolto.diagnosi = ids;
+      }
+      const s = { ...st, ...risolto };
       const origineEv = s.origine ? d.eventi.find((e) => e.id === s.origine) : null;
       const prog = s.programmati.map((id) => d.agenda.find((a) => a.id === id)).filter((a): a is NonNullable<typeof a> => Boolean(a));
       const aree = origineEv?.aree ?? prog[0]?.aree ?? [];

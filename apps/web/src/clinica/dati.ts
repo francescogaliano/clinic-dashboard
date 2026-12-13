@@ -101,6 +101,9 @@ const base = {
   /** per quale condizione si prende una cura; «non lo so» la lascia come domanda per il medico */
   sospendi: (farmaco: string, data: string, motivo: string) => chiama(Ok, `/api/farmaci/${farmaco}/sospendi`, post({ data, motivo })),
   riprendi: (farmaco: string) => chiama(Ok, `/api/farmaci/${farmaco}/riprendi`, post()),
+  nuovaFase: (farmaco: string, corpo: { dal: string; dose: string; freq?: string; nota?: string }) => chiama(Ok, `/api/farmaci/${farmaco}/fasi`, post(corpo)),
+  eliminaFase: (fase: string) => chiama(Ok, `/api/fasi/${fase}`, del),
+  programma: (farmaco: string, corpo: { passi: { dal: string; dose: string; freq?: string; nota?: string }[]; fine?: string }) => chiama(Ok, `/api/farmaci/${farmaco}/programma`, post(corpo)),
   curaPer: (farmaco: string, cond: string | null, nonSo = false) => chiama(Ok, `/api/farmaci/${farmaco}`, patch(nonSo ? { condizione_da_chiedere: true } : { condizione_id: cond, condizione_da_chiedere: false })),
 };
 
