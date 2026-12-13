@@ -5,7 +5,9 @@
 import { PassoEsito, esitoAtteso } from './Esito';
 import { useEffect, useState } from 'react';
 import { ICONE_MODALITA, NOMI_MODALITA, type Evento, type Impegno } from '@quadro/shared';
-import { TIPI_EVENTO, corto, gg, giorno, type Aree, oggiIso } from './comuni';
+import { TIPI_EVENTO, corto, gg, giorno, mappaAree, type Aree, oggiIso } from './comuni';
+import { FoglioPasso } from './ScegliPasso';
+import { chiedi as chiediConferma } from './Conferma';
 import type { Comuni } from './Quadro';
 import { azioni, type Dati } from './dati';
 import { nomeDi, percorsi, percorsoDi } from './Percorsi';
@@ -386,25 +388,17 @@ function CartaImpegno({ s, aperta, apri, aree, modifica }: PropsCarta & { s: Imp
   );
 }
 
-/** Collegare a mano due eventi e unire due fogli dello stesso esame (decisione dell'utente). */
-export function Legami({ e, d, esegui }: { e: Evento; d: Dati; esegui: Comuni['esegui'] }) {
-  /* i collegamenti stanno in «Collegato a»; qui resta l'unione di due eventi che sono la stessa cosa */
+/** Unire due fogli che sono la stessa cosa (decisione dell'utente): l'altro si sceglie dai percorsi (13/12/2026). */
+export function Legami({ e, d, esegui, aree }: { e: Evento; d: Dati; esegui: Comuni['esegui']; aree?: Aree }) {
   const [unisci, setUnisci] = useState(false);
-  const altri = d.eventi.filter((x) => x.id !== e.id).sort((a, b) => Math.abs(Date.parse(a.data) - Date.parse(e.data)) - Math.abs(Date.parse(b.data) - Date.parse(e.data)));
   if (!unisci) return <button className="ghost" style={{ fontSize: 12, padding: '3px 10px' }} onClick={() => setUnisci(true)}>⊕ unisci con…</button>;
-  return (
-    <span style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', width: '100%' }}>
-      <small style={{ color: 'var(--ink-2)' }}>Unisci in «{e.tit}» (l'altro sparisce, i suoi valori e documenti passano qui):</small>
-      <select defaultValue="" aria-label="Evento" style={{ width: 'auto', maxWidth: '100%', fontSize: 13 }} onChange={(ev) => {
-        const id = ev.target.value; if (!id) return;
-        const altro = d.eventi.find((x) => x.id === id)!;
-        if (!confirm(`Unire «${altro.tit}» del ${corto(altro.data)} in «${e.tit}»? Non si può annullare.`)) { ev.target.value = ''; return; }
-        void esegui(azioni.fondi(e.id, id)).then(() => setUnisci(false));
-      }}>
-        <option value="">scegli…</option>
-        {altri.slice(0, 40).map((x) => <option key={x.id} value={x.id}>{corto(x.data)} — {x.tit}</option>)}
-      </select>
-      <button className="icon" onClick={() => setUnisci(false)}>annulla</button>
-    </span>
-  );
+  return <FoglioPasso d={d} aree={aree ?? mappaAree(d.aree)} val={null} titolo={`Con cosa unire «${e.tit}»?`}
+    ctx={{ dal: e.data, stessoTipo: e.tipo, aree: e.aree, medico_id: e.medico_id, escludi: e.id, nessuna: 'Nessuno: non unire' }}
+    conferma={(v) => (v ? `Unisci «${v.tit}» qui` : 'Chiudi')} chiudi={() => setUnisci(false)}
+    scegli={(id) => {
+      if (!id) { setUnisci(false); return; }
+      const altro = d.eventi.find((x) => x.id === id)!;
+      void chiediConferma(`Unire «${altro.tit}» del ${corto(altro.data)} in «${e.tit}»?`, 'L’altro foglio sparisce: i suoi valori e documenti passano qui. Non si può annullare.', { si: 'Unisci', rosso: true })
+        .then((ok) => { if (ok) void esegui(azioni.fondi(e.id, id)).then(() => setUnisci(false)); });
+    }} />;
 }

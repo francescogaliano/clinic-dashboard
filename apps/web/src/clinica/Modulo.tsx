@@ -510,8 +510,9 @@ function CampoInput({ c, v, setV, d, aree, escludi, personaId, ricarica }: { c: 
       input = <SceltaOrigini d={d} scelti={scelti} metti={metti} escludi={escludi} data={typeof v.data === 'string' && v.data ? v.data : null} />;
       break;
     }
-    case 'impegno': input = <select value={s(val)} onChange={(e) => imposta(e.target.value || null)}><option value="">(nessuno)</option>
-      {d.agenda.filter((x) => !x.fatto && x.id !== escludi).map((x) => <option key={x.id} value={x.id}>{x.tit}{x.data ? ` — ${corto(x.data)}` : ''}</option>)}</select>; break;
+    /* «Serve per»: l'impegno che questo prepara, scelto dai percorsi (gli eventi solo per orientarsi) */
+    case 'impegno': input = <RigaPasso val={s(val) ? `s:${s(val)}` : null} d={d} aree={aree} titolo={`${c.eti}: quale impegno?`}
+      ctx={{ soloImpegni: true, escludi: escludi ? `s:${escludi}` : null, nessuna: 'Nessuno' }} cambia={(k) => imposta(k ? k.slice(2) : null)} />; break;
     default: input = c.k === 'disciplina'
       ? <><input list="discipline" value={s(val)} onChange={(e) => imposta(e.target.value)} />
           <datalist id="discipline">{[...new Set([...d.discipline.map((x) => x.nome), ...d.eventi.map((e) => e.disciplina), ...d.condizioni.map((x) => x.disciplina)].filter(Boolean))].sort().map((x) => <option key={x} value={x} />)}</datalist></>
@@ -874,7 +875,7 @@ function ModuloPrescrizioni({ richiesta, d, personaId, chiudi, salvato, cambia, 
   );
 }
 
-function ModuloDocumento({ richiesta, d, personaId, chiudi, salvato }: Props) {
+function ModuloDocumento({ richiesta, d, aree, personaId, chiudi, salvato }: Props) {
   const esistente = richiesta.id ? d.documenti.find((x) => x.id === richiesta.id) ?? null : null;
   // «documento:<tipo>:<e|s>:<id>»: aperto da un passaggio (carica l'impegnativa, il referto…), già collegato
   const [, tipoPresetGrezzo, colPreset] = /^documento:([a-z_]*):(.+)$/.exec(richiesta.cosa) ?? [];
@@ -973,12 +974,11 @@ function ModuloDocumento({ richiesta, d, personaId, chiudi, salvato }: Props) {
             <SceltaMedico val={v.medico_id} cambia={(id) => cambia('medico_id', id)} medici={d.medici} personaId={personaId} /></div>
           <div className="f"><label>Valido fino al</label><input type="date" value={v.valido_fino} onChange={(e) => cambia('valido_fino', e.target.value)} />
             <small style={{ display: 'block', fontSize: 11.5, color: 'var(--ink-3)', marginTop: 3 }}>certificati, esenzioni, piani terapeutici</small></div>
-          <div className="f"><label>Appartiene a</label>
-            <select value={v.collegato} onChange={(e) => { cambia('collegato', e.target.value); if (!tipoToccato && !esistente) proponi(file?.name ?? '', e.target.value); }}>
-              <option value="">nessuna visita (documento a sé)</option>
-              <optgroup label="Visite, esami, note">{d.eventi.slice().sort((a, b) => (a.data < b.data ? 1 : -1)).map((e) => <option key={e.id} value={`e:${e.id}`}>{corto(e.data)} — {e.tit}</option>)}</optgroup>
-              <optgroup label="Impegni in agenda">{d.agenda.filter((s) => !s.fatto || v.collegato === `s:${s.id}`).map((s) => <option key={s.id} value={`s:${s.id}`}>{s.tit}{s.data ? ` — ${corto(s.data)}` : ''}</option>)}</optgroup>
-            </select></div>
+          <div className="f" style={{ gridColumn: '1 / -1' }}><label>Appartiene a</label>
+            {/* 13/12/2026: dai percorsi, con le probabili (stesso giorno del documento), non da una tendina con tutta la storia */}
+            <RigaPasso val={v.collegato ? (v.collegato.startsWith('e:') ? v.collegato.slice(2) : v.collegato) : null} d={d} aree={aree} titolo="A cosa appartiene?"
+              ctx={{ dal: v.data_doc || undefined, conImpegni: true, nessuna: 'Nessuna visita (documento a sé)', aree: [] }}
+              cambia={(k) => { const val = k ? (k.startsWith('s:') ? k : `e:${k}`) : ''; cambia('collegato', val); if (!tipoToccato && !esistente) proponi(file?.name ?? '', val); }} /></div>
           {fratelli.length > 0 && <div className="f" style={{ gridColumn: '1 / -1' }}><label>Questa impegnativa vale anche per</label>
             {fratelli.map((f) => <label key={f.id} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14, color: 'var(--ink)' }}>
               <input type="checkbox" style={{ width: 'auto' }} checked={anche.has(f.id)} onChange={(e) => { const n = new Set(anche); if (e.target.checked) n.add(f.id); else n.delete(f.id); setAnche(n); }} /> {f.tit}</label>)}

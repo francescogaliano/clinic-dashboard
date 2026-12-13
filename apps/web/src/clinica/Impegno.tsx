@@ -9,6 +9,7 @@
  *   → dettagli chiusi (passaggi per esteso, aree, comandi di modifica).
  * Vedi doc 10 (mappatura dei pannelli), sezione 2a. Regola 5: solo organizzazione.
  */
+import { SceltaMedico } from './Medico';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Impegno, TIPI_IMPEGNO, type Evento } from '@quadro/shared';
 import { TIPI_EVENTO, corto, euro, fraQuanto, gg, oggiIso } from './comuni';
@@ -406,7 +407,7 @@ function FoglioRicetta({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: () => 
         {come === 'nre' && <>
           <label>Numero della ricetta (NRE), se ce l'hai sottomano<input name="nre" defaultValue={s.nre} placeholder="es. 0801A4 12345" autoComplete="off" /></label>
           <div className="im-due"><label>Vale fino al<input type="date" name="scade" defaultValue={s.nre_scade ?? ''} /></label>
-            <label>Chi l'ha fatta<select name="medico" defaultValue={p?.medico_id ?? ''}><option value="">—</option>{medici.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}</select></label></div>
+            <label>Chi l'ha fatta<MedicoInForm iniziale={p?.medico_id ?? ''} medici={medici} personaId={c.personaId} /></label></div>
         </>}
         {errore && err(errore)}
         <button className="im-btn">{come === 'carta' ? '📎 Carica la foto o il PDF' : 'Salva'}</button>
@@ -558,4 +559,10 @@ function FoglioGiaFatto({ s, ev, c, chiudi }: { s: Impegno; ev: Evento | null; c
       </div>
     </FoglioBasso>
   );
+}
+
+/** Il medico dentro un form che si legge con FormData: campo nascosto «medico» e la scelta aperta (13/12/2026). */
+function MedicoInForm({ iniziale, medici, personaId }: { iniziale: string; medici: { id: string; nome: string; specialita: string }[]; personaId: string }) {
+  const [v, setV] = useState(iniziale);
+  return <><input type="hidden" name="medico" value={v} /><SceltaMedico val={v} cambia={setV} medici={medici} personaId={personaId} vuoto="—" /></>;
 }
