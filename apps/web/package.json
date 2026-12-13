@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "build": "vite build",
-    "dev": "vite"
+    "build": "node copia-lettura.mjs && vite build",
+    "dev": "node copia-lettura.mjs && vite"
   },
   "dependencies": {
     "@fontsource/fraunces": "^5.3.1",
@@ -15,8 +15,12 @@
     "@fontsource/newsreader": "5.3.0",
     "@quadro/shared": "*",
     "@simplewebauthn/browser": "^13.3.0",
+    "@tesseract.js-data/ita": "^1.0.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "tesseract.js": "^7.0.0",
+    "tesseract.js-core": "^7.0.0",
     "zod": "4.6.7"
   },
   "devDependencies": {

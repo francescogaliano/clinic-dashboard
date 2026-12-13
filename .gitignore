@@ -11,3 +11,4 @@ quadro-clinico-*.json
 
 # prove end-to-end locali
 .e2e/
+apps/web/public/prova-lettura/

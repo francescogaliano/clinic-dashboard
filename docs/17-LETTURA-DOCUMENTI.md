@@ -132,3 +132,27 @@ npx tsx leggi.ts              # lettura PDF e OCR, salva il modello intermedio a
 npx tsx valuta.ts [sviluppo|validazione] [dettagli]
 node browser.mjs              # misure in Chrome
 ```
+
+## La pagina «Prova lettura» (13 dicembre, sera)
+Approvato il mockup (canvas «Quadro: prova lettura referti»). Costruita sul ramo `normalizzazione-tappa1`; su `main` e in
+produzione solo col via di Francesco.
+- **Dove:** `app.quadroclinico.it/#/prova-lettura`, dopo l'accesso, per la persona aperta. Non compare nei menu.
+- **Sola lettura:** nessuna scrittura verso l'API, nessun file inviato. Nella prova automatica: zero richieste fuori
+  dall'origine, zero POST/PUT/PATCH/DELETE.
+- **Cosa fa:**
+  - legge un PDF, una scansione o una foto (JPEG, PNG, WebP; HEIC non ancora);
+  - controlla nome e data di nascita del paziente;
+  - mostra documento, valori con il loro stato, diagnosi, medicine e prossimi passi;
+  - per ogni riga dubbia mostra il pezzo di foglio ritagliato accanto a ciò che ha letto;
+  - riconosce nella sessione un referto già visto o rettificato;
+  - fa contare le correzioni e copia un bilancio di **soli conteggi**.
+- **Peso:** il codice della pagina (64 KB) e pdf.js (450 KB) si caricano solo aprendola. L'OCR si scarica alla prima
+  scansione: un motore da circa 4 MB e la lingua italiana da 1,6 MB. L'app normale cresce di meno di 1 KB.
+- **Cosa tocca fuori dal ramo:**
+  - `apps/web/src/App.tsx`: l'indirizzo nascosto, caricato a parte;
+  - `apps/web/package.json`: pdfjs-dist, tesseract.js, tesseract.js-core e la lingua italiana, più `copia-lettura.mjs` nel build;
+  - `package-lock.json`.
+- **Prova in locale:** `bench-lettura/prova-pagina.mjs`, con il profilo inventato e la build servita in locale.
+  Scansione letta in circa 2,5 s, PDF in 0,2 s.
+- **Da sapere:** nel browser l'OCR della scansione di prova segnala 18 righe su 20 da guardare, e legge «12,7» come
+  «127». Lo segnala, ma servirà pazienza con le scansioni: è proprio ciò che la prova sui documenti veri deve misurare.

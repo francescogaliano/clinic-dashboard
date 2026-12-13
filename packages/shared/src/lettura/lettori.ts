@@ -3,7 +3,7 @@
  * (cambia solo come si passano pdf.js e il worker di tesseract.js).
  * Nessun file viene chiesto a servizi esterni: lingua e motore OCR arrivano dall'app.
  */
-import { costruisciRighe, type DocumentoLetto, type Parola } from '../packages/shared/src/lettura/righe';
+import { costruisciRighe, type DocumentoLetto, type Parola } from './righe';
 
 type PdfJs = { getDocument: (o: object) => { promise: Promise<any> } };
 
@@ -39,22 +39,22 @@ export async function leggiPdf(pdfjs: PdfJs, dati: Uint8Array): Promise<{ doc: D
 type Worker = { recognize: (img: unknown, o?: object, out?: object) => Promise<{ data: any }> };
 
 /** OCR di un'immagine (pagina scansionata o foto). */
-export async function leggiImmagine(worker: Worker, immagine: unknown, pagina: number): Promise<Parola[]> {
+export async function leggiImmagine(worker: Worker, immagine: unknown, pagina: number, dimensioni?: { w: number; h: number }): Promise<Parola[]> {
   const { data } = await worker.recognize(immagine, {}, { blocks: true });
-  const W = data.blocks?.[0]?.page?.width ?? null;
   const parole: Parola[] = [];
   const tutte = (data.blocks ?? []).flatMap((b: any) => b.paragraphs.flatMap((p: any) => p.lines.flatMap((l: any) => l.words)));
-  const larghezza = W ?? Math.max(...tutte.map((w: any) => w.bbox.x1), 1);
-  const altezza = Math.max(...tutte.map((w: any) => w.bbox.y1), 1) * 1.05;
+  /* coordinate rispetto alla pagina intera, cosi' si puo' ritagliare la riga dall'immagine */
+  const larghezza = dimensioni?.w ?? Math.max(...tutte.map((w: any) => w.bbox.x1), 1);
+  const altezza = dimensioni?.h ?? Math.max(...tutte.map((w: any) => w.bbox.y1), 1) * 1.05;
   for (const w of tutte) {
     parole.push({ t: w.text, x: w.bbox.x0 / larghezza, y: w.bbox.y0 / altezza, w: (w.bbox.x1 - w.bbox.x0) / larghezza, h: (w.bbox.y1 - w.bbox.y0) / altezza, pagina, conf: w.confidence });
   }
   return parole;
 }
 
-export async function leggiImmagini(worker: Worker, immagini: unknown[]): Promise<DocumentoLetto> {
+export async function leggiImmagini(worker: Worker, immagini: unknown[], dimensioni?: { w: number; h: number }[], avanzamento?: (pagina: number) => void): Promise<DocumentoLetto> {
   const parole: Parola[] = [];
-  for (let i = 0; i < immagini.length; i++) parole.push(...(await leggiImmagine(worker, immagini[i], i + 1)));
+  for (let i = 0; i < immagini.length; i++) { avanzamento?.(i + 1); parole.push(...(await leggiImmagine(worker, immagini[i], i + 1, dimensioni?.[i]))); }
   const conf = parole.filter((p) => p.conf !== undefined).map((p) => p.conf!);
   const media = conf.length ? conf.reduce((a, b) => a + b, 0) / conf.length : 0;
   return costruisciRighe(parole, 'ocr', immagini.length, media < 70 ? [`Lettura incerta (fiducia media ${Math.round(media)}%): controlla i valori riga per riga`] : []);

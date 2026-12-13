@@ -105,16 +105,18 @@ export function trovaDate(righe: Riga[]): DataTrovata[] {
 /* ------------------------------------------------------ intestazione e firma */
 
 const PAROLE_STRUTTURA = /\b(ospedal\w*|azienda|a\.?s\.?s\.?t|asl|a\.?u\.?s\.?l|ulss|ats|irccs|policlinico|poliambulatorio|laboratori\w*|clinica|casa di cura|centro|istituto|presidio|fondazione|studio medico)\b/i;
-const ACRONIMI = new Set(['asst', 'asl', 'ausl', 'ulss', 'ats', 'irccs', 'ao', 'aou', 'u.o.', 's.c.', 's.r.l.', 'srl', 'spa', 's.p.a.']);
+const ACRONIMI = new Set(['asst', 'asl', 'ausl', 'ulss', 'ats', 'irccs', 'ao', 'aou', 'u.o.', 's.c.', 's.r.l.', 's.r.l', 'srl', 'spa', 's.p.a.']);
 const MINUSCOLE = new Set(['di', 'del', 'della', 'dei', 'degli', 'delle', 'e', 'a', 'al', 'in', 'per']);
 
 /** «OSPEDALE CIVILE SAN LORENZO» -> «Ospedale Civile San Lorenzo»; le sigle restano maiuscole. */
-export function maiuscoleGiuste(s: string): string {
+export function maiuscoleGiuste(s: string, frase = false): string {
   const lettere = s.replace(/[^\p{L}]/gu, '');
-  if (lettere !== lettere.toUpperCase()) return s;
+  /* quasi tutto maiuscolo (resta minuscolo solo un «S.r.l.»): si riscrive */
+  if (!lettere || lettere.replace(/\p{Lu}/gu, '').length > lettere.length * 0.2) return s;
+  if (frase) { const l = s.toLowerCase(); return l.charAt(0).toUpperCase() + l.slice(1); }
   return s.split(' ').map((p, i) => {
     const l = p.toLowerCase();
-    if (ACRONIMI.has(l)) return p.toUpperCase();
+    if (ACRONIMI.has(l)) return ['s.r.l.', 's.r.l', 'srl'].includes(l) ? 'S.r.l.' : p.toUpperCase();
     if (i > 0 && MINUSCOLE.has(l)) return l;
     return l.charAt(0).toUpperCase() + l.slice(1);
   }).join(' ');
@@ -261,15 +263,16 @@ export function riparaUnita(um: string): string | null {
 /* parametri vitali scritti nel testo dell'esame obiettivo */
 function valoriNelTesto(r: Riga, sezione: string): ValoreProposto[] {
   const out: ValoreProposto[] = [];
-  const aggiungi = (nome: string, valore: number, um: string) => out.push({
-    nome_referto: nome, sezione, valore, testo: '', um, min: null, max: null, parametro: normalizza({ nome, um }), da: da(r), da_verificare: null,
+  /* il parametro si riconosce dal nome completo; sul foglio resta scritto com'era («PA 135/85 mmHg») */
+  const aggiungi = (nome: string, stampato: string, valore: number, um: string) => out.push({
+    nome_referto: stampato.trim(), sezione, valore, testo: '', um, min: null, max: null, parametro: normalizza({ nome, um }), da: da(r), da_verificare: null,
   });
   for (const m of r.testo.matchAll(/\b(?:PA|P\.A\.|pressione arteriosa)\s*:?\s*(\d{2,3})\s*\/\s*(\d{2,3})\s*(mm\s?Hg)?/gi)) {
-    aggiungi('Pressione sistolica', +m[1]!, 'mmHg'); aggiungi('Pressione diastolica', +m[2]!, 'mmHg');
+    aggiungi('Pressione sistolica', m[0], +m[1]!, 'mmHg'); aggiungi('Pressione diastolica', m[0], +m[2]!, 'mmHg');
   }
-  for (const m of r.testo.matchAll(/\b(?:FC|F\.C\.|frequenza cardiaca)\s*:?\s*(\d{2,3})\s*(bpm|b\/min|battiti)/gi)) aggiungi('Frequenza cardiaca', +m[1]!, 'bpm');
-  for (const m of r.testo.matchAll(/\b(?:SpO2|Sat\.?\s?O2|saturazione)\s*:?\s*(\d{2,3})\s*%/gi)) aggiungi('Saturazione', +m[1]!, '%');
-  for (const m of r.testo.matchAll(/\bpeso\s*:?\s*(\d{2,3}(?:[.,]\d)?)\s*kg/gi)) aggiungi('Peso', Number(m[1]!.replace(',', '.')), 'kg');
+  for (const m of r.testo.matchAll(/\b(?:FC|F\.C\.|frequenza cardiaca)\s*:?\s*(\d{2,3})\s*(bpm|b\/min|battiti)/gi)) aggiungi('Frequenza cardiaca', m[0], +m[1]!, 'bpm');
+  for (const m of r.testo.matchAll(/\b(?:SpO2|Sat\.?\s?O2|saturazione)\s*:?\s*(\d{2,3})\s*%/gi)) aggiungi('Saturazione', m[0], +m[1]!, '%');
+  for (const m of r.testo.matchAll(/\bpeso\s*:?\s*(\d{2,3}(?:[.,]\d)?)\s*kg/gi)) aggiungi('Peso', m[0], Number(m[1]!.replace(',', '.')), 'kg');
   return out;
 }
 
@@ -354,10 +357,13 @@ export function estrai(doc: DocumentoLetto): Estrazione {
   const sezioniTesto = righe.map((r) => tipoSezione(r.testo));
   const titoloRiga = righe.find((r, i) => r !== rigaStruttura && !sezioniTesto[i] && r.celle.length === 1 && r.testo.length < 70 && !/\d{2}[/.]\d{2}/.test(r.testo)
     && /visita|consulenza|ecografia|rx|radiografia|tac|risonanza|lettera|verbale|referto|esame|ecg|holter|certificato|ricetta|impegnativa/i.test(r.testo)) ?? null;
-  const titolo = titoloRiga ? maiuscoleGiuste(pulito(titoloRiga.testo)) : '';
+  let titolo = titoloRiga ? maiuscoleGiuste(pulito(titoloRiga.testo), true) : '';
 
   /* valori di laboratorio */
   const lab = valoriLaboratorio(righe, doc.fonte);
+
+  /* in un referto di laboratorio le righe con «esame» sono titoli di sezione, non del documento */
+  if (lab.valori.length >= 3 && titoloRiga && righe.indexOf(titoloRiga) > righe.findIndex((r) => lab.usate.has(r.id))) titolo = '';
 
   /* tipo di documento ed evento */
   const t = minuscolo(titolo + ' ' + testa.map((r) => r.testo).join(' '));

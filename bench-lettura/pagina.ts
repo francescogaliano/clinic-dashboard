@@ -5,7 +5,7 @@
  */
 import * as pdfjs from 'pdfjs-dist';
 import { createWorker } from 'tesseract.js';
-import { leggiImmagini, leggiPdf } from './lettori';
+import { leggiImmagini, leggiPdf } from '../packages/shared/src/lettura/lettori';
 import { estrai, bozza } from '../packages/shared/src/lettura';
 
 declare global { interface Window { leggi: (url: string) => Promise<object> } }

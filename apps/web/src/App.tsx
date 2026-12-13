@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent } from 'react';
 import { CONSENSI_ACCOUNT, PersonaSeguita, VERSIONI_DOCUMENTI, type AnteprimaInvito, type Io } from '@quadro/shared';
 import { api, chiama, messaggio } from './api';
 import { Accesso } from './Accesso';
@@ -9,6 +9,18 @@ import { Quadro } from './clinica/Quadro';
 import * as passkey from './accesso/passkey';
 
 const ULTIMA = 'quadro-persona-aperta';
+
+/* «Prova lettura» (sperimentale, sola lettura): solo da #/prova-lettura, caricata a parte (docs/17-LETTURA-DOCUMENTI.md) */
+const ProvaLettura = lazy(() => import('./lettura/ProvaLettura'));
+function useProvaLettura() {
+  const [si, setSi] = useState(() => location.hash === '#/prova-lettura');
+  useEffect(() => {
+    const f = () => setSi(location.hash === '#/prova-lettura');
+    addEventListener('hashchange', f);
+    return () => removeEventListener('hashchange', f);
+  }, []);
+  return si;
+}
 
 type Mancante = (typeof CONSENSI_ACCOUNT)[number];
 type Fase =
@@ -174,6 +186,12 @@ function Dentro({ io, avviso, invitato, onEsci, onIo }: { io: Io; avviso?: strin
   const scegli = (id: string) => { setPersonaId(id); try { localStorage.setItem(ULTIMA, id); } catch { /* resta solo in memoria */ } };
 
   const persona = seguite?.find((p) => p.id === personaId) ?? seguite?.[0] ?? null;
+  const provaLettura = useProvaLettura();
+  if (seguite && persona && provaLettura) {
+    return <Suspense fallback={<p className="acc-sub" aria-live="polite" style={{ padding: 16 }}>Un momento…</p>}>
+      <ProvaLettura persona={persona} onChiudi={() => { location.hash = ''; }} />
+    </Suspense>;
+  }
   if (seguite && persona) {
     return <>
       {avviso && <p className="conferma" role="status" style={{ margin: '8px 16px' }}>{avviso}</p>}

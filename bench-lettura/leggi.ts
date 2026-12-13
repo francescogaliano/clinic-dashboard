@@ -7,7 +7,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { createWorker } from 'tesseract.js';
-import { leggiImmagini, leggiPdf } from './lettori';
+import { leggiImmagini, leggiPdf } from '../packages/shared/src/lettura/lettori';
 
 const req = createRequire(import.meta.url);
 const dir = (p: string) => p.slice(0, p.lastIndexOf('/'));

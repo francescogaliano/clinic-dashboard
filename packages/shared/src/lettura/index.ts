@@ -7,3 +7,4 @@ export * from './righe';
 export * from './estrai';
 export * from './proposte';
 export * from './duplicati';
+export * from './lettori';
