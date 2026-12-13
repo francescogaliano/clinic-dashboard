@@ -114,9 +114,11 @@ con la provenienza e senza mai mettere un dato nel posto sbagliato in automatico
 - i collegamenti automatici dopo la conferma: evento d'origine per impegni e terapie, referto della diagnosi;
 - la schermata di revisione (tappa 4, prima il mockup).
 
-**Il vincolo «nessuna AI esterna»:** con le regole si coprono bene i documenti strutturati. Per le lettere scritte in modo
-molto libero, la regola 6 del progetto permetterebbe un fornitore UE (consenso, dati pseudonimizzati, conferma
-dell'utente) come aiuto facoltativo. Va contro il principio di questa specifica, quindi la decisione è di Francesco.
+**Decisione di Francesco (13 dicembre): solo elaborazione locale.** Il motivo è la sicurezza dei dati e le regole sui
+dati sanitari: il contenuto dei referti non deve uscire dal dispositivo verso nessun fornitore di AI, nemmeno europeo.
+L'aiuto di un'AI esterna per le lettere libere è escluso. Si migliora ciò che gira nel dispositivo: regole,
+dizionario, OCR, sinonimi confermati dall'utente. Un modello locale si valuta solo se sta nei limiti di peso e
+memoria di un telefono (vedi tappa 2).
 
 **Proposta per decidere se basta:** una prova su 20–30 documenti veri di papà, **in produzione e solo nel suo
 browser**, senza che nessun dato esca, misurando quante correzioni servono per documento. È l'unico numero che dice se
