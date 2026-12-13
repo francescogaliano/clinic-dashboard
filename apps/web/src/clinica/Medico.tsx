@@ -3,7 +3,9 @@
  * sono riquadri. Il cerchio dice «persona»; il colore è quello dell'area della sua specialità, così il
  * cardiologo ha il rosso del cuore come le sue visite.
  */
-import type { CSSProperties } from 'react';
+import { useState as usaStato, type CSSProperties } from 'react';
+import { z as zz } from 'zod';
+import { chiama as chiamaApi, post as postApi } from '../api';
 import type { Dati } from './dati';
 import type { Aree } from './comuni';
 
@@ -35,4 +37,40 @@ export function TondoMedico({ nome, area, aree, grande }: { nome: string; area: 
       {iniziali(nome)}<i>{aree.icona(area)}</i>
     </span>
   );
+}
+
+/* ------------------------------------------------------------------ scelta del medico, mai chiusa */
+
+/**
+ * La tendina dei medici dei moduli completi, con «＋ Un altro medico…» in fondo (13/12/2026): si scrive
+ * il nome e il medico entra subito in rubrica, già scelto. Gli altri dati si completano dalla sua scheda.
+ */
+export function SceltaMedico({ val, cambia, medici, personaId, vuoto = '— nessuno —', etichetta }: {
+  val: string; cambia: (id: string) => void; medici: { id: string; nome: string; specialita: string }[]; personaId: string; vuoto?: string; etichetta?: string;
+}) {
+  const [nuovi, setNuovi] = usaStato<{ id: string; nome: string; specialita: string }[]>([]);
+  const [scrivi, setScrivi] = usaStato(false);
+  const [nome, setNome] = usaStato('');
+  const [errore, setErrore] = usaStato('');
+  const tutti = [...medici, ...nuovi.filter((n) => !medici.some((m) => m.id === n.id))];
+  const aggiungi = async () => {
+    const n = nome.trim(); if (!n) return;
+    const gia = tutti.find((m) => m.nome.trim().toLowerCase() === n.toLowerCase());
+    if (gia) { cambia(gia.id); setScrivi(false); setNome(''); return; }
+    try {
+      const r = await chiamaApi(zz.object({ id: zz.string() }).passthrough(), `/api/persone/${personaId}/medici`, postApi({ nome: n }));
+      setNuovi((l) => [...l, { id: r.id, nome: n, specialita: '' }]); cambia(r.id); setScrivi(false); setNome(''); setErrore('');
+    } catch (x) { setErrore(x instanceof Error ? x.message : 'Non riesco ad aggiungerlo'); }
+  };
+  if (scrivi) return <span className="sm-nuovo">
+    <input autoFocus value={nome} aria-label="Nome del medico nuovo" placeholder="per esempio Dott.ssa Bianchi" onChange={(e) => setNome(e.target.value)}
+      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void aggiungi(); } if (e.key === 'Escape') setScrivi(false); }} />
+    <button type="button" disabled={!nome.trim()} onClick={() => void aggiungi()}>Aggiungi</button>
+    <button type="button" className="tf-link" onClick={() => setScrivi(false)}>annulla</button>
+    {errore && <small role="alert">{errore}</small>}</span>;
+  return <select value={val} aria-label={etichetta} onChange={(e) => (e.target.value === '+' ? setScrivi(true) : cambia(e.target.value))}>
+    <option value="">{vuoto}</option>
+    {tutti.map((m) => <option key={m.id} value={m.id}>{m.nome}{m.specialita ? ` · ${m.specialita}` : ''}</option>)}
+    <option value="+">＋ Un altro medico…</option>
+  </select>;
 }

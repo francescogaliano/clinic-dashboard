@@ -11,6 +11,7 @@ import { corto, fraQuanto, gg, oggiIso } from './comuni';
 import { azioni } from './dati';
 import type { Comuni } from './Quadro';
 import { FoglioBasso } from './Telefono';
+import { SceltaMedico } from './Medico';
 
 export function etichetta(p: Passaggio, s: Impegno): string {
   if (p.chiave === 'altro') return p.etichetta;
@@ -220,11 +221,7 @@ function FoglioPassaggio({ s, c, p, tocca, chiudi }: { s: Impegno; c: Comuni; p:
       <form className="pas-form" onSubmit={salva}>
         {chiave === 'altro' && <label>Cosa<input value={v.etichetta} onChange={(e) => setV({ ...v, etichetta: e.target.value })} maxLength={120} placeholder={scelta?.nota ?? 'es. telefonata al reparto'} autoFocus={!p} /></label>}
         <label>Chi lo fa
-          <select value={v.medico_id} onChange={(e) => setV({ ...v, medico_id: e.target.value })}>
-            <option value="">— nessuno in particolare —</option>
-            {d.medici.map((m) => <option key={m.id} value={m.id}>{m.nome}{m.specialita ? ` · ${m.specialita}` : ''}</option>)}
-          </select>
-          <button type="button" className="tf-link" onClick={() => { chiudi(); nuovo('medici'); }}>＋ un medico nella rubrica</button>
+          <SceltaMedico val={v.medico_id} cambia={(id) => setV({ ...v, medico_id: id })} medici={d.medici} personaId={c.personaId} vuoto="— nessuno in particolare —" />
         </label>
         <label>Come
           <select value={v.modalita} onChange={(e) => setV({ ...v, modalita: e.target.value as (typeof MODALITA)[number] })}>

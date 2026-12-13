@@ -32,6 +32,7 @@ import { coloreDi, iconaDi, nomeDi, percorsi, percorsoDi } from './Percorsi';
 import { serie } from './Valori';
 import { TIPI_REFERTO } from './legamiCondizione';
 import { TIPI_SCHEDA } from './Impegno';
+import { SceltaMedico } from './Medico';
 
 const giorno = (x: string) => new Date(`${x.slice(0, 10)}T12:00:00`).toLocaleDateString('it-IT', {
   weekday: 'long', day: 'numeric', month: 'long', ...(new Date(`${x.slice(0, 10)}T12:00:00`).getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
@@ -411,6 +412,11 @@ function FoglioFatto({ e, c, cambia, chiudi }: { e: Evento; c: Comuni; cambia: (
   );
 }
 
+/** Nel modulo «Quando e dove» il medico passa nel form come campo «medico», con «＋ Un altro medico…». */
+function MedicoForm({ iniziale, c }: { iniziale: string; c: Comuni }) {
+  const [v, setV] = useState(iniziale);
+  return <><input type="hidden" name="medico" value={v} /><SceltaMedico val={v} cambia={setV} medici={c.d.medici} personaId={c.personaId} vuoto="—" /></>;
+}
 export function FoglioQuando({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi: () => void }) {
   const [errore, setErrore] = useState<string>();
   async function salva(ev: FormEvent<HTMLFormElement>) {
@@ -432,7 +438,7 @@ export function FoglioQuando({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi: (
         <div className="im-due"><label>Che giorno *<input type="date" name="data" max={oggiIso()} defaultValue={e.data} /></label>
           <label>A che ora<input type="time" name="ora" defaultValue={e.ora} /></label></div>
         <label>Dove<input name="dove" defaultValue={e.dove} placeholder="es. Ospedale San Carlo, ambulatorio 3" /></label>
-        <div className="im-due"><label>Medico (dalla rubrica)<select name="medico" defaultValue={e.medico_id ?? ''}><option value="">—</option>{c.d.medici.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}</select></label>
+        <div className="im-due"><label>Medico (dalla rubrica)<MedicoForm iniziale={e.medico_id ?? ''} c={c} /></label>
           <label>Oppure scritto a mano<input name="chi" defaultValue={e.medico_id ? '' : e.chi} placeholder="nome come sul referto" /></label></div>
         {errore && err(errore)}
         <button className="im-btn">Salva</button>

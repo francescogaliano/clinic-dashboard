@@ -16,7 +16,7 @@ import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from
 import type { Farmaco, Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto, gg, oggiIso } from './comuni';
 import { azioni } from './dati';
-import { autonomia, previsteIl, residuo } from './scorte';
+import { autonomia, comeSiPrende, doseIl, previsteIl, residuo } from './scorte';
 import { titoloDoc } from './Documenti';
 import { ORIZZONTE, frase, inFila, type Cosa, type Stato } from './oggi';
 import type { Comuni } from './Quadro';
@@ -212,7 +212,7 @@ function Scheda({ cosa, pos, n, c, fatto, prima, dopo }: { cosa: Cosa; pos: numb
         <button type="button" className="og-tondo" onClick={prima} aria-label="cosa precedente">‹</button>
         <button type="button" className="og-tondo" onClick={dopo} aria-label="cosa successiva">›</button>
       </div>
-      <h2>{s ? s.tit : f ? [f.nome, f.dose].filter(Boolean).join(', ') : ''}</h2>
+      <h2>{s ? s.tit : f ? [f.nome, doseIl(f, oggiIso()).dose].filter(Boolean).join(', ') : ''}</h2>
       {contenuto}
       <div className="og-sc-az">
         {s && c.puoScrivere && (daPrenotare
@@ -286,7 +286,8 @@ function Dose5W({ cosa, c }: { cosa: Extract<Cosa, { tipo: 'dose' }>; c: Props }
   const serve = r === null ? '' : `Restano ${r} ${f.unita || 'dosi'}${a !== null ? `, circa ${a} ${a === 1 ? 'giorno' : 'giorni'}` : ''}`;
   return (
     <div className="og-5w">
-      <Riga5W w="Quando" ico={I.quando}>Oggi alle {cosa.ora}{f.nota && ` · ${f.nota}`}</Riga5W>
+      <Riga5W w="Quando" ico={I.quando}>Oggi alle {cosa.ora}: {doseIl(f, oggiIso()).dose || 'la dose scritta'}{f.nota && ` · ${f.nota}`}</Riga5W>
+      {f.modo && <Riga5W w="Come si prende" ico={I.quando}>{comeSiPrende(f, c.d.farmaci)}</Riga5W>}
       {serve && <Riga5W w="Cosa serve" ico={I.serve} manca={a !== null && a <= 7}>{serve}</Riga5W>}
       {f.perche && <Riga5W w="Perché" ico={I.perche}>{f.perche}</Riga5W>}
     </div>
@@ -295,7 +296,7 @@ function Dose5W({ cosa, c }: { cosa: Extract<Cosa, { tipo: 'dose' }>; c: Props }
 
 /* ---- le medicine della giornata: una linea da 0 a 24 e un riquadro per dose */
 function Medicine({ d, esegui, puoScrivere, vai, dosi }: Props & { dosi: { f: Farmaco; ora: string; presa: boolean }[] }) {
-  const bisogno = d.farmaci.filter((f) => !f.sospeso && !f.orari.length);
+  const bisogno = d.farmaci.filter((f) => !f.sospeso && (!f.orari.length || f.modo === 'bisogno') && (!f.fine || f.fine >= oggiIso()));
   if (!dosi.length && !bisogno.length) return null;
   const oggi = oggiIso();
   const adesso = new Date(), oraPos = ((adesso.getHours() * 60 + adesso.getMinutes()) / 1440) * 100;
@@ -319,14 +320,14 @@ function Medicine({ d, esegui, puoScrivere, vai, dosi }: Props & { dosi: { f: Fa
               aria-label={`${f.nome} delle ${ora}: ${presa ? 'presa, tocca per annullare' : 'segna come presa'}`}
               onClick={() => void esegui(presa ? azioni.togliPresa(f.id, oggi, ora) : azioni.presa(f.id, oggi, ora))}>
               <span className="og-dose-v" aria-hidden="true">{presa ? '✓' : ''}</span>
-              <span className="og-dose-t"><b>{f.nome}</b><small>{ora} · {presa ? 'presa' : Number(ora.slice(0, 2)) >= 18 ? 'stasera' : 'da prendere'}</small></span>
+              <span className="og-dose-t"><b>{f.nome}</b><small>{[ora, doseIl(f, oggi).dose, presa ? 'presa' : Number(ora.slice(0, 2)) >= 18 ? 'stasera' : 'da prendere'].filter(Boolean).join(' · ')}</small></span>
             </button>
           ))}
         </div>
       </>}
       {bisogno.length > 0 && (
         <button type="button" className="og-bisogno" onClick={() => { const f = bisogno.find(finisce) ?? bisogno[0]!; vai('farmaco', f.id); }}>
-          <span>Al bisogno: {bisogno.map((f, k) => <span key={f.id}>{k ? ' · ' : ''}{f.nome}{finisce(f) && <b> quasi finito</b>}</span>)}</span>
+          <span>Al bisogno: {bisogno.map((f, k) => <span key={f.id}>{k ? ' · ' : ''}{f.nome}{f.bisogno_se && <small> (se {f.bisogno_se})</small>}{finisce(f) && <b> quasi finito</b>}</span>)}</span>
           <span aria-hidden="true">›</span>
         </button>
       )}

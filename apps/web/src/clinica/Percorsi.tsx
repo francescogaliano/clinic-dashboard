@@ -21,7 +21,9 @@ export type Percorso = { radice: Evento; membri: { ev: Evento; liv: number }[]; 
 export type Nodo =
   | { k: string; tipo: 'evento'; ev: Evento; figli: Nodo[]; ospite?: boolean }
   | { k: string; tipo: 'impegno'; s: Impegno; figli: Nodo[]; ospite?: boolean }
-  | { k: string; tipo: 'terapia'; f: Farmaco; come: 'avvio' | 'variazione'; testo: string; figli: Nodo[] }
+  | { k: string; tipo: 'terapia'; f: Farmaco; come: 'avvio' | 'variazione'; testo: string; figli: Nodo[];
+      /** 13/12/2026: le cure decise nella stessa visita stanno in UNA fermata; i cambi di dose dentro la loro medicina */
+      cure?: { f: Farmaco; come: 'avvio' | 'variazione'; testo: string }[] }
   | { k: string; tipo: 'condizione'; c: Condizione; figli: Nodo[] };
 
 export function albero(d: Dati, radice: Evento): Nodo {
@@ -35,10 +37,13 @@ export function albero(d: Dati, radice: Evento): Nodo {
       for (const f of [...(figliEv.get(ev.id) ?? [])].sort((a, b) => (a.data < b.data ? -1 : 1))) if (!visti.has(f.id)) figli.push(nodo(f, liv + 1));
     }
     d.agenda.filter((s) => s.origine_id === ev.id && !s.evento_id && !s.fatto).forEach((s) => figli.push({ k: 's' + s.id, tipo: 'impegno', s, figli: [] }));
+    const cure: { f: Farmaco; come: 'avvio' | 'variazione'; testo: string }[] = [];
     d.farmaci.forEach((f) => {
-      if (f.origine_id === ev.id) figli.push({ k: 'f' + f.id, tipo: 'terapia', f, come: 'avvio', testo: [f.dose, f.freq].filter(Boolean).join(' '), figli: [] });
-      f.fasi.forEach((fa, i) => { if (fa.origine_id === ev.id) figli.push({ k: `f${f.id}-${i}`, tipo: 'terapia', f, come: 'variazione', testo: [fa.dose, fa.freq].filter(Boolean).join(' '), figli: [] }); });
+      if (f.origine_id === ev.id) cure.push({ f, come: 'avvio', testo: [f.dose, f.freq].filter(Boolean).join(' ') });
+      /* un cambio di dose della stessa visita, per una medicina che nasce qui, sta dentro la medicina: non è un'altra cura */
+      else if (f.fasi.some((fa) => fa.origine_id === ev.id)) { const fa = f.fasi.find((x) => x.origine_id === ev.id)!; cure.push({ f, come: 'variazione', testo: [fa.dose, fa.freq].filter(Boolean).join(' ') }); }
     });
+    if (cure.length) figli.push({ k: cure.length === 1 ? 'f' + cure[0]!.f.id : 'cure' + ev.id, tipo: 'terapia', ...cure[0]!, cure, figli: [] });
     d.condizioni.filter((c) => c.origine_id === ev.id).forEach((c) => figli.push({ k: 'c' + c.id, tipo: 'condizione', c, figli: [] }));
     return { k: 'e' + ev.id, tipo: 'evento', ev, figli };
   };

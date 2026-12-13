@@ -13,6 +13,7 @@ import { ICONE_MODALITA, Impegno, MODALITA, NOMI_MODALITA, STATI_CONDIZIONE, TIP
 import { z } from 'zod';
 import { chiama, messaggio, post } from '../api';
 import { TIPI_EVENTO, corto, euro, oggiIso, type Aree } from './comuni';
+import { SceltaMedico } from './Medico';
 import { azioni, type Dati } from './dati';
 import { FoglioEmergenza, FoglioVisita } from './Fogli';
 import { percorsi } from './Percorsi';
@@ -396,7 +397,7 @@ function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato, uscita
       <div className="mbody">
         {spec.sez.map((s, i) => (
           <Sez key={i} tit={s.tit} riassunto={riassuntoSez(s, v, d, aree)} aperto={nuova && i === spec.sez.findIndex((x) => x.tit)}>
-            <div className="f2">{s.campi.map((c) => <CampoInput key={c.k} c={c} v={v} setV={setV} d={d} aree={aree} escludi={richiesta.id} />)}</div>
+            <div className="f2">{s.campi.map((c) => <CampoInput personaId={personaId} key={c.k} c={c} v={v} setV={setV} d={d} aree={aree} escludi={richiesta.id} />)}</div>
           </Sez>
         ))}
         {(tipo === 'eventi' || tipo === 'agenda') && (
@@ -461,7 +462,7 @@ function riassuntoSez(s: Sezione, v: Valori, d: Dati, aree: Aree): string {
   return pezzi.length ? pezzi.join(' · ') : 'vuoto · tocca per compilare';
 }
 
-function CampoInput({ c, v, setV, d, aree, escludi }: { c: Campo; v: Valori; setV: (v: Valori) => void; d: Dati; aree: Aree; escludi: string | null }) {
+function CampoInput({ c, v, setV, d, aree, escludi, personaId }: { c: Campo; v: Valori; setV: (v: Valori) => void; d: Dati; aree: Aree; escludi: string | null; personaId: string }) {
   const val = v[c.k];
   const imposta = (x: unknown) => setV({ ...v, [c.k]: x });
   const s = (x: unknown) => (x === null || x === undefined ? '' : String(x));
@@ -486,8 +487,7 @@ function CampoInput({ c, v, setV, d, aree, escludi }: { c: Campo; v: Valori; set
           onClick={() => imposta(scelte.includes(a.id) ? scelte.filter((x) => x !== a.id) : [...scelte, a.id])}>{aree.icona(a.id)} {a.nome}</button>))}</div></details>;
       break;
     }
-    case 'medico': input = <select value={s(val)} onChange={(e) => imposta(e.target.value || null)}><option value="">— nessuno —</option>
-      {d.medici.map((m) => <option key={m.id} value={m.id}>{m.nome}{m.specialita && ` · ${m.specialita}`}</option>)}</select>; break;
+    case 'medico': input = <SceltaMedico val={s(val)} cambia={(id) => imposta(id || null)} medici={d.medici} personaId={personaId} />; break;
     case 'evento': input = <select value={s(val)} onChange={(e) => imposta(e.target.value || null)}><option value="">(nessuno)</option>
       {d.eventi.filter((e) => e.id !== escludi).sort((a, b) => (a.data < b.data ? 1 : -1)).map((e) => <option key={e.id} value={e.id}>{corto(e.data)} — {e.tit}</option>)}</select>; break;
     case 'origini': {
@@ -821,11 +821,7 @@ function ModuloPrescrizioni({ richiesta, d, personaId, chiudi, salvato, cambia, 
             <div className="ch-riga-sotto"><label>verso <input type="date" min={oggiIso()} value={controllo.entro} onChange={(e) => setControllo({ ...controllo, entro: e.target.value })} /></label></div></div>
         </section>}
         {ha('ricetta') && <section className="ch-sez"><h3 className="ch-h">Chi fa la ricetta <small>dalla rubrica</small></h3>
-          <select value={ricettaDa} aria-label="Medico che fa la ricetta" onChange={(e) => setRicettaDa(e.target.value)}>
-            <option value="">— scegli —</option>
-            {d.medici.map((m) => <option key={m.id} value={m.id}>👤 {m.nome}{m.specialita ? ` · ${m.specialita}` : ''}</option>)}
-          </select>
-          {!d.medici.length && <p className="ch-nota">La rubrica è vuota: aggiungi il medico di base da «Medici», poi torna qui.</p>}
+          <SceltaMedico val={ricettaDa} cambia={setRicettaDa} medici={d.medici} personaId={personaId} vuoto="— scegli —" etichetta="Medico che fa la ricetta" />
         </section>}
         {(ha('esame') || ha('visita') || ha('controllo')) && !ha('ricetta') && <details className="ch-sez"><summary>Dove si fanno, priorità</summary>
           <div className="f2" style={{ marginTop: 8 }}>
@@ -960,8 +956,7 @@ function ModuloDocumento({ richiesta, d, personaId, chiudi, salvato }: Props) {
           <div className="f"><label>Emesso da</label><input list="strutture" value={v.emesso_da} onChange={(e) => cambia('emesso_da', e.target.value)} placeholder="struttura o professionista" />
             <datalist id="strutture">{strutture.map((x) => <option key={x} value={x} />)}</datalist></div>
           <div className="f"><label>Medico in rubrica</label>
-            <select value={v.medico_id} onChange={(e) => cambia('medico_id', e.target.value)}><option value="">— nessuno —</option>
-              {d.medici.map((m) => <option key={m.id} value={m.id}>{m.nome}{m.specialita && ` · ${m.specialita}`}</option>)}</select></div>
+            <SceltaMedico val={v.medico_id} cambia={(id) => cambia('medico_id', id)} medici={d.medici} personaId={personaId} /></div>
           <div className="f"><label>Valido fino al</label><input type="date" value={v.valido_fino} onChange={(e) => cambia('valido_fino', e.target.value)} />
             <small style={{ display: 'block', fontSize: 11.5, color: 'var(--ink-3)', marginTop: 3 }}>certificati, esenzioni, piani terapeutici</small></div>
           <div className="f"><label>Appartiene a</label>

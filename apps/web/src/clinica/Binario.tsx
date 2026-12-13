@@ -21,6 +21,8 @@ import { createPortal } from 'react-dom';
 import { catenaDi, daPortare } from './catena';
 import { DomandeMedico } from './QuadroClinico';
 import { TIPI_EVENTO, corto, gg, oggiIso } from './comuni';
+import type { Farmaco } from '@quadro/shared';
+import { comeSiPrende } from './scorte';
 import type { Comuni } from './Quadro';
 import { esitoAtteso } from './Esito';
 import { albero, iconaNodo, passi, type Nodo, type Percorso } from './Percorsi';
@@ -98,9 +100,16 @@ export function righeBinario(radice: Nodo): { righe: Riga[]; corsie: number } {
   return { righe, corsie };
 }
 
+/** «1 compressa → ½ → ¼ → basta»: i passi della dose di una medicina, in ordine (13/12/2026). */
+function scalaDose(f: Farmaco) {
+  const passi = [f.dose, ...[...f.fasi].sort((a, b) => (a.dal < b.dal ? -1 : 1)).map((x) => (x.sospesa ? 'pausa' : x.dose))].filter(Boolean);
+  const senzaDoppi = passi.filter((x, i) => i === 0 || x !== passi[i - 1]);
+  return [...senzaDoppi, ...(f.fine ? [`basta dal ${corto(f.fine)}`] : [])].join(' → ') || '—';
+}
 function titolo(n: Nodo): string {
   if (n.tipo === 'evento') return n.ev.tit;
   if (n.tipo === 'impegno') return n.s.tit;
+  if (n.tipo === 'terapia' && (n.cure?.length ?? 0) > 1) return `${n.cure!.length} cure decise in questa visita`;
   if (n.tipo === 'terapia') return `${n.come === 'avvio' ? 'Inizia' : 'Cambia'} ${n.f.nome}${n.testo ? ` · ${n.testo}` : ''}`;
   return '';
 }
@@ -189,6 +198,16 @@ function FoglioPasso({ r, catena, visita, chiesti, c, scegli, apri, chiudi, azio
         {dove && <span>📍 {dove}</span>}
         <span className={s.stato ? 'att' : daFare ? 'fare' : 'ok'}>{s.stato ?? (daFare ? 'da fare' : n.tipo === 'terapia' ? 'cura' : '✓ fatto')}</span>
       </div>
+
+      {n.tipo === 'terapia' && <section className="bin-f-sez">
+        <span className="tf-lab">{(n.cure?.length ?? 1) > 1 ? 'Le cure decise' : 'La cura'}</span>
+        {(n.cure ?? [n]).map((x) => (
+          <button type="button" key={x.f.id} className="bin-port" onClick={() => { chiudi(); c.vai('farmaco', x.f.id); }}>
+            <span className="bin-port-t"><b>{x.come === 'avvio' ? '' : 'Cambia '}{x.f.nome}</b>
+              <span className="bin-scala">{scalaDose(x.f)}</span>
+              <small>{comeSiPrende(x.f, c.d.farmaci)}</small></span>
+            <span className="tf-vai" aria-hidden="true">›</span></button>))}
+      </section>}
 
       <section className="bin-f-sez">
         <span className="tf-lab">Da dove nasce</span>

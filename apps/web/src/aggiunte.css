@@ -2398,3 +2398,9 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .fg-gr-t{display:flex; align-items:center; gap:8px; margin:2px 4px 0; font-size:12.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--c)}
 .fg-gr-t small{font-size:12px; font-weight:600; color:var(--ink-3); letter-spacing:0}
 .fg-riga.senza-ora{grid-template-columns:auto 1fr auto}
+.sm-nuovo{display:flex; flex-wrap:wrap; gap:6px; align-items:center}
+.sm-nuovo input{flex:1; min-width:160px}
+.sm-nuovo button:not(.tf-link){padding:0 12px; min-height:38px; border-radius:10px; border:0; background:var(--ink); color:var(--paper); font:inherit; font-weight:700}
+.sm-nuovo button:disabled{opacity:.4}
+.sm-nuovo small{flex-basis:100%; color:var(--male)}
+.bin-scala{display:block; font-size:14px; font-weight:600; color:var(--terapia); margin:2px 0}
