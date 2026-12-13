@@ -25,4 +25,5 @@ cpSync(join(pacchetto('@tesseract.js-data/ita'), '4.0.0_best_int', 'ita.trainedd
 const corpus = join(qui, '..', '..', 'bench-lettura', 'corpus');
 cpSync(join(corpus, 'validazione', 'lab_poliambulatorio_scansione.pdf'), join(dest, 'esempi', 'esami-scansione.pdf'));
 cpSync(join(corpus, 'sviluppo', 'visita_cardiologica.pdf'), join(dest, 'esempi', 'visita.pdf'));
+cpSync(join(corpus, 'sviluppo', 'ricetta_ecografia.pdf'), join(dest, 'esempi', 'ricetta.pdf'));
 console.log('prova-lettura: file copiati in public/prova-lettura');

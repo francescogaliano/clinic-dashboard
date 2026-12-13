@@ -8,7 +8,7 @@
  * Specifica: docs/17-LETTURA-DOCUMENTI.md; mockup nel canvas «Quadro: prova lettura referti».
  */
 import { useMemo, useRef, useState } from 'react';
-import type { PersonaSeguita } from '@quadro/shared';
+import { NOMI_PRIORITA, type PersonaSeguita } from '@quadro/shared';
 import {
   bozza, confrontaDocumento, confrontaMisure, estrai, leggiImmagini, leggiPdf, testoPerImpronta,
   type Bozza, type DocumentoLetto, type DocumentoNoto, type EsitoDocumento, type Estrazione, type ValoreProposto,
@@ -186,7 +186,7 @@ export default function ProvaLettura({ persona, onChiudi }: { persona: PersonaSe
       </section>
       {stato ? <div className="pl-attesa" role="status" aria-live="polite"><span className="pl-giro" aria-hidden="true" />{stato}</div> : <>
         <button className="pl-grande" onClick={() => file.current?.click()}>📄 Scegli un referto</button>
-        <div className="pl-link-fila"><button onClick={() => foto.current?.click()}>📷 Fai una foto</button><span aria-hidden="true">·</span><button onClick={() => void esempio('esami-scansione.pdf')}>Prova con un esempio</button></div>
+        <div className="pl-link-fila"><button onClick={() => foto.current?.click()}>📷 Fai una foto</button><span aria-hidden="true">·</span><button onClick={() => void esempio('esami-scansione.pdf')}>Un esempio</button><span aria-hidden="true">·</span><button onClick={() => void esempio('ricetta.pdf')}>Una ricetta di prova</button></div>
         <p className="pl-nota">PDF del laboratorio, scansioni, foto · per le scansioni la prima volta scarico circa 6 MB</p>
       </>}
       {errore && <p className="pl-errore" role="alert">{errore}</p>}
@@ -216,7 +216,7 @@ function Risultato({ l, persona, sbagliati, segna, apriRiga, tutti, mostraTutti,
 }) {
   const { e, b } = l;
   const tipo = e.tipo_evento === 'esame' ? 'esame' : e.tipo_evento === 'imaging' ? 'imaging' : 'visita';
-  const icona = tipo === 'esame' ? '🩸' : tipo === 'imaging' ? '🩻' : '🏥';
+  const icona = e.ricetta ? '🧾' : tipo === 'esame' ? '🩸' : tipo === 'imaging' ? '🩻' : '🏥';
   const daGuardare = e.valori.filter((v) => v.da_verificare).length;
   const suo = e.paziente ? parole(e.paziente.nome) === parole(`${persona.nome} ${persona.cognome}`) : null;
   const nascitaOk = e.paziente?.nascita && persona.nato ? e.paziente.nascita === persona.nato : null;
@@ -234,7 +234,7 @@ function Risultato({ l, persona, sbagliati, segna, apriRiga, tutti, mostraTutti,
     <div className={`pl pl-foglio pl-t-${tipo}`}>
       <header className="pl-testata">
         <span className="pl-icona" aria-hidden="true">{icona}</span>
-        <div className="pl-cresce"><div className="pl-tipo">{tipo === 'esame' ? 'Esame' : tipo === 'imaging' ? 'Immagini' : 'Visita'} · {dataBreve(e.data)}</div><div className="pl-nome">{e.titolo || (tipo === 'esame' ? 'Esami di laboratorio' : 'Documento')}</div></div>
+        <div className="pl-cresce"><div className="pl-tipo">{e.ricetta ? 'Ricetta' : tipo === 'esame' ? 'Esame' : tipo === 'imaging' ? 'Immagini' : 'Visita'} · {dataBreve(e.data)}</div><div className="pl-nome">{e.titolo || (tipo === 'esame' ? 'Esami di laboratorio' : 'Documento')}</div></div>
         <span className="pl-chip">{l.fonte === 'ocr' ? '📷 Scansione' : '📄 PDF'}</span>
         <button className="pl-x" onClick={chiudi} aria-label="Chiudi">✕</button>
       </header>
@@ -260,7 +260,7 @@ function Risultato({ l, persona, sbagliati, segna, apriRiga, tutti, mostraTutti,
           <div className="pl-parte-testa"><span className="pl-quadratino" aria-hidden="true">🗂️</span><b>Il documento</b><Segno k="doc" /></div>
           <dl className="pl-campi">
             <div><dt>Dove</dt><dd>{e.struttura || '—'}{e.disciplina && <small>{e.disciplina}</small>}</dd></div>
-            <div><dt>Quando</dt><dd>{dataBreve(e.data)}{e.ora && `, ore ${e.ora}`}<small>{e.date.find((d) => d.data === e.data)?.ruolo.replace('_', ' ') ?? ''}</small></dd></div>
+            <div><dt>Quando</dt><dd>{dataBreve(e.data)}{e.ora && `, ore ${e.ora}`}<small>{e.ricetta ? 'data della ricetta' : (e.date.find((d) => d.data === e.data)?.ruolo.replace('_', ' ') ?? '').replace(/^altra$/, '')}</small></dd></div>
             <div><dt>Chi firma</dt><dd>{e.medico || '—'}</dd></div>
             {e.identificativo && <div><dt>Numero</dt><dd className="pl-mono">{e.identificativo}</dd></div>}
           </dl>
@@ -297,9 +297,19 @@ function Risultato({ l, persona, sbagliati, segna, apriRiga, tutti, mostraTutti,
             {e.farmaci.map((f, i) => <div key={i} className="pl-voce-riga"><span className="pl-cresce"><b>{f.nome} {f.dosaggio}</b><small>{[f.posologia, f.durata].filter(Boolean).join(' · ') || 'come scritto sul foglio'}</small></span><Segno k={'f' + i} /></div>)}
           </section>
         )}
+        {e.ricetta && (
+          <section className="pl-parte pl-p-blu">
+            <div className="pl-parte-testa"><span className="pl-quadratino" aria-hidden="true">🧾</span><b>La ricetta</b></div>
+            <div className="pl-voce-riga"><span className="pl-cresce"><b>{e.ricetta.nre ? <span className="pl-mono">NRE {e.ricetta.nre}</span> : 'NRE non trovato'}</b><small>il numero da dare al CUP o in farmacia</small></span><Segno k="rn" /></div>
+            <div className="pl-voce-riga"><span className="pl-cresce"><b>{e.ricetta.priorita ? <>Priorità <span className="pl-chip">{e.ricetta.priorita}</span></> : 'Priorità non indicata'}</b>
+              <small>{e.ricetta.priorita ? NOMI_PRIORITA[e.ricetta.priorita] : 'senza priorità non calcolo una scadenza'}</small></span><Segno k="rp" /></div>
+            {e.ricetta.quesito && <div className="pl-voce-riga"><span className="pl-cresce"><b>{e.ricetta.quesito}</b><small>quesito diagnostico, scritto dal medico</small></span><Segno k="rq" /></div>}
+            <div className="pl-voce-riga"><span className="pl-cresce"><b>{e.ricetta.esenzione ? `Esenzione ${e.ricetta.esenzione}` : 'Nessuna esenzione'}</b><small>{e.ricetta.esenzione ? 'codice stampato sulla ricetta' : 'o non stampata'}</small></span><Segno k="re" /></div>
+          </section>
+        )}
         {e.controlli.length > 0 && (
           <section className="pl-parte pl-p-ambra">
-            <div className="pl-parte-testa"><span className="pl-quadratino" aria-hidden="true">📋</span><b>Prossimi passi chiesti <span className="pl-conta">{e.controlli.length}</span></b></div>
+            <div className="pl-parte-testa"><span className="pl-quadratino" aria-hidden="true">📋</span><b>{e.ricetta ? 'Da prenotare' : 'Prossimi passi chiesti'} <span className="pl-conta">{e.controlli.length}</span></b></div>
             {e.controlli.map((c, i) => <div key={i} className="pl-voce-riga"><span className={`pl-passo pl-passo-${c.tipo}`} aria-hidden="true">{c.tipo === 'visita' ? '🏥' : c.tipo === 'imaging' ? '🩻' : '🩸'}</span>
               <span className="pl-cresce"><b>{c.tit}</b><small>{c.entro ? `entro il ${dataBreve(c.entro)}` : 'senza una data'}{c.condizione && ` · ${c.condizione}`}</small></span><Segno k={'c' + i} /></div>)}
           </section>

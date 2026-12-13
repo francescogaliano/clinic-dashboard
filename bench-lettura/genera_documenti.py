@@ -127,6 +127,32 @@ def lettera(percorso, d):
     f.fine()
 
 
+# --------------------------------------------------------------------- ricette
+
+def ricetta(percorso, d):
+    """Promemoria della ricetta elettronica SSN: etichette piccole sopra i valori, a riquadri."""
+    f = Foglio(percorso, d.get("font", "Helvetica"))
+    f.riga("SERVIZIO SANITARIO NAZIONALE", dim=11, grassetto=True)
+    f.riga(d["regione"] + " - RICETTA ELETTRONICA - PROMEMORIA PER L'ASSISTITO", dim=9)
+    f.spazio(0.5)
+    if d.get("in_linea"):
+        for r in d["righe"]:
+            f.riga(r, dim=9.5)
+    else:
+        for etichette, valori, xs in d["blocchi"]:
+            f.colonne(etichette, xs, dim=7)
+            f.colonne(valori, xs, dim=10)
+            f.spazio(0.4)
+    f.spazio(0.5)
+    f.colonne(["PRESCRIZIONE", "QTA", "NOTA"], [18, 160, 175], dim=7)
+    for codice, desc, qta in d["prestazioni"]:
+        f.colonne([f"{codice} {desc}", str(qta), ""], [18, 160, 175], dim=9.5)
+    f.spazio()
+    for r in d["piede"]:
+        f.riga(r, dim=9)
+    f.fine()
+
+
 # ------------------------------------------------------------------- documenti
 
 def V(stampa, voce, valore=None, um="", mn=None, mx=None, testo=None, segno="", metodo="", rif_testo=""):
@@ -345,10 +371,39 @@ def documenti():
     lab_a_rett["atteso"] = {**atteso_lab(lab_a_rett, "2026-11-03", "Laboratorio Analisi Aurora S.r.l.", "Sara Galli"), "rettifica": True}
     lab_b["atteso"] = atteso_lab(lab_b, "2026-11-15", "Poliambulatorio Nord - Laboratorio di Patologia Clinica", "Giorgio Sala")
 
+    ric_eco = dict(
+        regione="REGIONE IMMAGINARIA",
+        blocchi=[
+            (["COGNOME E NOME / INIZIALI DELL'ASSISTITO", "CODICE FISCALE"], ["DIMOSTRATIVO UGO", PAZIENTE["cf"]], [18, 120]),
+            (["INDIRIZZO", "CAP", "CITTA'", "PROV"], ["VIA DELLE PROVE 1", "00000", "PIANURA", "PN"], [18, 100, 120, 170]),
+            (["ESENZIONE", "SIGLA PROVINCIA", "CODICE ASL", "DISPOSIZIONI REGIONALI"], ["048", "PN", "201", ""], [18, 60, 100, 140]),
+            (["TIPOLOGIA PRESCRIZIONE (S,H)", "ALTRO", "PRIORITA' DELLA PRESCRIZIONE (U,B,D,P)"], ["", "", "D"], [18, 80, 120]),
+            (["CODICE NRE"], ["1200A4012345678"], [18]),
+        ],
+        prestazioni=[("88.74.1", "ECOGRAFIA DELL'ADDOME SUPERIORE", 1)],
+        piede=["QUESITO DIAGNOSTICO: CONTROLLO STEATOSI EPATICA", "TIPO RICETTA: ASSISTITO SSN",
+               "DATA: 02/12/2026", "COGNOME E NOME DEL MEDICO: ROSSI LUCIA", "CODICE FISCALE DEL MEDICO: RSSLCU70A41X000A"],
+        atteso=dict(tipo_doc="impegnativa", tipo_evento="nota", data="2026-12-02", disciplina="", struttura="", medico="Lucia Rossi",
+                    nre="1200A4012345678", priorita="D", esenzione="048", quesito="Controllo steatosi epatica",
+                    prestazioni=[{"codice": "88.74.1", "tipo": "imaging", "descrizione": "Ecografia dell'addome superiore"}],
+                    diagnosi=[], farmaci=[], controlli=[{"tipo": "imaging", "entro": "2027-01-31"}]),
+    )
+    ric_visita = dict(
+        font="Times", regione="REGIONE DI PROVA", in_linea=True,
+        righe=[f"Assistito: DIMOSTRATIVO UGO    Codice fiscale: {PAZIENTE['cf']}", "Esenzione: NON ESENTE",
+               "Classe di priorita': B    NRE: 0300A 7712345678", "Quesito diagnostico: dolore toracico atipico, da valutare"],
+        prestazioni=[("89.7", "VISITA CARDIOLOGICA", 1), ("89.52", "ELETTROCARDIOGRAMMA", 1)],
+        piede=["Data compilazione 10.12.2026", "Medico prescrittore: Dott. Paolo Verdi"],
+        atteso=dict(tipo_doc="impegnativa", tipo_evento="nota", data="2026-12-10", disciplina="", struttura="", medico="Paolo Verdi",
+                    nre="0300A7712345678", priorita="B", esenzione="", quesito="Dolore toracico atipico, da valutare",
+                    prestazioni=[{"codice": "89.7", "tipo": "visita", "descrizione": "Visita cardiologica"}, {"codice": "89.52", "tipo": "esame", "descrizione": "Elettrocardiogramma"}],
+                    diagnosi=[], farmaci=[], controlli=[{"tipo": "visita", "entro": "2026-12-20"}, {"tipo": "esame", "entro": "2026-12-20"}]),
+    )
+
     return {
-        "sviluppo": {"lab_aurora": ("lab", lab_a), "lab_aurora_rettifica": ("lab", lab_a_rett), "visita_cardiologica": ("lettera", visita_cardio),
+        "sviluppo": {"ricetta_ecografia": ("ricetta", ric_eco), "lab_aurora": ("lab", lab_a), "lab_aurora_rettifica": ("lab", lab_a_rett), "visita_cardiologica": ("lettera", visita_cardio),
                      "ecografia_addome": ("lettera", eco), "dimissione_medicina": ("lettera", dimissione)},
-        "validazione": {"lab_poliambulatorio": ("lab", lab_b), "neurologia": ("lettera", neuro), "rx_torace": ("lettera", rx),
+        "validazione": {"ricetta_visita": ("ricetta", ric_visita), "lab_poliambulatorio": ("lab", lab_b), "neurologia": ("lettera", neuro), "rx_torace": ("lettera", rx),
                         "pronto_soccorso": ("lettera", ps)},
     }
 
@@ -376,7 +431,7 @@ if __name__ == "__main__":
         os.makedirs(cartella, exist_ok=True)
         for i, (nome, (genere, d)) in enumerate(docs.items()):
             pdf = os.path.join(cartella, nome + ".pdf")
-            (referto_lab if genere == "lab" else lettera)(pdf, d)
+            {"lab": referto_lab, "lettera": lettera, "ricetta": ricetta}[genere](pdf, d)
             scansione(pdf, os.path.join(cartella, nome + "_scansione.png"), os.path.join(cartella, nome + "_scansione.pdf"), seme=zlib.crc32(nome.encode()) + i)
             atteso = {**d["atteso"], "paziente": PAZIENTE["nome"], "sha256_pdf": hashlib.sha256(open(pdf, "rb").read()).hexdigest()}
             atteso.setdefault("valori", [])

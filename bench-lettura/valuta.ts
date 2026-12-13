@@ -9,6 +9,7 @@ import type { DocumentoLetto } from '../packages/shared/src/lettura/righe';
 
 type Atteso = {
   tipo_doc: string; tipo_evento: string; data: string; disciplina: string; struttura: string; medico: string; paziente: string; rettifica?: boolean;
+  nre?: string; priorita?: string; esenzione?: string; quesito?: string; prestazioni?: { codice: string; tipo: string; descrizione: string }[];
   valori: { stampa: string; voce: string | null; valore?: number; testo?: string; um: string; min: number | null; max: number | null }[];
   diagnosi: { nome: string; certezza: string }[]; farmaci: { nome: string; dose: string }[]; controlli: { tipo: string; entro: string | null }[];
 };
@@ -18,11 +19,19 @@ const contiene = (a: string, b: string) => { const x = min(a), y = min(b); retur
 export type Conteggio = { giusti: number; attesi: number; trovati: number };
 const nuovo = (): Conteggio => ({ giusti: 0, attesi: 0, trovati: 0 });
 
+/* sulla ricetta il nome e' stampato «COGNOME NOME»: conta chi e', non l'ordine */
+const parole = (s: string) => min(s).split(' ').sort().join(' ');
+
 export function confronta(e: Estrazione, a: Atteso) {
   const campi: Record<string, boolean> = {
     tipo_documento: e.tipo_documento === a.tipo_doc, tipo_evento: e.tipo_evento === a.tipo_evento, data: e.data === a.data,
-    disciplina: min(e.disciplina) === min(a.disciplina), struttura: contiene(e.struttura, a.struttura) && min(e.struttura).length <= min(a.struttura).length + 25,
-    medico: min(e.medico) === min(a.medico), paziente: min(e.paziente?.nome ?? '') === min(a.paziente), rettifica: e.rettifica === Boolean(a.rettifica),
+    disciplina: min(e.disciplina) === min(a.disciplina), struttura: a.struttura ? contiene(e.struttura, a.struttura) && min(e.struttura).length <= min(a.struttura).length + 25 : !e.struttura,
+    medico: min(e.medico) === min(a.medico), paziente: parole(e.paziente?.nome ?? '') === parole(a.paziente), rettifica: e.rettifica === Boolean(a.rettifica),
+    ...(a.nre !== undefined ? {
+      nre: e.ricetta?.nre === a.nre, priorita: e.ricetta?.priorita === a.priorita, esenzione: e.ricetta?.esenzione === a.esenzione,
+      quesito: min(e.ricetta?.quesito ?? '') === min(a.quesito ?? ''),
+      prestazioni: JSON.stringify(e.ricetta?.prestazioni.map((x) => [x.codice, x.tipo, min(x.descrizione)])) === JSON.stringify(a.prestazioni?.map((x) => [x.codice, x.tipo, min(x.descrizione)])),
+    } : {}),
   };
   /* valori: trovato = stessa riga (nome stampato o voce); giusto = valore/esito, unita', intervallo e parametro tutti esatti */
   const valori = { ...nuovo(), nome: 0, numero: 0, parametroGiusto: 0, parametroSbagliatoAuto: 0, daVerificare: 0, errati: [] as string[] };

@@ -2,36 +2,56 @@
  "sviluppo pdf_testo": {
   "campi": {
    "tipo_documento": [
-    5,
-    5
+    6,
+    6
    ],
    "tipo_evento": [
-    5,
-    5
+    6,
+    6
    ],
    "data": [
-    5,
-    5
+    6,
+    6
    ],
    "disciplina": [
-    5,
-    5
+    6,
+    6
    ],
    "struttura": [
-    5,
-    5
+    6,
+    6
    ],
    "medico": [
-    5,
-    5
+    6,
+    6
    ],
    "paziente": [
-    5,
-    5
+    6,
+    6
    ],
    "rettifica": [
-    5,
-    5
+    6,
+    6
+   ],
+   "nre": [
+    1,
+    1
+   ],
+   "priorita": [
+    1,
+    1
+   ],
+   "esenzione": [
+    1,
+    1
+   ],
+   "quesito": [
+    1,
+    1
+   ],
+   "prestazioni": [
+    1,
+    1
    ]
   },
   "valori": {
@@ -56,44 +76,64 @@
    "trovati": 4
   },
   "controlli": {
-   "giusti": 5,
-   "attesi": 5,
-   "trovati": 5
+   "giusti": 6,
+   "attesi": 6,
+   "trovati": 6
   }
  },
  "sviluppo ocr": {
   "campi": {
    "tipo_documento": [
-    5,
-    5
+    6,
+    6
    ],
    "tipo_evento": [
-    5,
-    5
+    6,
+    6
    ],
    "data": [
-    5,
-    5
+    6,
+    6
    ],
    "disciplina": [
-    5,
-    5
+    6,
+    6
    ],
    "struttura": [
-    5,
-    5
+    6,
+    6
    ],
    "medico": [
-    5,
-    5
+    6,
+    6
    ],
    "paziente": [
-    5,
-    5
+    6,
+    6
    ],
    "rettifica": [
-    5,
-    5
+    6,
+    6
+   ],
+   "nre": [
+    1,
+    1
+   ],
+   "priorita": [
+    1,
+    1
+   ],
+   "esenzione": [
+    1,
+    1
+   ],
+   "quesito": [
+    1,
+    1
+   ],
+   "prestazioni": [
+    1,
+    1
    ]
   },
   "valori": {
@@ -118,44 +158,64 @@
    "trovati": 4
   },
   "controlli": {
-   "giusti": 5,
-   "attesi": 5,
-   "trovati": 5
+   "giusti": 6,
+   "attesi": 6,
+   "trovati": 6
   }
  },
  "validazione pdf_testo": {
   "campi": {
    "tipo_documento": [
-    4,
-    4
+    5,
+    5
    ],
    "tipo_evento": [
-    4,
-    4
+    5,
+    5
    ],
    "data": [
-    4,
-    4
+    5,
+    5
    ],
    "disciplina": [
-    4,
-    4
+    5,
+    5
    ],
    "struttura": [
-    4,
-    4
+    5,
+    5
    ],
    "medico": [
-    4,
-    4
+    5,
+    5
    ],
    "paziente": [
-    4,
-    4
+    5,
+    5
    ],
    "rettifica": [
-    4,
-    4
+    5,
+    5
+   ],
+   "nre": [
+    1,
+    1
+   ],
+   "priorita": [
+    1,
+    1
+   ],
+   "esenzione": [
+    1,
+    1
+   ],
+   "quesito": [
+    1,
+    1
+   ],
+   "prestazioni": [
+    1,
+    1
    ]
   },
   "valori": {
@@ -180,44 +240,64 @@
    "trovati": 2
   },
   "controlli": {
-   "giusti": 3,
-   "attesi": 3,
-   "trovati": 3
+   "giusti": 5,
+   "attesi": 5,
+   "trovati": 5
   }
  },
  "validazione ocr": {
   "campi": {
    "tipo_documento": [
-    4,
-    4
+    5,
+    5
    ],
    "tipo_evento": [
-    4,
-    4
+    5,
+    5
    ],
    "data": [
-    4,
-    4
+    5,
+    5
    ],
    "disciplina": [
-    4,
-    4
+    5,
+    5
    ],
    "struttura": [
-    4,
-    4
+    5,
+    5
    ],
    "medico": [
-    4,
-    4
+    5,
+    5
    ],
    "paziente": [
-    4,
-    4
+    5,
+    5
    ],
    "rettifica": [
-    4,
-    4
+    5,
+    5
+   ],
+   "nre": [
+    1,
+    1
+   ],
+   "priorita": [
+    1,
+    1
+   ],
+   "esenzione": [
+    1,
+    1
+   ],
+   "quesito": [
+    1,
+    1
+   ],
+   "prestazioni": [
+    1,
+    1
    ]
   },
   "valori": {
@@ -242,9 +322,9 @@
    "trovati": 2
   },
   "controlli": {
-   "giusti": 3,
-   "attesi": 3,
-   "trovati": 3
+   "giusti": 5,
+   "attesi": 5,
+   "trovati": 5
   }
  }
 }

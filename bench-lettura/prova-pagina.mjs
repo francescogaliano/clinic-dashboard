@@ -38,7 +38,7 @@ await page.screenshot({ path: '/tmp/e2e/1-inizio.png' });
 
 /* 1. esempio: scansione di laboratorio */
 let t = Date.now();
-await page.getByRole('button', { name: 'Prova con un esempio' }).click();
+await page.getByRole('button', { name: 'Un esempio' }).click();
 await page.getByText('Il documento', { exact: true }).waitFor({ timeout: 120000 });
 console.log('scansione letta in', Date.now() - t, 'ms');
 await page.screenshot({ path: '/tmp/e2e/2-scansione.png', fullPage: true });
@@ -65,6 +65,13 @@ for (const f of ['sviluppo/lab_aurora.pdf', 'sviluppo/lab_aurora_rettifica.pdf']
   await page.locator('input[type=file]').first().setInputFiles(corpus(f));
   await page.getByText('Il documento', { exact: true }).waitFor({ timeout: 60000 });
   if (f.includes('rettifica')) await page.screenshot({ path: '/tmp/e2e/5-rettifica.png' });
+  await page.getByRole('button', { name: /Ho controllato/ }).click();
+}
+/* 4. ricette: digitale e scansione */
+for (const [f, shot] of [['sviluppo/ricetta_ecografia.pdf', '7-ricetta'], ['validazione/ricetta_visita_scansione.pdf', '8-ricetta-scansione']]) {
+  await page.locator('input[type=file]').first().setInputFiles(corpus(f));
+  await page.getByText('La ricetta', { exact: true }).waitFor({ timeout: 60000 });
+  await page.screenshot({ path: `/tmp/e2e/${shot}.png`, fullPage: true });
   await page.getByRole('button', { name: /Ho controllato/ }).click();
 }
 await page.getByRole('button', { name: 'Bilancio ›' }).click();

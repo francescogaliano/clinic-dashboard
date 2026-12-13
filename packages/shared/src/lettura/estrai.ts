@@ -15,6 +15,7 @@
  * Ogni proposta porta la riga da cui viene (provenienza).
  */
 import { normalizza, type Esito } from '../normalizzazione/motore';
+import { giorniPriorita, type Priorita } from '../index';
 import { leggiUnita } from '../unita';
 import { testoDi, type DocumentoLetto, type Riga } from './righe';
 
@@ -33,6 +34,10 @@ export type DiagnosiProposta = { nome: string; certezza: 'certo' | 'da_confermar
 export type FarmacoProposto = { nome: string; dosaggio: string; posologia: string; al_bisogno: boolean; durata: string; da: Provenienza };
 export type ControlloProposto = { tit: string; tipo: 'visita' | 'esame' | 'imaging'; entro: string | null; condizione: string; da: Provenienza };
 
+/** Una prestazione prescritta su una ricetta (impegnativa): diventa un impegno da prenotare. */
+export type PrestazioneLetta = { codice: string; descrizione: string; quantita: number; tipo: 'visita' | 'esame' | 'imaging'; entro: string | null; da: Provenienza };
+export type RicettaLetta = { nre: string; priorita: Priorita | ''; esenzione: string; quesito: string; prestazioni: PrestazioneLetta[] };
+
 export type TipoDocumentoLetto = 'referto' | 'lettera_dimissione' | 'ricetta' | 'impegnativa' | 'certificato' | 'altro';
 export type Estrazione = {
   tipo_documento: TipoDocumentoLetto;
@@ -43,6 +48,8 @@ export type Estrazione = {
   paziente: { nome: string; nascita: string } | null;
   identificativo: string;
   rettifica: boolean;
+  /** solo per ricette e impegnative */
+  ricetta: RicettaLetta | null;
   sezioni: { titolo: string; tipo: string; testo: string }[];
   valori: ValoreProposto[]; diagnosi: DiagnosiProposta[]; farmaci: FarmacoProposto[]; controlli: ControlloProposto[];
   testo: string;
@@ -330,6 +337,52 @@ function controlliDa(r: Riga, frase: string, base: string | null): ControlloProp
   return out;
 }
 
+/* ------------------------------------------------------------------ ricette */
+
+/**
+ * Il valore di un'etichetta di modulo: dopo l'etichetta nella stessa cella («PRIORITA': B»),
+ * oppure nella riga sotto, nella colonna dell'etichetta (promemoria della ricetta elettronica).
+ */
+export function valoreEtichetta(righe: Riga[], re: RegExp): { testo: string; riga: Riga } | null {
+  for (let i = 0; i < righe.length; i++) {
+    const r = righe[i]!;
+    for (const c of r.celle) {
+      const m = re.exec(c.testo);
+      if (!m) continue;
+      const dopo = c.testo.slice(m.index + m[0].length).replace(/^[\s:.\-–]+/, '').trim();
+      if (dopo) return { testo: dopo, riga: r };
+      /* la riga sotto, o quella dopo se in mezzo c'e' il seguito di un'altra etichetta: la prima cella allineata */
+      for (const sotto of righe.slice(i + 1, i + 3)) {
+        const cella = sotto.celle.find((x) => Math.abs(x.x - c.x) < 0.04);
+        if (cella) return { testo: cella.testo.trim(), riga: sotto };
+      }
+      return null;
+    }
+  }
+  return null;
+}
+
+const frase = (t: string) => { const l = pulito(t).toLowerCase(); return l.charAt(0).toUpperCase() + l.slice(1); };
+
+function leggiRicetta(righe: Riga[], testo: string, data: string | null): RicettaLetta {
+  const nre = /\b(\d{4}[A-Z])\s?(\d{10})\b/.exec(testo);
+  const pr = valoreEtichetta(righe, /(?:classe di )?priorit[aà]'?(?: della prescrizione)?(?:\s*\(u,\s*b,\s*d,\s*p\))?/i);
+  const priorita = (/^([UBDP])(?![A-Za-z0-9])/.exec(pr?.testo.trim() ?? '')?.[1] ?? '') as Priorita | '';
+  const es = valoreEtichetta(righe, /\besenzione\b/i);
+  const esenzione = es && !/non esente/i.test(es.testo) ? es.testo.split(/\s{2,}/)[0]!.trim() : '';
+  const qu = valoreEtichetta(righe, /quesito diagnostico/i);
+  const prestazioni: PrestazioneLetta[] = [];
+  for (const r of righe) {
+    const m = /^(\d{2}\.\d{1,2}(?:\.\d{1,2})?)\s+(\D.{2,})$/.exec(r.celle[0]?.testo.trim() ?? '');
+    if (!m) continue;
+    const descrizione = frase(m[2]!);
+    const tipo = IMAGING.test(descrizione) ? 'imaging' : /\bvisita\b/i.test(descrizione) ? 'visita' : 'esame';
+    const q = Number(/^\d{1,2}$/.exec(r.celle[1]?.testo.trim() ?? '')?.[0] ?? 1);
+    prestazioni.push({ codice: m[1]!, descrizione, quantita: q, tipo, entro: priorita && data ? aggiungi(data, giorniPriorita(priorita, tipo), 'giorni') : null, da: da(r) });
+  }
+  return { nre: nre ? nre[1]! + nre[2]! : '', priorita, esenzione, quesito: qu ? frase(qu.testo) : '', prestazioni };
+}
+
 /* --------------------------------------------------------------------- tutto */
 
 export function estrai(doc: DocumentoLetto): Estrazione {
@@ -342,6 +395,13 @@ export function estrai(doc: DocumentoLetto): Estrazione {
   for (const r of righe) {
     const m = /(?:paziente|sig\.?(?:ra)?|cognome e nome|assistito)\s*:?\s*([A-ZÀ-Ýa-zà-ÿ']+(?:\s+[A-ZÀ-Ýa-zà-ÿ']+){1,2}?)(?=\s*(?:,|\s{2}|nat[oa]|$))/i.exec(r.testo);
     if (m) { paziente = { nome: maiuscoleGiuste(m[1]!.trim()), nascita: '' }; break; }
+  }
+  const eRicetta = /ricetta elettronica|promemoria per l.assistito|\bimpegnativa\b|\bnre\b|codice nre|ricetta dematerializzata/.test(testoMin);
+  /* sulla ricetta l'assistito ha la sua etichetta: vale piu' della ricerca generica */
+  if (eRicetta) {
+    const ass = valoreEtichetta(righe, /cognome e nome(?:\s*\/\s*iniziali)? dell.assistito/i) ?? valoreEtichetta(righe, /^\s*assistito\b/i);
+    const nome = ass ? pulito(ass.testo.split(/\s{2,}|\bcodice fiscale\b|\bc\.\s?f\./i)[0]!) : '';
+    if (nome) paziente = { nome: maiuscoleGiuste(nome), nascita: paziente?.nascita ?? '' };
   }
   const date = trovaDate(righe);
   const nascita = date.find((d) => d.ruolo === 'nascita');
@@ -367,15 +427,15 @@ export function estrai(doc: DocumentoLetto): Estrazione {
 
   /* tipo di documento ed evento */
   const t = minuscolo(titolo + ' ' + testa.map((r) => r.testo).join(' '));
-  const tipo_documento: TipoDocumentoLetto = /lettera di dimissione|dimissione ospedaliera/.test(testoMin) ? 'lettera_dimissione'
+  const tipo_documento: TipoDocumentoLetto = eRicetta ? 'impegnativa' : /lettera di dimissione|dimissione ospedaliera/.test(testoMin) ? 'lettera_dimissione'
     : /\bricetta\b|\bnre\b/.test(t) ? 'ricetta' : /impegnativa/.test(t) ? 'impegnativa' : /certificat/.test(t) ? 'certificato' : 'referto';
-  const tipo_evento: Estrazione['tipo_evento'] = lab.valori.length >= 3 ? 'esame'
+  const tipo_evento: Estrazione['tipo_evento'] = eRicetta ? 'nota' : lab.valori.length >= 3 ? 'esame'
     : IMAGING.test(titolo) || /radiolog|diagnostica per immagini/.test(t) ? 'imaging'
       : /visita|consulenza|pronto soccorso|dimissione|ambulatorio/.test(t + ' ' + testoMin.slice(0, 600)) ? 'visita' : 'nota';
 
   /* disciplina: prima l'intestazione e il titolo, poi la firma */
   const firmaTesto = minuscolo(righe.slice(-4).map((r) => r.testo).join(' '));
-  const disciplina = (lab.valori.length >= 3 ? 'Laboratorio' : '') || DISCIPLINE.find(([re]) => re.test(minuscolo(titolo)))?.[1]
+  const disciplina = eRicetta ? '' : (lab.valori.length >= 3 ? 'Laboratorio' : '') || DISCIPLINE.find(([re]) => re.test(minuscolo(titolo)))?.[1]
     || DISCIPLINE.find(([re]) => re.test(minuscolo(testa.map((r) => r.testo).join(' '))))?.[1] || DISCIPLINE.find(([re]) => re.test(firmaTesto))?.[1] || '';
 
   /* medico: chi firma (in fondo), non il direttore in intestazione */
@@ -384,17 +444,24 @@ export function estrai(doc: DocumentoLetto): Estrazione {
   const firmatari = candidati.filter((x) => !RUOLO_DIREZIONE.test(x.r.testo) && !RUOLO_DIREZIONE.test(righe[x.i - 1]?.testo ?? '') && !testa.includes(x.r));
   const scelto = firmatari[firmatari.length - 1] ?? candidati[candidati.length - 1];
   if (scelto) medico = maiuscoleGiuste(scelto.m![1]!.trim());
+  /* sul promemoria della ricetta: «COGNOME E NOME DEL MEDICO: ROSSI LUCIA» */
+  const delMedico = eRicetta && !scelto ? valoreEtichetta(righe, /cognome e nome del medico|medico prescrittore/i) : null;
+  if (delMedico) { const p = maiuscoleGiuste(pulito(delMedico.testo)).split(' '); medico = p.length === 2 ? `${p[1]} ${p[0]}` : p.join(' '); }
 
   /* data dell'evento, secondo il tipo */
   const utili = date.filter((d) => d.ruolo !== 'nascita');
   const prima = (...ruoli: RuoloData[]) => ruoli.map((k) => utili.find((d) => d.ruolo === k)).find(Boolean) ?? null;
-  const scelta = tipo_documento === 'lettera_dimissione' ? prima('ricovero_al', 'refertazione', 'luogo_data')
+  const scelta = eRicetta ? prima('altra', 'luogo_data', 'refertazione')
+    : tipo_documento === 'lettera_dimissione' ? prima('ricovero_al', 'refertazione', 'luogo_data')
     : tipo_evento === 'esame' ? prima('prelievo', 'esame', 'refertazione')
       : prima('visita', 'esame', 'accesso', 'luogo_data', 'refertazione', 'altra');
   const dataEvento = scelta ?? utili[0] ?? null;
   if (!dataEvento) avvisi.push('Data del documento non trovata: scegli tu la data');
 
   const identificativo = /(?:n\.?\s*accettazione|accettazione n\.?|richiesta n\.?|n\.?\s*richiesta|n\.?\s*referto|referto n\.?|n\.?\s*pratica|n\.?\s*nosologico)\s*:?\s*([A-Z0-9][A-Z0-9\-/]{3,})/i.exec(testoDi(doc))?.[1] ?? '';
+  const ricetta = eRicetta ? leggiRicetta(righe, testoDi(doc), dataEvento?.data ?? null) : null;
+  if (ricetta?.prestazioni.length) titolo = `Ricetta: ${ricetta.prestazioni.map((p) => p.descrizione.toLowerCase()).join(', ')}`;
+  else if (eRicetta) titolo = 'Ricetta';
   const rettifica = /rettificat|sostituisce il (precedente|referto)|referto integrativo|annulla e sostituisce/i.test(testoDi(doc));
 
   /* sezioni del testo libero */
@@ -425,12 +492,16 @@ export function estrai(doc: DocumentoLetto): Estrazione {
     if (x.tipo === 'obiettivo') valori.push(...valoriNelTesto(x.r, 'Esame obiettivo'));
   }
 
+  for (const p of ricetta?.prestazioni ?? []) controlli.push({ tit: p.descrizione, tipo: p.tipo, entro: p.entro, condizione: '', da: p.da });
+  if (eRicetta && !ricetta?.prestazioni.length) avvisi.push('È una ricetta, ma non trovo le prestazioni prescritte (codice e nome): per ora leggo le ricette per visite ed esami, non quelle dei farmaci');
+  if (!eRicetta && !valori.length && !diagnosi.length && !farmaci.length && !controlli.length)
+    avvisi.push('Di questo documento ho letto il testo, ma non so ancora riconoscerne il contenuto: per ora leggo referti di laboratorio, visite, dimissioni, pronto soccorso, immagini e ricette per prestazioni');
   if (paziente === null) avvisi.push('Non trovo il nome del paziente: controlla che il documento sia della persona giusta');
   if (valori.some((v) => v.da_verificare)) avvisi.push(`${valori.filter((v) => v.da_verificare).length} valori da controllare a occhio`);
 
   return {
     tipo_documento, tipo_evento, titolo, data: dataEvento?.data ?? null, ora: dataEvento?.ora ?? '', date,
-    struttura, disciplina, medico, paziente, identificativo, rettifica, sezioni, valori, diagnosi, farmaci, controlli,
+    struttura, disciplina, medico, paziente, identificativo, rettifica, ricetta, sezioni, valori, diagnosi, farmaci, controlli,
     testo: testoDi(doc), avvisi,
   };
 }

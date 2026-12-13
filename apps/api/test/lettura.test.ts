@@ -39,6 +39,23 @@ describe('estrazione', () => {
     expect(e.controlli.map((c) => [c.tipo, c.entro])).toEqual([['visita', '2027-04-12'], ['esame', '2027-04-12'], ['esame', '2027-01-12']]);
     expect(e.valori.map((v) => [v.parametro.voce, v.valore])).toEqual([['pressione_sistolica', 135], ['pressione_diastolica', 85], ['frequenza_cardiaca', 72]]);
   });
+  it('ricetta: NRE, priorita\', prestazioni con codice; la finestra «entro» viene dalla priorita\'', () => {
+    for (const fonte of ['pdf_testo', 'ocr'] as const) {
+      const e = carica('sviluppo', 'ricetta_ecografia', fonte);
+      expect(e).toMatchObject({ tipo_documento: 'impegnativa', data: '2026-12-02', medico: 'Lucia Rossi', paziente: { nome: 'Dimostrativo Ugo' } });
+      expect(e.ricetta).toMatchObject({ nre: '1200A4012345678', priorita: 'D', esenzione: '048', quesito: 'Controllo steatosi epatica' });
+      expect(e.ricetta!.prestazioni.map((p) => [p.codice, p.tipo, p.entro])).toEqual([['88.74.1', 'imaging', '2027-01-31']]);
+      expect(e.valori).toEqual([]);
+    }
+    const v = carica('validazione', 'ricetta_visita', 'ocr');
+    expect(v.ricetta).toMatchObject({ nre: '0300A7712345678', priorita: 'B', esenzione: '' });
+    expect(v.controlli.map((c) => [c.tipo, c.entro])).toEqual([['visita', '2026-12-20'], ['esame', '2026-12-20']]);
+  });
+  it('documento che non so ancora leggere: lo dico, non fingo', () => {
+    const t = 'Gentile cliente, la sua bolletta e\' pronta';
+    const doc: DocumentoLetto = { fonte: 'pdf_testo', pagine: 1, avvisi: [], righe: [{ id: 'p1r1', pagina: 1, y: 0.1, h: 0.02, testo: t, celle: [{ x: 0.1, x2: 0.6, testo: t }], conf: null }] };
+    expect(estrai(doc).avvisi.join(' ')).toMatch(/non so ancora riconoscerne il contenuto/);
+  });
   it('un dubbio scritto dal medico resta un dubbio', () => {
     expect(carica('validazione', 'neurologia', 'pdf_testo').diagnosi).toMatchObject([{ certezza: 'da_confermare' }]);
   });
@@ -51,7 +68,7 @@ describe('estrazione', () => {
 });
 
 describe('dalla bozza alle forme dell\'API', () => {
-  it.each([['sviluppo', 'visita_cardiologica'], ['sviluppo', 'dimissione_medicina'], ['sviluppo', 'lab_aurora'], ['validazione', 'pronto_soccorso']])('%s/%s passa gli schemi di creazione', (insieme, nome) => {
+  it.each([['sviluppo', 'visita_cardiologica'], ['sviluppo', 'dimissione_medicina'], ['sviluppo', 'lab_aurora'], ['validazione', 'pronto_soccorso'], ['sviluppo', 'ricetta_ecografia'], ['validazione', 'ricetta_visita']])('%s/%s passa gli schemi di creazione', (insieme, nome) => {
     const b = bozza(carica(insieme, nome, 'pdf_testo'), [{ id: 'a1', catalogo: 'glicemia' }], [{ id: 'm1', nome: 'Marco Bianchi' }]);
     expect(() => NuovoEvento.parse(b.evento)).not.toThrow();
     for (const m of b.misure) expect(() => NuovaMisura.parse({ ...m.misura, analita_id: m.misura.analita_id ?? 'nuovo' })).not.toThrow();
@@ -59,6 +76,11 @@ describe('dalla bozza alle forme dell\'API', () => {
     for (const f of b.farmaci) expect(() => NuovoFarmaco.parse(f.farmaco)).not.toThrow();
     for (const i of b.impegni) expect(() => NuovoImpegno.parse(i.impegno)).not.toThrow();
     if (b.medico.nuovo) expect(() => NuovoMedico.parse(b.medico.nuovo)).not.toThrow();
+  });
+  it('ricetta: ogni prestazione e\' un impegno pubblico con priorita\', NRE e quesito', () => {
+    const b = bozza(carica('sviluppo', 'ricetta_ecografia', 'pdf_testo'), [], []);
+    expect(b.impegni.map((i) => i.impegno)).toMatchObject([{ tipo: 'imaging', priorita: 'D', nre: '1200A4012345678', canale: 'pubblico', entro: '2027-01-31', note: 'Quesito: Controllo steatosi epatica · Esenzione 048' }]);
+    expect(b.misure).toEqual([]);
   });
   it('medico gia\' in rubrica: si collega, non si duplica', () => {
     const b = bozza(carica('sviluppo', 'visita_cardiologica', 'pdf_testo'), [], [{ id: 'm1', nome: 'Dott. Marco Bianchi' }]);

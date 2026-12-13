@@ -63,10 +63,14 @@ export function bozza(e: Estrazione, parametri: ParametroPersona[], rubrica: Med
     da: f.da,
   }));
 
+  const r = e.ricetta;
   const impegni: Bozza['impegni'] = e.controlli.map((c) => ({
     impegno: {
       tit: c.tit || (c.tipo === 'visita' ? 'Visita di controllo' : c.tipo === 'esame' ? 'Esami' : 'Esame strumentale'),
-      tipo: c.tipo, entro: c.entro, data: null, note: c.condizione ? `Solo ${c.condizione}` : '', aree: area ? [area] : [],
+      tipo: c.tipo, entro: c.entro, data: null, aree: area ? [area] : [],
+      note: [c.condizione ? `Solo ${c.condizione}` : '', r && r.quesito ? `Quesito: ${r.quesito}` : '', r && r.esenzione ? `Esenzione ${r.esenzione}` : ''].filter(Boolean).join(' · '),
+      /* dalla ricetta: la priorita' e l'NRE sono quelli stampati, si prenota nel pubblico */
+      ...(r ? { priorita: r.priorita, nre: r.nre, canale: 'pubblico' as const } : {}),
     },
     da: c.da,
   }));

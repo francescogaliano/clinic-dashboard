@@ -156,3 +156,21 @@ produzione solo col via di Francesco.
   Scansione letta in circa 2,5 s, PDF in 0,2 s.
 - **Da sapere:** nel browser l'OCR della scansione di prova segnala 18 righe su 20 da guardare, e legge «12,7» come
   «127». Lo segnala, ma servirà pazienza con le scansioni: è proprio ciò che la prova sui documenti veri deve misurare.
+
+## Ricette e impegnative (13 dicembre)
+
+Il promemoria della ricetta elettronica SSN si riconosce dalle sue diciture (ricetta elettronica, promemoria
+per l'assistito, NRE). Da lì si leggono, con etichette di modulo (valore accanto o nella riga sotto, nella
+stessa colonna): assistito, NRE (15 caratteri), priorità U/B/D/P, esenzione, quesito diagnostico, medico
+prescrittore, data, prestazioni con codice e quantità. Ogni prestazione diventa un impegno da prenotare:
+tipo (visita, esame, immagini), priorità e NRE come stampati, canale pubblico, «entro» = data + giorni della
+priorità (`giorniPriorita`), quesito ed esenzione nelle note. Le ricette dei farmaci non sono ancora lette:
+lo strumento lo dice. Un documento senza contenuto riconosciuto non passa in silenzio: c'è un avviso.
+Corpus: `ricetta_ecografia` (sviluppo, a riquadri) e `ricetta_visita` (validazione, in linea), PDF e scansione:
+tutti i campi giusti su entrambi.
+
+## LLM locale: quando
+
+Non serve per i documenti a formato fisso. Si valuta solo per il testo libero rimasto non riconosciuto, come
+proponente: ogni dato proposto deve comparire tale e quale nel testo letto, conferma dell'utente, e prima un
+banco di prova (resa, errori, peso) come per gli embedding.

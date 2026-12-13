@@ -1,0 +1,39 @@
+{
+ "tipo_doc": "impegnativa",
+ "tipo_evento": "nota",
+ "data": "2026-12-10",
+ "disciplina": "",
+ "struttura": "",
+ "medico": "Paolo Verdi",
+ "nre": "0300A7712345678",
+ "priorita": "B",
+ "esenzione": "",
+ "quesito": "Dolore toracico atipico, da valutare",
+ "prestazioni": [
+  {
+   "codice": "89.7",
+   "tipo": "visita",
+   "descrizione": "Visita cardiologica"
+  },
+  {
+   "codice": "89.52",
+   "tipo": "esame",
+   "descrizione": "Elettrocardiogramma"
+  }
+ ],
+ "diagnosi": [],
+ "farmaci": [],
+ "controlli": [
+  {
+   "tipo": "visita",
+   "entro": "2026-12-20"
+  },
+  {
+   "tipo": "esame",
+   "entro": "2026-12-20"
+  }
+ ],
+ "paziente": "Ugo Dimostrativo",
+ "sha256_pdf": "0fd26c45adb0ab8c3d50188e9c6ec1484e3a6fa8dfc325994462b52dd3e1c69e",
+ "valori": []
+}

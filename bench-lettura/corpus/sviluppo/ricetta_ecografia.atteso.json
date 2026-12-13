@@ -1,0 +1,30 @@
+{
+ "tipo_doc": "impegnativa",
+ "tipo_evento": "nota",
+ "data": "2026-12-02",
+ "disciplina": "",
+ "struttura": "",
+ "medico": "Lucia Rossi",
+ "nre": "1200A4012345678",
+ "priorita": "D",
+ "esenzione": "048",
+ "quesito": "Controllo steatosi epatica",
+ "prestazioni": [
+  {
+   "codice": "88.74.1",
+   "tipo": "imaging",
+   "descrizione": "Ecografia dell'addome superiore"
+  }
+ ],
+ "diagnosi": [],
+ "farmaci": [],
+ "controlli": [
+  {
+   "tipo": "imaging",
+   "entro": "2027-01-31"
+  }
+ ],
+ "paziente": "Ugo Dimostrativo",
+ "sha256_pdf": "3a9f5838553c881b350c57ea78389c4fdd139bbf6f2f78d58fd0f9f253ac8b9d",
+ "valori": []
+}
