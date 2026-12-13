@@ -1,0 +1,29 @@
+{
+ "tipo_doc": "referto",
+ "tipo_evento": "visita",
+ "data": "2026-07-14",
+ "disciplina": "Pronto soccorso",
+ "struttura": "ASST Valle Immaginaria",
+ "medico": "Stefano Marino",
+ "diagnosi": [
+  {
+   "nome": "Trauma distorsivo caviglia sinistra",
+   "certezza": "certo"
+  }
+ ],
+ "farmaci": [
+  {
+   "nome": "Paracetamolo",
+   "dose": "1000 mg"
+  }
+ ],
+ "controlli": [
+  {
+   "tipo": "visita",
+   "entro": "2026-07-24"
+  }
+ ],
+ "paziente": "Ugo Dimostrativo",
+ "sha256_pdf": "45ab5453eec942855549d3fb882a20ecf0f2865c76162d7744cec52864821464",
+ "valori": []
+}

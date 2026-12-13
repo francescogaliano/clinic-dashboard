@@ -1,0 +1,250 @@
+{
+ "sviluppo pdf_testo": {
+  "campi": {
+   "tipo_documento": [
+    5,
+    5
+   ],
+   "tipo_evento": [
+    5,
+    5
+   ],
+   "data": [
+    5,
+    5
+   ],
+   "disciplina": [
+    5,
+    5
+   ],
+   "struttura": [
+    5,
+    5
+   ],
+   "medico": [
+    5,
+    5
+   ],
+   "paziente": [
+    5,
+    5
+   ],
+   "rettifica": [
+    5,
+    5
+   ]
+  },
+  "valori": {
+   "attesi": 41,
+   "nome": 41,
+   "giusti": 41,
+   "numero": 41,
+   "trovati": 41,
+   "parametroGiusto": 41,
+   "parametroSbagliatoAuto": 0,
+   "daVerificare": 0,
+   "sbagliatiNonSegnalati": 0
+  },
+  "diagnosi": {
+   "giusti": 5,
+   "attesi": 5,
+   "trovati": 5
+  },
+  "farmaci": {
+   "giusti": 4,
+   "attesi": 4,
+   "trovati": 4
+  },
+  "controlli": {
+   "giusti": 5,
+   "attesi": 5,
+   "trovati": 5
+  }
+ },
+ "sviluppo ocr": {
+  "campi": {
+   "tipo_documento": [
+    5,
+    5
+   ],
+   "tipo_evento": [
+    5,
+    5
+   ],
+   "data": [
+    5,
+    5
+   ],
+   "disciplina": [
+    5,
+    5
+   ],
+   "struttura": [
+    5,
+    5
+   ],
+   "medico": [
+    5,
+    5
+   ],
+   "paziente": [
+    5,
+    5
+   ],
+   "rettifica": [
+    5,
+    5
+   ]
+  },
+  "valori": {
+   "attesi": 41,
+   "nome": 41,
+   "giusti": 40,
+   "numero": 41,
+   "trovati": 41,
+   "parametroGiusto": 41,
+   "parametroSbagliatoAuto": 0,
+   "daVerificare": 22,
+   "sbagliatiNonSegnalati": 0
+  },
+  "diagnosi": {
+   "giusti": 5,
+   "attesi": 5,
+   "trovati": 5
+  },
+  "farmaci": {
+   "giusti": 4,
+   "attesi": 4,
+   "trovati": 4
+  },
+  "controlli": {
+   "giusti": 5,
+   "attesi": 5,
+   "trovati": 5
+  }
+ },
+ "validazione pdf_testo": {
+  "campi": {
+   "tipo_documento": [
+    4,
+    4
+   ],
+   "tipo_evento": [
+    4,
+    4
+   ],
+   "data": [
+    4,
+    4
+   ],
+   "disciplina": [
+    4,
+    4
+   ],
+   "struttura": [
+    4,
+    4
+   ],
+   "medico": [
+    4,
+    4
+   ],
+   "paziente": [
+    4,
+    4
+   ],
+   "rettifica": [
+    4,
+    4
+   ]
+  },
+  "valori": {
+   "attesi": 20,
+   "nome": 20,
+   "giusti": 20,
+   "numero": 20,
+   "trovati": 20,
+   "parametroGiusto": 19,
+   "parametroSbagliatoAuto": 0,
+   "daVerificare": 0,
+   "sbagliatiNonSegnalati": 0
+  },
+  "diagnosi": {
+   "giusti": 3,
+   "attesi": 3,
+   "trovati": 3
+  },
+  "farmaci": {
+   "giusti": 2,
+   "attesi": 2,
+   "trovati": 2
+  },
+  "controlli": {
+   "giusti": 3,
+   "attesi": 3,
+   "trovati": 3
+  }
+ },
+ "validazione ocr": {
+  "campi": {
+   "tipo_documento": [
+    4,
+    4
+   ],
+   "tipo_evento": [
+    4,
+    4
+   ],
+   "data": [
+    4,
+    4
+   ],
+   "disciplina": [
+    4,
+    4
+   ],
+   "struttura": [
+    4,
+    4
+   ],
+   "medico": [
+    4,
+    4
+   ],
+   "paziente": [
+    4,
+    4
+   ],
+   "rettifica": [
+    4,
+    4
+   ]
+  },
+  "valori": {
+   "attesi": 20,
+   "nome": 19,
+   "giusti": 16,
+   "numero": 17,
+   "trovati": 20,
+   "parametroGiusto": 19,
+   "parametroSbagliatoAuto": 0,
+   "daVerificare": 14,
+   "sbagliatiNonSegnalati": 0
+  },
+  "diagnosi": {
+   "giusti": 3,
+   "attesi": 3,
+   "trovati": 3
+  },
+  "farmaci": {
+   "giusti": 2,
+   "attesi": 2,
+   "trovati": 2
+  },
+  "controlli": {
+   "giusti": 3,
+   "attesi": 3,
+   "trovati": 3
+  }
+ }
+}

@@ -1,0 +1,187 @@
+{
+ "tipo_doc": "referto",
+ "tipo_evento": "esame",
+ "data": "2026-11-03",
+ "disciplina": "Laboratorio",
+ "struttura": "Laboratorio Analisi Aurora S.r.l.",
+ "medico": "Sara Galli",
+ "valori": [
+  {
+   "stampa": "Globuli bianchi (WBC)",
+   "sezione": "EMOCROMO",
+   "voce": "leucociti",
+   "um": "10^3/uL",
+   "min": 4,
+   "max": 10,
+   "valore": 6.8
+  },
+  {
+   "stampa": "Globuli rossi (RBC)",
+   "sezione": "EMOCROMO",
+   "voce": "eritrociti",
+   "um": "10^6/uL",
+   "min": 4.2,
+   "max": 5.8,
+   "valore": 4.52
+  },
+  {
+   "stampa": "Emoglobina",
+   "sezione": "EMOCROMO",
+   "voce": "emoglobina",
+   "um": "g/dL",
+   "min": 13,
+   "max": 17,
+   "valore": 13.1
+  },
+  {
+   "stampa": "Ematocrito",
+   "sezione": "EMOCROMO",
+   "voce": "ematocrito",
+   "um": "%",
+   "min": 40,
+   "max": 52,
+   "valore": 39.8
+  },
+  {
+   "stampa": "Piastrine",
+   "sezione": "EMOCROMO",
+   "voce": "piastrine",
+   "um": "10^3/uL",
+   "min": 150,
+   "max": 400,
+   "valore": 231
+  },
+  {
+   "stampa": "Neutrofili %",
+   "sezione": "EMOCROMO",
+   "voce": "neutrofili_pct",
+   "um": "%",
+   "min": 40,
+   "max": 75,
+   "valore": 61.2
+  },
+  {
+   "stampa": "Linfociti %",
+   "sezione": "EMOCROMO",
+   "voce": "linfociti_pct",
+   "um": "%",
+   "min": 20,
+   "max": 45,
+   "valore": 28.4
+  },
+  {
+   "stampa": "Glucosio",
+   "sezione": "CHIMICA CLINICA",
+   "voce": "glicemia",
+   "um": "mg/dL",
+   "min": 70,
+   "max": 100,
+   "valore": 112
+  },
+  {
+   "stampa": "Creatinina",
+   "sezione": "CHIMICA CLINICA",
+   "voce": "creatinina",
+   "um": "mg/dL",
+   "min": 0.7,
+   "max": 1.2,
+   "valore": 1.18
+  },
+  {
+   "stampa": "Colesterolo totale",
+   "sezione": "CHIMICA CLINICA",
+   "voce": "colesterolo_totale",
+   "um": "mg/dL",
+   "min": null,
+   "max": 200,
+   "valore": 214
+  },
+  {
+   "stampa": "Colesterolo HDL",
+   "sezione": "CHIMICA CLINICA",
+   "voce": "hdl",
+   "um": "mg/dL",
+   "min": 40,
+   "max": null,
+   "valore": 46
+  },
+  {
+   "stampa": "Colesterolo LDL (calcolato)",
+   "sezione": "CHIMICA CLINICA",
+   "voce": "ldl",
+   "um": "mg/dL",
+   "min": null,
+   "max": 115,
+   "valore": 139
+  },
+  {
+   "stampa": "Trigliceridi",
+   "sezione": "CHIMICA CLINICA",
+   "voce": "trigliceridi",
+   "um": "mg/dL",
+   "min": null,
+   "max": 150,
+   "valore": 145
+  },
+  {
+   "stampa": "AST (GOT)",
+   "sezione": "CHIMICA CLINICA",
+   "voce": "ast",
+   "um": "U/L",
+   "min": null,
+   "max": 40,
+   "valore": 24
+  },
+  {
+   "stampa": "ALT (GPT)",
+   "sezione": "CHIMICA CLINICA",
+   "voce": "alt",
+   "um": "U/L",
+   "min": null,
+   "max": 41,
+   "valore": 31
+  },
+  {
+   "stampa": "Gamma GT",
+   "sezione": "CHIMICA CLINICA",
+   "voce": "ggt",
+   "um": "U/L",
+   "min": 8,
+   "max": 61,
+   "valore": 38
+  },
+  {
+   "stampa": "TSH",
+   "sezione": "CHIMICA CLINICA",
+   "voce": "tsh",
+   "um": "mUI/L",
+   "min": 0.27,
+   "max": 4.2,
+   "valore": 2.1
+  },
+  {
+   "stampa": "Proteine",
+   "sezione": "URINE - ESAME CHIMICO",
+   "voce": "proteine_urine",
+   "um": "mg/dL",
+   "min": null,
+   "max": null,
+   "testo": "Negativo"
+  },
+  {
+   "stampa": "Glucosio",
+   "sezione": "URINE - ESAME CHIMICO",
+   "voce": null,
+   "um": "mg/dL",
+   "min": null,
+   "max": null,
+   "testo": "Negativo"
+  }
+ ],
+ "diagnosi": [],
+ "farmaci": [],
+ "controlli": [],
+ "rettifica": true,
+ "paziente": "Ugo Dimostrativo",
+ "sha256_pdf": "fa9e29dbd6136168e14b88a93b9cb868d1513d4f77e8f0b5a84af8de5f1db199"
+}

@@ -1,0 +1,19 @@
+{
+ "tipo_doc": "referto",
+ "tipo_evento": "imaging",
+ "data": "2026-09-02",
+ "disciplina": "Radiologia",
+ "struttura": "Ospedale Civile San Lorenzo",
+ "medico": "Fabio Conti",
+ "diagnosi": [
+  {
+   "nome": "Esiti fibrotici basali a destra",
+   "certezza": "certo"
+  }
+ ],
+ "farmaci": [],
+ "controlli": [],
+ "paziente": "Ugo Dimostrativo",
+ "sha256_pdf": "0355c7dcee62b788ff88065c5efe84ae951e55f39a8dea7da939d9f544cdcd1e",
+ "valori": []
+}

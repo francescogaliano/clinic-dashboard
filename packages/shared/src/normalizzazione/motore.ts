@@ -198,10 +198,12 @@ export function normalizza(ing: Ingresso, o: Opzioni = {}): Esito {
   const parti = ing.nome.split(/[()/\[\]]+/).map((p) => p.trim()).filter(Boolean);
   if (parti.length > 1) {
     const esiti = parti.map((p) => ({ p, an: analizza(p) })).filter((x) => x.an.chiave || x.an.tratti.length)
-      .map((x) => normalizza({ ...ing, nome: x.p }, {}));
-    const voci = new Set(esiti.map((e) => (e.stato === 'EXACT_MATCH' ? e.voce : null)));
+      .map((x) => normalizza({ ...ing, nome: x.p }, { ...o, semantico: undefined }));
+    const voci = new Set(esiti.map((e) => (e.stato === 'EXACT_MATCH' || e.stato === 'SUGGESTED_MATCH' ? e.voce : null)));
     if (esiti.length > 1 && voci.size === 1 && !voci.has(null)) {
       const r = deterministico([{ v: VOCE.get([...voci][0]!)!, nome: ing.nome, tramite: 'parti' }]);
+      /* «Giobuli rossi (RBC)»: le parti concordano, ma una era solo simile -> resta una proposta */
+      if (r && esiti.some((e) => e.stato === 'SUGGESTED_MATCH')) return { ...r, stato: 'SUGGESTED_MATCH' };
       if (r) return r;
     }
   }

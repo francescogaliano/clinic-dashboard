@@ -1,0 +1,195 @@
+{
+ "tipo_doc": "referto",
+ "tipo_evento": "esame",
+ "data": "2026-11-15",
+ "disciplina": "Laboratorio",
+ "struttura": "Poliambulatorio Nord - Laboratorio di Patologia Clinica",
+ "medico": "Giorgio Sala",
+ "valori": [
+  {
+   "stampa": "B-Emoglobina",
+   "sezione": "Ematologia",
+   "voce": "emoglobina",
+   "um": "g/dl",
+   "min": 13.5,
+   "max": 17.5,
+   "valore": 12.7
+  },
+  {
+   "stampa": "B-Leucociti",
+   "sezione": "Ematologia",
+   "voce": "leucociti",
+   "um": "x10^9/L",
+   "min": 4,
+   "max": 11,
+   "valore": 7.9
+  },
+  {
+   "stampa": "B-Piastrine",
+   "sezione": "Ematologia",
+   "voce": "piastrine",
+   "um": "x10^9/L",
+   "min": 150,
+   "max": 450,
+   "valore": 198
+  },
+  {
+   "stampa": "Neutrofili #",
+   "sezione": "Ematologia",
+   "voce": "neutrofili_n",
+   "um": "x10^9/L",
+   "min": 2,
+   "max": 7.5,
+   "valore": 4.9
+  },
+  {
+   "stampa": "VES",
+   "sezione": "Ematologia",
+   "voce": "ves",
+   "um": "mm/h",
+   "min": null,
+   "max": 20,
+   "valore": 22
+  },
+  {
+   "stampa": "S-Glucosio",
+   "sezione": "Chimica",
+   "voce": "glicemia",
+   "um": "mg/dl",
+   "min": 70,
+   "max": 100,
+   "valore": 96
+  },
+  {
+   "stampa": "Emoglobina glicata HbA1c",
+   "sezione": "Chimica",
+   "voce": "hba1c_ifcc",
+   "um": "mmol/mol",
+   "min": null,
+   "max": 42,
+   "valore": 49
+  },
+  {
+   "stampa": "S-Creatinina",
+   "sezione": "Chimica",
+   "voce": "creatinina",
+   "um": "mg/dl",
+   "min": 0.67,
+   "max": 1.17,
+   "valore": 1.31
+  },
+  {
+   "stampa": "eGFR (CKD-EPI)",
+   "sezione": "Chimica",
+   "voce": "egfr",
+   "um": "mL/min/1.73m2",
+   "min": 60,
+   "max": null,
+   "valore": 54
+  },
+  {
+   "stampa": "S-Potassio",
+   "sezione": "Chimica",
+   "voce": "potassio",
+   "um": "mmol/l",
+   "min": 3.5,
+   "max": 5.1,
+   "valore": 4.6
+  },
+  {
+   "stampa": "S-Sodio",
+   "sezione": "Chimica",
+   "voce": "sodio",
+   "um": "mmol/l",
+   "min": 136,
+   "max": 145,
+   "valore": 139
+  },
+  {
+   "stampa": "Bilirubina totale",
+   "sezione": "Chimica",
+   "voce": "bilirubina_totale",
+   "um": "mg/dl",
+   "min": 0.3,
+   "max": 1.2,
+   "valore": 0.8
+  },
+  {
+   "stampa": "Bilirubina diretta",
+   "sezione": "Chimica",
+   "voce": "bilirubina_diretta",
+   "um": "mg/dl",
+   "min": null,
+   "max": 0.3,
+   "valore": 0.2
+  },
+  {
+   "stampa": "Ferritina",
+   "sezione": "Chimica",
+   "voce": "ferritina",
+   "um": "ng/ml",
+   "min": 30,
+   "max": 400,
+   "valore": 85
+  },
+  {
+   "stampa": "Vitamina D (25-OH)",
+   "sezione": "Chimica",
+   "voce": "vitamina_d",
+   "um": "ng/ml",
+   "min": 30,
+   "max": 100,
+   "valore": 18
+  },
+  {
+   "stampa": "PSA totale",
+   "sezione": "Chimica",
+   "voce": "psa",
+   "um": "ng/ml",
+   "min": null,
+   "max": 4,
+   "valore": 1.9
+  },
+  {
+   "stampa": "Proteina C reattiva",
+   "sezione": "Chimica",
+   "voce": "pcr",
+   "um": "mg/l",
+   "min": null,
+   "max": 5,
+   "testo": "<0,5"
+  },
+  {
+   "stampa": "U-Proteine",
+   "sezione": "Urine",
+   "voce": "proteine_urine",
+   "um": "",
+   "min": null,
+   "max": null,
+   "testo": "Tracce"
+  },
+  {
+   "stampa": "Microalbuminuria",
+   "sezione": "Urine",
+   "voce": "microalbuminuria",
+   "um": "mg/l",
+   "min": null,
+   "max": 20,
+   "valore": 41
+  },
+  {
+   "stampa": "Creatinina urinaria",
+   "sezione": "Urine",
+   "voce": "creatinina_urine",
+   "um": "mg/dl",
+   "min": null,
+   "max": null,
+   "valore": 96
+  }
+ ],
+ "diagnosi": [],
+ "farmaci": [],
+ "controlli": [],
+ "paziente": "Ugo Dimostrativo",
+ "sha256_pdf": "1ac3498b9869021cc20f87bbb135adc8736cfd969a9cb27d13cdc157fcc16328"
+}
