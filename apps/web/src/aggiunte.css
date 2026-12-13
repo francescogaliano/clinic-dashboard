@@ -2168,3 +2168,50 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .lista-sez{display:flex; align-items:center; gap:10px; margin:22px 0 8px; font-size:14.5px; font-weight:650; color:var(--c)}
 .lista-sez > span{width:30px; height:30px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:15px; background:color-mix(in srgb, var(--c) 30%, var(--panel))}
 .lista-sez em{font-style:normal; font-size:12px; font-weight:800; color:#141817; background:var(--c); border-radius:10px; padding:1px 7px}
+/* corsie, 13/12/2026: nome dell'area in una riga sopra (fermo a sinistra), pillole su tutta la larghezza */
+.corsia{border-left:1px solid var(--line); overflow:visible}
+.corsia::before{content:''; position:absolute; left:-1px; top:-1px; bottom:-1px; width:5px; border-radius:14px 0 0 14px; background:var(--c)}
+.corsia-testa{position:absolute; left:0; right:0; top:0; height:34px; pointer-events:none}
+.corsia-nome{position:sticky; left:0; top:0; width:auto; max-width:300px; height:34px; display:inline-flex; flex-wrap:nowrap; align-items:center; gap:7px; padding:0 12px 0 14px;
+  background:linear-gradient(90deg, var(--panel) 88%, transparent); border-left:0; border-radius:14px 0 0 0; pointer-events:auto}
+.corsia-nome span{font-size:16px}
+.corsia-nome b{display:block; -webkit-line-clamp:unset; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; color:var(--c)}
+.corsia-nome small{width:auto; font-size:11px; font-weight:800; color:#141817; background:var(--c); border-radius:9px; padding:0 6px}
+.corsie-asse{padding:0 8px}
+.corsie-asse .oggi{transform:translateX(-50%)}
+.corsie{padding-left:2px; padding-right:2px}
+/* calendario, vista elenco: righe come le schede dell'archivio */
+.ag-riga{display:flex; align-items:center; gap:10px; width:100%; margin:0 0 8px; padding:10px 12px 10px 14px; border-radius:14px; background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--c); color:var(--ink); text-align:left; font:inherit}
+.ag-riga.rientro{margin-left:22px; width:calc(100% - 22px)}
+.ag-riga.tardi{border-left-color:var(--male)}
+.ag-quando{flex:none; width:40px; display:flex; flex-direction:column; align-items:center; line-height:1.05}
+.ag-quando b{font-size:19px; font-weight:700}
+.ag-riga.tardi .ag-quando b{color:var(--male)}
+.ag-quando small{font-size:11px; color:var(--ink-3); text-align:center; text-transform:uppercase}
+.ag-t{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px}
+.ag-t > b{font-size:14.5px; font-weight:600; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical}
+.ag-t > small{font-size:12.5px; color:var(--ink-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ag-rit{color:var(--male); font-weight:600}
+.ag-t > em{font-style:normal; font-size:12px; color:var(--ink-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ag-passo{font-size:12.5px; color:var(--visita); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+/* medici */
+.lista-sez .md-agg{margin-left:auto; font-size:13.5px; color:var(--visita)}
+.dr{border-radius:14px; background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--visita); padding:10px 12px 12px 14px; margin:0 0 8px; display:flex; flex-direction:column; gap:4px}
+.dr-testa{display:flex; align-items:center; gap:8px; min-height:28px}
+.dr-spec{font-size:11.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--visita); background:color-mix(in srgb, var(--visita) 16%, var(--panel)); border-radius:8px; padding:2px 8px}
+.dr-conta{font-size:12px; color:var(--ink-3)}
+.dr-mod{margin-left:auto; width:34px; height:34px; border-radius:50%; border:1px solid var(--line); background:none; color:var(--ink-2)}
+.dr-nome{font-size:16px; font-weight:650}
+.dr-dove{font-size:13px; color:var(--ink-2); overflow-wrap:anywhere}
+.dr-contatti{display:flex; flex-wrap:wrap; gap:6px; margin-top:4px}
+.dr-contatti a{display:inline-flex; align-items:center; gap:4px; min-height:36px; padding:0 12px; border-radius:18px; border:1px solid var(--line); background:var(--paper); color:var(--visita); font-size:13.5px; white-space:nowrap; text-decoration:none}
+/* l'elenco del calendario ora è a schede: dentro i margini della pagina, non da bordo a bordo */
+@media (max-width:640px){
+  .tf .ag-riga{width:calc(100% - 2 * var(--main-lato, 20px)); margin-left:var(--main-lato, 20px); margin-right:var(--main-lato, 20px)}
+  .tf .ag-riga.rientro{width:calc(100% - 2 * var(--main-lato, 20px) - 22px); margin-left:calc(var(--main-lato, 20px) + 22px)}
+}
+/* le cure nelle corsie, leggibili anche col tema scuro */
+.corsia-terapia{background:color-mix(in srgb, var(--terapia) 22%, var(--panel)); color:var(--terapia); font-weight:600; height:14px; line-height:14px}
+.corsia-terapia{overflow:clip}
+.corsia-terapia .ct-nome{position:sticky; left:150px; padding-right:6px}
+@media (max-width:640px){ .corsia-terapia .ct-nome{left:10px} }

@@ -65,29 +65,34 @@ export function Esami(c: Comuni) {
         );
       })}
 
-      <p className="lead" style={{ marginTop: 28 }}>👨‍⚕️ Medici{puoScrivere && <button className="act" onClick={() => nuovo('medici')}>+ aggiungi</button>}</p>
-      {!d.medici.length && !d.profilo.mdb_nome ? <p className="empty">Nessun medico in rubrica. Aggiungi chi segue la persona: specialità, struttura, telefono e orari.</p> : (
-        <div className="box" style={{ padding: 0, overflow: 'hidden' }}><div className="righe" style={{ padding: 0 }}>
-          {d.profilo.mdb_nome && (
-            <div className="r" style={{ padding: '10px 14px' }}><span className="w" style={{ minWidth: 56, fontSize: 12 }}>di base</span>
-              <span className="m"><b>{d.profilo.mdb_nome}</b><small>{[d.profilo.mdb_indirizzo, d.profilo.mdb_telefono, d.profilo.mdb_cellulare].filter(Boolean).join(' · ')}</small></span></div>
-          )}
-          {d.medici.map((m) => (
-            <div key={m.id} className="r" style={{ padding: '10px 14px' }}>
-              <span className="w" style={{ minWidth: 56, fontSize: 12 }}>{m.specialita || '—'}</span>
-              <span className="m"><b>{m.nome}</b>
-                <small>{[m.struttura, m.indirizzo || m.struttura_indirizzo].filter(Boolean).join(' · ')}</small>
-                {(m.tel || m.cell || m.struttura_tel || m.email) && <small>
-                  {[m.tel, m.cell, m.struttura_tel].filter(Boolean).map((t) => <a key={t} className="drlink" href={`tel:${t.replace(/\s/g, '')}`} style={{ marginRight: 8 }}>📞 {t}</a>)}
-                  {m.email && <a className="drlink" href={`mailto:${m.email}`}>✉ {m.email}</a>}</small>}
-                {m.orari && <small>🕒 {m.orari}</small>}
-              </span>
-              <span className="z" style={{ fontSize: 11 }}>{m.eventi + m.impegni > 0 ? `${m.eventi} eventi · ${m.impegni} impegni` : ''}</span>
-              {puoScrivere && <button className="icon" onClick={() => modifica('medici', m.id)} title="modifica">✏</button>}
+      {/* medici: una scheda ciascuno, come il resto (13/12/2026); contatti come pulsanti che non si spezzano */}
+      <p className="lista-sez" style={{ ['--c' as string]: 'var(--visita)' }}><span aria-hidden="true">👨‍⚕️</span>Medici
+        {(d.medici.length + (d.profilo.mdb_nome ? 1 : 0)) > 0 && <em>{d.medici.length + (d.profilo.mdb_nome ? 1 : 0)}</em>}
+        {puoScrivere && <button type="button" className="tf-link md-agg" onClick={() => nuovo('medici')}>＋ aggiungi</button>}</p>
+      {!d.medici.length && !d.profilo.mdb_nome ? <p className="empty">Nessun medico in rubrica. Aggiungi chi segue la persona: specialità, struttura, telefono e orari.</p> : <>
+        {d.profilo.mdb_nome && (
+          <div className="dr">
+            <div className="dr-testa"><span className="dr-spec">Medico di base</span></div>
+            <b className="dr-nome">{d.profilo.mdb_nome}</b>
+            {d.profilo.mdb_indirizzo && <small className="dr-dove">📍 {d.profilo.mdb_indirizzo}</small>}
+            <div className="dr-contatti">{[d.profilo.mdb_telefono, d.profilo.mdb_cellulare].filter(Boolean).map((t) => <a key={t} href={`tel:${t!.replace(/\s/g, '')}`}>📞 {t}</a>)}</div>
+          </div>)}
+        {d.medici.map((m) => (
+          <div key={m.id} className="dr">
+            <div className="dr-testa">
+              {m.specialita && <span className="dr-spec">{m.specialita}</span>}
+              {m.eventi + m.impegni > 0 && <small className="dr-conta">{[m.eventi && `${m.eventi} ${m.eventi === 1 ? 'visita o esame' : 'visite ed esami'}`, m.impegni && `${m.impegni} da fare`].filter(Boolean).join(' · ')}</small>}
+              {puoScrivere && <button type="button" className="dr-mod" onClick={() => modifica('medici', m.id)} aria-label={`Modifica ${m.nome}`}>✎</button>}
             </div>
-          ))}
-        </div></div>
-      )}
+            <b className="dr-nome">{m.nome}</b>
+            {(m.struttura || m.indirizzo || m.struttura_indirizzo) && <small className="dr-dove">📍 {[m.struttura, m.indirizzo || m.struttura_indirizzo].filter(Boolean).join(' · ')}</small>}
+            {(m.tel || m.cell || m.struttura_tel || m.email) && <div className="dr-contatti">
+              {[m.tel, m.cell, m.struttura_tel].filter(Boolean).map((t) => <a key={t} href={`tel:${t!.replace(/\s/g, '')}`}>📞 {t}</a>)}
+              {m.email && <a href={`mailto:${m.email}`}>✉ Email</a>}</div>}
+            {m.orari && <small className="dr-dove">🕒 {m.orari}</small>}
+          </div>
+        ))}
+      </>}
     </>
   );
 }

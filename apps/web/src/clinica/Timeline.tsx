@@ -155,7 +155,7 @@ export function Corsie({ c, area, anno }: { c: Comuni; area: string; anno: boole
   const tela = useRef<HTMLDivElement>(null);
   const xoRif = useRef(0);
   const [elenco, setElenco] = useState<string | null>(null);
-  useEffect(() => { const f = requestAnimationFrame(() => { const t = tela.current; if (t) t.scrollLeft = Math.max(0, xoRif.current - t.clientWidth * 0.65); }); return () => cancelAnimationFrame(f); }, [area, anno]);
+  useEffect(() => { const f = requestAnimationFrame(() => { const t = tela.current; if (t) t.scrollLeft = Math.max(0, xoRif.current - t.clientWidth * 0.4); }); return () => cancelAnimationFrame(f); }, [area, anno]);
   const ok = (x: { aree: string[] }) => area === 'tutte' || x.aree.includes(area);
   const evs = d.eventi.filter((e) => ok(e) && !Number.isNaN(gg(e.data)) && (!anno || gg(e.data) >= -365));
   const fut = d.agenda.filter((s) => !s.fatto && s.data && gg(s.data) >= 0 && ok(s));
@@ -163,7 +163,10 @@ export function Corsie({ c, area, anno }: { c: Comuni; area: string; anno: boole
   if (date.length < 2) return <p className="empty">Niente da mostrare.</p>;
   const g0 = gg(date[0]!) - 10, g1 = Math.max(gg(date.at(-1)!), 60) + 20;
   const W = Math.max(860, Math.round(((g1 - g0) / 30) * 72));
-  const X0 = 150;
+  /* 13/12/2026: il nome dell'area sta in una riga sopra la corsia (fermo a sinistra), così sul telefono
+     le pillole hanno tutta la larghezza e niente esce dai bordi */
+  const X0 = 14;
+  const SU = 38;
   const px = (data: string) => X0 + ((gg(data) - g0) / (g1 - g0)) * (W - X0 - 20);
 
   // corsie: la prima area di ogni voce (così nessuna compare due volte); senza area in fondo
@@ -178,7 +181,8 @@ export function Corsie({ c, area, anno }: { c: Comuni; area: string; anno: boole
       ...fut.filter((s) => chiave(s) === k).map((s) => ({ id: s.id, fut: true, data: s.data!, tit: s.tit, col: TIPI_EVENTO[s.tipo]?.colore ?? 'var(--terapia)', dove: 'agenda' as const })),
     ].sort((a, b) => (a.data < b.data ? -1 : 1)).map((p) => {
       const t = p.tit.length > 20 ? `${p.tit.slice(0, 19)}…` : p.tit;
-      return { ...p, tit: t, x: px(p.data), w: Math.round(t.length * 6.6 + 30), riga: 0 };
+      const w = Math.round(t.length * 6.6 + 30);
+      return { ...p, tit: t, x: Math.min(px(p.data), W - w - 12), w, riga: 0 };
     });
     // al massimo MAX_RIGHE righe di pillole: cio' che non ci sta si raccoglie in un «+N» per mese,
     // nel punto giusto del tempo; toccandolo si apre l'elenco di quel mese per quest'area
@@ -195,7 +199,7 @@ export function Corsie({ c, area, anno }: { c: Comuni; area: string; anno: boole
     // un «+N» per mese, mai sovrapposti: se due mesi vicini si toccano, il secondo scivola a destra
     let fineChip = 0;
     const piu = [...gruppi].sort(([a], [b]) => (a < b ? -1 : 1)).map(([m, extra]) => {
-      const x = Math.max(px(`${m}-01`), X0, fineChip + 6);
+      const x = Math.min(Math.max(px(`${m}-01`), X0, fineChip + 6), W - 90);
       fineChip = x + 78;
       return { m, x, extra, tutti: pill.filter((p) => p.data.startsWith(m)) };
     });
@@ -226,23 +230,23 @@ export function Corsie({ c, area, anno }: { c: Comuni; area: string; anno: boole
         <div className="corsie-oggi" style={{ left: xo }} />
         {mesi.map((m) => <div key={'g' + m.x} className="corsie-griglia" style={{ left: m.x }} />)}
         {corsie.map((cs) => {
-          const h = Math.max(74, 22 + cs.righe * 30 + (cs.terapie.length ? cs.terapie.length * 16 + 6 : 0));
+          const h = SU + 8 + cs.righe * 30 + (cs.terapie.length ? cs.terapie.length * 16 + 6 : 0);
           const col = cs.k ? aree.colore(cs.k) : 'var(--nota)';
           return (
             <div key={cs.k || 'senza'} className="corsia" style={{ height: h, ['--c' as string]: col }}>
-              <div className="corsia-nome"><span>{cs.k ? aree.icona(cs.k) : '•'}</span><b>{cs.k ? aree.nome(cs.k) : 'Senza area'}</b><small>{conta(cs.k)} {conta(cs.k) === 1 ? 'voce' : 'voci'}</small></div>
+              <div className="corsia-testa"><div className="corsia-nome"><span>{cs.k ? aree.icona(cs.k) : '•'}</span><b>{cs.k ? aree.nome(cs.k).split(',')[0] : 'Senza area'}</b><small>{conta(cs.k)}</small></div></div>
               {cs.pill.map((p) => (
                 <button key={p.id} className={`pill${p.fut ? ' fut' : ''}`} title={`${corto(p.data)} · ${p.tit}`}
-                  style={{ left: p.x, top: 12 + p.riga * 30, ['--p' as string]: p.col }} onClick={() => vai(p.dove, p.id)}>
+                  style={{ left: p.x, top: SU + p.riga * 30, ['--p' as string]: p.col }} onClick={() => vai(p.dove, p.id)}>
                   <i />{p.tit}
                 </button>
               ))}
               {cs.piu.map((g) => (
-                <button key={g.m} className="pill piu" style={{ left: g.x, top: 12 + MAX_RIGHE * 30 }} aria-expanded={elenco === cs.k + g.m}
+                <button key={g.m} className="pill piu" style={{ left: g.x, top: SU + MAX_RIGHE * 30 }} aria-expanded={elenco === cs.k + g.m}
                   onClick={() => setElenco(elenco === cs.k + g.m ? null : cs.k + g.m)}>+{g.extra.length} · {giorno(`${g.m}-01`)!.toLocaleDateString('it-IT', { month: 'short' })}</button>
               ))}
               {cs.piu.filter((g) => elenco === cs.k + g.m).map((g) => (
-                <div key={'e' + g.m} className="corsia-elenco" style={{ left: g.x, top: 12 + MAX_RIGHE * 30 + 28 }} role="dialog" aria-label="Elenco del mese">
+                <div key={'e' + g.m} className="corsia-elenco" style={{ left: Math.min(g.x, W - 270), top: SU + MAX_RIGHE * 30 + 28 }} role="dialog" aria-label="Elenco del mese">
                   <div className="ce-testa"><b>{giorno(`${g.m}-01`)!.toLocaleDateString('it-IT', { month: 'long', year: 'numeric' })}</b><button className="icon" onClick={() => setElenco(null)}>✕</button></div>
                   {g.tutti.map((p) => (
                     <button key={p.id} className="ce-voce" onClick={() => { setElenco(null); vai(p.dove, p.id); }}>
@@ -252,7 +256,7 @@ export function Corsie({ c, area, anno }: { c: Comuni; area: string; anno: boole
                 </div>
               ))}
               {cs.terapie.map((t, i) => (
-                <button key={t.id} className="corsia-terapia" style={{ left: t.a, width: t.b - t.a, top: 16 + cs.righe * 30 + i * 16 }} onClick={() => vai('cure', t.id)} title={t.nome}>💊 {t.nome}</button>
+                <button key={t.id} className="corsia-terapia" style={{ left: t.a, width: t.b - t.a, top: SU + 4 + cs.righe * 30 + i * 16 }} onClick={() => vai('cure', t.id)} title={t.nome}><span className="ct-nome">💊 {t.nome}</span></button>
               ))}
             </div>
           );

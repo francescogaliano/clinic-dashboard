@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import type { Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto, fraQuanto, gg, mese, oggiIso } from './comuni';
 import type { Comuni } from './Quadro';
+import { Premibile } from './MenuCosa';
 import { azioni } from './dati';
 import { impegniAperti } from './Panoramica';
 import { Passaggi, prossimaMossa } from './Passaggi';
@@ -145,18 +146,22 @@ export function AgendaRighe({ c, area, conFatti = false }: { c: Comuni; area: st
     const quando = !s.data ? (s.entro ? `entro ${mese(s.entro)} · ${fraQuanto(s.entro)}` : 'senza data')
       : [s.ora, s.dove].filter(Boolean).join(' · ') || fraQuanto(s.data);
     const sotto = [s.porta && `Da portare: ${s.porta}`, s.allegati.length > 0 && `📎 ${s.allegati.length === 1 ? '1 documento' : `${s.allegati.length} documenti`}`, per && `serve per ${per.tit}`].filter(Boolean).join(' · ');
+    /* stessa veste dell'archivio (13/12/2026): banda e riquadro del tipo, l'area come etichetta, la data a parte */
+    const ritardo = Boolean(s.data && g < 0);
     return (
-      <button type="button" id={`imp-${s.id}`} className={`tf-riga${rientro ? ' tf-rientro' : ''}`} style={{ ['--c' as string]: area ? aree.colore(area) : t.colore }} onClick={() => vai('agenda', s.id)}>
-        {s.data ? <Data iso={s.data} rosso={g < 0} /> : <span className="tf-ico" aria-hidden="true">{area ? aree.icona(area) : t.icona}</span>}
-        <span className="tf-t">
+      <Premibile cosa={{ tipo: 'impegno', id: s.id }} c={c} id={`imp-${s.id}`} className={`ag-riga${rientro ? ' rientro' : ''}${ritardo ? ' tardi' : ''}`}
+        style={{ ['--c' as string]: t.colore }} onClick={() => vai('agenda', s.id)}>
+        <span className="ev-tile" style={{ ['--c' as string]: t.colore }} aria-hidden="true">{t.icona}{area && <i title={aree.nome(area)}>{aree.icona(area)}</i>}</span>
+        <span className="ag-quando">{s.data ? <><b>{Number(s.data.slice(8, 10))}</b><small>{new Date(`${s.data}T12:00:00`).toLocaleDateString('it-IT', { month: 'short' })}</small></> : <small>da<br />fissare</small>}</span>
+        <span className="ag-t">
           <b>{s.tit}</b>
-          <small>{t.eti} · {s.data && g < 0 ? <span style={{ color: 'var(--male)' }}>in ritardo di {-g} {-g === 1 ? 'giorno' : 'giorni'}</span> : quando}</small>
+          <small>{ritardo ? <span className="ag-rit">in ritardo di {-g} {-g === 1 ? 'giorno' : 'giorni'}</span> : <>{t.eti} · {quando}</>}</small>
           {sotto && <em>{sotto}</em>}
-          {passo && <span className="tf-passo">Prossimo passo: <b>{passo}</b>{s.canale && <> · {s.canale === 'privato' ? 'privato' : 'servizio pubblico'}</>}</span>}
+          {passo && <span className="ag-passo">→ {passo}</span>}
           {(() => { const q = percorsoDel(s); return q ? <span className="tf-perc" style={{ ['--p' as string]: coloreDi(q, c) }}><i />{nomeDi(q, d)}</span> : null; })()}
         </span>
         <span className="tf-vai" aria-hidden="true">›</span>
-      </button>
+      </Premibile>
     );
   };
 
