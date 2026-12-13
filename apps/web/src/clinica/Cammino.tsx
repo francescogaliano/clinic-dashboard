@@ -325,7 +325,10 @@ export function PercorsiElenco({ c, apri, modo, scegli }: { c: Comuni; apri: (ra
 }
 
 /** I percorsi veri: catene (più di un passo, o un passo con qualcosa in programma). */
-export const percorsiVeri = (d: Dati) => percorsi(d).filter((p) => p.membri.length > 1 || p.attesa.length > 0);
+/** Un percorso vero: più di un passo, un passo in attesa, o una visita con cure ancora in corso (13/12/2026: senza
+ *  quest'ultima, una visita che ha prescritto una terapia spariva dai Percorsi e finiva nel Diario). */
+export const conSeguito = (p: Percorso) => p.membri.length > 1 || p.attesa.length > 0 || cureInCorso(p).length > 0;
+export const percorsiVeri = (d: Dati) => percorsi(d).filter(conSeguito);
 
 /** Le diagnosi attive che non stanno già dentro un percorso (lì si vedono già): la sinusite di una telefonata. */
 export function diagnosiFuori(d: Dati, ps: Percorso[] = percorsiVeri(d)) {
@@ -336,7 +339,7 @@ export function diagnosiFuori(d: Dati, ps: Percorso[] = percorsiVeri(d)) {
 /** Le cose a sé: passi che non sono in una catena né in una diagnosi. Dalla più recente. */
 export function coseASe(d: Dati) {
   const ps = percorsi(d);
-  const soli = new Set(ps.filter((p) => p.membri.length === 1 && !p.attesa.length).map((p) => p.radice.id));
+  const soli = new Set(ps.filter((p) => !conSeguito(p)).map((p) => p.radice.id));
   const inDiagnosi = new Set(d.condizioni.flatMap((x) => [...x.referti, ...(x.origine_id ? [x.origine_id] : [])]));
   return d.eventi.filter((e) => soli.has(e.id) && !inDiagnosi.has(e.id) && e.data <= oggiIso()).sort((a, b) => (a.data < b.data ? 1 : -1));
 }
