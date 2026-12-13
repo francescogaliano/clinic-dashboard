@@ -105,7 +105,7 @@ export function FoglioDose({ f, c, chiudi, scalare }: { f: Farmaco; c: Comuni; c
     if (!dose && !cambiaCome) { setErrore('Scegli la nuova dose, o come si prende.'); setAperta('quanto'); return; }
     if (come.modo === 'giorni' && !come.giorni.length) { setErrore('Scegli i giorni.'); setAperta('come'); return; }
     if (come.modo === 'dopo' && !come.dopo_id) { setErrore('Scegli dopo quale medicina.'); setAperta('come'); return; }
-    if (come.modo !== 'bisogno' && !come.orari.length) { setErrore('Manca almeno un orario.'); setAperta('ore'); return; }
+    if (cambiaCome && come.modo !== 'bisogno' && come.modo !== '' && !come.orari.length) { setErrore('Manca almeno un orario.'); setAperta('ore'); return; }
     if (f.fasi.some((x) => x.dal === dal)) { setErrore(`C’è già un cambio il ${corto(dal)}: scegli un altro giorno, o correggi quello dalla storia.`); setAperta('dal'); return; }
     setInvio(true); setErrore(undefined);
     try {

@@ -70,7 +70,8 @@ export function comeSiPrende(f: Farmaco, tutti: Farmaco[] = []): string {
     case 'una_volta': return `una volta sola${f.dal ? `, il ${giorno(f.dal)!.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}` : ''}${ore}`;
     case 'bisogno': return ['al bisogno', f.bisogno_se && (f.bisogno_se.startsWith('se ') ? f.bisogno_se : `se ${f.bisogno_se}`),
       f.bisogno_max && `al massimo ${f.bisogno_max} ${f.bisogno_per === 'settimana' ? 'a settimana' : 'al giorno'}`, f.bisogno_ore && `a ${f.bisogno_ore} ore di distanza`].filter(Boolean).join(', ');
-    default: return f.orari.length ? `ogni giorno${ore}` : 'al bisogno';
+    /* senza modo (dati del vecchio formato o del modulo completo): vale quello che è scritto, mai un «al bisogno» inventato */
+    default: return f.freq.trim() ? `${f.freq.trim()}${ore}` : f.sett ? `solo il ${f.sett}${ore}` : f.orari.length ? `ogni giorno${ore}` : 'al bisogno';
   }
 }
 
