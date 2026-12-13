@@ -449,7 +449,9 @@ function NuovaDiagnosiPer({ f, c, fatto }: { f: Farmaco; c: Comuni; fatto: () =>
 /** Le domande aperte per il medico («Non lo so»), da portare alla prossima visita. */
 export function DomandeMedico({ c, chiudi }: { c: Comuni; chiudi?: () => void }) {
   const domande = daChiedere(c.d.farmaci);
-  if (!domande.length) return null;
+  /* gli esami a cui si è risposto «Non lo so» su a cosa servono (13/12/2026) */
+  const esami = c.d.eventi.filter((e) => e.scopo === 'non_so');
+  if (!domande.length && !esami.length) return null;
   return (
     <div className="qc-dom">
       <small className="qc-lab">Domande per il medico</small>
@@ -457,6 +459,11 @@ export function DomandeMedico({ c, chiudi }: { c: Comuni; chiudi?: () => void })
         <button key={f.id} type="button" className="qc-dom-r" onClick={() => { chiudi?.(); c.vai('farmaco', f.id); }}>
           <i className="qc-pal-m tratt" aria-hidden="true" style={{ borderColor: 'var(--terapia)' }}>❓</i>
           <span><b>A cosa serve {f.nome}?</b><small>per quale diagnosi: quando te lo dice, la scegli qui</small></span><span aria-hidden="true">›</span>
+        </button>))}
+      {esami.map((e) => (
+        <button key={e.id} type="button" className="qc-dom-r" onClick={() => { chiudi?.(); c.vai('storia', e.id); }}>
+          <i className="qc-pal-m tratt" aria-hidden="true" style={{ borderColor: 'var(--imaging)' }}>❓</i>
+          <span><b>A cosa serve «{e.tit}»?</b><small>{corto(e.data)} · quando te lo dice, lo scrivi nella sua scheda</small></span><span aria-hidden="true">›</span>
         </button>))}
     </div>
   );

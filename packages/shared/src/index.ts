@@ -286,6 +286,8 @@ const Testo = (max: number) => z.string().trim().max(max);
  * inviati, cancellando per esempio il referto quando si cambia solo il titolo
  * (errore reale, intercettato da un test).
  */
+export const SCOPI = ['', 'segue', 'nuovo', 'capire', 'non_so'] as const;
+export const RISPOSTE = ['', 'trovato', 'segue', 'niente'] as const;
 const CampiEvento = z.object({
   data: DataIso,
   ora: z.string().regex(/^(\d{2}:\d{2})?$/, 'Ora nel formato HH:MM'),
@@ -303,6 +305,11 @@ const CampiEvento = z.object({
   medico_id: z.string().max(60).nullable(),
   modalita: z.enum(MODALITA),
   anche_da: AncheDa,
+  /* 0028: «A cosa serve questo esame?» — motivo, disturbo e risposta solo per «capire» (lo controlla anche il database) */
+  scopo: z.enum(SCOPI),
+  scopo_motivo: Testo(500),
+  scopo_disturbo: z.string().max(60).nullable(),
+  risposta: z.enum(RISPOSTE),
 });
 
 export const NuovoEvento = CampiEvento.extend({
@@ -318,6 +325,10 @@ export const NuovoEvento = CampiEvento.extend({
   origine_id: CampiEvento.shape.origine_id.default(null),
   medico_id: CampiEvento.shape.medico_id.default(null),
   modalita: CampiEvento.shape.modalita.default(''),
+  scopo: CampiEvento.shape.scopo.default(''),
+  scopo_motivo: CampiEvento.shape.scopo_motivo.default(''),
+  scopo_disturbo: CampiEvento.shape.scopo_disturbo.default(null),
+  risposta: CampiEvento.shape.risposta.default(''),
   anche_da: CampiEvento.shape.anche_da.default([]),
 });
 export type NuovoEvento = z.input<typeof NuovoEvento>;
@@ -377,6 +388,7 @@ export const Evento = z.object({
   origine_id: z.string().nullable(),
   medico_id: z.string().nullable(),
   modalita: z.enum(MODALITA),
+  scopo: z.enum(SCOPI), scopo_motivo: z.string(), scopo_disturbo: z.string().nullable(), risposta: z.enum(RISPOSTE),
   anche_da: z.array(z.string()),
   aree: z.array(z.string()),
   collegati: z.array(z.string()),
@@ -926,6 +938,8 @@ const CampiCondizione = z.object({
   origine_id: z.string().max(60).nullable(),   // il referto dove e' emersa
   /* 0023: il parametro da seguire nel quadro clinico; null = l'ultimo referto dell'area */
   analita_id: z.string().max(60).nullable(),
+  /* 0028: come lo dice il referto */
+  certezza: z.enum(['', 'certo', 'da_confermare']),
 });
 export const NuovaCondizione = CampiCondizione.extend({
   disciplina: CampiCondizione.shape.disciplina.default(''),
@@ -935,6 +949,7 @@ export const NuovaCondizione = CampiCondizione.extend({
   note: CampiCondizione.shape.note.default(''),
   origine_id: CampiCondizione.shape.origine_id.default(null),
   analita_id: CampiCondizione.shape.analita_id.default(null),
+  certezza: CampiCondizione.shape.certezza.default(''),
 });
 export type NuovaCondizione = z.input<typeof NuovaCondizione>;
 export const ModificaCondizione = CampiCondizione.partial().refine((m) => Object.keys(m).length > 0, 'Nessun campo da modificare');
@@ -942,7 +957,7 @@ export type ModificaCondizione = z.input<typeof ModificaCondizione>;
 export const Condizione = z.object({
   id: z.string(), nome: z.string(), area: z.string(), disciplina: z.string(), dal: z.string(),
   stato: z.enum(STATI_CONDIZIONE), tipo_esito: z.string(), note: z.string(), origine_id: z.string().nullable(),
-  analita_id: z.string().nullable(),
+  analita_id: z.string().nullable(), certezza: z.enum(['', 'certo', 'da_confermare']),
   /* 0024: i referti collegati dall'utente e le proposte a cui ha detto «No» (id di cure o referti) */
   referti: z.array(z.string()), scartati: z.array(z.string()),
 });

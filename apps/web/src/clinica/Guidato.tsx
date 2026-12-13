@@ -18,6 +18,7 @@ import { carica, rigaVuota, salvaValori, ValoriReferto, type Props, type RigaVal
 import { cerca, type Prestazione } from './prestazioni';
 import { daChiedere } from './legamiCondizione';
 import { autonomia, residuo } from './scorte';
+import { CorpoScopo, campiScopo, dopoScopo, scopoValido, scopoVuoto, testoScopo, type StatoScopo } from './Scopo';
 import { nomeDi, percorsi, percorsoDi } from './Percorsi';
 
 export const GUIDATI = /^(da-visita|da-esame|sentire|promemoria|visita|sentito|esame|imaging|nota|visita-da:.+|esame-da:.+)$/;
@@ -34,6 +35,8 @@ type S = {
   domande: string; aperte: string[]; origine: string; note: string; modalita: string;
   programmati: string[]; giorno: string; dataF: string; oraF: string; testo: string; nonAncora: boolean;
   decisioni: string[]; mesi: string; diagnosi: string[];
+  /* esami: «A cosa serve?» (13/12/2026) */
+  sc: StatoScopo;
   /* esame e visita chiesti dal medico: si salvano subito con la visita, così non si perdono */
   esameTit: string; esameEntro: string; visitaTit: string; visitaEntro: string;
   /* lo stesso medico ha già un percorso: lo si continua ('' = sì, proposto) o no; il controllo nuovo sostituisce quello in agenda? */
@@ -45,7 +48,7 @@ const VUOTO: S = {
   tit: '', tipo: 'visita', ricetta: '', nre: '', priorita: '', nre_scade: '', quando: '', data: '', ora: '', entroK: '', entro: '',
   dove: '', indirizzo: '', telefono: '', canale: '', codice: '', medico: '', accompagna: '',
   porta: [], portaAltro: '', prep: [], prepAltro: '', domande: '', aperte: [], origine: '', note: '', modalita: '',
-  programmati: [], giorno: '', dataF: '', oraF: '', testo: '', nonAncora: false, decisioni: [], mesi: '', diagnosi: [], esameTit: '', esameEntro: '', visitaTit: '', visitaEntro: '', percorso: '', sostituisce: '',
+  programmati: [], giorno: '', dataF: '', oraF: '', testo: '', nonAncora: false, decisioni: [], mesi: '', diagnosi: [], sc: { scopo: '', segue: [], nome: '', certezza: '', area: '', motivo: '', disturbo: '' }, esameTit: '', esameEntro: '', visitaTit: '', visitaEntro: '', percorso: '', sostituisce: '',
   ricorda: '', farmaco: '', documento: '', durata: '', fatto: [], farmacoPreso: '', link: '', risposte: {},
 };
 
@@ -96,7 +99,7 @@ export function Testo({ eti, val, metti, lungo: l, tipo, ph }: { eti: string; va
 
 type Passo = { k: string; w: string; ico: keyof typeof I; domanda: string; vuoto: string; val: string | null; corpo: ReactNode; se?: boolean };
 
-export function Guidato({ richiesta, d, personaId, chiudi, salvato, uscita, cambia, ricarica, apriDopo }: Props) {
+export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato, uscita, cambia, ricarica, apriDopo }: Props) {
   /* -------------------------------------------------- da dove si parte */
   const cosa = richiesta.cosa;
   const genere: Genere = cosa.startsWith('visita-da:') ? 'da-visita' : cosa.startsWith('esame-da:') ? 'da-esame' : (cosa as Genere);
@@ -381,6 +384,11 @@ export function Guidato({ richiesta, d, personaId, chiudi, salvato, uscita, camb
       nuovo={{ eti: 'Un’altra diagnosi', ph: 'con le parole del medico, o «da capire»', nota: 'nuova: si aggiunge salvando' }} />
       <p className="gd-sotto">Un esame può valere per più diagnosi. Puoi farlo anche dopo, dalla scheda dell’esame.</p></> };
 
+  P.scopo = { k: 'scopo', w: 'A cosa serve', ico: 'perche', domanda: 'A cosa serve?', vuoto: 'Una diagnosi, qualcosa di nuovo, da capire…', se: true,
+    val: testoScopo(s.sc, d),
+    corpo: <CorpoScopo d={d} aree={mAree} st={s.sc} metti={(v) => metti({ sc: { ...s.sc, ...v } })}
+      x={{ aree: d.eventi.find((e) => e.id === s.origine)?.aree ?? [], medico_id: s.medico && !nomeNuovo(s.medico) ? s.medico : null, origine_id: s.origine || null }} /> };
+
   const ordine: string[] = genere === 'da-visita' ? ['ricetta', 'quando', 'dove', 'chi', 'serve', 'domande', 'perche']
     : genere === 'da-esame' ? ['ricetta', 'quando', 'dove', 'prep', 'chi', 'perche']
     : genere === 'sentire' ? ['chi', 'come', 'domande', 'entro']
@@ -388,7 +396,7 @@ export function Guidato({ richiesta, d, personaId, chiudi, salvato, uscita, camb
     : genere === 'visita' ? [...(candidati.length ? ['programmato'] : []), 'giorno', 'chi', ...(ultimoDelMedico && !chiudeImpegno ? ['percorso'] : []), 'dove', 'detto', 'deciso']
     : genere === 'sentito' ? [...(candidati.length ? ['programmato'] : []), 'chi', ...(ultimoDelMedico && !chiudeImpegno ? ['percorso'] : []), 'come', 'giorno', 'detto', 'deciso']
     : genere === 'nota' ? ['quandoN', 'durata', 'fattoN', 'diagnosiN']
-    : [...(candidati.length ? ['programmato'] : []), 'giorno', 'dove', 'detto', ...(!chiudeImpegno && recenti.length ? ['perche'] : []), 'diagnosi'];
+    : [...(candidati.length ? ['programmato'] : []), 'giorno', 'dove', 'detto', ...(!chiudeImpegno && recenti.length ? ['perche'] : []), 'scopo'];
   const passi = ordine.map((k) => P[k]!);
   const prossimo = (dopo: string | null) => {
     const i = dopo ? ordine.indexOf(dopo) : -1;
@@ -412,6 +420,7 @@ export function Guidato({ richiesta, d, personaId, chiudi, salvato, uscita, camb
     if (fatto && !dataFatto) { setErrore('Manca il giorno in cui è stata fatta.'); setAperto('giorno'); return; }
     if (fatto && dataFatto > oggi) { setErrore('Una cosa già fatta non può avere una data futura.'); setAperto('giorno'); return; }
     if (!fatto && s.quando === 'fissata' && !s.data) { setErrore('Manca il giorno dell’appuntamento.'); setAperto('quando'); return; }
+    if (ordine.includes('scopo') && scopoValido(s.sc)) { setErrore(scopoValido(s.sc)); setAperto('scopo'); return; }
     setInvio(true); setErrore(undefined);
     const st = s;
     try {
@@ -454,12 +463,17 @@ export function Guidato({ richiesta, d, personaId, chiudi, salvato, uscita, camb
           testo: [genere === 'nota' && s.durata ? `Durata: ${s.durata.toLowerCase()}.` : '', s.testo.trim(), genere === 'imaging' && s.link.trim() ? `Immagini: ${s.link.trim()}` : ''].filter(Boolean).join('\n'),
           modalita: genere === 'visita' ? 'presenza' : genere === 'sentito' ? s.modalita || 'telefono' : '', aree: aree.length ? aree : continua && ultimoDelMedico?.aree.length ? ultimoDelMedico.aree : s.diagnosi[0] && genere === 'nota' ? [attive.find((p) => p.id === s.diagnosi[0])?.area ?? ''].filter(Boolean) : [],
           origine_id: prog[0]?.origine_id ?? (s.origine || null) ?? (continua && ultimoDelMedico ? ultimoDelMedico.id : null),
+          ...(ordine.includes('scopo') ? campiScopo(s.sc) : {}),
         };
+        /* senza un'area dal percorso, l'esame prende quella delle diagnosi che segue, o della diagnosi nuova */
+        if (ordine.includes('scopo') && !corpo.aree.length) corpo.aree = [...new Set(s.sc.scopo === 'segue' ? s.sc.segue.map((k) => d.condizioni.find((p) => p.id === k)?.area).filter((a): a is string => Boolean(a))
+          : s.sc.scopo === 'nuovo' && s.sc.area ? [s.sc.area] : [])];
         id = (await chiama(Id, `/api/persone/${personaId}/eventi`, post(corpo))).id;
         for (const a of prog) await azioni.fatto(a.id, id);
         if (file) await carica(`/api/eventi/${id}/allegati`, file);
         if (righe.some((r) => r.nome.trim() && r.valore.trim())) await salvaValori(d, personaId, id, dataFatto, aree[0] ?? 'generale', righe);
         for (const p of s.diagnosi) await azioni.collegaReferto(p, id);
+        if (ordine.includes('scopo')) { await dopoScopo(s.sc, id, personaId, d, dataFatto, corpo.aree); metti({ sc: scopoVuoto() }); }
         if (s.nonAncora) await chiama(Id, `/api/persone/${personaId}/agenda`, post({ tit: `Ritirare il referto: ${s.tit.trim()}`, tipo: 'altro', entro: piu(14), dove: s.dove.trim(), origine_id: id, aree }));
         if (s.decisioni.includes('controllo') && sostituisce && controlloGia) await azioni.nonSiFa(controlloGia.id, 'non_serve', `sostituito dal controllo deciso il ${corto(dataFatto)}`);
         if (s.decisioni.includes('controllo')) await chiama(Id, `/api/persone/${personaId}/agenda`, post({ tit: titoloControllo(s.tit), tipo: 'visita', entro: piuMesi(Number(s.mesi || '6')), medico_id: s.medico || null, origine_id: id, aree }));

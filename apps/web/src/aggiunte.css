@@ -2404,3 +2404,22 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .sm-nuovo button:disabled{opacity:.4}
 .sm-nuovo small{flex-basis:100%; color:var(--male)}
 .bin-scala{display:block; font-size:14px; font-weight:600; color:var(--terapia); margin:2px 0}
+/* «A cosa serve» (13/12/2026) */
+.sc-box{border-radius:16px; border:1px solid var(--line); background:var(--panel); padding:12px 14px; margin:10px 0; display:flex; flex-direction:column; gap:6px}
+.sc-box.aperto{border-color:color-mix(in srgb, var(--imaging) 55%, var(--line)); background:color-mix(in srgb, var(--imaging) 10%, var(--panel))}
+.sc-testa{display:flex; align-items:center; justify-content:space-between}
+.sc-testa small{font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-3); font-weight:600}
+.sc-tit{font-size:16px}
+.sc-vuoto,.sc-risp{margin:0; font-size:13.5px; color:var(--ink-2)}
+.sc-dist{align-self:flex-start; background:none; border:0; padding:0; font:inherit; font-size:13px; color:var(--ink-2); text-align:left}
+.sc-diagnosi{display:flex; flex-wrap:wrap; gap:6px}
+.sc-diag{border-radius:14px; border:1px solid color-mix(in srgb, var(--diagnosi, #E58FA8) 60%, var(--line)); background:none; color:var(--ink); font:inherit; font-size:13.5px; padding:5px 10px}
+.sc-diag small{color:var(--ink-3)}
+.sc-dom{margin:6px 0 0; font-size:14px; font-weight:600}
+.sc-scelte{display:flex; flex-direction:column; gap:6px}
+.sc-scelte button{display:flex; flex-direction:column; align-items:flex-start; text-align:left; padding:10px 12px; border-radius:12px; border:1px solid var(--line); background:var(--paper); color:var(--ink); font:inherit}
+.sc-scelte small{font-size:12px; color:var(--ink-3)}
+.sc-aree{display:flex; flex-wrap:wrap; gap:6px}
+.sc-aree button{padding:7px 12px; border-radius:16px; border:1px solid var(--line); background:none; color:var(--ink-2); font:inherit; font-size:13.5px}
+.sc-aree button.on{background:var(--diagnosi, #E58FA8); border-color:var(--diagnosi, #E58FA8); color:#141817; font-weight:700}
+.sc-salva{background:var(--ink); color:var(--paper)}

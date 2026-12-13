@@ -55,7 +55,7 @@ async function caricaEventi(db: D1Database, personaId: string, soloId?: string):
   const [ev, aree, coll, all] = await db.batch([
     db.prepare(
       `SELECT e.id, e.persona_id, e.data, e.ora, e.tipo, e.tit, e.dove, e.chi, e.testo, e.disciplina, e.categoria,
-              e.tipo_prestazione, e.origine_id, e.medico_id, e.modalita
+              e.tipo_prestazione, e.origine_id, e.medico_id, e.modalita, e.scopo, e.scopo_motivo, e.scopo_disturbo, e.risposta
        FROM eventi e WHERE e.persona_id = ?${filtro} ORDER BY e.data DESC, e.ora DESC, e.id`,
     ).bind(...legami),
     db.prepare(`SELECT ea.evento_id, ea.area_id FROM eventi_aree ea JOIN eventi e ON e.id = ea.evento_id WHERE e.persona_id = ?${filtro} ORDER BY ea.ordine`).bind(...legami),
@@ -112,6 +112,7 @@ eventi.get('/eventi/:id', async (c) => {
 /* ---------------------------------------------------------- scrittura */
 
 /** Un evento è già successo: mai nel futuro (il giorno è quello italiano, vedi oggiRoma). */
+const SOLO_CAPIRE = 'Motivo, disturbo e risposta valgono solo per un esame fatto «per capire cosa c’è»';
 const FUTURO = 'Un evento è una cosa già successa: la data non può essere nel futuro. Se è ancora da fare, va in agenda';
 
 eventi.post('/persone/:id/eventi', limiteJson, async (c) => {
@@ -127,15 +128,19 @@ eventi.post('/persone/:id/eventi', limiteJson, async (c) => {
   const origini = await controllaOrigini(c.env.DB, acc.personaId, [...(e.origine_id ? [e.origine_id] : []), ...e.anche_da], undefined, { data: e.data, gia: [] });
   if (origini) return c.json({ errore: origini }, 400);
   if (e.medico_id && !(await dellaPersona(c.env.DB, 'medici', e.medico_id, acc.personaId))) return c.json({ errore: 'Medico non valido' }, 400);
+  if (e.scopo_disturbo && !(await stessaPersona(c.env.DB, acc.personaId, e.scopo_disturbo))) return c.json({ errore: 'Disturbo non valido' }, 400);
+  if (e.scopo !== 'capire' && (e.scopo_motivo || e.scopo_disturbo || e.risposta)) return c.json({ errore: SOLO_CAPIRE }, 400);
 
   const id = nuovoId('ev');
   /* senza origine principale, la prima delle origini in più fa da principale (è il ramo del percorso) */
   const principale = e.origine_id ?? e.anche_da[0] ?? null;
   await c.env.DB.batch([
     c.env.DB.prepare(
-      `INSERT INTO eventi (id, persona_id, data, ora, tipo, tit, dove, chi, testo, disciplina, categoria, tipo_prestazione, origine_id, medico_id, modalita)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).bind(id, acc.personaId, e.data, e.ora, e.tipo, e.tit, e.dove, e.chi, e.testo, e.disciplina, e.categoria, e.tipo_prestazione, principale, e.medico_id, e.modalita),
+      `INSERT INTO eventi (id, persona_id, data, ora, tipo, tit, dove, chi, testo, disciplina, categoria, tipo_prestazione, origine_id, medico_id, modalita,
+         scopo, scopo_motivo, scopo_disturbo, risposta)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(id, acc.personaId, e.data, e.ora, e.tipo, e.tit, e.dove, e.chi, e.testo, e.disciplina, e.categoria, e.tipo_prestazione, principale, e.medico_id, e.modalita,
+      e.scopo, e.scopo_motivo, e.scopo_disturbo, e.risposta),
     ...istruzioniProvenienze(c.env.DB, acc.personaId, { evento_id: id }, e.anche_da, principale),
     ...aree.map((a, i) => c.env.DB.prepare('INSERT INTO eventi_aree (evento_id, persona_id, area_id, ordine) VALUES (?, ?, ?, ?)').bind(id, acc.personaId, a, i)),
     voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: 'eventi/' + id }),
@@ -145,7 +150,8 @@ eventi.post('/persone/:id/eventi', limiteJson, async (c) => {
 });
 
 /* colonne modificabili: elenco chiuso, niente nomi di colonna presi dalla richiesta */
-const COLONNE = ['data', 'ora', 'tipo', 'tit', 'dove', 'chi', 'testo', 'disciplina', 'categoria', 'tipo_prestazione', 'origine_id', 'medico_id', 'modalita'] as const;
+const COLONNE = ['data', 'ora', 'tipo', 'tit', 'dove', 'chi', 'testo', 'disciplina', 'categoria', 'tipo_prestazione', 'origine_id', 'medico_id', 'modalita',
+  'scopo', 'scopo_motivo', 'scopo_disturbo', 'risposta'] as const;
 
 eventi.patch('/eventi/:id', limiteJson, async (c) => {
   const id = c.req.param('id');
@@ -181,6 +187,14 @@ eventi.patch('/eventi/:id', limiteJson, async (c) => {
     if (errore) return c.json({ errore }, 400);
   }
   if (m.medico_id && !(await dellaPersona(c.env.DB, 'medici', m.medico_id, acc.personaId))) return c.json({ errore: 'Medico non valido' }, 400);
+  if (m.scopo_disturbo === id) return c.json({ errore: 'Un esame non può essere il disturbo di se stesso' }, 400);
+  if (m.scopo_disturbo && !(await stessaPersona(c.env.DB, acc.personaId, m.scopo_disturbo))) return c.json({ errore: 'Disturbo non valido' }, 400);
+  /* cambiando lo scopo, motivo, disturbo e risposta di «capire» si svuotano insieme (il database non accetta il contrario) */
+  if (m.scopo !== undefined && m.scopo !== 'capire') { m.scopo_motivo = ''; m.scopo_disturbo = null; m.risposta = ''; }
+  if (m.scopo === undefined && (m.scopo_motivo || m.scopo_disturbo || m.risposta)) {
+    const ora = await c.env.DB.prepare('SELECT scopo FROM eventi WHERE id = ?').bind(id).first<{ scopo: string }>();
+    if (ora?.scopo !== 'capire') return c.json({ errore: SOLO_CAPIRE }, 400);
+  }
 
   const campi = COLONNE.filter((k) => m[k] !== undefined);
   const istruzioni: D1PreparedStatement[] = [];

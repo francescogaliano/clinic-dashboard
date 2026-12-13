@@ -39,7 +39,7 @@ describe('condizioni', () => {
     const anna = await entraConConsensi(b, 'anna@esempio.it');
     const { persona, referto, crea } = await prepara(anna);
     const p = await crea('condizioni', { nome: '  Pressione alta ', area: 'cardio', dal: '2025-06-17', origine_id: referto.id }, Condizione);
-    expect(p).toEqual({ id: p.id, nome: 'Pressione alta', area: 'cardio', disciplina: '', dal: '2025-06-17', stato: 'attivo', tipo_esito: '', note: '', origine_id: referto.id, analita_id: null, referti: [referto.id], scartati: [] });
+    expect(p).toEqual({ id: p.id, nome: 'Pressione alta', area: 'cardio', disciplina: '', dal: '2025-06-17', stato: 'attivo', tipo_esito: '', note: '', origine_id: referto.id, analita_id: null, certezza: '', referti: [referto.id], scartati: [] });
     const riga = b.sqlite.prepare('SELECT persona_id, stato, font_id FROM problemi WHERE id = ?').get(p.id);
     expect(riga).toEqual({ persona_id: persona.id, stato: 'attivo', font_id: referto.id });
   });

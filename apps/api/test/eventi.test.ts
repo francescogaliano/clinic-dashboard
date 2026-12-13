@@ -321,3 +321,30 @@ describe('allegati', () => {
     expect((await client(b, bruno.cookie).post(`/api/eventi/${ev.id}/collegamenti`, { altro: ev.id })).status).toBe(404);
   });
 });
+
+describe('a cosa serve un esame (0028)', () => {
+  it('«capire» tiene motivo, disturbo e risposta; cambiando scopo si svuotano', async () => {
+    const u = await entraConConsensi(b, 'scopo@example.com');
+    const { persona } = await personaDi(u);
+    const c = client(b, u.cookie);
+    const tosse = await nuovoEvento(u, persona.id, { tipo: 'nota', tit: 'Tosse da tre settimane' });
+    const pet = await nuovoEvento(u, persona.id, { tipo: 'imaging', tit: 'PET-TC', scopo: 'capire', scopo_motivo: 'capire il nodulo', scopo_disturbo: tosse.id });
+    expect([pet.scopo, pet.scopo_motivo, pet.scopo_disturbo]).toEqual(['capire', 'capire il nodulo', tosse.id]);
+    const r = Evento.parse(await (await c.patch(`/api/eventi/${pet.id}`, { risposta: 'trovato' })).json());
+    expect(r.risposta).toBe('trovato');
+    const s = Evento.parse(await (await c.patch(`/api/eventi/${pet.id}`, { scopo: 'segue' })).json());
+    expect([s.scopo, s.scopo_motivo, s.scopo_disturbo, s.risposta]).toEqual(['segue', '', null, '']);
+    expect((await c.patch(`/api/eventi/${pet.id}`, { risposta: 'niente' })).status).toBe(400);
+  });
+  it('il disturbo deve essere della stessa persona, e non l’esame stesso', async () => {
+    const u = await entraConConsensi(b, 'scopo2@example.com');
+    const { persona } = await personaDi(u);
+    const { persona: altra } = await personaDi(u, 'Altra famiglia');
+    const suo = await nuovoEvento(u, altra.id, { tipo: 'nota', tit: 'Febbre' });
+    const r = await client(b, u.cookie).post(`/api/persone/${persona.id}/eventi`, { data: '2026-11-20', tipo: 'esame', tit: 'x', scopo: 'capire', scopo_disturbo: suo.id });
+    expect(r.status).toBe(400);
+    const e = await nuovoEvento(u, persona.id, { tipo: 'esame', tit: 'x', scopo: 'capire' });
+    expect((await client(b, u.cookie).patch(`/api/eventi/${e.id}`, { scopo_disturbo: e.id })).status).toBe(400);
+    expect((await client(b, u.cookie).post(`/api/persone/${persona.id}/eventi`, { data: '2026-11-20', tipo: 'esame', tit: 'x', scopo: 'segue', scopo_motivo: 'm' })).status).toBe(400);
+  });
+});

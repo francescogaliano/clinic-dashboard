@@ -33,6 +33,7 @@ import { serie } from './Valori';
 import { TIPI_REFERTO } from './legamiCondizione';
 import { TIPI_SCHEDA } from './Impegno';
 import { SceltaMedico } from './Medico';
+import { ACosaServe } from './Scopo';
 
 const giorno = (x: string) => new Date(`${x.slice(0, 10)}T12:00:00`).toLocaleDateString('it-IT', {
   weekday: 'long', day: 'numeric', month: 'long', ...(new Date(`${x.slice(0, 10)}T12:00:00`).getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
@@ -172,7 +173,10 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
       ...(e.tipo === 'esame' ? [{ t: 'Valori', s: 'quelli stampati sul referto', ok: valori.length > 0 || st.esitoStato === 'non_arriva', az: ['＋ Valori', () => modifica('eventi', e.id)] as [string, () => void], col: 'var(--esame)' }] : []),
       { t: 'Portato al medico', s: 'la visita in cui l\'ha visto', ok: st.portato || st.esitoStato === 'non_arriva', az: ['＋ Segna', prossimo] as [string, () => void], col: 'var(--visita)' },
     ]),
-    ...(conDiag ? [{ t: 'Di quale diagnosi è', s: diagVicine ? `proposte: ${diagOrdinate.filter((x) => x.peso === 1).slice(0, 2).map((x) => x.p.nome.toLowerCase()).join(', ')}` : 'collegala a una diagnosi, o aggiungine una nuova', ok: sueDiag.length > 0, az: ['Collega', () => vaiAParte(`diag-${e.id}`)] as [string, () => void], col: 'var(--diagnosi)' }] : []),
+    /* «A cosa serve»: un esame «da capire» chiede la sua risposta, non una diagnosi (13/12/2026) */
+    ...(TIPI_REFERTO.has(e.tipo) && e.scopo === 'capire' ? [{ t: 'La risposta', s: e.risposta ? 'scritta' : `serviva a capire${e.scopo_motivo ? `: ${e.scopo_motivo}` : ''}`, ok: Boolean(e.risposta), az: ['Rispondi', () => vaiAParte(`scopo-${e.id}`)] as [string, () => void], col: 'var(--imaging)' }]
+      : TIPI_REFERTO.has(e.tipo) && e.scopo === 'non_so' ? [{ t: 'A cosa serve', s: 'da chiedere al medico', ok: false, az: ['Scrivilo', () => vaiAParte(`scopo-${e.id}`)] as [string, () => void], col: 'var(--imaging)' }] : []),
+    ...(conDiag && e.scopo !== 'capire' && e.scopo !== 'non_so' ? [{ t: 'Di quale diagnosi è', s: diagVicine ? `proposte: ${diagOrdinate.filter((x) => x.peso === 1).slice(0, 2).map((x) => x.p.nome.toLowerCase()).join(', ')}` : 'collegala a una diagnosi, o aggiungine una nuova', ok: sueDiag.length > 0, az: ['Collega', () => vaiAParte(`diag-${e.id}`)] as [string, () => void], col: 'var(--diagnosi)' }] : []),
     { t: visita ? 'Foto del referto o della lettera' : 'Il documento', s: 'così lo ritrovi quando serve', ok: docs.length > 0, az: ['＋ Foto', carica] as [string, () => void], col: 'var(--nota)' },
   ] : [];
 
@@ -252,6 +256,8 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
             ...n.condizioni.map((x) => <Riga key={x.id} ico="⚕" tit={x.nome} sotto="diagnosi indicata qui · nel quadro clinico" onClick={() => vai('condizione', x.id)} />),
           ]} />
       )}
+
+      {TIPI_REFERTO.has(e.tipo) && <ACosaServe e={e} d={d} aree={aree} personaId={c.personaId} puoScrivere={puoScrivere} esegui={esegui} vai={vai} />}
 
       {conDiag && (
         <Parte ico="⚕" tit="Di quali diagnosi è" col="var(--diagnosi)" n={sueDiag.length} id={`diag-${e.id}`} att={!sueDiag.length} max={Math.max(1, diagVicine)}

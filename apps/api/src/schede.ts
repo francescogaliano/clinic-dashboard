@@ -50,7 +50,7 @@ async function caricaCondizioni(db: D1Database, personaId: string, opz: { soloId
   // in corso prima, risolte in fondo; dentro ogni stato dalla più recente
   const [base, ref, sca] = await db.batch([
     db.prepare(
-      `SELECT id, nome, area_id AS area, disciplina, dal, stato, tipo_esito, note, font_id AS origine_id, analita_id FROM problemi
+      `SELECT id, nome, area_id AS area, disciplina, dal, stato, tipo_esito, note, font_id AS origine_id, analita_id, certezza FROM problemi
        WHERE ${cond.join(' AND ')}
        ORDER BY CASE stato WHEN 'attivo' THEN 0 WHEN 'cronico' THEN 1 WHEN 'esito' THEN 2 ELSE 3 END, dal DESC, nome, id`,
     ).bind(...val),
@@ -96,8 +96,8 @@ schede.post('/persone/:id/condizioni', limiteJson, async (c) => {
   if (err) return c.json({ errore: err }, 400);
   const id = nuovoId('cond');
   await c.env.DB.batch([
-    c.env.DB.prepare('INSERT INTO problemi (id, persona_id, nome, area_id, disciplina, dal, stato, tipo_esito, note, font_id, analita_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(id, acc.personaId, m.nome, m.area, m.disciplina, m.dal, m.stato, m.tipo_esito, m.note, m.origine_id, m.analita_id),
+    c.env.DB.prepare('INSERT INTO problemi (id, persona_id, nome, area_id, disciplina, dal, stato, tipo_esito, note, font_id, analita_id, certezza) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(id, acc.personaId, m.nome, m.area, m.disciplina, m.dal, m.stato, m.tipo_esito, m.note, m.origine_id, m.analita_id, m.certezza),
     // la visita in cui è stata indicata è il suo primo referto (0024)
     ...(m.origine_id ? [c.env.DB.prepare('INSERT INTO problemi_eventi (persona_id, problema_id, evento_id) VALUES (?, ?, ?)').bind(acc.personaId, id, m.origine_id)] : []),
     voce(c, acc, 'creazione', 'condizioni/' + id),
@@ -106,7 +106,7 @@ schede.post('/persone/:id/condizioni', limiteJson, async (c) => {
   return c.json(creata, 201);
 });
 
-const COLONNE_CONDIZIONE = { nome: 'nome', area: 'area_id', disciplina: 'disciplina', dal: 'dal', stato: 'stato', tipo_esito: 'tipo_esito', note: 'note', origine_id: 'font_id', analita_id: 'analita_id' };
+const COLONNE_CONDIZIONE = { nome: 'nome', area: 'area_id', disciplina: 'disciplina', dal: 'dal', stato: 'stato', tipo_esito: 'tipo_esito', note: 'note', origine_id: 'font_id', analita_id: 'analita_id', certezza: 'certezza' };
 
 schede.patch('/condizioni/:id', limiteJson, async (c) => {
   const id = c.req.param('id');
