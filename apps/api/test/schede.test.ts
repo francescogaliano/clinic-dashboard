@@ -39,7 +39,7 @@ describe('condizioni', () => {
     const anna = await entraConConsensi(b, 'anna@esempio.it');
     const { persona, referto, crea } = await prepara(anna);
     const p = await crea('condizioni', { nome: '  Pressione alta ', area: 'cardio', dal: '2025-06-17', origine_id: referto.id }, Condizione);
-    expect(p).toEqual({ id: p.id, nome: 'Pressione alta', area: 'cardio', disciplina: '', dal: '2025-06-17', stato: 'attivo', tipo_esito: '', note: '', origine_id: referto.id, analita_id: null, certezza: '', referti: [referto.id], scartati: [] });
+    expect(p).toEqual({ id: p.id, nome: 'Pressione alta', area: 'cardio', disciplina: '', dal: '2025-06-17', stato: 'attivo', tipo_esito: '', note: '', origine_id: referto.id, analita_id: null, certezza: '', risolta_il: null, chiedi_dal: null, volte: [], referti: [referto.id], scartati: [] });
     const riga = b.sqlite.prepare('SELECT persona_id, stato, font_id FROM problemi WHERE id = ?').get(p.id);
     expect(riga).toEqual({ persona_id: persona.id, stato: 'attivo', font_id: referto.id });
   });
@@ -293,5 +293,20 @@ describe('permessi su condizioni, medici, presidi', () => {
       }
     }
     expect(b.sqlite.prepare('SELECT nome FROM problemi').all()).toEqual([{ nome: 'Pressione alta' }]);
+  });
+});
+
+describe('diagnosi nel tempo (0029)', () => {
+  it('risolta ha il giorno; «È tornata» tiene la volta passata e riapre', async () => {
+    const { c, persona } = await prepara(await entraConConsensi(b, 'tornata@esempio.it'));
+    const p = Condizione.parse(await (await c.post(`/api/persone/${persona.id}/condizioni`, { nome: 'Sinusite', area: 'generale', dal: '2026-03-01' })).json());
+    expect((await c.post(`/api/condizioni/${p.id}/tornata`, {})).status).toBe(409); // non è risolta
+    const r = Condizione.parse(await (await c.patch(`/api/condizioni/${p.id}`, { stato: 'risolto' })).json());
+    expect(r.risolta_il).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const t = Condizione.parse(await (await c.post(`/api/condizioni/${p.id}/tornata`, {})).json());
+    expect([t.stato, t.risolta_il, t.volte.length, t.volte[0]!.dal, t.volte[0]!.al]).toEqual(['attivo', null, 1, '2026-03-01', r.risolta_il]);
+    // «Non ancora»: si rimanda la domanda
+    const n = Condizione.parse(await (await c.patch(`/api/condizioni/${p.id}`, { chiedi_dal: '2027-01-10' })).json());
+    expect(n.chiedi_dal).toBe('2027-01-10');
   });
 });

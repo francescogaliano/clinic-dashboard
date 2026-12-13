@@ -13,8 +13,8 @@ import { DiarioElenco, diarioDi, diarioSciolto, riassunto } from './Diario';
 const ilGiorno = (x: string | null | undefined) => { const t = lungo(x); return /^(8|11|1) /.test(t) ? `l'${t}` : `il ${t}`; };
 const lungo = (x: string | null | undefined) => { if (!x) return ''; const d = new Date(x.slice(0, 10) + 'T12:00:00'); return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }); };
 import { inCima } from './Pannello';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ICONE_MODALITA, type Evento, type Impegno } from '@quadro/shared';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { ICONE_MODALITA, type Condizione, type Evento, type Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto, fraQuanto, gg, mese, oggiIso } from './comuni';
 import type { Comuni } from './Quadro';
 import { Premibile, useMenuCosa } from './MenuCosa';
@@ -65,6 +65,25 @@ export function statoDi(p: Percorso, d: Dati): StatoP {
 }
 
 /**
+ * Il gruppo di un percorso nella pagina (13/12/2026, mockup Epi0/Epi4). Calcolato: l'app non chiude e non apre
+ * da sola, chiede. «chiuso» = l'ha chiuso chi lo segue; «continuo» = detto «continua nel tempo», o c'è una cura
+ * in corso nata lì; «corso» = qualcosa da fare, o fatto negli ultimi 6 mesi; «fermo» = niente da fare né di nuovo
+ * da 6 mesi (si chiede, una volta, «È finito?»).
+ */
+export const MESI_FERMO = 6;
+export type Gruppo = 'chiuso' | 'continuo' | 'corso' | 'fermo';
+export const cureInCorso = (p: Percorso) => [...new Map(p.ter.filter(({ f }) => !f.sospeso && (!f.fine || f.fine >= oggiIso())).map(({ f }) => [f.id, f])).values()];
+export function gruppoDi(p: Percorso, d: Dati): { g: Gruppo; mesi: number } {
+  const st = statoDi(p, d);
+  if (st.tipo === 'concluso') return { g: 'chiuso', mesi: 0 };
+  if (d.statoPercorsi.continui?.some((x) => x.radice_id === p.radice.id) || cureInCorso(p).length) return { g: 'continuo', mesi: 0 };
+  if (st.tipo === 'corso' || (st.tipo === 'attesa' && st.motivo !== 'niente in programma')) return { g: 'corso', mesi: 0 };
+  const ultima = [...p.membri.map((m) => m.ev.data), ...p.ter.map(({ f }) => f.sospeso?.data ?? f.fine ?? f.dal)].filter((x) => x && x <= oggiIso()).sort().at(-1);
+  const mesi = ultima ? Math.floor(-gg(ultima) / 30.4) : 0;
+  return mesi >= MESI_FERMO ? { g: 'fermo', mesi } : { g: 'corso', mesi };
+}
+
+/**
  * La linea di un percorso, in orizzontale: i passi fatti (pallini pieni, colore del tipo), «oggi»
  * (tratteggio), il prossimo passo (cerchio giallo, rosso se in ritardo) e quelli dopo (vuoti).
  * Sotto: l'ultimo passo e il prossimo, così lo stato si legge senza aprire niente.
@@ -72,6 +91,8 @@ export function statoDi(p: Percorso, d: Dati): StatoP {
 export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Comuni; apri: (id: string) => void; spento?: boolean; scelto?: boolean }) {
   const { d } = c;
   const st = statoDi(p, d);
+  const gr = gruppoDi(p, d);
+  const cure = gr.g === 'continuo' ? cureInCorso(p) : [];
   const [fumetto, setFumetto] = useState<{ k: string; x: Evento | Impegno; futuro: boolean } | null>(null);
   /* col mouse il fumetto non sparisce subito: si fa in tempo ad arrivarci sopra e cliccarlo */
   const via = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -106,6 +127,8 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
   const statoChip = st.tipo === 'concluso' ? { cl: 'chiuso', t: 'Concluso' }
     : tardi ? { cl: 'tardi', t: 'In ritardo' }
     : attese.length ? { cl: 'esito', t: 'Aspetta un esito' }
+    : gr.g === 'continuo' ? { cl: 'continuo', t: 'Sempre aperto' }
+    : gr.g === 'fermo' ? { cl: 'fermo', t: 'Fermo' }
     : st.tipo === 'attesa' ? { cl: 'attesa', t: '⏳ In attesa' }
     : { cl: 'ok', t: 'In corso' };
   /* ogni fermata ha la sua icona; toccandola (o passandoci sopra col mouse) si vede cos'è.
@@ -172,15 +195,41 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
           <span className="ml-r diario"><i aria-hidden="true">⚡</i><span><small>Diario</small>
             <b>{[r.ep ? `${r.ep} ${r.ep === 1 ? 'episodio' : 'episodi'}` : null, r.ter ? `${r.ter} ${r.ter === 1 ? 'cambio' : 'cambi'} di terapia` : null].filter(Boolean).join(' · ')}</b></span>
             <em>{r.ultimo ? <>l'ultimo<br />{lungo(r.ultimo.data)}</> : null}</em></span>); })()}
-        {prossimo ? <span className={`ml-r prossimo${tardi ? ' tardi' : ''}`}><i aria-hidden="true">{tardi ? '!' : '→'}</i><span><small>Prossimo</small><b>{prossimo.tit}</b></span>
+        {cure.length > 0 && <span className="ml-r cura"><i aria-hidden="true">💊</i><span><small>In corso</small><b>{cure.map((f) => f.nome).join(', ')}</b></span>
+          <em>da {lungo(cure.map((f) => f.dal).filter(Boolean).sort()[0])}</em></span>}
+        {gr.g === 'fermo' && !spento && c.puoScrivere ? <DomandaFermo p={p} c={c} mesi={gr.mesi} />
+        : prossimo ? <span className={`ml-r prossimo${tardi ? ' tardi' : ''}`}><i aria-hidden="true">{tardi ? '!' : '→'}</i><span><small>Prossimo</small><b>{prossimo.tit}</b></span>
           <em>{prossimo.data ? (tardi ? `in ritardo di ${-gg(prossimo.data)} gg` : <>{lungo(prossimo.data)}<br />{fraQuanto(prossimo.data)}</>) : prossimo.entro ? <>da prenotare<br />entro {lungo(prossimo.entro)}</> : 'da prenotare'}</em></span>
           : st.tipo === 'concluso' ? <span className="ml-r chiuso"><i aria-hidden="true">■</i><span><small>Concluso</small><b>{lungo(st.concluso)}</b></span></span>
           : <span className="ml-r vuoto"><i aria-hidden="true">·</i><span><small>Prossimo</small><b>niente in programma</b></span></span>}
       </span>
+      {(d.statoPercorsi.riaperti ?? []).filter((x) => x.radice_id === p.radice.id).slice(-1).map((x) => (
+        <span key={x.riaperto} className="ml-inc ml-pausa"><i aria-hidden="true">↺</i> ripreso {ilGiorno(x.riaperto)} dopo una pausa {pausa(x.concluso, x.riaperto)}</span>))}
       {incroci.size > 0 && <span className="ml-inc"><i aria-hidden="true">⇄</i> incrocia {[...incroci].map((x) => `«${x}»`).join(', ')}</span>}
     </div>
     {premuto.menu}</>
   );
+}
+
+/** «2 anni e 9 mesi», «4 mesi»: quanto è durata una pausa. */
+export function pausa(da: string, a: string) {
+  const m = Math.max(0, Math.round((Date.parse(a) - Date.parse(da)) / (30.4 * 86400000)));
+  const anni = Math.floor(m / 12), resto = m % 12;
+  if (!anni) return `di ${m || 1} ${m === 1 ? 'mese' : 'mesi'}`;
+  return `di ${anni} ${anni === 1 ? 'anno' : 'anni'}${resto ? ` e ${resto} ${resto === 1 ? 'mese' : 'mesi'}` : ''}`;
+}
+
+/** Un percorso fermo chiede, una volta: è finito, c'è un controllo da fare, o continua nel tempo. */
+function DomandaFermo({ p, c, mesi }: { p: Percorso; c: Comuni; mesi: number }) {
+  const ferma = (e: { stopPropagation: () => void }) => e.stopPropagation();
+  const ultimo = [...p.membri].map((m) => m.ev).sort((a, b) => (a.data < b.data ? 1 : -1))[0];
+  return <span className="ml-r fermo" onClick={ferma} role="group" aria-label="È finito?"><i aria-hidden="true">?</i>
+    <span><small>Niente di nuovo da {mesi} mesi</small><b>È finito?</b>
+      <span className="ml-dom">
+        <button type="button" onClick={(e) => { ferma(e); void c.esegui(azioni.concludiPercorso(c.personaId, p.radice.id, true)); }}>Sì, è finito</button>
+        <button type="button" onClick={(e) => { ferma(e); c.nuovo(`agenda:da:${ultimo?.id ?? p.radice.id}`); }}>C’è un controllo</button>
+        <button type="button" onClick={(e) => { ferma(e); void c.esegui(azioni.continuoPercorso(c.personaId, p.radice.id, true)); }}>Continua nel tempo</button>
+      </span></span></span>;
 }
 
 /** Un impegno che non sta in nessun percorso: quando, cosa manca (il prossimo passo). */
@@ -204,35 +253,62 @@ function RigaImpegno({ s, c }: { s: Impegno; c: Comuni }) {
 /** La scheda «Percorsi»: le linee della metropolitana; «Mappa» è la vista d'insieme di prima. */
 export type ModoPercorsi = 'linee' | 'cascata' | 'metro';
 export function PercorsiElenco({ c, apri, modo, scegli }: { c: Comuni; apri: (radice: string) => void; modo: ModoPercorsi; scegli: (m: ModoPercorsi) => void }) {
-  const { d, vai } = c;
-  const [chiusiAperti, setChiusiAperti] = useState(false);
+  const { d } = c;
+  const [aperta, setAperta] = useState<null | 'chiusi' | 'passate'>(null);
   const [tuttiFuori, setTuttiFuori] = useState(false);
-  const ps = percorsi(d).filter((p) => p.membri.length > 1 || p.attesa.length > 0 || p.ter.length > 0);
-  const conStato = ps.map((p) => ({ p, st: statoDi(p, d) }));
-  /* prima quelli in corso, poi quelli in attesa; i conclusi in fondo, chiusi */
-  const aperti = [...conStato.filter((x) => x.st.tipo === 'corso'), ...conStato.filter((x) => x.st.tipo === 'attesa')].map((x) => x.p);
-  const chiusi = conStato.filter((x) => x.st.tipo === 'concluso').map((x) => x.p);
+  /* 13/12/2026: un percorso è una catena. Un passo da solo (anche con le sue cure) non è un percorso:
+     sta in una diagnosi o fra le cose a sé (diario) */
+  const ps = percorsiVeri(d);
+  const conG = ps.map((p) => ({ p, ...gruppoDi(p, d) }));
+  const di = (g: Gruppo) => conG.filter((x) => x.g === g).map((x) => x.p);
+  const corso = di('corso'), continui = di('continuo'), fermi = di('fermo'), chiusi = di('chiuso');
+  const aperti = [...corso, ...continui, ...fermi];
+  const diag = diagnosiFuori(d, ps);
+  const passate = d.condizioni.filter((x) => x.stato === 'risolto').sort((a, b) => ((a.risolta_il ?? '') < (b.risolta_il ?? '') ? 1 : -1));
+  const aSe = coseASe(d);
   /* gli impegni che non stanno in nessun percorso: stanno nel «Calendario» e qui sotto */
   const dentro = new Set(ps.flatMap((p) => passiDi(p, d).aperti.map((x) => x.id)));
-  /* in ritardo prima, poi per data; quelli da fissare in fondo */
   const quando = (x: Impegno) => x.data ?? x.entro ?? '9999';
   const fuori = d.agenda.filter((x) => !x.fatto && !dentro.has(x.id)).sort((a, b) => (quando(a) < quando(b) ? -1 : 1));
-  /* una vista sola: le linee. La mappa della metro (con gli incroci) si apre da «Vedi la mappa» e ha
-     la sua legenda; da lì «‹ Linee» riporta qui. Le schede a cascata non ci sono più: lo stesso albero
-     è nella pagina di ogni percorso */
+  const anni = [...new Set(chiusi.map((p) => (d.statoPercorsi.conclusi.find((x) => x.radice_id === p.radice.id)?.concluso ?? p.al).slice(0, 4)))].sort().reverse();
   if (modo !== 'linee') return <><div className="leg-riga con-linee"><button type="button" className="tf-link ml-vista" onClick={() => scegli('linee')}>‹ Linee</button><Legenda c={c} /></div><div className="cammino-insieme"><Percorsi {...c} modo={modo} /></div></>;
+  const sez = (t: string, n: number, cl: string, dx?: ReactNode) => <div className={`tf-sez gr-${cl}`}><span className="tf-lab">{t} · {n}</span>{dx}</div>;
   return (
     <>
     <div className="tf cammino">
-      <section>
-        <div className="tf-sez ml-primo"><span className="tf-lab">Aperti · {aperti.length}</span><button type="button" className="tf-link ml-vista" onClick={() => scegli('metro')}>Vedi la mappa ›</button></div>
-        {!aperti.length && <p className="empty">Nessun percorso aperto. Un percorso nasce quando un passo «nasce da» un altro: per esempio un esame prescritto da una visita.</p>}
-        {aperti.map((p) => <LineaMetro key={p.radice.id} p={p} c={c} apri={apri} />)}
-        {(() => { const sc = diarioSciolto(aperti, c); return sc.length > 0 && (
-          <button type="button" className="tf-riga dia-riga" onClick={() => c.vai('diario', 'sciolto')}>
-            <span className="tf-ico" aria-hidden="true">📓</span><span className="tf-t"><b>Diario · {sc.length} {sc.length === 1 ? 'cosa' : 'cose'} fuori dai percorsi</b>
-              <small>episodi e terapie degli ultimi 3 mesi · l'ultimo {lungo(sc.at(-1)!.data)}</small></span><span className="tf-vai" aria-hidden="true">›</span>
-          </button>); })()}
+      {!aperti.length && !diag.length && <section><div className="tf-sez ml-primo"><span className="tf-lab">Percorsi</span><button type="button" className="tf-link ml-vista" onClick={() => scegli('metro')}>Vedi la mappa ›</button></div>
+        <p className="empty">Nessun percorso aperto. Un percorso nasce quando un passo «nasce da» un altro: per esempio un esame prescritto da una visita.</p></section>}
+      {corso.length > 0 && <section>{sez('In corso', corso.length, 'corso', <button type="button" className="tf-link ml-vista" onClick={() => scegli('metro')}>Vedi la mappa ›</button>)}
+        {corso.map((p) => <LineaMetro key={p.radice.id} p={p} c={c} apri={apri} />)}</section>}
+      {continui.length > 0 && <section>{sez('Sempre aperti', continui.length, 'continuo', !corso.length ? <button type="button" className="tf-link ml-vista" onClick={() => scegli('metro')}>Vedi la mappa ›</button> : undefined)}
+        {continui.map((p) => <LineaMetro key={p.radice.id} p={p} c={c} apri={apri} />)}</section>}
+      {fermi.length > 0 && <section>{sez('Fermi · da guardare', fermi.length, 'fermo')}
+        {fermi.map((p) => <LineaMetro key={p.radice.id} p={p} c={c} apri={apri} />)}</section>}
+      {diag.length > 0 && <section>{sez('Diagnosi attive', diag.length, 'diagnosi')}
+        {diag.map((x) => <CartaDiagnosi key={x.id} cond={x} c={c} />)}</section>}
+      <section className="gr-raccolte">
+        {chiusi.length > 0 && <>
+          <button type="button" className="tf-riga tf-fatti" aria-expanded={aperta === 'chiusi'} onClick={() => setAperta(aperta === 'chiusi' ? null : 'chiusi')}>
+            <span className="tf-ico" aria-hidden="true">✓</span><span className="tf-t"><b>Chiusi · {chiusi.length}</b>
+              <small>{anni.map((a) => `${a}: ${chiusi.filter((p) => (d.statoPercorsi.conclusi.find((x) => x.radice_id === p.radice.id)?.concluso ?? p.al).startsWith(a)).length}`).join(' · ')} · si possono riaprire</small></span>
+            <span className="tf-vai" aria-hidden="true">{aperta === 'chiusi' ? '▾' : '›'}</span></button>
+          {aperta === 'chiusi' && anni.map((a) => <div key={a} className="gr-anno"><p className="tf-lab">{a}</p>
+            {chiusi.filter((p) => (d.statoPercorsi.conclusi.find((x) => x.radice_id === p.radice.id)?.concluso ?? p.al).startsWith(a)).map((p) => <LineaMetro key={p.radice.id} p={p} c={c} apri={apri} spento />)}</div>)}
+        </>}
+        {passate.length > 0 && <>
+          <button type="button" className="tf-riga tf-fatti" aria-expanded={aperta === 'passate'} onClick={() => setAperta(aperta === 'passate' ? null : 'passate')}>
+            <span className="tf-ico" aria-hidden="true">⚕</span><span className="tf-t"><b>Diagnosi passate · {passate.length}</b>
+              <small>{(() => { const piu = [...passate].sort((a, b) => b.volte.length - a.volte.length)[0]!; return `${piu.nome}${piu.volte.length ? ` · ${piu.volte.length + 1} volte` : ''}${piu.risolta_il ? ` · l’ultima ${mese(piu.risolta_il)}` : ''}`; })()}</small></span>
+            <span className="tf-vai" aria-hidden="true">{aperta === 'passate' ? '▾' : '›'}</span></button>
+          {aperta === 'passate' && passate.map((x) => (
+            <button key={x.id} type="button" className="tf-riga gr-passata" onClick={() => c.vai('condizione', x.id)}>
+              <span className="tf-ico" aria-hidden="true">{c.aree.icona(x.area)}</span>
+              <span className="tf-t"><b>{x.nome}</b><small>{[x.volte.length ? `${x.volte.length + 1} volte` : null, x.risolta_il ? `passata ${ilGiorno(x.risolta_il)}` : 'passata'].filter(Boolean).join(' · ')}</small></span>
+              <span className="tf-vai" aria-hidden="true">›</span></button>))}
+        </>}
+        <button type="button" className="tf-riga tf-fatti" onClick={() => c.vai('diario', 'sciolto')}>
+          <span className="tf-ico" aria-hidden="true">📓</span><span className="tf-t"><b>Diario · {aSe.length} {aSe.length === 1 ? 'cosa' : 'cose'} a sé</b>
+            <small>{aSe.length ? `per mese · l’ultima ${ilGiorno(aSe[0]!.data)}` : 'le cose che non stanno in un percorso o in una diagnosi'}</small></span><span className="tf-vai" aria-hidden="true">›</span></button>
       </section>
       {fuori.length > 0 && <section>
         <div className="tf-sez"><span className="tf-lab">Fuori dai percorsi · {fuori.length}</span></div>
@@ -240,13 +316,49 @@ export function PercorsiElenco({ c, apri, modo, scegli }: { c: Comuni; apri: (ra
         {fuori.length > 6 && !tuttiFuori && <button type="button" className="tf-riga tf-fatti" onClick={() => setTuttiFuori(true)}>
           <span className="tf-t"><b>Mostra gli altri {fuori.length - 6}</b></span><span className="tf-vai" aria-hidden="true">▾</span></button>}
       </section>}
-      {chiusi.length > 0 && <section>
-        <button type="button" className="tf-riga tf-fatti" aria-expanded={chiusiAperti} onClick={() => setChiusiAperti(!chiusiAperti)}>
-          <span className="tf-ico" aria-hidden="true">✓</span><span className="tf-t"><b>Conclusi · {chiusi.length}</b><small>chiusi da te; si possono riaprire</small></span><span className="tf-vai" aria-hidden="true">{chiusiAperti ? '▾' : '›'}</span>
-        </button>
-        {chiusiAperti && chiusi.map((p) => <LineaMetro key={p.radice.id} p={p} c={c} apri={apri} spento />)}
-      </section>}
     </div></>
+  );
+}
+
+/** I percorsi veri: catene (più di un passo, o un passo con qualcosa in programma). */
+export const percorsiVeri = (d: Dati) => percorsi(d).filter((p) => p.membri.length > 1 || p.attesa.length > 0);
+
+/** Le diagnosi attive che non stanno già dentro un percorso (lì si vedono già): la sinusite di una telefonata. */
+export function diagnosiFuori(d: Dati, ps: Percorso[] = percorsiVeri(d)) {
+  const nei = new Set(ps.flatMap((p) => p.membri.map((m) => m.ev.id)));
+  return d.condizioni.filter((x) => x.stato === 'attivo' && !x.referti.some((r) => nei.has(r)) && !(x.origine_id && nei.has(x.origine_id)));
+}
+
+/** Le cose a sé: passi che non sono in una catena né in una diagnosi. Dalla più recente. */
+export function coseASe(d: Dati) {
+  const ps = percorsi(d);
+  const soli = new Set(ps.filter((p) => p.membri.length === 1 && !p.attesa.length).map((p) => p.radice.id));
+  const inDiagnosi = new Set(d.condizioni.flatMap((x) => [...x.referti, ...(x.origine_id ? [x.origine_id] : [])]));
+  return d.eventi.filter((e) => soli.has(e.id) && !inDiagnosi.has(e.id) && e.data <= oggiIso()).sort((a, b) => (a.data < b.data ? 1 : -1));
+}
+
+/** Una diagnosi attiva fuori dai percorsi: stessa scheda delle linee (testata, righe), senza rotaia. */
+function CartaDiagnosi({ cond, c }: { cond: Condizione; c: Comuni }) {
+  const { d } = c;
+  const passi = d.eventi.filter((e) => cond.referti.includes(e.id) || e.id === cond.origine_id).sort((a, b) => (a.data < b.data ? 1 : -1));
+  const ultimo = passi.find((e) => e.data <= oggiIso());
+  const ids = new Set(passi.map((e) => e.id));
+  const cure = d.farmaci.filter((f) => !f.sospeso && (!f.fine || f.fine >= oggiIso()) && (f.condizione_id === cond.id || (f.origine_id && ids.has(f.origine_id))));
+  return (
+    <div role="button" tabIndex={0} className="ml ml-diagnosi" style={{ ['--c' as string]: 'var(--diagnosi, #E58FA8)' }} onClick={() => c.vai('condizione', cond.id)}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.vai('condizione', cond.id); } }}>
+      <span className="ml-banda">
+        <span className="ml-area" aria-hidden="true">⚕</span>
+        <span className="ml-tt"><b>{cond.nome}</b><small>{['diagnosi', cond.dal ? `dal ${lungo(cond.dal)}` : null, cond.volte.length ? `${cond.volte.length + 1}ª volta` : null].filter(Boolean).join(' · ')}</small></span>
+        <span className="ml-chip diagnosi">Attiva</span>
+      </span>
+      <span className="ml-righe">
+        {ultimo && <span className="ml-r fatto"><i aria-hidden="true">{TIPI_EVENTO[ultimo.tipo]?.icona ?? '✓'}</i><span><small>Ultimo</small><b>{ultimo.tit || TIPI_EVENTO[ultimo.tipo]?.eti}</b></span><em>{lungo(ultimo.data)}</em></span>}
+        {cure.length > 0 && <span className="ml-r cura"><i aria-hidden="true">💊</i><span><small>In corso</small><b>{cure.map((f) => f.nome).join(', ')}</b></span>
+          <em>{cure.every((f) => f.fine) ? `fino ${ilGiorno(cure.map((f) => f.fine!).sort().at(-1))}` : ''}</em></span>}
+        {!ultimo && !cure.length && <span className="ml-r vuoto"><i aria-hidden="true">·</i><span><small>Dentro</small><b>niente ancora</b></span></span>}
+      </span>
+    </div>
   );
 }
 

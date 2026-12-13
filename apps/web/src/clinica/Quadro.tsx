@@ -339,7 +339,7 @@ function testaVoce(v: Voce | null, c: Comuni): { titolo: string; sotto?: string;
   if (v.cosa === 'riepilogo') return { titolo: 'Riepilogo per il medico' };
   if (v.cosa === 'cronologia') return { titolo: 'Cosa è cambiato', sotto: 'Cronologia' };
   if (v.cosa === 'condizione') { const p = d.condizioni.find((x) => x.id === v.id); return p ? bandaCondizione(p, c) : { titolo: 'Diagnosi' }; }
-  if (v.cosa === 'diario') return { titolo: 'Diario', sotto: 'episodi e terapie che non stanno in un percorso' };
+  if (v.cosa === 'diario') return { titolo: 'Diario', sotto: 'le cose a sé, per mese' };
   if (v.cosa === 'farmaco') { const f = d.farmaci.find((x) => x.id === v.id); return f ? bandaFarmaco(f, c) : { titolo: 'Farmaco' }; }
   /* un valore: verde degli esami, icona e area a parte; il nome comune in grande */
   const sv = serie(d.analiti, d.misure).find((x) => x.chiave === v.id);

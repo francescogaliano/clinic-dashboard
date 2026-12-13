@@ -61,6 +61,22 @@ describe('percorsi conclusi a mano e unioni (0018)', () => {
     expect(StatoPercorsi.parse(await (await c.put(`${P}/${radice.id}/concluso`, { concluso: false })).json()).conclusi).toEqual([]);
   });
 
+  it('0029: «continua nel tempo» e la pausa di chi riprende', async () => {
+    const { c, radice, P } = await prepara('anna@esempio.it', '1940-01-01');
+    let s = StatoPercorsi.parse(await (await c.put(`${P}/${radice.id}/continuo`, { continuo: true })).json());
+    expect(s.continui.map((x) => x.radice_id)).toEqual([radice.id]);
+    // chiuderlo toglie «continua»; riaprirlo lascia la pausa
+    s = StatoPercorsi.parse(await (await c.put(`${P}/${radice.id}/concluso`, { concluso: true })).json());
+    expect([s.continui.length, s.conclusi.length]).toEqual([0, 1]);
+    s = StatoPercorsi.parse(await (await c.put(`${P}/${radice.id}/concluso`, { concluso: false })).json());
+    expect(s.conclusi).toEqual([]);
+    expect(s.riaperti.map((x) => x.radice_id)).toEqual([radice.id]);
+    expect(s.riaperti[0]!.riaperto >= s.riaperti[0]!.concluso).toBe(true);
+    // riaprire un percorso che non era chiuso non lascia pause
+    s = StatoPercorsi.parse(await (await c.put(`${P}/${radice.id}/concluso`, { concluso: false })).json());
+    expect(s.riaperti.length).toBe(1);
+  });
+
   it('due percorsi diventano uno: in ordine di data, nome, e si separano di nuovo', async () => {
     const { c, p, radice: orto, P } = await prepara('anna@esempio.it', '1940-01-01'); // 2 dic
     const E = `/api/persone/${p.id}/eventi`;

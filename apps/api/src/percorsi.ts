@@ -4,7 +4,7 @@
  * attaccato al passo da cui parte (la radice).
  */
 import { Hono } from 'hono';
-import { EsitoEvento, NuovoNomePercorso, PercorsoConcluso, UnisciPercorsi, type NomePercorso, type StatoPercorsi } from '@quadro/shared';
+import { EsitoEvento, NuovoNomePercorso, PercorsoConcluso, PercorsoContinuo, UnisciPercorsi, type NomePercorso, type StatoPercorsi } from '@quadro/shared';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { NON_TROVATO, accessoPersona, dellaPersona, leggiJson, limiteJson, oggiRoma, primoErrore } from './comuni';
@@ -59,9 +59,14 @@ async function stato(db: D1Database, personaId: string): Promise<StatoPercorsi> 
     .all<{ id: string; tronco_id: string; ramo_id: string; attacco_id: string; creato: string; ora: string | null }>();
   const esiti = await db.prepare('SELECT evento_id, stato, segnato FROM esiti_evento WHERE persona_id = ? ORDER BY segnato').bind(personaId)
     .all<{ evento_id: string; stato: 'ricevuto' | 'non_arriva'; segnato: string }>();
+  const continui = await db.prepare('SELECT radice_id, dal FROM percorsi_continui WHERE persona_id = ? ORDER BY dal').bind(personaId).all<{ radice_id: string; dal: string }>();
+  const riaperti = await db.prepare('SELECT radice_id, concluso, riaperto FROM percorsi_riaperti WHERE persona_id = ? ORDER BY riaperto').bind(personaId)
+    .all<{ radice_id: string; concluso: string; riaperto: string }>();
   const limite = Date.now() - GIORNI_SEPARA * 86400000;
   return {
     conclusi: conclusi.results,
+    continui: continui.results,
+    riaperti: riaperti.results,
     esiti: esiti.results,
     // si può separare entro 30 giorni e solo se il ramo nasce ancora da li'
     unioni: unioni.results.map(({ ora, ...u }) => ({ ...u, separabile: ora === u.attacco_id && Date.parse(u.creato) >= limite })),
@@ -85,11 +90,38 @@ percorsi.put('/persone/:id/percorsi/:radice/concluso', limiteJson, async (c) => 
   const d = PercorsoConcluso.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const db = c.env.DB;
+  const ora = new Date().toISOString();
+  /* 0029: riaprire un percorso chiuso lascia la pausa (da quando era chiuso a oggi); chiuderlo toglie «continua nel tempo» */
+  const era = d.data.concluso ? null : await db.prepare('SELECT concluso FROM percorsi_conclusi WHERE radice_id = ? AND persona_id = ?').bind(radice, acc.personaId).first<{ concluso: string }>();
   await db.batch([
     d.data.concluso
-      ? db.prepare('INSERT INTO percorsi_conclusi (radice_id, persona_id, concluso) VALUES (?, ?, ?) ON CONFLICT (radice_id) DO NOTHING').bind(radice, acc.personaId, new Date().toISOString())
+      ? db.prepare('INSERT INTO percorsi_conclusi (radice_id, persona_id, concluso) VALUES (?, ?, ?) ON CONFLICT (radice_id) DO NOTHING').bind(radice, acc.personaId, ora)
       : db.prepare('DELETE FROM percorsi_conclusi WHERE radice_id = ? AND persona_id = ?').bind(radice, acc.personaId),
+    ...(d.data.concluso ? [db.prepare('DELETE FROM percorsi_continui WHERE radice_id = ? AND persona_id = ?').bind(radice, acc.personaId)] : []),
+    ...(era ? [db.prepare('INSERT INTO percorsi_riaperti (id, radice_id, persona_id, concluso, riaperto) VALUES (?, ?, ?, ?, ?)').bind(nuovoId('pr'), radice, acc.personaId, era.concluso, ora)] : []),
     voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: `percorsi/${radice}/concluso` }),
+  ]);
+  return c.json(await stato(db, acc.personaId));
+});
+
+/** «Continua nel tempo» (0029): un percorso che non si chiude e per cui non si chiede «È finito?». */
+percorsi.put('/persone/:id/percorsi/:radice/continuo', limiteJson, async (c) => {
+  const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
+  if (acc instanceof Response) return acc;
+  const radice = c.req.param('radice');
+  const ev = await c.env.DB.prepare('SELECT origine_id FROM eventi WHERE id = ? AND persona_id = ?').bind(radice, acc.personaId).first<{ origine_id: string | null }>();
+  if (!ev) return c.json(NON_TROVATO, 404);
+  if (ev.origine_id) return c.json({ errore: "Questo passo non è l'inizio di un percorso" }, 400);
+  const d = PercorsoContinuo.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  const db = c.env.DB;
+  await db.batch([
+    d.data.continuo
+      ? db.prepare('INSERT INTO percorsi_continui (radice_id, persona_id, dal) VALUES (?, ?, ?) ON CONFLICT (radice_id) DO NOTHING').bind(radice, acc.personaId, new Date().toISOString())
+      : db.prepare('DELETE FROM percorsi_continui WHERE radice_id = ? AND persona_id = ?').bind(radice, acc.personaId),
+    // continua nel tempo = non è chiuso
+    ...(d.data.continuo ? [db.prepare('DELETE FROM percorsi_conclusi WHERE radice_id = ? AND persona_id = ?').bind(radice, acc.personaId)] : []),
+    voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: `percorsi/${radice}/continuo` }),
   ]);
   return c.json(await stato(db, acc.personaId));
 });

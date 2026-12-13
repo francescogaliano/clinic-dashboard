@@ -224,6 +224,12 @@ export function CondizionePagina({ p, c }: { p: Condizione; c: Comuni }) {
   return (
     <div className="qc qc-cond im">
       <CosaManca voci={manca} />
+      {(p.volte.length > 0 || p.stato === 'risolto') && <section className="og-box qc-volte" aria-label="Le volte prima">
+        {p.stato === 'risolto' && <div className="qc-v-ora"><span><b>Passata{p.risolta_il ? ` dal ${corto(p.risolta_il)}` : ''}</b><small>se ritorna, riapri questa: la storia resta insieme</small></span>
+          {puoScrivere && <button type="button" className="tf-link" onClick={() => void esegui(azioni.tornata(p.id))}>È tornata</button>}</div>}
+        {p.volte.length > 0 && <><div className="tf-lab">{p.volte.length === 1 ? 'La volta prima' : `Le ${p.volte.length} volte prima`}</div>
+          {[...p.volte].sort((a, b2) => b2.al.localeCompare(a.al)).map((v) => <div key={`${v.dal}-${v.al}`} className="qc-v-riga">{v.dal ? `dal ${corto(v.dal)} al ${corto(v.al)}` : `fino al ${corto(v.al)}`}</div>)}</>}
+      </section>}
       <section className="og-box" aria-label="Valori registrati">
         {s ? <>
           {vista && !x.scelta && <button type="button" className="tf-link" onClick={() => setVista(null)}>‹ ultimo referto</button>}

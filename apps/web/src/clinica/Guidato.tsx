@@ -18,6 +18,7 @@ import { carica, rigaVuota, salvaValori, ValoriReferto, type Props, type RigaVal
 import { cerca, type Prestazione } from './prestazioni';
 import { daChiedere } from './legamiCondizione';
 import { autonomia, residuo } from './scorte';
+import { FoglioFaParte, applicaParte, opzioniParte, testoParte } from './FaParte';
 import { CorpoScopo, campiScopo, dopoScopo, scopoValido, scopoVuoto, testoScopo, type StatoScopo } from './Scopo';
 import { nomeDi, percorsi, percorsoDi } from './Percorsi';
 
@@ -175,7 +176,13 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
   const percorsoMedico = useMemo(() => (ultimoDelMedico ? percorsoDi(percorsi(d)).get(ultimoDelMedico.id) : undefined), [d, ultimoDelMedico]);
   const nomePercorsoMedico = percorsoMedico ? nomeDi(percorsoMedico, d) : ultimoDelMedico?.tit ?? '';
   const chiudeImpegno = s.programmati.some((id) => d.agenda.find((a) => a.id === id)?.origine_id);
-  const continua = Boolean(ultimoDelMedico) && !chiudeImpegno && s.percorso !== 'no';
+  /* «Fa parte di…» (13/12/2026): s.percorso = '' (proposto: continua il percorso del medico), «p:<passo>», «c:<diagnosi>»,
+     «nuovo:<nome>» (diagnosi nuova) o «se» (una cosa a sé) */
+  const parte = s.percorso === 'no' ? 'se' : s.percorso === 'si' ? '' : s.percorso;
+  const continua = Boolean(ultimoDelMedico) && !chiudeImpegno && parte === '';
+  const dopoPasso = parte.startsWith('p:') ? parte.slice(2) : continua && ultimoDelMedico ? ultimoDelMedico.id : null;
+  const passoDopo = dopoPasso ? d.eventi.find((e) => e.id === dopoPasso) : undefined;
+  const [altraParte, setAltraParte] = useState(false);
   /* un controllo già in agenda dallo stesso medico (o dallo stesso percorso): quello nuovo lo sostituisce? */
   const controlloGia = (genere === 'visita' || genere === 'sentito') ? d.agenda.find((a) => !a.fatto && a.tipo === 'visita' && !s.programmati.includes(a.id)
     && ((s.medico && a.medico_id === s.medico) || (percorsoMedico && a.origine_id && percorsoMedico.membri.some((m) => m.ev.id === a.origine_id)))) : undefined;
@@ -262,12 +269,20 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
     corpo: <><Scelte nome="Entro quando" val={s.entroK} scegli={(k) => metti({ entroK: k, entro: k === 'oggi' ? oggi : k === 'sett' ? piu(7) : k === 'mese' ? piuMesi(1) : '' })}
       opz={[{ k: 'oggi', t: 'Oggi' }, { k: 'sett', t: 'Entro una settimana', s: lungo(piu(7)) }, { k: 'mese', t: 'Entro un mese', s: lungo(piuMesi(1)) }, { k: 'data', t: 'Entro un’altra data' }]} />
       {s.entroK === 'data' && <Testo eti="Entro il" tipo="date" val={s.entro} metti={(x) => metti({ entro: x })} />}</> };
-  P.percorso = { k: 'percorso', w: 'Percorso', ico: 'perche', domanda: 'Fa parte di un percorso?', vuoto: 'Tocca per scegliere', se: true,
-    val: continua ? `Continua «${nomePercorsoMedico}»` : s.percorso === 'no' ? 'No, è una cosa nuova' : null,
+  P.percorso = { k: 'percorso', w: 'Fa parte di', ico: 'perche', domanda: 'Fa parte di…?', vuoto: 'Un percorso, una diagnosi, o una cosa a sé', se: true,
+    val: continua ? `Continua «${nomePercorsoMedico}»` : testoParte(parte, d),
     corpo: <>{ultimoDelMedico && <p className="gd-sotto">{nomeMedico(s.medico)} segue già «{nomePercorsoMedico}»: ultima volta il {corto(ultimoDelMedico.data)}.</p>}
-      <Scelte nome="Percorso" val={continua ? 'si' : 'no'} scegli={(k) => metti({ percorso: k })} opz={[
-        { k: 'si', t: `Sì, continua «${nomePercorsoMedico}»`, s: ultimoDelMedico ? `viene dopo «${ultimoDelMedico.tit || TIPI_EVENTO[ultimoDelMedico.tipo]?.eti}» del ${corto(ultimoDelMedico.data)}` : undefined },
-        { k: 'no', t: 'No, è una cosa nuova', s: 'apre un percorso a parte' }]} /></> };
+      <Scelte nome="Fa parte di" val={continua ? `p:${ultimoDelMedico!.id}` : parte} scegli={(k) => metti({ percorso: k === parte ? 'se' : k })}
+        nuovo={{ eti: 'Una diagnosi nuova', ph: 'con le parole del medico, per esempio «sinusite»', nota: 'diagnosi nuova: nasce salvando' }}
+        opz={[...(ultimoDelMedico ? [{ k: `p:${ultimoDelMedico.id}`, t: `Continua «${nomePercorsoMedico}»`, s: `viene dopo «${ultimoDelMedico.tit || TIPI_EVENTO[ultimoDelMedico.tipo]?.eti}» del ${corto(ultimoDelMedico.data)}` }] : []),
+          ...opzioniParte(d, mAree, { data: dataFatto || oggi, aree: [], medico_id: s.medico && !nomeNuovo(s.medico) ? s.medico : null })
+            .filter((o) => !(ultimoDelMedico && percorsoMedico && o.k.startsWith('p:') && percorsoMedico.membri.some((m) => m.ev.id === o.k.slice(2)))),
+          ...(parte && !parte.startsWith(NUOVO) && parte !== 'se' && !opzioniParte(d, mAree, { data: dataFatto || oggi, aree: [], medico_id: s.medico || null }).some((o) => o.k === parte) && !(ultimoDelMedico && parte === `p:${ultimoDelMedico.id}`)
+            ? [{ k: parte, t: testoParte(parte, d) ?? '' }] : []),
+          { k: 'se', t: 'Una cosa a sé', s: 'va nel diario: si collega quando vuoi' }]} />
+      <button type="button" className="tf-link gd-altro" onClick={() => setAltraParte(true)}>Un altro percorso o un’altra diagnosi…</button>
+      {altraParte && <FoglioFaParte d={d} aree={mAree} ctx={{ data: dataFatto || oggi, aree: [], medico_id: s.medico || null }} val={parte} titolo="Fa parte di…"
+        chiudi={() => setAltraParte(false)} scegli={(k) => { metti({ percorso: k || 'se' }); setAltraParte(false); }} />}</> };
   /* ---- già fatto */
   P.programmato = { k: 'programmato', w: 'Era in programma', ico: 'perche', domanda: 'Era in programma?', vuoto: 'Tocca per scegliere',
     val: s.programmati.length ? `${s.programmati.map((id) => d.agenda.find((a) => a.id === id)?.tit).filter(Boolean).join(' · ')} · si segna fatto` : visti.includes('programmato') ? 'No, è una cosa nuova' : null,
@@ -393,8 +408,8 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
     : genere === 'da-esame' ? ['ricetta', 'quando', 'dove', 'prep', 'chi', 'perche']
     : genere === 'sentire' ? ['chi', 'come', 'domande', 'entro']
     : genere === 'promemoria' ? ['ricorda', 'entroR', 'chiR']
-    : genere === 'visita' ? [...(candidati.length ? ['programmato'] : []), 'giorno', 'chi', ...(ultimoDelMedico && !chiudeImpegno ? ['percorso'] : []), 'dove', 'detto', 'deciso']
-    : genere === 'sentito' ? [...(candidati.length ? ['programmato'] : []), 'chi', ...(ultimoDelMedico && !chiudeImpegno ? ['percorso'] : []), 'come', 'giorno', 'detto', 'deciso']
+    : genere === 'visita' ? [...(candidati.length ? ['programmato'] : []), 'giorno', 'chi', ...(!chiudeImpegno ? ['percorso'] : []), 'dove', 'detto', 'deciso']
+    : genere === 'sentito' ? [...(candidati.length ? ['programmato'] : []), 'chi', ...(!chiudeImpegno ? ['percorso'] : []), 'come', 'giorno', 'detto', 'deciso']
     : genere === 'nota' ? ['quandoN', 'durata', 'fattoN', 'diagnosiN']
     : [...(candidati.length ? ['programmato'] : []), 'giorno', 'dove', 'detto', ...(!chiudeImpegno && recenti.length ? ['perche'] : []), 'scopo'];
   const passi = ordine.map((k) => P[k]!);
@@ -461,8 +476,8 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
         const corpo = {
           tipo: s.tipo, data: dataFatto, ora: s.oraF, tit: s.tit.trim(), dove: s.dove.trim(), medico_id: s.medico || null,
           testo: [genere === 'nota' && s.durata ? `Durata: ${s.durata.toLowerCase()}.` : '', s.testo.trim(), genere === 'imaging' && s.link.trim() ? `Immagini: ${s.link.trim()}` : ''].filter(Boolean).join('\n'),
-          modalita: genere === 'visita' ? 'presenza' : genere === 'sentito' ? s.modalita || 'telefono' : '', aree: aree.length ? aree : continua && ultimoDelMedico?.aree.length ? ultimoDelMedico.aree : s.diagnosi[0] && genere === 'nota' ? [attive.find((p) => p.id === s.diagnosi[0])?.area ?? ''].filter(Boolean) : [],
-          origine_id: prog[0]?.origine_id ?? (s.origine || null) ?? (continua && ultimoDelMedico ? ultimoDelMedico.id : null),
+          modalita: genere === 'visita' ? 'presenza' : genere === 'sentito' ? s.modalita || 'telefono' : '', aree: aree.length ? aree : passoDopo?.aree.length ? passoDopo.aree : s.diagnosi[0] && genere === 'nota' ? [attive.find((p) => p.id === s.diagnosi[0])?.area ?? ''].filter(Boolean) : [],
+          origine_id: prog[0]?.origine_id ?? (s.origine || null) ?? dopoPasso,
           ...(ordine.includes('scopo') ? campiScopo(s.sc) : {}),
         };
         /* senza un'area dal percorso, l'esame prende quella delle diagnosi che segue, o della diagnosi nuova */
@@ -473,6 +488,8 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
         if (file) await carica(`/api/eventi/${id}/allegati`, file);
         if (righe.some((r) => r.nome.trim() && r.valore.trim())) await salvaValori(d, personaId, id, dataFatto, aree[0] ?? 'generale', righe);
         for (const p of s.diagnosi) await azioni.collegaReferto(p, id);
+        /* «Fa parte di…»: diagnosi (anche risolta: torna), diagnosi nuova, o percorso chiuso che riprende */
+        if (ordine.includes('percorso') && parte && !(prog[0]?.origine_id ?? s.origine)) await applicaParte(continua && ultimoDelMedico ? `p:${ultimoDelMedico.id}` : parte, { id, data: dataFatto, aree: corpo.aree }, personaId, d, false);
         if (ordine.includes('scopo')) { await dopoScopo(s.sc, id, personaId, d, dataFatto, corpo.aree); metti({ sc: scopoVuoto() }); }
         if (s.nonAncora) await chiama(Id, `/api/persone/${personaId}/agenda`, post({ tit: `Ritirare il referto: ${s.tit.trim()}`, tipo: 'altro', entro: piu(14), dove: s.dove.trim(), origine_id: id, aree }));
         if (s.decisioni.includes('controllo') && sostituisce && controlloGia) await azioni.nonSiFa(controlloGia.id, 'non_serve', `sostituito dal controllo deciso il ${corto(dataFatto)}`);

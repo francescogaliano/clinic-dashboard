@@ -85,6 +85,8 @@ const base = {
   collega: (a: string, b: string) => chiama(Ok, `/api/eventi/${a}/collegamenti`, post({ altro: b })),
   scollega: (a: string, b: string) => chiama(Ok, `/api/eventi/${a}/collegamenti/${b}`, del),
   concludiPercorso: (personaId: string, radice: string, concluso: boolean) => chiama(Ok, `/api/persone/${personaId}/percorsi/${radice}/concluso`, { method: 'PUT', body: JSON.stringify({ concluso }) }),
+  continuoPercorso: (personaId: string, radice: string, continuo: boolean) => chiama(Ok, `/api/persone/${personaId}/percorsi/${radice}/continuo`, { method: 'PUT', body: JSON.stringify({ continuo }) }),
+  tornata: (cond: string, dal?: string) => chiama(Ok, `/api/condizioni/${cond}/tornata`, post(dal ? { dal } : {})),
   unisciPercorsi: (personaId: string, a: string, b: string, nome?: string) => chiama(Ok, `/api/persone/${personaId}/percorsi/unisci`, post({ a, b, ...(nome !== undefined ? { nome } : {}) })),
   esito: (personaId: string, evento: string, stato: 'ricevuto' | 'non_arriva' | null) => chiama(Ok, `/api/persone/${personaId}/esiti/${evento}`, { method: 'PUT', body: JSON.stringify({ stato }) }),
   separaPercorsi: (id: string) => chiama(Ok, `/api/unioni-percorso/${id}/separa`, post({})),

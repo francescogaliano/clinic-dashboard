@@ -7,6 +7,7 @@
  * Colori come sul binario: rosso = in ritardo, giallo = oggi, tratteggiato nel colore del tipo = in
  * programma, verde = fatto. Niente giudizi sui valori (regola 5).
  */
+import { CartePassata } from './Passata';
 import { DomandeMedico } from './QuadroClinico';
 import { FoglioPrenotato, FoglioSapere } from './Impegno';
 import { useMenuCosa } from './MenuCosa';
@@ -87,6 +88,7 @@ export function Oggi(props: Props) {
       </div>
 
       <QuadroInCima {...props} />
+      <CartePassata c={props} />
 
       {(allergie || scadono.length > 0) && (
         <div className="alrt">

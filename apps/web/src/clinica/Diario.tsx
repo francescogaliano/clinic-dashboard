@@ -8,7 +8,11 @@
 import type { Comuni } from './Quadro';
 import type { Dati } from './dati';
 import { percorsi, percorsoDi, type Percorso } from './Percorsi';
-import { corto, gg, oggiIso } from './comuni';
+import { TIPI_EVENTO, corto, gg, oggiIso } from './comuni';
+import { useState, type CSSProperties } from 'react';
+import type { Evento } from '@quadro/shared';
+import { coseASe } from './Cammino';
+import { FoglioFaParte, applicaParte } from './FaParte';
 
 export type Voce = { k: string; data: string; ico: string; tit: string; tipo: 'episodio' | 'terapia'; vai: () => void };
 
@@ -77,8 +81,31 @@ export function DiarioElenco({ voci, dal, titolo = 'Diario' }: { voci: Voce[]; d
 
 /** Il pannello «Diario»: cio' che non sta in nessun percorso aperto, ultimi 3 mesi. */
 export function DiarioPagina({ c }: { c: Comuni }) {
-  const aperti = percorsi(c.d).filter((p) => p.membri.length > 1);
-  const da = new Date(Date.now() - 92 * 86400000).toISOString().slice(0, 10);
-  const v = diarioSciolto(aperti, c);
-  return v.length ? <div className="tf"><DiarioElenco voci={v} dal={da} titolo="Fuori dai percorsi" /></div> : <p className="empty">Niente da segnalare negli ultimi 3 mesi.</p>;
+  /* 13/12/2026: tutte le cose a sé, non solo gli ultimi 3 mesi; per mese, filtrabili per parte del corpo, ognuna con «collega» */
+  const [area, setArea] = useState('');
+  const [collega, setCollega] = useState<Evento | null>(null);
+  const tutte = coseASe(c.d);
+  const voci = area ? tutte.filter((e) => e.aree.includes(area)) : tutte;
+  const aree = [...new Set(tutte.flatMap((e) => e.aree))];
+  const mesi = [...new Set(voci.map((e) => e.data.slice(0, 7)))];
+  const nomeMese = (m: string) => new Date(`${m}-15T12:00:00`).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+  if (!tutte.length) return <p className="empty">Nessuna cosa a sé: tutto sta in un percorso o in una diagnosi.</p>;
+  return <div className="tf dia-ase">
+    <p className="tf-nota" style={{ marginTop: 0 }}>Le cose che non stanno in un percorso o in una diagnosi. Niente si perde: ognuna si può collegare quando vuoi.</p>
+    {aree.length > 1 && <div className="dia-filtro" role="group" aria-label="Parte del corpo">
+      <button type="button" className={area ? undefined : 'on'} onClick={() => setArea('')}>tutte</button>
+      {aree.map((a) => <button key={a} type="button" className={area === a ? 'on' : undefined} onClick={() => setArea(area === a ? '' : a)}>{c.aree.icona(a)} {c.aree.nome(a).split(',')[0]}</button>)}</div>}
+    {mesi.map((m) => <section key={m}>
+      <div className="tf-sez"><span className="tf-lab">{nomeMese(m)} · {voci.filter((e) => e.data.startsWith(m)).length}</span></div>
+      {voci.filter((e) => e.data.startsWith(m)).map((e) => (
+        <div key={e.id} className="tf-riga dia-voce" style={{ ['--c' as string]: TIPI_EVENTO[e.tipo]?.colore } as CSSProperties}>
+          <button type="button" className="dia-apri" onClick={() => c.vai('storia', e.id)}>
+            <span className="tf-ico" aria-hidden="true">{TIPI_EVENTO[e.tipo]?.icona}</span>
+            <span className="tf-t"><b>{e.tit || TIPI_EVENTO[e.tipo]?.eti}</b><small>{[TIPI_EVENTO[e.tipo]?.eti.toLowerCase(), corto(e.data), e.aree[0] ? `${c.aree.icona(e.aree[0])} ${c.aree.nome(e.aree[0]).split(',')[0]!.toLowerCase()}` : null].filter(Boolean).join(' · ')}</small></span></button>
+          {c.puoScrivere && <button type="button" className="tf-link dia-collega" onClick={() => setCollega(e)}>collega</button>}
+        </div>))}
+    </section>)}
+    {collega && <FoglioFaParte d={c.d} aree={c.aree} ctx={{ data: collega.data, aree: collega.aree, medico_id: collega.medico_id, escludi: collega.id }} val="" titolo={`«${collega.tit}» fa parte di…`}
+      chiudi={() => setCollega(null)} scegli={(k) => { const e = collega; setCollega(null); if (k && k !== 'se') void c.esegui(applicaParte(k, e, c.personaId, c.d)); }} />}
+  </div>;
 }

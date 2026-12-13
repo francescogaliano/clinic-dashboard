@@ -2478,3 +2478,41 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .sp-nuova input{min-height:40px; border-radius:10px; border:1px solid var(--line); background:var(--paper); color:var(--ink); font:inherit; padding:0 10px}
 .sp-nuova-az{display:flex; justify-content:flex-end; gap:12px; align-items:center}
 .sp-nuova-az button:not(.tf-link){padding:9px 14px; border-radius:12px; border:0; background:var(--visita); color:#141817; font:inherit; font-weight:700}
+/* percorsi nel tempo (13/12/2026) */
+.ml-chip.continuo{background:color-mix(in srgb, var(--terapia) 18%, var(--paper)); color:color-mix(in srgb, var(--terapia) 75%, var(--ink)); border-color:color-mix(in srgb, var(--terapia) 50%, transparent)}
+.ml-chip.fermo{color:var(--ink-2); background:var(--line-soft, var(--panel))}
+.ml-chip.diagnosi{background:color-mix(in srgb, var(--diagnosi, #E58FA8) 18%, var(--paper)); color:var(--diagnosi, #E58FA8); border-color:color-mix(in srgb, var(--diagnosi, #E58FA8) 50%, transparent)}
+.ml-r.cura > i{background:color-mix(in srgb, var(--terapia) 20%, transparent); color:var(--terapia)}
+.ml-r.fermo > i{background:var(--line-soft, var(--panel)); color:var(--ink-2); font-weight:800}
+.ml-r.fermo{background:color-mix(in srgb, var(--ink-3) 7%, transparent)}
+.ml-dom{display:flex; flex-wrap:wrap; gap:14px; margin-top:6px}
+.ml-dom button{background:none; border:0; padding:0; color:#8ab4f8; font:inherit; font-size:14px}
+.ml-pausa{color:var(--ink-2)}
+.ml-diagnosi .ml-area{color:var(--diagnosi, #E58FA8)}
+.tf-sez.gr-corso .tf-lab{color:var(--esame)}
+.tf-sez.gr-continuo .tf-lab{color:var(--terapia)}
+.tf-sez.gr-fermo .tf-lab{color:var(--ink-2)}
+.tf-sez.gr-diagnosi .tf-lab{color:var(--diagnosi, #E58FA8)}
+.gr-raccolte{margin-top:6px}
+.gr-anno > .tf-lab{margin:10px 4px 6px}
+.dia-filtro{display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; margin-bottom:6px}
+.dia-filtro button{flex:none; padding:6px 11px; border-radius:16px; border:1px solid var(--line); background:none; color:var(--ink-2); font:inherit; font-size:13px}
+.dia-filtro button.on{background:var(--ink); color:var(--paper); border-color:var(--ink)}
+.dia-voce{display:flex; align-items:center; gap:8px}
+.dia-apri{flex:1; display:flex; align-items:center; gap:12px; background:none; border:0; padding:0; color:var(--ink); font:inherit; text-align:left; min-width:0}
+.dia-collega{flex:none}
+.gd-altro{margin-top:6px}
+.sp-nuova-riga input{width:100%; margin-top:6px; min-height:40px; border-radius:10px; border:1px solid var(--line); background:var(--paper); color:var(--ink); font:inherit; padding:0 10px}
+.og-passata{margin:10px 0; border-radius:18px; border:1px solid color-mix(in srgb, var(--diagnosi, #E58FA8) 50%, transparent); background:color-mix(in srgb, var(--diagnosi, #E58FA8) 10%, var(--panel)); padding:14px}
+.og-pa-testa{display:flex; gap:12px; align-items:center}
+.og-pa-ico{flex:none; width:36px; height:36px; border-radius:50%; border:2px solid var(--diagnosi, #E58FA8); display:flex; align-items:center; justify-content:center; color:var(--diagnosi, #E58FA8)}
+.og-pa-testa b{display:block; font-size:16px}
+.og-pa-testa small{display:block; font-size:13px; color:var(--ink-2)}
+.og-pa-scelte{display:flex; flex-direction:column; gap:6px; margin-top:12px}
+.og-pa-scelte button{display:flex; flex-direction:column; align-items:flex-start; text-align:left; padding:10px 12px; border-radius:12px; border:1px solid var(--line); background:var(--paper); color:var(--ink); font:inherit}
+.og-pa-scelte small{font-size:12px; color:var(--ink-3)}
+.qc-volte .qc-v-ora{display:flex; align-items:center; gap:10px; justify-content:space-between}
+.qc-volte .qc-v-ora b{display:block}
+.qc-volte .qc-v-ora small{display:block; font-size:13px; color:var(--ink-2)}
+.qc-volte .tf-lab{margin-top:8px}
+.qc-v-riga{padding:6px 0; border-top:1px solid var(--line-soft, var(--line)); font-size:14px; color:var(--ink-2)}

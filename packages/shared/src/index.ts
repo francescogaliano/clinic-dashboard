@@ -940,7 +940,11 @@ const CampiCondizione = z.object({
   analita_id: z.string().max(60).nullable(),
   /* 0028: come lo dice il referto */
   certezza: z.enum(['', 'certo', 'da_confermare']),
+  /** 0029: «Non ancora»: «È passata?» non si chiede prima di questo giorno */
+  chiedi_dal: DataIso.nullable(),
 });
+/** «È tornata» (0029): da quando, se non da oggi */
+export const CondizioneTornata = z.object({ dal: DataIso.optional() });
 export const NuovaCondizione = CampiCondizione.extend({
   disciplina: CampiCondizione.shape.disciplina.default(''),
   dal: CampiCondizione.shape.dal.default(''),
@@ -950,6 +954,7 @@ export const NuovaCondizione = CampiCondizione.extend({
   origine_id: CampiCondizione.shape.origine_id.default(null),
   analita_id: CampiCondizione.shape.analita_id.default(null),
   certezza: CampiCondizione.shape.certezza.default(''),
+  chiedi_dal: CampiCondizione.shape.chiedi_dal.default(null),
 });
 export type NuovaCondizione = z.input<typeof NuovaCondizione>;
 export const ModificaCondizione = CampiCondizione.partial().refine((m) => Object.keys(m).length > 0, 'Nessun campo da modificare');
@@ -958,6 +963,8 @@ export const Condizione = z.object({
   id: z.string(), nome: z.string(), area: z.string(), disciplina: z.string(), dal: z.string(),
   stato: z.enum(STATI_CONDIZIONE), tipo_esito: z.string(), note: z.string(), origine_id: z.string().nullable(),
   analita_id: z.string().nullable(), certezza: z.enum(['', 'certo', 'da_confermare']),
+  /** 0029: il giorno in cui è passata, il rimando della domanda e le volte prima */
+  risolta_il: z.string().nullable(), chiedi_dal: z.string().nullable(), volte: z.array(z.object({ dal: z.string(), al: z.string() })),
   /* 0024: i referti collegati dall'utente e le proposte a cui ha detto «No» (id di cure o referti) */
   referti: z.array(z.string()), scartati: z.array(z.string()),
 });
@@ -1197,9 +1204,13 @@ export const StatoPercorsi = z.object({
   /** esiti di esami chiusi a mano (0019): «arrivato, niente da caricare» o «non arrivera'» */
   esiti: z.array(z.object({ evento_id: z.string(), stato: z.enum(STATI_ESITO), segnato: z.string() })),
   unioni: z.array(z.object({ id: z.string(), tronco_id: z.string(), ramo_id: z.string(), attacco_id: z.string(), creato: z.string(), separabile: z.boolean() })),
+  /** 0029: «continua nel tempo» (non si chiede «È finito?») e le pause di chi è ripreso dopo essere stato chiuso */
+  continui: z.array(z.object({ radice_id: z.string(), dal: z.string() })),
+  riaperti: z.array(z.object({ radice_id: z.string(), concluso: z.string(), riaperto: z.string() })),
 });
 export type StatoPercorsi = z.infer<typeof StatoPercorsi>;
 export const PercorsoConcluso = z.object({ concluso: z.boolean() });
+export const PercorsoContinuo = z.object({ continuo: z.boolean() });
 /** Esito chiuso a mano; null = di nuovo da ricevere. */
 export const EsitoEvento = z.object({ stato: z.enum(STATI_ESITO).nullable() });
 /** «Sono lo stesso percorso»: si uniscono in ordine di data; nome = quello da tenere (vuoto = senza nome). */
