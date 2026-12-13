@@ -10,7 +10,9 @@ import type { Farmaco, Fase } from '@quadro/shared';
 import { corto, oggiIso } from './comuni';
 import { azioni } from './dati';
 import { messaggio } from '../api';
-import type { Comuni } from './Quadro';
+import type { Dati } from './dati';
+/** Basta poco: i dati e il modo di eseguire un'azione (dalla scheda o dal modulo completo). */
+type Ctx = { d: Dati; esegui: (p: Promise<unknown>) => Promise<void> };
 import { FoglioBasso } from './Telefono';
 import { Scelte, Testo } from './Guidato';
 import { comeSiPrende, faseIl } from './scorte';
@@ -50,7 +52,7 @@ const FORME: { k: string; t: string; s: string }[] = [
 const SETT: [string, string][] = [['lun', 'lunedì'], ['mar', 'martedì'], ['mer', 'mercoledì'], ['gio', 'giovedì'], ['ven', 'venerdì'], ['sab', 'sabato'], ['dom', 'domenica']];
 const SE = ['ha dolore', 'ha la febbre', 'non dorme', 'ha nausea', 'è agitato'];
 
-function CorpoCome({ c, f, v, metti }: { c: Comuni; f: Farmaco; v: Come; metti: (x: Partial<Come>) => void }) {
+function CorpoCome({ c, f, v, metti }: { c: Ctx; f: Farmaco; v: Come; metti: (x: Partial<Come>) => void }) {
   const num = (x: string) => (x.trim() === '' ? null : Math.max(1, Math.round(Number(x))));
   return <>
     <Scelte nome="Come si prende" val={v.modo} scegli={(k) => metti({ modo: k as Come['modo'], ...(k === 'bisogno' ? { orari: [] } : !v.orari.length ? { orari: ['08:00'] } : {}) })} opz={FORME} />
@@ -83,10 +85,12 @@ function CorpoOrari({ v, metti }: { v: Come; metti: (x: Partial<Come>) => void }
 }
 
 /* --------------------------------------------------- cambia la dose */
-export function FoglioDose({ f, c, chiudi, scalare }: { f: Farmaco; c: Comuni; chiudi: () => void; scalare: () => void }) {
+export function FoglioDose({ f, c, chiudi, scalare, correggi }: { f: Farmaco; c: Ctx; chiudi: () => void; scalare?: () => void;
+  /** correggere: era scritto male. Niente «da quando», niente traccia nella storia */
+  correggi?: boolean }) {
   const oggi = oggiIso();
   const ora = faseIl(f, oggi);
-  const [aperta, setAperta] = useState<string | null>('dal');
+  const [aperta, setAperta] = useState<string | null>(correggi ? null : 'dal');
   const [dal, setDal] = useState(piu(1));
   const [altroGiorno, setAltroGiorno] = useState(false);
   const [quanto, setQuanto] = useState('');
@@ -106,6 +110,20 @@ export function FoglioDose({ f, c, chiudi, scalare }: { f: Farmaco; c: Comuni; c
     if (come.modo === 'giorni' && !come.giorni.length) { setErrore('Scegli i giorni.'); setAperta('come'); return; }
     if (come.modo === 'dopo' && !come.dopo_id) { setErrore('Scegli dopo quale medicina.'); setAperta('come'); return; }
     if (cambiaCome && come.modo !== 'bisogno' && come.modo !== '' && !come.orari.length) { setErrore('Manca almeno un orario.'); setAperta('ore'); return; }
+    if (correggi) {
+      setInvio(true); setErrore(undefined);
+      try {
+        await c.esegui((async () => {
+          const nuovaFreq = cambiaCome ? comeTesto : undefined;
+          /* si corregge il passo di oggi se c'è, altrimenti la medicina stessa */
+          if (ora) { const m = { ...(dose ? { dose } : {}), ...(nuovaFreq ? { freq: nuovaFreq } : {}) }; if (Object.keys(m).length) await azioni.modifica('fasi', ora.id, m); }
+          const mf = { ...(cambiaCome ? come : {}), ...(!ora && dose ? { dose } : {}), ...(!ora && nuovaFreq ? { freq: nuovaFreq } : {}) };
+          if (Object.keys(mf).length) await azioni.modifica('farmaci', f.id, mf);
+        })());
+        chiudi();
+      } catch (x) { setErrore(messaggio(x)); } finally { setInvio(false); }
+      return;
+    }
     if (f.fasi.some((x) => x.dal === dal)) { setErrore(`C’è già un cambio il ${corto(dal)}: scegli un altro giorno, o correggi quello dalla storia.`); setAperta('dal'); return; }
     setInvio(true); setErrore(undefined);
     try {
@@ -115,28 +133,29 @@ export function FoglioDose({ f, c, chiudi, scalare }: { f: Farmaco; c: Comuni; c
     } catch (x) { setErrore(messaggio(x)); } finally { setInvio(false); }
   }
   const righe: Riga[] = [
-    { k: 'dal', w: 'Da quando', val: dal === oggi ? 'Da oggi' : dal === piu(1) ? 'Da domani' : `Da ${lungo(dal)}`, corpo: <>
+    ...(correggi ? [] : [{ k: 'dal', w: 'Da quando', val: dal === oggi ? 'Da oggi' : dal === piu(1) ? 'Da domani' : `Da ${lungo(dal)}`, corpo: <>
       <Scelte nome="Da quando" val={altroGiorno ? 'altro' : dal === oggi ? 'oggi' : dal === piu(1) ? 'domani' : 'altro'} scegli={(k) => { setAltroGiorno(k === 'altro'); if (k === 'oggi') setDal(oggi); if (k === 'domani') setDal(piu(1)); }}
         opz={[{ k: 'oggi', t: 'Da oggi' }, { k: 'domani', t: 'Da domani' }, { k: 'altro', t: 'Da un altro giorno', s: 'anche nel passato, se il cambio c’è già stato' }]} />
-      {altroGiorno && <Testo eti="Dal giorno" tipo="date" val={dal} metti={(x) => x && setDal(x)} />}</> },
+      {altroGiorno && <Testo eti="Dal giorno" tipo="date" val={dal} metti={(x) => x && setDal(x)} />}</> }]),
     { k: 'quanto', w: 'Quanto', val: dose || `come adesso: ${ora?.dose || f.dose || '—'}`, corpo: <>
       <div className="ds-quanti">{QUANTI.map((q) => <button key={q} type="button" className={quanto === q && !scritta ? 'on' : undefined} onClick={() => { setQuanto(q); setScritta(''); }}>{q}</button>)}</div>
       <Testo eti="Unità" val={unita} metti={setUnita} ph="compressa, gocce, mg…" />
       <Testo eti="Oppure come è scritto sulla ricetta" val={scritta} metti={setScritta} ph="per esempio 25 mg, 10 gocce" /></> },
     { k: 'come', w: 'Quando', val: comeTesto, corpo: <CorpoCome c={c} f={f} v={come} metti={metti} /> },
     ...(come.modo !== 'bisogno' ? [{ k: 'ore', w: 'A che ora', val: come.orari.length ? come.orari.join(' · ') : 'nessun orario', corpo: <CorpoOrari v={come} metti={metti} /> }] : []),
-    { k: 'chi', w: 'Chi l’ha deciso, e perché', val: nota.trim() || 'se vuoi', corpo: <Testo lungo eti="Con parole tue" val={nota} metti={setNota} ph="per esempio: la dottoressa Bassi, «si scala piano»" /> },
+    ...(correggi ? [] : [{ k: 'chi', w: 'Chi l’ha deciso, e perché', val: nota.trim() || 'se vuoi', corpo: <Testo lungo eti="Con parole tue" val={nota} metti={setNota} ph="per esempio: la dottoressa Bassi, «si scala piano»" /> }]),
   ];
   return (
-    <FoglioBasso titolo="Cambia la dose" chiudi={chiudi}>
+    <FoglioBasso titolo={correggi ? 'Correggi come si prende' : 'Cambia la dose'} chiudi={chiudi}>
       <div className="ds-corpo">
         <p className="ds-ora">Adesso: <b>{[ora?.dose || f.dose, comeSiPrende(f, c.d.farmaci)].filter(Boolean).join(' · ')}</b></p>
         <Righe righe={righe} aperta={aperta} apri={setAperta} />
-        <button type="button" className="ds-scalare" onClick={() => { chiudi(); scalare(); }}>
-          <span aria-hidden="true">📉</span><span><b>È un programma a scalare?</b><small>scrivi tutti i passi in una volta: 1, poi ½, poi ¼, poi basta</small></span><i aria-hidden="true">›</i></button>
+        {correggi && <p className="gd-sotto">Per quando era scritto male: si corregge e basta, senza lasciare traccia nella storia. Se invece è cambiata da un giorno in poi, usa «Cambia la dose».</p>}
+        {scalare && !correggi && <button type="button" className="ds-scalare" onClick={() => { chiudi(); scalare(); }}>
+          <span aria-hidden="true">📉</span><span><b>È un programma a scalare?</b><small>scrivi tutti i passi in una volta: 1, poi ½, poi ¼, poi basta</small></span><i aria-hidden="true">›</i></button>}
         {errore && <p className="im-err" role="alert">{errore}</p>}
-        <button type="button" className="ds-salva" disabled={invio} onClick={() => void salva()}>{invio ? 'Salvo…' : `Salva${dose ? `: ${dal === oggi ? 'da oggi' : `dal ${corto(dal)}`}, ${dose}` : ''}`}</button>
-        <p className="gd-sotto">La dose di prima resta nella storia; il cambio si può correggere o togliere da lì.</p>
+        <button type="button" className="ds-salva" disabled={invio} onClick={() => void salva()}>{invio ? 'Salvo…' : correggi ? 'Salva la correzione' : `Salva${dose ? `: ${dal === oggi ? 'da oggi' : `dal ${corto(dal)}`}, ${dose}` : ''}`}</button>
+        {!correggi && <p className="gd-sotto">La dose di prima resta nella storia; il cambio si può correggere o togliere da lì.</p>}
       </div>
     </FoglioBasso>
   );
@@ -144,7 +163,7 @@ export function FoglioDose({ f, c, chiudi, scalare }: { f: Farmaco; c: Comuni; c
 
 /* --------------------------------------------------- programma a scalare */
 type Passo = { quanto: string; giorni: string };
-export function FoglioScalare({ f, c, chiudi }: { f: Farmaco; c: Comuni; chiudi: () => void }) {
+export function FoglioScalare({ f, c, chiudi }: { f: Farmaco; c: Ctx; chiudi: () => void }) {
   const oggi = oggiIso();
   const unita = singolare(f.unita || 'compresse');
   const [dal, setDal] = useState(piu(1));

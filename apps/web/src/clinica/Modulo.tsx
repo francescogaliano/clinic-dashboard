@@ -9,11 +9,13 @@ import { SceltaOrigini } from './Origini';
 import { Guidato, GUIDATI } from './Guidato';
 import { DiagnosiGuidata, DIAGNOSI_GUIDATA } from './Diagnosi';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type MutableRefObject, type ReactNode } from 'react';
-import { ICONE_MODALITA, Impegno, MODALITA, NOMI_MODALITA, STATI_CONDIZIONE, TIPI_DOCUMENTO, TIPI_ESITO, TIPI_IMPEGNO, normalizzaNome, risolviValore, type TipoDocumento, type Evento, suggerisciTipoDoc, PRIORITA, NOMI_PRIORITA } from '@quadro/shared';
+import { ICONE_MODALITA, Impegno, MODALITA, NOMI_MODALITA, STATI_CONDIZIONE, TIPI_DOCUMENTO, TIPI_ESITO, TIPI_IMPEGNO, normalizzaNome, risolviValore, type TipoDocumento, type Evento, type Farmaco, suggerisciTipoDoc, PRIORITA, NOMI_PRIORITA } from '@quadro/shared';
 import { z } from 'zod';
 import { chiama, messaggio, post } from '../api';
 import { TIPI_EVENTO, corto, euro, oggiIso, type Aree } from './comuni';
 import { SceltaMedico } from './Medico';
+import { FoglioDose } from './Dose';
+import { comeSiPrende, doseIl } from './scorte';
 import { azioni, type Dati } from './dati';
 import { FoglioEmergenza, FoglioVisita } from './Fogli';
 import { percorsi } from './Percorsi';
@@ -25,7 +27,7 @@ type Valori = Record<string, unknown>;
 type Campo = {
   /** passato: una data che non può essere nel futuro (un evento è già successo) */
   passato?: boolean;
-  k: string; eti: string; tipo?: 'testo' | 'lungo' | 'data' | 'ora' | 'numero' | 'euro' | 'scelta' | 'area' | 'aree' | 'evento' | 'origini' | 'impegno' | 'medico' | 'orari' | 'email';
+  k: string; eti: string; tipo?: 'testo' | 'lungo' | 'data' | 'ora' | 'numero' | 'euro' | 'scelta' | 'area' | 'aree' | 'evento' | 'origini' | 'impegno' | 'medico' | 'orari' | 'email' | 'come';
   opzioni?: [string, string][]; obbl?: boolean; nota?: string; largo?: boolean; vuotoNull?: boolean;
 };
 type Sezione = { tit?: string; campi: Campo[] };
@@ -333,9 +335,15 @@ function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato, uscita
   const [invio, setInvio] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [righe, setRighe] = useState<RigaValore[]>(tipo === 'eventi' && nuova && v0.tipo === 'esame' ? [rigaVuota()] : []);
-  const campi = spec.sez.flatMap((s) => s.campi);
+  /* 13/12/2026: una medicina che esiste cambia dose e «come si prende» da un solo pannello (correggi o cambia da un giorno),
+     non da campi di testo che riscrivono senza storia */
+  const sezioni = tipo === 'farmaci' && !nuova
+    ? spec.sez.map((s) => (s.tit === 'Come la prende' ? { ...s, tit: 'Come si prende', campi: [{ k: 'come', eti: 'Adesso', tipo: 'come' as const, largo: true }, { k: 'nota', eti: 'Come prenderla', largo: true }] } : s))
+    : spec.sez;
+  const campi = sezioni.flatMap((s) => s.campi);
   /* uscire con dati non salvati: prima si chiede cosa fare */
-  const sporco = JSON.stringify(v) !== JSON.stringify(partenza) || file !== null || righe.some((r) => r.nome.trim() || r.valore.trim());
+  /* solo i campi del modulo: «Come si prende» salva da sé e ricarica i dati, non è una modifica in sospeso */
+  const sporco = campi.some((c) => JSON.stringify(v[c.k]) !== JSON.stringify(partenza[c.k])) || file !== null || righe.some((r) => r.nome.trim() || r.valore.trim());
   const [chiedi, setChiedi] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const esci = () => (sporco ? setChiedi(true) : chiudi());
@@ -395,9 +403,9 @@ function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato, uscita
         : `${nuova ? 'Nuovo' : 'Modifica'}: ${spec.tit}`} chiudi={esci} />
       {!nuova && (partenza.tit || partenza.nome) ? <p className="mod-di">di «{String(partenza.tit || partenza.nome)}»</p> : null}
       <div className="mbody">
-        {spec.sez.map((s, i) => (
-          <Sez key={i} tit={s.tit} riassunto={riassuntoSez(s, v, d, aree)} aperto={nuova && i === spec.sez.findIndex((x) => x.tit)}>
-            <div className="f2">{s.campi.map((c) => <CampoInput personaId={personaId} key={c.k} c={c} v={v} setV={setV} d={d} aree={aree} escludi={richiesta.id} />)}</div>
+        {sezioni.map((s, i) => (
+          <Sez key={i} tit={s.tit} riassunto={riassuntoSez(s, v, d, aree, richiesta.id)} aperto={nuova && i === sezioni.findIndex((x) => x.tit)}>
+            <div className="f2">{s.campi.map((c) => <CampoInput personaId={personaId} key={c.k} c={c} v={v} setV={setV} d={d} aree={aree} escludi={richiesta.id} ricarica={ricarica} />)}</div>
           </Sez>
         ))}
         {(tipo === 'eventi' || tipo === 'agenda') && (
@@ -445,8 +453,10 @@ function Sez({ tit, riassunto, aperto = false, children }: { tit?: string | unde
 }
 
 /** Cosa c'è già scritto in una parte del modulo, in breve (per leggerlo senza aprirla). */
-function riassuntoSez(s: Sezione, v: Valori, d: Dati, aree: Aree): string {
+function riassuntoSez(s: Sezione, v: Valori, d: Dati, aree: Aree, id: string | null = null): string {
   const pezzi: string[] = [];
+  const fc = s.campi.some((c) => c.tipo === 'come') ? d.farmaci.find((x) => x.id === id) : undefined;
+  if (fc) pezzi.push([doseIl(fc, oggiIso()).dose, comeSiPrende(fc, d.farmaci)].filter(Boolean).join(' · '));
   for (const c of s.campi) {
     const x = v[c.k];
     if (x === null || x === undefined || x === '' || (Array.isArray(x) && !x.length)) continue;
@@ -462,7 +472,7 @@ function riassuntoSez(s: Sezione, v: Valori, d: Dati, aree: Aree): string {
   return pezzi.length ? pezzi.join(' · ') : 'vuoto · tocca per compilare';
 }
 
-function CampoInput({ c, v, setV, d, aree, escludi, personaId }: { c: Campo; v: Valori; setV: (v: Valori) => void; d: Dati; aree: Aree; escludi: string | null; personaId: string }) {
+function CampoInput({ c, v, setV, d, aree, escludi, personaId, ricarica }: { c: Campo; v: Valori; setV: (v: Valori) => void; d: Dati; aree: Aree; escludi: string | null; personaId: string; ricarica?: () => Promise<void> }) {
   const val = v[c.k];
   const imposta = (x: unknown) => setV({ ...v, [c.k]: x });
   const s = (x: unknown) => (x === null || x === undefined ? '' : String(x));
@@ -487,6 +497,7 @@ function CampoInput({ c, v, setV, d, aree, escludi, personaId }: { c: Campo; v: 
           onClick={() => imposta(scelte.includes(a.id) ? scelte.filter((x) => x !== a.id) : [...scelte, a.id])}>{aree.icona(a.id)} {a.nome}</button>))}</div></details>;
       break;
     }
+    case 'come': { const f = d.farmaci.find((x) => x.id === escludi); input = f ? <RigaCome f={f} d={d} ricarica={ricarica} /> : null; break; }
     case 'medico': input = <SceltaMedico val={s(val)} cambia={(id) => imposta(id || null)} medici={d.medici} personaId={personaId} />; break;
     case 'evento': input = <select value={s(val)} onChange={(e) => imposta(e.target.value || null)}><option value="">(nessuno)</option>
       {d.eventi.filter((e) => e.id !== escludi).sort((a, b) => (a.data < b.data ? 1 : -1)).map((e) => <option key={e.id} value={e.id}>{corto(e.data)} — {e.tit}</option>)}</select>; break;
@@ -1057,4 +1068,19 @@ function ModuloAree({ d, personaId, chiudi, salvato }: Props) {
       <div className="mfoot"><button className="primary" onClick={() => void salvato()}>Fatto</button></div>
     </>
   );
+}
+
+/** «Come si prende» nel modulo completo: il riassunto e le due strade dello stesso pannello. */
+function RigaCome({ f, d, ricarica }: { f: Farmaco; d: Dati; ricarica?: () => Promise<void> }) {
+  const [apri, setApri] = useState<null | 'correggi' | 'cambia'>(null);
+  const esegui = async (p: Promise<unknown>) => { await p; await ricarica?.(); };
+  return <div className="rc-come">
+    <b>{[doseIl(f, oggiIso()).dose, comeSiPrende(f, d.farmaci)].filter(Boolean).join(' · ') || '—'}</b>
+    {f.orari.length > 0 && <small>⏰ {f.orari.join(' · ')}</small>}
+    <span className="rc-az">
+      <button type="button" onClick={() => setApri('correggi')}>✎ Correggi<small>era scritto male</small></button>
+      <button type="button" onClick={() => setApri('cambia')}>📅 Cambia da un giorno<small>resta nella storia</small></button>
+    </span>
+    {apri && <FoglioDose f={f} c={{ d, esegui }} correggi={apri === 'correggi'} chiudi={() => setApri(null)} />}
+  </div>;
 }

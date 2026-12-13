@@ -2435,3 +2435,10 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .bin-scalini .sc-ora em{background:var(--terapia); color:#141817}
 .bin-scalini .sc-poi em{border-style:dashed}
 .bin-scalini .sc-fine em{border-color:var(--male, #DE8168); color:var(--male, #DE8168)}
+/* «Come si prende» nel modulo completo (13/12/2026) */
+.rc-come{display:flex; flex-direction:column; gap:6px; padding:12px; border-radius:14px; border:1px solid color-mix(in srgb, var(--terapia) 45%, var(--line)); background:color-mix(in srgb, var(--terapia) 8%, transparent)}
+.rc-come > b{font-size:15px}
+.rc-come > small{color:var(--ink-2)}
+.rc-az{display:flex; gap:8px; margin-top:4px}
+.rc-az button{flex:1; display:flex; flex-direction:column; align-items:flex-start; padding:9px 11px; border-radius:12px; border:1px solid var(--line); background:var(--paper); color:var(--ink); font:inherit; font-weight:600; font-size:14px}
+.rc-az button small{font-weight:400; font-size:11.5px; color:var(--ink-3)}
