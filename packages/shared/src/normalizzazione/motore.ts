@@ -132,13 +132,23 @@ function somiglia(x: string, y: string): number {
 }
 
 /* le sigle e le parole con cifre non si avvicinano: T3 non e' T4, HDL non e' LDL, CA 19-9 non e' Ca */
-function rigideUguali(x: string, y: string): boolean {
-  const rx = x.split(' ').filter(parolaRigida).sort().join(' ');
-  const ry = y.split(' ').filter(parolaRigida).sort().join(' ');
+function rigideUguali(x: string, y: string, soloCifre = false): boolean {
+  const rigida = soloCifre ? (p: string) => p.length === 1 || (/\d/.test(p) && parolaRigida(p)) : parolaRigida;
+  const rx = x.split(' ').filter(rigida).sort().join(' ');
+  const ry = y.split(' ').filter(rigida).sort().join(' ');
   return rx === ry;
 }
+const CHIAVE_NOME = new Map<string, string>();
+const chiaveDi = (nome: string) => { let k = CHIAVE_NOME.get(nome); if (k === undefined) { k = analizza(nome).chiave; CHIAVE_NOME.set(nome, k); } return k; };
 
 /* ----------------------------------------------------------------- motore */
+
+/* parole che, se storpiate, potrebbero nascondere un tratto o il campione */
+const DISCRIMINANTI = ['libero', 'libera', 'free', 'diretta', 'diretto', 'indiretta', 'coniugata', 'totale', 'totali', 'urine', 'urinaria', 'urinario',
+  'percentuale', 'assoluti', 'assoluto', 'prandiale', 'postprandiale', 'digiuno', 'ionizzato', 'legato', 'rapporto', 'specifico'];
+
+const MODIFICATORI = new Set(['legato', 'libero', 'ionizzato', 'rapporto', 'indice', 'specifico', 'eritrocitario', 'eritrocitari', 'capacita', 'saturazione',
+  'clearance', 'escrezione', 'frazione', 'urinario', 'urinaria', 'fecale', 'anticorpi', 'anti', 'ab', 'ag']);
 
 const PER_LOINC = new Map(DIZIONARIO.flatMap((v) => v.loinc.map((l) => [l.codice, v] as const)));
 
@@ -198,6 +208,9 @@ export function normalizza(ing: Ingresso, o: Opzioni = {}): Esito {
 
   /* 4-5. passi approssimati: solo voci senza conflitti e senza termini mancanti */
   const proposti = new Map<string, Candidato>();
+  /* una parola che cambia il significato («Ferro legato», «Peso specifico») deve esserci anche nel candidato */
+  const modificatori = a.chiave.split(' ').filter((p) => MODIFICATORI.has(p));
+  const conModificatori = (nome: string) => modificatori.every((p) => chiaveDi(nome).split(' ').includes(p));
   const proponibile = (v: VoceDizionario, an?: Analisi) => {
     const c = valida(v, a, um, an);
     if (c.conflitto) { if (!scartati.has(v.id)) scartati.set(v.id, c.conflitto); return false; }
@@ -209,18 +222,22 @@ export function normalizza(ing: Ingresso, o: Opzioni = {}): Esito {
     for (const n of NOMI) {
       if (!n.a.chiave || !rigideUguali(a.chiave, n.a.chiave) || !stessiTratti(n.a.tratti)) continue;
       const s = Math.max(somiglia(a.chiave, n.a.chiave), somiglia(a.chiaveOrdinata, n.a.chiaveOrdinata));
-      if (s >= (o.sogliaFuzzy ?? PREDEFINITE.sogliaFuzzy) && proponibile(n.voce, n.a)) aggiungi({ voce: n.voce.id, punteggio: Number(s.toFixed(3)), tramite: 'fuzzy', nome: n.nome });
+      if (s >= (o.sogliaFuzzy ?? PREDEFINITE.sogliaFuzzy) && conModificatori(n.nome) && proponibile(n.voce, n.a)) aggiungi({ voce: n.voce.id, punteggio: Number(s.toFixed(3)), tramite: 'fuzzy', nome: n.nome });
     }
   }
   if (o.semantico) {
     for (const c of o.semantico(a, ing)) {
       const v = VOCE.get(c.voce);
-      if (v && c.punteggio >= (o.sogliaSemantica ?? PREDEFINITE.sogliaSemantica) && proponibile(v)) aggiungi({ voce: v.id, punteggio: Number(c.punteggio.toFixed(3)), tramite: 'semantico', nome: c.nome });
+      /* le cifre devono coincidere anche qui (T3/T4, B6/B12); le sigle senza cifre invece si lasciano al modello */
+      if (v && rigideUguali(a.chiave, chiaveDi(c.nome), true) && conModificatori(c.nome) && c.punteggio >= (o.sogliaSemantica ?? PREDEFINITE.sogliaSemantica) && proponibile(v)) aggiungi({ voce: v.id, punteggio: Number(c.punteggio.toFixed(3)), tramite: 'semantico', nome: c.nome });
     }
   }
 
   const ordinati = [...proposti.values()].sort((x, y) => y.punteggio - x.punteggio);
   if (!ordinati.length) return esito('UNKNOWN', null, []);
+  /* un termine discriminante storpiato («T4 libear», «Bilirubina dirctta») non si indovina: si mostrano i candidati, decide l'utente */
+  const storpiato = a.chiave.split(' ').find((p) => p.length >= 4 && DISCRIMINANTI.some((w) => p !== w && somiglia(p, w) >= 0.7));
+  if (storpiato) { scartati.set('_', `«${storpiato}» potrebbe essere un termine che distingue parametri diversi`); return esito('AMBIGUOUS', null, ordinati); }
   const [primo, secondo] = ordinati;
   const margine = primo!.tramite === 'semantico' ? (o.margineSemantico ?? PREDEFINITE.margineSemantico) : (o.margine ?? PREDEFINITE.margine);
   if (secondo && primo!.punteggio - secondo.punteggio < margine) return esito('AMBIGUOUS', null, ordinati);
