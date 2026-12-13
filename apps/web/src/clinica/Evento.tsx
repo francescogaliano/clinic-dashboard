@@ -176,7 +176,8 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
     /* «A cosa serve»: un esame «da capire» chiede la sua risposta, non una diagnosi (13/12/2026) */
     ...(TIPI_REFERTO.has(e.tipo) && e.scopo === 'capire' ? [{ t: 'La risposta', s: e.risposta ? 'scritta' : `serviva a capire${e.scopo_motivo ? `: ${e.scopo_motivo}` : ''}`, ok: Boolean(e.risposta), az: ['Rispondi', () => vaiAParte(`scopo-${e.id}`)] as [string, () => void], col: 'var(--imaging)' }]
       : TIPI_REFERTO.has(e.tipo) && e.scopo === 'non_so' ? [{ t: 'A cosa serve', s: 'da chiedere al medico', ok: false, az: ['Scrivilo', () => vaiAParte(`scopo-${e.id}`)] as [string, () => void], col: 'var(--imaging)' }] : []),
-    ...(conDiag && e.scopo !== 'capire' && e.scopo !== 'non_so' ? [{ t: 'Di quale diagnosi è', s: diagVicine ? `proposte: ${diagOrdinate.filter((x) => x.peso === 1).slice(0, 2).map((x) => x.p.nome.toLowerCase()).join(', ')}` : 'collegala a una diagnosi, o aggiungine una nuova', ok: sueDiag.length > 0, az: ['Collega', () => vaiAParte(`diag-${e.id}`)] as [string, () => void], col: 'var(--diagnosi)' }] : []),
+    /* 13/12/2026: solo se c'è una diagnosi vicina da proporre; da un esame non se ne crea una nuova */
+    ...(conDiag && diagVicine > 0 && e.scopo !== 'capire' && e.scopo !== 'non_so' ? [{ t: 'Di quale diagnosi è', s: `proposte: ${diagOrdinate.filter((x) => x.peso === 1).slice(0, 2).map((x) => x.p.nome.toLowerCase()).join(', ')}`, ok: sueDiag.length > 0, az: ['Collega', () => vaiAParte(`diag-${e.id}`)] as [string, () => void], col: 'var(--diagnosi)' }] : []),
     { t: visita ? 'Foto del referto o della lettera' : 'Il documento', s: 'così lo ritrovi quando serve', ok: docs.length > 0, az: ['＋ Foto', carica] as [string, () => void], col: 'var(--nota)' },
   ] : [];
 
@@ -257,7 +258,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
           ]} />
       )}
 
-      {TIPI_REFERTO.has(e.tipo) && <ACosaServe e={e} d={d} aree={aree} personaId={c.personaId} puoScrivere={puoScrivere} esegui={esegui} vai={vai} />}
+      {TIPI_REFERTO.has(e.tipo) && <ACosaServe e={e} d={d} aree={aree} personaId={c.personaId} puoScrivere={puoScrivere} esegui={esegui} vai={vai} scriviConclusione={() => setFoglio('detto')} />}
 
       {conDiag && (
         <Parte ico="⚕" tit="Di quali diagnosi è" col="var(--diagnosi)" n={sueDiag.length} id={`diag-${e.id}`} att={!sueDiag.length} max={Math.max(1, diagVicine)}
@@ -289,7 +290,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
       {puoScrivere && <ApriFoglio ico="✎" tit="Correggi o altro" sotto="nome, aree, non è stata fatta, doppione">
         <section className="im-sez"><h3>Correggi</h3>
           <Riga ico="📅" tit="Giorno, posto, medico" sotto={[corto(e.data), e.ora && `ore ${e.ora}`, e.dove, chi].filter(Boolean).join(' · ')} onClick={() => setFoglio('quando')} />
-          <Riga ico="✍" tit={visita ? 'Cosa ha detto il medico' : imaging ? 'Il testo del referto' : 'Note'} sotto={e.testo.trim() ? `${e.testo.trim().slice(0, 70)}${e.testo.trim().length > 70 ? '…' : ''}` : 'non ancora scritto'} onClick={() => setFoglio('detto')} />
+          <Riga ico="✍" tit={visita ? 'Cosa ha detto il medico' : imaging ? 'Il testo del referto' : TIPI_REFERTO.has(e.tipo) ? 'La conclusione del referto' : 'Note'} sotto={e.testo.trim() ? `${e.testo.trim().slice(0, 70)}${e.testo.trim().length > 70 ? '…' : ''}` : 'non ancora scritto'} onClick={() => setFoglio('detto')} />
           <Riga ico="↪" tit="Da dove nasce" sotto={nasceDa.length ? nasceDa.map((x) => `${x.tit || TIPI_EVENTO[x.tipo]?.eti}, ${corto(x.data)}`).join(' + ') : 'da nessun passo: apre un percorso suo'} onClick={() => setFoglio('nasce')} />
           <Riga ico="🏷" tit="Nome e tipo" sotto={`${e.tit || '—'} · ${t.eti}`} onClick={() => setFoglio('nome')} />
           <Riga ico="🗂" tit="Aree del corpo" sotto={e.aree.length ? e.aree.map((a) => c.aree.nome(a)).join(', ') : 'nessuna: sceglila, serve per i percorsi'} onClick={() => setFoglio('aree')} />
@@ -465,7 +466,7 @@ function FoglioDetto({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi: () => voi
     if (visita && !e.testo.trim() && testo) c.modifica('prescrizioni', e.id);
   }
   return (
-    <FoglioBasso titolo={visita ? 'Cosa ha detto il medico' : e.tipo === 'imaging' ? 'Il testo del referto' : 'Note sull\'esame'} chiudi={chiudi}>
+    <FoglioBasso titolo={visita ? 'Cosa ha detto il medico' : e.tipo === 'imaging' ? 'Il testo del referto' : TIPI_REFERTO.has(e.tipo) ? 'La conclusione del referto' : 'Note sull\'esame'} chiudi={chiudi}>
       <form className="im-form" onSubmit={(x) => void salva(x)} noValidate>
         <Modifichi di={e.tit} cosa={visita ? 'cosa ha detto il medico' : e.tipo === 'imaging' ? 'il testo del referto' : 'le note'} solo="questo testo" />
         <label>{visita ? 'Con parole tue' : e.tipo === 'imaging' ? 'Copia le conclusioni come sono scritte' : 'Quello che vuoi ricordare'}

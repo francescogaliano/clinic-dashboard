@@ -70,6 +70,8 @@ export function statoDi(p: Percorso, d: Dati): StatoP {
  * in corso nata lì; «corso» = qualcosa da fare, o fatto negli ultimi 6 mesi; «fermo» = niente da fare né di nuovo
  * da 6 mesi (si chiede, una volta, «È finito?»).
  */
+/** La prima frase di un testo, al massimo 90 caratteri. */
+export const primaRiga = (t: string) => { const x = t.trim().split(/\n|(?<=\.)\s/)[0]?.trim() ?? ''; return x.length > 90 ? `${x.slice(0, 88)}…` : x; };
 export const MESI_FERMO = 6;
 export type Gruppo = 'chiuso' | 'continuo' | 'corso' | 'fermo';
 export const cureInCorso = (p: Percorso) => [...new Map(p.ter.filter(({ f }) => !f.sospeso && (!f.fine || f.fine >= oggiIso())).map(({ f }) => [f.id, f])).values()];
@@ -189,6 +191,8 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
         {ultimo && (() => { const att = attese.find((x) => x.e.id === ultimo.id); return (
           <span className="ml-r fatto"><i aria-hidden="true">✓</i><span><small>Ultimo</small><b>{ultimo.tit || TIPI_EVENTO[ultimo.tipo]?.eti}</b></span>
             <em>{lungo(ultimo.data)}{att && <><br /><span className={`ml-esito-t${att.ritardo ? ' tardi' : ''}`}>📄 {att.ritardo ? 'esito in ritardo' : 'aspetta l\'esito'}</span></>}</em></span>); })()}
+        {/* 13/12/2026: la prima frase della conclusione dell'ultimo passo: si legge, non si gestisce */}
+        {ultimo && ultimo.tipo !== 'nota' && primaRiga(ultimo.testo) && <span className="ml-concl">«{primaRiga(ultimo.testo)}»</span>}
         {sbagliati.map((e) => <span key={e.id} className="ml-r tardi"><i aria-hidden="true">⚠</i><span><small>Segnato fatto, ma la data è nel futuro</small><b>{e.tit || TIPI_EVENTO[e.tipo]?.eti}</b></span><em>{lungo(e.data)}<br />aprilo per sistemarlo</em></span>)}
         {attese.filter((a) => a.e.id !== ultimo?.id).map((a) => <span key={a.e.id} className={`ml-r esito${a.ritardo ? ' tardi' : ''}`}><i aria-hidden="true">📄</i><span><small>Esito da ricevere</small><b>{a.e.tit}</b></span><em>{a.ritardo ? 'in ritardo' : `da ${a.giorni} gg`}</em></span>)}
         {diario.length > 0 && (() => { const r = riassunto(diario); return (

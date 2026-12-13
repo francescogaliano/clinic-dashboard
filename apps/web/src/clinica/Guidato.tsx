@@ -35,7 +35,7 @@ type S = {
   porta: string[]; portaAltro: string; prep: string[]; prepAltro: string;
   domande: string; aperte: string[]; origine: string; note: string; modalita: string;
   programmati: string[]; giorno: string; dataF: string; oraF: string; testo: string; nonAncora: boolean;
-  decisioni: string[]; mesi: string; diagnosi: string[];
+  decisioni: string[]; mesi: string; appunti: string; diagnosi: string[];
   /* esami: «A cosa serve?» (13/12/2026) */
   sc: StatoScopo;
   /* esame e visita chiesti dal medico: si salvano subito con la visita, così non si perdono */
@@ -49,7 +49,7 @@ const VUOTO: S = {
   tit: '', tipo: 'visita', ricetta: '', nre: '', priorita: '', nre_scade: '', quando: '', data: '', ora: '', entroK: '', entro: '',
   dove: '', indirizzo: '', telefono: '', canale: '', codice: '', medico: '', accompagna: '',
   porta: [], portaAltro: '', prep: [], prepAltro: '', domande: '', aperte: [], origine: '', note: '', modalita: '',
-  programmati: [], giorno: '', dataF: '', oraF: '', testo: '', nonAncora: false, decisioni: [], mesi: '', diagnosi: [], sc: { scopo: '', segue: [], nome: '', certezza: '', area: '', motivo: '', disturbo: '' }, esameTit: '', esameEntro: '', visitaTit: '', visitaEntro: '', percorso: '', sostituisce: '',
+  programmati: [], giorno: '', dataF: '', oraF: '', testo: '', nonAncora: false, decisioni: [], mesi: '', appunti: '', diagnosi: [], sc: { scopo: '', segue: [], nome: '', certezza: '', area: '', motivo: '', disturbo: '' }, esameTit: '', esameEntro: '', visitaTit: '', visitaEntro: '', percorso: '', sostituisce: '',
   ricorda: '', farmaco: '', documento: '', durata: '', fatto: [], farmacoPreso: '', link: '', risposte: {},
 };
 
@@ -334,7 +334,9 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
         <Scelte nome="Tra quanto" val={s.mesi} scegli={(k) => metti({ mesi: k })} opz={['1', '3', '6', '12'].map((m) => ({ k: m, t: `Tra ${m} ${m === '1' ? 'mese' : 'mesi'}`, s: `entro ${lungo(piuMesi(Number(m)))}` }))} />
         {controlloGia && <><p className="gd-sotto"><b>C’è già un controllo in agenda:</b> «{controlloGia.tit}» {controlloGia.data ? `fissato il ${corto(controlloGia.data)}` : controlloGia.entro ? `da prenotare entro il ${corto(controlloGia.entro)}` : 'da prenotare'}. Quello nuovo lo sostituisce?</p>
           <Scelte nome="Sostituisce" val={sostituisce ? 'si' : 'no'} scegli={(k) => metti({ sostituisce: k })} opz={[
-            { k: 'si', t: 'Sì, sostituiscilo', s: 'il vecchio si chiude come «non serve più» (non si cancella)' }, { k: 'no', t: 'No, sono due controlli diversi', s: 'restano tutti e due' }]} /></>}</div>}
+            { k: 'si', t: 'Sì, sostituiscilo', s: 'il vecchio si chiude come «non serve più» (non si cancella)' }, { k: 'no', t: 'No, sono due controlli diversi', s: 'restano tutti e due' }]} /></>}
+        {/* 13/12/2026: appunti tuoi per il controllo, solo se vuoi (mockup Sem4); l'app non genera domande */}
+        <Testo lungo eti="Appunti per il prossimo controllo (se vuoi)" val={s.appunti} metti={(x) => metti({ appunti: x })} ph="per esempio: chiedere del test di memoria" /></div>}
       <p className="gd-sotto">Esami, visite e controlli si salvano con la visita, da prenotare. Diagnosi e cure si scrivono subito dopo.</p></> };
   /* ---- secondo blocco */
   const RICORDA: Opz[] = [{ k: 'ricetta', t: 'Una ricetta da rinnovare', s: 'di una medicina' }, { k: 'referto', t: 'Ritirare un referto' },
@@ -493,7 +495,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
         if (ordine.includes('scopo')) { await dopoScopo(s.sc, id, personaId, d, dataFatto, corpo.aree); metti({ sc: scopoVuoto() }); }
         if (s.nonAncora) await chiama(Id, `/api/persone/${personaId}/agenda`, post({ tit: `Ritirare il referto: ${s.tit.trim()}`, tipo: 'altro', entro: piu(14), dove: s.dove.trim(), origine_id: id, aree }));
         if (s.decisioni.includes('controllo') && sostituisce && controlloGia) await azioni.nonSiFa(controlloGia.id, 'non_serve', `sostituito dal controllo deciso il ${corto(dataFatto)}`);
-        if (s.decisioni.includes('controllo')) await chiama(Id, `/api/persone/${personaId}/agenda`, post({ tit: titoloControllo(s.tit), tipo: 'visita', entro: piuMesi(Number(s.mesi || '6')), medico_id: s.medico || null, origine_id: id, aree }));
+        if (s.decisioni.includes('controllo')) await chiama(Id, `/api/persone/${personaId}/agenda`, post({ tit: titoloControllo(s.tit), tipo: 'visita', entro: piuMesi(Number(s.mesi || '6')), medico_id: s.medico || null, origine_id: id, aree, note: s.appunti.trim() }));
         /* esame e visita chiesti: salvati subito, da prenotare, già collegati a questa visita */
         if (s.decisioni.includes('esame')) await chiama(Id, `/api/persone/${personaId}/agenda`, post({ tit: s.esameTit.trim() || `Esame chiesto: ${s.tit.trim()}`, tipo: 'esame', entro: s.esameEntro ? piuMesi(Number(s.esameEntro)) : null, origine_id: id, aree }));
         if (s.decisioni.includes('visita')) await chiama(Id, `/api/persone/${personaId}/agenda`, post({ tit: s.visitaTit.trim() || `Visita chiesta: ${s.tit.trim()}`, tipo: 'visita', entro: s.visitaEntro ? piuMesi(Number(s.visitaEntro)) : null, origine_id: id, aree }));

@@ -2516,3 +2516,4 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .qc-volte .qc-v-ora small{display:block; font-size:13px; color:var(--ink-2)}
 .qc-volte .tf-lab{margin-top:8px}
 .qc-v-riga{padding:6px 0; border-top:1px solid var(--line-soft, var(--line)); font-size:14px; color:var(--ink-2)}
+.ml-concl{display:block; padding:0 16px 12px 64px; font-size:13.5px; line-height:1.35; color:var(--ink-2); border-bottom:1px solid var(--line-soft, var(--line))}

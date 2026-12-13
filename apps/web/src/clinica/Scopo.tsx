@@ -44,7 +44,7 @@ export function ordinaDiagnosi(d: Dati, aree: Aree, x: Riferimento) {
 
 const RISPOSTE_SCOPO = [
   { k: 'segue', t: 'Segue una diagnosi che c’è già', s: 'per esempio il controllo del colesterolo' },
-  { k: 'nuovo', t: 'Ha trovato qualcosa di nuovo', s: 'il referto o il medico dicono cos’è' },
+  /* 13/12/2026: niente più «Ha trovato qualcosa di nuovo»: un esame non fa nascere diagnosi, la dice il medico in una visita */
   { k: 'capire', t: 'Serve a capire cosa c’è', s: 'non c’è ancora una diagnosi: resta scritto il motivo' },
   { k: 'non_so', t: 'Non lo so', s: 'diventa una domanda da portare al medico' },
 ];
@@ -75,8 +75,7 @@ export function CorpoScopo({ d, aree, st, metti, x, soloRisposta }: {
       {vicine.length > 0 && <><p className="gd-sotto">Le più vicine, con il perché</p>
         <Scelte multi nome="Diagnosi vicine" val={st.segue} scegli={tog} opz={vicine.map(({ p, perche }) => ({ k: p.id, t: `${aree.icona(p.area)} ${p.nome}`, s: perche }))} /></>}
       <p className="gd-sotto">{vicine.length ? 'Le altre' : 'Quale?'}</p>
-      <Scelte multi nome="Altre diagnosi" val={st.segue} scegli={tog} opz={altre.map(({ p }) => ({ k: p.id, t: p.nome }))}
-        nuovo={{ eti: 'Un’altra diagnosi', ph: 'con le parole del medico', nota: 'nuova: si aggiunge salvando' }} />
+      <Scelte multi nome="Altre diagnosi" val={st.segue} scegli={tog} opz={altre.map(({ p }) => ({ k: p.id, t: p.nome }))} />
       <p className="gd-sotto">Le proposte vengono solo da cose registrate. Quadro non decide: scegli tu. Un esame può valere per più diagnosi.</p>
     </>}
     {st.scopo === 'nuovo' && <>
@@ -134,8 +133,9 @@ export const scopoValido = (st: StatoScopo) => (st.scopo === 'segue' && !st.segu
 const ETI = { segue: 'Segue una diagnosi', nuovo: 'Ha trovato qualcosa di nuovo', capire: 'Da capire', non_so: 'Da chiedere al medico' } as const;
 
 /** La parte «A cosa serve» della scheda di un esame o di una visita. */
-export function ACosaServe({ e, d, aree, personaId, puoScrivere, esegui, vai }: {
+export function ACosaServe({ e, d, aree, personaId, puoScrivere, esegui, vai, scriviConclusione }: {
   e: Evento; d: Dati; aree: Aree; personaId: string; puoScrivere: boolean; esegui: (p: Promise<unknown>) => Promise<void>; vai: (dove: string, id?: string) => void;
+  scriviConclusione?: () => void;
 }) {
   const [foglio, setFoglio] = useState<null | 'scopo' | 'trovato' | 'segue'>(null);
   const sue = d.condizioni.filter((p) => p.referti.includes(e.id));
@@ -151,12 +151,12 @@ export function ACosaServe({ e, d, aree, personaId, puoScrivere, esegui, vai }: 
       {disturbo && <button type="button" className="sc-dist" onClick={() => vai('storia', disturbo.id)}>per «{disturbo.tit}» · sintomo del {corto(disturbo.data)}</button>}
       {(e.scopo === 'segue' || e.scopo === 'nuovo' || e.risposta === 'trovato' || e.risposta === 'segue') && (nate.length + sue.length > 0) &&
         <div className="sc-diagnosi">{[...new Map([...nate, ...sue].map((p) => [p.id, p])).values()].map(diag)}</div>}
-      {e.scopo === 'capire' && e.risposta && <p className="sc-risp">{e.risposta === 'trovato' ? 'Risposta: ha trovato qualcosa.' : e.risposta === 'segue' ? 'Risposta: segue una diagnosi che c’è già.' : 'Risposta: non ha trovato niente.'}
+      {e.scopo === 'capire' && e.risposta && <p className="sc-risp">{e.risposta === 'trovato' ? 'Il referto è arrivato: la conclusione sta nell’esame.' : e.risposta === 'segue' ? 'Risposta: segue una diagnosi che c’è già.' : 'Risposta: non ha trovato niente.'}
         {puoScrivere && <button type="button" className="tf-link" onClick={() => void risposta('')}>riapri</button>}</p>}
       {e.scopo === 'capire' && !e.risposta && puoScrivere && <>
         <p className="sc-dom">È arrivata la risposta?</p>
         <div className="sc-scelte">
-          <button type="button" onClick={() => setFoglio('trovato')}><b>Ha trovato qualcosa</b><small>nasce la diagnosi, già legata a esame{disturbo ? ' e disturbo' : ''}</small></button>
+          <button type="button" onClick={() => { void risposta('trovato'); scriviConclusione?.(); }}><b>È arrivato il referto</b><small>scrivi la sua conclusione: resta nell’esame, niente da gestire</small></button>
           <button type="button" onClick={() => setFoglio('segue')}><b>Segue una diagnosi che c’è già</b><small>si collega</small></button>
           <button type="button" onClick={() => void risposta('niente')}><b>Non ha trovato niente</b><small>resta scritto{disturbo ? ', il disturbo resta aperto' : ''}</small></button>
         </div></>}
