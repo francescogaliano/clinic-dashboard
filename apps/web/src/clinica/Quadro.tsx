@@ -3,6 +3,7 @@
  * (legacy/, funzione render) con i dati presi dall'API.
  */
 import { BarraAnnulla, CronologiaPagina } from './Cronologia';
+import { Conferma } from './Conferma';
 import { impostaDati } from './annulla';
 import { ImportaVecchiaApp } from './Importa';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -62,6 +63,14 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
   const [nomi, setNomi] = useState<Map<string, string>>(new Map());
   useEffect(() => { api.membri(spazio.id).then((m) => setNomi(new Map(m.map((x) => [x.utente_id, x.nome || x.email])))).catch(() => undefined); }, [spazio.id]);
   const puoScrivere = spazio.ruolo !== 'lettore';
+  /* il ＋ si toglie di mezzo scorrendo in giù (copriva i pulsanti a destra) e torna appena si risale */
+  const [fabVia, setFabVia] = useState(false);
+  useEffect(() => {
+    let prima = window.scrollY;
+    const su = () => { const y = window.scrollY; if (Math.abs(y - prima) > 8) { setFabVia(y > prima && y > 120); prima = y; } };
+    window.addEventListener('scroll', su, { passive: true });
+    return () => window.removeEventListener('scroll', su);
+  }, []);
 
   const ricarica = useCallback(async () => {
     try { setD(await caricaTutto(persona.id)); setErrore(undefined); } catch (x) { setErrore(messaggio(x)); }
@@ -294,7 +303,8 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
         ))}
       </nav>
       {puoScrivere && <BarraAnnulla ricarica={ricarica} vai={(t) => vai(t)} />}
-      {puoScrivere && <button id="fab" aria-label="Aggiungi" onClick={() => apri({ cosa: 'scegli', id: null })}>＋</button>}
+      <Conferma />
+      {puoScrivere && <button id="fab" className={fabVia ? 'via' : undefined} aria-label="Aggiungi" onClick={() => apri({ cosa: 'scegli', id: null })}>＋</button>}
       {foglioChi && <Chi seguita={persona} d={d} chiudi={chiudiModulo} cronologia={() => { chiudiModulo(); vai('cronologia'); }}
         apriModulo={(c) => setModulo({ cosa: c, id: null })} ricaricaSeguite={ricaricaSeguite} ricaricaQuadro={ricarica} />}
       {comuni && (() => { const t = testaVoce(voce, comuni); return (
@@ -315,7 +325,7 @@ function testaVoce(v: Voce | null, c: Comuni): { titolo: string; sotto?: string;
   if (!v) return { titolo: '' };
   if (v.cosa === 'impegno') { const s = trovaImpegno(d, v.id); if (s) return bandaImpegno(s, c); }
   if (v.cosa === 'evento') { const e = d.eventi.find((x) => x.id === v.id); if (e && TIPI_SCHEDA.includes(e.tipo)) return bandaEvento(e, c); return { titolo: e ? `${TIPI_EVENTO[e.tipo]?.eti ?? 'Evento'} · ${corto(e.data)}` : 'Evento' }; }
-  if (v.cosa === 'impegno') { const s = trovaImpegno(d, v.id); return { titolo: s ? `${TIPI_EVENTO[s.tipo]?.eti ?? 'Impegno'} · ${s.non_si_fa ? 'non si farà' : s.fatto ? 'fatto' : s.data ? corto(s.data) : 'da fissare'}` : 'Impegno' }; }
+  if (v.cosa === 'impegno') { const s = trovaImpegno(d, v.id); return { titolo: s ? `${TIPI_EVENTO[s.tipo]?.eti ?? 'Impegno'} · ${s.non_si_fa ? 'non si farà' : s.fatto ? 'fatto' : s.data ? corto(s.data) : 'da prenotare'}` : 'Impegno' }; }
   const nomeP = d.nomiPercorso.get(v.id) ?? d.eventi.find((x) => x.id === v.id)?.tit ?? '';
   if (v.cosa === 'percorso') {
     const p = percorsi(d).find((x) => x.radice.id === v.id);
@@ -339,8 +349,14 @@ function testaVoce(v: Voce | null, c: Comuni): { titolo: string; sotto?: string;
     banda: { colore: 'var(--esame)', icona: '📊', ...(ar ? { area: `${c.aree.icona(ar)} ${c.aree.nome(ar).split(',')[0]!}` } : {}) } };
 }
 
+/** La cosa aperta non c'è più (eliminata): il pannello si chiude da solo invece di restare vuoto. */
+function ViaChiude({ chiudi }: { chiudi: () => void }) {
+  useEffect(() => { const t = setTimeout(chiudi, 900); return () => clearTimeout(t); }, [chiudi]);
+  return <p className="empty">Non c'è più: chiudo.</p>;
+}
+
 function ContenutoVoce({ v, c, chiudi }: { v: Voce; c: Comuni; chiudi: () => void }) {
-  const via = <p className="empty">Non c'è più.</p>;
+  const via = <ViaChiude chiudi={chiudi} />;
   if (v.cosa === 'evento') { const e = c.d.eventi.find((x) => x.id === v.id); if (e && TIPI_SCHEDA.includes(e.tipo)) return <SchedaEvento e={e} c={c} />; return e ? <DettaglioEvento e={e} c={c} chiudi={chiudi} /> : via; }
   if (v.cosa === 'impegno') { const s = trovaImpegno(c.d, v.id); return s ? <SchedaImpegno s={s} c={c} chiudiFoglio={chiudi} /> : via; }
   if (v.cosa === 'percorso') return <PercorsoPagina c={c} radice={v.id} chiudi={chiudi} nelPannello />;

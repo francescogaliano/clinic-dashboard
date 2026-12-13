@@ -268,7 +268,7 @@ function Impegno5W({ s, c, cosa, apri }: { s: Impegno; c: Props; cosa: Cosa; apr
         {dove || 'Non è scritto dove'}{s.telefono && <> · <a href={`tel:${s.telefono.replace(/\s/g, '')}`} onClick={(e) => e.stopPropagation()}>📞 {s.telefono}</a></>}</Riga5W>}
       {(s.accompagna || con || fuori) && (
         <Riga5W w="Chi" ico={medico ? <TondoMedico nome={medico.nome} area={areaMedico(medico.id, medico.specialita, c.d)} aree={c.aree} /> : I.chi} manca={fuori && !s.accompagna} azione={fuori && !s.accompagna && c.puoScrivere ? { t: 'Decidi', f: sapereF } : undefined}>
-          {s.accompagna ? (s.tipo === 'altro' ? `Se ne occupa ${s.accompagna}` : `Va ${s.accompagna}`) : fuori ? 'Non è deciso chi va' : ''}{con && <>{s.accompagna || fuori ? ' · ' : ''}con {con}</>}
+          {s.accompagna ? (s.tipo === 'altro' ? `Se ne occupa ${s.accompagna}` : `Accompagna ${s.accompagna}`) : fuori ? 'Non è deciso chi va' : ''}{con && <>{s.accompagna || fuori ? ' · ' : ''}con {con}</>}
         </Riga5W>)}
       {(serve || fuori) && <Riga5W w="Cosa serve" ico={I.serve} manca={!serve} azione={!serve && c.puoScrivere ? { t: 'Aggiungi', f: sapereF } : undefined}>{serve || 'Non è scritto cosa portare'}</Riga5W>}
       {(s.tipo === 'visita' || s.tipo === 'sentire') && <button type="button" className="og-w og-w-riep" onClick={() => c.vai('riepilogo')}>

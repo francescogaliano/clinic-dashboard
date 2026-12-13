@@ -4,6 +4,7 @@
  * In modifica si inviano SOLO i campi cambiati (l'API non accetta predefiniti
  * nelle modifiche parziali). La risposta valida è quella del server.
  */
+import { chiedi as chiediConferma } from './Conferma';
 import { SceltaOrigini } from './Origini';
 import { Guidato, GUIDATI } from './Guidato';
 import { DiagnosiGuidata, DIAGNOSI_GUIDATA } from './Diagnosi';
@@ -46,7 +47,7 @@ const MODULI: Record<string, Spec> = {
     agenda: { tit: 'impegno', percorso: 'agenda', lista: (x) => x.agenda, sez: [
       { campi: [{ k: 'tit', eti: 'Che cosa', obbl: true, largo: true }, { k: 'tipo', eti: 'Tipo', tipo: 'scelta', opzioni: TIPI_IMPEGNO.map((t) => [t, TIPI_EVENTO[t]?.eti ?? t]) }] },
       { tit: 'Quando', campi: [{ k: 'data', eti: 'Giorno dell\'appuntamento', tipo: 'data', vuotoNull: true }, { k: 'ora', eti: 'Ora', tipo: 'ora' },
-        { k: 'entro', eti: 'oppure: da fissare entro', tipo: 'data', vuotoNull: true, nota: 'se non c\'è ancora l\'appuntamento' }] },
+        { k: 'entro', eti: 'oppure: da prenotare entro', tipo: 'data', vuotoNull: true, nota: 'se non c\'è ancora l\'appuntamento' }] },
       { tit: 'Dove e chi', campi: [{ k: 'dove', eti: 'Dove', nota: 'il nome del posto' }, { k: 'indirizzo', eti: 'Indirizzo', nota: 'via e città, per la mappa' }, { k: 'telefono', eti: 'Telefono del posto' },
         { k: 'medico_id', eti: 'Medico in rubrica', tipo: 'medico' }, { k: 'chi', eti: 'oppure scrivi chi' }, { k: 'aree', eti: 'Aree', tipo: 'aree', largo: true }] },
       { tit: 'Ricetta e prenotazione', campi: [{ k: 'nre', eti: 'Numero della ricetta (NRE)', nota: 'sull\'impegnativa del medico' }, { k: 'nre_scade', eti: 'La ricetta vale fino al', tipo: 'data', vuotoNull: true },
@@ -380,7 +381,7 @@ function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato, uscita
     } catch (x) { setErrore(messaggio(x)); } finally { setInvio(false); }
   }
   async function elimina() {
-    if (!confirm(`Eliminare questo ${spec.tit}? Non si può annullare.`)) return;
+    if (!(await chiediConferma(`Eliminare questo ${spec.tit}?`, tipo === 'agenda' ? 'Non si può annullare. Usalo solo per una cosa inserita per errore; se non si farà più, chiudi questo modulo e scegli «Non si farà più» in «Correggi o altro»: resta nello storico.' : 'Non si può annullare. Usalo solo per una cosa inserita per errore.', { si: 'Elimina', rosso: true }))) return;
     try { await chiama(z.unknown(), `/api/${spec.percorso}/${richiesta.id}`, { method: 'DELETE' }); await salvato(); } catch (x) { setErrore(messaggio(x)); }
   }
   const farmaco = tipo === 'farmaci' && !nuova ? d.farmaci.find((f) => f.id === richiesta.id) : null;
@@ -525,18 +526,27 @@ export const rigaVuota = (): RigaValore => ({ nome: '', valore: '', um: '', min:
 const num = (s: string) => (s.trim() === '' ? null : Number(s.replace(',', '.')));
 
 export function ValoriReferto({ d, righe, setRighe }: { d: Dati; righe: RigaValore[]; setRighe: (r: RigaValore[]) => void }) {
-  const cambia = (i: number, k: keyof RigaValore, x: string) => setRighe(righe.map((r, j) => (j === i ? { ...r, [k]: x } : r)));
+  /* l'intervallo si può scrivere come sul referto, in uno dei due campi: «<200», «> 40», «0-116» (prova del 13/12) */
+  const intervallo = (x: string): Partial<RigaValore> | null => {
+    const n = '([0-9]+(?:[.,][0-9]+)?)';
+    let m = x.match(new RegExp(`^\\s*[<≤]=?\\s*${n}\\s*$`)); if (m) return { min: '', max: m[1]! };
+    m = x.match(new RegExp(`^\\s*[>≥]=?\\s*${n}\\s*$`)); if (m) return { min: m[1]!, max: '' };
+    m = x.match(new RegExp(`^\\s*${n}\\s*[-–]\\s*${n}\\s*$`)); if (m) return { min: m[1]!, max: m[2]! };
+    return null;
+  };
+  const cambia = (i: number, k: keyof RigaValore, x: string) => setRighe(righe.map((r, j) => (j !== i ? r
+    : (k === 'min' || k === 'max') && intervallo(x) ? { ...r, ...intervallo(x) } : { ...r, [k]: x })));
   return (
     <>
-      <p style={{ fontSize: 12.5, color: 'var(--ink-3)', margin: '0 0 8px' }}>Scrivi nome, valore, unità e intervallo come stampati sul referto. Quadro riconosce l'esame e te lo dice sotto ogni riga.</p>
+      <p style={{ fontSize: 12.5, color: 'var(--ink-3)', margin: '0 0 8px' }}>Scrivi nome, valore, unità e intervallo come stampati sul referto (l’intervallo anche così: {'«<200», «0-116»'}). Quadro riconosce l'esame e te lo dice sotto ogni riga.</p>
       <datalist id="parametri">{d.analiti.flatMap((a) => [a.nome, ...a.alias]).map((n) => <option key={n} value={n} />)}</datalist>
       {righe.map((r, i) => (
         <div key={i} className="riga-valore">
           <input list="parametri" placeholder="Parametro" aria-label="Parametro" value={r.nome} onChange={(e) => cambia(i, 'nome', e.target.value)} />
           <input placeholder="Valore" aria-label="Valore" value={r.valore} onChange={(e) => cambia(i, 'valore', e.target.value)} />
           <input placeholder="Unità" aria-label="Unità" value={r.um} onChange={(e) => cambia(i, 'um', e.target.value)} />
-          <input placeholder="min" aria-label="Minimo del laboratorio" value={r.min} onChange={(e) => cambia(i, 'min', e.target.value)} />
-          <input placeholder="max" aria-label="Massimo del laboratorio" value={r.max} onChange={(e) => cambia(i, 'max', e.target.value)} />
+          <input placeholder="rif. min" aria-label="Minimo del laboratorio (anche «<200» o «0-116»)" value={r.min} onChange={(e) => cambia(i, 'min', e.target.value)} />
+          <input placeholder="rif. max" aria-label="Massimo del laboratorio" value={r.max} onChange={(e) => cambia(i, 'max', e.target.value)} />
           <Riconosciuto d={d} nome={r.nome} um={r.um} />
         </div>
       ))}
@@ -821,7 +831,7 @@ function ModuloPrescrizioni({ richiesta, d, personaId, chiudi, salvato, cambia, 
           <div className="f2" style={{ marginTop: 8 }}>
             <div className="f"><label>Dove si fanno</label><select value={canale} onChange={(e) => setCanale(e.target.value as '' | 'pubblico' | 'privato')}>
               <option value="">come le altre volte</option><option value="pubblico">servizio pubblico</option><option value="privato">privato</option></select></div>
-            <div className="f"><label>Priorita' sull'impegnativa</label><select value={priorita} onChange={(e) => setPriorita(e.target.value)}>
+            <div className="f"><label>Priorità sull'impegnativa</label><select value={priorita} onChange={(e) => setPriorita(e.target.value)}>
               <option value="">non indicata</option>{PRIORITA.map((p) => <option key={p} value={p}>{NOMI_PRIORITA[p]}</option>)}</select></div>
           </div>
         </details>}
@@ -829,7 +839,7 @@ function ModuloPrescrizioni({ richiesta, d, personaId, chiudi, salvato, cambia, 
           {daCreare.map((v, i) => (
             <div key={i} className="ch-crea" style={{ ['--c' as string]: TIPI_EVENTO[v.tipo]?.colore }}>
               <span aria-hidden="true">{TIPI_EVENTO[v.tipo]?.icona}</span>
-              <span><b>{v.tit}</b><small>{v.entro ? `entro ${corto(v.entro)}` : 'da fissare'}{visita ? ` · nasce da «${visita.tit}»` : ''}</small>
+              <span><b>{v.tit}</b><small>{v.entro ? `entro ${corto(v.entro)}` : 'da prenotare'}{visita ? ` · nasce da «${visita.tit}»` : ''}</small>
                 {ricettaMedico && v.tit !== controllo.tit && <small>primo passo: ricetta da {ricettaMedico.nome}</small>}</span>
             </div>
           ))}
@@ -919,7 +929,7 @@ function ModuloDocumento({ richiesta, d, personaId, chiudi, salvato }: Props) {
     } catch (x) { setErrore(x instanceof Error && !('stato' in x) ? x.message : messaggio(x)); } finally { setInvio(false); }
   }
   async function elimina() {
-    if (!esistente || !confirm('Eliminare questo documento? Il file viene cancellato e non si può recuperare.')) return;
+    if (!esistente || !(await chiediConferma('Eliminare questo documento?', 'Il file viene cancellato e non si può recuperare.', { si: 'Elimina', rosso: true }))) return;
     try { await chiama(z.unknown(), `/api/allegati/${esistente.id}`, { method: 'DELETE' }); await salvato(); } catch (x) { setErrore(messaggio(x)); }
   }
 

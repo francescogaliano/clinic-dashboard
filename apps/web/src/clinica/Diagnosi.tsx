@@ -3,6 +3,7 @@
  * quattro domande che un caregiver sa rispondere. Il nome lo scrive come l'ha detto il medico (regola 5:
  * Quadro non deduce né giudica; i suggerimenti sono solo parole comuni per scrivere più in fretta).
  */
+import { azioni } from './dati';
 import { useMemo, useState } from 'react';
 import { z } from 'zod';
 import { chiama, messaggio, post } from '../api';
@@ -68,7 +69,9 @@ export function DiagnosiGuidata({ richiesta, d, personaId, chiudi, salvato, apri
         <section className="dg-sez"><h3><i>1</i>Come si chiama?</h3>
           <div className="gd-tit"><input value={nome} autoFocus placeholder="con le parole del medico o del referto" aria-label="Come si chiama" onChange={(e) => setNome(e.target.value)} /></div>
           {sugg.length > 0 && <div className="dg-chip">{sugg.map((x) => <button key={x} type="button" onClick={() => setNome(x)}>{x}{gia.has(norm(x)) ? ' · c’è già' : ''}</button>)}</div>}
-          {doppione && <p className="dg-avviso">C’è già «{doppione.nome}» fra le diagnosi: se è la stessa, non serve aggiungerla.</p>}
+          {doppione && <p className="dg-avviso">C’è già «{doppione.nome}» fra le diagnosi: se è la stessa, non serve aggiungerla.
+            {apriDopo && <> <button type="button" className="tf-link" onClick={() => { chiudi(); apriDopo('condizione', doppione.id); }}>Apri quella che c’è ›</button></>}
+            {daEv && <> <button type="button" className="tf-link" onClick={() => void (async () => { await azioni.collegaReferto(doppione.id, daEv.id); await salvato(); apriDopo?.('condizione', doppione.id); })()}>È la stessa: collegala a questa visita</button></>}</p>}
         </section>
 
         <section className="dg-sez"><h3><i>2</i>Chi l’ha detta?</h3>

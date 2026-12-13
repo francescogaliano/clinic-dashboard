@@ -42,6 +42,7 @@ const AZIONE: Record<string, string> = { creazione: 'aggiunto', modifica: 'cambi
 const COSA: Record<string, [string, string]> = {
   eventi: ['📄', 'registrazione'], agenda: ['📅', 'cosa da fare'], farmaci: ['💊', 'medicina'], condizioni: ['⚕', 'diagnosi'], documenti: ['📎', 'documento'],
   misure: ['📊', 'valore'], medici: ['👨‍⚕️', 'medico'], presidi: ['🦯', 'presidio'], passaggi: ['☑', 'passo'], collegamenti: ['🔗', 'collegamento'], persone: ['👤', 'scheda'],
+  pannelli: ['📊', 'gruppo di valori'], analiti: ['📊', 'parametro'], aree: ['🗂', 'area del corpo'], esiti: ['📄', 'esito di un esame'],
 };
 
 export function CronologiaPagina({ c }: { c: Comuni }) {
@@ -70,7 +71,15 @@ export function CronologiaPagina({ c }: { c: Comuni }) {
     return undefined;
   };
   const giorni = new Map<string, z.infer<typeof Voce>[]>();
-  for (const v of voci ?? []) { const g = v.quando.slice(0, 10); giorni.set(g, [...(giorni.get(g) ?? []), v]); }
+  /* tante aggiunte di fila dalla stessa persona in pochi istanti (il profilo dimostrativo, un import) diventano una riga sola */
+  const compatte: (z.infer<typeof Voce> & { blocco?: number })[] = [];
+  for (const v of voci ?? []) {
+    const p = compatte.at(-1);
+    if (p && v.azione === 'creazione' && p.azione === 'creazione' && v.utente_id === p.utente_id && Math.abs(+new Date(p.quando) - +new Date(v.quando)) < 120_000) {
+      compatte[compatte.length - 1] = { ...p, blocco: (p.blocco ?? 1) + 1 };
+    } else compatte.push(v);
+  }
+  for (const v of compatte) { const g = v.quando.slice(0, 10); giorni.set(g, [...(giorni.get(g) ?? []), v]); }
   const ora = (iso: string) => new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
   return (
     <div className="im cr">
@@ -80,8 +89,8 @@ export function CronologiaPagina({ c }: { c: Comuni }) {
           <div className="pt-corpo">
             {pila.slice(0, 10).map((x) => (
               <div key={x.id} className="cr-riga">
-                <span className="cr-t"><b className={x.fatto ? 'annullata' : undefined}>{x.testo}</b><small>{ora(new Date(x.quando).toISOString())}{x.fatto ? ' · annullata' : !esiste(x.chiave) ? ' · non c’è più' : ''}</small></span>
-                {!x.fatto && esiste(x.chiave) && <button type="button" className="pt-az" onClick={() => void c.esegui(annullaUna(x.id))}>Annulla</button>}
+                <span className="cr-t"><b className={x.fatto ? 'annullata' : undefined}>{x.testo}</b><small>{ora(new Date(x.quando).toISOString())}{x.fatto ? ' · annullata' : x.superata ? ' · poi cambiata di nuovo' : !esiste(x.chiave) ? ' · non c’è più' : ''}</small></span>
+                {!x.fatto && !x.superata && esiste(x.chiave) && <button type="button" className="pt-az" onClick={() => void c.esegui(annullaUna(x.id))}>Annulla</button>}
               </div>))}
           </div>
         </section>)}
@@ -98,12 +107,14 @@ export function CronologiaPagina({ c }: { c: Comuni }) {
             const chi = v.utente_id ? c.nomi.get(v.utente_id) ?? 'qualcuno' : 'il sistema';
             const q = n ? `«${n}»` : cosa; const dt = v.dettaglio;
             /* cosa è successo, in parole: il dettaglio tecnico del registro dice che tipo di cambiamento era */
-            const cosaE = parti[2] === 'dosi' ? (v.azione === 'creazione' ? `segnata una dose di ${q}` : `tolta una dose di ${q}`)
+            const blocco = (v as { blocco?: number }).blocco ?? 1;
+            const cosaE = blocco >= 6 ? `aggiunte ${blocco} cose insieme (per esempio il profilo dimostrativo o un import)` : parti[2] === 'dosi' ? (v.azione === 'creazione' ? `segnata una dose di ${q}` : `tolta una dose di ${q}`)
               : parti[2] === 'richieste' ? `cambiati i valori richiesti di ${q}`
               : dt.fatto ? `segnato fatto ${q}` : dt.fissato ? `fissato il giorno di ${q}` : dt.sfissato ? `${q} torna da prenotare`
               : dt.riaperto ? `${q} torna da fare` : dt.scollegato ? `${q} staccato dalla registrazione` : dt.torna_da_fare ? `${q} non era stato fatto: tolta la registrazione`
               : dt.non_si_fa ? `${q} non si farà (${(MOTIVO_ETI[String(dt.non_si_fa)] ?? '').toLowerCase()})` : dt.si_fa ? `${q} rimesso da fare`
               : dt.da_impegno ? `registrato ${q}` : dt.da_evento ? `${q} rimesso in agenda` : dt.sospeso ? `sospesa ${q}` : dt.ripreso ? `ripresa ${q}` : dt.unito ? `unito un doppione in ${q}`
+              : v.azione === 'eliminazione' ? `eliminato: ${cosa} (il nome non si tiene nel registro, per riservatezza)`
               : `${AZIONE[v.azione] ?? v.azione} ${q}`;
             const dentro = <><span className="cr-ico" aria-hidden="true">{parti[2] === 'dosi' ? '💊' : ico}</span>
               <span className="cr-t"><b>{cosaE.charAt(0).toUpperCase() + cosaE.slice(1)}</b>

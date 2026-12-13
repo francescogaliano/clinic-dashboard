@@ -16,12 +16,12 @@ const vuota = (s: unknown) => (typeof s === 'string' ? s : '');
 const IN_PIU: Record<string, Leg> = {
   'Prelievo di controllo': { note: 'controllo di colesterolo e zucchero, chiesto dal cardiologo',
     preparazione: 'A digiuno da 8 ore (si può bere acqua). Le medicine del mattino dopo il prelievo.',
-    porta: 'Impegnativa\nTessera sanitaria\nLista delle medicine', indirizzo: 'via Garibaldi 5, Torino', telefono: '011 000 1111',
+    porta: 'Impegnativa\nTessera sanitaria\nLista delle medicine', indirizzo: 'Via di Prova 7, Milano', telefono: '02 0000007',
     codice: 'CUP 4F7-22-K', nre: '0801A4 12345', nreScade: '2027-04-08', accompagna: 'Marco, passa alle 7:30', costoCent: 3615 },
   'Controllo dal cardiologo': { porta: 'Referto del prelievo\nLista delle medicine\nEcocardiogramma di maggio',
-    domande: 'Si può ridurre la dose del ramipril?', indirizzo: 'corso Francia 20, Torino', telefono: '011 000 2222', accompagna: 'Laura' },
+    domande: 'Si può ridurre la dose del ramipril?', indirizzo: 'Via di Prova 1, Milano', telefono: '02 0000002', accompagna: 'Laura' },
   // ritirare un referto non è un'altra ecografia
-  'Referto dell\'ecografia da ritirare': { tipo: 'altro' },
+  'Ritirare il CD dell’ecografia': { tipo: 'altro' },
 };
 
 async function aGruppi<T>(lista: T[], n: number, f: (x: T) => Promise<void>) {
@@ -132,7 +132,7 @@ export async function caricaDemo(personaId: string, avanzamento: (s: string) => 
     for (const fa of f.fasi ?? []) await chiama(Id, `/api/farmaci/${r.id}/fasi`, post({ dal: fa.dal, dose: vuota(fa.dose), freq: vuota(fa.freq), nota: vuota(fa.nota),
       origine_id: mappa.ev.get(fa.fontId) ?? null, sospesa: Boolean(fa.sospesa), causa: vuota(fa.causa) }));
     if (f.sospeso?.data) await chiama(z.unknown(), `/api/farmaci/${r.id}/sospendi`, post({ data: f.sospeso.data, motivo: vuota(f.sospeso.motivo) }));
-    const per = ({ Ramipril: 'Pressione alta', Colecalciferolo: 'Vitamina D bassa' } as Record<string, string>)[f.n];
+    const per = ({ Ramipril: 'Pressione alta', Atorvastatina: 'Colesterolo alto', Colecalciferolo: 'Vitamina D bassa' } as Record<string, string>)[f.n];
     if (per && cond.has(per)) await chiama(z.unknown(), `/api/farmaci/${r.id}`, { method: 'PATCH', body: JSON.stringify({ condizione_id: cond.get(per) }) });
   }
   const prese = Object.keys(db.log ?? {}).map((k) => k.split('|')).filter(([, n]) => mappa.fa.has(n!));

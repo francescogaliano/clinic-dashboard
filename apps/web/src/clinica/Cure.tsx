@@ -153,7 +153,9 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
             </div>
           </section>
           <section className={`md-scorta${aut === null ? ' vuota' : bassa ? ' bassa' : ''}`} aria-label="Scorta">
-            {aut === null ? <><span className="md-anello-vuoto" aria-hidden="true">?</span><small>Scorta non contata</small></> : <>
+            {aut === null ? (r !== null && f.scorta_data
+              ? <><span className="md-anello-vuoto" aria-hidden="true">{r}</span><small>{f.unita || 'dosi'} rimaste · al bisogno, i giorni non si contano</small></>
+              : <><span className="md-anello-vuoto" aria-hidden="true">?</span><small>Scorta non contata</small></>) : <>
               <svg width="86" height="86" viewBox="0 0 86 86" aria-hidden="true">
                 <circle cx="43" cy="43" r="35" fill="none" stroke="var(--line)" strokeWidth="9" />
                 <circle cx="43" cy="43" r="35" fill="none" stroke="currentColor" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${C * anello} 999`} transform="rotate(-90 43 43)" />
@@ -168,6 +170,11 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
       {bassa && <div className="im-adesso"><small>Prossima mossa</small><b>Restano {aut} {aut === 1 ? 'giorno' : 'giorni'}: serve una nuova confezione</b>
         <span>se serve la ricetta, chiedila al medico per tempo</span>
         {puoScrivere && <button type="button" className="im-btn" onClick={() => modifica('farmaci', f.id)}>Ho ricomprato: aggiorna la scorta</button>}</div>}
+
+      {/* le due azioni che servono davvero, in vista (prova del 13/12: «ha smesso» era un link in fondo) */}
+      {puoScrivere && !f.sospeso && <div className="md-azioni">
+        <button type="button" onClick={() => modifica('farmaci', f.id)}>✎ Cambia la dose</button>
+        <button type="button" onClick={() => setSospendi(true)}>⏸ Ha smesso di prenderla</button></div>}
 
       {!f.sospeso && <div id={`perq-${f.id}`} className="md-perq"><PerQualeDiagnosi f={f} c={c} /></div>}
 
@@ -205,7 +212,6 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
       </Parte>
 
       {puoScrivere && <div className="md-piede">
-        {!f.sospeso && <button type="button" className="tf-link" onClick={() => setSospendi(true)}>⏸ Ha smesso di prenderla</button>}
         <button type="button" className="tf-link" onClick={() => modifica('farmaci', f.id)}>✎ Correggi o cambia la dose</button></div>}
       {sospendi && <FoglioBasso titolo={`Sospendere ${f.nome}?`} chiudi={() => setSospendi(false)}>
         <form className="im-form" onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget);

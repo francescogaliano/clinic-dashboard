@@ -135,7 +135,8 @@ export function AgendaRighe({ c, area, conFatti = false }: { c: Comuni; area: st
     ['Più avanti', ap.filter((s) => blocco(s) === 'dopo')],
     ['Da fissare', ap.filter((s) => !s.data).sort((a, b) => (a.entro ?? '9999').localeCompare(b.entro ?? '9999'))],
   ];
-  const fatti = d.agenda.filter((s) => s.fatto).sort((a, b) => ((b.fatto_il ?? b.data ?? b.entro ?? '') < (a.fatto_il ?? a.data ?? a.entro ?? '') ? -1 : 1));
+  const inArea = (s: Impegno) => area === 'tutte' || s.aree.includes(area);
+  const fatti = [...d.agenda.filter((s) => s.fatto), ...d.nonSiFa].filter(inArea).sort((a, b) => ((b.non_si_fa ?? b.fatto_il ?? b.data ?? b.entro ?? '') < (a.non_si_fa ?? a.fatto_il ?? a.data ?? a.entro ?? '') ? -1 : 1));
 
   const Riga = ({ s, rientro }: { s: Impegno; rientro?: boolean }) => {
     const t = TIPI_EVENTO[s.tipo] ?? TIPI_EVENTO.altro!;
@@ -181,12 +182,12 @@ export function AgendaRighe({ c, area, conFatti = false }: { c: Comuni; area: st
       })}
       {conFatti && fatti.length > 0 && <>
         <button type="button" className="tf-riga tf-fatti" aria-expanded={mostraFatti} onClick={() => setMostraFatti(!mostraFatti)}>
-          <span className="tf-ico" aria-hidden="true">✓</span><span className="tf-t"><b>Fatti · {fatti.length}</b></span><span className="tf-vai" aria-hidden="true">{mostraFatti ? '▾' : '›'}</span>
+          <span className="tf-ico" aria-hidden="true">✓</span><span className="tf-t"><b>Impegni chiusi · {fatti.length}</b><small>fatti o «non si farà»; visite ed esami registrati sono in Archivio</small></span><span className="tf-vai" aria-hidden="true">{mostraFatti ? '▾' : '›'}</span>
         </button>
         {mostraFatti && fatti.map((s) => (
           <button type="button" key={s.id} className="tf-riga tf-spento" onClick={() => vai('agenda', s.id)}>
             <span className="tf-ico" aria-hidden="true">{(TIPI_EVENTO[s.tipo] ?? TIPI_EVENTO.altro!).icona}</span>
-            <span className="tf-t"><b>{s.tit}</b><small>{s.fatto_il && s.fatto_il <= oggiIso() ? `fatto il ${corto(s.fatto_il)}` : 'fatto'}</small></span><span className="tf-vai" aria-hidden="true">›</span>
+            <span className="tf-t"><b style={s.non_si_fa ? { textDecoration: 'line-through' } : undefined}>{s.tit}</b><small>{s.non_si_fa ? `non si farà · segnato il ${corto(s.non_si_fa)}` : s.fatto_il && s.fatto_il <= oggiIso() ? `fatto il ${corto(s.fatto_il)}` : 'fatto'}</small></span><span className="tf-vai" aria-hidden="true">›</span>
           </button>
         ))}
       </>}
@@ -204,7 +205,7 @@ export function Carta({ s, cl, c, figlio = false }: { s: Impegno; cl: string; c:
   const medico = s.medico_id ? d.medici.find((m) => m.id === s.medico_id)?.nome : s.chi;
   const noData = !s.data;
   const g = gg(s.data);
-  const q1 = noData ? <b>da fissare</b> : <>{corto(s.data)}{s.ora && ` · ore ${s.ora}`}</>;
+  const q1 = noData ? <b>da prenotare</b> : <>{corto(s.data)}{s.ora && ` · ore ${s.ora}`}</>;
   const q2 = noData ? (s.entro ? `entro ${mese(s.entro)} · ${fraQuanto(s.entro)}` : 'quando non indicato') : g < 0 ? `in ritardo di ${-g} gg` : fraQuanto(s.data);
   const parti = [s.dove, medico, s.note].filter(Boolean) as string[];
   const gruppo = (t: string) => (t === 'esame' || t === 'imaging' ? 'e' : t);
@@ -275,7 +276,7 @@ export function DettaglioImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni
   const medico = s.medico_id ? d.medici.find((m) => m.id === s.medico_id)?.nome : s.chi;
   const g = gg(s.data);
   const quando = s.fatto ? `fatto${s.data ? ` · ${corto(s.data)}` : ''}`
-    : !s.data ? (s.entro ? `da fissare · entro ${mese(s.entro)} · ${fraQuanto(s.entro)}` : 'da fissare')
+    : !s.data ? (s.entro ? `da prenotare · entro ${mese(s.entro)} · ${fraQuanto(s.entro)}` : 'da prenotare')
     : `${corto(s.data)}${s.ora ? ` · ore ${s.ora}` : ''} · ${g < 0 ? `in ritardo di ${-g} gg` : fraQuanto(s.data)}`;
   const origine = s.origine_id ? d.eventi.find((e) => e.id === s.origine_id) : null;
   const prepara = s.per_id ? d.agenda.find((x) => x.id === s.per_id) : null;

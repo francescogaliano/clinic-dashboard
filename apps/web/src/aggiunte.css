@@ -2308,3 +2308,19 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .ns-testa small{font-size:12px; color:var(--ink-3)}
 .ns-motivo{margin:0; font-size:14.5px}
 .ns-orig{display:block; width:100%; margin:12px 0 0; padding:12px 14px; border-radius:14px; background:var(--panel); border:1px solid var(--line); color:var(--ink); text-align:left; font:inherit; font-size:14px}
+/* conferme dell'app */
+.cf-corpo{padding:0 16px 18px; display:flex; flex-direction:column; gap:12px}
+.cf-corpo p{margin:0; font-size:14.5px; line-height:1.45; color:var(--ink-2)}
+.cf-alt{min-height:44px; border-radius:14px; border:1px solid var(--line); background:var(--paper); color:var(--visita); font:inherit; font-weight:600; text-align:left; padding:0 14px}
+.cf-az{display:flex; gap:10px}
+.cf-no, .cf-si{flex:1; min-height:48px; border-radius:16px; font:inherit; font-weight:700; font-size:15px}
+.cf-no{background:none; border:1px solid var(--line); color:var(--ink-2)}
+.cf-si{border:0; background:var(--visita); color:#141817}
+.cf-si.rosso{background:var(--male)}
+.md-azioni{display:flex; gap:8px; margin:10px 0 0}
+.md-azioni button{flex:1; min-height:44px; border-radius:14px; border:1px solid var(--line); background:var(--panel); color:var(--ink); font:inherit; font-size:14px; font-weight:600}
+.gp-leg-portato{display:inline-block; width:10px; height:10px; border-radius:50%; border:1.8px solid var(--visita); vertical-align:-1px}
+/* il ＋ galleggiante si fa da parte mentre si scorre in giù e torna risalendo (prova del 13/12: copriva «Cambia» e le date) */
+#fab{transition:transform .2s ease, opacity .2s ease}
+#fab.via{transform:translateY(90px); opacity:0; pointer-events:none}
+.pt-corpo .im-r.intero .im-s{display:block; -webkit-line-clamp:unset}

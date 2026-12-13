@@ -29,9 +29,9 @@ export function RigaEvento({ e, c, aperta, apri }: { e: Evento; c: Comuni; apert
       <div className="evbox-body">
         <Premibile cosa={{ tipo: 'evento', id: e.id }} c={c} onClick={() => c.vai('storia', e.id)} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '11px 14px', width: '100%', textAlign: 'left' }}>
           <span className="ev-tile" style={{ ['--c' as string]: TIPI_EVENTO[e.tipo]?.colore ?? 'var(--nota)' }} aria-hidden="true">{TIPI_EVENTO[e.tipo]?.icona}{area && <i title={aree.nome(area)}>{aree.icona(area)}</i>}</span>
-          <span style={{ fontSize: 12, color: 'var(--ink-3)', minWidth: 72, flexShrink: 0 }}>{corto(e.data)}{e.ora && <><br />{e.ora}</>}</span>
+          <span style={{ fontSize: 12, color: 'var(--ink-3)', minWidth: 64, flexShrink: 0 }}>{corto(e.data)}{e.ora && <><br />{e.ora}</>}</span>
           <span style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
-            <b style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 13.5 }}>{e.tit || TIPI_EVENTO[e.tipo]?.eti}</b>
+            <b style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', fontSize: 13.5, lineHeight: 1.3 }}>{e.tit || TIPI_EVENTO[e.tipo]?.eti}</b>
             {sotto && <small style={{ display: 'block', color: 'var(--ink-3)', fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sotto}</small>}
           </span>
           <span style={{ display: 'flex', gap: 4, alignItems: 'center', flexShrink: 0 }}>

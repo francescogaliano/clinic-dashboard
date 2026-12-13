@@ -13,6 +13,7 @@
  * Regola 5: i valori si mostrano come stampati, senza colori o giudizi; l'intervallo è quello del referto.
  */
 import { MOTIVO_ETI } from './NonSiFa';
+import { chiedi } from './Conferma';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import type { Evento } from '@quadro/shared';
 import { TIPI_EVENTO, corto, gg, numero, oggiIso } from './comuni';
@@ -295,6 +296,10 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
         <section className="im-sez"><h3>Se è sbagliato</h3>
           <Riga ico="↩" tit={visita ? 'Non è stata fatta' : 'Non è stato fatto'} sotto="rimettila da fare, in agenda" onClick={() => setFoglio('fatto')} />
           <Riga ico="⧉" tit="È un doppione" sotto="c'è già un'altra registrazione della stessa cosa: uniscile" onClick={() => setFoglio('doppione')} />
+          <Riga ico="🗑" tit="Elimina" sotto="solo se è stata inserita per errore: non si può annullare" onClick={() => {
+            void chiedi(`Eliminare «${e.tit || t.eti}»?`, 'Non si può annullare: si cancellano anche i valori e i documenti attaccati. Usalo solo per una cosa inserita per errore.', { si: 'Elimina', rosso: true })
+              .then((ok) => { if (ok) void esegui(azioni.elimina('eventi', e.id)); });
+          }} />
         </section>
         <button type="button" className="tf-link im-tutto" onClick={() => modifica('eventi', e.id)}>oppure apri il modulo con tutti i campi insieme</button>
       </ApriFoglio>}
@@ -331,7 +336,7 @@ function FoglioPasso({ e, c, prescrivi, prossimo, chiudi }: { e: Evento; c: Comu
   return (
     <FoglioBasso titolo="Aggiungi un prossimo passo" chiudi={chiudi}>
       <div className="im-form">
-        <Modifichi di={e.tit} cosa="un passo che viene dopo" />
+        <Modifichi di={e.tit} cosa="Aggiungi il passo dopo" />
         <div className="esito-scelte">
           {scelte.map(([ico, t, sotto, fai]) => (
             <button key={t} type="button" className="tf-riga" onClick={fai}>

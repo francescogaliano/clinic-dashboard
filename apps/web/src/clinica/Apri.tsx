@@ -85,7 +85,7 @@ export function Modifichi({ di, cosa, solo }: { di: string; cosa: string; solo?:
       <small>Stai modificando</small>
       <b>{cosa}</b>
       <span>di «{di}»</span>
-      {solo && <em>Qui cambi solo {solo}. Il resto è in «✎ Modifica o aggiungi», in fondo al pannello.</em>}
+      {solo && <em>Qui cambi solo {solo}. Il resto è in «✎ Correggi o altro», in fondo al pannello.</em>}
     </div>
   );
 }

@@ -17,7 +17,7 @@ import { I } from './Oggi';
 import { carica, rigaVuota, salvaValori, ValoriReferto, type Props, type RigaValore } from './Modulo';
 import { cerca, type Prestazione } from './prestazioni';
 import { daChiedere } from './legamiCondizione';
-import { autonomia } from './scorte';
+import { autonomia, residuo } from './scorte';
 import { nomeDi, percorsi, percorsoDi } from './Percorsi';
 
 export const GUIDATI = /^(da-visita|da-esame|sentire|promemoria|visita|sentito|esame|imaging|nota|visita-da:.+|esame-da:.+)$/;
@@ -205,7 +205,7 @@ export function Guidato({ richiesta, d, personaId, chiudi, salvato, uscita, camb
       <Testo eti="Indirizzo" val={s.indirizzo} metti={(x) => metti({ indirizzo: x })} ph="via e città" />
     </> };
   P.chi = { k: 'chi', w: 'Chi', ico: 'chi', domanda: genere === 'sentire' ? 'Chi senti?' : 'Chi?', vuoto: genere === 'sentire' ? 'Tocca per scegliere' : 'Il medico, chi accompagna', se: genere !== 'sentire',
-    val: [s.medico && nomeMedico(s.medico), s.accompagna && `va ${s.accompagna}`].filter(Boolean).join(' · ') || null,
+    val: [s.medico && nomeMedico(s.medico), s.accompagna && `accompagna ${s.accompagna}`].filter(Boolean).join(' · ') || null,
     corpo: <>
       <Scelte nome="Medico" val={s.medico} scegli={(k) => metti({ medico: s.medico === k ? '' : k })}
         opz={medici.map((m) => ({ k: m.id, t: m.nome, s: [m.specialita, genere === 'sentire' ? m.tel || m.cell || m.email : ''].filter(Boolean).join(' · ') }))} />
@@ -232,7 +232,7 @@ export function Guidato({ richiesta, d, personaId, chiudi, salvato, uscita, camb
     corpo: <>{aperte.length > 0 && <><p className="gd-sotto">Domande aperte («Non lo so»): toccale per aggiungerle</p>
       <Scelte multi nome="Domande aperte" val={s.aperte} scegli={(k) => metti({ aperte: tog(s.aperte, k) })} opz={aperte.map((f) => ({ k: f.id, t: `A cosa serve ${f.nome}?` }))} /></>}
       <Testo lungo eti={aperte.length ? 'Altro…' : 'Con parole tue'} val={s.domande} metti={(x) => metti({ domande: x })} /></> };
-  P.perche = { k: 'perche', w: 'Perché', ico: 'perche', domanda: 'Da dove nasce?', vuoto: 'Se nasce da una visita o un esame', se: true,
+  P.perche = { k: 'perche', w: fatto ? 'Chi l’aveva chiesto' : 'Perché', ico: 'perche', domanda: fatto ? 'Chi l’aveva chiesto?' : 'Da dove nasce?', vuoto: 'Se nasce da una visita o un esame', se: true,
     val: s.origine ? (() => { const e = d.eventi.find((x) => x.id === s.origine); return e ? `Chiesto da «${e.tit || TIPI_EVENTO[e.tipo]?.eti}», ${corto(e.data)}` : null; })() : s.note || null,
     corpo: <><Scelte nome="Nasce da" val={s.origine} scegli={(k) => metti({ origine: s.origine === k ? '' : k })}
       opz={[...(daEvento && !recenti.includes(daEvento) ? [daEvento] : []), ...recenti].map((e) => ({ k: e.id, t: e.tit || TIPI_EVENTO[e.tipo]?.eti || 'Passo', s: `${TIPI_EVENTO[e.tipo]?.eti ?? ''} · ${corto(e.data)}` }))} />
@@ -249,7 +249,7 @@ export function Guidato({ richiesta, d, personaId, chiudi, salvato, uscita, camb
     val: continua ? `Continua «${nomePercorsoMedico}»` : s.percorso === 'no' ? 'No, è una cosa nuova' : null,
     corpo: <>{ultimoDelMedico && <p className="gd-sotto">{nomeMedico(s.medico)} segue già «{nomePercorsoMedico}»: ultima volta il {corto(ultimoDelMedico.data)}.</p>}
       <Scelte nome="Percorso" val={continua ? 'si' : 'no'} scegli={(k) => metti({ percorso: k })} opz={[
-        { k: 'si', t: `Sì, continua «${nomePercorsoMedico}»`, s: ultimoDelMedico ? `si attacca dopo «${ultimoDelMedico.tit || TIPI_EVENTO[ultimoDelMedico.tipo]?.eti}» del ${corto(ultimoDelMedico.data)}` : undefined },
+        { k: 'si', t: `Sì, continua «${nomePercorsoMedico}»`, s: ultimoDelMedico ? `viene dopo «${ultimoDelMedico.tit || TIPI_EVENTO[ultimoDelMedico.tipo]?.eti}» del ${corto(ultimoDelMedico.data)}` : undefined },
         { k: 'no', t: 'No, è una cosa nuova', s: 'apre un percorso a parte' }]} /></> };
   /* ---- già fatto */
   P.programmato = { k: 'programmato', w: 'Era in programma', ico: 'perche', domanda: 'Era in programma?', vuoto: 'Tocca per scegliere',
@@ -257,9 +257,9 @@ export function Guidato({ richiesta, d, personaId, chiudi, salvato, uscita, camb
     corpo: <><Scelte multi nome="Era in programma" val={s.programmati} scegli={(k) => {
       const prog = tog(s.programmati, k); const a = d.agenda.find((x) => x.id === prog[0]);
       metti({ programmati: prog, ...(a && !s.tit ? { tit: a.tit } : {}), ...(a?.medico_id && !s.medico ? { medico: a.medico_id } : {}), ...(a?.dove && !s.dove ? { dove: a.dove } : {}) });
-    }} opz={candidati.map((a) => ({ k: a.id, t: a.tit, s: a.data ? `fissato ${lungo(a.data)}` : a.entro ? `da fare entro ${lungo(a.entro)}` : 'da fissare' }))} />
-      <p className="gd-sotto">Una visita può chiuderne più d’uno. Se non c’era in programma, passa avanti.</p></> };
-  P.giorno = { k: 'giorno', w: 'Quando', ico: 'quando', domanda: 'Quando è stata fatta?', vuoto: 'Tocca per scegliere',
+    }} opz={candidati.map((a) => ({ k: a.id, t: a.tit, s: a.data ? `fissato ${lungo(a.data)}` : a.entro ? `da fare entro ${lungo(a.entro)}` : 'da prenotare' }))} />
+      <p className="gd-sotto">{genere === 'visita' ? 'Una visita' : genere === 'sentito' ? 'Una telefonata' : 'Un esame'} può chiuderne più d’uno. Se non c’era in programma, passa avanti.</p></> };
+  P.giorno = { k: 'giorno', w: 'Quando', ico: 'quando', domanda: genere === 'esame' || genere === 'imaging' ? 'Quando è stato fatto?' : genere === 'sentito' ? 'Quando l’hai sentito?' : 'Quando è stata fatta?', vuoto: 'Tocca per scegliere',
     val: dataFatto ? `${dataFatto === oggi ? 'Oggi' : lungo(dataFatto)}${s.oraF ? `, ${s.oraF}` : ''}` : null,
     corpo: <><Scelte nome="Quando" val={s.giorno} scegli={(k) => metti({ giorno: k })} opz={[{ k: 'oggi', t: 'Oggi' }, { k: 'ieri', t: 'Ieri' }, { k: 'altro', t: 'Un altro giorno' }]} />
       <div className="gd-due">{s.giorno === 'altro' && <Testo eti="Giorno" tipo="date" val={s.dataF} metti={(x) => metti({ dataF: x })} />}<Testo eti="Ora (se la sai)" tipo="time" val={s.oraF} metti={(x) => metti({ oraF: x })} /></div></> };
@@ -318,7 +318,7 @@ export function Guidato({ richiesta, d, personaId, chiudi, salvato, uscita, camb
       <Scelte nome="Cosa" val={s.ricorda} scegli={(k) => metti({ ricorda: k, ...(!s.tit.trim() || s.tit === titDa(s.ricorda) ? { tit: titDa(k) } : {}) })} opz={RICORDA} />
       {s.ricorda === 'ricetta' && <><p className="gd-sotto">Di quale medicina</p>
         <Scelte nome="Medicina" val={s.farmaco} scegli={(k) => metti({ farmaco: k, ...(!s.tit.trim() || s.tit === titDa('ricetta') ? { tit: titDa('ricetta', k) } : {}) })}
-          opz={inCorso.map((f) => { const a = autonomia(f, d.dosi); return { k: f.id, t: f.nome, s: a !== null ? `bastano ancora ${a} giorni · fino al ${lungo(piu(a))}` : 'scorta non contata' }; })} /></>}
+          opz={inCorso.map((f) => { const a = autonomia(f, d.dosi), r = residuo(f, d.dosi); return { k: f.id, t: f.nome, s: a !== null ? `bastano ancora ${a} giorni · fino al ${lungo(piu(a))}` : r !== null ? `ne restano ${r} ${f.unita || 'dosi'} (al bisogno: i giorni non si possono contare)` : 'la scorta non è contata' }; })} /></>}
       {s.ricorda === 'documento' && <><p className="gd-sotto">Quale documento</p>
         {docScadenza.length ? <Scelte nome="Documento" val={s.documento} scegli={(k) => metti({ documento: k, ...(!s.tit.trim() || s.tit === titDa('documento') ? { tit: titDa('documento', s.farmaco, k) } : {}) })}
           opz={docScadenza.map((x) => ({ k: x.id, t: x.etichetta || x.tipo_doc, s: `vale fino al ${lungo(String(x.valido_fino))}` }))} />
@@ -370,7 +370,7 @@ export function Guidato({ richiesta, d, personaId, chiudi, salvato, uscita, camb
     : genere === 'visita' ? [...(candidati.length ? ['programmato'] : []), 'giorno', 'chi', ...(ultimoDelMedico && !chiudeImpegno ? ['percorso'] : []), 'dove', 'detto', 'deciso']
     : genere === 'sentito' ? [...(candidati.length ? ['programmato'] : []), 'chi', ...(ultimoDelMedico && !chiudeImpegno ? ['percorso'] : []), 'come', 'giorno', 'detto', 'deciso']
     : genere === 'nota' ? ['quandoN', 'durata', 'fattoN', ...(attive.length ? ['diagnosiN'] : [])]
-    : [...(candidati.length ? ['programmato'] : []), 'giorno', 'dove', 'detto', ...(attive.length ? ['diagnosi'] : [])];
+    : [...(candidati.length ? ['programmato'] : []), 'giorno', 'dove', 'detto', ...(!chiudeImpegno && recenti.length ? ['perche'] : []), ...(attive.length ? ['diagnosi'] : [])];
   const passi = ordine.map((k) => P[k]!);
   const prossimo = (dopo: string | null) => {
     const i = dopo ? ordine.indexOf(dopo) : -1;
@@ -420,7 +420,7 @@ export function Guidato({ richiesta, d, personaId, chiudi, salvato, uscita, camb
           tipo: s.tipo, data: dataFatto, ora: s.oraF, tit: s.tit.trim(), dove: s.dove.trim(), medico_id: s.medico || null,
           testo: [genere === 'nota' && s.durata ? `Durata: ${s.durata.toLowerCase()}.` : '', s.testo.trim(), genere === 'imaging' && s.link.trim() ? `Immagini: ${s.link.trim()}` : ''].filter(Boolean).join('\n'),
           modalita: genere === 'visita' ? 'presenza' : genere === 'sentito' ? s.modalita || 'telefono' : '', aree: aree.length ? aree : continua && ultimoDelMedico?.aree.length ? ultimoDelMedico.aree : s.diagnosi[0] && genere === 'nota' ? [attive.find((p) => p.id === s.diagnosi[0])?.area ?? ''].filter(Boolean) : [],
-          origine_id: prog[0]?.origine_id ?? (continua && ultimoDelMedico ? ultimoDelMedico.id : null),
+          origine_id: prog[0]?.origine_id ?? (s.origine || null) ?? (continua && ultimoDelMedico ? ultimoDelMedico.id : null),
         };
         id = (await chiama(Id, `/api/persone/${personaId}/eventi`, post(corpo))).id;
         for (const a of prog) await azioni.fatto(a.id, id);

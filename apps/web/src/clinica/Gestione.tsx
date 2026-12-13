@@ -468,7 +468,7 @@ function Account({ c }: { c: Comune }) {
       <Bottone onClick={c.esci} title="Esci e rientra con un altro indirizzo email">Cambia account</Bottone>
       <Bottone onClick={c.esci}>Esci</Bottone>
     </div>
-    <p className="acc-nota">Per cancellare l'account e tutti i dati scrivi a supporto@quadroclinico.it: a breve si fara' da qui.</p>
+    <p className="acc-nota">Per cancellare l'account e tutti i dati scrivi a supporto@quadroclinico.it: a breve si farà da qui.</p>
   </>;
 }
 
@@ -496,7 +496,7 @@ function Dispositivi({ c }: { c: Comune }) {
     try { await api.rinominaPasskey(rinomina.id, rinomina.nome); setRinomina(null); await ricarica(); } catch (x) { c.setErrore(messaggio(x)); }
   }
   async function togli(p: PasskeyMia) {
-    if (!confirm(`Togliere «${p.nome}»? Da lì si entrera' di nuovo con il codice via email.`)) return;
+    if (!confirm(`Togliere «${p.nome}»? Da lì si entrerà di nuovo con il codice via email.`)) return;
     try {
       await api.togliPasskey(p.id);
       if (p.id === qui) passkey.dimenticaQui();

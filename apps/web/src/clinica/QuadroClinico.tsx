@@ -375,13 +375,27 @@ function Grafico({ s, cure }: { s: Serie; cure: Farmaco[] }) {
   );
 }
 
+/** Una pagina pulita con il solo riepilogo, da stampare o salvare come PDF dal telefono. */
+function stampaRiepilogo(c: Comuni) {
+  const nome = [c.d.profilo.nome, c.d.profilo.cognome].filter(Boolean).join(' ');
+  const esc = (t: string) => t.replace(/[&<>]/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[x]!);
+  const w = window.open('', '_blank');
+  if (!w) return;
+  w.document.write(`<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Riepilogo — ${esc(nome)}</title>
+<style>body{font:15px/1.5 Georgia,serif;max-width:680px;margin:32px auto;padding:0 20px;color:#111}h1{font-size:22px;margin:0 0 4px}small{color:#555}p{margin:12px 0}</style></head>
+<body><h1>Riepilogo per il medico — ${esc(nome)}</h1><small>Preparato il ${new Date().toLocaleDateString('it-IT')} con Quadro: solo fatti registrati, nessun giudizio.</small>
+${comeStaAndando(c.d).map((x) => `<p>${esc(x)}</p>`).join('')}</body></html>`);
+  w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
+}
+
 export function RiepilogoPagina({ c }: { c: Comuni }) {
   const { condividi, fatto } = useCondividi(c);
   return (
     <div className="qc">
       <p className="qc-nota" style={{ marginTop: 0 }}>Da mostrare al medico <Info titolo="Il riepilogo">Un riassunto da leggere o mostrare al medico: solo fatti registrati (diagnosi, medicine, ultimi referti), nessun giudizio.</Info></p>
       <div className="og-box">{comeStaAndando(c.d).map((x, i) => <p key={i} className="qc-riep">{x}</p>)}</div>
-      <div className="qc-az"><button type="button" className="og-prim" onClick={() => void condividi()}>Condividi</button></div>
+      <div className="qc-az"><button type="button" className="og-prim" onClick={() => void condividi()}>Condividi</button>
+        <button type="button" className="og-sec" onClick={() => stampaRiepilogo(c)}>🖨 Stampa o salva PDF</button></div>
       {fatto && <p className="qc-nota" role="status">{fatto}</p>}
     </div>
   );

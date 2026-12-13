@@ -170,7 +170,8 @@ export function Corsie({ c, area, anno }: { c: Comuni; area: string; anno: boole
   const px = (data: string) => X0 + ((gg(data) - g0) / (g1 - g0)) * (W - X0 - 20);
 
   // corsie: la prima area di ogni voce (così nessuna compare due volte); senza area in fondo
-  const chiave = (x: { aree: string[] }) => x.aree[0] ?? '';
+  /* con un'area scelta, una corsia sola: tutto ciò che la riguarda (anche se la sua prima area è un'altra) */
+  const chiave = (x: { aree: string[] }) => (area !== 'tutte' ? area : x.aree[0] ?? '');
   const ids = [...new Set([...evs, ...fut].map(chiave))];
   const conta = (k: string) => evs.filter((e) => chiave(e) === k).length + fut.filter((s) => chiave(s) === k).length;
   ids.sort((a, b) => (a === '' ? 1 : b === '' ? -1 : conta(b) - conta(a)));

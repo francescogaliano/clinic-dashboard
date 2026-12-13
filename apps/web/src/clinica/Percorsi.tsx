@@ -284,7 +284,7 @@ function Passo({ n, c, primo = false }: { n: Nodo; c: Comuni; primo?: boolean })
     return (
       <button className="casc-st fut" style={{ ['--t' as string]: t?.colore ?? 'var(--terapia)' }} onClick={() => vai('agenda', s.id)}>
         <span className="casc-pin" aria-hidden="true">{iconaNodo(n, c)}</span>
-        <span className="q"><b>{t?.eti ?? 'Impegno'}</b> · {s.data ? corto(s.data) : s.entro ? `entro ${corto(s.entro)}` : 'da fissare'}{s.priorita && ` · priorità ${s.priorita}`}</span>
+        <span className="q"><b>{t?.eti ?? 'Impegno'}</b> · {s.data ? corto(s.data) : s.entro ? `entro ${corto(s.entro)}` : 'da prenotare'}{s.priorita && ` · priorità ${s.priorita}`}</span>
         <span className="tt">{s.tit}</span>
         {n.ospite ? <span className="casc-anche comune">⇄ in comune con «{inComune(s.id, s.origine_id, c)}»</span>
           : s.anche_da.length > 0 && <span className="casc-anche">⤚ nasce anche da {s.anche_da.map((id) => d.eventi.find((x) => x.id === id)?.tit).filter(Boolean).join(', ')}</span>}
@@ -405,7 +405,7 @@ function Metro({ p, c }: { p: Percorso; c: Comuni }) {
           {f.map((x) => {
             const n = x.n;
             const tit = n.tipo === 'evento' ? n.ev.tit : n.tipo === 'impegno' ? n.s.tit : '';
-            const dt = n.tipo === 'evento' ? corto(n.ev.data) : n.tipo === 'impegno' ? (n.s.data ? corto(n.s.data) : 'da fissare') : '';
+            const dt = n.tipo === 'evento' ? corto(n.ev.data) : n.tipo === 'impegno' ? (n.s.data ? corto(n.s.data) : 'da prenotare') : '';
             const et = n.figli.filter((y) => y.tipo === 'terapia' || y.tipo === 'condizione');
             const apri = () => (n.tipo === 'evento' ? c.vai('storia', n.ev.id) : n.tipo === 'impegno' ? c.vai('agenda', n.s.id) : undefined);
             return (

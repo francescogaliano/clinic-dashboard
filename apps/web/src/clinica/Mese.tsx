@@ -34,11 +34,11 @@ export function vociCalendario(c: Pick<Comuni, 'd'>, area = 'tutte'): Map<string
   const oggi = oggiIso();
   const medico = (id: string | null | undefined) => (id ? d.medici.find((m) => m.id === id)?.nome ?? '' : '');
   const out = new Map<string, VoceGiorno[]>();
-  const metti = (v: VoceGiorno) => { if (area !== 'tutte' && v.area !== area) return; out.set(v.giorno, [...(out.get(v.giorno) ?? []), v]); };
+  const metti = (v: VoceGiorno, aree: string[]) => { if (area !== 'tutte' && !aree.includes(area)) return; out.set(v.giorno, [...(out.get(v.giorno) ?? []), v]); };
   for (const e of d.eventi) {
     const t = TIPI_EVENTO[e.tipo];
     metti({ k: `e${e.id}`, tipo: 'evento', id: e.id, giorno: e.data, ora: e.ora, tit: e.tit || t?.eti || 'Passo', ico: t?.icona ?? '•', col: t?.colore ?? 'var(--nota)',
-      sotto: [medico(e.medico_id) || e.chi, e.dove].filter(Boolean).join(' · '), area: e.aree[0] ?? '', stato: 'fatto' });
+      sotto: [medico(e.medico_id) || e.chi, e.dove].filter(Boolean).join(' · '), area: e.aree[0] ?? '', stato: 'fatto' }, e.aree);
   }
   for (const s of [...d.agenda, ...(d.nonSiFa ?? [])]) {
     if (s.fatto) continue;
@@ -48,7 +48,7 @@ export function vociCalendario(c: Pick<Comuni, 'd'>, area = 'tutte'): Map<string
     const nonsifa = Boolean(s.non_si_fa);
     const stato: VoceGiorno['stato'] = nonsifa ? 'nonsifa' : quando < oggi ? 'ritardo' : s.data ? 'fissato' : 'entro';
     metti({ k: `s${s.id}`, tipo: 'impegno', id: s.id, giorno: quando, ora: s.data ? s.ora : '', tit: s.tit, ico: t?.icona ?? '📌', col: t?.colore ?? 'var(--nota)',
-      sotto: s.data ? [medico(s.medico_id) || s.chi, s.dove].filter(Boolean).join(' · ') : `da prenotare: ${quando < oggi ? 'scadeva' : 'scade'} questo giorno`, area: s.aree[0] ?? '', stato });
+      sotto: s.data ? [medico(s.medico_id) || s.chi, s.dove].filter(Boolean).join(' · ') : `da prenotare: ${quando < oggi ? 'scadeva' : 'scade'} questo giorno`, area: s.aree[0] ?? '', stato }, s.aree);
   }
   for (const l of out.values()) l.sort((a, b) => (a.ora || '99').localeCompare(b.ora || '99') || a.tit.localeCompare(b.tit));
   return out;

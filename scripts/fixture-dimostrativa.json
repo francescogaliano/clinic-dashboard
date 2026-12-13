@@ -2556,7 +2556,7 @@
    "area": "cardio",
    "dal": "2026-05-08",
    "stato": "attivo",
-   "note": "Statina da marzo.",
+   "note": "Statina dal 2 giugno.",
    "fontId": "",
    "tipoEsito": ""
   },
@@ -2717,7 +2717,7 @@
    "aree": [
     "mente"
    ],
-   "tit": "Quarto attacco di emicrania del mese",
+   "tit": "Attacco di emicrania con aura",
    "dove": "Diario personale",
    "chi": "",
    "testo": "Aura visiva di venti minuti, poi mal di testa per sei ore. Il sumatriptan ha funzionato.",
@@ -2789,16 +2789,16 @@
    "tipoPrestazione": "",
    "ora": "",
    "origineId": "",
-   "medicoId": ""
+   "medicoId": "med_demo3"
   },
   {
    "id": "qz7u34naxel",
-   "data": "2026-11-04",
+   "data": "2026-10-31",
    "tipo": "nota",
    "aree": [
     "mente"
    ],
-   "tit": "Emicranie di luglio",
+   "tit": "Emicranie di ottobre",
    "dove": "Diario personale",
    "chi": "",
    "testo": "Tre attacchi, due con aura.",
@@ -2864,12 +2864,12 @@
   },
   {
    "id": "l3z6339axel",
-   "data": "2026-10-05",
+   "data": "2026-09-30",
    "tipo": "nota",
    "aree": [
     "mente"
    ],
-   "tit": "Emicranie di giugno",
+   "tit": "Emicranie di settembre",
    "dove": "Diario personale",
    "chi": "",
    "testo": "Due attacchi.",
@@ -2910,7 +2910,7 @@
    "tipoPrestazione": "",
    "ora": "",
    "origineId": "9o4k4qsaxem",
-   "medicoId": ""
+   "medicoId": "med_demo2"
   },
   {
    "id": "3nzvvo6axel",
@@ -2924,7 +2924,7 @@
    "tit": "Prelievo di controllo",
    "dove": "Laboratorio Sant'Anna",
    "chi": "dott. Rinaldi",
-   "testo": "Colesterolo cattivo in salita: da qui la decisione di iniziare la statina.",
+   "testo": "Primo controllo dopo l’inizio della statina (2 giugno). Si continua.",
    "file": "referto-aprile.pdf",
    "driveUrl": "",
    "categoria": "referto",
@@ -2941,7 +2941,7 @@
    "tipoPrestazione": "",
    "ora": "",
    "origineId": "nqymlvhaxem",
-   "medicoId": ""
+   "medicoId": "med_demo1"
   },
   {
    "id": "9o4k4qsaxem",
@@ -2970,7 +2970,7 @@
    "tipoPrestazione": "",
    "ora": "",
    "origineId": "",
-   "medicoId": ""
+   "medicoId": "med_demo2"
   },
   {
    "id": "cshd5ljaxem",
@@ -2991,7 +2991,7 @@
    "tipoPrestazione": "",
    "ora": "",
    "origineId": "",
-   "medicoId": ""
+   "medicoId": "med_demo1"
   },
   {
    "id": "nqymlvhaxem",
@@ -3020,7 +3020,7 @@
    "tipoPrestazione": "",
    "ora": "",
    "origineId": "",
-   "medicoId": ""
+   "medicoId": "med_demo1"
   },
   {
    "id": "9m69kg8axem",
@@ -3532,9 +3532,9 @@
    "aree": [
     "gastro"
    ],
-   "tit": "Referto dell'ecografia da ritirare",
+   "tit": "Ritirare il CD dell’ecografia",
    "dove": "Poliambulatorio San Marco",
-   "note": "Pronto dal 2 settembre.",
+   "note": "Il referto è arrivato; le immagini su CD sono pronte dal 2 dicembre.",
    "porta": "",
    "fatto": false,
    "ora": "",
@@ -4032,17 +4032,47 @@
  "medici": [
   {
    "id": "med_demo1",
-   "nome": "Dott.ssa Laura Esempio",
+   "nome": "Dott. Paolo Rinaldi",
    "specialita": "Cardiologia",
    "tel": "02 0000001",
    "cell": "",
    "email": "studio.esempio@esempio.it",
    "sito": "",
    "indirizzo": "Via di Prova 1, Milano",
-   "struttura": "Poliambulatorio di prova",
+   "struttura": "Centro cardiologico Verdi",
    "strutturaIndirizzo": "Via di Prova 1, Milano",
    "strutturaTel": "02 0000002",
    "orari": "lun-ven 9-13",
+   "note": "Profilo inventato per le prove"
+  },
+  {
+   "id": "med_demo2",
+   "nome": "Dott.ssa Elena Bassi",
+   "specialita": "Neurologia",
+   "tel": "02 0000003",
+   "cell": "",
+   "email": "",
+   "sito": "",
+   "indirizzo": "Via di Prova 3, Milano",
+   "struttura": "Centro cefalee",
+   "strutturaIndirizzo": "Via di Prova 3, Milano",
+   "strutturaTel": "02 0000004",
+   "orari": "mar e gio 14-18",
+   "note": "Profilo inventato per le prove"
+  },
+  {
+   "id": "med_demo3",
+   "nome": "Dott.ssa Anna Ferri",
+   "specialita": "Radiologia",
+   "tel": "02 0000005",
+   "cell": "",
+   "email": "",
+   "sito": "",
+   "indirizzo": "Via di Prova 5, Milano",
+   "struttura": "Poliambulatorio San Marco",
+   "strutturaIndirizzo": "Via di Prova 5, Milano",
+   "strutturaTel": "02 0000006",
+   "orari": "lun-sab 8-12",
    "note": "Profilo inventato per le prove"
   }
  ],

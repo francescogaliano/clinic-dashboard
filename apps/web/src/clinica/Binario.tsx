@@ -13,6 +13,7 @@
  * si spegne; un passo da portare resta acceso anche se sta su un ramo. Il pannello del passo si apre
  * dal foglio («Apri il passo»).
  */
+import { chiedi } from './Conferma';
 import { FoglioPrenotato } from './Impegno';
 import { FoglioQuando } from './Evento';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
@@ -118,7 +119,7 @@ function sotto(r: Riga, c: Comuni): { testo: string; da?: string; stato?: string
   }
   if (n.tipo === 'impegno') {
     const s = n.s, t = TIPI_EVENTO[s.tipo]?.eti.toLowerCase() ?? '';
-    const q = s.data ? `${gg(s.data) < 0 ? 'era il' : 'il'} ${corto(s.data)}` : s.entro ? `entro il ${corto(s.entro)}` : 'da fissare';
+    const q = s.data ? `${gg(s.data) < 0 ? 'era il' : 'il'} ${corto(s.data)}` : s.entro ? `entro il ${corto(s.entro)}` : 'da prenotare';
     return { testo: `${t} · ${q}`, da, stato: s.data && gg(s.data) < 0 ? 'in ritardo' : undefined };
   }
   if (n.tipo === 'terapia') return { testo: 'cura', da };
@@ -132,7 +133,7 @@ const colNodo = (n: Nodo) => (n.tipo === 'terapia' ? 'var(--terapia)' : colTipo(
 
 /** L'esito di un passo chiesto, così com'è registrato: mai un giudizio (regola 5). */
 function esitoDi(n: Nodo, c: Comuni): { testo?: string; nota: string; aperto?: boolean } {
-  if (n.tipo === 'impegno') return { nota: n.s.data ? `ancora da fare · il ${corto(n.s.data)}` : n.s.entro ? `ancora da fare · entro il ${corto(n.s.entro)}` : 'ancora da fare · da fissare', aperto: true };
+  if (n.tipo === 'impegno') return { nota: n.s.data ? `ancora da fare · il ${corto(n.s.data)}` : n.s.entro ? `ancora da fare · entro il ${corto(n.s.entro)}` : 'ancora da fare · da prenotare', aperto: true };
   if (n.tipo !== 'evento') return { nota: '' };
   const e = n.ev, d = c.d;
   if (e.data > oggiIso()) return { nota: 'data nel futuro', aperto: true };
@@ -230,9 +231,9 @@ function FoglioPasso({ r, catena, visita, chiesti, c, scegli, apri, chiudi, azio
           <button type="button" style={{ ['--a' as string]: 'var(--imaging)' } as CSSProperties} onClick={az.sposta}><i aria-hidden="true">↪</i>Cambia da dove nasce</button>
           <button type="button" style={{ ['--a' as string]: 'var(--visita)' } as CSSProperties} onClick={() => (n.tipo === 'terapia' ? (chiudi(), modificaNodo(n, c)) : setQuando(true))}><i aria-hidden="true">✎</i>{n.tipo === 'terapia' ? 'Modifica' : 'Quando e dove'}</button>
           {n.tipo === 'impegno' && !n.s.fatto ? <button type="button" style={{ ['--a' as string]: 'var(--esame)' } as CSSProperties} onClick={() => fai(azioni.fatto(n.s.id))}><i aria-hidden="true">✓</i>Segna fatto</button>
-            : n.tipo === 'evento' ? <button type="button" style={{ ['--a' as string]: 'var(--terapia)' } as CSSProperties} onClick={() => { if (confirm(`«${n.ev.tit || 'Questo passo'}» torna da fare in agenda. Va bene?`)) fai(azioni.daFare(n.ev.id)); }}><i aria-hidden="true">↺</i>Segna da fare</button>
+            : n.tipo === 'evento' ? <button type="button" style={{ ['--a' as string]: 'var(--terapia)' } as CSSProperties} onClick={() => { void chiedi('Torna da fare?', `«${n.ev.tit || 'Questo passo'}» torna da fare in agenda: la registrazione si toglie dall'archivio.`, { si: 'Sì, torna da fare' }).then((ok) => { if (ok) fai(azioni.daFare(n.ev.id)); }); }}><i aria-hidden="true">↺</i>Segna da fare</button>
             : <button type="button" style={{ ['--a' as string]: 'var(--nota)' } as CSSProperties} onClick={az.menu}><i aria-hidden="true">⋯</i>Altro</button>}
-          {api ? <button type="button" style={{ ['--a' as string]: 'var(--male, #DE8168)' } as CSSProperties} onClick={() => { if (confirm(`Eliminare «${titolo(n)}»? Non si può annullare.`)) fai(azioni.elimina(api[0]!, api[1]!)); }}><i aria-hidden="true">🗑</i>Elimina</button>
+          {api ? <button type="button" style={{ ['--a' as string]: 'var(--male, #DE8168)' } as CSSProperties} onClick={() => { void chiedi(`Eliminare «${titolo(n)}»?`, 'Non si può annullare. Usalo solo per una cosa inserita per errore.', { si: 'Elimina', rosso: true }).then((ok) => { if (ok) fai(azioni.elimina(api[0]!, api[1]!)); }); }}><i aria-hidden="true">🗑</i>Elimina</button>
             : <button type="button" style={{ ['--a' as string]: 'var(--nota)' } as CSSProperties} onClick={az.menu}><i aria-hidden="true">⋯</i>Altro</button>}
         </div>)}
       {quando && n.tipo === 'impegno' && <FoglioPrenotato s={n.s} c={c} chiudi={() => { setQuando(false); chiudi(); }} />}
@@ -382,9 +383,9 @@ function MenuAzioni({ n, c, chiudi, apri, sposta }: { n: Nodo; c: Comuni; chiudi
     { ico: '✎', t: 'Modifica tutto', s: 'il modulo con tutti i campi', f: () => { chiudi(); modificaNodo(n, c); } },
     ...(n.tipo === 'impegno' && !n.s.fatto ? [{ ico: '✓', t: 'Segna fatto', s: 'oggi', f: () => fai(azioni.fatto(n.s.id)) }] : []),
     ...(n.tipo === 'evento' ? [{ ico: '↩', t: n.ev.tipo === 'visita' ? 'Non è stata fatta' : 'Non è stato fatto', s: 'torna da fare, in agenda',
-      f: () => { if (confirm(`«${n.ev.tit || 'Questo passo'}» torna da fare in agenda. Va bene?`)) fai(azioni.daFare(n.ev.id)); } }] : []),
+      f: () => { void chiedi('Torna da fare?', `«${n.ev.tit || 'Questo passo'}» torna da fare in agenda: la registrazione si toglie dall'archivio.`, { si: 'Sì, torna da fare' }).then((ok) => { if (ok) fai(azioni.daFare(n.ev.id)); }); } }] : []),
     { ico: '›', t: 'Apri il passo', s: 'tutto quello che c’è, anche «è un doppione»', f: apri },
-    ...(x ? [{ ico: '🗑', t: 'Elimina', s: 'chiede conferma', rosso: true, f: () => { if (confirm(`Eliminare «${titolo(n)}»? Non si può annullare.`)) fai(azioni.elimina(x[0]!, x[1]!)); } }] : []),
+    ...(x ? [{ ico: '🗑', t: 'Elimina', s: 'chiede conferma', rosso: true, f: () => { void chiedi(`Eliminare «${titolo(n)}»?`, 'Non si può annullare. Usalo solo per una cosa inserita per errore.', { si: 'Elimina', rosso: true }).then((ok) => { if (ok) fai(azioni.elimina(x[0]!, x[1]!)); }); } }] : []),
   ];
   return (
     <FoglioBasso titolo={titolo(n)} chiudi={chiudi}>

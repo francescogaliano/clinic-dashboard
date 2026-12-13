@@ -4,6 +4,7 @@
  * si apre la sua pagina: la linea in verticale, i passi fatti sopra, «oggi», i passi
  * da fare sotto. Il nome di un percorso è facoltativo.
  */
+import { chiedi } from './Conferma';
 import { esitoAtteso } from './Esito';
 import { DiarioElenco, diarioDi, diarioSciolto, riassunto } from './Diario';
 
@@ -97,7 +98,7 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
   for (const e of eventi) for (const o of [e.origine_id, ...e.anche_da]) { const q = o ? di.get(o) : undefined; if (altro(q)) incroci.add(nomeDi(q, d)); }
   for (const x of d.eventi) if (eventi.some((e) => x.anche_da.includes(e.id))) { const q = di.get(x.id); if (altro(q)) incroci.add(nomeDi(q, d)); }
   const quando = (x: Impegno) => (x.data ? `${corto(x.data)} · ${gg(x.data) < 0 ? `in ritardo di ${-gg(x.data)} ${-gg(x.data) === 1 ? 'giorno' : 'giorni'}` : fraQuanto(x.data)}`
-    : x.entro ? `entro ${corto(x.entro)} · da fissare` : 'da fissare');
+    : x.entro ? `entro ${corto(x.entro)} · da prenotare` : 'da prenotare');
   const colTipo = (t: string) => TIPI_EVENTO[t]?.colore ?? 'var(--ink-3)';
   const diario = diarioDi(p, c);
   const attese = eventi.map((e) => esitoAtteso(e, d)).filter((x): x is NonNullable<typeof x> => x !== null);
@@ -172,7 +173,7 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
             <b>{[r.ep ? `${r.ep} ${r.ep === 1 ? 'episodio' : 'episodi'}` : null, r.ter ? `${r.ter} ${r.ter === 1 ? 'cambio' : 'cambi'} di terapia` : null].filter(Boolean).join(' · ')}</b></span>
             <em>{r.ultimo ? <>l'ultimo<br />{lungo(r.ultimo.data)}</> : null}</em></span>); })()}
         {prossimo ? <span className={`ml-r prossimo${tardi ? ' tardi' : ''}`}><i aria-hidden="true">{tardi ? '!' : '→'}</i><span><small>Prossimo</small><b>{prossimo.tit}</b></span>
-          <em>{prossimo.data ? (tardi ? `in ritardo di ${-gg(prossimo.data)} gg` : <>{lungo(prossimo.data)}<br />{fraQuanto(prossimo.data)}</>) : prossimo.entro ? <>da fissare<br />entro {lungo(prossimo.entro)}</> : 'da fissare'}</em></span>
+          <em>{prossimo.data ? (tardi ? `in ritardo di ${-gg(prossimo.data)} gg` : <>{lungo(prossimo.data)}<br />{fraQuanto(prossimo.data)}</>) : prossimo.entro ? <>da prenotare<br />entro {lungo(prossimo.entro)}</> : 'da prenotare'}</em></span>
           : st.tipo === 'concluso' ? <span className="ml-r chiuso"><i aria-hidden="true">■</i><span><small>Concluso</small><b>{lungo(st.concluso)}</b></span></span>
           : <span className="ml-r vuoto"><i aria-hidden="true">·</i><span><small>Prossimo</small><b>niente in programma</b></span></span>}
       </span>
@@ -188,7 +189,7 @@ function RigaImpegno({ s, c }: { s: Impegno; c: Comuni }) {
   const g = s.data ? gg(s.data) : null;
   const passo = passoBreve(s);
   const quando = s.data ? (g! < 0 ? `in ritardo di ${-g!} ${g === -1 ? 'giorno' : 'giorni'}` : [s.ora, s.dove].filter(Boolean).join(' · ') || fraQuanto(s.data))
-    : s.entro ? `da fissare, entro ${corto(s.entro)}` : 'da fissare';
+    : s.entro ? `da prenotare, entro ${corto(s.entro)}` : 'da prenotare';
   return (
     <Premibile cosa={{ tipo: 'impegno', id: s.id }} c={c} className="tf-riga" style={{ ['--c' as string]: g !== null && g < 0 ? 'var(--male)' : t.colore }} onClick={() => c.vai('agenda', s.id)}>
       {s.data ? <Data iso={s.data} rosso={g! < 0} /> : <span className="tf-ico" aria-hidden="true">{t.icona}</span>}
@@ -317,7 +318,7 @@ export function PercorsoPagina({ c, radice, chiudi, nelPannello }: { c: Comuni; 
           <button type="button" className="bin-adesso" onClick={() => vai('agenda', s.id)}>
             <span className="tf-lab">Adesso</span>
             <b>{s.tit}</b>
-            <small>{s.data ? `il ${corto(s.data)}` : s.entro ? `entro il ${corto(s.entro)}` : 'da fissare'}{da ? ` · chiesto ${da.tipo === 'visita' ? 'alla visita' : `da «${da.tit}»`} del ${corto(da.data)}` : ''}</small>
+            <small>{s.data ? `il ${corto(s.data)}` : s.entro ? `entro il ${corto(s.entro)}` : 'da prenotare'}{da ? ` · chiesto ${da.tipo === 'visita' ? 'alla visita' : `da «${da.tit}»`} del ${corto(da.data)}` : ''}</small>
             {m && !m.titolo.startsWith('«') && <small className="bin-adesso-m">{m.titolo}</small>}
             <span className="tf-vai" aria-hidden="true">›</span>
           </button>
@@ -336,7 +337,7 @@ export function PercorsoPagina({ c, radice, chiudi, nelPannello }: { c: Comuni; 
         </button>
         {unioni.map((u) => (
           <button key={u.id} type="button" className="tf-riga" onClick={() => {
-            if (confirm(`Separare di nuovo «${titoloDi(u.ramo_id)}» da questo percorso? Torna com'era prima dell'unione.`)) void esegui(azioni.separaPercorsi(u.id));
+            void chiedi('Separare di nuovo?', `«${titoloDi(u.ramo_id)}» torna un percorso a sé, com'era prima dell'unione.`, { si: 'Separa' }).then((ok) => { if (ok) void esegui(azioni.separaPercorsi(u.id)); });
           }}>
             <span className="tf-ico" aria-hidden="true">↶</span><span className="tf-t"><b>Separa di nuovo «{titoloDi(u.ramo_id)}»</b><small>unito il {corto(u.creato)}; si può separare per 30 giorni</small></span><span className="tf-vai" aria-hidden="true">›</span>
           </button>
@@ -345,7 +346,7 @@ export function PercorsoPagina({ c, radice, chiudi, nelPannello }: { c: Comuni; 
           ? <button type="button" className="tf-riga" onClick={() => void esegui(azioni.concludiPercorso(d.profilo.id, p.radice.id, false))}>
               <span className="tf-ico" aria-hidden="true">↺</span><span className="tf-t"><b>Riapri il percorso</b><small>torna fra quelli aperti</small></span></button>
           : st.tipo === 'attesa' && <button type="button" className="tf-riga" onClick={() => void esegui(azioni.concludiPercorso(d.profilo.id, p.radice.id, true))}>
-              <span className="tf-ico" aria-hidden="true">✓</span><span className="tf-t"><b>Il percorso è concluso</b><small>non c'è più niente da fare; si potra' riaprire</small></span></button>}
+              <span className="tf-ico" aria-hidden="true">✓</span><span className="tf-t"><b>Il percorso è concluso</b><small>non c'è più niente da fare; si potrà riaprire</small></span></button>}
       </section>}
     </div>
   );
@@ -383,10 +384,10 @@ export function CollegaPercorso({ c, radice, chiudi }: { c: Comuni; radice: stri
         {testa}
         <h2 className="tf-titolo">Collega a un altro percorso</h2>
         <p className="tf-nota" style={{ marginTop: 0 }}>«{titolo(p)}» · dal {corto(p.dal)}</p>
-        <div className="tf-sez"><span className="tf-lab">Con quale?</span></div>
+        <div className="tf-sez"><span className="tf-lab">1 · Con quale? Tocca la sua linea</span></div>
         {!altri.length && <p className="empty">Non ci sono altri percorsi.</p>}
         {altri.map((x) => <LineaMetro key={x.radice.id} p={x} c={c} apri={(id) => { setAltro(id); setErrore(undefined); }} scelto={altro === x.radice.id} />)}
-        <div className="tf-sez"><span className="tf-lab">Come sono legati?</span></div>
+        <div className="tf-sez"><span className="tf-lab">2 · Come sono legati?</span></div>
         <div className="cp-modi" role="radiogroup" aria-label="Come sono legati">
           <button type="button" role="radio" aria-checked={modo === 'stesso'} onClick={() => { setModo('stesso'); setErrore(undefined); }}>
             <i aria-hidden="true" /><span><b>Sono lo stesso percorso</b><small>Diventano uno solo, in ordine di data: per esempio una visita ortopedica e una fisiatrica per la stessa spalla.</small></span></button>
@@ -462,7 +463,7 @@ export function CollegaPercorso({ c, radice, chiudi }: { c: Comuni; radice: stri
     <div className="tf tf-pagina cp">
       {testa}
       <h2 className="tf-titolo">Quale passo hanno in comune?</h2>
-      <p className="tf-nota" style={{ marginTop: 0 }}>Il passo restera' dov'è e comparira' anche nell'altro percorso.</p>
+      <p className="tf-nota" style={{ marginTop: 0 }}>Il passo resterà dov'è e comparirà anche nell'altro percorso.</p>
       {errore && <p className="alrt" role="alert">{errore}</p>}
       <button type="button" className="tf-riga cp-nuovo" onClick={() => {
         const a = ultimoPrima(p, null), b = ultimoPrima(q, null);

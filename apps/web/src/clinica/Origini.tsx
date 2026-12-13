@@ -140,8 +140,8 @@ export function FoglioNasceDa({ d, titolo, ora, escludi, data, primo, salva, chi
         <div className="nd-scelti" aria-label="Nasce da">
           {scelti.length ? scelti.map((id, i) => { const e = ev(id); const p = di.get(id); return (
             <div key={id} className={`nd-chip${i === 0 ? ' princ' : ''}`}>
-              <span><b>{e?.tit || 'passo'}</b><small>{e ? corto(e.data) : ''}{p && p.membri.length > 1 ? (p.radice.id === primo ? ' · in questo percorso' : ` · altro percorso: «${nomeDi(p, d)}»`) : ''}{i === 0 ? ' · qui si attacca' : ' · compare anche lì'}</small></span>
-              {i > 0 && <button type="button" className="tf-link" onClick={() => setScelti([id, ...scelti.filter((x) => x !== id)])}>rendi principale</button>}
+              <span><b>{e?.tit || 'passo'}</b><small>{e ? corto(e.data) : ''}{p && p.membri.length > 1 ? (p.radice.id === primo ? ' · in questo percorso' : ` · altro percorso: «${nomeDi(p, d)}»`) : ''}{i === 0 ? ' · viene dopo questo' : ' · compare anche lì'}</small></span>
+              {i > 0 && <button type="button" className="tf-link" onClick={() => setScelti([id, ...scelti.filter((x) => x !== id)])}>metti per primo</button>}
               <button type="button" className="nd-x" aria-label={`Togli ${e?.tit ?? ''}`} onClick={() => tog(id)}>✕</button>
             </div>); })
             : <p className="nd-vuoto">Non nasce da niente: apre un percorso suo.</p>}
@@ -152,8 +152,8 @@ export function FoglioNasceDa({ d, titolo, ora, escludi, data, primo, salva, chi
           const pr = scelti[0] ? ev(scelti[0]) : null;
           if (!scelti.length) return null;
           return <p className={`nd-sintesi${perc.length > 1 ? ' cross' : ''}`}>{perc.length > 1
-            ? <>Nasce da <b>{perc.length} percorsi</b>: compare in {perc.map((x) => `«${nomeDi(x, d)}»`).join(' e ')}. Sul binario si attacca sotto «{pr?.tit}»; negli altri compare come passo in comune.</>
-            : <>Nasce {scelti.length > 1 ? `da ${scelti.length} passi ` : ''}nello stesso percorso{perc[0] ? ` «${nomeDi(perc[0], d)}»` : ''}: si attacca sotto «{pr?.tit}».</>}</p>;
+            ? <>Nasce da <b>{perc.length} percorsi</b>: compare in {perc.map((x) => `«${nomeDi(x, d)}»`).join(' e ')}. Nel percorso viene dopo «{pr?.tit}»; negli altri compare come passo in comune.</>
+            : <>Nasce {scelti.length > 1 ? `da ${scelti.length} passi ` : ''}nello stesso percorso{perc[0] ? ` «${nomeDi(perc[0], d)}»` : ''}: viene dopo «{pr?.tit}».</>}</p>;
         })()}
         <div className="origini-cerca"><input value={testo} onChange={(e) => setTesto(e.target.value)} placeholder="🔍 Cerca: titolo, data, luogo…" aria-label="Cerca un passo" /></div>
         {ordinati.map(({ p, ev: lista }) => (

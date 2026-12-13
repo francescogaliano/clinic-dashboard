@@ -5,7 +5,7 @@
 import { PassoEsito, esitoAtteso } from './Esito';
 import { useEffect, useState } from 'react';
 import { ICONE_MODALITA, NOMI_MODALITA, type Evento, type Impegno } from '@quadro/shared';
-import { TIPI_EVENTO, corto, gg, giorno, type Aree } from './comuni';
+import { TIPI_EVENTO, corto, gg, giorno, type Aree, oggiIso } from './comuni';
 import type { Comuni } from './Quadro';
 import { azioni, type Dati } from './dati';
 import { nomeDi, percorsi, percorsoDi } from './Percorsi';
@@ -26,7 +26,7 @@ const tipoStoria = (t: string) => ((TIPI_STORIA as readonly string[]).includes(t
    succede e cosa viene dopo) e «Archivio» (visite ed esami, documenti: cio' che si è conservato). */
 type Vista = 'elenco' | 'mappa' | 'tempo' | 'esami' | 'documenti';
 const VISTE = {
-  percorsi: [['elenco', '🧭', 'Percorsi'], ['tempo', '📅', 'Calendario']],
+  percorsi: [['elenco', '🧭', 'Percorsi'], ['tempo', '🗓️', 'Calendario']],
   archivio: [['esami', '🩻', 'Visite ed esami'], ['documenti', '📄', 'Documenti']],
 } as const;
 export type Gruppo = keyof typeof VISTE;
@@ -82,8 +82,9 @@ export function Storia(c: Comuni & { gruppo: Gruppo }) {
   if (vista === 'esami') return <>{scambio}<Esami {...c} /></>;
   if (vista === 'documenti') return <>{scambio}<Documenti {...c} fuoco={fuoco?.startsWith('doc:') ? fuoco.slice(4) : undefined} /></>;
   /* «Calendario»: sopra l'area (un foglio dal basso), sotto «Elenco · Corsie per area»; uguale ovunque */
+  /* gli stessi conti delle corsie e del mese: ciò che è registrato e ciò che ha un giorno davanti, per ogni area che lo riguarda */
   const conta = new Map<string, number>();
-  for (const x of [...d.eventi, ...d.agenda.filter((s) => !s.fatto)]) for (const a of x.aree.slice(0, 1)) conta.set(a, (conta.get(a) ?? 0) + 1);
+  for (const x of [...d.eventi, ...d.agenda.filter((s) => !s.fatto && s.data && s.data >= oggiIso())]) for (const a of new Set(x.aree)) conta.set(a, (conta.get(a) ?? 0) + 1);
   return (
     <>
       {scambio}
@@ -308,7 +309,7 @@ export function DettaglioEvento({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi
 
       {(figli.length > 0 || prescritti.length > 0 || terapie.length > 0 || condizioni.length > 0) && <section className="dt-sez"><h3>Prossimi passi</h3><div className="dt-lista">
         {figli.map((x) => <Rimando key={x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '•'} col={TIPI_EVENTO[x.tipo]?.colore} tit={x.tit} sotto={`${TIPI_EVENTO[x.tipo]?.eti ?? ''} · ${corto(x.data)}`} onClick={() => vai('storia', x.id)} />)}
-        {prescritti.map((x) => <Rimando key={x.id} ico="⏳" col="var(--terapia)" tratteggio tit={x.tit} sotto={x.data ? `fissato il ${corto(x.data)}` : `da fissare${x.entro ? ` · entro ${corto(x.entro)}` : ''}`} onClick={() => vai('agenda', x.id)} />)}
+        {prescritti.map((x) => <Rimando key={x.id} ico="⏳" col="var(--terapia)" tratteggio tit={x.tit} sotto={x.data ? `fissato il ${corto(x.data)}` : `da prenotare${x.entro ? ` · entro ${corto(x.entro)}` : ''}`} onClick={() => vai('agenda', x.id)} />)}
         {terapie.map((f) => <Rimando key={f.id} ico="💊" col="var(--terapia)" tit={f.nome} sotto={['terapia avviata', f.dose, f.freq].filter(Boolean).join(' · ')} onClick={() => vai('farmaco', f.id)} />)}
         {condizioni.map((x) => <Rimando key={x.id} ico="⚕" col="var(--male)" tit={x.nome} sotto="diagnosi indicata qui" onClick={() => modifica('condizioni', x.id)} />)}
       </div></section>}
@@ -343,7 +344,7 @@ function Catena({ e, d, vai, modifica }: { e: Evento; d: Dati } & Pick<Comuni, '
       {figli.length > 0 && <div style={fila}>{eti('↓ ha portato a')}{figli.map(pill)}</div>}
       {prescritti.length > 0 && <div style={fila}>{eti('⏳ prescritti')}{prescritti.map((s) => (
         <button key={s.id} className="icon" onClick={() => modifica('agenda', s.id)} style={{ fontSize: 12, color: 'var(--ink-2)', background: 'var(--panel)', border: '1px dashed var(--line)', borderRadius: 20, padding: '2px 9px' }}>
-          {s.tit} <span style={{ color: 'var(--ink-3)' }}>{s.data ? corto(s.data) : `da fissare${s.entro ? `, entro ${corto(s.entro)}` : ''}`}</span></button>))}</div>}
+          {s.tit} <span style={{ color: 'var(--ink-3)' }}>{s.data ? corto(s.data) : `da prenotare${s.entro ? `, entro ${corto(s.entro)}` : ''}`}</span></button>))}</div>}
       {terapie.length > 0 && <div style={fila}>{eti('💊 terapia')}{terapie.map((f) => (
         <button key={f.id} className="icon" onClick={() => vai('cure', f.id)} style={{ fontSize: 12, color: 'var(--terapia)', background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 20, padding: '2px 9px' }}>
           {f.nome} <span style={{ color: 'var(--ink-3)', fontWeight: 400 }}>{[f.dose, f.freq].filter(Boolean).join(' ')}</span></button>))}</div>}

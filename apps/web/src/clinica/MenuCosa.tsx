@@ -3,6 +3,7 @@
  * binario (13/12/2026). Un tocco normale resta «apri». Le azioni sono quelle che servono più spesso;
  * tutto il resto è nel pannello che si apre con «Apri».
  */
+import { chiedi } from './Conferma';
 import { useRef, useState, type ReactNode } from 'react';
 import { azioni } from './dati';
 import { FoglioBasso } from './Telefono';
@@ -29,8 +30,8 @@ export function MenuCosa({ cosa, c, chiudi }: { cosa: QualeCosa; c: Comuni; chiu
       { ico: '✎', t: 'Quando e dove', s: s ? 'prenotato o da prenotare, giorno, posto' : 'giorno, posto, medico', f: () => setFoglio('quando') },
       ...(s && !s.fatto ? [{ ico: '✓', t: 'Segna fatto', s: 'oggi', f: () => fai(azioni.fatto(s.id)) }] : []),
       ...(ev ? [{ ico: '↩', t: ev.tipo === 'visita' ? 'Non è stata fatta' : 'Non è stato fatto', s: 'torna da fare, in agenda',
-        f: () => { if (confirm(`«${tit}» torna da fare in agenda. Va bene?`)) fai(azioni.daFare(ev.id)); } }] : []),
-      { ico: '🗑', t: 'Elimina', s: 'chiede conferma', rosso: true, f: () => { if (confirm(`Eliminare «${tit}»? Non si può annullare.`)) fai(azioni.elimina(ev ? 'eventi' : 'agenda', cosa.id)); } },
+        f: () => { void chiedi('Torna da fare?', `«${tit}» torna da fare in agenda: la registrazione si toglie dall'archivio.`, { si: 'Sì, torna da fare' }).then((ok) => { if (ok) fai(azioni.daFare(ev.id)); }); } }] : []),
+      { ico: '🗑', t: 'Elimina', s: 'chiede conferma', rosso: true, f: () => { void chiedi(`Eliminare «${tit}»?`, ev ? 'Non si può annullare. Usalo solo per una cosa inserita per errore.' : 'Non si può annullare. Usalo solo per una cosa inserita per errore; se non si farà più, aprila e scegli «Non si farà più»: resta nello storico.', { si: 'Elimina', rosso: true }).then((ok) => { if (ok) fai(azioni.elimina(ev ? 'eventi' : 'agenda', cosa.id)); }); } },
     ] : []),
   ];
   return (

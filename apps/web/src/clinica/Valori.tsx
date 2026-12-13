@@ -147,9 +147,13 @@ export function ValorePagina({ s, c, chiudi, nelPannello }: { s: Serie; c: Comun
   const { aree, puoScrivere } = c;
   const unioni = useFusioni(c).filter((f) => f.verso_id === s.a.id);
   const u = s.misure.at(-1)!;
-  const rif = intervallo(u);
+  /* l'intervallo dell'ultimo referto che lo riporta (prova del 13/12: «nessun intervallo» se mancava solo nell'ultimo) */
+  const conRif = [...s.misure].reverse().find((m) => intervallo(m));
+  const rif = conRif ? intervallo(conRif) : '';
   const area = s.a.aree[0];
   const pannello = c.d.pannelli.find((p) => p.righe.some((r) => r.analita_id === s.a.id));
+  /* le misure di un referto già portato a un medico: una visita nasce da quel referto */
+  const portati = new Set(s.misure.filter((m) => m.evento_id && c.d.eventi.some((e) => e.origine_id === m.evento_id && e.tipo === 'visita')).map((m) => m.id));
   /* un punto del grafico scelto: la sua riga si evidenzia e, se non si vede, scorre fin sotto al
      grafico (che resta fermo in alto); niente salti se è già in vista */
   const [sel, setSel] = useState<string | null>(null);
@@ -179,8 +183,9 @@ export function ValorePagina({ s, c, chiudi, nelPannello }: { s: Serie; c: Comun
       {s.a.comune && <p className="tf-foglio-sotto" style={{ padding: 0 }}>{s.a.nome}</p>}
       {s.a.spiega && <div className="tf-spiega-c"><TestoLungo testo={s.a.spiega} righe={3} /></div>}
       <div className="tf-ultimo"><b>{mostra(u)}</b><span>{s.um}</span><small>ultimo, {corto(u.data)}</small></div>
-      <div className="tf-grafico fisso"><GraficoPunti s={s} sel={sel} scegli={scegli} /></div>
-      <p className="tf-nota">{rif ? <>Fascia grigia: {rif} {s.um}, dall’ultimo referto</> : 'Nessun intervallo sul referto'} <Info titolo="La fascia grigia">{rif ? <>La fascia grigia è l’intervallo stampato dal laboratorio sull’ultimo referto ({rif} {s.um}). Laboratori diversi possono usare intervalli diversi.</> : 'Il laboratorio non ha indicato un intervallo.'} Quadro non giudica i valori: per capire cosa significano, chiedi al medico.</Info></p>
+      <div className="tf-grafico fisso"><GraficoPunti s={s} sel={sel} scegli={scegli} portati={portati} rifDa={conRif} /></div>
+      {portati.size > 0 && <p className="tf-nota"><i className="gp-leg-portato" aria-hidden="true" /> cerchio blu: il referto è stato portato a una visita</p>}
+      <p className="tf-nota">{rif ? <>Fascia grigia: {rif} {s.um}, dal referto del {corto(conRif!.data)}</> : 'Nessun intervallo sui referti'} <Info titolo="La fascia grigia">{rif ? <>La fascia grigia è l’intervallo stampato dal laboratorio sull’ultimo referto ({rif} {s.um}). Laboratori diversi possono usare intervalli diversi.</> : 'Il laboratorio non ha indicato un intervallo.'} Quadro non giudica i valori: per capire cosa significano, chiedi al medico.</Info></p>
       {s.misure.some((m) => m.orig) && <p className="nota-conv">Tutte in {s.um}. I punti vuoti erano in {[...new Set(s.misure.filter((m) => m.orig).map((m) => m.orig!.um))].join(', ')} e sono stati convertiti: stessa grandezza, solo una moltiplicazione.</p>}
       {puoScrivere && unioni.map((f) => <SeparaDiNuovo key={f.id} c={c} f={f} />)}
       <div className="tf-sez" style={{ padding: '18px 0 6px' }}><span className="tf-lab">Tutte le misure · {s.misure.length}</span></div>
@@ -381,7 +386,7 @@ function Dettaglio({ s, c }: { s: Serie; c: Comuni }) {
 
 /* Il grafico della pagina di un valore: disegnato alla larghezza vera (niente stiramento), con le
    date in proporzione al tempo e i punti toccabili. Nessun colore che giudichi (regola 5). */
-function GraficoPunti({ s, sel, scegli }: { s: Serie; sel: string | null; scegli: (id: string) => void }) {
+function GraficoPunti({ s, sel, scegli, portati, rifDa }: { s: Serie; sel: string | null; scegli: (id: string) => void; portati?: Set<string>; rifDa?: Pick<Misura, 'min' | 'max'> | undefined }) {
   const box = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(0);
   useEffect(() => {
@@ -391,9 +396,9 @@ function GraficoPunti({ s, sel, scegli }: { s: Serie; sel: string | null; scegli
     return () => o.disconnect();
   }, []);
   if (s.a.tipo === 'testo' || s.misure.every((m) => m.valore === null)) return <p style={{ fontSize: 13, color: 'var(--ink-3)', marginTop: 10 }}>Parametro scritto, senza grafico.</p>;
-  const H = 150, pl = 14, pr = 14, pt = 26, pb = 24;
+  const H = 160, pl = 44, pr = 16, pt = 26, pb = 24;
   const ms = s.misure.filter((m) => m.valore !== null);
-  const u = ms.at(-1)!;
+  const u = rifDa ?? ms.at(-1)!;
   const mn = u.min, mx = u.max;
   const tutti = [...ms.map((m) => m.valore!), ...[mn, mx].filter((x): x is number => x !== null)];
   let lo = Math.min(...tutti), hi = Math.max(...tutti);
@@ -403,22 +408,31 @@ function GraficoPunti({ s, sel, scegli }: { s: Serie; sel: string | null; scegli
   const X = (i: number) => (t1 === t0 ? W / 2 : pl + ((t[i]! - t0) / (t1 - t0)) * (W - pl - pr));
   const Y = (v: number) => pt + ((hi - v) / ((hi - lo) || 1)) * (H - pt - pb);
   const banda = mn !== null || mx !== null ? { y1: Y(mx ?? hi), y2: Y(mn ?? lo) } : null;
-  const passo = Math.max(1, Math.ceil(ms.length / Math.max(2, Math.floor(W / 70))));
+  /* le date: mai una sopra l'altra (l'ultima c'è sempre; quella prima, se troppo vicina, si toglie) */
+  const conData: number[] = [];
+  ms.forEach((_, i) => { if (!conData.length || X(i) - X(conData.at(-1)!) >= 46) conData.push(i); });
+  if (ms.length > 1 && conData.at(-1) !== ms.length - 1) { if (X(ms.length - 1) - X(conData.at(-1)!) < 46) conData.pop(); conData.push(ms.length - 1); }
+  /* l'asse dei valori: il più basso e il più alto misurati, e quello a metà */
+  const vmin = Math.min(...ms.map((m) => m.valore!)), vmax = Math.max(...ms.map((m) => m.valore!));
+  const tacche = vmin === vmax ? [vmin] : [vmin, (vmin + vmax) / 2, vmax];
   const iSel = ms.findIndex((m) => m.id === sel);
   return (
     <div ref={box} className="gp">
       {W > 0 && <svg width={W} height={H} role="img" aria-label={`Andamento: ${ms.map((m) => `${corto(m.data)} ${numero(m.valore)}`).join(', ')}`}>
         {banda && <rect x={0} y={Math.max(0, banda.y1)} width={W} height={Math.max(1, banda.y2 - banda.y1)} fill="var(--ink-3)" opacity=".12" />}
+        {tacche.map((v, k) => <g key={k}><line x1={pl - 4} x2={W - pr} y1={Y(v)} y2={Y(v)} stroke="var(--line)" strokeDasharray="3 4" />
+          <text x={pl - 8} y={Y(v) + 4} fontSize="11" fill="var(--ink-3)" textAnchor="end">{numero(Math.round(v * 10) / 10)}</text></g>)}
         <polyline points={ms.map((m, i) => `${X(i).toFixed(1)},${Y(m.valore!).toFixed(1)}`).join(' ')} fill="none" stroke="var(--ink)" strokeWidth="1.6" opacity=".7" />
-        {ms.map((m, i) => (i % passo === 0 || i === ms.length - 1) && (
-          <text key={'d' + m.id} x={X(i)} y={H - 6} fontSize="11" fill="var(--ink-3)" textAnchor={i === 0 && ms.length > 1 ? 'start' : i === ms.length - 1 && ms.length > 1 ? 'end' : 'middle'}>{corto(m.data).slice(0, 5)}</text>))}
+        {conData.map((i) => { const m = ms[i]!; return (
+          <text key={'d' + m.id} x={X(i)} y={H - 6} fontSize="11" fill="var(--ink-3)" textAnchor={i === 0 && ms.length > 1 ? 'start' : i === ms.length - 1 && ms.length > 1 ? 'end' : 'middle'}>{corto(m.data).slice(0, 5)}</text>); })}
         {ms.map((m, i) => {
           const scelto = i === iSel;
           return (
             <g key={m.id} className="gp-p" role="button" tabIndex={0} aria-label={`${corto(m.data)}: ${mostra(m)} ${s.um}`} aria-pressed={scelto}
               onClick={() => scegli(m.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); scegli(m.id); } }}>
               <circle cx={X(i)} cy={Y(m.valore!)} r={16} fill="transparent" />
-              {scelto && <circle cx={X(i)} cy={Y(m.valore!)} r={9} fill="none" stroke="var(--visita)" strokeWidth="2.5" />}
+              {portati?.has(m.id) && <circle cx={X(i)} cy={Y(m.valore!)} r={7.5} fill="none" stroke="var(--visita)" strokeWidth="1.8" />}
+              {scelto && <circle cx={X(i)} cy={Y(m.valore!)} r={10} fill="none" stroke="var(--visita)" strokeWidth="2.5" />}
               <circle cx={X(i)} cy={Y(m.valore!)} r={scelto || i === ms.length - 1 ? 5 : 4} fill={m.orig ? 'var(--paper)' : 'var(--ink)'} stroke="var(--ink)" strokeWidth={m.orig ? 1.6 : 0} />
             </g>
           );
