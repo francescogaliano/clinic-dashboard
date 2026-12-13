@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { DIZIONARIO, VOCE, analizza, normalizza, valida } from '@quadro/shared/normalizzazione';
+import { DIZIONARIO, VOCE, analizza, costruisciIndice, normalizza, preparaSemantico, valida } from '@quadro/shared/normalizzazione';
 import { loincValido } from '@quadro/shared';
 import { misura } from '../../../packages/shared/bench/benchmark';
 
@@ -103,5 +103,36 @@ describe('benchmark', () => {
       expect(m.falsiAccorpamentiAutomatici).toBe(0);
       expect(m.astensioneCorretta).toBe(1);
     }
+  });
+});
+
+describe('motore semantico (con un embedder finto, senza modello)', () => {
+  /* vettori deterministici dalle lettere: bastano a provare il percorso, non la qualita' */
+  const finto = async (testi: string[]) => testi.map((t) => {
+    const v = new Float32Array(16);
+    for (const c of t) v[c.charCodeAt(0) % 16]! += 1;
+    const n = Math.hypot(...v) || 1;
+    return v.map((x) => x / n);
+  });
+  const sempre = (voce: string, nome: string, punteggio = 0.99) => () => [{ voce, nome, punteggio }];
+
+  it('indice e ricerca funzionano nel dispositivo, e l\'indice di un altro dizionario si rifiuta', async () => {
+    const indice = await costruisciIndice(finto, 'finto', '0'.repeat(64));
+    expect(indice.nomi.length).toBeGreaterThan(400);
+    const sem = await preparaSemantico(indice, finto, [{ nome: 'Glicemia' }]);
+    expect(sem(analizza('Glicemia'), { nome: 'Glicemia' })[0]?.punteggio).toBeGreaterThan(0.99);
+    await expect(preparaSemantico({ ...indice, dizionario: 'vecchio' }, finto, [])).rejects.toThrow(/ricalcolato/);
+  });
+  it('il modello propone, ma non supera lettere singole, cifre e parole che cambiano il significato', () => {
+    expect(voce('Vitamina A', 'µg/dL', undefined, { semantico: sempre('vitamina_d', 'vitamina d') }).stato).toBe('UNKNOWN');
+    expect(voce('Vitamina B6', 'µg/L', undefined, { semantico: sempre('vitamina_b12', 'vitamina b12') }).stato).toBe('UNKNOWN');
+    expect(voce('Ferro legato', 'µg/dL', undefined, { semantico: sempre('ferro', 'ferro') }).stato).toBe('UNKNOWN');
+    expect(voce('Colesterolo HDL', 'mg/dL', undefined, { semantico: sempre('ldl', 'colesterolo ldl') }).voce).toBe('hdl');
+    expect(voce('Zuccheri nel sangue', 'mg/dL', undefined, { semantico: sempre('glicemia', 'glicemia') })).toMatchObject({ stato: 'SUGGESTED_MATCH', voce: 'glicemia' });
+  });
+  it('un termine discriminante storpiato: candidati mostrati, nessuna proposta unica', () => {
+    const e = voce('T4 libear', 'ng/dL', undefined, { semantico: sempre('t4_totale', 't4') });
+    expect(e.stato).toBe('AMBIGUOUS');
+    expect(e.voce).toBeNull();
   });
 });

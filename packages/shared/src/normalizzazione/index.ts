@@ -6,3 +6,4 @@
 export * from './testo';
 export * from './dizionario';
 export * from './motore';
+export * from './semantico';

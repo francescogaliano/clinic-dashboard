@@ -1,5 +1,5 @@
 {
- "data": "2026-12-13T18:03:06.443Z",
+ "data": "2026-12-13T18:20:13.482Z",
  "dizionario": "2026.12.13-1",
  "voci": 84,
  "nomi": 511,
@@ -8,7 +8,7 @@
   "sogliaFuzzy": 0.81,
   "margine": 0
  },
- "memoriaHeapMB": 40.774,
+ "memoriaHeapMB": 64.828,
  "risultati": {
   "A": {
    "sviluppo": {
@@ -1103,7 +1103,7 @@
       "candidati": []
      }
     ],
-    "msPerNome": 0.029
+    "msPerNome": 0.023
    },
    "validazione": {
     "casi": 813,
@@ -2557,7 +2557,7 @@
       "candidati": []
      }
     ],
-    "msPerNome": 0.033
+    "msPerNome": 0.026
    }
   },
   "B": {
@@ -2567,14 +2567,14 @@
     "senzaVoce": 65,
     "esatti": 840,
     "esattiGiusti": 840,
-    "suggeriti": 106,
-    "suggeritiGiusti": 106,
+    "suggeriti": 104,
+    "suggeritiGiusti": 104,
     "precisione": 1,
     "precisioneAutomatica": 1,
-    "recall": 0.976,
+    "recall": 0.974,
     "falsiAccorpamentiAutomatici": 0,
     "suggerimentiSbagliati": 0,
-    "mancati": 23,
+    "mancati": 25,
     "astensioneCorretta": 1,
     "top3": 0.976,
     "perTipo": {
@@ -2596,7 +2596,7 @@
      },
      "ocr": {
       "casi": 138,
-      "giusti": 115
+      "giusti": 113
      },
      "nota": {
       "casi": 86,
@@ -2773,12 +2773,32 @@
       "candidati": []
      },
      {
+      "nome": "Antigene prostatico spccifico",
+      "um": "",
+      "atteso": "psa",
+      "stato": "AMBIGUOUS",
+      "voce": null,
+      "candidati": [
+       "psa"
+      ]
+     },
+     {
       "nome": "PSA liebro",
       "um": "ng/mL",
       "atteso": "psa_libero",
       "stato": "UNKNOWN",
       "voce": null,
       "candidati": []
+     },
+     {
+      "nome": "Tempo di trombopllastina parziale attivata",
+      "um": "s",
+      "atteso": "aptt",
+      "stato": "AMBIGUOUS",
+      "voce": null,
+      "candidati": [
+       "aptt"
+      ]
      },
      {
       "nome": "Albumina uriaria",
@@ -2805,7 +2825,7 @@
       "candidati": []
      }
     ],
-    "msPerNome": 0.075
+    "msPerNome": 0.079
    },
    "validazione": {
     "casi": 813,
@@ -3739,7 +3759,7 @@
       "candidati": []
      }
     ],
-    "msPerNome": 0.591
+    "msPerNome": 0.573
    }
   }
  }
