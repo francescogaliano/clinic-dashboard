@@ -179,8 +179,10 @@ export function PercorsoMedicina({ modo, c, personaId, chiudi, fatto, sospendi }
       <p className="gd-sotto">Se scrivi anche com’è fatta (gocce, compresse, sciroppo…), al passo dopo l’unità è già proposta.</p></> },
     unita: { k: 'unita', nome: 'Unità', titolo: 'In cosa si conta?', ok: b.unita ? null : 'Scegli in cosa si conta.', corpo: <>
       <Scelte nome="In cosa si conta" val={b.unita} scegli={(k) => metti({ unita: k })}
-        opz={[...UNITA.filter((u) => u.k === proposta).map((u) => ({ ...u, s: f ? 'da com’è scritta la medicina' : 'proposta dal nome', gruppo: 'Proposta' })), ...UNITA.filter((u) => u.k !== proposta)]} />
-      <p className="gd-sotto">Si chiede una volta sola: da qui in poi ogni quantità è in {unitaNota(b.unita)?.k ?? 'questa unità'}, anche nelle scorte.</p></> },
+        opz={[...UNITA.filter((u) => u.k === proposta).map((u) => ({ ...u, s: f && unitaNota(f.unita) ? 'quella di adesso' : f ? 'da com’è scritta la medicina' : 'proposta dal nome', gruppo: f && unitaNota(f.unita) ? 'Adesso' : 'Proposta' })), ...UNITA.filter((u) => u.k !== proposta)]} />
+      {f && unitaNota(f.unita) && b.unita !== f.unita
+        ? <p className="gd-sotto" style={{ color: 'var(--male)' }}>Cambi l’unità di tutta la medicina (prima: {unitaNota(f.unita)!.k}). Le dosi già segnate restano con i numeri di prima: controlla le scorte dopo.</p>
+        : <p className="gd-sotto">{f ? 'Di solito resta la stessa: è già scelta, vai avanti.' : `Si chiede una volta sola: da qui in poi ogni quantità è in ${unitaNota(b.unita)?.k ?? 'questa unità'}, anche nelle scorte.`}</p>}</> },
     come: { k: 'come', nome: 'Come', titolo: 'Come si prende?', ok: okCome(), corpo:
       <CorpoCome c={c} f={{ id: f?.id ?? '_' }} v={b} aperta={!f} metti={(x) => setB((v) => {
         const nv = { ...v, ...x };
@@ -242,9 +244,10 @@ export function PercorsoMedicina({ modo, c, personaId, chiudi, fatto, sospendi }
   };
 
   /* quali passi, in che ordine */
-  const serveUnita = !f || !unitaNota(f.unita);
+  /* 14/12 (Francesco): anche cambiando, il passo dell'unità c'è sempre, con quella di adesso già scelta */
+  const serveUnita = true;
   const passi: Passo[] = m.k === 'nuova' ? ['cosa', 'unita', 'come', 'quando', 'daquando', 'perche', 'scorta'].map((k) => P[k]!)
-    : [...(serveUnita ? [P.unita!] : []), ...(cosa === 'ritmo' || m.k === 'correggi' ? [P.come!] : []), P.quando!,
+    : [P.unita!, ...(cosa === 'ritmo' || m.k === 'correggi' ? [P.come!] : []), P.quando!,
       ...(m.k === 'cambia' || (m.k === 'correggi' && base) ? [P.daquando!] : []), P.riepilogo!];
   const qui = passi[Math.min(n, passi.length - 1)]!;
 
@@ -263,7 +266,7 @@ export function PercorsoMedicina({ modo, c, personaId, chiudi, fatto, sospendi }
         await fatto(r.id);
         return;
       }
-      if (serveUnita && b.unita !== f!.unita) await azioni.modifica('farmaci', f!.id, { unita: b.unita });
+      if (serveUnita && b.unita && b.unita !== f!.unita) await azioni.modifica('farmaci', f!.id, { unita: b.unita });
       if (m.k === 'cambia') {
         if (f!.fasi.some((x) => x.dal === b.dal)) { setErrore(`C’è già un cambio il ${corto(b.dal)}: scegli un altro giorno, o correggi quello dalla storia.`); setN(passi.findIndex((x) => x.k === 'daquando')); return; }
         await c.esegui(azioni.nuovaFase(f!.id, { dal: b.dal, dose, freq, nota: b.nota.trim(), come: comeOut }));
@@ -292,7 +295,7 @@ export function PercorsoMedicina({ modo, c, personaId, chiudi, fatto, sospendi }
     const adesso = statoDi(f!, faseIl(f!, oggi) ?? null);
     return (
       <div className="pm">
-        <Barra nomi={['Cosa è cambiato', 'Quando e quanto', 'Da quando', 'Riepilogo']} n={0} vai={() => undefined} />
+        <Barra nomi={['Cosa è cambiato', 'Unità', 'Quando e quanto', 'Da quando', 'Riepilogo']} n={0} vai={() => undefined} />
         <div className="pm-adesso"><small>Adesso</small><b>{frase(adesso, d)}</b></div>
         {programmato && base !== programmato && <>
           <div className="pm-programmato">📅 C’è già un cambio programmato: <b>dal {corto(programmato.dal)}, {frase(statoDi(f!, programmato), d)}</b></div>
