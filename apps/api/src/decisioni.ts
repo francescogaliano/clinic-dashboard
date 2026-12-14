@@ -186,10 +186,11 @@ export async function lavoriProgrammati(env: Env, ora = Date.now(), max = 2): Pr
   const cestino = await svuotaCestino(env, ora);
   /* 19 · blocco 6: una copia cifrata del database al giorno */
   let copia: string | null = null;
-  try { copia = await (await import('./copie')).copiaDatabase(env, ora); }
+  let recuperate = 0;
+  try { const cp = await import('./copie'); copia = await cp.copiaDatabase(env, ora); recuperate = await cp.recuperaCopie(env); }
   catch { await registra(db, { utenteId: null, azione: 'modifica', risorsa: 'lavori_programmati', esito: 'errore', dettaglio: { fase: 'copia_database' } }); }
-  if (scadute || pronte.length || cestino || copia) {
-    await registra(db, { utenteId: null, azione: 'modifica', risorsa: 'lavori_programmati', dettaglio: { scadute, eseguite: pronte.length, cestino, copia: Boolean(copia) } });
+  if (scadute || pronte.length || cestino || copia || recuperate) {
+    await registra(db, { utenteId: null, azione: 'modifica', risorsa: 'lavori_programmati', dettaglio: { scadute, eseguite: pronte.length, cestino, copia: Boolean(copia), recuperate } });
   }
   return { scadute, eseguite: pronte.length, cestino, copia };
 }

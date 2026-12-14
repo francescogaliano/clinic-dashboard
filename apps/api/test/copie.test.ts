@@ -45,6 +45,17 @@ describe('copie dei file', () => {
     expect(new TextDecoder().decode(await leggi(chiavi[0]!))).toContain('referto di prova');
   });
 
+  it('i file caricati prima delle copie si recuperano col lavoro programmato', async () => {
+    b.env.COPIE = undefined;
+    const { p } = await prepara();
+    b.env.COPIE = copie.r2;
+    expect([...copie.oggetti.keys()].filter((k) => k.startsWith('file/'))).toEqual([]);
+    await dopoGiorni(b, 0);
+    const k = [...copie.oggetti.keys()].filter((x) => x.startsWith(`file/persone/${p.id}/`));
+    expect(k).toHaveLength(1);
+    expect(new TextDecoder().decode(await leggi(k[0]!))).toContain('referto di prova');
+  });
+
   it('eliminata la persona, le copie dei suoi file spariscono subito', async () => {
     const { c, p } = await prepara();
     await c.del(`/api/persone/${p.id}`, { prova: await codiceConferma(b, c) });

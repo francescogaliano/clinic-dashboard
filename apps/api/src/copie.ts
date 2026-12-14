@@ -71,3 +71,25 @@ export async function copiaDatabase(env: Env, ora = Date.now()): Promise<string 
   await env.COPIE!.put(chiave, await cifra(env.BACKUP_CHIAVE_PUBBLICA!, new TextEncoder().encode(JSON.stringify(dump))));
   return chiave;
 }
+
+/**
+ * I file caricati prima che esistessero le copie (o una copia non riuscita): il lavoro programmato le recupera,
+ * pochi per volta. Solo i file delle persone (non le note di sviluppo).
+ */
+export async function recuperaCopie(env: Env, max = 20): Promise<number> {
+  if (!attive(env)) return 0;
+  let fatti = 0;
+  let cursore: string | undefined;
+  do {
+    const l = await env.FILES.list({ prefix: 'persone/', limit: 500, ...(cursore ? { cursor: cursore } : {}) });
+    for (const o of l.objects) {
+      if (fatti >= max) return fatti;
+      if (await env.COPIE!.head(`file/${o.key}.qcb`)) continue;
+      const f = await env.FILES.get(o.key);
+      if (!f) continue;
+      if (await copiaFile(env, o.key, new Uint8Array(await f.arrayBuffer()))) fatti++;
+    }
+    cursore = l.truncated ? l.cursor : undefined;
+  } while (cursore);
+  return fatti;
+}

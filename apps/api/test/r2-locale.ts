@@ -8,7 +8,7 @@ export function r2Locale() {
     },
     get: async (k: string) => {
       const o = oggetti.get(k);
-      return o ? { body: new Blob([o.byte]).stream(), size: o.byte.byteLength, httpMetadata: { contentType: o.tipo } } : null;
+      return o ? { body: new Blob([o.byte]).stream(), size: o.byte.byteLength, httpMetadata: { contentType: o.tipo }, arrayBuffer: async () => o.byte.slice().buffer } : null;
     },
     delete: async (k: string | string[]) => { for (const x of Array.isArray(k) ? k : [k]) oggetti.delete(x); },
     head: async (k: string) => (oggetti.has(k) ? { key: k, size: oggetti.get(k)!.byte.byteLength } : null),
