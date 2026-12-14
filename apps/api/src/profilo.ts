@@ -7,7 +7,7 @@ import { ModificaArea, ModificaProfilo, NuovaArea, NuovaDisciplina, normalizzaNo
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { nuovoId } from './cripto';
-import { accessoPersona, leggiJson, limiteJson, primoErrore } from './comuni';
+import { accessoPersona, IN_BOZZA, leggiJson, limiteJson, primoErrore } from './comuni';
 import { registra, voceRegistro } from './registro';
 
 export const profilo = new Hono<Contesto>();
@@ -15,6 +15,8 @@ for (const p of ['/persone/:id/profilo', '/persone/:id/aree', '/persone/:id/aree
 
 const CAMPI = ['nome', 'cognome', 'nato', 'luogo_nascita', 'codice_fiscale', 'gruppo_sanguigno', 'allergie', 'indirizzo', 'domicilio', 'telefono', 'contatti',
   'riassunto', 'riassunto_paziente', 'mdb_nome', 'mdb_indirizzo', 'mdb_telefono', 'mdb_cellulare'] as const;
+
+const SANITARI: readonly string[] = ['gruppo_sanguigno', 'allergie', 'riassunto', 'riassunto_paziente'];
 
 async function carica(db: D1Database, personaId: string): Promise<Profilo> {
   const [p, e] = await db.batch([
@@ -34,13 +36,15 @@ profilo.get('/persone/:id/profilo', async (c) => {
 });
 
 profilo.patch('/persone/:id/profilo', limiteJson, async (c) => {
-  const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
+  const acc = await accessoPersona(c, c.req.param('id'), 'scrivere', { anagrafica: true });
   if (acc instanceof Response) return acc;
   const d = ModificaProfilo.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const m = d.data;
   const db = c.env.DB;
   const campi = CAMPI.filter((k) => m[k] !== undefined);
+  /* in bozza solo l'anagrafica: gruppo sanguigno, allergie e sintesi sono dati sulla salute (doc 19, blocco 1) */
+  if (acc.stato === 'bozza' && campi.some((k) => SANITARI.includes(k))) return c.json(IN_BOZZA, 403);
   const istr: D1PreparedStatement[] = [
     db.prepare(`UPDATE persone SET ${[...campi.map((k) => `${k} = ?`), 'modificato = ?'].join(', ')} WHERE id = ?`)
       .bind(...campi.map((k) => m[k] ?? null), new Date().toISOString(), acc.personaId),
@@ -67,7 +71,7 @@ const leggiArea = (db: D1Database, personaId: string, id: string) =>
 
 /** Un'area in più. L'identificativo nasce dal nome (minuscole, senza accenti) e non cambia più. */
 profilo.post('/persone/:id/aree', limiteJson, async (c) => {
-  const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
+  const acc = await accessoPersona(c, c.req.param('id'), 'scrivere', { anagrafica: true });
   if (acc instanceof Response) return acc;
   const d = NuovaArea.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
@@ -86,7 +90,7 @@ profilo.post('/persone/:id/aree', limiteJson, async (c) => {
 });
 
 profilo.patch('/persone/:id/aree/:area', limiteJson, async (c) => {
-  const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
+  const acc = await accessoPersona(c, c.req.param('id'), 'scrivere', { anagrafica: true });
   if (acc instanceof Response) return acc;
   const area = c.req.param('area');
   const db = c.env.DB;
@@ -114,7 +118,7 @@ profilo.get('/persone/:id/discipline', async (c) => {
 });
 
 profilo.post('/persone/:id/discipline', limiteJson, async (c) => {
-  const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
+  const acc = await accessoPersona(c, c.req.param('id'), 'scrivere', { anagrafica: true });
   if (acc instanceof Response) return acc;
   const d = NuovaDisciplina.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
@@ -124,7 +128,7 @@ profilo.post('/persone/:id/discipline', limiteJson, async (c) => {
 });
 
 profilo.delete('/persone/:id/discipline/:area/:nome', async (c) => {
-  const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
+  const acc = await accessoPersona(c, c.req.param('id'), 'scrivere', { anagrafica: true });
   if (acc instanceof Response) return acc;
   await c.env.DB.prepare('DELETE FROM discipline_extra WHERE persona_id = ? AND area_id = ? AND nome = ?').bind(acc.personaId, c.req.param('area'), c.req.param('nome')).run();
   return c.json({ eliminato: true });

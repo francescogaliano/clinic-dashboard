@@ -21,17 +21,25 @@ export async function leggiJson(req: Request): Promise<unknown> {
 
 export const primoErrore = (e: { issues: { message: string }[] }) => e.issues[0]?.message ?? 'Dati non validi';
 
-export type Accesso = { personaId: string; spazioId: string } | Response;
+export type Accesso = { personaId: string; spazioId: string; stato?: 'bozza' | 'attiva' } | Response;
 
 /** Verifica che l'utente abbia la capacita' sulla persona; altrimenti restituisce la risposta d'errore (404 ai non membri). */
-export async function accessoPersona(c: Context<Contesto>, personaId: string, serve: Capacita): Promise<Accesso> {
+/** Il rifiuto per i dati sanitari su una scheda senza consenso della persona (doc 19, blocco 1). */
+export const IN_BOZZA = { errore: 'Manca il permesso della persona: finché non c’è, la scheda è in bozza e si scrive solo l’anagrafica' };
+
+/**
+ * `anagrafica`: la scrittura riguarda solo l'anagrafica o l'organizzazione della scheda (ammessa anche in bozza).
+ * Senza, ogni scrittura su una persona in bozza è rifiutata: i dati sanitari entrano solo col consenso.
+ */
+export async function accessoPersona(c: Context<Contesto>, personaId: string, serve: Capacita, opz: { anagrafica?: boolean } = {}): Promise<Accesso> {
   // fallisce in sicurezza: se una rotta è stata montata senza richiediUtente, niente accesso
   const utente = c.get('utente') as Contesto['Variables']['utente'] | undefined;
   if (!utente) return c.json({ errore: 'Accesso richiesto' }, 401);
   const acc = await ruoloSullaPersona(c.env.DB, personaId, utente.id);
   if (!acc || !puo(acc.ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
   if (!puo(acc.ruolo, serve)) return c.json({ errore: 'Il tuo ruolo permette solo di leggere' }, 403);
-  return { personaId, spazioId: acc.spazioId };
+  if (serve !== 'leggere' && acc.stato === 'bozza' && !opz.anagrafica) return c.json(IN_BOZZA, 403);
+  return { personaId, spazioId: acc.spazioId, stato: acc.stato };
 }
 
 /** Accesso a una riga di una tabella clinica partendo dal suo id (la riga porta persona_id). */

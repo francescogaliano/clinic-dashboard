@@ -16,6 +16,7 @@ export * from './catalogo';
 export * from './risolvi';
 export * from './codiceFiscale';
 export * from './relazioni';
+export * from './informativa';
 
 export const AMBIENTI = ['dev', 'staging', 'prod'] as const;
 export const Ambiente = z.enum(AMBIENTI);
@@ -186,6 +187,10 @@ export const Persona = z.object({
   cognome: z.string(),
   nato: z.string().nullable(),
   base_giuridica: BaseGiuridica.nullable(),
+  /** 0035: «bozza» finché manca il consenso della persona assistita: solo anagrafica */
+  stato: z.enum(['bozza', 'attiva']).default('attiva'),
+  /** una scheda di prima del consenso con prova: attiva, ma il consenso va completato */
+  consenso_da_completare: z.boolean().default(false),
 });
 export type Persona = z.infer<typeof Persona>;
 

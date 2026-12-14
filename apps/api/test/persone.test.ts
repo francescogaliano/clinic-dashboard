@@ -18,9 +18,11 @@ describe('persone seguite', () => {
   it('una persona nuova nasce con il suo gruppo, di cui sei responsabile, con consenso e aree', async () => {
     const anna = await entraConConsensi(b, 'anna@esempio.it');
     const c = client(b, anna.cookie);
-    const r = await c.post('/api/persone', nuova('Giulio'));
+    const r = await c.post('/api/persone', { ...nuova('Giulio'), bozza: true });
     expect(r.status).toBe(201);
     const p = Persona.parse(await r.json());
+    /* 0035: nasce in bozza, finché non c'è il consenso della persona */
+    expect(p.stato).toBe('bozza');
     const gruppo = b.sqlite.prepare('SELECT s.nome, m.ruolo FROM spazi s JOIN membri m ON m.spazio_id = s.id WHERE s.id = ?').get(p.spazio_id) as { nome: string; ruolo: string };
     expect(gruppo).toEqual({ nome: 'Giulio Bianchi', ruolo: 'titolare' });
     const cons = b.sqlite.prepare('SELECT tipo, persona_id FROM consensi WHERE id = (SELECT consenso_id FROM persone WHERE id = ?)').get(p.id) as { tipo: string; persona_id: string };
@@ -99,7 +101,7 @@ describe('persone seguite', () => {
     const r = await c.post('/api/persone', nuova('Giulio'));
     expect(r.status).toBe(201);                                         // come per una persona mai vista
     const giulioAnna = Persona.parse(await r.json());
-    expect(Object.keys(giulioAnna).sort()).toEqual(['base_giuridica', 'cognome', 'id', 'nato', 'nome', 'spazio_id']);
+    expect(Object.keys(giulioAnna).sort()).toEqual(['base_giuridica', 'cognome', 'consenso_da_completare', 'id', 'nato', 'nome', 'spazio_id', 'stato']);
     const nuove = b.posta.slice(prima);
     expect(nuove.map((m) => m.a)).toEqual(['marco@esempio.it']);
     expect(nuove[0]!.testo).toMatch(/Anna \(anna@esempio\.it\)/);

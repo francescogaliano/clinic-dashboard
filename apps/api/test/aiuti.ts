@@ -54,9 +54,19 @@ export function client(b: Banco, cookie?: string) {
     const body = corpo === undefined ? undefined : binario ? (corpo as Uint8Array) : JSON.stringify(corpo);
     return app.request(percorso, { method: metodo, headers, body }, b.env);
   };
+  /* 0035: una persona nuova nasce in bozza (manca il consenso della persona). Nei test che non riguardano il
+     consenso la si attiva subito, come se l'avesse dato; con `bozza: true` resta in bozza (test del consenso). */
+  const crea = async (p: string, corpo: unknown) => {
+    const r = await chiama('POST', p, corpo);
+    if (r.status === 201 && /^\/api\/(spazi\/[^/]+\/)?persone$/.test(p) && !(corpo as { bozza?: boolean } | undefined)?.bozza) {
+      const id = ((await r.clone().json()) as { id: string }).id;
+      await b.env.DB.prepare("UPDATE persone SET stato = 'attiva' WHERE id = ?").bind(id).run();
+    }
+    return r;
+  };
   return {
     get: (p: string) => chiama('GET', p),
-    post: (p: string, corpo?: unknown) => chiama('POST', p, corpo ?? {}),
+    post: (p: string, corpo?: unknown) => crea(p, corpo ?? {}),
     del: (p: string) => chiama('DELETE', p),
     patch: (p: string, corpo: unknown) => chiama('PATCH', p, corpo),
     put: (p: string, corpo: unknown) => chiama('PUT', p, corpo),

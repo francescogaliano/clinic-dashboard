@@ -1,0 +1,28 @@
+/*
+ * Il testo che la persona assistita legge prima di dare il consenso (doc 19, blocco 1). Viene dalla bozza
+ * «Informativa e consenso per la persona assistita» (sezione «Informativa per te»). Ogni volta che il testo
+ * cambia, cambia la versione: l'impronta SHA-256 del testo esatto mostrato resta nella prova del consenso.
+ */
+export const INFORMATIVA_ASSISTITO = {
+  versione: 'assistito-beta-2026-12',
+  titolo: 'Un tuo familiare vuole tenere in ordine le informazioni sulla tua salute',
+  apertura: 'con un\'app che si chiama Quadro Clinico. Prima di farlo, ti chiediamo il permesso. Qui ti spieghiamo cosa succede, in poche righe.',
+  paragrafi: [
+    ['Cosa conserva l\'app.', 'I tuoi referti, gli esami, le visite, le medicine che prendi, gli appuntamenti e i tuoi dati anagrafici, compreso il codice fiscale.'],
+    ['A cosa serve.', 'Solo a tenere tutto in ordine, in un posto solo, per chi ti aiuta. L\'app non fa diagnosi, non giudica i risultati e non sostituisce il medico.'],
+    ['Chi lo vede.', 'Solo i familiari o le persone che vengono invitati nel tuo spazio. Nessun altro: non i medici, non le assicurazioni, non le aziende. I dati non si vendono e non si usano per pubblicità.'],
+    ['Dove sono.', 'Su server in Europa, cifrati, presso un fornitore specializzato. Ogni volta che qualcuno apre la tua scheda, resta scritto chi è stato e quando.'],
+    ['Chi è responsabile.', 'Francesco Galiano, che gestisce Quadro Clinico. Puoi scrivergli a supporto@quadroclinico.it, anche senza passare dal tuo familiare.'],
+    ['Puoi cambiare idea quando vuoi.', 'Puoi chiedere di vedere tutto, di correggere qualcosa, di sapere chi ha guardato, di togliere qualcuno, oppure di cancellare tutto. Basta dirlo al tuo familiare o scrivere all\'indirizzo qui sopra. Se dici di no adesso, l\'app non conserverà i tuoi dati sanitari, e non ci saranno conseguenze sulle tue cure.'],
+    ['Se qualcosa non va,', 'puoi rivolgerti al Garante per la protezione dei dati personali (www.garanteprivacy.it).'],
+  ] as [string, string][],
+  chiusura: 'L\'informativa completa, con tutti i dettagli previsti dalla legge (articoli 13 e 14 del Regolamento europeo 2016/679), è su www.quadroclinico.it/privacy e il tuo familiare può stamparla per te.',
+  dichiarazione: 'Acconsento che i dati sulla mia salute siano conservati e organizzati in Quadro Clinico, per le finalità descritte, e autorizzo le persone indicate a vedere e aggiornare la mia scheda. So che posso revocare questo consenso o togliere una di queste persone in qualsiasi momento, senza conseguenze sulle mie cure.',
+  dichiarazioneRappresentante: 'Dichiaro di aver letto l\'informativa e, per conto della persona rappresentata, acconsento che i dati sulla sua salute siano conservati e organizzati in Quadro Clinico e resi visibili alle persone indicate. Dichiaro che la nomina è in vigore e che la comunicherò se dovesse cessare o cambiare.',
+} as const;
+
+/** Il testo esatto, in una forma sola: è questo che si impronta (SHA-256). */
+export function testoInformativa(rappresentante = false): string {
+  const i = INFORMATIVA_ASSISTITO;
+  return [`${i.titolo} ${i.apertura}`, ...i.paragrafi.map(([a, b]) => `${a} ${b}`), i.chiusura, rappresentante ? i.dichiarazioneRappresentante : i.dichiarazione].join('\n\n');
+}

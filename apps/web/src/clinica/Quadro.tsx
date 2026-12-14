@@ -33,6 +33,7 @@ import { percorsi } from './Percorsi';
 import { ValorePagina, serie } from './Valori';
 import { TIPI_EVENTO, corto } from './comuni';
 import { NoteSviluppo, noteDisponibili } from './NoteSviluppo';
+import { AvvisoPermesso, Permesso } from './Permesso';
 
 /* Cinque sezioni, sempre visibili (sul telefono in una barra in basso). «Percorsi» tiene insieme cio'
    che succede e cosa viene dopo (percorsi, mappa, agenda, cronologia); «Archivio» cio' che si conserva
@@ -63,7 +64,10 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
   const [scambia, setScambia] = useState(false);
   const [nomi, setNomi] = useState<Map<string, string>>(new Map());
   useEffect(() => { api.membri(spazio.id).then((m) => setNomi(new Map(m.map((x) => [x.utente_id, x.nome || x.email])))).catch(() => undefined); }, [spazio.id]);
-  const puoScrivere = spazio.ruolo !== 'lettore';
+  /* 0035: in bozza (manca il permesso della persona) non si scrivono dati sanitari: il ＋ è spento e dice perché */
+  const inBozza = persona.stato === 'bozza';
+  const puoScrivere = spazio.ruolo !== 'lettore' && !inBozza;
+  const [permesso, setPermesso] = useState(false);
   /* il ＋ si toglie di mezzo scorrendo in giù (copriva i pulsanti a destra) e torna appena si risale */
   const [fabVia, setFabVia] = useState(false);
   useEffect(() => {
@@ -268,12 +272,15 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
         <div className="hrow hrow2">
           <span className="cerca"><input value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder="🔍 Cerca: colesterolo, visita, farmaci…" aria-label="Cerca" /></span>
           {puoScrivere && <button className="add" onClick={() => apri({ cosa: 'scegli', id: null })} title="Aggiungi referto, evento o farmaco">＋ Aggiungi</button>}
+          {inBozza && spazio.ruolo !== 'lettore' && <button className="add" disabled title="Prima serve il permesso della persona">＋ Aggiungi</button>}
         </div>
         <nav role="tablist" className="sezioni-alto">
           {SEZIONI.map(([id, ico, eti]) => <button key={id} role="tab" aria-selected={tab === id && !cerca} onClick={() => vai(id)}>{ico} {eti}</button>)}
         </nav>
       </header>
       <main>
+        <AvvisoPermesso persona={persona} apri={() => setPermesso(true)} />
+        {permesso && <Permesso persona={persona} io={io} chiudi={() => setPermesso(false)} fatto={async () => { await ricaricaSeguite(); }} />}
         {errore && <div className="alrt alrt-chiudi" role="alert"><span>{errore}</span><button type="button" className="icon" aria-label="chiudi l'avviso" onClick={() => setErrore(undefined)}>✕</button></div>}
         {!d && !errore && <p className="empty">Carico il quadro…</p>}
         {comuni && cerca && <Ricerca {...comuni} testo={cerca} />}
@@ -282,10 +289,10 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
             <div className="box" style={{ marginBottom: 18 }}>
               <p style={{ margin: 0 }}>Il quadro di {persona.nome} è ancora vuoto. Comincia dal <b>＋</b>: una visita, un referto, una medicina o un appuntamento.</p>
               {spazio.ruolo === 'titolare' && <div style={{ marginTop: 10 }}><ImportaVecchiaApp personaId={persona.id} nome={persona.nome} fatto={ricarica} /></div>}
-              {demoDisponibile() && puoScrivere && (
+              {demoDisponibile() && spazio.ruolo !== 'lettore' && (
                 <p style={{ marginTop: 10, fontSize: 13, color: 'var(--ink-3)' }}>
                   Ambiente di prova: <button className="mini" disabled={demo !== null} onClick={async () => {
-                    try { await caricaDemo(persona.id, setDemo); await ricarica(); } catch (x) { setErrore(messaggio(x)); } finally { setDemo(null); }
+                    try { await caricaDemo(persona.id, setDemo); await ricaricaSeguite(); await ricarica(); } catch (x) { setErrore(messaggio(x)); } finally { setDemo(null); }
                   }}>{demo ? `carico ${demo}…` : 'carica il profilo dimostrativo'}</button> (dati inventati)
                 </p>
               )}

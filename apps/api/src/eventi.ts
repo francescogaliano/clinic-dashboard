@@ -565,6 +565,9 @@ eventi.delete('/allegati/:id', async (c) => {
   const r = await allegatoConAccesso(c, c.req.param('id'), 'scrivere');
   if ('risposta' in r) return r.risposta;
   const { a, acc } = r;
+  /* un file che fa da prova di un consenso non si toglie da qui (doc 19, blocco 1) */
+  const prova = await c.env.DB.prepare('SELECT 1 FROM consensi WHERE persona_id = ? AND allegati LIKE ? LIMIT 1').bind(acc.personaId, `%"${a.id}"%`).first();
+  if (prova) return c.json({ errore: 'Questo documento è la prova di un consenso: non si può togliere' }, 409);
   await c.env.DB.batch([
     c.env.DB.prepare('DELETE FROM allegati WHERE id = ?').bind(a.id),
     voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'eliminazione', risorsa: 'allegati/' + a.id }),

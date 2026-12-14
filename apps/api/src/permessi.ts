@@ -25,11 +25,11 @@ export async function ruoloNelloSpazio(db: D1Database, spazioId: string, utenteI
 }
 
 /** Lo spazio di una persona e il ruolo dell'utente in quello spazio (null se non membro o persona inesistente). */
-export async function ruoloSullaPersona(db: D1Database, personaId: string, utenteId: string): Promise<{ spazioId: string; ruolo: Ruolo } | null> {
+export async function ruoloSullaPersona(db: D1Database, personaId: string, utenteId: string): Promise<{ spazioId: string; ruolo: Ruolo; stato: 'bozza' | 'attiva' } | null> {
   const r = await db.prepare(
-    `SELECT p.spazio_id, m.ruolo FROM persone p
+    `SELECT p.spazio_id, p.stato, m.ruolo FROM persone p
      JOIN membri m ON m.spazio_id = p.spazio_id AND m.utente_id = ?
      WHERE p.id = ?`,
-  ).bind(utenteId, personaId).first<{ spazio_id: string; ruolo: Ruolo }>();
-  return r ? { spazioId: r.spazio_id, ruolo: r.ruolo } : null;
+  ).bind(utenteId, personaId).first<{ spazio_id: string; ruolo: Ruolo; stato: 'bozza' | 'attiva' }>();
+  return r ? { spazioId: r.spazio_id, ruolo: r.ruolo, stato: r.stato } : null;
 }

@@ -2669,3 +2669,40 @@ button.ds-s{width:100%; background:none; border:0; border-bottom:1px solid var(-
 .ct-d-t{display:flex; justify-content:space-between; margin-bottom:6px} .ct-d-t b{font-size:14px} .ct-d-t small{font-size:12.5px; color:var(--ink-3)}
 .ct-registro{display:block; margin:8px 4px 0}
 .ct-storia{padding:4px 0 8px; border-bottom:1px solid var(--line-soft, var(--line)); margin-bottom:4px}
+
+/* Il permesso della persona assistita (doc 19, blocco 1; mockup Cs0–Cs9): a schermo intero, caratteri grandi */
+.cs-ov{position:fixed; inset:0; z-index:8000; background:var(--bg); overflow:auto}
+.cs-f{max-width:560px; margin:0 auto; padding:14px 18px calc(24px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:12px; min-height:100%}
+.cs-testa{display:flex; align-items:center; gap:12px} .cs-testa small{flex:1; font-size:13px; color:var(--ink-3)}
+.cs-tit{margin:6px 0 0; font:500 26px/1.25 Newsreader, Georgia, serif}
+.cs-sotto{margin:0; font-size:16px; line-height:1.5; color:var(--ink-2)}
+.cs-corpo{display:flex; flex-direction:column; gap:10px; flex:1}
+.cs-leggi p{margin:0 0 12px; font-size:17px; line-height:1.6}
+.cs-ov.grande .cs-leggi p, .cs-ov.grande .cs-sotto{font-size:21px}
+.cs-ov.grande .cs-tit{font-size:31px}
+.cs-r{display:flex; align-items:center; gap:12px; width:100%; min-height:62px; padding:8px 12px; border-radius:14px; border:1px solid var(--line); background:var(--paper); color:var(--ink); font:inherit; text-align:left}
+.cs-r.on{border:2px solid var(--terapia); background:color-mix(in srgb, var(--terapia) 12%, var(--paper))}
+.cs-r-ico{flex:none; width:38px; height:38px; border-radius:50%; border:1.5px solid var(--terapia); display:flex; align-items:center; justify-content:center; font-size:18px}
+.cs-r-t{flex:1; min-width:0} .cs-r-t b{display:block; font-size:16.5px} .cs-r-t small{display:block; font-size:13.5px; color:var(--ink-3); line-height:1.4}
+.cs-r-v{color:var(--ink-3); font-weight:700} .cs-r.on .cs-r-v{color:var(--terapia)}
+.cs-eti{margin:8px 0 0; font:600 11px/1.2 ui-monospace,monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-3)}
+.cs-campo{width:100%; box-sizing:border-box; padding:14px; border-radius:12px; border:1px solid var(--line); background:var(--panel); color:var(--ink); font:inherit; font-size:17px}
+.cs-codice{width:100%; box-sizing:border-box; padding:14px; border-radius:14px; border:2px solid var(--terapia); background:var(--panel); color:var(--ink); font:700 34px/1 ui-monospace,monospace; letter-spacing:.4em; text-align:center}
+.cs-nota{margin:0; font-size:14px; line-height:1.5; color:var(--ink-3)}
+.cs-ok{padding:12px 14px; border-radius:14px; background:color-mix(in srgb, var(--esame) 12%, var(--paper)); border:1px solid color-mix(in srgb, var(--esame) 45%, transparent); font-size:15px; line-height:1.5}
+.cs-piede{display:flex; gap:10px; position:sticky; bottom:0; padding:10px 0 4px; background:var(--bg)}
+.cs-cta{flex:2; min-height:54px; border-radius:16px; border:0; background:var(--ink); color:var(--bg); font:inherit; font-size:17px; font-weight:700}
+.cs-cta.verde{background:var(--esame); color:#141817}
+.cs-cta:disabled{opacity:.45}
+.cs-firma{display:flex; flex-direction:column; gap:6px}
+.cs-firma canvas{width:100%; height:220px; border-radius:16px; border:2px dashed var(--line); background:#fff}
+.cs-firma .tf-link{align-self:flex-end}
+.cs-file{display:flex; align-items:center; min-height:58px; padding:8px 14px; border-radius:14px; border:1px dashed var(--line); background:var(--paper); font-size:16px; cursor:pointer}
+.cs-file input{position:absolute; width:1px; height:1px; opacity:0}
+.cs-check{display:flex; gap:12px; align-items:flex-start; padding:12px 4px; font-size:16px; line-height:1.4}
+.cs-check input{width:24px; height:24px; flex:none; accent-color:var(--esame)}
+.cs-controlli{display:flex; flex-direction:column; gap:3px; padding:10px 12px; border-radius:12px; border:1px solid color-mix(in srgb, var(--esame) 45%, transparent); font-size:14px}
+.cs-controlli.male{border-color:var(--male)} .cs-controlli.male b{color:var(--male)} .cs-controlli small{color:var(--ink-3); margin-top:4px}
+.cs-avviso{display:flex; flex-direction:column; gap:6px; margin:4px 0 16px; padding:14px; border-radius:16px; border:2px dashed var(--terapia); background:color-mix(in srgb, var(--terapia) 10%, var(--paper))}
+.cs-avviso.completare{border-color:var(--male); background:color-mix(in srgb, var(--male) 8%, var(--paper))}
+.cs-avviso b{font-size:16px} .cs-avviso span{font-size:14px; color:var(--ink-2); line-height:1.45} .cs-avviso .cs-cta{flex:none; min-height:46px; margin-top:4px}

@@ -34,6 +34,9 @@ export async function caricaDemo(personaId: string, avanzamento: (s: string) => 
   const mappa = { ev: new Map<string, string>(), sc: new Map<string, string>(), an: new Map<string, string>(), med: new Map<string, string>(), fa: new Map<string, string>() };
   const prof = db.profilo ?? {};
 
+  /* 0035: una scheda nuova è in bozza; il profilo dimostrativo (dati inventati, mai in produzione) ha un consenso finto */
+  avanzamento('consenso');
+  await chiama(z.unknown(), `${P}/consenso/dimostrativo`, post()).catch(() => undefined);
   avanzamento('profilo');
   await chiama(z.unknown(), `${P}/profilo`, { method: 'PATCH', body: JSON.stringify({
     riassunto: vuota(prof.riassunto), gruppo_sanguigno: vuota(prof.gruppo), allergie: vuota(prof.allergie),

@@ -147,8 +147,9 @@ function istruzioniPersona(db: D1Database, utenteId: string, spazioId: string, p
        VALUES (?, ?, ?, ?, ?, ?, ?, 'web', ?)`,
     ).bind(consensoId, utenteId, spazioId, personaId, tipo, p.versione_documento, ora, p.estremi),
     db.prepare(
-      `INSERT INTO persone (id, spazio_id, base_giuridica, consenso_id, nome, cognome, nato, codice_fiscale, sesso, creato, modificato)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      /* 0035: una scheda nuova nasce in bozza; diventa attiva col consenso della persona (o del suo rappresentante) */
+      `INSERT INTO persone (id, spazio_id, base_giuridica, consenso_id, nome, cognome, nato, codice_fiscale, sesso, creato, modificato, stato)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'bozza')`,
     ).bind(personaId, spazioId, p.base_giuridica, consensoId, p.nome, p.cognome, p.nato, p.codice_fiscale ?? '', p.sesso ?? '', ora, ora),
     ...(p.relazione ? [db.prepare('INSERT INTO parentele (persona_id, utente_id, relazione, inversa) VALUES (?, ?, ?, ?)')
       .bind(personaId, utenteId, p.relazione, p.relazione === 'io' ? 'io' : '')] : []),
@@ -168,8 +169,9 @@ spazi.get('/persone', async (c) => {
   const db = c.env.DB;
   const [pers, altri] = await db.batch([
     db.prepare(
-      `SELECT p.id, p.spazio_id, p.nome, p.cognome, p.nato, p.base_giuridica, p.sesso, m.ruolo, s.nome AS famiglia,
-              COALESCE(pa.relazione, '') AS relazione
+      `SELECT p.id, p.spazio_id, p.nome, p.cognome, p.nato, p.base_giuridica, p.sesso, m.ruolo, s.nome AS famiglia, p.stato,
+              COALESCE(pa.relazione, '') AS relazione,
+              (p.stato = 'attiva' AND NOT EXISTS (SELECT 1 FROM consensi k WHERE k.persona_id = p.id AND k.prova <> '' AND k.revocato IS NULL)) AS consenso_da_completare
        FROM persone p JOIN membri m ON m.spazio_id = p.spazio_id AND m.utente_id = ?1
        JOIN spazi s ON s.id = p.spazio_id
        LEFT JOIN parentele pa ON pa.persona_id = p.id AND pa.utente_id = ?1
@@ -185,7 +187,7 @@ spazi.get('/persone', async (c) => {
     perGruppo.set(a.spazio_id, [...(perGruppo.get(a.spazio_id) ?? []), { nome: a.nome, email: a.email, ruolo: a.ruolo }]);
   }
   const lista: PersonaSeguita[] = (pers!.results as (Persona & { ruolo: Ruolo; sesso: Sesso; relazione: string; famiglia: string })[])
-    .map((p) => ({ ...p, aiutanti: perGruppo.get(p.spazio_id) ?? [] }));
+    .map((p) => ({ ...p, consenso_da_completare: Boolean(p.consenso_da_completare), aiutanti: perGruppo.get(p.spazio_id) ?? [] }));
   await registra(db, { utenteId: io.id, azione: 'lettura', risorsa: 'persone', dettaglio: { righe: lista.length } });
   return c.json(lista);
 });
@@ -256,7 +258,7 @@ async function creaPersona(c: Context<Contesto>, corpo: unknown) {
     ]),
     ...istruzioniPersona(c.env.DB, io.id, spazioId, personaId, salvare, tipo, ora),
   ]);
-  const persona = await c.env.DB.prepare('SELECT id, spazio_id, nome, cognome, nato, base_giuridica FROM persone WHERE id = ?')
+  const persona = await c.env.DB.prepare('SELECT id, spazio_id, nome, cognome, nato, base_giuridica, stato FROM persone WHERE id = ?')
     .bind(personaId).first<Persona>();
   if (cf) await chiediAiResponsabili(c.env, io, cf, personaId);
   // risposta identica sia che la persona fosse già seguita da altri sia che no: nessun dato rivelato
