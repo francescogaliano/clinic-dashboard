@@ -20,6 +20,7 @@ import '../accesso/accesso.css';
 import { Avatar } from './Chi';
 import { anni, corto, giornoDi } from './comuni';
 import { PermessoScheda } from './Permesso';
+import { ScaricaDati } from './Scarica';
 import { CancellaAccount, ConfermaFoglio, RichiesteGestione, type Prova } from './Decisioni';
 
 export const RUOLI: Record<Ruolo, { nome: string; ico: string; cosa: string }> = {
@@ -619,10 +620,10 @@ function Privacy({ c }: { c: Comune }) {
           <span className="ges-t"><b>{NOMI_CONSENSO[k.tipo] ?? k.tipo}{per ? ` · ${per}` : ''}</b><span>dato il {corto(giornoDi(k.dato))} · versione {k.versione_documento}</span></span></div>;
       })}
     </div>
+    <ScaricaDati seguite={c.seguite} />
     <p className="ges-sez">In arrivo</p>
     <div className="ges-righe">
       <div className="ges-riga"><span className="ges-ico" aria-hidden="true">👁</span><span className="ges-t"><b>Chi ha visto cosa</b><span>il registro delle letture e delle modifiche, per ogni persona</span></span><span className="ges-stato">in arrivo</span></div>
-      <div className="ges-riga"><span className="ges-ico" aria-hidden="true">⬇️</span><span className="ges-t"><b>Scarica tutti i tuoi dati</b><span>in un file da conservare o portare altrove</span></span><span className="ges-stato">in arrivo</span></div>
     </div>
   </>;
 }
