@@ -45,6 +45,9 @@ describe('solo su invito', () => {
     /* chi non amministra non vede nemmeno che la lista esiste */
     expect((await client(b, anna.cookie).get('/api/ammessi')).status).toBe(404);
     expect((await client(b, anna.cookie).post('/api/ammessi', { email: 'x@esempio.it' })).status).toBe(404);
+    b.env.REGISTRAZIONE = 'libera';
+    expect((await ca.get('/api/ammessi')).status).toBe(404);   // registrazione aperta: la lista non si mostra
+    b.env.REGISTRAZIONE = 'invito';
     expect((await ca.post('/api/ammessi', { email: ' Marco@Esempio.it ' })).status).toBe(201);
     expect(b.posta.at(-1)).toMatchObject({ a: 'marco@esempio.it', oggetto: 'Sei invitato a provare Quadro Clinico' });
     expect((await prova('marco@esempio.it')).status).toBe(200);

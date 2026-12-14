@@ -21,7 +21,8 @@ export function amministra(c: Context<Contesto>): boolean {
 const NO = { errore: 'Non trovato' } as const;
 
 ammessi.get('/ammessi', async (c) => {
-  if (!amministra(c)) return c.json(NO, 404);
+  /* con la registrazione aperta la lista non serve: la sezione non si mostra */
+  if (!amministra(c) || c.env.REGISTRAZIONE === 'libera') return c.json(NO, 404);
   const r = await c.env.DB.prepare('SELECT email, aggiunto, usato FROM ammessi ORDER BY aggiunto DESC').all<{ email: string; aggiunto: string; usato: string | null }>();
   return c.json(r.results);
 });

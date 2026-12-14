@@ -16,7 +16,7 @@ export interface Env {
   AUTH_SEGRETO?: string;
   /** Segreto: chiave API di Resend per l'invio delle email. Mai nel repo. */
   RESEND_API_KEY?: string;
-  /** Chi si può registrare (doc 19, blocco 9): 'invito' (predefinito) o 'libera' (solo per le prove). */
+  /** Chi si può registrare (doc 19, blocco 9): 'invito' (predefinito se manca) o 'libera'. Dal 14/12 Francesco: 'libera' in tutti gli ambienti. */
   REGISTRAZIONE?: 'invito' | 'libera';
   /** Segreto: email di chi amministra Quadro (separate da virgole): gestisce la lista degli ammessi. Mai nel repo. */
   AMMINISTRATORI?: string;

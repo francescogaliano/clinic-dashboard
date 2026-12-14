@@ -24,7 +24,7 @@
       // lavoro programmato ogni ora (richieste di cancellazione, cestino): doc 19, blocchi 2 bis e 5.
       // Solo dev e prod: il piano Free ha 5 Cron per account.
       "triggers": { "crons": ["11 * * * *"] },
-      "vars": { "AMBIENTE": "dev", "REGISTRAZIONE": "invito", "MITTENTE_EMAIL": "Quadro Clinico <accesso@quadroclinico.it>", "RISPONDI_A_EMAIL": "supporto@quadroclinico.it" },
+      "vars": { "AMBIENTE": "dev", "REGISTRAZIONE": "libera", "MITTENTE_EMAIL": "Quadro Clinico <accesso@quadroclinico.it>", "RISPONDI_A_EMAIL": "supporto@quadroclinico.it" },
       "d1_databases": [
         {
           "binding": "DB",
@@ -38,7 +38,7 @@
       ]
     },
     "staging": {
-      "vars": { "AMBIENTE": "staging", "REGISTRAZIONE": "invito", "MITTENTE_EMAIL": "Quadro Clinico <accesso@quadroclinico.it>", "RISPONDI_A_EMAIL": "supporto@quadroclinico.it" },
+      "vars": { "AMBIENTE": "staging", "REGISTRAZIONE": "libera", "MITTENTE_EMAIL": "Quadro Clinico <accesso@quadroclinico.it>", "RISPONDI_A_EMAIL": "supporto@quadroclinico.it" },
       "d1_databases": [
         {
           "binding": "DB",
@@ -58,7 +58,7 @@
       // lavoro programmato ogni ora (richieste di cancellazione, cestino): doc 19, blocchi 2 bis e 5.
       // Solo dev e prod: il piano Free ha 5 Cron per account.
       "triggers": { "crons": ["11 * * * *"] },
-      "vars": { "AMBIENTE": "prod", "REGISTRAZIONE": "invito", "MITTENTE_EMAIL": "Quadro Clinico <accesso@quadroclinico.it>", "RISPONDI_A_EMAIL": "supporto@quadroclinico.it" },
+      "vars": { "AMBIENTE": "prod", "REGISTRAZIONE": "libera", "MITTENTE_EMAIL": "Quadro Clinico <accesso@quadroclinico.it>", "RISPONDI_A_EMAIL": "supporto@quadroclinico.it" },
       "d1_databases": [
         {
           "binding": "DB",
