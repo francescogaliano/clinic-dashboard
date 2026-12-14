@@ -215,6 +215,10 @@ describe('richieste d\'aiuto', () => {
     await aggiungi(luca, { nome: 'Giulio', cognome: 'Bianchi', codice_fiscale: CF.Giulio });
     const [g] = await famiglie(anna);
     expect(g!.richieste).toEqual([expect.objectContaining({ persona_id: giulio.id, persona: 'Giulio', email: 'luca@esempio.it' })]);
+    /* 19 · blocco 1.6: l'email al responsabile non nomina la persona assistita */
+    const avviso = b.posta.find((x) => x.a === 'anna@esempio.it' && /richiesta/i.test(x.oggetto));
+    expect(avviso).toBeDefined();
+    expect(`${avviso!.oggetto} ${avviso!.testo}`).not.toMatch(/Giulio/);
     expect((await famiglie(luca)).flatMap((x) => x.richieste)).toEqual([]);
     expect((await luca.post(`/api/richieste/${g!.richieste[0]!.id}/ignora`)).status).toBe(404);
     expect((await anna.post(`/api/richieste/${g!.richieste[0]!.id}/ignora`)).status).toBe(200);

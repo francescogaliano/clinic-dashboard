@@ -291,11 +291,12 @@ async function chiediAiResponsabili(env: Contesto['Bindings'], io: { id: string;
       try {
         await inviaEmail(env.RESEND_API_KEY, env.MITTENTE_EMAIL ?? 'Quadro <onboarding@resend.dev>', {
           a: t.email,
-          oggetto: `Qualcuno vorrebbe aiutarti a seguire ${a.nome}`,
+          /* 19 · blocco 1.6: mai il nome della persona assistita nelle email; solo che c'è una richiesta da vedere nell'app */
+          oggetto: 'Una richiesta da vedere su Quadro Clinico',
           testo:
-            `${chi} ha aggiunto su Quadro Clinico una persona con lo stesso codice fiscale di ${a.nome}, che segui tu.\n\n` +
-            `Non gli abbiamo detto che ${a.nome} è già su Quadro, ne' gli abbiamo mostrato niente.\n` +
-            `Se vi conoscete e vuoi che veda lo stesso quadro, invitalo da «Famiglia e persone», alla voce «Richieste». Altrimenti ignora questa email.\n`,
+            `${chi} vorrebbe aiutarti a seguire una persona che segui già tu su Quadro Clinico.\n\n` +
+            `Non gli abbiamo detto niente e non gli abbiamo mostrato niente.\n` +
+            `Per vedere la richiesta apri Quadro Clinico, in «Famiglia e persone», alla voce «Richieste». Se non vi conoscete, ignorala.\n`,
         }, env.RISPONDI_A_EMAIL);
       } catch { /* la richiesta resta registrata */ }
     }
