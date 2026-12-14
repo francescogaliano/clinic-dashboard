@@ -48,8 +48,11 @@ Creati il 9 dicembre 2026. Location R2 assegnata da Cloudflare dentro l'UE: EEUR
   Al token `quadro-ci` serve il permesso «Cloudflare Pages: Edit».
 - A mano, una volta sola: nel pannello Pages di `quadro-ponte-prod` › Custom domains aggiungere
   `app.quadroclinico.it`; su Register.it (gestione DNS avanzata) creare il CNAME `app` indicato dal pannello.
-- Da fare dopo che il dominio risponde: mittente delle email su `quadroclinico.it` (quando Resend ha
-  verificato il dominio) e chiusura dell'indirizzo `workers.dev` di produzione.
+- Mittente delle email su `quadroclinico.it` (quando Resend ha verificato il dominio).
+- Dal 14 dicembre 2026 la produzione **non ha l'indirizzo `workers.dev`** (`workers_dev: false` in `env.prod`):
+  si entra solo da `app.quadroclinico.it`. Il controllo «salute» della pipeline per prod usa il dominio e verifica
+  che risponda la versione appena pubblicata. Dev e staging restano su `workers.dev`.
+- Nei log dei Worker la query string è oscurata (`observability.redact_query_string`), in tutti gli ambienti.
 
 ## Sito di presentazione (10 dicembre 2026)
 - `www.quadroclinico.it` → progetto Pages `quadro-sito` (pagine statiche in `sito/`, workflow `sito.yml`).

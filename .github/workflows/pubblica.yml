@@ -59,10 +59,19 @@ jobs:
             echo "::warning::Segreto RESEND_API_KEY assente: il login via email restera' disattivato"
           fi
       - name: Controllo dopo la pubblicazione
+        # La produzione non ha l'indirizzo workers.dev: si controlla dal dominio (ponte -> service binding
+        # -> la versione appena pubblicata). Si aspetta che risponda proprio questa versione.
         run: |
-          sleep 5
-          curl -sS -f "https://quadro-$AMBIENTE.quadro-hq.workers.dev/api/salute" | tee salute.json
-          jq -e --arg a "$AMBIENTE" '.ok == true and .ambiente == $a' salute.json
+          if [ "$AMBIENTE" = "prod" ]; then url="https://app.quadroclinico.it/api/salute"
+          else url="https://quadro-$AMBIENTE.quadro-hq.workers.dev/api/salute"; fi
+          for i in $(seq 1 12); do
+            sleep 5
+            if curl -sS -f "$url" -o salute.json \
+              && jq -e --arg a "$AMBIENTE" --arg v "${GITHUB_SHA::7}" '.ok == true and .ambiente == $a and .versione == $v' salute.json > /dev/null; then
+              cat salute.json; exit 0
+            fi
+          done
+          echo "::error::$url non risponde con la versione ${GITHUB_SHA::7}"; cat salute.json 2>/dev/null; exit 1
       # Ponte Pages: la porta d'ingresso sul dominio (vedi apps/ponte). Esiste solo per gli ambienti
       # che hanno una cartella apps/ponte/<ambiente>. Non blocca mai la pubblicazione: il Worker e' gia'
       # online e controllato; se il ponte non passa (per esempio il token non ha il permesso

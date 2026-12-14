@@ -9,7 +9,9 @@
   "compatibility_date": "2026-11-25",
   "workers_dev": true,
   "preview_urls": false,
-  "observability": { "enabled": true },
+  // Nei log si toglie la query string: alcune richieste ci portano dati personali
+  // (il nome della persona per confermare un'eliminazione, il nome del file caricato).
+  "observability": { "enabled": true, "redact_query_string": true },
   "assets": {
     "directory": "../web/dist",
     "binding": "ASSETS",
@@ -47,6 +49,9 @@
       ]
     },
     "prod": {
+      // La produzione si raggiunge solo da app.quadroclinico.it (ponte Pages con service binding):
+      // niente indirizzo workers.dev, che sarebbe un secondo ingresso fuori dal dominio.
+      "workers_dev": false,
       "vars": { "AMBIENTE": "prod", "MITTENTE_EMAIL": "Quadro Clinico <accesso@quadroclinico.it>", "RISPONDI_A_EMAIL": "supporto@quadroclinico.it" },
       "d1_databases": [
         {
