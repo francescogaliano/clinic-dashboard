@@ -153,7 +153,13 @@ export function FoglioNasceDa({ d, titolo, ora, escludi, data, primo, salva, chi
           if (!scelti.length) return null;
           return <p className={`nd-sintesi${perc.length > 1 ? ' cross' : ''}`}>{perc.length > 1
             ? <>Nasce da <b>{perc.length} percorsi</b>: compare in {perc.map((x) => `«${nomeDi(x, d)}»`).join(' e ')}. Nel percorso viene dopo «{pr?.tit}»; negli altri compare come passo in comune.</>
-            : <>Nasce {scelti.length > 1 ? `da ${scelti.length} passi ` : ''}nello stesso percorso{perc[0] ? ` «${nomeDi(perc[0], d)}»` : ''}: viene dopo «{pr?.tit}».</>}</p>;
+            : <>Nasce {scelti.length > 1 ? `da ${scelti.length} passi ` : ''}nello stesso percorso{perc[0] ? ` «${nomeDi(perc[0], d)}»` : ''}: viene dopo «{pr?.tit}».</>}
+            {/* 14/12/2026 (prova caregiver A10): cosa si sposta insieme, detto prima di salvare */}
+            {escludi && (() => {
+              const sp = [...giu].filter((id) => id !== escludi).length, im = d.agenda.filter((a) => a.origine_id && (a.origine_id === escludi || giu.has(a.origine_id)) && !a.fatto).length,
+                fa = d.farmaci.filter((f) => f.origine_id && (f.origine_id === escludi || giu.has(f.origine_id))).length;
+              return sp || im || fa ? <><br /><b>Si sposta insieme</b> tutto quello che nasce da qui: {[sp && `${sp} ${sp === 1 ? 'passo' : 'passi'}`, im && `${im} ${im === 1 ? 'impegno' : 'impegni'}`, fa && `${fa} ${fa === 1 ? 'medicina' : 'medicine'}`].filter(Boolean).join(', ')}.</> : null;
+            })()}</p>;
         })()}
         <div className="origini-cerca"><input value={testo} onChange={(e) => setTesto(e.target.value)} placeholder="🔍 Cerca: titolo, data, luogo…" aria-label="Cerca un passo" /></div>
         {ordinati.map(({ p, ev: lista }) => (

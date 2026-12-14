@@ -30,6 +30,15 @@ export function giorno(s: string | null | undefined): Date | null {
   const [a, m, g] = s.slice(0, 10).split('-').map(Number) as [number, number, number];
   return new Date(a, m - 1, g);
 }
+/** Il giorno (AAAA-MM-GG) di un momento salvato in UTC, nel fuso del telefono: dopo mezzanotte resta oggi, non ieri.
+ *  Una data senza ora resta com'è. Prova caregiver 14/12/2026 (esito «arrivato il 13» alle 00:27 del 14). */
+export function giornoDi(x: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(x)) return x;
+  const t = new Date(/[zZ]|[+-]\d{2}:?\d{2}$/.test(x) ? x : `${x.replace(' ', 'T')}Z`);
+  return Number.isNaN(t.getTime()) ? x.slice(0, 10) : isoLocale(t);
+}
+export const isoLocale = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
 export function oggiIso(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

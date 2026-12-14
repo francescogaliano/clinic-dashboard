@@ -8,6 +8,7 @@
  * programma, verde = fatto. Niente giudizi sui valori (regola 5).
  */
 import { CartePassata } from './Passata';
+import { CarteDaScrivere } from './DaScrivere';
 import { DomandeMedico } from './QuadroClinico';
 import { FoglioPrenotato, FoglioSapere } from './Impegno';
 import { useMenuCosa } from './MenuCosa';
@@ -88,6 +89,7 @@ export function Oggi(props: Props) {
       </div>
 
       <QuadroInCima {...props} />
+      <CarteDaScrivere c={props} />
       <CartePassata c={props} />
 
       {(allergie || scadono.length > 0) && (
@@ -328,10 +330,11 @@ function Medicine({ d, esegui, puoScrivere, vai, dosi }: Props & { dosi: { f: Fa
         </div>
       </>}
       {bisogno.length > 0 && (
-        <button type="button" className="og-bisogno" onClick={() => { const f = bisogno.find(finisce) ?? bisogno[0]!; vai('farmaco', f.id); }}>
-          <span>Al bisogno: {bisogno.map((f, k) => <span key={f.id}>{k ? ' · ' : ''}{f.nome}{f.bisogno_se && <small> (se {f.bisogno_se})</small>}{finisce(f) && <b> quasi finito</b>}</span>)}</span>
-          <span aria-hidden="true">›</span>
-        </button>
+        /* 14/12/2026 (prova caregiver B20): un tasto per medicina; prima era un tasto solo che apriva sempre la prima */
+        <div className="og-bisogno"><span className="og-bis-eti">Al bisogno</span>
+          {bisogno.map((f) => <button key={f.id} type="button" className="og-bis" onClick={() => vai('farmaco', f.id)}>
+            <b>{f.nome}</b>{f.bisogno_se && <small>se {f.bisogno_se}</small>}{finisce(f) && <em>quasi finito</em>}<span aria-hidden="true">›</span></button>)}
+        </div>
       )}
     </section>
   );

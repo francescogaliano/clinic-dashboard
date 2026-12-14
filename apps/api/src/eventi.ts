@@ -55,7 +55,7 @@ async function caricaEventi(db: D1Database, personaId: string, soloId?: string):
   const [ev, aree, coll, all] = await db.batch([
     db.prepare(
       `SELECT e.id, e.persona_id, e.data, e.ora, e.tipo, e.tit, e.dove, e.chi, e.testo, e.disciplina, e.categoria,
-              e.tipo_prestazione, e.origine_id, e.medico_id, e.modalita, e.scopo, e.scopo_motivo, e.scopo_disturbo, e.risposta
+              e.tipo_prestazione, e.origine_id, e.medico_id, e.modalita, e.scopo, e.scopo_motivo, e.scopo_disturbo, e.risposta, e.da_scrivere
        FROM eventi e WHERE e.persona_id = ?${filtro} ORDER BY e.data DESC, e.ora DESC, e.id`,
     ).bind(...legami),
     db.prepare(`SELECT ea.evento_id, ea.area_id FROM eventi_aree ea JOIN eventi e ON e.id = ea.evento_id WHERE e.persona_id = ?${filtro} ORDER BY ea.ordine`).bind(...legami),
@@ -137,10 +137,10 @@ eventi.post('/persone/:id/eventi', limiteJson, async (c) => {
   await c.env.DB.batch([
     c.env.DB.prepare(
       `INSERT INTO eventi (id, persona_id, data, ora, tipo, tit, dove, chi, testo, disciplina, categoria, tipo_prestazione, origine_id, medico_id, modalita,
-         scopo, scopo_motivo, scopo_disturbo, risposta)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         scopo, scopo_motivo, scopo_disturbo, risposta, da_scrivere)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(id, acc.personaId, e.data, e.ora, e.tipo, e.tit, e.dove, e.chi, e.testo, e.disciplina, e.categoria, e.tipo_prestazione, principale, e.medico_id, e.modalita,
-      e.scopo, e.scopo_motivo, e.scopo_disturbo, e.risposta),
+      e.scopo, e.scopo_motivo, e.scopo_disturbo, e.risposta, e.da_scrivere),
     ...istruzioniProvenienze(c.env.DB, acc.personaId, { evento_id: id }, e.anche_da, principale),
     ...aree.map((a, i) => c.env.DB.prepare('INSERT INTO eventi_aree (evento_id, persona_id, area_id, ordine) VALUES (?, ?, ?, ?)').bind(id, acc.personaId, a, i)),
     voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: 'eventi/' + id }),
@@ -151,7 +151,7 @@ eventi.post('/persone/:id/eventi', limiteJson, async (c) => {
 
 /* colonne modificabili: elenco chiuso, niente nomi di colonna presi dalla richiesta */
 const COLONNE = ['data', 'ora', 'tipo', 'tit', 'dove', 'chi', 'testo', 'disciplina', 'categoria', 'tipo_prestazione', 'origine_id', 'medico_id', 'modalita',
-  'scopo', 'scopo_motivo', 'scopo_disturbo', 'risposta'] as const;
+  'scopo', 'scopo_motivo', 'scopo_disturbo', 'risposta', 'da_scrivere'] as const;
 
 eventi.patch('/eventi/:id', limiteJson, async (c) => {
   const id = c.req.param('id');
@@ -254,7 +254,12 @@ eventi.delete('/eventi/:id', async (c) => {
   const acc = await accessoEvento(c, id, 'scrivere');
   if (acc instanceof Response) return acc;
   const chiavi = (await c.env.DB.prepare('SELECT chiave FROM allegati WHERE evento_id = ? AND chiave IS NOT NULL').bind(id).all<{ chiave: string }>()).results.map((r) => r.chiave);
+  /* 14/12/2026 (prova caregiver A7): i passi e gli impegni nati da questo passano al passo prima, così il percorso resta uno.
+     Medicine e diagnosi nate da qui restano senza origine (non le ha prescritte il passo prima). */
+  const prima = (await c.env.DB.prepare('SELECT origine_id FROM eventi WHERE id = ?').bind(id).first<{ origine_id: string | null }>())?.origine_id ?? null;
   await c.env.DB.batch([
+    ...(prima ? [c.env.DB.prepare('UPDATE eventi SET origine_id = ? WHERE origine_id = ? AND persona_id = ?').bind(prima, id, acc.personaId),
+      c.env.DB.prepare('UPDATE scadenze SET origine_id = ? WHERE origine_id = ? AND persona_id = ?').bind(prima, id, acc.personaId)] : []),
     // l'impegno che questo evento chiudeva torna da fare (prima di eliminare: poi evento_id sarebbe già NULL)
     ...annullaFatto(c.env.DB, 'evento_id = ?', id),
     c.env.DB.prepare('UPDATE scadenze SET fatto = 0, evento_id = NULL WHERE evento_id = ?').bind(id),

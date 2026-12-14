@@ -9,7 +9,7 @@ import { SceltaOrigini } from './Origini';
 import { Guidato, GUIDATI } from './Guidato';
 import { DiagnosiGuidata, DIAGNOSI_GUIDATA } from './Diagnosi';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type MutableRefObject, type ReactNode } from 'react';
-import { ICONE_MODALITA, Impegno, MODALITA, NOMI_MODALITA, STATI_CONDIZIONE, TIPI_DOCUMENTO, TIPI_ESITO, TIPI_IMPEGNO, normalizzaNome, risolviValore, type TipoDocumento, type Evento, type Farmaco, suggerisciTipoDoc, PRIORITA, NOMI_PRIORITA } from '@quadro/shared';
+import { ICONE_MODALITA, Impegno, MODALITA, NOMI_MODALITA, STATI_CONDIZIONE, TIPI_DOCUMENTO, TIPI_ESITO, TIPI_IMPEGNO, normalizzaNome, risolviValore, CATALOGO, type TipoDocumento, type Evento, type Farmaco, suggerisciTipoDoc, PRIORITA, NOMI_PRIORITA } from '@quadro/shared';
 import { z } from 'zod';
 import { chiama, messaggio, post } from '../api';
 import { TIPI_EVENTO, corto, euro, oggiIso, type Aree } from './comuni';
@@ -356,6 +356,7 @@ function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato, uscita
     if (manca) { setErrore(`Manca «${manca.eti.replace(/ \*$/, '')}».`); return; }
     if (tipo === 'eventi' && !String(v.tit ?? '').trim()) { setErrore('Dai un nome, per esempio «Controllo dal cardiologo» o «Esami del sangue».'); return; }
     if (tipo === 'eventi' && String(v.data ?? '') > oggiIso()) { setErrore('La data è nel futuro: una cosa già fatta ha una data passata. Se è da fare, aggiungila come «da fare».'); return; }
+    if (tipo === 'eventi' && valoriAmbigui(d, righe).length) { setErrore(testoAmbigui(valoriAmbigui(d, righe))); return; }
     setInvio(true); setErrore(undefined);
     try {
       const corpo: Valori = {};
@@ -375,6 +376,8 @@ function ModuloGenerico({ richiesta, d, aree, personaId, chiudi, salvato, uscita
         if (nuova || JSON.stringify(x) !== JSON.stringify(prima)) corpo[c.k] = x;
       }
       if (tipo === 'agenda' && corpo.data && v.entro) corpo.entro = null;
+      /* una quantità contata senza «contate il» vale da oggi (prova caregiver B17: «contata» e «non contata» insieme) */
+      if (tipo === 'farmaci' && corpo.scorta_quantita != null && !v.scorta_data && !corpo.scorta_data) corpo.scorta_data = oggiIso();
       let id = richiesta.id;
       if (nuova) id = (await chiama(IdRisposta, `/api/persone/${personaId}/${spec.percorso}`, post(corpo))).id;
       else if (Object.keys(corpo).length) await chiama(z.unknown(), `/api/${spec.percorso}/${id}`, { method: 'PATCH', body: JSON.stringify(corpo) });
@@ -562,7 +565,7 @@ export function ValoriReferto({ d, righe, setRighe }: { d: Dati; righe: RigaValo
           <input placeholder="Unità" aria-label="Unità" value={r.um} onChange={(e) => cambia(i, 'um', e.target.value)} />
           <input placeholder="rif. min" aria-label="Minimo del laboratorio (anche «<200» o «0-116»)" value={r.min} onChange={(e) => cambia(i, 'min', e.target.value)} />
           <input placeholder="rif. max" aria-label="Massimo del laboratorio" value={r.max} onChange={(e) => cambia(i, 'max', e.target.value)} />
-          <Riconosciuto d={d} nome={r.nome} um={r.um} />
+          <Riconosciuto d={d} nome={r.nome} um={r.um} scegli={(x) => cambia(i, 'nome', x)} />
         </div>
       ))}
       <button type="button" className="mini" onClick={() => setRighe([...righe, rigaVuota()])}>+ un valore</button>
@@ -571,17 +574,30 @@ export function ValoriReferto({ d, righe, setRighe }: { d: Dati; righe: RigaValo
 }
 
 /** Cosa fara' Quadro con questa riga, detto prima di salvare (stesso risolutore del salvataggio). */
-function Riconosciuto({ d, nome, um }: { d: Dati; nome: string; um: string }) {
+function Riconosciuto({ d, nome, um, scegli }: { d: Dati; nome: string; um: string; scegli: (nome: string) => void }) {
   const e = useMemo(() => nome.trim() ? risolviValore(d.analiti.map((a) => ({ ...a, alias: [...a.alias] })), { nome: nome.trim(), um: um.trim() }) : null, [d.analiti, nome, um]);
   if (!e) return null;
   const nomeDi = (id: string) => d.analiti.find((a) => a.id === id)?.nome ?? '';
   const [cls, testo]: [string, ReactNode] =
     e.tipo === 'trovato' ? ['ok', <>✓ è <b>{nomeDi(e.analita_id)}</b>, già nei suoi valori</>]
     : e.tipo === 'catalogo' ? ['ok', <>＋ nuovo parametro <b>{e.voce.nome}</b>, dal catalogo</>]
-    : e.tipo === 'ambiguo' ? ['att', um.trim() ? <>? «{nome.trim()}» può essere più di un parametro: scrivi il nome esatto</> : <>? «{nome.trim()}» in quale unità? Scrivila e lo capisco</>]
+    /* 14/12/2026 (prova caregiver B25): i candidati si toccano, invece di indovinare il nome esatto */
+    : e.tipo === 'ambiguo' ? ['att', <>? «{nome.trim()}» quale è? {nomiCandidati(d, e.candidati).map((n) => <button key={n} type="button" className="ric-sc" onClick={() => scegli(n)}>{n}</button>)}{!um.trim() && <> · o scrivi l’unità</>}</>]
     : ['', <>＋ nuovo parametro <b>{nome.trim()}</b> (non è nel catalogo)</>];
   return <small className={`ric ${cls}`} style={{ gridColumn: '1 / -1' }}>{testo}</small>;
 }
+
+/** I nomi leggibili dei candidati di una riga ambigua (parametri della persona o voci del catalogo). */
+function nomiCandidati(d: Dati, candidati: string[]) {
+  return [...new Set(candidati.map((c) => c.startsWith('catalogo:') ? CATALOGO.find((v) => v.id === c.slice(9))?.nome ?? '' : d.analiti.find((a) => a.id === c)?.nome ?? '').filter(Boolean))];
+}
+
+/** Le righe che non si possono salvare perché il nome vale per più parametri. Da controllare PRIMA di salvare qualsiasi cosa. */
+export function valoriAmbigui(d: Dati, righe: RigaValore[]) {
+  const analiti = d.analiti.map((a) => ({ id: a.id, nome: a.nome, alias: [...a.alias], loinc: a.loinc, catalogo: a.catalogo, um: a.um }));
+  return righe.filter((r) => r.nome.trim() && r.valore.trim() && risolviValore(analiti, { nome: r.nome.trim(), um: r.um.trim() }).tipo === 'ambiguo').map((r) => r.nome.trim());
+}
+export const testoAmbigui = (nomi: string[]) => `Prima di salvare scegli cosa è ${nomi.map((n) => `«${n}»`).join(', ')}: tocca uno dei nomi proposti sotto la riga. Non ho salvato niente.`;
 
 /**
  * Mappatura deterministica (CLAUDE.md): nome o sinonimo della persona, poi il
@@ -926,6 +942,10 @@ function ModuloDocumento({ richiesta, d, aree, personaId, chiudi, salvato }: Pro
           const p = f.passaggi.find((x) => x.chiave === 'impegnativa')!;
           await chiama(z.unknown(), `/api/passaggi/${p.id}`, { method: 'PATCH', body: JSON.stringify({ stato: 'fatto', allegato_id: caricato.id }) });
         }
+        /* 14/12/2026 (prova caregiver B27): il referto caricato chiude il promemoria «Ritirare il referto» nato dall'esame */
+        if (v.collegato.startsWith('e:') && v.tipo_doc === 'referto')
+          for (const a of d.agenda.filter((x) => x.origine_id === v.collegato.slice(2) && !x.fatto && x.tit.startsWith('Ritirare il referto')))
+            await azioni.fatto(a.id, v.collegato.slice(2));
       } else {
         const m: Record<string, unknown> = {};
         const vecchio = { ...prima };

@@ -288,6 +288,7 @@ const Testo = (max: number) => z.string().trim().max(max);
  */
 export const SCOPI = ['', 'segue', 'nuovo', 'capire', 'non_so'] as const;
 export const RISPOSTE = ['', 'trovato', 'segue', 'niente'] as const;
+export const DA_SCRIVERE = ['', 'cure', 'diagnosi', 'cure diagnosi'] as const;
 const CampiEvento = z.object({
   data: DataIso,
   ora: z.string().regex(/^(\d{2}:\d{2})?$/, 'Ora nel formato HH:MM'),
@@ -310,6 +311,8 @@ const CampiEvento = z.object({
   scopo_motivo: Testo(500),
   scopo_disturbo: z.string().max(60).nullable(),
   risposta: z.enum(RISPOSTE),
+  /** 0030: cure e/o diagnosi decise in visita e non ancora scritte («cure diagnosi» = tutte e due) */
+  da_scrivere: z.enum(DA_SCRIVERE),
 });
 
 export const NuovoEvento = CampiEvento.extend({
@@ -328,6 +331,7 @@ export const NuovoEvento = CampiEvento.extend({
   scopo: CampiEvento.shape.scopo.default(''),
   scopo_motivo: CampiEvento.shape.scopo_motivo.default(''),
   scopo_disturbo: CampiEvento.shape.scopo_disturbo.default(null),
+  da_scrivere: CampiEvento.shape.da_scrivere.default(''),
   risposta: CampiEvento.shape.risposta.default(''),
   anche_da: CampiEvento.shape.anche_da.default([]),
 });
@@ -389,6 +393,7 @@ export const Evento = z.object({
   medico_id: z.string().nullable(),
   modalita: z.enum(MODALITA),
   scopo: z.enum(SCOPI), scopo_motivo: z.string(), scopo_disturbo: z.string().nullable(), risposta: z.enum(RISPOSTE),
+  da_scrivere: z.enum(DA_SCRIVERE),
   anche_da: z.array(z.string()),
   aree: z.array(z.string()),
   collegati: z.array(z.string()),

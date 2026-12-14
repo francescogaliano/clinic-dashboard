@@ -14,7 +14,7 @@ import { chiama, messaggio, post } from '../api';
 import { TIPI_EVENTO, corto, oggiIso } from './comuni';
 import { azioni } from './dati';
 import { I } from './Oggi';
-import { carica, rigaVuota, salvaValori, ValoriReferto, type Props, type RigaValore } from './Modulo';
+import { carica, rigaVuota, salvaValori, testoAmbigui, valoriAmbigui, ValoriReferto, type Props, type RigaValore } from './Modulo';
 import { cerca, type Prestazione } from './prestazioni';
 import { daChiedere } from './legamiCondizione';
 import { autonomia, residuo } from './scorte';
@@ -56,7 +56,9 @@ const VUOTO: S = {
 const piu = (giorni: number, da = oggiIso()) => { const t = new Date(`${da}T12:00:00`); t.setDate(t.getDate() + giorni); return t.toISOString().slice(0, 10); };
 /** «Controllo dal cardiologo» resta così; «Visita cardiologica» diventa «Controllo: Visita cardiologica» (mai «Controllo: Controllo…») */
 export const titoloControllo = (tit: string) => { const t = tit.trim(); return /^controll/i.test(t) ? t : t ? `Controllo: ${t}` : 'Controllo'; };
-const piuMesi = (m: number) => { const t = new Date(`${oggiIso()}T12:00:00`); t.setMonth(t.getMonth() + m); return t.toISOString().slice(0, 10); };
+/** Come si è sentito il medico, se il titolo lo dice («Telefonata…», «Email…»); altrimenti al telefono. */
+const modoDalTitolo = (t: string) => (/mail/i.test(t) ? 'email' : /messagg|whatsapp|sms/i.test(t) ? 'messaggio' : /video/i.test(t) ? 'video' : 'telefono');
+const piuMesi = (m: number, da = oggiIso()) => { const t = new Date(`${da}T12:00:00`); t.setMonth(t.getMonth() + m); return t.toISOString().slice(0, 10); };
 const lungo = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'long' });
 
 /* ---------------------------------------------------------------- le scelte */
@@ -111,7 +113,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
     tipo: genere === 'sentire' ? 'sentire' : genere === 'promemoria' ? 'altro' : genere === 'imaging' ? 'imaging' : genere === 'nota' ? 'nota' : genere.endsWith('esame') ? 'esame' : 'visita',
     origine: daEvento?.id ?? '',
     medico: genere === 'da-visita' && daEvento?.medico_id ? daEvento.medico_id : '',
-    modalita: genere === 'sentire' ? 'telefono' : genere === 'sentito' ? 'email' : '',
+    modalita: genere === 'sentire' ? 'telefono' : '', /* «ho sentito il medico»: si chiede come, niente «per email» già scelto (A2) */
     tit: genere === 'sentito' ? '' : genere === 'da-visita' && daEvento ? titoloControllo(daEvento.tit) : '',
     /* dal calendario: la data del giorno scelto, dove ha senso */
     ...(richiesta.giorno ? (fatto
@@ -171,27 +173,34 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
   const recenti = d.eventi.filter((e) => e.data <= oggi && ['visita', 'esame', 'imaging'].includes(e.tipo)).sort((a, b) => b.data.localeCompare(a.data)).slice(0, 4);
   const attive = d.condizioni.filter((p) => p.stato !== 'risolto');
   /* lo stesso medico ha già visite o esami: la nuova continua il suo percorso (prova del 13/12: due percorsi del cuore) */
-  const ultimoDelMedico = (genere === 'visita' || genere === 'sentito') && s.medico
-    ? d.eventi.filter((e) => e.medico_id === s.medico && e.data <= oggiIso() && ['visita', 'esame', 'imaging'].includes(e.tipo)).sort((a, b) => b.data.localeCompare(a.data))[0] : undefined;
+  const dataFatto = s.giorno === 'oggi' || s.giorno === 'adesso' ? oggi : s.giorno === 'ieri' ? piu(-1) : s.dataF;
+  /* 14/12/2026 (prova caregiver A1, A3, A27): si guarda il medico PRIMA del giorno della cosa che si inserisce (una cosa del 2023
+     non continua un passo del 2026); e se il medico segue più percorsi, non se ne sceglie uno da soli: si chiede. */
+  const rifMedico = dataFatto || oggi;
+  const delMedico = (genere === 'visita' || genere === 'sentito') && s.medico
+    ? d.eventi.filter((e) => e.medico_id === s.medico && e.data <= rifMedico && ['visita', 'esame', 'imaging'].includes(e.tipo)).sort((a, b) => b.data.localeCompare(a.data)) : [];
+  const ultimoDelMedico = delMedico[0];
+  const piuPercorsiMedico = useMemo(() => { const di = percorsoDi(percorsi(d)); return new Set(delMedico.map((e) => di.get(e.id)?.radice.id ?? e.id)).size > 1; }, [d, delMedico.map((e) => e.id).join()]);
   const percorsoMedico = useMemo(() => (ultimoDelMedico ? percorsoDi(percorsi(d)).get(ultimoDelMedico.id) : undefined), [d, ultimoDelMedico]);
   const nomePercorsoMedico = percorsoMedico ? nomeDi(percorsoMedico, d) : ultimoDelMedico?.tit ?? '';
   const chiudeImpegno = s.programmati.some((id) => d.agenda.find((a) => a.id === id)?.origine_id);
   /* «Fa parte di…» (13/12/2026): s.percorso = '' (proposto: continua il percorso del medico), «p:<passo>», «c:<diagnosi>»,
      «nuovo:<nome>» (diagnosi nuova) o «se» (una cosa a sé) */
   const parte = s.percorso === 'no' ? 'se' : s.percorso === 'si' ? '' : s.percorso;
-  const continua = Boolean(ultimoDelMedico) && !chiudeImpegno && parte === '';
+  const continua = Boolean(ultimoDelMedico) && !piuPercorsiMedico && !chiudeImpegno && parte === '';
   const dopoPasso = parte.startsWith('p:') ? parte.slice(2) : continua && ultimoDelMedico ? ultimoDelMedico.id : null;
   const passoDopo = dopoPasso ? d.eventi.find((e) => e.id === dopoPasso) : undefined;
   const [altraParte, setAltraParte] = useState(false);
   /* un controllo già in agenda dallo stesso medico (o dallo stesso percorso): quello nuovo lo sostituisce? */
   const controlloGia = (genere === 'visita' || genere === 'sentito') ? d.agenda.find((a) => !a.fatto && a.tipo === 'visita' && !s.programmati.includes(a.id)
     && ((s.medico && a.medico_id === s.medico) || (percorsoMedico && a.origine_id && percorsoMedico.membri.some((m) => m.ev.id === a.origine_id)))) : undefined;
-  const sostituisce = Boolean(controlloGia) && s.decisioni.includes('controllo') && s.sostituisce !== 'no';
+  /* 14/12/2026 (prova caregiver A26): un controllo già PRENOTATO (con data) non si sostituisce mai da solo: lo si chiede.
+     Uno solo «da prenotare» si sostituisce, salvo «no». */
+  const sostituisce = Boolean(controlloGia) && s.decisioni.includes('controllo') && (s.sostituisce === 'si' || (s.sostituisce === '' && !controlloGia?.data));
 
   /* -------------------------------------------------- le date */
   const prioVera = ['U', 'B', 'D', 'P'].includes(s.priorita) ? s.priorita : '';
   const entroCalcolato = (k: string) => k === 'prio' && prioVera ? piu(giorniPriorita(prioVera as Priorita, s.tipo)) : k === '1' ? piuMesi(1) : k === '3' ? piuMesi(3) : k === '6' ? piuMesi(6) : '';
-  const dataFatto = s.giorno === 'oggi' || s.giorno === 'adesso' ? oggi : s.giorno === 'ieri' ? piu(-1) : s.dataF;
 
   /* -------------------------------------------------- i passi */
   const P: Record<string, Passo> = {};
@@ -333,7 +342,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
       {s.decisioni.includes('controllo') && <div className="gd-dec" data-k="controllo"><p className="gd-sotto">Il controllo, tra quanto</p>
         <Scelte nome="Tra quanto" val={s.mesi} scegli={(k) => metti({ mesi: k })} opz={['1', '3', '6', '12'].map((m) => ({ k: m, t: `Tra ${m} ${m === '1' ? 'mese' : 'mesi'}`, s: `entro ${lungo(piuMesi(Number(m)))}` }))} />
         {controlloGia && <><p className="gd-sotto"><b>C’è già un controllo in agenda:</b> «{controlloGia.tit}» {controlloGia.data ? `fissato il ${corto(controlloGia.data)}` : controlloGia.entro ? `da prenotare entro il ${corto(controlloGia.entro)}` : 'da prenotare'}. Quello nuovo lo sostituisce?</p>
-          <Scelte nome="Sostituisce" val={sostituisce ? 'si' : 'no'} scegli={(k) => metti({ sostituisce: k })} opz={[
+          <Scelte nome="Sostituisce" val={s.sostituisce || (controlloGia.data ? '' : 'si')} scegli={(k) => metti({ sostituisce: k })} opz={[
             { k: 'si', t: 'Sì, sostituiscilo', s: 'il vecchio si chiude come «non serve più» (non si cancella)' }, { k: 'no', t: 'No, sono due controlli diversi', s: 'restano tutti e due' }]} /></>}
         {/* 13/12/2026: appunti tuoi per il controllo, solo se vuoi (mockup Sem4); l'app non genera domande */}
         <Testo lungo eti="Appunti per il prossimo controllo (se vuoi)" val={s.appunti} metti={(x) => metti({ appunti: x })} ph="per esempio: chiedere del test di memoria" /></div>}
@@ -438,6 +447,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
     if (fatto && dataFatto > oggi) { setErrore('Una cosa già fatta non può avere una data futura.'); setAperto('giorno'); return; }
     if (!fatto && s.quando === 'fissata' && !s.data) { setErrore('Manca il giorno dell’appuntamento.'); setAperto('quando'); return; }
     if (ordine.includes('scopo') && scopoValido(s.sc)) { setErrore(scopoValido(s.sc)); setAperto('scopo'); return; }
+    if (valoriAmbigui(d, righe).length) { setErrore(testoAmbigui(valoriAmbigui(d, righe))); return; }
     setInvio(true); setErrore(undefined);
     const st = s;
     try {
@@ -478,9 +488,11 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
         const corpo = {
           tipo: s.tipo, data: dataFatto, ora: s.oraF, tit: s.tit.trim(), dove: s.dove.trim(), medico_id: s.medico || null,
           testo: [genere === 'nota' && s.durata ? `Durata: ${s.durata.toLowerCase()}.` : '', s.testo.trim(), genere === 'imaging' && s.link.trim() ? `Immagini: ${s.link.trim()}` : ''].filter(Boolean).join('\n'),
-          modalita: genere === 'visita' ? 'presenza' : genere === 'sentito' ? s.modalita || 'telefono' : '', aree: aree.length ? aree : passoDopo?.aree.length ? passoDopo.aree : s.diagnosi[0] && genere === 'nota' ? [attive.find((p) => p.id === s.diagnosi[0])?.area ?? ''].filter(Boolean) : [],
+          modalita: genere === 'visita' ? 'presenza' : genere === 'sentito' ? s.modalita || modoDalTitolo(s.tit) : '', aree: aree.length ? aree : passoDopo?.aree.length ? passoDopo.aree : s.diagnosi[0] && genere === 'nota' ? [attive.find((p) => p.id === s.diagnosi[0])?.area ?? ''].filter(Boolean) : [],
           origine_id: prog[0]?.origine_id ?? (s.origine || null) ?? dopoPasso,
           ...(ordine.includes('scopo') ? campiScopo(s.sc) : {}),
+          /* 0030: cure e diagnosi spuntate restano salvate sulla visita finché non si scrivono (prova caregiver 14/12) */
+          da_scrivere: [s.decisioni.includes('cure') && 'cure', s.decisioni.includes('diagnosi') && 'diagnosi'].filter(Boolean).join(' '),
         };
         /* senza un'area dal percorso, l'esame prende quella delle diagnosi che segue, o della diagnosi nuova */
         if (ordine.includes('scopo') && !corpo.aree.length) corpo.aree = [...new Set(s.sc.scopo === 'segue' ? s.sc.segue.map((k) => d.condizioni.find((p) => p.id === k)?.area).filter((a): a is string => Boolean(a))
@@ -495,10 +507,10 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
         if (ordine.includes('scopo')) { await dopoScopo(s.sc, id, personaId, d, dataFatto, corpo.aree); metti({ sc: scopoVuoto() }); }
         if (s.nonAncora) await chiama(Id, `/api/persone/${personaId}/agenda`, post({ tit: `Ritirare il referto: ${s.tit.trim()}`, tipo: 'altro', entro: piu(14), dove: s.dove.trim(), origine_id: id, aree }));
         if (s.decisioni.includes('controllo') && sostituisce && controlloGia) await azioni.nonSiFa(controlloGia.id, 'non_serve', `sostituito dal controllo deciso il ${corto(dataFatto)}`);
-        if (s.decisioni.includes('controllo')) await chiama(Id, `/api/persone/${personaId}/agenda`, post({ tit: titoloControllo(s.tit), tipo: 'visita', entro: piuMesi(Number(s.mesi || '6')), medico_id: s.medico || null, origine_id: id, aree, note: s.appunti.trim() }));
+        if (s.decisioni.includes('controllo')) await chiama(Id, `/api/persone/${personaId}/agenda`, post({ tit: `${titoloControllo(s.tit)} (dopo la visita del ${corto(dataFatto)})`, tipo: 'visita', entro: piuMesi(Number(s.mesi || '6'), dataFatto), medico_id: s.medico || null, origine_id: id, aree, note: s.appunti.trim() }));
         /* esame e visita chiesti: salvati subito, da prenotare, già collegati a questa visita */
-        if (s.decisioni.includes('esame')) await chiama(Id, `/api/persone/${personaId}/agenda`, post({ tit: s.esameTit.trim() || `Esame chiesto: ${s.tit.trim()}`, tipo: 'esame', entro: s.esameEntro ? piuMesi(Number(s.esameEntro)) : null, origine_id: id, aree }));
-        if (s.decisioni.includes('visita')) await chiama(Id, `/api/persone/${personaId}/agenda`, post({ tit: s.visitaTit.trim() || `Visita chiesta: ${s.tit.trim()}`, tipo: 'visita', entro: s.visitaEntro ? piuMesi(Number(s.visitaEntro)) : null, origine_id: id, aree }));
+        if (s.decisioni.includes('esame')) await chiama(Id, `/api/persone/${personaId}/agenda`, post({ tit: s.esameTit.trim() || `Esame chiesto: ${s.tit.trim()}`, tipo: 'esame', entro: s.esameEntro ? piuMesi(Number(s.esameEntro), dataFatto) : null, origine_id: id, aree }));
+        if (s.decisioni.includes('visita')) await chiama(Id, `/api/persone/${personaId}/agenda`, post({ tit: s.visitaTit.trim() || `Visita chiesta: ${s.tit.trim()}`, tipo: 'visita', entro: s.visitaEntro ? piuMesi(Number(s.visitaEntro), dataFatto) : null, origine_id: id, aree }));
         if (s.decisioni.includes('diagnosi')) coda.push({ cosa: `condizioni:da:${id}`, id: null });
         if (s.decisioni.includes('cure')) coda.push({ cosa: 'prescrizioni', id });
         for (const [f, r] of Object.entries(s.risposte)) if (r && r !== 'no') await azioni.curaPer(f, r);

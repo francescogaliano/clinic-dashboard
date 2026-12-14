@@ -171,3 +171,38 @@ describe("esito di un esame chiuso a mano (0019)", () => {
     expect(StatoPercorsi.parse(await (await a.c.get(`${a.P}/stato`)).json()).esiti).toEqual([]);
   });
 });
+
+describe('cose decise in visita e non ancora scritte (0030)', () => {
+  it('restano salvate sulla visita, si tolgono una per volta, il database rifiuta i valori inventati', async () => {
+    const { c, p } = await prepara('dascrivere@esempio.it', '1940-01-01');
+    const v = Evento.parse(await (await c.post(`/api/persone/${p.id}/eventi`, { tipo: 'visita', tit: 'Visita cardiologica', data: '2026-12-09', da_scrivere: 'cure diagnosi' })).json());
+    expect(v.da_scrivere).toBe('cure diagnosi');
+    const dopo = Evento.parse(await (await c.patch(`/api/eventi/${v.id}`, { da_scrivere: 'diagnosi' })).json());
+    expect(dopo.da_scrivere).toBe('diagnosi');
+    expect((await c.post(`/api/persone/${p.id}/eventi`, { tipo: 'visita', tit: 'x', data: '2026-12-09', da_scrivere: 'medicine' })).status).toBe(400);
+    expect(Evento.parse(await (await c.post(`/api/persone/${p.id}/eventi`, { tipo: 'visita', tit: 'y', data: '2026-12-09' })).json()).da_scrivere).toBe('');
+  });
+});
+
+describe('il referto è un documento (13/12/2026)', () => {
+  it('una diagnosi nuova nasce da una visita, non da un esame', async () => {
+    const { c, p, radice } = await prepara('referto@esempio.it', '1940-01-01');
+    const esame = Evento.parse(await (await c.post(`/api/persone/${p.id}/eventi`, { tipo: 'esame', tit: 'Esami del sangue', data: '2026-12-05' })).json());
+    expect((await c.post(`/api/persone/${p.id}/condizioni`, { nome: 'Colesterolo alto', area: 'generale', origine_id: esame.id })).status).toBe(400);
+    expect((await c.post(`/api/persone/${p.id}/condizioni`, { nome: 'Colesterolo alto', area: 'generale', origine_id: radice.id })).status).toBe(201);
+  });
+});
+
+describe('eliminare un passo in mezzo (prova caregiver 14/12/2026)', () => {
+  it('i passi e gli impegni nati da lui passano al passo prima', async () => {
+    const { c, p, radice } = await prepara('mezzo@esempio.it', '1940-01-01');
+    const mezzo = Evento.parse(await (await c.post(`/api/persone/${p.id}/eventi`, { tipo: 'esame', tit: 'Dimissione', data: '2026-12-04', origine_id: radice.id })).json());
+    const dopo = Evento.parse(await (await c.post(`/api/persone/${p.id}/eventi`, { tipo: 'visita', tit: 'Controllo', data: '2026-12-08', origine_id: mezzo.id })).json());
+    const imp = (await (await c.post(`/api/persone/${p.id}/agenda`, { tit: 'Ecografia', entro: '2027-02-01', origine_id: mezzo.id })).json()) as { id: string };
+    expect((await c.del(`/api/eventi/${mezzo.id}`)).status).toBe(200);
+    const ev = (await (await c.get(`/api/persone/${p.id}/eventi`)).json()) as { id: string; origine_id: string | null }[];
+    expect(ev.find((x) => x.id === dopo.id)?.origine_id).toBe(radice.id);
+    const ag = (await (await c.get(`/api/persone/${p.id}/agenda`)).json()) as { id: string; origine_id: string | null }[];
+    expect(ag.find((x) => x.id === imp.id)?.origine_id).toBe(radice.id);
+  });
+});

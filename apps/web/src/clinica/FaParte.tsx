@@ -90,8 +90,10 @@ export async function applicaParte(k: string, ev: Pick<Evento, 'id' | 'data' | '
 }
 
 /** Il foglio intero: proposte, percorsi (aperti e chiusi), diagnosi (in corso e passate), nuova, a sé. */
-export function FoglioFaParte({ d, aree, ctx, val, titolo, chiudi, scegli }: {
+export function FoglioFaParte({ d, aree, ctx, val, titolo, chiudi, scegli, senzaNuova }: {
   d: Dati; aree: Aree; ctx: Contesto; val: string; titolo: string; chiudi: () => void; scegli: (k: string) => void;
+  /** per un esame o un'immagine: niente «diagnosi nuova» (il referto è un documento) */
+  senzaNuova?: boolean;
 }) {
   const [k, setK] = useState(val);
   const [cerca, setCerca] = useState('');
@@ -120,11 +122,11 @@ export function FoglioFaParte({ d, aree, ctx, val, titolo, chiudi, scegli }: {
         {cs.map((c: Condizione) => riga(`c:${c.id}`, '⚕', 'var(--diagnosi, #E58FA8)', c.nome,
           c.stato === 'risolto' ? `risolta${c.risolta_il ? ` il ${corto(c.risolta_il)}` : ''} · «è tornata»` : `in corso${c.dal ? ` dal ${corto(c.dal)}` : ''}`))}
         <p className="sp-lab">Oppure</p>
-        <div className={`sp-voce nuova${nuovaK ? ' on' : ''}`}>
+        {!senzaNuova && <div className={`sp-voce nuova${nuovaK ? ' on' : ''}`}>
           <span className="ev-tile" aria-hidden="true" style={{ ['--c' as string]: 'var(--diagnosi, #E58FA8)' } as CSSProperties}>⚕</span>
           <span className="sp-t"><b>＋ Una diagnosi nuova</b>
             <span className="sp-nuova-riga"><input value={nuovaK ? nomeNuovo(nuovaK) : nome} placeholder="con le parole del medico, per esempio «sinusite»" aria-label="Nome della diagnosi nuova"
-              onChange={(e) => { setNome(e.target.value); setK(e.target.value.trim() ? NUOVO + e.target.value.trim() : ''); }} /></span></span></div>
+              onChange={(e) => { setNome(e.target.value); setK(e.target.value.trim() ? NUOVO + e.target.value.trim() : ''); }} /></span></span></div>}
         {riga('se', '📓', 'var(--ink-3)', 'Una cosa a sé', 'va nel diario: si collega quando vuoi')}
         <p className="sp-nota">Una telefonata o un sintomo da soli non fanno un percorso: stanno in una diagnosi o nel diario.</p>
         <button type="button" className="ds-salva" onClick={() => scegli(k)}>{k ? `Va bene: ${testoParte(k, d) ?? ''}` : 'Va bene'}</button>

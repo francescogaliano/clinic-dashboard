@@ -82,6 +82,7 @@ const casi = [
   ['percorso «continua» senza data', "INSERT INTO percorsi_continui(radice_id,persona_id,dal) VALUES('e1','p','ieri')"],
   ['riaperto prima di essere chiuso', "INSERT INTO percorsi_riaperti(id,radice_id,persona_id,concluso,riaperto) VALUES('ra1','e1','p','2026-05-01T10:00:00Z','2026-04-01T10:00:00Z')"],
   ['diagnosi risolta in un giorno scritto male', "INSERT INTO problemi(id,persona_id,nome,area_id,risolta_il) VALUES('pr10','p','x','generale','marzo')"],
+  ['visita con una cosa da scrivere che non esiste', "INSERT INTO eventi(id,persona_id,data,tipo,da_scrivere) VALUES('e30','p','2026-09-03','visita','medicine')"],
   ['una volta che finisce prima di cominciare', "INSERT INTO problemi_volte(id,problema_id,persona_id,dal,al) VALUES('pv1','pr1','p','2026-05-01','2026-04-01')"],
   ['una volta senza fine', "INSERT INTO problemi_volte(id,problema_id,persona_id,dal,al) VALUES('pv2','pr1','p','2026-05-01','')"],
   ['sfida che scade prima di nascere', `INSERT INTO sfide_passkey(id,scopo,sfida_hash,creata,scade) VALUES('sf3','accesso','h','2026-12-10T10:00:00Z','2026-12-10T09:00:00Z')`],

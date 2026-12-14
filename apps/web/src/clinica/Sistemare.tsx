@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Analita, DaSistemare, FusioneFatta, GIORNI_ANNULLA_FUSIONE, GRANDEZZE, VOCI, grandezzaDi, type Grandezza, type Misura } from '@quadro/shared';
 import { z } from 'zod';
 import { chiama, messaggio, post } from '../api';
-import { corto, numero } from './comuni';
+import { corto, numero, giornoDi } from './comuni';
 import type { Comuni } from './Quadro';
 
 const Ok = z.unknown();
@@ -251,7 +251,7 @@ export function SeparaDiNuovo({ c, f }: { c: Comuni; f: FusioneFatta }) {
     try { await chiama(Ok, `/api/fusioni/${f.id}/annulla`, post({})); await c.esegui(Promise.resolve()); } catch (x) { setErrore(messaggio(x)); }
   };
   return (
-    <p className="unito">Unito il {corto(f.creato.slice(0, 10))} con «{f.nome}», {quante(f.misure)} · <button onClick={vai}>separa di nuovo</button>
+    <p className="unito">Unito il {corto(giornoDi(f.creato))} con «{f.nome}», {quante(f.misure)} · <button onClick={vai}>separa di nuovo</button>
       {errore && <span className="alrt" role="alert"> {errore}</span>}</p>
   );
 }

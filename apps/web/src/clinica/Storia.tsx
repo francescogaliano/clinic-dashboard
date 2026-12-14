@@ -135,7 +135,7 @@ function Asse({ lista, d, sel, scegli }: { lista: Voce[]; d: Dati; sel: string |
   if (g1 - g0 < 30) g1 = g0 + 30;
   const pad = (g1 - g0) * 0.05 + 6; g0 -= pad; g1 += pad;
   const pos = (g: number) => ((g - g0) / (g1 - g0)) * 100;
-  const oggi = giorno(new Date().toISOString().slice(0, 10))!;
+  const oggi = giorno(oggiIso())!;
   const da = new Date(oggi.getTime() + g0 * 86_400_000), a2 = new Date(oggi.getTime() + g1 * 86_400_000);
   const ticks: { px: number; eti: string }[] = [];
   let m = new Date(da.getFullYear(), da.getMonth() + 1, 1), k = 0;

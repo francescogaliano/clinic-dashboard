@@ -98,6 +98,12 @@ schede.post('/persone/:id/condizioni', limiteJson, async (c) => {
   const m = d.data;
   const err = await verificaCondizione(c.env.DB, acc.personaId, m);
   if (err) return c.json({ errore: err }, 400);
+  /* «il referto è un documento» (13/12/2026): una diagnosi nuova nasce da una visita, mai da un esame o da un'immagine.
+     Solo alla creazione: le diagnosi già nate da un esame restano come sono. */
+  if (m.origine_id) {
+    const ev = await c.env.DB.prepare('SELECT tipo FROM eventi WHERE id = ?').bind(m.origine_id).first<{ tipo: string }>();
+    if (ev && ev.tipo !== 'visita') return c.json({ errore: 'Una diagnosi nasce da una visita, non da un esame: collegala dopo al referto, se serve' }, 400);
+  }
   const id = nuovoId('cond');
   await c.env.DB.batch([
     c.env.DB.prepare('INSERT INTO problemi (id, persona_id, nome, area_id, disciplina, dal, stato, tipo_esito, note, font_id, analita_id, certezza, chiedi_dal, risolta_il) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')

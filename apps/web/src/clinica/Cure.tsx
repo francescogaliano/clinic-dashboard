@@ -108,6 +108,7 @@ export function bandaFarmaco(f: Farmaco, c: Comuni): { titolo: string; sotto: st
 export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
   const { d, modifica, esegui, puoScrivere, vai } = c;
   const [sospendi, setSospendi] = useState(false);
+  const [conta, setConta] = useState(false);
   const r = residuo(f, d.dosi), aut = autonomia(f, d.dosi);
   const bassa = !f.sospeso && aut !== null && aut <= 7;
   const cur = doseCorrente(f);
@@ -133,7 +134,7 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
   const C = 2 * Math.PI * 35;
   const manca: Voce[] = puoScrivere && !f.sospeso ? [
     { t: 'Per quale diagnosi', s: 'o «non lo so»: lo chiedi al medico', ok: Boolean(f.condizione_id || f.condizione_da_chiedere), az: ['Scegli', () => vaiAParte(`perq-${f.id}`)], col: 'var(--diagnosi)' },
-    { t: 'Quante ce ne sono', s: 'conta le confezioni: ti avvisa quando finiscono', ok: f.scorta_quantita !== null, az: ['＋ Conta', () => modifica('farmaci', f.id)], col: 'var(--terapia)' },
+    { t: 'Quante ce ne sono', s: 'conta le confezioni: ti avvisa quando finiscono', ok: f.scorta_quantita !== null, az: ['＋ Conta', () => setConta(true)], col: 'var(--terapia)' },
     { t: 'Chi l’ha prescritta', s: 'la visita da cui nasce', ok: Boolean(origine), az: ['＋ Visita', () => modifica('farmaci', f.id)], col: 'var(--visita)' },
   ] : [];
   return (
@@ -194,6 +195,7 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
               : <i key={x.g} style={{ height: `${x.prese ? 20 + (x.prese / maxUsi) * 80 : 6}%` }} className={x.prese ? 'si' : ''} title={`${corto(x.g)}: ${x.prese}`} />)}
           </div>
           <div className="md-30-leg">{fisso ? <><span><i className="si" /> tutte segnate</span><span><i className="meta" /> in parte</span><span><i /> nessuna</span></> : <span>un’asta per giorno: più è alta, più volte è stata presa</span>}</div>
+          {!fisso && <RegolaBisogno f={f} mie={mie} />}
           {puoScrivere && !fisso && <button type="button" className="og-prim md-segna" onClick={() => void esegui(azioni.presa(f.id, oggiIso(), `bisogno${Date.now()}`))}>＋ Segna che l’ha presa adesso</button>}
         </section>
       )}
@@ -222,6 +224,14 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
         <button type="button" className="tf-link" onClick={() => modifica('farmaci', f.id)}>✎ Correggi o cambia la dose</button></div>}
       {dose === 'cambia' && <FoglioDose f={f} c={c} chiudi={() => setDose(null)} scalare={() => setDose('scalare')} />}
       {dose === 'scalare' && <FoglioScalare f={f} c={c} chiudi={() => setDose(null)} />}
+      {/* una domanda sola, con la data di oggi (prova caregiver B17) */}
+      {conta && <FoglioBasso titolo={`Quante ${f.unita || 'ce ne sono'} di ${f.nome} adesso?`} chiudi={() => setConta(false)}>
+        <form className="im-form" onSubmit={(e) => { e.preventDefault(); const n = Number(String(new FormData(e.currentTarget).get('n') ?? '').replace(',', '.'));
+          if (!Number.isFinite(n) || n < 0) return; setConta(false); void esegui(azioni.modifica('farmaci', f.id, { scorta_quantita: n, scorta_data: oggiIso() })); }}>
+          <label>Contate oggi<input name="n" type="number" inputMode="decimal" min={0} step="any" autoFocus required /></label>
+          <button className="im-btn">Salva</button>
+        </form>
+      </FoglioBasso>}
       {sospendi && <FoglioBasso titolo={`Sospendere ${f.nome}?`} chiudi={() => setSospendi(false)}>
         <form className="im-form" onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget);
           setSospendi(false); void esegui(azioni.sospendi(f.id, String(fd.get('data') || oggiIso()), String(fd.get('motivo') ?? '').trim())); }}>
@@ -323,4 +333,23 @@ function RegistroDosi({ c }: { c: Comuni }) {
       </div>
     </>
   );
+}
+
+/**
+ * Quante volte oggi e quando l'ultima, accanto alla regola che il medico ha scritto (massimo, ore di distanza).
+ * Ripete solo quello che è stato scritto, non giudica (regola 5). Prova caregiver 14/12/2026 (B20).
+ */
+function RegolaBisogno({ f, mie }: { f: Farmaco; mie: { giorno: string; quando: string }[] }) {
+  const oggi = mie.filter((x) => x.giorno === oggiIso());
+  const ultima = oggi.map((x) => x.quando).sort().at(-1);
+  const ora = ultima ? new Date(ultima).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '';
+  const oreDa = ultima ? (Date.now() - new Date(ultima).getTime()) / 3_600_000 : null;
+  const oltreMax = f.bisogno_max != null && f.bisogno_per === 'giorno' && oggi.length >= f.bisogno_max;
+  const prima = f.bisogno_ore != null && oreDa != null && oreDa < f.bisogno_ore;
+  return <div className={`md-bis-regola${oltreMax || prima ? ' att' : ''}`}>
+    <span>Oggi: <b>{oggi.length ? `${oggi.length} ${oggi.length === 1 ? 'volta' : 'volte'}` : 'nessuna'}</b>{ultima && <> · l’ultima alle {ora}</>}</span>
+    {(f.bisogno_max != null || f.bisogno_ore != null) && <small>Il medico ha scritto: {[f.bisogno_max != null && `al massimo ${f.bisogno_max} ${f.bisogno_per === 'settimana' ? 'a settimana' : 'al giorno'}`, f.bisogno_ore != null && `a ${f.bisogno_ore} ore di distanza`].filter(Boolean).join(', ')}.</small>}
+    {oltreMax && <small className="att">Oggi è già arrivata al massimo scritto.</small>}
+    {!oltreMax && prima && <small className="att">Dall’ultima sono passate meno di {f.bisogno_ore} ore.</small>}
+  </div>;
 }

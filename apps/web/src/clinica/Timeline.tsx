@@ -7,7 +7,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import type { Evento, Impegno } from '@quadro/shared';
-import { TIPI_EVENTO, corto, fraQuanto, gg, giorno, oggiIso } from './comuni';
+import { TIPI_EVENTO, corto, fraQuanto, gg, giorno, oggiIso, isoLocale } from './comuni';
 import type { Comuni } from './Quadro';
 import { prossimaMossa } from './Passaggi';
 import { Data } from './Telefono';
@@ -215,7 +215,7 @@ export function Corsie({ c, area, anno }: { c: Comuni; area: string; anno: boole
   // mesi sull'asse
   const mesi: { x: number; eti: string }[] = [];
   const inizio = giorno(date[0]!)!;
-  for (let m = new Date(inizio.getFullYear(), inizio.getMonth() + 1, 1); gg(m.toISOString().slice(0, 10)) <= g1; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) {
+  for (let m = new Date(inizio.getFullYear(), inizio.getMonth() + 1, 1); gg(isoLocale(m)) <= g1; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) {
     const iso = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}-01`;
     mesi.push({ x: px(iso), eti: m.toLocaleDateString('it-IT', { month: 'short' }) + (m.getMonth() === 0 ? ` ${m.getFullYear()}` : '') });
   }

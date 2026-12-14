@@ -23,7 +23,7 @@ export function Conferma() {
   return (
     <FoglioBasso titolo={d.titolo} chiudi={() => chiudi(false)}>
       <div className="cf-corpo">
-        <p>{d.testo}</p>
+        <p style={{ whiteSpace: 'pre-line' }}>{d.testo}</p>
         {d.alternativa && <button type="button" className="cf-alt" onClick={() => { chiudi(false); d.alternativa![1](); }}>{d.alternativa[0]}</button>}
         <div className="cf-az">
           <button type="button" className="cf-no" onClick={() => chiudi(false)}>Annulla</button>

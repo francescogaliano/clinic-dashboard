@@ -12,11 +12,13 @@
  *   → dettagli chiusi: modifiche a pezzi, ognuna con i suoi controlli; il modulo intero solo come link.
  * Regola 5: i valori si mostrano come stampati, senza colori o giudizi; l'intervallo è quello del referto.
  */
+import { testoElimina } from './elimina';
+import { mancaDaScrivere, nonServe } from './DaScrivere';
 import { MOTIVO_ETI } from './NonSiFa';
 import { chiedi } from './Conferma';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import type { Evento } from '@quadro/shared';
-import { TIPI_EVENTO, corto, gg, numero, oggiIso } from './comuni';
+import { TIPI_EVENTO, corto, gg, numero, oggiIso, giornoDi } from './comuni';
 import { azioni } from './dati';
 import { messaggio } from '../api';
 import type { Comuni } from './Quadro';
@@ -66,7 +68,8 @@ export function statoEvento(e: Evento, d: Comuni['d']): Stato {
     return { chip: scritto ? { t: 'Fatta', cl: 'ok' } : { t: 'Cosa ha detto?', cl: 'attesa' }, scritto, esito: true, portato: n.tanti > 0 };
   }
   const es = statoEsito(e, d);
-  const portato = n.tanti > 0;
+  /* portato al medico = c'è una visita nata da qui; un promemoria («Ritirare il referto») non vuol dire averlo portato (B27) */
+  const portato = n.figli.some((x) => x.tipo === 'visita');
   if (es === 'atteso') { const att = esitoAtteso(e, d)!; return { chip: att.ritardo ? { t: 'Esito in ritardo', cl: 'tardi' } : { t: "Aspetta l'esito", cl: 'esito' }, scritto: false, esito: false, portato: false, esitoStato: es }; }
   if (es === 'sconosciuto') return { chip: { t: 'Esito?', cl: 'attesa' }, scritto: false, esito: false, portato, esitoStato: es };
   if (es === 'non_arriva') return { chip: { t: 'Esito: non arriva', cl: 'chiuso' }, scritto: true, esito: true, portato, esitoStato: es };
@@ -129,8 +132,8 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
   const docs = [...e.allegati];
   const segnato = d.statoPercorsi.esiti.find((x) => x.evento_id === e.id);
   /* quando è arrivato l'esito: la data sul referto, o quando è stato caricato, o quando è stato segnato */
-  const arrivo = [...e.allegati, ...d.documenti.filter((x) => x.evento_id === e.id)].map((x) => x.data_doc ?? x.caricato?.slice(0, 10)).filter((x): x is string => Boolean(x)).sort()[0]
-    ?? (segnato?.stato === 'ricevuto' ? segnato.segnato.slice(0, 10) : undefined);
+  const arrivo = [...e.allegati, ...d.documenti.filter((x) => x.evento_id === e.id)].map((x) => x.data_doc ?? (x.caricato ? giornoDi(x.caricato) : undefined)).filter((x): x is string => Boolean(x)).sort()[0]
+    ?? (segnato?.stato === 'ricevuto' ? giornoDi(segnato.segnato) : undefined);
   const carica = () => nuovo(e.tipo === 'visita' ? `documento::e:${e.id}` : `documento:referto:e:${e.id}`);
   const prossimo = () => modifica('riunisci:', e.id);
   const prescrivi = () => modifica('prescrizioni', e.id);
@@ -164,10 +167,16 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
 
   /* «Cosa manca»: quello che serve registrare di questa cosa, ognuno col suo pulsante */
   const conDiag = TIPI_REFERTO.has(e.tipo) && attive.length > 0;
+  const mancaScr = mancaDaScrivere(e, d);
   const manca: Voce[] = puoScrivere ? [
     ...(visita ? [
       { t: 'Cosa ha detto il medico', s: 'con parole tue: come sta, cosa cambia', ok: st.scritto, az: ['✍ Scrivi', () => setFoglio('detto')] as [string, () => void] },
       { t: 'Prossimi passi', s: 'esami, medicine o controlli chiesti', ok: n.tanti > 0, az: ['＋ Aggiungi', () => setFoglio('passo')] as [string, () => void] },
+      /* 0030: quello spuntato in «Cosa ha deciso» resta da scrivere finché non c'è (prova caregiver 14/12) */
+      ...(e.da_scrivere.includes('cure') ? [{ t: 'Le cure decise', s: mancaScr.includes('cure') ? 'segnata in «Cosa ha deciso»: scrivila' : 'scritte', ok: !mancaScr.includes('cure'), az: ['＋ Scrivile', prescrivi] as [string, () => void], col: 'var(--terapia)',
+        piu: ['non serve più', () => void esegui(nonServe(e, 'cure'))] as [string, () => void] }] : []),
+      ...(e.da_scrivere.includes('diagnosi') ? [{ t: 'La diagnosi detta', s: mancaScr.includes('diagnosi') ? 'segnata in «Cosa ha deciso»: scrivila' : 'scritta', ok: !mancaScr.includes('diagnosi'), az: ['＋ Scrivila', () => nuovo(`condizioni:da:${e.id}`)] as [string, () => void], col: 'var(--diagnosi)',
+        piu: ['non serve più', () => void esegui(nonServe(e, 'diagnosi'))] as [string, () => void] }] : []),
     ] : [
       { t: 'Esito', s: 'il referto, o segna che non arriverà', ok: st.esito || st.esitoStato === 'non_arriva', az: ['📄 Esito', () => setFoglio('esito')] as [string, () => void], col: 'var(--esame)' },
       ...(e.tipo === 'esame' ? [{ t: 'Valori', s: 'quelli stampati sul referto', ok: valori.length > 0 || st.esitoStato === 'non_arriva', az: ['＋ Valori', () => modifica('eventi', e.id)] as [string, () => void], col: 'var(--esame)' }] : []),
@@ -305,7 +314,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
           <Riga ico="↩" tit={visita ? 'Non è stata fatta' : 'Non è stato fatto'} sotto="rimettila da fare, in agenda" onClick={() => setFoglio('fatto')} />
           <Riga ico="⧉" tit="È un doppione" sotto="c'è già un'altra registrazione della stessa cosa: uniscile" onClick={() => setFoglio('doppione')} />
           <Riga ico="🗑" tit="Elimina" sotto="solo se è stata inserita per errore: non si può annullare" onClick={() => {
-            void chiedi(`Eliminare «${e.tit || t.eti}»?`, 'Non si può annullare: si cancellano anche i valori e i documenti attaccati. Usalo solo per una cosa inserita per errore.', { si: 'Elimina', rosso: true })
+            void chiedi(`Eliminare «${e.tit || t.eti}»?`, testoElimina(e, d), { si: 'Elimina', rosso: true })
               .then((ok) => { if (ok) void esegui(azioni.elimina('eventi', e.id)); });
           }} />
         </section>
@@ -437,6 +446,20 @@ export function FoglioQuando({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi: (
     const nomeMedico = medico_id ? c.d.medici.find((m) => m.id === medico_id)?.nome ?? '' : '';
     await c.esegui(azioni.modifica('eventi', e.id, { data: v('data'), ora: v('ora'), dove: v('dove'), medico_id, chi: medico_id ? nomeMedico : v('chi') }));
     chiudi();
+    /* 14/12/2026 (prova caregiver B12): le cose nate da qui con il vecchio giorno o il vecchio medico si aggiornano insieme, se si vuole */
+    const nuovoG = v('data'), cambiaG = nuovoG !== e.data, cambiaM = medico_id !== e.medico_id;
+    const imp = cambiaM ? c.d.agenda.filter((a) => a.origine_id === e.id && !a.fatto && a.medico_id === e.medico_id) : [];
+    const dia = cambiaG ? c.d.condizioni.filter((x) => x.origine_id === e.id && x.dal === e.data) : [];
+    const doc = cambiaG ? [...e.allegati, ...c.d.documenti.filter((x) => x.evento_id === e.id)].filter((x, i, l) => x.data_doc === e.data && l.findIndex((y) => y.id === x.id) === i) : [];
+    if (!imp.length && !dia.length && !doc.length) return;
+    const voci = [imp.length && `${imp.length === 1 ? 'il controllo nato da qui' : `${imp.length} impegni nati da qui`}: medico ${nomeMedico || 'nessuno'}`,
+      dia.length && `${dia.length === 1 ? 'la diagnosi' : `${dia.length} diagnosi`}: «da quando» ${corto(nuovoG)}`, doc.length && `${doc.length === 1 ? 'il documento' : `${doc.length} documenti`}: data ${corto(nuovoG)}`].filter(Boolean);
+    if (!(await chiedi('Aggiorno anche le cose nate da qui?', `Avevano il vecchio ${[cambiaG && 'giorno', cambiaM && 'medico'].filter(Boolean).join(' e ')}:\n• ${voci.join('\n• ')}`, { si: 'Sì, aggiorna' }))) return;
+    await c.esegui((async () => {
+      for (const a of imp) await azioni.modifica('agenda', a.id, { medico_id });
+      for (const x of dia) await azioni.modifica('condizioni', x.id, { dal: nuovoG });
+      for (const x of doc) await azioni.modifica('allegati', x.id, { data_doc: nuovoG });
+    })());
   }
   return (
     <FoglioBasso titolo={`Quando e dove è stat${e.tipo === 'visita' ? 'a fatta la visita' : 'o fatto l\'esame'}`} chiudi={chiudi}>

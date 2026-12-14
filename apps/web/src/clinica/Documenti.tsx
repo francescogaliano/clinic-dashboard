@@ -7,7 +7,7 @@
 import { RecuperaDrive } from './Importa';
 import { useEffect, useState } from 'react';
 import { TIPI_DOCUMENTO, type Documento, type TipoDocumento, sembraNomeFile, formatoFile } from '@quadro/shared';
-import { TIPI_EVENTO, corto, gg } from './comuni';
+import { TIPI_EVENTO, corto, gg, giornoDi } from './comuni';
 import type { Comuni } from './Quadro';
 import { FoglioBasso, Tendina, useTelefono } from './Telefono';
 
@@ -23,7 +23,7 @@ export const FAMIGLIE_DOC: { nome: string; colore: string; tipi: TipoDocumento[]
   { nome: 'altro', colore: 'var(--nota)', tipi: ['fattura', 'documento_identita', 'altro'] },
 ];
 export const coloreDoc = (t: string) => FAMIGLIE_DOC.find((f) => f.tipi.includes(t as TipoDocumento))?.colore ?? 'var(--nota)';
-export const quandoDoc = (d: Documento) => d.data_doc ?? d.caricato?.slice(0, 10) ?? '';
+export const quandoDoc = (d: Documento) => d.data_doc ?? (d.caricato ? giornoDi(d.caricato) : undefined) ?? '';
 const peso = (b: number | null) => (b === null ? '' : b > 1_048_576 ? `${(b / 1_048_576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 
 /** Stato della scadenza: un fatto di calendario, non un giudizio clinico. */

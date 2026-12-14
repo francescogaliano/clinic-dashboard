@@ -9,7 +9,7 @@ import {
 } from '@quadro/shared';
 import { z } from 'zod';
 import { chiama, post } from '../api';
-import { oggiIso } from './comuni';
+import { oggiIso, isoLocale } from './comuni';
 
 export type Dati = {
   profilo: Profilo; aree: Area[]; eventi: Evento[]; agenda: Impegno[];
@@ -31,7 +31,7 @@ export async function caricaTutto(personaId: string): Promise<Dati> {
   const al = oggiIso();
   const farmaci = await chiama(Farmaco.array(), `${p}/farmaci`);
   // le dosi servono dall'ultimo conteggio della scorta (residuo) o almeno da 30 giorni (aderenza)
-  const dal = [new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10), ...farmaci.map((f) => f.scorta_data).filter(Boolean)].sort()[0]!;
+  const dal = [isoLocale(new Date(Date.now() - 30 * 86_400_000)), ...farmaci.map((f) => f.scorta_data).filter(Boolean)].sort()[0]!;
   const [profilo, aree, eventi, agenda, dosi, analiti, misure, pannelli, condizioni, medici, presidi, documenti, discipline, nomi, richieste, collegamenti, statoPercorsi] = await Promise.all([
     chiama(Profilo, `${p}/profilo`),
     chiama(Area.array(), `${p}/aree`),

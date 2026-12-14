@@ -36,7 +36,8 @@ export function DiagnosiGuidata({ richiesta, d, personaId, chiudi, salvato, apri
   const [errore, setErrore] = useState<string>();
   const [invio, setInvio] = useState(false);
 
-  const visite = useMemo(() => d.eventi.filter((e) => e.tipo === 'visita' || e.tipo === 'esame' || e.tipo === 'imaging').sort((a, b) => b.data.localeCompare(a.data)).slice(0, 5), [d]);
+  /* «Chi l'ha detta?»: solo visite (anche al telefono); un esame non dice diagnosi (prova caregiver A12) */
+  const visite = useMemo(() => d.eventi.filter((e) => e.tipo === 'visita').sort((a, b) => b.data.localeCompare(a.data)).slice(0, 5), [d]);
   const evOrigine = d.eventi.find((e) => e.id === origine);
   const gia = new Set(d.condizioni.map((p) => norm(p.nome)));
   const sugg = nome.trim().length >= 2 ? COMUNI.filter((x) => norm(x).split(/\s+/).some((w) => w.startsWith(norm(nome))) || norm(x).startsWith(norm(nome))).filter((x) => norm(x) !== norm(nome)).slice(0, 5) : [];

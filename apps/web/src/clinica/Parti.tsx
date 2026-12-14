@@ -45,7 +45,7 @@ export function TestoLungo({ testo, righe = 6 }: { testo: string; righe?: number
   );
 }
 
-export type Voce = { t: string; s?: string; ok: boolean; az?: [string, () => void] | null; col?: string };
+export type Voce = { t: string; s?: string; ok: boolean; az?: [string, () => void] | null; col?: string; piu?: [string, () => void] };
 
 /**
  * «Cosa manca da registrare»: quello che manca in chiaro, ognuno col suo pulsante;
@@ -61,7 +61,7 @@ export function CosaManca({ voci }: { voci: Voce[] }) {
       {mancano.map((v) => (
         <div key={v.t} className="cm-voce" style={{ ['--c' as string]: v.col ?? 'var(--terapia)' } as CSSProperties}>
           <span className="cm-pal" aria-hidden="true" />
-          <span className="cm-t"><b>{v.t}</b>{v.s && <small>{v.s}</small>}</span>
+          <span className="cm-t"><b>{v.t}</b>{v.s && <small>{v.s}</small>}{v.piu && <button type="button" className="cm-piu" onClick={v.piu[1]}>{v.piu[0]}</button>}</span>
           {v.az && <button type="button" onClick={v.az[1]}>{v.az[0]}</button>}
         </div>))}
       {fatte.length > 0 && <div className="cm-fatte">{fatte.map((v) => <span key={v.t}>✓ {v.t}</span>)}</div>}

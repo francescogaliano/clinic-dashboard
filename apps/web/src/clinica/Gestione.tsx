@@ -17,7 +17,7 @@ import { ModuloPersona } from '../accesso/Persona';
 import * as passkey from '../accesso/passkey';
 import '../accesso/accesso.css';
 import { Avatar } from './Chi';
-import { anni, corto } from './comuni';
+import { anni, corto, giornoDi } from './comuni';
 
 export const RUOLI: Record<Ruolo, { nome: string; ico: string; cosa: string }> = {
   titolare: { nome: 'Responsabile', ico: '★', cosa: 'gestisce tutto: invita, toglie, cambia i ruoli, può eliminare le persone' },
@@ -240,7 +240,7 @@ function Gruppo({ c, f, altri }: { c: Comune; f: Famiglia; altri: Famiglia[] }) 
         {f.inviti.map((i) => (
           <div key={i.id} className="ges-riga ges-membro ges-attesa">
             <span className="av ges-av-vuoto" aria-hidden="true">?</span>
-            <span className="ges-t"><b>{i.email}</b><span>{[Object.entries(i.parentele).map(([pid, r]) => `${r} di ${nomePersona(pid)}`).join(' · '), `invitato il ${corto(i.creato.slice(0, 10))}`, `scade tra ${giorni(i.scade)} giorni`].filter(Boolean).join(' · ')}</span></span>
+            <span className="ges-t"><b>{i.email}</b><span>{[Object.entries(i.parentele).map(([pid, r]) => `${r} di ${nomePersona(pid)}`).join(' · '), `invitato il ${corto(giornoDi(i.creato))}`, `scade tra ${giorni(i.scade)} giorni`].filter(Boolean).join(' · ')}</span></span>
             <span className="ges-azioni ges-dx">
               <span className={`ges-ruolo r-${i.ruolo}`}>{RUOLI[i.ruolo].ico} {RUOLI[i.ruolo].nome}</span>
               <button type="button" className="ges-togli" onClick={() => void c.esegui(() => api.revocaInvito(f.id, i.id), 'Invito annullato')}>annulla</button>
@@ -400,7 +400,7 @@ function Richieste({ c }: { c: Comune }) {
         <div key={r.id} className="ges-riga ges-req">
           <span className="av" style={{ background: '#2E5FA3' }} aria-hidden="true">{chi(r)[0]!.toUpperCase()}</span>
           <span className="ges-t"><b>{chi(r)} <span className="ges-email">({r.email})</span></b>
-            <span>ha aggiunto {r.persona} il {corto(r.creato.slice(0, 10))} e vorrebbe aiutarti · gruppo «{r.f.nome}»</span></span>
+            <span>ha aggiunto {r.persona} il {corto(giornoDi(r.creato))} e vorrebbe aiutarti · gruppo «{r.f.nome}»</span></span>
           <span className="ges-azioni ges-dx">
             <Bottone primario onClick={() => c.cambia(`invita:${r.f.id}:${encodeURIComponent(r.email)}`)}>Invita</Bottone>
             <Bottone onClick={() => void c.esegui(() => api.ignoraRichiesta(r.id), 'Richiesta ignorata')}>Ignora</Bottone>
@@ -518,7 +518,7 @@ function Dispositivi({ c }: { c: Comune }) {
         <div key={p.id} className="ges-riga">
           <span className="ges-ico" aria-hidden="true">{ico(p.nome)}</span>
           <span className="ges-t"><b>{p.nome}{p.id === qui && <span className="ges-questo"> · questo</span>}</b>
-            <span>{[`attivato il ${corto(p.creata.slice(0, 10))}`, p.ultimo_uso ? `usato il ${corto(p.ultimo_uso.slice(0, 10))}` : 'mai usato', p.sincronizzata ? 'anche sui tuoi altri dispositivi' : ''].filter(Boolean).join(' · ')}</span></span>
+            <span>{[`attivato il ${corto(giornoDi(p.creata))}`, p.ultimo_uso ? `usato il ${corto(giornoDi(p.ultimo_uso))}` : 'mai usato', p.sincronizzata ? 'anche sui tuoi altri dispositivi' : ''].filter(Boolean).join(' · ')}</span></span>
           <span className="ges-azioni ges-dx">
             <button type="button" className="ges-togli ges-neutro" onClick={() => setRinomina({ id: p.id, nome: p.nome })}>rinomina</button>
             <button type="button" className="ges-togli" onClick={() => void togli(p)}>togli</button>
@@ -546,7 +546,7 @@ function Privacy({ c }: { c: Comune }) {
       {consensi?.map((k) => {
         const per = k.persona_id ? persone.get(k.persona_id) : null;
         return <div key={k.id} className="ges-riga"><span className="ges-ico" aria-hidden="true">📄</span>
-          <span className="ges-t"><b>{NOMI_CONSENSO[k.tipo] ?? k.tipo}{per ? ` · ${per}` : ''}</b><span>dato il {corto(k.dato.slice(0, 10))} · versione {k.versione_documento}</span></span></div>;
+          <span className="ges-t"><b>{NOMI_CONSENSO[k.tipo] ?? k.tipo}{per ? ` · ${per}` : ''}</b><span>dato il {corto(giornoDi(k.dato))} · versione {k.versione_documento}</span></span></div>;
       })}
     </div>
     <p className="ges-sez">In arrivo</p>

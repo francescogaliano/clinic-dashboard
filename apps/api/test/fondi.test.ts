@@ -36,7 +36,9 @@ describe('unione di due eventi', () => {
     await c.carica(`/api/eventi/${bb.id}/allegati?nome=f2.pdf`, PDF);
     const imp = Impegno.parse(await (await c.post(`/api/persone/${persona.id}/agenda`, { tit: 'Rivedere', entro: '2027-02-01', origine_id: bb.id })).json());
     const far = Farmaco.parse(await (await c.post(`/api/persone/${persona.id}/farmaci`, { nome: 'Statina', origine_id: bb.id })).json());
-    const con = Condizione.parse(await (await c.post(`/api/persone/${persona.id}/condizioni`, { nome: 'Colesterolo alto', area: 'cardio', origine_id: bb.id })).json());
+    /* una diagnosi non nasce più da un esame (13/12/2026): qui si simula una diagnosi di prima, legata al referto dopo */
+    const con0 = Condizione.parse(await (await c.post(`/api/persone/${persona.id}/condizioni`, { nome: 'Colesterolo alto', area: 'cardio' })).json());
+    const con = Condizione.parse(await (await c.patch(`/api/condizioni/${con0.id}`, { origine_id: bb.id })).json());
 
     const r = await c.post(`/api/eventi/${a.id}/fondi`, { da: bb.id });
     expect(r.status).toBe(200);

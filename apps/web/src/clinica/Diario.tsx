@@ -8,7 +8,7 @@
 import type { Comuni } from './Quadro';
 import type { Dati } from './dati';
 import { percorsi, percorsoDi, type Percorso } from './Percorsi';
-import { TIPI_EVENTO, corto, gg, oggiIso } from './comuni';
+import { TIPI_EVENTO, corto, gg, oggiIso, isoLocale } from './comuni';
 import { useState, type CSSProperties } from 'react';
 import type { Evento } from '@quadro/shared';
 import { coseASe } from './Cammino';
@@ -17,13 +17,13 @@ import { FoglioFaParte, applicaParte } from './FaParte';
 export type Voce = { k: string; data: string; ico: string; tit: string; tipo: 'episodio' | 'terapia'; vai: () => void };
 
 /** Le voci del diario di tutta la persona, ciascuna con la sua area principale. */
-function tutte(d: Dati, c: Comuni): (Voce & { area: string | null })[] {
+function tutte(d: Dati, c: Comuni): (Voce & { area: string | null; fid?: string })[] {
   const nei = percorsoDi(percorsi(d));
   const ep = d.eventi.filter((e) => { const q = nei.get(e.id); return e.tipo === 'nota' && !(q && q.membri.length > 1); })
     .map((e) => ({ k: 'e' + e.id, data: e.data, ico: '⚡', tit: e.tit, tipo: 'episodio' as const, area: e.aree[0] ?? null, vai: () => c.vai('storia', e.id) }));
   const ter = d.farmaci.flatMap((f) => [
-    ...(f.dal ? [{ k: 'fi' + f.id, data: f.dal, ico: '💊', tit: `Inizia ${f.nome}`, tipo: 'terapia' as const, area: f.aree[0] ?? null, vai: () => c.vai('farmaco', f.id) }] : []),
-    ...(f.sospeso?.data ? [{ k: 'fs' + f.id, data: f.sospeso.data, ico: '💊', tit: `Sospeso ${f.nome}`, tipo: 'terapia' as const, area: f.aree[0] ?? null, vai: () => c.vai('farmaco', f.id) }] : []),
+    ...(f.dal ? [{ k: 'fi' + f.id, data: f.dal, ico: '💊', tit: `Inizia ${f.nome}`, tipo: 'terapia' as const, area: f.aree[0] ?? null, fid: f.id, vai: () => c.vai('farmaco', f.id) }] : []),
+    ...(f.sospeso?.data ? [{ k: 'fs' + f.id, data: f.sospeso.data, ico: '💊', tit: `Sospeso ${f.nome}`, tipo: 'terapia' as const, area: f.aree[0] ?? null, fid: f.id, vai: () => c.vai('farmaco', f.id) }] : []),
   ]);
   return [...ep, ...ter].filter((v) => /^\d{4}-\d{2}-\d{2}/.test(v.data) && v.data <= oggiIso()).sort((a, b) => (a.data < b.data ? -1 : 1));
 }
@@ -32,13 +32,17 @@ function tutte(d: Dati, c: Comuni): (Voce & { area: string | null })[] {
 export function diarioDi(p: Percorso, c: Comuni): Voce[] {
   const area = p.radice.aree[0];
   if (!area) return [];
-  return tutte(c.d, c).filter((v) => v.area === area && v.data >= p.dal);
+  /* le terapie solo se sono di questo percorso: prescritte in un suo passo, o per una diagnosi nata qui (prova caregiver A29) */
+  const passi = new Set(p.membri.map((m) => m.ev.id));
+  const sue = new Set(c.d.farmaci.filter((f) => (f.origine_id && passi.has(f.origine_id)) || f.fasi.some((x) => x.origine_id && passi.has(x.origine_id))
+    || (f.condizione_id && c.d.condizioni.some((x) => x.id === f.condizione_id && x.origine_id && passi.has(x.origine_id)))).map((f) => f.id));
+  return tutte(c.d, c).filter((v) => (v.tipo === 'terapia' ? Boolean(v.fid && sue.has(v.fid)) : v.area === area) && v.data >= p.dal);
 }
 
 /** Le voci che non vanno con nessun percorso aperto: il riquadro «Diario». */
 export function diarioSciolto(aperti: Percorso[], c: Comuni): Voce[] {
   const aree = new Set(aperti.map((p) => p.radice.aree[0]).filter(Boolean));
-  const da = new Date(Date.now() - 92 * 86400000).toISOString().slice(0, 10);
+  const da = isoLocale(new Date(Date.now() - 92 * 86400000));
   return tutte(c.d, c).filter((v) => !(v.area && aree.has(v.area)) && v.data >= da);
 }
 
@@ -105,7 +109,7 @@ export function DiarioPagina({ c }: { c: Comuni }) {
           {c.puoScrivere && <button type="button" className="tf-link dia-collega" onClick={() => setCollega(e)}>collega</button>}
         </div>))}
     </section>)}
-    {collega && <FoglioFaParte d={c.d} aree={c.aree} ctx={{ data: collega.data, aree: collega.aree, medico_id: collega.medico_id, escludi: collega.id }} val="" titolo={`«${collega.tit}» fa parte di…`}
+    {collega && <FoglioFaParte d={c.d} aree={c.aree} ctx={{ data: collega.data, aree: collega.aree, medico_id: collega.medico_id, escludi: collega.id }} senzaNuova={collega.tipo !== 'visita'} val="" titolo={`«${collega.tit}» fa parte di…`}
       chiudi={() => setCollega(null)} scegli={(k) => { const e = collega; setCollega(null); if (k && k !== 'se') void c.esegui(applicaParte(k, e, c.personaId, c.d)); }} />}
   </div>;
 }

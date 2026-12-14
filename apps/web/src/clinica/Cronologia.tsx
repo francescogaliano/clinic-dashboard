@@ -10,7 +10,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { z } from 'zod';
 import { chiama, messaggio } from '../api';
 import { annullabili, esegui as annullaUna, esiste, iscriviti } from './annulla';
-import { TIPI_EVENTO, corto } from './comuni';
+import { TIPI_EVENTO, corto, giornoDi } from './comuni';
 import type { Comuni } from './Quadro';
 import { Info } from './Parti';
 
@@ -79,7 +79,7 @@ export function CronologiaPagina({ c }: { c: Comuni }) {
       compatte[compatte.length - 1] = { ...p, blocco: (p.blocco ?? 1) + 1 };
     } else compatte.push(v);
   }
-  for (const v of compatte) { const g = v.quando.slice(0, 10); giorni.set(g, [...(giorni.get(g) ?? []), v]); }
+  for (const v of compatte) { const g = giornoDi(v.quando); giorni.set(g, [...(giorni.get(g) ?? []), v]); }
   const ora = (iso: string) => new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
   return (
     <div className="im cr">
