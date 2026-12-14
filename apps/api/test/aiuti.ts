@@ -101,3 +101,16 @@ export async function entraConConsensi(b: Banco, email: string): Promise<Utente>
   }
   return u;
 }
+
+/** Il lavoro programmato fra `giorni` giorni (richieste da eseguire, cestino scaduto). */
+export async function dopoGiorni(b: Banco, giorni: number) {
+  const { lavoriProgrammati } = await import('../src/decisioni');
+  return lavoriProgrammati(b.env, Date.now() + giorni * 86_400_000, 50);
+}
+
+/** Il codice per confermare chi sei (azioni che distruggono), per chi non ha una passkey. */
+export async function codiceConferma(b: Banco, c: ReturnType<typeof client>): Promise<{ codice: string }> {
+  const r = await c.post('/api/auth/conferma/opzioni', { perche: 'elimina' });
+  if (r.status !== 200) throw new Error('codice di conferma: ' + r.status);
+  return { codice: /(\d{6})/.exec(b.posta.at(-1)!.testo)![1]! };
+}

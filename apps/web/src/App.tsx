@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent } from 'react';
+import { CancellaIMieiDati } from './clinica/Decisioni';
 import { CONSENSI_ACCOUNT, PersonaSeguita, VERSIONI_DOCUMENTI, type AnteprimaInvito, type Io } from '@quadro/shared';
 import { api, chiama, messaggio } from './api';
 import { Accesso } from './Accesso';
@@ -41,7 +42,13 @@ function tokenInvito(): string | null {
 const PASSI = ['Email', 'Codice', 'Tu', 'Chi segui'];
 const PASSI_INVITO = ['Email', 'Codice', 'Tu'];
 
+/* La persona assistita che vuole cancellare i suoi dati (doc 19, blocco 2 bis; Del12): pagina pubblica, senza accesso */
 export function App() {
+  if (location.pathname === '/cancella-i-miei-dati') return <CancellaIMieiDati />;
+  return <AppConAccesso />;
+}
+
+function AppConAccesso() {
   const [fase, setFase] = useState<Fase>({ tipo: 'carico' });
   const [invito, setInvito] = useState<string | null>(tokenInvito);
   const [anteprima, setAnteprima] = useState<AnteprimaInvito | null>(null);

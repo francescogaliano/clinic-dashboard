@@ -109,7 +109,8 @@ describe('persone seguite', () => {
     // anna non vede il quadro di marco
     expect((await elenco(c)).map((p) => p.id)).toEqual([giulioAnna.id]);
     // rifarlo non manda un'altra email
-    await c.del(`/api/persone/${giulioAnna.id}`, { conferma: "Giulio" });
+    b.sqlite.prepare("UPDATE persone SET stato = 'bozza' WHERE id = ?").run(giulioAnna.id);   // in bozza si toglie subito col nome
+    expect((await c.del(`/api/persone/${giulioAnna.id}`, { conferma: "Giulio" })).status).toBe(200);
     expect((await c.post('/api/persone', nuova('Giulio'))).status).toBe(201);
     expect(b.posta.length).toBe(prima + 1);
   });

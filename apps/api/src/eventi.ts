@@ -21,6 +21,7 @@ import { nuovoId } from './cripto';
 import type { Capacita } from './permessi';
 import { NON_TROVATO, accessoPersona, accessoRiga, dellaPersona, leggiJson, limiteJson, oggiRoma, primoErrore } from './comuni';
 import { registra, voceRegistro } from './registro';
+import { forseAvvisa, nelCestino } from './cestino';
 import { PASSAGGIO_DEL_DOCUMENTO, annullaFatto, istruzioneSpunta } from './passaggi';
 import { caricaProvenienze, controllaOrigini, istruzioniProvenienze } from './provenienze';
 
@@ -256,18 +257,22 @@ eventi.delete('/eventi/:id', async (c) => {
   const chiavi = (await c.env.DB.prepare('SELECT chiave FROM allegati WHERE evento_id = ? AND chiave IS NOT NULL').bind(id).all<{ chiave: string }>()).results.map((r) => r.chiave);
   /* 14/12/2026 (prova caregiver A7): i passi e gli impegni nati da questo passano al passo prima, così il percorso resta uno.
      Medicine e diagnosi nate da qui restano senza origine (non le ha prescritte il passo prima). */
-  const prima = (await c.env.DB.prepare('SELECT origine_id FROM eventi WHERE id = ?').bind(id).first<{ origine_id: string | null }>())?.origine_id ?? null;
+  const ev = await c.env.DB.prepare('SELECT origine_id, tit, tipo, data FROM eventi WHERE id = ?').bind(id).first<{ origine_id: string | null; tit: string; tipo: string; data: string }>();
+  const prima = ev?.origine_id ?? null;
+  /* 19 · blocco 2 bis: nel cestino per 30 giorni, file compresi (restano in R2 fino alla scadenza) */
+  const ces = await nelCestino(c, { personaId: acc.personaId, tabella: 'eventi', id, titolo: [ev?.tit || ev?.tipo, ev?.data].filter(Boolean).join(' · '), sostituto: prima });
   await c.env.DB.batch([
+    ces.istruzione,
     ...(prima ? [c.env.DB.prepare('UPDATE eventi SET origine_id = ? WHERE origine_id = ? AND persona_id = ?').bind(prima, id, acc.personaId),
       c.env.DB.prepare('UPDATE scadenze SET origine_id = ? WHERE origine_id = ? AND persona_id = ?').bind(prima, id, acc.personaId)] : []),
     // l'impegno che questo evento chiudeva torna da fare (prima di eliminare: poi evento_id sarebbe già NULL)
     ...annullaFatto(c.env.DB, 'evento_id = ?', id),
     c.env.DB.prepare('UPDATE scadenze SET fatto = 0, evento_id = NULL WHERE evento_id = ?').bind(id),
     c.env.DB.prepare('DELETE FROM eventi WHERE id = ?').bind(id),
-    voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'eliminazione', risorsa: 'eventi/' + id, dettaglio: { file: chiavi.length } }),
+    voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'eliminazione', risorsa: 'eventi/' + id, dettaglio: { file: chiavi.length, cestino: ces.id } }),
   ]);
-  if (chiavi.length) await c.env.FILES.delete(chiavi);
-  return c.json({ eliminato: true });
+  await forseAvvisa(c, acc.personaId, acc.spazioId);
+  return c.json({ eliminato: true, cestino: ces.id });
 });
 
 /* ------------------------------------------------------- collegamenti */
@@ -572,10 +577,12 @@ eventi.delete('/allegati/:id', async (c) => {
   /* un file che fa da prova di un consenso non si toglie da qui (doc 19, blocco 1) */
   const prova = await c.env.DB.prepare('SELECT 1 FROM consensi WHERE persona_id = ? AND allegati LIKE ? LIMIT 1').bind(acc.personaId, `%"${a.id}"%`).first();
   if (prova) return c.json({ errore: 'Questo documento è la prova di un consenso: non si può togliere' }, 409);
+  const ces = await nelCestino(c, { personaId: acc.personaId, tabella: 'allegati', id: a.id, titolo: a.etichetta || a.nome_file || 'documento' });
   await c.env.DB.batch([
+    ces.istruzione,
     c.env.DB.prepare('DELETE FROM allegati WHERE id = ?').bind(a.id),
-    voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'eliminazione', risorsa: 'allegati/' + a.id }),
+    voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'eliminazione', risorsa: 'allegati/' + a.id, dettaglio: { cestino: ces.id } }),
   ]);
-  if (a.chiave) await c.env.FILES.delete(a.chiave);
-  return c.json({ eliminato: true });
+  await forseAvvisa(c, acc.personaId, acc.spazioId);
+  return c.json({ eliminato: true, cestino: ces.id });
 });

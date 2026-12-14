@@ -20,6 +20,7 @@ import { richiediUtente } from './accesso';
 import { nuovoId } from './cripto';
 import { accessoPersona, accessoRiga, dellaPersona, leggiJson, limiteJson, primoErrore } from './comuni';
 import { registra, voceRegistro } from './registro';
+import { forseAvvisa, nelCestino } from './cestino';
 
 export const misure = new Hono<Contesto>();
 for (const p of ['/persone/:id/analiti', '/persone/:id/analiti/*', '/persone/:id/misure', '/analiti/*', '/misure/*', '/persone/:id/fusioni', '/fusioni/*']) misure.use(p, richiediUtente);
@@ -618,10 +619,14 @@ misure.delete('/misure/:id', async (c) => {
   const id = c.req.param('id');
   const acc = await accessoRiga(c, 'misure', id, 'scrivere');
   if (acc instanceof Response) return acc;
+  const m = await c.env.DB.prepare('SELECT a.nome, m.data FROM misure m LEFT JOIN analiti a ON a.id = m.analita_id WHERE m.id = ?').bind(id).first<{ nome: string | null; data: string }>();
+  const ces = await nelCestino(c, { personaId: acc.personaId, tabella: 'misure', id, titolo: [m?.nome, m?.data].filter(Boolean).join(' · ') });
   await c.env.DB.batch([
+    ces.istruzione,
     c.env.DB.prepare('DELETE FROM misure WHERE id = ?').bind(id),
-    voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'eliminazione', risorsa: 'misure/' + id }),
+    voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'eliminazione', risorsa: 'misure/' + id, dettaglio: { cestino: ces.id } }),
   ]);
-  return c.json({ eliminato: true });
+  await forseAvvisa(c, acc.personaId, acc.spazioId);
+  return c.json({ eliminato: true, cestino: ces.id });
 });
 

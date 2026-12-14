@@ -10,6 +10,7 @@ import { nuovoId } from './cripto';
 import { accessoPersona, accessoRiga, dellaPersona, leggiJson, limiteJson, oggiRoma, primoErrore } from './comuni';
 import { COLONNE_ALLEGATO, limiteAllegato, salvaAllegato } from './eventi';
 import { registra, voceRegistro } from './registro';
+import { forseAvvisa, nelCestino } from './cestino';
 import { annullaFatto, caricaPassaggi, canaleAbituale, istruzioneSpunta, istruzioniCambioCanale, istruzioniModello } from './passaggi';
 
 import { caricaProvenienze, controllaOrigini, istruzioniProvenienze } from './provenienze';
@@ -485,13 +486,15 @@ agenda.delete('/agenda/:id', async (c) => {
   const id = c.req.param('id');
   const acc = await accessoRiga(c, 'scadenze', id, 'scrivere');
   if (acc instanceof Response) return acc;
-  const chiavi = (await c.env.DB.prepare('SELECT chiave FROM allegati WHERE scadenza_id = ? AND chiave IS NOT NULL').bind(id).all<{ chiave: string }>()).results.map((r) => r.chiave);
+  const sc = await c.env.DB.prepare('SELECT tit FROM scadenze WHERE id = ?').bind(id).first<{ tit: string }>();
+  const ces = await nelCestino(c, { personaId: acc.personaId, tabella: 'scadenze', id, titolo: sc?.tit ?? '' });
   await c.env.DB.batch([
+    ces.istruzione,
     c.env.DB.prepare('DELETE FROM scadenze WHERE id = ?').bind(id),
-    voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'eliminazione', risorsa: 'agenda/' + id, dettaglio: { file: chiavi.length } }),
+    voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'eliminazione', risorsa: 'agenda/' + id, dettaglio: { cestino: ces.id } }),
   ]);
-  if (chiavi.length) await c.env.FILES.delete(chiavi);
-  return c.json({ eliminato: true });
+  await forseAvvisa(c, acc.personaId, acc.spazioId);
+  return c.json({ eliminato: true, cestino: ces.id });
 });
 
 /** Allegati di un impegno: impegnativa, ricetta, preparazione all'esame. */

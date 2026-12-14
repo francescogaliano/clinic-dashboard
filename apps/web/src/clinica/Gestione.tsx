@@ -20,6 +20,7 @@ import '../accesso/accesso.css';
 import { Avatar } from './Chi';
 import { anni, corto, giornoDi } from './comuni';
 import { PermessoScheda } from './Permesso';
+import { CancellaAccount, ConfermaFoglio, RichiesteGestione, type Prova } from './Decisioni';
 
 export const RUOLI: Record<Ruolo, { nome: string; ico: string; cosa: string }> = {
   titolare: { nome: 'Responsabile', ico: '★', cosa: 'gestisce tutto: invita, toglie, cambia i ruoli, può eliminare le persone' },
@@ -153,6 +154,10 @@ function Gruppo({ c, f, altri }: { c: Comune; f: Famiglia; altri: Famiglia[] }) 
   const [aperta, setAperta] = useState<string | null>(null);
   const titolari = f.membri.filter((m) => m.ruolo === 'titolare').length;
   const nomePersona = (id: string) => f.persone.find((x) => x.id === id)?.nome ?? '';
+  /* 19 · blocco 2 bis: declassare o togliere un ALTRO responsabile è una richiesta (conferma, poi 7 giorni) */
+  const [chiedi, setChiedi] = useState<{ titolo: string; sotto: string; esegui: (p: Prova) => Promise<void> } | null>(null);
+  const daQuando = (m: Famiglia['membri'][number]) => m.ruolo !== 'titolare' || !m.titolare_dal ? ''
+    : Date.parse(m.titolare_dal) > Date.now() - 7 * 86400000 ? 'responsabile da meno di 7 giorni: non conferma ancora' : `responsabile dal ${corto(giornoDi(m.titolare_dal))}`;
 
   async function salvaNome(ev: FormEvent) {
     ev.preventDefault();
@@ -219,13 +224,19 @@ function Gruppo({ c, f, altri }: { c: Comune; f: Famiglia; altri: Famiglia[] }) 
           return (
             <div key={m.utente_id} className="ges-riga ges-membro">
               <span className="av" style={{ background: sonoIo ? '#8C2F5C' : '#3F7D63' }} aria-hidden="true">{chi(m)[0]!.toUpperCase()}</span>
-              <span className="ges-t"><b>{chi(m)}{sonoIo ? ' (tu)' : ''}</b><span>{[legami, m.email].filter(Boolean).join(' · ')}</span></span>
+              <span className="ges-t"><b>{chi(m)}{sonoIo ? ' (tu)' : ''}</b><span>{[legami, m.email, daQuando(m)].filter(Boolean).join(' · ')}</span></span>
               <span className="ges-azioni ges-dx">
                 {resp && !ultimoResp ? (
                   <select className="ges-ruolo-sel" aria-label={`Ruolo di ${chi(m)}`} value={m.ruolo}
                     onChange={(e) => {
                       const r = e.target.value as Ruolo;
+                      if (!sonoIo && m.ruolo === 'titolare' && r !== 'titolare') {
+                        setChiedi({ titolo: `Rendere ${chi(m)} «${RUOLI[r].nome.toLowerCase()}»`, sotto: `${chi(m)} è responsabile: per cambiarlo serve una richiesta, come per eliminare una scheda.`,
+                          esegui: (prova) => c.esegui(() => chiama(z.unknown(), `/api/spazi/${f.id}/membri/${m.utente_id}`, { method: 'PATCH', body: JSON.stringify({ ruolo: r, prova }) }), 'Richiesta inviata: la trovi in «Richieste»') });
+                        return;
+                      }
                       if (sonoIo && r !== 'titolare' && !confirm('Non sarai più responsabile di questo gruppo: non potrai più invitare né cambiare ruoli. Continuare?')) return;
+                      if (!sonoIo && r === 'titolare' && !confirm(`${chi(m)} diventa responsabile: potrà invitare, cambiare i ruoli e chiedere di eliminare le schede. Per 7 giorni non potrà confermare le richieste degli altri. Tutti i responsabili ricevono un avviso.`)) return;
                       void c.esegui(() => api.cambiaRuolo(f.id, m.utente_id, r), `${chi(m)}: ${RUOLI[r].nome.toLowerCase()}`);
                     }}>
                     {(['titolare', 'caregiver', 'lettore'] as const).map((r) => <option key={r} value={r}>{RUOLI[r].ico} {RUOLI[r].nome}</option>)}
@@ -233,6 +244,11 @@ function Gruppo({ c, f, altri }: { c: Comune; f: Famiglia; altri: Famiglia[] }) 
                 ) : <span className={`ges-ruolo r-${m.ruolo}`} title={RUOLI[m.ruolo].cosa}>{RUOLI[m.ruolo].ico} {RUOLI[m.ruolo].nome}</span>}
                 {((resp && !sonoIo) || (sonoIo && !ultimoResp)) && (
                   <button type="button" className="ges-togli" onClick={() => {
+                    if (!sonoIo && m.ruolo === 'titolare') {
+                      setChiedi({ titolo: `Togliere ${chi(m)} da «${f.nome}»`, sotto: `${chi(m)} è responsabile: per toglierlo serve una richiesta, come per eliminare una scheda.`,
+                        esegui: (prova) => c.esegui(() => chiama(z.unknown(), `/api/spazi/${f.id}/membri/${m.utente_id}`, { method: 'DELETE', body: JSON.stringify({ prova }) }), 'Richiesta inviata: la trovi in «Richieste»') });
+                      return;
+                    }
                     const domanda = sonoIo ? `Uscire da «${f.nome}»? Non vedrai più ${f.persone.map((x) => x.nome).join(', ') || 'questo gruppo'}.` : `Togliere ${chi(m)} da «${f.nome}»? Non vedra' più le sue persone.`;
                     if (!confirm(domanda)) return;
                     void c.esegui(() => api.togliMembro(f.id, m.utente_id), sonoIo ? `Sei uscito da «${f.nome}»` : `${chi(m)} non fa più parte del gruppo`);
@@ -252,6 +268,7 @@ function Gruppo({ c, f, altri }: { c: Comune; f: Famiglia; altri: Famiglia[] }) 
             </span>
           </div>
         ))}
+        {chiedi && <ConfermaFoglio titolo={chiedi.titolo} sotto={chiedi.sotto} chiudi={() => setChiedi(null)} esegui={chiedi.esegui} />}
         {f.richieste.length > 0 && <button type="button" className="ges-riga ges-richiesta" onClick={() => c.cambia('richieste')}>
           <span aria-hidden="true">🙋</span><span className="ges-t"><b>{f.richieste.length === 1 ? 'Una richiesta d\'aiuto' : `${f.richieste.length} richieste d'aiuto`}</b><span>qualcuno ha aggiunto una di queste persone e vorrebbe aiutarti</span></span><span aria-hidden="true">›</span>
         </button>}
@@ -264,7 +281,9 @@ function DettagliPersona({ c, f, x, altri }: { c: Comune; f: Famiglia; x: Famigl
   const s = scelteRelazione(x.sesso as Sesso);
   const tutte = [...s.principali, ...s.altre];
   const [verso, setVerso] = useState('');
+  const [chiedi, setChiedi] = useState(false);
   const resp = f.ruolo === 'titolare';
+  const altriResp = f.membri.some((m) => m.ruolo === 'titolare' && m.utente_id !== c.io.id);
   const vedranno = (g: Famiglia) => g.membri.filter((m) => m.utente_id !== c.io.id).map(chi);
   const perderanno = f.membri.filter((m) => m.utente_id !== c.io.id && !altri.find((g) => g.id === verso)?.membri.some((n) => n.utente_id === m.utente_id)).map(chi);
   return (
@@ -291,8 +310,11 @@ function DettagliPersona({ c, f, x, altri }: { c: Comune; f: Famiglia; x: Famigl
               {perderanno.length ? <>Non la vedranno più: <b style={{ display: 'inline' }}>{perderanno.join(', ')}</b>.</> : null}
               {!nuovi.length && !perderanno.length && 'Le persone che la vedono restano le stesse.'}</p>
             <div className="ges-azioni" style={{ marginTop: 10 }}>
-              <Bottone primario onClick={() => void c.esegui(() => api.sposta(x.id, verso), `${x.nome} ora è in «${g.nome}»`)}>Sposta {x.nome} in «{g.nome}»</Bottone>
+              <Bottone primario onClick={() => altriResp ? setChiedi(true) : void c.esegui(() => api.sposta(x.id, verso), `${x.nome} ora è in «${g.nome}»`)}>Sposta {x.nome} in «{g.nome}»</Bottone>
             </div>
+            {altriResp && <p className="ges-nota">In «{f.nome}» ci sono altri responsabili: spostarla è una richiesta (conferma di un altro e 7 giorni).</p>}
+            {chiedi && <ConfermaFoglio titolo={`Spostare ${x.nome} in «${g.nome}»`} sotto={`In «${f.nome}» ci sono altri responsabili: portarla via è una richiesta, come eliminarla da lì.`} chiudi={() => setChiedi(false)}
+              esegui={(prova) => c.esegui(() => chiama(z.unknown(), `/api/persone/${x.id}/sposta`, post({ spazio_id: verso, prova })), 'Richiesta inviata: la trovi in «Richieste»')} />}
           </div>;
         })()}
       </>}
@@ -398,7 +420,10 @@ function Invita({ c, spazio, email: emailIniziale }: { c: Comune; spazio?: strin
 function Richieste({ c }: { c: Comune }) {
   const tutte = c.famiglie.flatMap((f) => f.richieste.map((r) => ({ ...r, f })));
   return <>
-    <Titolo t="Richieste" sub="Qualcuno ha aggiunto su Quadro una persona che segui tu (stesso codice fiscale). Non gli abbiamo detto niente e non vede niente: se lo conosci, invitalo; altrimenti ignora." />
+    <Titolo t="Richieste" sub="Le decisioni della famiglia da confermare o fermare, e chi vorrebbe aiutarti a seguire una persona." />
+    <RichiesteGestione esci={() => c.cambia('famiglie')} />
+    <p className="ges-sez">Chi vorrebbe aiutarti</p>
+    <p className="ges-nota">Qualcuno ha aggiunto su Quadro una persona che segui tu (stesso codice fiscale). Non gli abbiamo detto niente e non vede niente: se lo conosci, invitalo; altrimenti ignora.</p>
     <div className="ges-righe">
       {tutte.length === 0 && <p className="ges-vuoto">Nessuna richiesta.</p>}
       {tutte.map((r) => (
@@ -475,34 +500,6 @@ function Account({ c }: { c: Comune }) {
     </div>
     <CancellaAccount />
   </>;
-}
-
-/** 19 · blocco 2.2: cancellare l'account, con un codice alla propria email. Prima si vede cosa succede. */
-function CancellaAccount() {
-  const [piano, setPiano] = useState<{ elimina: { id: string; nome: string; persone: number }[]; esci: { id: string; nome: string }[] } | null>(null);
-  const [passo, setPasso] = useState<'chiuso' | 'piano' | 'codice'>('chiuso');
-  const [codice, setCodice] = useState('');
-  const [errore, setErrore] = useState('');
-  const [invio, setInvio] = useState(false);
-  const fai = async (f: () => Promise<void>) => { setErrore(''); setInvio(true); try { await f(); } catch (x) { setErrore(messaggio(x)); } finally { setInvio(false); } };
-  const Piano = z.object({ elimina: z.array(z.object({ id: z.string(), nome: z.string(), persone: z.number() })), esci: z.array(z.object({ id: z.string(), nome: z.string() })) });
-  if (passo === 'chiuso') return <div className="ges-righe" style={{ marginTop: 26 }}>
-    <button type="button" className="ges-riga" onClick={() => void fai(async () => { setPiano(await chiama(Piano, '/api/auth/cancella')); setPasso('piano'); })}>
-      <span className="ges-ico" aria-hidden="true">🗑️</span><span className="ges-t"><b>Cancella il mio account</b><span>prima ti mostro cosa succede; poi un codice alla tua email</span></span><span aria-hidden="true">›</span></button></div>;
-  return <div className="cs-avviso completare" style={{ marginTop: 26 }}>
-    <b>Cancellare l’account: cosa succede</b>
-    {piano && piano.elimina.length > 0 && <span>Si eliminano, con tutte le schede e i documenti, le famiglie in cui sei l’unico responsabile: {piano.elimina.map((x) => `«${x.nome}» (${x.persone} ${x.persone === 1 ? 'persona' : 'persone'})`).join(', ')}.</span>}
-    {piano && piano.esci.length > 0 && <span>Esci dalle famiglie in cui c’è un altro responsabile, che restano com’erano: {piano.esci.map((x) => `«${x.nome}»`).join(', ')}.</span>}
-    <span>Poi si cancellano il tuo accesso, i dispositivi, gli inviti e le richieste. Restano, senza la tua email, solo le prove dei consensi e il registro di chi ha visto cosa. Non si può annullare.</span>
-    {passo === 'codice' && <input className="cs-codice" inputMode="numeric" maxLength={6} value={codice} onChange={(e) => setCodice(e.target.value.replace(/\D/g, ''))} aria-label="Codice di 6 cifre ricevuto per email" />}
-    {errore && <span className="acc-err" role="alert">{errore}</span>}
-    <div style={{ display: 'flex', gap: 10 }}>
-      <button type="button" className="pm-indietro" onClick={() => { setPasso('chiuso'); setCodice(''); }}>Lascia stare</button>
-      {passo === 'piano' ? <button type="button" className="cs-cta" disabled={invio} onClick={() => void fai(async () => { await chiama(z.unknown(), '/api/auth/cancella/codice', post()); setPasso('codice'); })}>{invio ? 'Invio…' : 'Mandami il codice'}</button>
-        : <button type="button" className="cs-cta" style={{ background: 'var(--male)' }} disabled={invio || codice.length !== 6} onClick={() => void fai(async () => {
-          await chiama(z.unknown(), '/api/auth/cancella', post({ codice })); location.assign('/'); })}>{invio ? 'Cancello…' : 'Cancella per sempre'}</button>}
-    </div>
-  </div>;
 }
 
 /** Face ID, Touch ID, impronte: i dispositivi da cui si entra senza codice. */

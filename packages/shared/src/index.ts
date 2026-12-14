@@ -1180,6 +1180,8 @@ export const PersonaInFamiglia = z.object({
   codice_fiscale: z.string(), relazione: z.string(),
 });
 export const MembroFamiglia = Membro.extend({
+  /** da quando è responsabile (0036): chi lo è da meno di 7 giorni non conferma le richieste */
+  titolare_dal: z.string().nullable().optional(),
   /** chi e' questo membro per ciascuna persona del gruppo: {persona_id: «figlia»} */
   parentele: z.record(z.string(), z.string()),
 });

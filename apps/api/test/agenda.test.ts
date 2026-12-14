@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Allegato, Evento, Impegno, InvitoCreato, Persona, Spazio, VERSIONI_DOCUMENTI } from '@quadro/shared';
-import { client, entraConConsensi, nuovoBanco, type Banco, type Utente } from './aiuti';
+import { client, dopoGiorni, entraConConsensi, nuovoBanco, type Banco, type Utente } from './aiuti';
 
 /* senza codice fiscale: una data diversa per ogni persona, cosi' non sono doppioni */
 let nNascita = 0;
@@ -266,6 +266,7 @@ describe('agenda: ordine, stato e collegamenti', () => {
     expect((await c.get(`/api/allegati/${al.id}`)).status).toBe(200);
     expect((await c.carica(`/api/agenda/${i.id}/allegati?nome=x.pdf`, new Uint8Array([0x4d, 0x5a, 1, 2]))).status).toBe(415);
     expect((await c.del(`/api/agenda/${i.id}`)).status).toBe(200);
+    await dopoGiorni(b, 31);   // il cestino tiene i file 30 giorni
     expect(b.file.size).toBe(0);
     expect(b.sqlite.prepare('SELECT COUNT(*) AS n FROM allegati').get()).toEqual({ n: 0 });
   });

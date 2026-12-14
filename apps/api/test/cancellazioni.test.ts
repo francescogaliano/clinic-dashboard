@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { INFORMATIVA_ASSISTITO, Persona, VERSIONI_DOCUMENTI } from '@quadro/shared';
-import { client, entraConConsensi, nuovoBanco, type Banco } from './aiuti';
+import { client, codiceConferma, dopoGiorni, entraConConsensi, nuovoBanco, type Banco } from './aiuti';
 
 let b: Banco;
 beforeEach(() => { b = nuovoBanco(); });
@@ -48,11 +48,13 @@ describe('eliminare una persona', () => {
     const p = await piena(c, u.io.id);
     expect(Object.keys(restano(p.id)).length).toBeGreaterThan(6);
     expect(await fileSotto(`persone/${p.id}/`)).toBeGreaterThanOrEqual(5);
-    expect((await c.del(`/api/persone/${p.id}?conferma=Giulio`)).status).toBe(400);  // la conferma nell'indirizzo non vale
-    expect((await c.del(`/api/persone/${p.id}`, { conferma: 'Mario' })).status).toBe(400);
-    expect((await c.del(`/api/persone/${p.id}`, { conferma: 'giulio' })).status).toBe(200);
+    /* una scheda con dati non si elimina col solo nome: serve confermare chi sei, poi 7 giorni (19 · blocco 2 bis) */
+    expect((await c.del(`/api/persone/${p.id}`, { conferma: 'giulio' })).status).toBe(403);
+    expect((await c.del(`/api/persone/${p.id}`, { prova: await codiceConferma(b, c) })).status).toBe(202);
+    await dopoGiorni(b, 8);
     const r = restano(p.id);
-    expect(Object.keys(r).sort()).toEqual(['consensi', 'registro_accessi']);
+    /* restano le prove: il consenso, il registro e la richiesta (chi ha chiesto e quando), senza contenuti */
+    expect(Object.keys(r).sort()).toEqual(['consensi', 'registro_accessi', 'richieste_gestione']);
     expect(await fileSotto(`persone/${p.id}/`)).toBe(0);
     /* il consenso resta come prova, revocato, senza dati sanitari */
     const k = b.sqlite.prepare("SELECT revocato, prova FROM consensi WHERE persona_id = ? AND prova <> ''").get(p.id) as { revocato: string | null; prova: string };
@@ -79,11 +81,14 @@ describe('cancellare l’account', () => {
     const piano = (await (await ca.get('/api/auth/cancella')).json()) as { elimina: { id: string }[]; esci: { id: string }[] };
     expect(piano.elimina.map((x) => x.id)).toEqual([giulio.spazio_id]);
     expect(piano.esci.map((x) => x.id)).toEqual([lucia.spazio_id]);
-    expect((await ca.post('/api/auth/cancella/codice')).status).toBe(200);
-    const codice = /(\d{6})/.exec(b.posta.at(-1)!.testo)![1]!;
-    expect((await ca.post('/api/auth/cancella', { codice: codice === '000000' ? '111111' : '000000' })).status).toBe(400);
-    const r = await ca.post('/api/auth/cancella', { codice });
-    expect(r.status).toBe(200);
+    const { codice } = await codiceConferma(b, ca);
+    expect((await ca.post('/api/auth/cancella', { prova: { codice: codice === '000000' ? '111111' : '000000' } })).status).toBe(403);
+    const r = await ca.post('/api/auth/cancella', { prova: { codice } });
+    expect(r.status).toBe(202);
+    /* 7 giorni per ripensarci: si entra ancora, e si può annullare */
+    expect((await ca.get('/api/auth/io')).status).toBe(200);
+    expect(((await (await ca.get('/api/auth/cancella')).json()) as { richiesta: unknown }).richiesta).not.toBeNull();
+    await dopoGiorni(b, 8);
 
     expect(Object.keys(restano(giulio.id)).sort()).toEqual(['consensi', 'registro_accessi']);
     expect(await fileSotto(`persone/${giulio.id}/`)).toBe(0);

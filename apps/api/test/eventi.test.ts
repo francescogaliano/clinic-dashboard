@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { AREE_BASE, Allegato, Evento, InvitoCreato, MAX_BYTE_ALLEGATO, Persona, Spazio, VERSIONI_DOCUMENTI } from '@quadro/shared';
-import { client, entra, entraConConsensi, nuovoBanco, type Banco, type Utente } from './aiuti';
+import { client, dopoGiorni, entra, entraConConsensi, nuovoBanco, type Banco, type Utente } from './aiuti';
 
 /* senza codice fiscale: una data diversa per ogni persona, cosi' non sono doppioni */
 let nNascita = 0;
@@ -284,6 +284,8 @@ describe('allegati', () => {
     const al = Allegato.parse(await (await c.carica(`/api/eventi/${ev.id}/allegati?nome=r.pdf`, PDF)).json());
     expect(b.file.size).toBe(1);
     expect((await c.del(`/api/allegati/${al.id}`)).status).toBe(200);
+    expect(b.file.size).toBe(1);   // nel cestino per 30 giorni (19 · blocco 2 bis)
+    await dopoGiorni(b, 31);
     expect(b.file.size).toBe(0);
     expect((await c.get(`/api/allegati/${al.id}`)).status).toBe(404);
   });
@@ -298,6 +300,8 @@ describe('allegati', () => {
     b.sqlite.exec(`INSERT INTO analiti (id, persona_id, nome, area_id, tipo) VALUES ('an1', '${persona.id}', 'Colesterolo LDL', 'cardio', 'numero');
                    INSERT INTO misure (id, persona_id, evento_id, data, analita_id, valore) VALUES ('m1', '${persona.id}', '${ev.id}', '2026-11-20', 'an1', 112);`);
     expect((await c.del(`/api/eventi/${ev.id}`)).status).toBe(200);
+    expect(b.file.size).toBe(2);   // nel cestino per 30 giorni
+    await dopoGiorni(b, 31);
     expect(b.file.size).toBe(0);
     expect(b.sqlite.prepare('SELECT (SELECT COUNT(*) FROM allegati) a, (SELECT COUNT(*) FROM misure) m, (SELECT COUNT(*) FROM eventi_aree) ea').get()).toEqual({ a: 0, m: 0, ea: 0 });
   });

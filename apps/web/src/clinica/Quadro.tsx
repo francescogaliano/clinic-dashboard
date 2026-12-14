@@ -34,6 +34,7 @@ import { ValorePagina, serie } from './Valori';
 import { TIPI_EVENTO, corto } from './comuni';
 import { NoteSviluppo, noteDisponibili } from './NoteSviluppo';
 import { AvvisoPermesso, Permesso } from './Permesso';
+import { AvvisoRichiesta } from './Decisioni';
 
 /* Cinque sezioni, sempre visibili (sul telefono in una barra in basso). «Percorsi» tiene insieme cio'
    che succede e cosa viene dopo (percorsi, mappa, agenda, cronologia); «Archivio» cio' che si conserva
@@ -280,6 +281,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
       </header>
       <main>
         <AvvisoPermesso persona={persona} apri={() => setPermesso(true)} />
+        <AvvisoRichiesta key={persona.id} personaId={persona.id} vedi={() => apri({ cosa: 'gestione:richieste', id: null })} />
         {permesso && <Permesso persona={persona} io={io} chiudi={() => setPermesso(false)} fatto={async () => { await ricaricaSeguite(); }} />}
         {errore && <div className="alrt alrt-chiudi" role="alert"><span>{errore}</span><button type="button" className="icon" aria-label="chiudi l'avviso" onClick={() => setErrore(undefined)}>✕</button></div>}
         {!d && !errore && <p className="empty">Carico il quadro…</p>}
@@ -314,7 +316,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
       {puoScrivere && <BarraAnnulla ricarica={ricarica} vai={(t) => vai(t)} />}
       <Conferma />
       {puoScrivere && <button id="fab" className={fabVia ? 'via' : undefined} aria-label="Aggiungi" onClick={() => apri({ cosa: 'scegli', id: null })}>＋</button>}
-      {foglioChi && <Chi seguita={persona} d={d} chiudi={chiudiModulo} cronologia={() => { chiudiModulo(); vai('cronologia'); }}
+      {foglioChi && <Chi seguita={persona} io={io} d={d} chiudi={chiudiModulo} cronologia={() => { chiudiModulo(); vai('cronologia'); }}
         apriModulo={(c) => setModulo({ cosa: c, id: null })} ricaricaSeguite={ricaricaSeguite} ricaricaQuadro={ricarica} />}
       {comuni && (() => { const t = testaVoce(voce, comuni); return (
         <Pannello voce={voce} titolo={t.titolo} sotto={t.sotto} banda={t.banda} puoIndietro={pila.length > 1} puoAvanti={avantiP.length > 0}

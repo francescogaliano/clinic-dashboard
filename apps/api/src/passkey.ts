@@ -238,3 +238,51 @@ passkey.post('/accesso', async (c) => {
   await env.DB.prepare('UPDATE passkey SET contatore = ?, ultimo_uso = ? WHERE id = ?').bind(nuovo, iso(Date.now()), p.id).run();
   return c.json(await apriSessione(c, { id: p.utente_id, email: p.email, nome: p.nome }, 'passkey'));
 });
+
+/* ===================================================== confermare chi sei */
+/*
+ * Per le azioni che distruggono (doc 19, blocco 2 bis): chi ha una passkey la usa, perché chi ha rubato solo
+ * l'email non basta. La sfida è di scopo «accesso» (senza utente, come per entrare); qui si controlla in più
+ * che la passkey firmata sia proprio di chi sta chiedendo.
+ */
+export async function haPasskey(db: D1Database, utenteId: string): Promise<boolean> {
+  return Boolean(await db.prepare('SELECT 1 FROM passkey WHERE utente_id = ? LIMIT 1').bind(utenteId).first());
+}
+
+export async function opzioniConferma(c: Context<Contesto>, utenteId: string) {
+  const env = c.env;
+  const adesso = Date.now();
+  const mie = (await env.DB.prepare('SELECT id, trasporti FROM passkey WHERE utente_id = ?').bind(utenteId).all<{ id: string; trasporti: string }>()).results;
+  const opzioni = await generateAuthenticationOptions({
+    rpID: sito(c).rpID, userVerification: 'required',
+    allowCredentials: mie.map((p) => ({ id: p.id, transports: p.trasporti ? (p.trasporti.split(',') as AuthenticatorTransportFuture[]) : [] })),
+  });
+  const id = nuovoId('sf');
+  await env.DB.prepare('INSERT INTO sfide_passkey (id, scopo, sfida_hash, creata, scade, ip_hash) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind(id, 'accesso', await sha256(opzioni.challenge), iso(adesso), iso(adesso + SFIDA_MINUTI * MINUTO), '').run();
+  return { sfida: id, opzioni };
+}
+
+/** Vero se la risposta firma la sfida con una passkey di questo utente. */
+export async function verificaConferma(c: Context<Contesto>, utenteId: string, dati: unknown): Promise<boolean> {
+  const d = RispostaPasskey.safeParse(dati);
+  if (!d.success) return false;
+  const sfidaHash = await consumaSfida(c.env.DB, d.data.sfida, 'accesso', null);
+  if (!sfidaHash) return false;
+  const p = await c.env.DB.prepare('SELECT id, chiave_pubblica, contatore, trasporti FROM passkey WHERE id = ? AND utente_id = ?')
+    .bind(d.data.risposta.id, utenteId).first<{ id: string; chiave_pubblica: string; contatore: number; trasporti: string }>();
+  if (!p) return false;
+  const { rpID, origine } = sito(c);
+  try {
+    const v = await verifyAuthenticationResponse({
+      response: d.data.risposta as unknown as AuthenticationResponseJSON,
+      expectedChallenge: async (ch) => (await sha256(ch)) === sfidaHash,
+      expectedOrigin: origine, expectedRPID: rpID, requireUserVerification: true,
+      credential: { id: p.id, publicKey: isoBase64URL.toBuffer(p.chiave_pubblica), counter: p.contatore,
+        transports: p.trasporti ? (p.trasporti.split(',') as AuthenticatorTransportFuture[]) : [] },
+    });
+    if (!v.verified) return false;
+    await c.env.DB.prepare('UPDATE passkey SET contatore = ?, ultimo_uso = ? WHERE id = ?').bind(v.authenticationInfo.newCounter, iso(Date.now()), p.id).run();
+    return true;
+  } catch { return false; }
+}

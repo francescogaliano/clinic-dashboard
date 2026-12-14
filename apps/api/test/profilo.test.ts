@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Area, InvitoCreato, Persona, Profilo, Spazio, VERSIONI_DOCUMENTI } from '@quadro/shared';
-import { client, entraConConsensi, nuovoBanco, type Banco } from './aiuti';
+import { client, codiceConferma, dopoGiorni, entraConConsensi, nuovoBanco, type Banco } from './aiuti';
 
 let b: Banco;
 beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-10T09:00:00Z')); b = nuovoBanco(); });
@@ -104,7 +104,7 @@ describe('aree e discipline', () => {
 });
 
 describe('eliminare una persona', () => {
-  it('solo il titolare, riscrivendo il nome: spariscono dati e file, il registro resta', async () => {
+  it('solo il responsabile, confermando chi è: dopo 7 giorni spariscono dati e file, il registro resta', async () => {
     const { c, spazio, persona } = await prepara();
     const ev = (await (await c.post(`/api/persone/${persona.id}/eventi`, { data: '2026-11-01', tipo: 'esame', tit: 'Prelievo' })).json()) as { id: string };
     await c.carica(`/api/eventi/${ev.id}/allegati?nome=a.pdf`, new TextEncoder().encode('%PDF-1.7\n%%EOF\n'));
@@ -113,11 +113,15 @@ describe('eliminare una persona', () => {
     const cg = client(b, (await entraConConsensi(b, 'caregiver@esempio.it')).cookie);
     await cg.post('/api/inviti/accetta', { token: link.split('#')[1] });
     expect((await cg.del(`/api/persone/${persona.id}`, { conferma: "Giulio" })).status).toBe(403);
-    expect((await c.del(`/api/persone/${persona.id}`, { conferma: "Mario" })).status).toBe(400);
-    expect((await c.del(`/api/persone/${persona.id}`)).status).toBe(400);
+    /* una scheda con dati: il nome non basta, serve confermare chi sei (codice o passkey) */
+    expect((await c.del(`/api/persone/${persona.id}`, { conferma: "giulio" })).status).toBe(403);
+    const r = await c.del(`/api/persone/${persona.id}`, { prova: await codiceConferma(b, c) });
+    expect(r.status).toBe(202);
+    expect(await r.json()).toMatchObject({ tipo: 'elimina_persona', stato: 'in_attesa', serve_conferma: 0 });
     expect(b.file.size).toBe(1);
-    const r = await c.del(`/api/persone/${persona.id}`, { conferma: "giulio" });
-    expect(await r.json()).toEqual({ eliminata: true, file: 1 });
+    expect((await dopoGiorni(b, 6)).eseguite).toBe(0);
+    expect((await c.get(`/api/persone/${persona.id}/profilo`)).status).toBe(200);
+    expect((await dopoGiorni(b, 8)).eseguite).toBe(1);
     expect(b.file.size).toBe(0);
     for (const t of ['persone', 'eventi', 'allegati', 'problemi', 'aree']) {
       expect(b.sqlite.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get()).toEqual({ n: 0 });

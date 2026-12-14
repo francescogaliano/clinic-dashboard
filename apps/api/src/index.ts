@@ -7,7 +7,7 @@
 import { Hono } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
 import type { Salute } from '@quadro/shared';
-import type { Contesto } from './env';
+import type { Contesto, Env } from './env';
 import { accesso } from './accesso';
 import { spazi } from './spazi';
 import { eventi } from './eventi';
@@ -28,6 +28,8 @@ import { fileDiAmbiente } from './ambiente';
 import { sviluppo } from './sviluppo';
 import { consenso } from './consenso';
 import { cancellazioni } from './cancellazioni';
+import { decisioni, lavoriProgrammati } from './decisioni';
+import { cestino } from './cestino';
 import { stessaOrigine } from './sicurezza';
 
 export const app = new Hono<Contesto>();
@@ -115,6 +117,8 @@ app.route('/api', cronologia);
 app.route('/api', sviluppo);
 app.route('/api', consenso);
 app.route('/api', cancellazioni);
+app.route('/api', decisioni);
+app.route('/api', cestino);
 
 /* Qualunque altro /api/... non esiste: 404 in JSON, mai la pagina dell'app. */
 app.all('/api/*', (c) => c.json({ errore: 'non trovato' }, 404));
@@ -122,4 +126,8 @@ app.all('/api/*', (c) => c.json({ errore: 'non trovato' }, 404));
 /* Tutto il resto è l'app: lo servono gli asset statici (in dev e staging con nome e icona dell'ambiente). */
 app.all('*', async (c) => (await fileDiAmbiente(c)) ?? c.env.ASSETS.fetch(c.req.raw));
 
-export default app;
+/* Il lavoro programmato (Cron, ogni ora): richieste scadute o da eseguire, cestino (doc 19, blocchi 2 bis e 5). */
+export default {
+  fetch: app.fetch,
+  async scheduled(_e: ScheduledController, env: Env, ctx: ExecutionContext) { ctx.waitUntil(lavoriProgrammati(env).then(() => undefined)); },
+} satisfies ExportedHandler<Env>;

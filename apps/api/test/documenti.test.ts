@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Documento, Evento, Impegno, InvitoCreato, Medico, Persona, Spazio, VERSIONI_DOCUMENTI } from '@quadro/shared';
-import { client, entraConConsensi, nuovoBanco, type Banco, type Utente } from './aiuti';
+import { client, dopoGiorni, entraConConsensi, nuovoBanco, type Banco, type Utente } from './aiuti';
 
 /* senza codice fiscale: una data diversa per ogni persona, cosi' non sono doppioni */
 let nNascita = 0;
@@ -120,6 +120,7 @@ describe('documenti', () => {
     await c.carica(`/api/eventi/${visita.id}/allegati?nome=eco.pdf`, PDF);
     await doc(PDF, { etichetta: 'Tessera' });
     await c.del(`/api/eventi/${visita.id}`);
+    await dopoGiorni(b, 31);   // il cestino tiene i file 30 giorni
     const resto = (await (await c.get(`/api/persone/${persona.id}/documenti`)).json()) as Documento[];
     expect(resto.map((d) => d.etichetta)).toEqual(['Tessera']);
     expect(b.file.size).toBe(1);

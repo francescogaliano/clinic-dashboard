@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import { INFORMATIVA_ASSISTITO, type PersonaSeguita, type Io } from '@quadro/shared';
+import { ChiediEliminazione } from './Decisioni';
 import { chiama, messaggio, post } from '../api';
 
 const RUOLO: Record<string, string> = { titolare: 'Responsabile: può tutto, anche invitare', caregiver: 'Aiuta: scrive e segna le medicine', lettore: 'Guarda: solo leggere' };
@@ -364,13 +365,9 @@ export function PermessoScheda({ persona, io, fatto, togli }: { persona: Persona
     <p className="ges-sez">Cambiare idea</p>
     <div className="ges-righe">
       <button type="button" className="ges-riga" onClick={togli}><span className="ges-ico" aria-hidden="true">➖</span><span className="ges-t"><b>Togli una persona</b><span>non vedrà più la scheda: da «Famiglie e persone»</span></span></button>
-      <div className="ges-riga"><span className="ges-ico" aria-hidden="true">🗑️</span><span className="ges-t"><b>Revoca il permesso</b><span>si cancella tutta la scheda: visite, medicine, documenti e file. Resta solo la prova del consenso, segnata come revocata.</span></span></div>
-      <div className="ges-riga" style={{ flexWrap: 'wrap', gap: 8 }}>
-        <input className="cs-campo" style={{ flex: '1 1 180px' }} value={revoca} onChange={(e) => setRevoca(e.target.value)} placeholder={`per confermare scrivi «${persona.nome}»`} aria-label="Per confermare scrivi il nome della persona" />
-        <button type="button" className="cs-cta" style={{ flex: '0 0 auto', background: 'var(--male)', padding: '0 16px' }} disabled={revoca.trim().toLowerCase() !== persona.nome.trim().toLowerCase()}
-          onClick={() => void chiama(z.unknown(), `/api/persone/${persona.id}`, { method: 'DELETE', body: JSON.stringify({ conferma: revoca }) }).then(async () => { await fatto(); location.assign('/'); }).catch((x) => setErrore(messaggio(x)))}>Revoca e cancella</button>
-      </div>
+      <button type="button" className="ges-riga" onClick={() => setRevoca('si')}><span className="ges-ico" aria-hidden="true">🗑️</span><span className="ges-t"><b>Revoca il permesso</b><span>si cancella tutta la scheda: visite, medicine, documenti e file. Si chiede come per eliminarla: un altro responsabile conferma, poi 7 giorni per ripensarci.</span></span><span aria-hidden="true">›</span></button>
     </div>
+    {revoca && <ChiediEliminazione persona={persona} io={io} chiudi={() => setRevoca('')} fatto={fatto} />}
     {chiedi && <Permesso persona={persona} io={io} chiudi={() => setChiedi(false)} fatto={async () => { await fatto(); await carica(); }} />}
   </>;
 }

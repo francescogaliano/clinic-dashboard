@@ -17,6 +17,7 @@ import { richiediUtente } from './accesso';
 import { nuovoId } from './cripto';
 import { accessoPersona, accessoRiga, dellaPersona, leggiJson, limiteJson, oggiRoma, primoErrore, type Accesso } from './comuni';
 import { registra, voceRegistro } from './registro';
+import { forseAvvisa, nelCestino } from './cestino';
 
 export const schede = new Hono<Contesto>();
 for (const p of ['/persone/:id/condizioni', '/condizioni/*', '/persone/:id/medici', '/medici/*', '/persone/:id/presidi', '/presidi/*']) {
@@ -168,8 +169,11 @@ schede.delete('/condizioni/:id', async (c) => {
   const id = c.req.param('id');
   const acc = await accessoRiga(c, 'problemi', id, 'scrivere');
   if (acc instanceof Response) return acc;
-  await c.env.DB.batch([c.env.DB.prepare('DELETE FROM problemi WHERE id = ?').bind(id), voce(c, acc, 'eliminazione', 'condizioni/' + id)]);
-  return c.json({ eliminato: true });
+  const pr = await c.env.DB.prepare('SELECT nome FROM problemi WHERE id = ?').bind(id).first<{ nome: string }>();
+  const ces = await nelCestino(c, { personaId: acc.personaId, tabella: 'problemi', id, titolo: pr?.nome ?? '' });
+  await c.env.DB.batch([ces.istruzione, c.env.DB.prepare('DELETE FROM problemi WHERE id = ?').bind(id), voce(c, acc, 'eliminazione', 'condizioni/' + id)]);
+  await forseAvvisa(c, acc.personaId, acc.spazioId);
+  return c.json({ eliminato: true, cestino: ces.id });
 });
 
 /* ---------------------------------------------- i legami di una condizione (0024)

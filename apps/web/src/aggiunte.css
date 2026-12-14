@@ -2706,3 +2706,32 @@ button.ds-s{width:100%; background:none; border:0; border-bottom:1px solid var(-
 .cs-avviso{display:flex; flex-direction:column; gap:6px; margin:4px 0 16px; padding:14px; border-radius:16px; border:2px dashed var(--terapia); background:color-mix(in srgb, var(--terapia) 10%, var(--paper))}
 .cs-avviso.completare{border-color:var(--male); background:color-mix(in srgb, var(--male) 8%, var(--paper))}
 .cs-avviso b{font-size:16px} .cs-avviso span{font-size:14px; color:var(--ink-2); line-height:1.45} .cs-avviso .cs-cta{flex:none; min-height:46px; margin-top:4px}
+
+/* ---- Decisioni condivise e cestino (doc 19, blocco 2 bis; mockup Del0–Del12) ---- */
+.dc-g{display:flex; flex-direction:column; border-radius:16px; border:1px solid var(--line); background:var(--paper); padding:2px 4px}
+.dc-g > .dc-r + .dc-r{border-top:1px solid var(--line)}
+.dc-r{display:flex; align-items:center; gap:12px; width:100%; min-height:56px; padding:8px 10px; border:0; background:none; color:var(--ink); font:inherit; text-align:left}
+button.dc-r{cursor:pointer}
+.dc-ico{flex:none; width:34px; height:34px; border-radius:50%; border:1.5px solid var(--line); display:flex; align-items:center; justify-content:center; font-size:16px}
+.dc-t{flex:1; min-width:0} .dc-t b{display:block; font-size:15.5px; font-weight:600} .dc-t small{display:block; font-size:13px; color:var(--ink-3); line-height:1.4}
+.dc-v{color:var(--ink-3); font-weight:700}
+.dc-eti{margin:10px 2px 4px; font:600 11px/1.2 ui-monospace,monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-3)}
+.dc-chi{display:flex; flex-direction:column; gap:10px}
+.dc-binario{display:flex; flex-direction:column; margin:6px 0 4px 12px; padding-left:16px; border-left:2px solid var(--line)}
+.dc-fase{display:flex; gap:12px; align-items:flex-start; padding-bottom:12px; margin-left:-30px}
+.dc-fase > span:first-child{flex:none; width:26px; height:26px; border-radius:50%; border:2px solid var(--line); background:var(--bg); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700}
+.dc-fase b{display:block; font-size:15px} .dc-fase small{display:block; font-size:13px; color:var(--ink-3); line-height:1.4}
+.dc-fase.fatto > span:first-child{border-color:var(--esame); color:var(--esame)}
+.dc-fase.ora > span:first-child{border-color:var(--terapia); color:var(--terapia); background:color-mix(in srgb, var(--terapia) 18%, var(--bg))}
+.dc-fase.poi{opacity:.6}
+.dc-fase.no > span:first-child{border-color:var(--male); color:var(--male)}
+.dc-azioni{display:flex; flex-direction:column; gap:8px; margin-top:4px}
+.dc-azioni.riga{flex-direction:row; flex-wrap:wrap; align-items:center}
+.dc-ferma{min-height:46px; padding:0 16px; border-radius:14px; border:1.5px solid var(--info, #7FA9E0); background:none; color:var(--info, #7FA9E0); font:inherit; font-weight:700}
+.dc-ferma.rosso{border-color:var(--male); color:var(--male)}
+.dc-carta{display:flex; flex-direction:column; gap:6px; margin:0 0 14px; padding:14px; border-radius:16px; border:1px solid var(--line); border-left:4px solid var(--male); background:var(--paper)}
+.dc-carta.chiusa{border-left-color:var(--line); opacity:.8}
+.dc-cosa{font-size:16px} .dc-dove{font-size:13px; color:var(--ink-3)}
+.dc-dopo{margin-top:6px}
+.dc-avviso{display:flex; flex-direction:column; gap:6px; margin:4px 0 16px; padding:14px; border-radius:16px; border:2px dashed var(--male); background:color-mix(in srgb, var(--male) 8%, var(--paper))}
+.dc-avviso b{font-size:16px; color:var(--male)} .dc-avviso span, .dc-avviso small{font-size:14px; color:var(--ink-2); line-height:1.45}

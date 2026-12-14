@@ -15,6 +15,7 @@ import { nuovoId } from './cripto';
 import type { Capacita } from './permessi';
 import { NON_TROVATO, oggiRoma, accessoPersona, accessoRiga, dellaPersona, leggiJson, limiteJson, primoErrore, type Accesso } from './comuni';
 import { registra, voceRegistro } from './registro';
+import { forseAvvisa, nelCestino } from './cestino';
 
 export const farmaci = new Hono<Contesto>();
 for (const p of ['/persone/:id/farmaci', '/persone/:id/dosi', '/farmaci/*', '/fasi/*']) farmaci.use(p, richiediUtente);
@@ -215,11 +216,15 @@ farmaci.delete('/farmaci/:id', async (c) => {
   const id = c.req.param('id');
   const acc = await accessoRiga(c, 'farmaci', id, 'scrivere');
   if (acc instanceof Response) return acc;
+  const f = await c.env.DB.prepare('SELECT nome FROM farmaci WHERE id = ?').bind(id).first<{ nome: string }>();
+  const ces = await nelCestino(c, { personaId: acc.personaId, tabella: 'farmaci', id, titolo: f?.nome ?? '' });
   await c.env.DB.batch([
+    ces.istruzione,
     c.env.DB.prepare('DELETE FROM farmaci WHERE id = ?').bind(id),
-    voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'eliminazione', risorsa: 'farmaci/' + id }),
+    voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'eliminazione', risorsa: 'farmaci/' + id, dettaglio: { cestino: ces.id } }),
   ]);
-  return c.json({ eliminato: true });
+  await forseAvvisa(c, acc.personaId, acc.spazioId);
+  return c.json({ eliminato: true, cestino: ces.id });
 });
 
 /* --------------------------------------------------------------- fasi */

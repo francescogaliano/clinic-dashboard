@@ -3,12 +3,13 @@
  * Famiglie, persone, inviti e account stanno nella pagina di gestione (Gestione.tsx).
  */
 import { useState, type ReactNode } from 'react';
-import type { BaseGiuridica, PersonaSeguita } from '@quadro/shared';
+import type { BaseGiuridica, Io, PersonaSeguita } from '@quadro/shared';
 import { z } from 'zod';
 import { chiama, messaggio } from '../api';
 import { anni, corto } from './comuni';
 import type { Dati } from './dati';
 import { ImportaVecchiaApp } from './Importa';
+import { ChiediEliminazione, Cestino } from './Decisioni';
 
 export const COSE_CHI = ['scheda'] as const;
 export type CosaChi = (typeof COSE_CHI)[number];
@@ -23,7 +24,7 @@ export function Avatar({ id, nome, grande }: { id: string; nome: string; grande?
   return <span className={`av${grande ? ' av-g' : ''}`} style={{ background: colore(id) }} aria-hidden="true">{(nome.trim()[0] ?? '?').toUpperCase()}</span>;
 }
 type Props = {
-  seguita: PersonaSeguita; d: Dati | null; chiudi: () => void; apriModulo: (cosa: string) => void; cronologia?: () => void;
+  seguita: PersonaSeguita; io: Io; d: Dati | null; chiudi: () => void; apriModulo: (cosa: string) => void; cronologia?: () => void;
   ricaricaSeguite: () => Promise<void>; ricaricaQuadro: () => Promise<void>;
 };
 
@@ -45,9 +46,11 @@ function Riga({ sinistra, tit, sotto, destra, onClick }: { sinistra?: ReactNode;
 }
 
 /* ----------------------------------------------------------------- scheda */
-function Scheda({ seguita, d, apriModulo, ricaricaSeguite, ricaricaQuadro, chiudi, cronologia }: Props) {
+function Scheda({ seguita, io, d, apriModulo, ricaricaSeguite, ricaricaQuadro, chiudi, cronologia }: Props) {
   const resp = seguita.ruolo === 'titolare';
-  const [errore, setErrore] = useState<string>();
+  const [errore] = useState<string>();
+  const [elimina, setElimina] = useState(false);
+  const [cestino, setCestino] = useState(false);
   if (!d) return <p className="chi-nota">Carico…</p>;
   const p = d.profilo;
   const vuota = !d.eventi.length && !d.agenda.length && !d.farmaci.length && !d.misure.length && !d.condizioni.length;
@@ -58,14 +61,7 @@ function Scheda({ seguita, d, apriModulo, ricaricaSeguite, ricaricaQuadro, chiud
     ['Medico di base', [p.mdb_nome, p.mdb_telefono].filter(Boolean).join(' · ')],
     ["Contatti d'emergenza", p.emergenza.map((e) => [e.nome, e.tel].filter(Boolean).join(' ')).join(' · ')],
   ];
-  async function elimina() {
-    const scritto = window.prompt(`Eliminare ${seguita.nome} ${seguita.cognome}? Spariscono per sempre visite, valori, medicine, agenda e documenti.\n\nPer confermare scrivi il nome: ${seguita.nome}`);
-    if (scritto === null) return;
-    try {
-      await chiama(z.unknown(), `/api/persone/${seguita.id}`, { method: 'DELETE', body: JSON.stringify({ conferma: scritto }) });
-      chiudi(); await ricaricaSeguite();
-    } catch (x) { setErrore(messaggio(x)); }
-  }
+  /* 19 · blocco 2 bis: eliminare è una richiesta (conferma chi sei, un altro responsabile, 7 giorni): Del2–Del4 */
   return (
     <>
       <p className="chi-nota" style={{ marginTop: 0 }}>{anni(p.nato) !== null ? `${anni(p.nato)} anni · ` : ''}scheda anagrafica
@@ -79,14 +75,17 @@ function Scheda({ seguita, d, apriModulo, ricaricaSeguite, ricaricaQuadro, chiud
       <div className="chi-lista">
         {seguita.ruolo !== 'lettore' && <Riga sinistra={<span className="chi-ico">🗂</span>} tit="Aree e discipline" sotto="rinomina un'area (anche «multi»), cambia colore, aggiungi specialità" onClick={() => apriModulo('aree')} />}
         {cronologia && <Riga sinistra={<span className="chi-ico">🕘</span>} tit="Cosa è cambiato" sotto="ogni modifica, chi l'ha fatta e quando; le ultime si annullano" onClick={cronologia} />}
+        <Riga sinistra={<span className="chi-ico">🗑️</span>} tit="Tolti di recente" sotto="ciò che è stato tolto negli ultimi 30 giorni: si può rimettere" onClick={() => setCestino(true)} />
         <Riga sinistra={<span className="chi-ico">📄</span>} tit="Base del trattamento" sotto={seguita.base_giuridica ? ETICHETTA_BASE[seguita.base_giuridica] : 'non indicata'} />
         {resp && vuota && <div className="chi-riga" style={{ display: 'block' }}><ImportaVecchiaApp personaId={seguita.id} nome={seguita.nome} fatto={async () => { await ricaricaQuadro(); chiudi(); }} /></div>}
       </div>
       {resp && <div className="chi-pericolo">
-        <b>Elimina {seguita.nome} e tutti i suoi dati</b>
-        <span>referti, valori, documenti: non si torna indietro. Lo può fare solo il responsabile.</span>
-        <button type="button" className="mini" onClick={() => void elimina()}>Elimina…</button>
+        <b>Chiedi di eliminare {seguita.nome} e tutti i suoi dati</b>
+        <span>{seguita.stato === 'bozza' ? 'La scheda è in bozza: si toglie subito.' : 'Se ci sono altri responsabili, uno conferma. Poi ci sono 7 giorni in cui chiunque può fermarla.'}</span>
+        <button type="button" className="mini" onClick={() => setElimina(true)}>Chiedi…</button>
       </div>}
+      {elimina && <ChiediEliminazione persona={seguita} io={io} chiudi={() => setElimina(false)} fatto={async () => { await ricaricaSeguite(); }} />}
+      {cestino && <Cestino personaId={seguita.id} nome={`${seguita.nome} ${seguita.cognome}`.trim()} puoScrivere={seguita.ruolo !== 'lettore'} chiudi={() => setCestino(false)} rimesso={ricaricaQuadro} />}
       {errore && <p role="alert" className="chi-errore">{errore}</p>}
     </>
   );

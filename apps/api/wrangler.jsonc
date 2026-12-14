@@ -21,6 +21,9 @@
   },
   "env": {
     "dev": {
+      // lavoro programmato ogni ora (richieste di cancellazione, cestino): doc 19, blocchi 2 bis e 5.
+      // Solo dev e prod: il piano Free ha 5 Cron per account.
+      "triggers": { "crons": ["11 * * * *"] },
       "vars": { "AMBIENTE": "dev", "MITTENTE_EMAIL": "Quadro Clinico <accesso@quadroclinico.it>", "RISPONDI_A_EMAIL": "supporto@quadroclinico.it" },
       "d1_databases": [
         {
@@ -52,6 +55,9 @@
       // La produzione si raggiunge solo da app.quadroclinico.it (ponte Pages con service binding):
       // niente indirizzo workers.dev, che sarebbe un secondo ingresso fuori dal dominio.
       "workers_dev": false,
+      // lavoro programmato ogni ora (richieste di cancellazione, cestino): doc 19, blocchi 2 bis e 5.
+      // Solo dev e prod: il piano Free ha 5 Cron per account.
+      "triggers": { "crons": ["11 * * * *"] },
       "vars": { "AMBIENTE": "prod", "MITTENTE_EMAIL": "Quadro Clinico <accesso@quadroclinico.it>", "RISPONDI_A_EMAIL": "supporto@quadroclinico.it" },
       "d1_databases": [
         {
