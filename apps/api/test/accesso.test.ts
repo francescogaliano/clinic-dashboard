@@ -34,6 +34,7 @@ beforeEach(() => {
     ASSETS: { fetch: async () => new Response('app') } as unknown as Fetcher,
     AMBIENTE: 'dev',
     AUTH_SEGRETO: 'segreto-solo-per-i-test',
+    REGISTRAZIONE: 'libera',   // la regola «solo su invito» ha le sue prove (accesso-invito.test.ts)
     RESEND_API_KEY: 're_prova',
     MITTENTE_EMAIL: 'Quadro <prova@esempio.it>',
   };
