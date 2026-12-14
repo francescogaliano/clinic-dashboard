@@ -32,6 +32,7 @@ import { CollegaPercorso, PercorsoPagina, passiDi } from './Cammino';
 import { percorsi } from './Percorsi';
 import { ValorePagina, serie } from './Valori';
 import { TIPI_EVENTO, corto } from './comuni';
+import { NoteSviluppo, noteDisponibili } from './NoteSviluppo';
 
 /* Cinque sezioni, sempre visibili (sul telefono in una barra in basso). «Percorsi» tiene insieme cio'
    che succede e cosa viene dopo (percorsi, mappa, agenda, cronologia); «Archivio» cio' che si conserva
@@ -297,6 +298,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
           {tab === 'cure' && <Cure {...comuni} />}
         </>}
       </main>
+      {noteDisponibili() && <NoteSviluppo />}
       <nav className="barra-sotto" aria-label="Sezioni">
         {SEZIONI.map(([id, ico, eti]) => (
           <button key={id} aria-current={tab === id && !cerca ? 'page' : undefined} onClick={() => vai(id)}><span aria-hidden="true">{ico}</span>{eti}</button>

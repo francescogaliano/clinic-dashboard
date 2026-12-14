@@ -154,7 +154,7 @@ export function Modulo(p0: Props) {
   else if (richiesta.cosa.startsWith('foglio:') || richiesta.cosa === 'emergenza') corpo = <Foglio {...p} />;
   else corpo = <ModuloGenerico {...p} />;
   return (
-    <div className="ov" onClick={(e) => { if (e.target === e.currentTarget) esci(); }} role="dialog" aria-modal="true">
+    <div className="ov" onClick={(e) => { if (e.target === e.currentTarget) esci(); }} role="dialog" aria-modal="true" data-dove={`modulo:${richiesta.cosa.split(':')[0]}`}>
       <div className="modal" style={{ maxWidth: 680 }}>{corpo}</div>
     </div>
   );

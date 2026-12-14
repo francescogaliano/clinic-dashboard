@@ -16,6 +16,7 @@
     "@quadro/shared": "*",
     "@simplewebauthn/browser": "^13.3.0",
     "@tesseract.js-data/ita": "^1.0.0",
+    "html-to-image": "^1.11.13",
     "pdfjs-dist": "^6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1",

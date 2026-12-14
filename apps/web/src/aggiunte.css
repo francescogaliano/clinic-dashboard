@@ -2573,3 +2573,17 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .cd-lati button.on{background:var(--ink); color:var(--paper)}
 .cd-indietro{align-self:flex-start}
 .ds-s-togli{flex:none; width:32px; height:32px; margin-left:6px; border-radius:50%; border:1px solid var(--line); background:none; color:var(--ink-3); font-size:13px}
+
+/* Note di sviluppo (solo fuori da produzione) */
+.ns-tasto{position:fixed;right:0;top:46%;z-index:9000;min-width:40px;min-height:44px;padding:0 8px;border-radius:12px 0 0 12px;border:1.5px dashed #E8C468;border-right:0;background:var(--bg,#141817);color:#E8C468;font-size:17px;display:flex;align-items:center;gap:4px;opacity:.85}
+.ns-tasto b{font-size:12px}
+.ns-ov{position:fixed;inset:0;z-index:9001;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.ns-f{width:min(560px,100%);max-height:88vh;overflow:auto;background:var(--card,#1D2322);color:var(--ink);border-radius:20px 20px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.ns-testa{display:flex;align-items:baseline;gap:10px}.ns-testa b{font:500 20px Newsreader,Georgia,serif}.ns-testa small{flex:1;color:var(--ink-3);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ns-f textarea{width:100%;font:inherit;font-size:15px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.ns-auto{margin:0;font-size:12.5px;color:var(--ink-3);line-height:1.5}.ns-err{margin:0;color:#DE8168;font-size:13px}
+.ns-salva{min-height:46px}
+.ns-sez{margin:8px 0 4px;font:600 10.5px/1 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.ns-n{display:flex;gap:10px;padding:10px;border-left:3px solid #E8C468;border-top:1px solid var(--line)}.ns-n span{flex:1;min-width:0}.ns-n b{display:block;font-size:14.5px;font-weight:600;white-space:pre-wrap}.ns-n small{font-size:12px;color:var(--ink-3)}.ns-n em{font-style:normal;font-size:12px;font-weight:700;color:#E8C468}
+.ns-in_lavoro{border-left-color:#7FA9E0}.ns-in_lavoro em{color:#7FA9E0}.ns-fatta{border-left-color:#71B392;opacity:.7}.ns-fatta em{color:#71B392}
+@media print{.ns{display:none}}

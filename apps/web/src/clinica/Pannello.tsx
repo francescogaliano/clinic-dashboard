@@ -138,7 +138,7 @@ export function Pannello({ voce, titolo, sotto, banda, puoIndietro, puoAvanti, i
 
   if (!visibile || !ultimo) return null;
   return (
-    <div className={`pn${on ? ' on' : ''}${largo ? ' largo' : ''}`}>
+    <div className={`pn${on ? ' on' : ''}${largo ? ' largo' : ''}`} data-dove={voce ? `pannello:${voce.cosa}` : undefined}>
       <div className="pn-velo" onClick={chiudi} aria-hidden="true" />
       <div className="pn-p" ref={pannello} role="dialog" aria-modal="true" aria-labelledby="pnT">
         <div className={`pn-testa${ultimo.banda ? ' banda' : ''}`} style={ultimo.banda ? { ['--c' as string]: ultimo.banda.colore } : undefined} onTouchStart={(e) => inizio(e, true)} onTouchMove={muovi} onTouchEnd={fine}>
