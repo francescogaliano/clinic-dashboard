@@ -494,11 +494,44 @@ function Account({ c }: { c: Comune }) {
       ))}
     </div>
 
+    <Ammessi />
+
     <div className="ges-azioni" style={{ marginTop: 26 }}>
       <Bottone onClick={c.esci} title="Esci e rientra con un altro indirizzo email">Cambia account</Bottone>
       <Bottone onClick={c.esci}>Esci</Bottone>
     </div>
     <CancellaAccount />
+  </>;
+}
+
+/** 19 · blocco 9: solo per chi amministra Quadro. Chi entra nella prova: si aggiunge un'email e parte l'invito. */
+function Ammessi() {
+  const Riga = z.object({ email: z.string(), aggiunto: z.string(), usato: z.string().nullable() });
+  const [lista, setLista] = useState<z.infer<typeof Riga>[] | null>(null);
+  const [email, setEmail] = useState('');
+  const [errore, setErrore] = useState('');
+  const [ok, setOk] = useState('');
+  const carica = useCallback(async () => { try { setLista(await chiama(z.array(Riga), '/api/ammessi')); } catch { setLista(null); } }, []);
+  useEffect(() => { void carica(); }, [carica]);
+  if (!lista) return null;   // chi non amministra non vede niente
+  const fai = async (f: () => Promise<unknown>, testo: string) => { setErrore(''); setOk(''); try { await f(); setOk(testo); setEmail(''); await carica(); } catch (x) { setErrore(messaggio(x)); } };
+  return <>
+    <p className="ges-sez">Chi entra nella prova</p>
+    <p className="ges-nota">Quadro è su invito: entra chi è invitato in una famiglia o chi aggiungi qui. Aggiungendo un’email parte un invito, senza dati di nessuno.</p>
+    <form className="ges-rinomina" onSubmit={(e) => { e.preventDefault(); void fai(() => chiama(z.unknown(), '/api/ammessi', post({ email })), `Invito mandato a ${email.trim().toLowerCase()}`); }}>
+      <label className="acc-lab" htmlFor="amm-email">Email da invitare</label>
+      <input id="amm-email" className="acc-campo" type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nome@esempio.it" required />
+      <div className="ges-azioni"><button className="ges-bt p">Invita alla prova</button></div>
+    </form>
+    {ok && <p className="ges-ok" role="status">✓ {ok}</p>}
+    {errore && <p className="acc-err" role="alert">{errore}</p>}
+    <div className="ges-righe">
+      {lista.length === 0 && <p className="ges-vuoto">Nessuno, per ora.</p>}
+      {lista.map((x) => <div key={x.email} className="ges-riga"><span className="ges-ico" aria-hidden="true">{x.usato ? '✅' : '✉️'}</span>
+        <span className="ges-t"><b>{x.email}</b><span>{x.usato ? `entrato il ${corto(giornoDi(x.usato))}` : `invitato il ${corto(giornoDi(x.aggiunto))} · non ancora entrato`}</span></span>
+        {!x.usato && <span className="ges-dx"><button type="button" className="ges-togli" onClick={() => void fai(() => chiama(z.unknown(), '/api/ammessi/togli', post({ email: x.email })), 'Invito tolto')}>togli</button></span>}
+      </div>)}
+    </div>
   </>;
 }
 

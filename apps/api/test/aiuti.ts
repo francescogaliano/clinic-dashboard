@@ -40,6 +40,9 @@ export function nuovoBanco(): Banco {
       AMBIENTE: 'dev',
       AUTH_SEGRETO: 'segreto-solo-per-i-test',
       RESEND_API_KEY: 're_prova',
+      /* nei test si entra liberamente; la regola «solo su invito» ha le sue prove (accesso-invito.test.ts) */
+      REGISTRAZIONE: 'libera',
+      AMMINISTRATORI: 'admin@esempio.it',
     },
   };
 }

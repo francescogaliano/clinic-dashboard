@@ -81,6 +81,8 @@ const casi = [
   ['cestino che scade prima di essere riempito (0036)', "INSERT INTO cestino(id,persona_id,tabella,riga_id,righe,tolto_da,tolto,scade) VALUES('ce1','p','eventi','e1','[]','u_prova','2026-12-14T10:00:00Z','2026-12-13T10:00:00Z')"],
   ['cestino di una tabella non prevista (0036)', "INSERT INTO cestino(id,persona_id,tabella,riga_id,righe,tolto_da,tolto,scade) VALUES('ce2','p','consensi','k','[]','u_prova','2026-12-14T10:00:00Z','2027-01-13T10:00:00Z')"],
   ['rimesso dal cestino senza dire da chi (0036)', "INSERT INTO cestino(id,persona_id,tabella,riga_id,righe,tolto_da,tolto,scade,rimesso) VALUES('ce3','p','eventi','e1','[]','u_prova','2026-12-14T10:00:00Z','2027-01-13T10:00:00Z','2026-12-15T10:00:00Z')"],
+  ['ammesso con l\'email in maiuscolo (0037)', "INSERT INTO ammessi(email,aggiunto) VALUES('Anna@X.it','2026-12-14T10:00:00Z')"],
+  ['ammesso senza una vera email (0037)', "INSERT INTO ammessi(email,aggiunto) VALUES('anna','2026-12-14T10:00:00Z')"],
   ['medicina con giorni scritti male', "INSERT INTO farmaci(id,persona_id,nome,giorni) VALUES('fm2','p','X','Lun; Mer')"],
   ['medicina mensile senza il giorno del mese', "INSERT INTO farmaci(id,persona_id,nome,modo) VALUES('fm3','p','X','mese')"],
   ['medicina il 32 del mese', "INSERT INTO farmaci(id,persona_id,nome,modo,giorno_mese) VALUES('fm4','p','X','mese',32)"],

@@ -28,6 +28,8 @@ const env: Env = {
   AMBIENTE: 'dev',
   AUTH_SEGRETO: 'segreto-e2e',
   RESEND_API_KEY: 're_e2e',
+  REGISTRAZIONE: (process.env.REGISTRAZIONE as 'invito' | 'libera' | undefined) ?? 'libera',
+  AMMINISTRATORI: process.env.AMMINISTRATORI ?? '',
 };
 
 const porta = Number(process.env.PORTA ?? 8787);

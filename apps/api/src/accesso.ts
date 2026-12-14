@@ -137,6 +137,17 @@ accesso.post('/verifica', async (c) => {
   const consumato = await env.DB.prepare('UPDATE codici_accesso SET usato = 1 WHERE id = ? AND usato = 0').bind(riga.id).run();
   if (consumato.meta.changes !== 1) return c.json({ errore: ERRORE_CODICE }, 400);
 
+  /* 19 · blocco 9: durante la prova un account nuovo nasce solo con un invito aperto o se l'email è fra gli ammessi */
+  const esiste = await env.DB.prepare('SELECT 1 FROM utenti WHERE email = ?').bind(email).first();
+  if (!esiste && env.REGISTRAZIONE !== 'libera') {
+    const ammesso = await env.DB.prepare(`SELECT 1 FROM ammessi WHERE email = ?1
+      UNION SELECT 1 FROM inviti WHERE email = ?1 AND accettato IS NULL AND revocato IS NULL AND scade > ?2 LIMIT 1`).bind(email, iso(adesso)).first();
+    if (!ammesso) {
+      await registra(env.DB, { azione: 'accesso', esito: 'negato', dettaglio: { fase: 'solo_invito' } });
+      return c.json({ errore: 'Quadro è in prova su invito: per entrare serve che qualcuno ti inviti.', solo_invito: true }, 403);
+    }
+    await env.DB.prepare('UPDATE ammessi SET usato = ? WHERE email = ? AND usato IS NULL').bind(iso(adesso), email).run();
+  }
   await env.DB.prepare('INSERT INTO utenti (id, email, creato) VALUES (?, ?, ?) ON CONFLICT(email) DO NOTHING')
     .bind(nuovoId('u'), email, iso(adesso)).run();
   const utente = await env.DB.prepare('SELECT id, email, nome, stato FROM utenti WHERE email = ?')

@@ -111,6 +111,7 @@ function Codice({ email, cambia, onEntrato, passi }: { email: string; cambia: ()
   const [errore, setErrore] = useState<string>();
   const [invio, setInvio] = useState(false);
   const [rimandato, setRimandato] = useState(false);
+  const [soloInvito, setSoloInvito] = useState(false);
   const [attesa, setAttesa] = useState(ATTESA);
   const campo = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -127,6 +128,8 @@ function Codice({ email, cambia, onEntrato, passi }: { email: string; cambia: ()
       ricorda(null);
       onEntrato(io);
     } catch (x) {
+      /* 19 · blocco 9: il codice è giusto, ma senza invito non si crea un account */
+      if (/in prova su invito/.test(messaggio(x))) { setSoloInvito(true); setInvio(false); return; }
       setErrore(`${messaggio(x)}. Dopo 5 tentativi sbagliati serve un codice nuovo.`);
       setCodice('');
       campo.current?.focus();
@@ -145,6 +148,17 @@ function Codice({ email, cambia, onEntrato, passi }: { email: string; cambia: ()
     catch (x) { setErrore(messaggio(x)); } finally { setInvio(false); }
   }
   const posta = postaDi(email);
+  if (soloInvito) return <div>
+    <h2 className="tit">Quadro è in prova su invito</h2>
+    <p className="acc-sub">Per ora entra solo chi è stato invitato: da un familiare che usa già Quadro, o da noi.</p>
+    <div className="acc-box">
+      <b>Come entrare</b>
+      <p>Se qualcuno della tua famiglia usa Quadro, chiedigli di invitarti da «Famiglie, persone e inviti», con questa email: <b style={{ display: 'inline', color: 'var(--a-ink)' }}>{email}</b>.</p>
+      <p>Se vuoi provarlo dall’inizio, scrivi a <a className="acc-link" href="mailto:supporto@quadroclinico.it">supporto@quadroclinico.it</a>.</p>
+    </div>
+    <p style={{ marginTop: 14 }}><button type="button" className="acc-link" onClick={cambia}>Usa un’altra email</button></p>
+    <Piede />
+  </div>;
   return (
     <form onSubmit={(e) => { e.preventDefault(); void verifica(codice); }}>
       <Passi nomi={passi} ora={1} />
