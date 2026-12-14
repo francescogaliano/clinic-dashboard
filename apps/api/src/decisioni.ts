@@ -177,10 +177,10 @@ export async function eseguiRichiesta(env: Env, r: RigaRichiesta): Promise<void>
 }
 
 /** Il lavoro programmato (Cron): scadenze, richieste da eseguire, cestino. Pochi per volta (piano Free). */
-export async function lavoriProgrammati(env: Env, ora = Date.now(), max = 2): Promise<{ scadute: number; eseguite: number; cestino: number; copia: string | null; sigilli: number; pulite: Record<string, number>; inattivi: { avvisati: number; cancellati: number } }> {
+export async function lavoriProgrammati(env: Env, ora = Date.now(), max = 2): Promise<{ scadute: number; eseguite: number; cestino: number; copia: string | null; sigilli: number; pulite: Record<string, number>; inattivi: { avvisati: number; cancellati: number }; controlli: { verifica?: string[]; promemoria?: boolean } }> {
   const db = env.DB;
   const scadute = (await db.prepare("UPDATE richieste_gestione SET stato = 'scaduta', chiuso = ?1 WHERE stato = 'attesa_conferma' AND scade <= ?1").bind(iso(ora)).run()).meta.changes;
-  const pronte = (await db.prepare("SELECT * FROM richieste_gestione WHERE stato = 'in_attesa' AND esegui_dopo <= ? ORDER BY esegui_dopo LIMIT ?").bind(iso(ora), max).all<RigaRichiesta>()).results;
+  const pronte = (await db.prepare("SELECT * FROM richieste_gestione WHERE stato = 'in_attesa' AND esegui_dopo <= ? AND (persona_id IS NULL OR persona_id NOT IN (SELECT persona_id FROM sospensioni WHERE chiusa IS NULL)) ORDER BY esegui_dopo LIMIT ?").bind(iso(ora), max).all<RigaRichiesta>()).results;
   for (const r of pronte) await eseguiRichiesta(env, r);
   const { svuotaCestino } = await import('./cestino');
   const cestino = await svuotaCestino(env, ora);
@@ -194,11 +194,12 @@ export async function lavoriProgrammati(env: Env, ora = Date.now(), max = 2): Pr
   const sigilli = await cons.sigilla(env, ora);
   const pulite = await cons.pulizia(env, ora);
   const inattivi = await cons.inattivi(env, ora);
-  if (scadute || pronte.length || cestino || copia || recuperate || sigilli || Object.keys(pulite).length || inattivi.avvisati || inattivi.cancellati) {
+  const controlli = await cons.controlliPeriodici(env, ora);
+  if (scadute || pronte.length || cestino || copia || recuperate || sigilli || Object.keys(pulite).length || inattivi.avvisati || inattivi.cancellati || controlli.verifica?.length) {
     await registra(db, { utenteId: null, azione: 'modifica', risorsa: 'lavori_programmati',
-      dettaglio: { scadute, eseguite: pronte.length, cestino, copia: Boolean(copia), recuperate, sigilli, pulite, ...inattivi } });
+      dettaglio: { scadute, eseguite: pronte.length, cestino, copia: Boolean(copia), recuperate, sigilli, pulite, ...inattivi, ...(controlli.verifica?.length ? { registro_non_torna: controlli.verifica.join(',') } : {}) } });
   }
-  return { scadute, eseguite: pronte.length, cestino, copia, sigilli, pulite, inattivi };
+  return { scadute, eseguite: pronte.length, cestino, copia, sigilli, pulite, inattivi, controlli };
 }
 
 /* ============================================================== le rotte */

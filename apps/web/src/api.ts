@@ -32,6 +32,7 @@ const Qualsiasi = z.unknown();
 
 export const api = {
   io: () => chiama(Io, '/api/auth/io'),
+  maggiorenne: () => chiama(Qualsiasi, '/api/auth/maggiorenne', post({})),
   chiediCodice: (email: string) => chiama(CodiceInviato, '/api/auth/codice', post({ email })),
   verifica: (email: string, codice: string) => chiama(Io, '/api/auth/verifica', post({ email, codice })),
   esci: () => chiama(Qualsiasi, '/api/auth/esci', post()),

@@ -102,6 +102,7 @@ export async function entraConConsensi(b: Banco, email: string): Promise<Utente>
     const r = await c.post('/api/consensi', { tipo, versione_documento: VERSIONI_DOCUMENTI[tipo] });
     if (r.status !== 201) throw new Error('consenso fallito ' + r.status);
   }
+  if ((await c.post('/api/auth/maggiorenne', {})).status !== 200) throw new Error('maggiorenne fallito');
   return u;
 }
 

@@ -1,7 +1,7 @@
 /* Conservazione automatica e registro sigillato (doc 19, blocco 5). Il tempo si simula. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { client, entraConConsensi, nuovoBanco, type Banco } from './aiuti';
-import { inattivi, pulizia, sigilla, verificaRegistro } from '../src/conservazione';
+import { controlliPeriodici, inattivi, pulizia, sigilla, verificaRegistro } from '../src/conservazione';
 
 let b: Banco;
 beforeEach(() => { b = nuovoBanco(); });
@@ -62,5 +62,22 @@ describe('registro sigillato', () => {
     /* togliere una riga si vede allo stesso modo */
     b.sqlite.prepare("DELETE FROM registro_accessi WHERE id = 'r20'").run();
     expect((await verificaRegistro(b.env)).non_tornano.length).toBe(2);
+  });
+});
+
+describe('controlli periodici', () => {
+  it('ogni settimana la verifica (email agli amministratori se non torna), ogni mese il promemoria; non si ripetono prima', async () => {
+    const ins = b.sqlite.prepare("INSERT INTO registro_accessi (id, quando, azione, risorsa) VALUES (?, ?, 'lettura', ?)");
+    for (let g = 3; g >= 1; g--) ins.run(`r${g}`, new Date(Date.now() - g * GIORNO).toISOString().slice(0, 10) + 'T10:00:00.000Z', `eventi/e${g}`);
+    await sigilla(b.env);
+    expect(await controlliPeriodici(b.env)).toEqual({ verifica: [], promemoria: true });
+    expect(b.posta.filter((x) => x.a === 'admin@esempio.it').map((x) => x.oggetto)).toEqual(['Quadro: promemoria del mese']);
+    expect(await controlliPeriodici(b.env)).toEqual({});
+    b.sqlite.prepare("UPDATE registro_accessi SET risorsa = 'eventi/altro' WHERE id = 'r2'").run();
+    const g2 = new Date(Date.now() - 2 * GIORNO).toISOString().slice(0, 10);
+    expect((await controlliPeriodici(b.env, Date.now() + 8 * GIORNO)).verifica).toEqual([g2]);
+    const allarme = b.posta.find((x) => x.oggetto === 'Quadro: il registro non torna');
+    expect(allarme?.a).toBe('admin@esempio.it');
+    expect(allarme?.testo).toContain(g2);
   });
 });

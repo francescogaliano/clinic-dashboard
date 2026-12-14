@@ -219,7 +219,22 @@ export const richiediUtente: MiddlewareHandler<Contesto> = async (c, next) => {
 };
 
 /* ------------------------------------------------------- 3. chi sono / esci */
-accesso.get('/io', richiediUtente, (c) => c.json(c.get('utente')));
+accesso.get('/io', richiediUtente, async (c) => {
+  const io = c.get('utente');
+  const r = await c.env.DB.prepare('SELECT maggiorenne_dal FROM utenti WHERE id = ?').bind(io.id).first<{ maggiorenne_dal: string | null }>();
+  return c.json({ ...io, maggiorenne: Boolean(r?.maggiorenne_dal) });
+});
+
+/**
+ * «Ho almeno 18 anni»: una dichiarazione, senza età, data di nascita né documento. Si salva solo quando è stata fatta
+ * (la prima volta: ripeterla non la sposta). Senza, non si creano famiglie, persone né si accettano inviti.
+ */
+accesso.post('/maggiorenne', richiediUtente, async (c) => {
+  const io = c.get('utente');
+  const r = await c.env.DB.prepare('UPDATE utenti SET maggiorenne_dal = ? WHERE id = ? AND maggiorenne_dal IS NULL').bind(iso(Date.now()), io.id).run();
+  if (r.meta.changes) await registra(c.env.DB, { utenteId: io.id, azione: 'consenso', risorsa: 'utenti/' + io.id, dettaglio: { tipo: 'maggiorenne' } });
+  return c.json({ maggiorenne: true });
+});
 
 /** Il proprio nome (al primo accesso, o per cambiarlo). Restituisce cio' che è salvato. */
 accesso.patch('/io', richiediUtente, async (c) => {

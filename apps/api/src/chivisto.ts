@@ -4,6 +4,7 @@
  * adesso dalla sua riga, se c'è ancora. Anche guardare il registro resta nel registro.
  */
 import { Hono } from 'hono';
+import { sospesa, rispostaSospesa } from './sospensioni';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { NON_TROVATO } from './comuni';
@@ -27,6 +28,7 @@ chivisto.get('/persone/:id/registro', async (c) => {
   const id = c.req.param('id');
   const acc = await ruoloSullaPersona(db, id, io.id);
   if (!acc || !puo(acc.ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
+  { const s = await sospesa(c.env.DB, id); if (s) return rispostaSospesa(c, s); }
   if (!puo(acc.ruolo, 'gestire')) return c.json({ errore: 'Il registro lo vede il responsabile della scheda' }, 403);
   const prima = c.req.query('prima') ?? '9999';
   const r = (await db.prepare(`SELECT r.quando, r.utente_id, r.azione, r.risorsa, r.esito, u.nome, u.email, u.stato

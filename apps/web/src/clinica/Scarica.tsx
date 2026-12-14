@@ -26,7 +26,7 @@ Conserva questo file con cura: contiene dati sulla salute.
 `;
 
 export function ScaricaDati({ seguite }: { seguite: PersonaSeguita[] }) {
-  const mie = seguite.filter((x) => x.ruolo === 'titolare');
+  const mie = seguite.filter((x) => x.ruolo === 'titolare' && !x.sospesa);
   const [stato, setStato] = useState('');
   const [errore, setErrore] = useState('');
   const [invio, setInvio] = useState(false);

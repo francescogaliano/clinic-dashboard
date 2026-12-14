@@ -75,6 +75,8 @@ export const Io = z.object({
   id: z.string(),
   email: z.string(),
   nome: z.string(),
+  /** ha dichiarato di avere almeno 18 anni (solo in GET /auth/io) */
+  maggiorenne: z.boolean().optional(),
 });
 export type Io = z.infer<typeof Io>;
 /** Il proprio nome, chiesto al primo accesso: chi ti aiuta vede chi ha aggiunto cosa. */
@@ -203,6 +205,8 @@ export const PersonaSeguita = Persona.extend({
   relazione: z.string().default(''),
   /** il nome della famiglia o del gruppo in cui sta */
   famiglia: z.string().default(''),
+  /** scheda sospesa dall'amministratore (si vede solo il nome e l'avviso); assente se non lo è */
+  sospesa: z.object({ dal: z.string(), motivo: z.enum(['consenso_negato', 'conflitto', 'rappresentante']) }).optional(),
 });
 export type PersonaSeguita = z.infer<typeof PersonaSeguita>;
 
@@ -1178,6 +1182,7 @@ export const SpostaPersona = z.object({ spazio_id: z.string().min(1).max(64) });
 export const PersonaInFamiglia = z.object({
   id: z.string(), nome: z.string(), cognome: z.string(), nato: z.string().nullable(), sesso: z.enum(['', 'M', 'F']),
   codice_fiscale: z.string(), relazione: z.string(),
+  sospesa: z.object({ dal: z.string(), motivo: z.enum(['consenso_negato', 'conflitto', 'rappresentante']) }).optional(),
 });
 export const MembroFamiglia = Membro.extend({
   /** da quando è responsabile (0036): chi lo è da meno di 7 giorni non conferma le richieste */

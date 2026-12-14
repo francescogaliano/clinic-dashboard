@@ -5,6 +5,7 @@
  * toccano più righe passano da un batch: o vanno a buon fine tutte, o nessuna.
  */
 import { Hono, type Context } from 'hono';
+import { sospesa, rispostaSospesa, type Sospesa } from './sospensioni';
 import { z } from 'zod';
 import { bodyLimit } from 'hono/body-limit';
 import {
@@ -88,7 +89,8 @@ async function consensiAccountValidi(db: D1Database, utenteId: string): Promise<
   const r = await db.prepare(
     `SELECT tipo, versione_documento FROM consensi WHERE utente_id = ? AND revocato IS NULL AND spazio_id IS NULL AND persona_id IS NULL`,
   ).bind(utenteId).all<{ tipo: string; versione_documento: string }>();
-  return CONSENSI_ACCOUNT.every((t) => r.results.some((x) => x.tipo === t && x.versione_documento === VERSIONI_DOCUMENTI[t]));
+  const m = await db.prepare('SELECT maggiorenne_dal FROM utenti WHERE id = ?').bind(utenteId).first<{ maggiorenne_dal: string | null }>();
+  return Boolean(m?.maggiorenne_dal) && CONSENSI_ACCOUNT.every((t) => r.results.some((x) => x.tipo === t && x.versione_documento === VERSIONI_DOCUMENTI[t]));
 }
 
 /* =================================================================== spazi */
@@ -107,7 +109,7 @@ spazi.post('/spazi', async (c) => {
   const d = NuovoSpazio.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   if (!(await consensiAccountValidi(c.env.DB, io.id))) {
-    return c.json({ errore: "Prima vanno accettati i termini d'uso e l'informativa privacy" }, 403);
+    return c.json({ errore: "Prima vanno accettati i termini d'uso e l'informativa privacy, e dichiarato di avere almeno 18 anni" }, 403);
   }
   const id = nuovoId('sp');
   const ora = new Date().toISOString();
@@ -174,8 +176,9 @@ spazi.get('/persone', async (c) => {
     db.prepare(
       `SELECT p.id, p.spazio_id, p.nome, p.cognome, p.nato, p.base_giuridica, p.sesso, m.ruolo, s.nome AS famiglia, p.stato,
               COALESCE(pa.relazione, '') AS relazione,
-              (p.stato = 'attiva' AND NOT EXISTS (SELECT 1 FROM consensi k WHERE k.persona_id = p.id AND k.prova <> '' AND k.revocato IS NULL)) AS consenso_da_completare
-       FROM persone p JOIN membri m ON m.spazio_id = p.spazio_id AND m.utente_id = ?1
+              (p.stato = 'attiva' AND NOT EXISTS (SELECT 1 FROM consensi k WHERE k.persona_id = p.id AND k.prova <> '' AND k.revocato IS NULL)) AS consenso_da_completare,
+              so.dal AS sosp_dal, so.motivo AS sosp_motivo
+       FROM persone p LEFT JOIN sospensioni so ON so.persona_id = p.id AND so.chiusa IS NULL JOIN membri m ON m.spazio_id = p.spazio_id AND m.utente_id = ?1
        JOIN spazi s ON s.id = p.spazio_id
        LEFT JOIN parentele pa ON pa.persona_id = p.id AND pa.utente_id = ?1
        ORDER BY s.creato, p.creato`,
@@ -189,8 +192,9 @@ spazi.get('/persone', async (c) => {
   for (const a of (altri!.results as { spazio_id: string; nome: string; email: string; ruolo: Ruolo }[])) {
     perGruppo.set(a.spazio_id, [...(perGruppo.get(a.spazio_id) ?? []), { nome: a.nome, email: a.email, ruolo: a.ruolo }]);
   }
-  const lista: PersonaSeguita[] = (pers!.results as (Persona & { ruolo: Ruolo; sesso: Sesso; relazione: string; famiglia: string })[])
-    .map((p) => ({ ...p, consenso_da_completare: Boolean(p.consenso_da_completare), aiutanti: perGruppo.get(p.spazio_id) ?? [] }));
+  const lista: PersonaSeguita[] = (pers!.results as (Persona & { ruolo: Ruolo; sesso: Sesso; relazione: string; famiglia: string; sosp_dal: string | null; sosp_motivo: Sospesa['motivo'] | null })[])
+    .map(({ sosp_dal, sosp_motivo, ...p }) => ({ ...p, consenso_da_completare: Boolean(p.consenso_da_completare), aiutanti: perGruppo.get(p.spazio_id) ?? [],
+      ...(sosp_dal && sosp_motivo ? { sospesa: { dal: sosp_dal, motivo: sosp_motivo } } : {}) }));
   await registra(db, { utenteId: io.id, azione: 'lettura', risorsa: 'persone', dettaglio: { righe: lista.length } });
   return c.json(lista);
 });
@@ -214,7 +218,7 @@ async function creaPersona(c: Context<Contesto>, corpo: unknown) {
     if (!puo(ruolo, 'scrivere')) return c.json({ errore: 'Il tuo ruolo permette solo di leggere' }, 403);
     spazioEsistente = p.spazio_id;
   } else if (!(await consensiAccountValidi(c.env.DB, io.id))) {
-    return c.json({ errore: "Prima vanno accettati i termini d'uso e l'informativa privacy" }, 403);
+    return c.json({ errore: "Prima vanno accettati i termini d'uso e l'informativa privacy, e dichiarato di avere almeno 18 anni" }, 403);
   }
   const tipo = p.base_giuridica === 'rappresentante_legale' ? 'rappresentanza' : 'dati_salute';
   if (p.versione_documento !== VERSIONI_DOCUMENTI[tipo]) {
@@ -313,6 +317,7 @@ spazi.get('/persone/:id', async (c) => {
   const personaId = c.req.param('id');
   const acc = await ruoloSullaPersona(c.env.DB, personaId, io.id);
   if (!acc || !puo(acc.ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
+  { const s = await sospesa(c.env.DB, personaId); if (s) return rispostaSospesa(c, s); }
   const p = await c.env.DB.prepare('SELECT id, spazio_id, nome, cognome, nato, base_giuridica FROM persone WHERE id = ?')
     .bind(personaId).first<Persona>();
   await registra(c.env.DB, { utenteId: io.id, spazioId: acc.spazioId, personaId, azione: 'lettura', risorsa: 'persone/' + personaId });
@@ -330,6 +335,7 @@ spazi.delete('/persone/:id', async (c) => {
   const personaId = c.req.param('id');
   const acc = await ruoloSullaPersona(c.env.DB, personaId, io.id);
   if (!acc || !puo(acc.ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
+  { const s = await sospesa(c.env.DB, personaId); if (s) return rispostaSospesa(c, s); }
   if (!puo(acc.ruolo, 'gestire')) return c.json({ errore: 'Solo il responsabile può eliminare una persona' }, 403);
   const p = await c.env.DB.prepare('SELECT nome, stato FROM persone WHERE id = ?').bind(personaId).first<{ nome: string; stato: string }>();
   const corpo = await leggiJson(c.req.raw).catch(() => null) as { conferma?: unknown; prova?: unknown } | null;
@@ -496,7 +502,7 @@ spazi.post('/inviti/accetta', async (c) => {
   const ERRORE = { errore: 'Invito non valido, scaduto o destinato a un altro indirizzo' };
   if (!d.success) return c.json(ERRORE, 400);
   if (!(await consensiAccountValidi(c.env.DB, io.id))) {
-    return c.json({ errore: "Prima vanno accettati i termini d'uso e l'informativa privacy" }, 403);
+    return c.json({ errore: "Prima vanno accettati i termini d'uso e l'informativa privacy, e dichiarato di avere almeno 18 anni" }, 403);
   }
   const adesso = new Date().toISOString();
   const inv = await c.env.DB.prepare(
@@ -548,7 +554,9 @@ spazi.get('/famiglie', async (c) => {
   const [gruppi, pers, mem, par, inv, ric] = await db.batch([
     db.prepare('SELECT s.id, s.nome, m.ruolo FROM spazi s JOIN membri m ON m.spazio_id = s.id AND m.utente_id = ? ORDER BY s.creato').bind(io.id),
     db.prepare(
-      `SELECT p.spazio_id, p.id, p.nome, p.cognome, p.nato, p.sesso, p.codice_fiscale, COALESCE(pa.relazione, '') AS relazione
+      `SELECT p.spazio_id, p.id, p.nome, p.cognome, p.nato, p.sesso, p.codice_fiscale, COALESCE(pa.relazione, '') AS relazione,
+              (SELECT so.dal FROM sospensioni so WHERE so.persona_id = p.id AND so.chiusa IS NULL) AS sosp_dal,
+              (SELECT so.motivo FROM sospensioni so WHERE so.persona_id = p.id AND so.chiusa IS NULL) AS sosp_motivo
        FROM persone p JOIN membri m ON m.spazio_id = p.spazio_id AND m.utente_id = ?1
        LEFT JOIN parentele pa ON pa.persona_id = p.id AND pa.utente_id = ?1 ORDER BY p.creato`,
     ).bind(io.id),
@@ -581,12 +589,12 @@ spazi.get('/famiglie', async (c) => {
     inverse.set(r.utente_id, { ...(inverse.get(r.utente_id) ?? {}), [r.persona_id]: r.inversa });
   }
   const lista: Famiglia[] = (gruppi!.results as { id: string; nome: string; ruolo: Ruolo }[]).map((g) => {
-    const persone = per<Famiglia['persone'][number]>(pers!.results, g.id);
+    const persone = per<Famiglia['persone'][number] & { sosp_dal: string | null; sosp_motivo: Sospesa['motivo'] | null }>(pers!.results, g.id);
     const ids = new Set(persone.map((x) => x.id));
     return {
       ...g,
       // il codice fiscale si mostra mascherato, e solo a chi può modificare
-      persone: persone.map((x) => ({ ...x, codice_fiscale: g.ruolo === 'lettore' || !x.codice_fiscale ? '' : `${x.codice_fiscale.slice(0, 3)}•••••••••${x.codice_fiscale.slice(12)}` })),
+      persone: persone.map(({ sosp_dal, sosp_motivo, ...x }) => ({ ...x, ...(sosp_dal && sosp_motivo ? { sospesa: { dal: sosp_dal, motivo: sosp_motivo } } : {}), codice_fiscale: g.ruolo === 'lettore' || !x.codice_fiscale ? '' : `${x.codice_fiscale.slice(0, 3)}•••••••••${x.codice_fiscale.slice(12)}` })),
       membri: per<Membro>(mem!.results, g.id).map((m) => ({
         ...m, parentele: Object.fromEntries(Object.entries(inverse.get(m.utente_id) ?? {}).filter(([k]) => ids.has(k))),
       })),
@@ -683,6 +691,7 @@ spazi.put('/persone/:id/parentela', async (c) => {
   const personaId = c.req.param('id');
   const acc = await ruoloSullaPersona(c.env.DB, personaId, io.id);
   if (!acc || !puo(acc.ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
+  { const s = await sospesa(c.env.DB, personaId); if (s) return rispostaSospesa(c, s); }
   const d = NuovaParentela.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const rel = d.data.relazione;
@@ -721,6 +730,7 @@ spazi.post('/persone/:id/sposta', async (c) => {
   const personaId = c.req.param('id');
   const acc = await ruoloSullaPersona(c.env.DB, personaId, io.id);
   if (!acc || !puo(acc.ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
+  { const s = await sospesa(c.env.DB, personaId); if (s) return rispostaSospesa(c, s); }
   const corpoS = await leggiJson(c.req.raw);
   const d = SpostaPersona.safeParse(corpoS);
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);

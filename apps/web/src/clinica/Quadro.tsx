@@ -3,6 +3,8 @@
  * (legacy/, funzione render) con i dati presi dall'API.
  */
 import { BarraAnnulla, CronologiaPagina } from './Cronologia';
+import { InvitoPasskey } from './InvitoPasskey';
+import { SchedaSospesa } from './Sospesa';
 import { Conferma } from './Conferma';
 import { impostaDati } from './annulla';
 import { ImportaVecchiaApp } from './Importa';
@@ -67,7 +69,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
   useEffect(() => { api.membri(spazio.id).then((m) => setNomi(new Map(m.map((x) => [x.utente_id, x.nome || x.email])))).catch(() => undefined); }, [spazio.id]);
   /* 0035: in bozza (manca il permesso della persona) non si scrivono dati sanitari: il ＋ è spento e dice perché */
   const inBozza = persona.stato === 'bozza';
-  const puoScrivere = spazio.ruolo !== 'lettore' && !inBozza;
+  const puoScrivere = spazio.ruolo !== 'lettore' && !inBozza && !persona.sospesa;
   const [permesso, setPermesso] = useState(false);
   /* il ＋ si toglie di mezzo scorrendo in giù (copriva i pulsanti a destra) e torna appena si risale */
   const [fabVia, setFabVia] = useState(false);
@@ -81,7 +83,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
   const ricarica = useCallback(async () => {
     try { setD(await caricaTutto(persona.id)); setErrore(undefined); } catch (x) { setErrore(messaggio(x)); }
   }, [persona.id]);
-  useEffect(() => { setD(null); void ricarica(); }, [ricarica]);
+  useEffect(() => { setD(null); if (!persona.sospesa) void ricarica(); }, [ricarica, persona.sospesa]);
 
   const aree = useMemo(() => mappaAree(d?.aree ?? []), [d]);
   useEffect(() => { impostaDati(d); }, [d]);
@@ -270,16 +272,17 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
             gestisci={(sez) => { setScambia(false); apri({ cosa: `gestione:${sez}`, id: null }); }}
             scheda={() => { setScambia(false); apri({ cosa: 'scheda', id: null }); }} esci={esci} />}
         </div>
-        <div className="hrow hrow2">
+        {!persona.sospesa && <><div className="hrow hrow2">
           <span className="cerca"><input value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder="🔍 Cerca: colesterolo, visita, farmaci…" aria-label="Cerca" /></span>
           {puoScrivere && <button className="add" onClick={() => apri({ cosa: 'scegli', id: null })} title="Aggiungi referto, evento o farmaco">＋ Aggiungi</button>}
           {inBozza && spazio.ruolo !== 'lettore' && <button className="add" disabled title="Prima serve il permesso della persona">＋ Aggiungi</button>}
         </div>
         <nav role="tablist" className="sezioni-alto">
           {SEZIONI.map(([id, ico, eti]) => <button key={id} role="tab" aria-selected={tab === id && !cerca} onClick={() => vai(id)}>{ico} {eti}</button>)}
-        </nav>
+        </nav></>}
       </header>
-      <main>
+      {persona.sospesa ? <main><SchedaSospesa persona={persona} /></main> : <main>
+        <InvitoPasskey seguite={seguite} />
         <AvvisoPermesso persona={persona} apri={() => setPermesso(true)} />
         <AvvisoRichiesta key={persona.id} personaId={persona.id} vedi={() => apri({ cosa: 'gestione:richieste', id: null })} />
         {permesso && <Permesso persona={persona} io={io} chiudi={() => setPermesso(false)} fatto={async () => { await ricaricaSeguite(); }} />}
@@ -306,13 +309,13 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
           {tab === 'valori' && <Valori {...comuni} />}
           {tab === 'cure' && <Cure {...comuni} />}
         </>}
-      </main>
+      </main>}
       {noteDisponibili() && <NoteSviluppo />}
-      <nav className="barra-sotto" aria-label="Sezioni">
+      {!persona.sospesa && <nav className="barra-sotto" aria-label="Sezioni">
         {SEZIONI.map(([id, ico, eti]) => (
           <button key={id} aria-current={tab === id && !cerca ? 'page' : undefined} onClick={() => vai(id)}><span aria-hidden="true">{ico}</span>{eti}</button>
         ))}
-      </nav>
+      </nav>}
       {puoScrivere && <BarraAnnulla ricarica={ricarica} vai={(t) => vai(t)} />}
       <Conferma />
       {puoScrivere && <button id="fab" className={fabVia ? 'via' : undefined} aria-label="Aggiungi" onClick={() => apri({ cosa: 'scegli', id: null })}>＋</button>}

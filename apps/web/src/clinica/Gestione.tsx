@@ -207,13 +207,14 @@ function Gruppo({ c, f, altri }: { c: Comune; f: Famiglia; altri: Famiglia[] }) 
                   <b className="tit">{nomeDi(x)}</b>
                   <span>{[tuo(x.relazione), eta !== null ? `${eta} anni` : '', x.nato ? `${x.sesso === 'F' ? 'nata' : 'nato'} il ${corto(x.nato)}` : ''].filter(Boolean).join(' · ') || 'chi è per te? indicalo qui sotto'}</span>
                   {x.codice_fiscale && <span className="ges-cf">{x.codice_fiscale}</span>}
+                  {x.sospesa && <span className="sos-riga-fam">🔒 sospesa dal {corto(x.sospesa.dal.slice(0, 10))} · segnalazione in corso</span>}
                 </span>
-                <span className="ges-azioni ges-dx">
+                {x.sospesa ? <span className="ges-azioni ges-dx">{attuale ? <span className="ges-qui">aperto ora</span> : <Bottone onClick={() => { c.scegli(x.id); c.chiudi(); }}>Vedi</Bottone>}</span> : <span className="ges-azioni ges-dx">
                   <Bottone aria-expanded={aperta === x.id} onClick={() => setAperta(aperta === x.id ? null : x.id)}>{aperta === x.id ? 'Chiudi' : 'Dettagli'}</Bottone>
                   {attuale ? <span className="ges-qui">aperto ora</span> : <Bottone primario onClick={() => { c.scegli(x.id); c.chiudi(); }}>Apri</Bottone>}
-                </span>
+                </span>}
               </div>
-              {aperta === x.id && <DettagliPersona c={c} f={f} x={x} altri={altri} />}
+              {aperta === x.id && !x.sospesa && <DettagliPersona c={c} f={f} x={x} altri={altri} />}
             </div>
           );
         })}
@@ -499,6 +500,7 @@ function Account({ c }: { c: Comune }) {
     </div>
 
     <Ammessi />
+    <Sospensioni />
 
     <div className="ges-azioni" style={{ marginTop: 26 }}>
       <Bottone onClick={c.esci} title="Esci e rientra con un altro indirizzo email">Cambia account</Bottone>
@@ -536,6 +538,81 @@ function Ammessi() {
         {!x.usato && <span className="ges-dx"><button type="button" className="ges-togli" onClick={() => void fai(() => chiama(z.unknown(), '/api/ammessi/togli', post({ email: x.email })), 'Invito tolto')}>togli</button></span>}
       </div>)}
     </div>
+  </>;
+}
+
+/** Termini §4.5 (mockup Sos1, Sos4): solo per chi amministra Quadro. Si trova la scheda dal codice fiscale della
+ *  segnalazione, senza vederne nome né dati; si sospende, si riattiva o si cancella con il riferimento della richiesta. */
+const MOTIVI_SOSP = [
+  ['consenso_negato', '✋', 'La persona dice di non aver dato il permesso', ''],
+  ['conflitto', '⚖️', 'Conflitto fra familiari', ''],
+  ['rappresentante', '🏛️', 'Dubbio sul rappresentante legale', 'nomina scaduta o senza poteri sulla salute'],
+] as const;
+const METODO: Record<string, string> = { firma_grafica: 'firmato col dito', modulo_caricato: 'con modulo caricato', otp_email: 'confermato via email', dimostrativo: 'dimostrativo' };
+function Sospensioni() {
+  const Aperta = z.object({ id: z.string(), persona_id: z.string(), motivo: z.string(), riferimento: z.string(), dal: z.string() });
+  const Trovata = z.object({ persona_id: z.string(), creato: z.string(), stato: z.string(), responsabili: z.number(), consenso: z.string().nullable(), sospesa_dal: z.string().nullable() });
+  const [aperte, setAperte] = useState<z.infer<typeof Aperta>[] | null>(null);
+  const [cf, setCf] = useState('');
+  const [trovate, setTrovate] = useState<z.infer<typeof Trovata>[] | null>(null);
+  const [scelta, setScelta] = useState<string | null>(null);
+  const [motivo, setMotivo] = useState<string | null>(null);
+  const [rif, setRif] = useState('');
+  const [chiudi, setChiudi] = useState<{ id: string; rif: string } | null>(null);
+  const [errore, setErrore] = useState('');
+  const [ok, setOk] = useState('');
+  const carica = useCallback(async () => { try { setAperte(await chiama(z.array(Aperta), '/api/amministrazione/sospensioni')); } catch { setAperte(null); } }, []);
+  useEffect(() => { void carica(); }, [carica]);
+  if (!aperte) return null;   // chi non amministra non vede niente
+  const fai = async (f: () => Promise<unknown>, testo: string) => {
+    setErrore(''); setOk('');
+    try { await f(); setOk(testo); setTrovate(null); setScelta(null); setMotivo(null); setRif(''); setCf(''); setChiudi(null); await carica(); } catch (x) { setErrore(messaggio(x)); }
+  };
+  const giorni = (d: string) => Math.max(0, Math.floor((Date.now() - Date.parse(d)) / 86_400_000));
+  return <>
+    <p className="ges-sez">Schede sospese</p>
+    <div className="ges-righe">
+      {aperte.length === 0 && <p className="ges-vuoto">Nessuna, per ora.</p>}
+      {aperte.map((x) => <div key={x.id} className="ges-riga" style={{ flexWrap: 'wrap' }}>
+        <span className="ges-ico" aria-hidden="true">🔒</span>
+        <span className="ges-t"><b>Sospesa da {giorni(x.dal)} giorni</b><span>{MOTIVI_SOSP.find((m) => m[0] === x.motivo)?.[2]} · {x.riferimento}</span></span>
+        {chiudi?.id === x.id ? <form style={{ width: '100%' }} onSubmit={(e) => { e.preventDefault(); void fai(() => chiama(z.unknown(), `/api/amministrazione/sospensioni/${x.id}/cancella`, post({ riferimento: chiudi.rif })), 'Scheda cancellata'); }}>
+          <label className="acc-lab" htmlFor={`rif-${x.id}`}>Riferimento della richiesta di cancellazione</label>
+          <input id={`rif-${x.id}`} className="acc-campo" value={chiudi.rif} onChange={(e) => setChiudi({ id: x.id, rif: e.target.value })} placeholder="Modulo C firmato, 15/12" required minLength={3} />
+          <div className="ges-azioni"><button className="ges-bt" type="button" onClick={() => setChiudi(null)}>Annulla</button><button className="ges-bt p">Cancella la scheda</button></div>
+        </form> : <span className="ges-azioni ges-dx">
+          <button type="button" className="ges-bt p" onClick={() => void fai(() => chiama(z.unknown(), `/api/amministrazione/sospensioni/${x.id}/riattiva`, post({})), 'Scheda riattivata: i responsabili sono avvisati')}>Riattiva</button>
+          <button type="button" className="ges-bt" onClick={() => setChiudi({ id: x.id, rif: '' })}>Cancella…</button>
+        </span>}
+      </div>)}
+    </div>
+    <p className="ges-sez">Sospendi una scheda</p>
+    <p className="ges-nota">Dal codice fiscale della segnalazione. Non vedi nome, documenti né dati: solo quanto serve a capire che è quella giusta. La ricerca va nel registro.</p>
+    <form className="ges-rinomina" onSubmit={(e) => { e.preventDefault(); setErrore(''); setOk(''); chiama(z.array(Trovata), '/api/amministrazione/schede/cerca', post({ codice_fiscale: cf })).then((r) => { setTrovate(r); setScelta(r.length === 1 ? r[0]!.persona_id : null); }).catch((x) => setErrore(messaggio(x))); }}>
+      <label className="acc-lab" htmlFor="sos-cf">Codice fiscale</label>
+      <input id="sos-cf" className="acc-campo" value={cf} onChange={(e) => setCf(e.target.value.toUpperCase())} maxLength={16} autoCapitalize="characters" required />
+      <div className="ges-azioni"><button className="ges-bt">Cerca</button></div>
+    </form>
+    {trovate && <div className="ges-righe">
+      {trovate.length === 0 && <p className="ges-vuoto">Nessuna scheda con questo codice fiscale.</p>}
+      {trovate.map((t) => <button key={t.persona_id} type="button" className="ges-riga" aria-pressed={scelta === t.persona_id} disabled={Boolean(t.sospesa_dal)} onClick={() => setScelta(t.persona_id)}>
+        <span className="ges-ico" aria-hidden="true">{scelta === t.persona_id ? '✅' : '📁'}</span>
+        <span className="ges-t"><b>Una scheda{t.sospesa_dal ? ' · già sospesa' : ''}</b><span>in una famiglia con {t.responsabili} {t.responsabili === 1 ? 'responsabile' : 'responsabili'} · creata il {corto(giornoDi(t.creato))} · {t.consenso ? `permesso ${METODO[t.consenso] ?? t.consenso}` : 'senza permesso registrato'}</span></span>
+      </button>)}
+    </div>}
+    {scelta && <form onSubmit={(e) => { e.preventDefault(); if (motivo) void fai(() => chiama(z.unknown(), '/api/amministrazione/sospensioni', post({ persona_id: scelta, motivo, riferimento: rif })), 'Scheda sospesa: i responsabili ricevono subito l’avviso'); }}>
+      <p className="ges-sez">Perché</p>
+      <div className="ges-righe">
+        {MOTIVI_SOSP.map(([id, ico, t, sotto]) => <button key={id} type="button" className="ges-riga" aria-pressed={motivo === id} onClick={() => setMotivo(id)}>
+          <span className="ges-ico" aria-hidden="true">{motivo === id ? '✅' : ico}</span><span className="ges-t"><b>{t}</b>{sotto && <span>{sotto}</span>}</span>
+        </button>)}
+      </div>
+      <label className="acc-lab" htmlFor="sos-rif">Riferimento della segnalazione</label>
+      <input id="sos-rif" className="acc-campo" value={rif} onChange={(e) => setRif(e.target.value)} placeholder="email del 14/12 a supporto@" required minLength={3} maxLength={200} />
+      <div className="ges-azioni"><button className="ges-bt p" disabled={!motivo}>Sospendi</button></div>
+    </form>}
+    {ok && <p className="ges-ok" role="status">✓ {ok}</p>}
+    {errore && <p className="acc-err" role="alert">{errore}</p>}
   </>;
 }
 

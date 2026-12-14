@@ -31,6 +31,7 @@ import { cancellazioni } from './cancellazioni';
 import { decisioni, lavoriProgrammati } from './decisioni';
 import { cestino } from './cestino';
 import { ammessi } from './ammessi';
+import { sospensioni } from './sospensioni';
 import { esporta } from './esporta';
 import { chivisto } from './chivisto';
 import { stessaOrigine } from './sicurezza';
@@ -123,6 +124,7 @@ app.route('/api', cancellazioni);
 app.route('/api', decisioni);
 app.route('/api', cestino);
 app.route('/api', ammessi);
+app.route('/api', sospensioni);
 app.route('/api', esporta);
 app.route('/api', chivisto);
 

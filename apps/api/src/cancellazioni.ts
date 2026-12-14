@@ -30,6 +30,8 @@ export async function eliminaPersona(env: Env, personaId: string, utenteId: stri
     ...SENZA_CASCATA.map((t) => db.prepare(`DELETE FROM ${t} WHERE persona_id = ?`).bind(personaId)),
     /* i consensi restano come prova, revocati: il consenso finisce con la scheda */
     db.prepare('UPDATE consensi SET revocato = ? WHERE persona_id = ? AND revocato IS NULL').bind(ora, personaId),
+    /* una sospensione aperta si chiude: la scheda non c'è più (la riga resta come prova) */
+    db.prepare("UPDATE sospensioni SET chiusa = ?, esito = 'cancellata', riferimento_chiusura = ? WHERE persona_id = ? AND chiusa IS NULL").bind(ora, 'cancellazione: ' + (motivo || 'richiesta'), personaId),
     db.prepare('DELETE FROM persone WHERE id = ?').bind(personaId),
     voceRegistro(db, { utenteId, spazioId, personaId, azione: 'eliminazione', risorsa: 'persone/' + personaId, ...(motivo ? { dettaglio: { motivo } } : {}) }),
   ]);

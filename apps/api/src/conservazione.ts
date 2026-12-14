@@ -18,6 +18,7 @@ import type { Env } from './env';
 import { sha256 } from './cripto';
 import { inviaEmail } from './email';
 import { eseguiCancellaAccount } from './cancellazioni';
+import { registra } from './registro';
 
 const GIORNO = 86_400_000;
 const iso = (t: number) => new Date(t).toISOString();
@@ -113,4 +114,45 @@ export async function verificaRegistro(env: Env, dal = '0000') {
     prima = x.impronta;
   }
   return { giorni: s.length, non_tornano: [...new Set(male)] };
+}
+
+const amministratori = (env: Env) => (env.AMMINISTRATORI ?? '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+async function scriviAgliAmministratori(env: Env, oggetto: string, testo: string) {
+  if (!env.RESEND_API_KEY) return;
+  for (const a of amministratori(env)) {
+    try { await inviaEmail(env.RESEND_API_KEY, env.MITTENTE_EMAIL ?? 'Quadro <onboarding@resend.dev>', { a, oggetto, testo }, env.RISPONDI_A_EMAIL); } catch { /* riprova al giro dopo */ }
+  }
+}
+/** È passato almeno `giorni` dall'ultima volta che il lavoro `risorsa` è stato fatto? (lo dice il registro) */
+async function daFare(db: D1Database, risorsa: string, giorni: number, ora: number) {
+  return !(await db.prepare('SELECT 1 FROM registro_accessi WHERE risorsa = ? AND quando > ? LIMIT 1').bind(risorsa, iso(ora - giorni * GIORNO)).first());
+}
+
+/**
+ * Ogni settimana: si ricontrollano i sigilli degli ultimi 35 giorni. Se un giorno non torna, gli amministratori ricevono
+ * un'email (senza dati: solo i giorni) e la procedura delle violazioni comincia (docs/ACCESSI-AMMINISTRATIVI.md §4).
+ * Ogni mese: il promemoria di cancellare i messaggi al supporto chiusi da più di 24 mesi (sono nella casella, fuori
+ * dall'app: l'informativa lo promette).
+ */
+export async function controlliPeriodici(env: Env, ora = Date.now()) {
+  const db = env.DB;
+  const esito: { verifica?: string[]; promemoria?: boolean } = {};
+  if (await daFare(db, 'registro/verifica', 7, ora)) {
+    const v = await verificaRegistro(env, iso(ora - 35 * GIORNO).slice(0, 10));
+    esito.verifica = v.non_tornano;
+    await registra(db, { utenteId: null, azione: 'lettura', risorsa: 'registro/verifica', esito: v.non_tornano.length ? 'errore' : 'ok', dettaglio: { giorni: v.giorni, non_tornano: v.non_tornano.join(',') } });
+    if (v.non_tornano.length) {
+      await scriviAgliAmministratori(env, 'Quadro: il registro non torna',
+        `La verifica settimanale dei sigilli del registro ha trovato giorni alterati: ${v.non_tornano.join(', ')}.\n\n`
+        + 'Una riga è stata cambiata o tolta dopo il sigillo. Segui la procedura delle violazioni (docs/ACCESSI-AMMINISTRATIVI.md, §4): le 72 ore partono da adesso.\n');
+    }
+  }
+  if (await daFare(db, 'promemoria/supporto', 30, ora)) {
+    esito.promemoria = true;
+    await registra(db, { utenteId: null, azione: 'lettura', risorsa: 'promemoria/supporto' });
+    await scriviAgliAmministratori(env, 'Quadro: promemoria del mese',
+      'Come promette l’informativa, cancella dalla casella del supporto i messaggi delle richieste chiuse da più di 24 mesi.\n\n'
+      + 'Se nel mese hai avuto accesso ai dati di qualcuno, controlla che sia annotato in docs/ACCESSI-AMMINISTRATIVI.md.\n');
+  }
+  return esito;
 }

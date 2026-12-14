@@ -91,7 +91,7 @@ describe('accesso con codice', () => {
     const cookie = cookieDa(r2);
     const r3 = await chiama('/api/auth/io', { metodo: 'GET', cookie });
     expect(r3.status).toBe(200);
-    expect(Io.parse(await r3.json())).toEqual(io);
+    expect(Io.parse(await r3.json())).toEqual({ ...io, maggiorenne: false });
 
     expect((await chiama('/api/auth/esci', { cookie })).status).toBe(200);
     expect((await chiama('/api/auth/io', { metodo: 'GET', cookie })).status).toBe(401);

@@ -3,6 +3,7 @@
  * errore di validazione, controllo d'accesso a una persona.
  */
 import type { Context } from 'hono';
+import { sospesa, rispostaSospesa } from './sospensioni';
 import { bodyLimit } from 'hono/body-limit';
 import type { Contesto } from './env';
 import { puo, ruoloSullaPersona, type Capacita } from './permessi';
@@ -37,6 +38,7 @@ export async function accessoPersona(c: Context<Contesto>, personaId: string, se
   if (!utente) return c.json({ errore: 'Accesso richiesto' }, 401);
   const acc = await ruoloSullaPersona(c.env.DB, personaId, utente.id);
   if (!acc || !puo(acc.ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
+  { const s = await sospesa(c.env.DB, personaId); if (s) return rispostaSospesa(c, s); }
   if (!puo(acc.ruolo, serve)) return c.json({ errore: 'Il tuo ruolo permette solo di leggere' }, 403);
   if (serve !== 'leggere' && acc.stato === 'bozza' && !opz.anagrafica) return c.json(IN_BOZZA, 403);
   return { personaId, spazioId: acc.spazioId, stato: acc.stato };

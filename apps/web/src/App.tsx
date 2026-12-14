@@ -57,14 +57,15 @@ function AppConAccesso() {
   const [proporre, setProporre] = useState(false);
   /** dopo il codice (non riaprendo una sessione): proporre Face ID, se il dispositivo lo sa fare */
   const entraOProponi = useCallback((io: Io, proponi: boolean) => setFase(proponi ? { tipo: 'passkey', io } : { tipo: 'dentro', io }), []);
-  const dopoAccesso = useCallback(async (io: Io, conCodice = false) => {
+  const dopoAccesso = useCallback(async (ioDa: Io, conCodice = false) => {
+    const io = ioDa.maggiorenne === undefined ? await api.io() : ioDa;
     const validi = await api.consensi();
     const mancanti = CONSENSI_ACCOUNT.filter(
       (t) => !validi.some((c) => c.tipo === t && c.versione_documento === VERSIONI_DOCUMENTI[t] && !c.spazio_id && !c.persona_id),
     );
     const proponi = conCodice && await passkey.daProporre();
     setProporre(proponi);
-    if (mancanti.length || !io.nome) setFase({ tipo: 'tu', io, mancanti });
+    if (mancanti.length || !io.nome || !io.maggiorenne) setFase({ tipo: 'tu', io, mancanti });
     else entraOProponi(io, proponi);
   }, [entraOProponi]);
 
@@ -143,22 +144,26 @@ function Tu({ io, mancanti, passi, onFatto }: { io: Io; mancanti: Mancante[]; pa
   const [errore, setErrore] = useState<string>();
   const [invio, setInvio] = useState(false);
   const nuovo = !io.nome;
+  const soloEta = !nuovo && mancanti.length === 0;
   async function avanti(ev: FormEvent<HTMLFormElement>) {
     ev.preventDefault();
     setInvio(true); setErrore(undefined);
     try {
       const aggiornato = nome.trim() !== io.nome ? await api.mioNome(nome.trim()) : io;
       for (const t of mancanti) await api.accetta(t, VERSIONI_DOCUMENTI[t]);
-      onFatto(aggiornato);
+      if (!io.maggiorenne) await api.maggiorenne();
+      onFatto({ ...aggiornato, maggiorenne: true });
     } catch (x) { setErrore(messaggio(x)); setInvio(false); }
   }
   return (
     <form onSubmit={avanti}>
       <Passi nomi={passi} ora={2} />
       <h2 className="tit">{nuovo ? 'Benvenuto in Quadro' : 'Prima di continuare'}</h2>
-      <p className="acc-sub">{nuovo ? 'Solo la prima volta: il tuo nome, così chi ti aiuta sa chi ha aggiunto cosa.' : 'Abbiamo aggiornato alcuni documenti: leggili e accettali per continuare.'}</p>
-      <label className="acc-lab" htmlFor="tu-nome">Come ti chiami</label>
-      <input id="tu-nome" className="acc-campo" value={nome} onChange={(e) => setNome(e.target.value)} required maxLength={80} autoComplete="name" autoFocus={nuovo} />
+      <p className="acc-sub">{nuovo ? 'Solo la prima volta: il tuo nome, così chi ti aiuta sa chi ha aggiunto cosa.' : soloEta ? 'Una sola volta: ci serve una conferma che prima non chiedevamo.' : 'Abbiamo aggiornato alcuni documenti: leggili e accettali per continuare.'}</p>
+      {!soloEta && <>
+        <label className="acc-lab" htmlFor="tu-nome">Come ti chiami</label>
+        <input id="tu-nome" className="acc-campo" value={nome} onChange={(e) => setNome(e.target.value)} required maxLength={80} autoComplete="name" autoFocus={nuovo} />
+      </>}
       {mancanti.length > 0 && <>
         <span className="acc-lab" style={{ marginTop: 20 }}>Prima di cominciare</span>
         <div className="acc-box" style={{ marginTop: 0, padding: '0 16px' }}>
@@ -173,6 +178,11 @@ function Tu({ io, mancanti, passi, onFatto }: { io: Io; mancanti: Mancante[]; pa
         <p className="acc-nota">In breve: i dati sono tuoi, restano in Europa e li vede solo chi inviti. Quadro non dà pareri medici. Puoi cancellare tutto quando vuoi.</p>
         <label className="acc-spunta"><input type="checkbox" required />
           <span>Ho letto e accetto {mancanti.map((t) => DOCUMENTI[t].titolo.toLowerCase()).join(' e ')}.</span></label>
+      </>}
+      {!io.maggiorenne && <>
+        <label className="acc-spunta"><input type="checkbox" required />
+          <span>Ho almeno 18 anni.</span></label>
+        <p className="acc-nota" style={{ marginTop: 4, paddingLeft: 34 }}>Quadro serve a gestire la salute di una persona: per farlo devi essere maggiorenne.</p>
       </>}
       {errore && <p role="alert" className="acc-err">{errore}</p>}
       <button className="acc-cta" disabled={invio}>{invio ? 'Salvo…' : nuovo && mancanti.length ? 'Crea il mio account' : 'Continua'}</button>

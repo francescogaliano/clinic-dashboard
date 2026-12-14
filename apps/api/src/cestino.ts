@@ -131,7 +131,7 @@ export async function forseAvvisa(c: Context<Contesto>, personaId: string, spazi
 /** Il lavoro programmato: ciò che è scaduto se ne va davvero, file compresi. Pochi per volta. */
 export async function svuotaCestino(env: Env, ora = Date.now(), max = 20): Promise<number> {
   const db = env.DB;
-  const r = (await db.prepare('SELECT id, file FROM cestino WHERE rimesso IS NULL AND scade <= ? LIMIT ?').bind(iso(ora), max).all<{ id: string; file: string }>()).results;
+  const r = (await db.prepare('SELECT id, file FROM cestino WHERE rimesso IS NULL AND scade <= ? AND persona_id NOT IN (SELECT persona_id FROM sospensioni WHERE chiusa IS NULL) LIMIT ?').bind(iso(ora), max).all<{ id: string; file: string }>()).results;
   for (const x of r) {
     const chiavi = (JSON.parse(x.file) as string[]);
     /* un file che nel frattempo è tornato in uso (rimesso da un'altra copia) non si tocca */

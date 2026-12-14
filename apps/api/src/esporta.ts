@@ -10,6 +10,7 @@
  * codici del consenso in corso.
  */
 import { Hono } from 'hono';
+import { sospesa, rispostaSospesa } from './sospensioni';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { NON_TROVATO } from './comuni';
@@ -18,7 +19,8 @@ import { registra } from './registro';
 import { avvisa } from './decisioni';
 
 /** Escluse di proposito: codici del consenso in corso, richieste d'aiuto di altre persone, contatori interni. */
-export const ESCLUSE = ['consenso_codici', 'richieste_accesso', 'avvisi_cestino'];
+/* sospensioni: atto dell'amministratore, e una scheda sospesa non si scarica comunque */
+export const ESCLUSE = ['consenso_codici', 'richieste_accesso', 'avvisi_cestino', 'sospensioni'];
 /**
  * Tabelle della persona, lette per `persona_id`. Tutte quelle con la colonna, salvo le ESCLUSE: test/esporta.test.ts
  * controlla contro lo schema che non ne manchi nessuna (una migrazione nuova con persona_id va aggiunta qui).
@@ -47,6 +49,7 @@ esporta.get('/persone/:id/esporta', async (c) => {
   const id = c.req.param('id');
   const acc = await ruoloSullaPersona(db, id, io.id);
   if (!acc || !puo(acc.ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
+  { const s = await sospesa(c.env.DB, id); if (s) return rispostaSospesa(c, s); }
   if (!puo(acc.ruolo, 'gestire')) return c.json({ errore: 'Scarica i dati solo il responsabile della scheda' }, 403);
   const conPersona = TABELLE_PERSONA;
   const ist = [
