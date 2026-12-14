@@ -450,7 +450,11 @@ export async function salvaAllegato(
   acc: { personaId: string; spazioId: string },
   padre: { colonna: 'evento_id' | 'scadenza_id'; id: string; tipo?: TipoDocumento; data?: string | null; titolo?: string; da?: string } | null,
 ): Promise<Response> {
-  const q = c.req.query();
+  /* 19 · blocco 2.3: nome del file e descrizione (titolo, note…) arrivano nell'intestazione X-Descrizione, mai nella
+     query string, che finisce nei log. È JSON codificato con encodeURIComponent. */
+  let q: Record<string, string> = {};
+  try { const h = c.req.header('x-descrizione'); if (h) q = JSON.parse(decodeURIComponent(h)) as Record<string, string>; } catch { return c.json({ errore: 'Descrizione del file non leggibile' }, 400); }
+  if (Object.keys(c.req.query()).length) return c.json({ errore: 'La descrizione del file va nell’intestazione, non nell’indirizzo' }, 400);
   const desc = DescrizioneCaricamento.safeParse(Object.fromEntries(Object.entries(q).filter(([k]) => k !== 'nome').map(([k, v]) => [k, v === '' && (k === 'data_doc' || k === 'valido_fino' || k === 'medico_id') ? null : v])));
   if (!desc.success) return c.json({ errore: primoErrore(desc.error) }, 400);
   const m = desc.data;

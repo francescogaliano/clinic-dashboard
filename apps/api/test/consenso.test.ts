@@ -36,7 +36,7 @@ describe('scheda in bozza', () => {
       [`${P}/eventi`, { tipo: 'visita', data: '2026-12-01', tit: 'Visita' }],
       [`${P}/farmaci`, { nome: 'Ramipril' }],
       [`${P}/agenda`, { tipo: 'visita', tit: 'Controllo', data: '2027-01-10' }],
-      [`${P}/condizioni`, { nome: 'Pressione alta', area: 'cuore' }],
+      [`${P}/condizioni`, { nome: 'Pressione alta', area: 'cardio' }],
       [`${P}/misure`, { misure: [] }],
       [`${P}/medici`, { nome: 'Dott. Prova' }],
       [`${P}/presidi`, { nome: 'Occhiali' }],

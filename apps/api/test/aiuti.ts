@@ -47,9 +47,16 @@ export function nuovoBanco(): Banco {
 export interface Utente { io: Io; cookie: string }
 
 export function client(b: Banco, cookie?: string) {
-  const chiama = (metodo: string, percorso: string, corpo?: unknown) => {
+  const chiama = (metodo: string, percorso0: string, corpo?: unknown) => {
     const binario = corpo instanceof Uint8Array;
     const headers: Record<string, string> = { 'Content-Type': binario ? 'application/octet-stream' : 'application/json', Origin: ORIGINE, 'CF-Connecting-IP': '203.0.113.9' };
+    /* nei test i caricamenti si scrivono con la descrizione nell'indirizzo, per comodità: qui passa nell'intestazione, come fa l'app */
+    let percorso = percorso0;
+    if (binario && percorso0.includes('?')) {
+      const [via, qs] = percorso0.split('?') as [string, string];
+      headers['X-Descrizione'] = encodeURIComponent(JSON.stringify(Object.fromEntries(new URLSearchParams(qs))));
+      percorso = via;
+    }
     if (cookie) headers.Cookie = cookie;
     const body = corpo === undefined ? undefined : binario ? (corpo as Uint8Array) : JSON.stringify(corpo);
     return app.request(percorso, { method: metodo, headers, body }, b.env);
@@ -67,7 +74,7 @@ export function client(b: Banco, cookie?: string) {
   return {
     get: (p: string) => chiama('GET', p),
     post: (p: string, corpo?: unknown) => crea(p, corpo ?? {}),
-    del: (p: string) => chiama('DELETE', p),
+    del: (p: string, corpo?: unknown) => chiama('DELETE', p, corpo),
     patch: (p: string, corpo: unknown) => chiama('PATCH', p, corpo),
     put: (p: string, corpo: unknown) => chiama('PUT', p, corpo),
     carica: (p: string, byte: Uint8Array) => chiama('POST', p, byte),

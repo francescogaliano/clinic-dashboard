@@ -112,11 +112,11 @@ describe('eliminare una persona', () => {
     const { link } = InvitoCreato.parse(await (await c.post(`/api/spazi/${spazio.id}/inviti`, { email: 'caregiver@esempio.it', ruolo: 'caregiver' })).json());
     const cg = client(b, (await entraConConsensi(b, 'caregiver@esempio.it')).cookie);
     await cg.post('/api/inviti/accetta', { token: link.split('#')[1] });
-    expect((await cg.del(`/api/persone/${persona.id}?conferma=Giulio`)).status).toBe(403);
-    expect((await c.del(`/api/persone/${persona.id}?conferma=Mario`)).status).toBe(400);
+    expect((await cg.del(`/api/persone/${persona.id}`, { conferma: "Giulio" })).status).toBe(403);
+    expect((await c.del(`/api/persone/${persona.id}`, { conferma: "Mario" })).status).toBe(400);
     expect((await c.del(`/api/persone/${persona.id}`)).status).toBe(400);
     expect(b.file.size).toBe(1);
-    const r = await c.del(`/api/persone/${persona.id}?conferma=giulio`);
+    const r = await c.del(`/api/persone/${persona.id}`, { conferma: "giulio" });
     expect(await r.json()).toEqual({ eliminata: true, file: 1 });
     expect(b.file.size).toBe(0);
     for (const t of ['persone', 'eventi', 'allegati', 'problemi', 'aree']) {

@@ -328,3 +328,49 @@ export function AvvisoPermesso({ persona, apri }: { persona: PersonaSeguita; apr
     {persona.ruolo === 'titolare' ? <button type="button" className="cs-cta" onClick={apri}>Chiedi il permesso</button> : <small>Lo chiede chi è responsabile della scheda.</small>}
   </div>;
 }
+
+/* ------------------------------------------------------------------ «Il permesso» di una persona (mockup Cs9) */
+const METODO: Record<string, string> = { otp_email: 'con il codice sulla sua email', firma_grafica: 'con la firma col dito', modulo_caricato: 'con il modulo firmato', dimostrativo: 'profilo dimostrativo (dati inventati)' };
+const FIRMATARIO: Record<string, string> = { persona: 'dalla persona', rappresentante: 'dal rappresentante legale', se_stesso: 'da te, per la tua scheda' };
+export function PermessoScheda({ persona, io, fatto, togli }: { persona: PersonaSeguita; io: Io; fatto: () => Promise<void>; togli: () => void }) {
+  const [s, setS] = useState<Stato | null>(null);
+  const [errore, setErrore] = useState('');
+  const [chiedi, setChiedi] = useState(false);
+  const [revoca, setRevoca] = useState('');
+  const carica = () => statoConsenso(persona.id).then(setS).catch((x) => setErrore(messaggio(x)));
+  useEffect(() => { void carica(); }, [persona.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (errore) return <p className="acc-err">{errore}</p>;
+  if (!s) return <p className="acc-sub">Carico…</p>;
+  const valida = s.prove.find((x) => !x.revocato);
+  const nomeMembro = (id: string) => { const m = s.membri.find((x) => x.utente_id === id); return m ? m.nome || m.email : 'una persona che non fa più parte della famiglia'; };
+  return <>
+    {valida ? <div className="cs-ok"><b>✅ Permesso dato {FIRMATARIO[valida.firmatario] ?? ''}</b><br />
+      <small>{METODO[valida.prova] ?? valida.prova} · {new Date(valida.dato).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })} · informativa {valida.versione_documento}
+        {valida.raccolto_da_nome ? ` · raccolto da ${valida.raccolto_da_nome}` : ''}</small></div>
+      : <AvvisoPermesso persona={{ ...persona, stato: s.stato as 'bozza' | 'attiva', consenso_da_completare: s.stato === 'attiva' }} apri={() => setChiedi(true)} />}
+    {valida && <>
+      <p className="ges-sez">Chi può vedere la scheda, come ha scelto {persona.nome}</p>
+      <div className="ges-righe">{(valida.autorizzati as { utente_id: string; ruolo: string }[]).map((a) => (
+        <div key={a.utente_id} className="ges-riga"><span className="ges-ico" aria-hidden="true">👤</span><span className="ges-t"><b>{nomeMembro(a.utente_id)}</b><span>{RUOLO[a.ruolo] ?? a.ruolo}</span></span></div>))}</div>
+      <p className="ges-sez">Documenti della prova</p>
+      <div className="ges-righe">
+        {valida.allegati.length ? valida.allegati.map((id, i) => (
+          <a key={id} className="ges-riga" href={`/api/allegati/${id}?vedi=1`} target="_blank" rel="noopener"><span className="ges-ico" aria-hidden="true">📄</span>
+            <span className="ges-t"><b>{valida.prova === 'firma_grafica' ? ['Firma', 'Documento d’identità', 'Consenso firmato (PDF)'][i] ?? 'Documento' : valida.prova === 'modulo_caricato' ? ['Modulo firmato', 'Provvedimento di nomina'][i] ?? 'Documento' : 'Consenso firmato (PDF)'}</b><span>si apre in una nuova scheda</span></span></a>))
+          : <p className="ges-vuoto">{valida.prova === 'otp_email' ? 'Nessun documento: la prova è il codice confermato, registrato qui.' : 'Nessun documento.'}</p>}
+      </div>
+      <p className="ges-nota">Impronta del testo letto (SHA-256): <code>{valida.testo_sha256.slice(0, 16)}…</code>{valida.documento_sha256 && <> · del documento: <code>{valida.documento_sha256.slice(0, 16)}…</code></>}</p>
+    </>}
+    <p className="ges-sez">Cambiare idea</p>
+    <div className="ges-righe">
+      <button type="button" className="ges-riga" onClick={togli}><span className="ges-ico" aria-hidden="true">➖</span><span className="ges-t"><b>Togli una persona</b><span>non vedrà più la scheda: da «Famiglie e persone»</span></span></button>
+      <div className="ges-riga"><span className="ges-ico" aria-hidden="true">🗑️</span><span className="ges-t"><b>Revoca il permesso</b><span>si cancella tutta la scheda: visite, medicine, documenti e file. Resta solo la prova del consenso, segnata come revocata.</span></span></div>
+      <div className="ges-riga" style={{ flexWrap: 'wrap', gap: 8 }}>
+        <input className="cs-campo" style={{ flex: '1 1 180px' }} value={revoca} onChange={(e) => setRevoca(e.target.value)} placeholder={`per confermare scrivi «${persona.nome}»`} aria-label="Per confermare scrivi il nome della persona" />
+        <button type="button" className="cs-cta" style={{ flex: '0 0 auto', background: 'var(--male)', padding: '0 16px' }} disabled={revoca.trim().toLowerCase() !== persona.nome.trim().toLowerCase()}
+          onClick={() => void chiama(z.unknown(), `/api/persone/${persona.id}`, { method: 'DELETE', body: JSON.stringify({ conferma: revoca }) }).then(async () => { await fatto(); location.assign('/'); }).catch((x) => setErrore(messaggio(x)))}>Revoca e cancella</button>
+      </div>
+    </div>
+    {chiedi && <Permesso persona={persona} io={io} chiudi={() => setChiedi(false)} fatto={async () => { await fatto(); await carica(); }} />}
+  </>;
+}

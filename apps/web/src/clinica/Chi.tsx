@@ -62,7 +62,7 @@ function Scheda({ seguita, d, apriModulo, ricaricaSeguite, ricaricaQuadro, chiud
     const scritto = window.prompt(`Eliminare ${seguita.nome} ${seguita.cognome}? Spariscono per sempre visite, valori, medicine, agenda e documenti.\n\nPer confermare scrivi il nome: ${seguita.nome}`);
     if (scritto === null) return;
     try {
-      await chiama(z.unknown(), `/api/persone/${seguita.id}?conferma=${encodeURIComponent(scritto)}`, { method: 'DELETE' });
+      await chiama(z.unknown(), `/api/persone/${seguita.id}`, { method: 'DELETE', body: JSON.stringify({ conferma: scritto }) });
       chiudi(); await ricaricaSeguite();
     } catch (x) { setErrore(messaggio(x)); }
   }

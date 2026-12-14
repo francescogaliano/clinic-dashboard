@@ -16,6 +16,7 @@ import { casuale, nuovoId, sha256 } from './cripto';
 import { inviaEmail } from './email';
 import { puo, ruoloNelloSpazio, ruoloSullaPersona } from './permessi';
 import { registra, voceRegistro } from './registro';
+import { eliminaPersona } from './cancellazioni';
 
 export const INVITO_GIORNI = 7;
 const GIORNO = 24 * 60 * 60 * 1000;
@@ -329,15 +330,12 @@ spazi.delete('/persone/:id', async (c) => {
   if (!acc || !puo(acc.ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
   if (!puo(acc.ruolo, 'gestire')) return c.json({ errore: 'Solo il titolare può eliminare una persona' }, 403);
   const p = await c.env.DB.prepare('SELECT nome FROM persone WHERE id = ?').bind(personaId).first<{ nome: string }>();
-  const conferma = c.req.query('conferma') ?? '';
+  /* 19 · blocco 2.1: la conferma (il nome della persona) nel corpo della richiesta, mai nell'indirizzo */
+  const corpo = await leggiJson(c.req.raw).catch(() => null) as { conferma?: unknown } | null;
+  const conferma = typeof corpo?.conferma === 'string' ? corpo.conferma : '';
   if (!p || conferma.trim().toLowerCase() !== p.nome.trim().toLowerCase()) return c.json({ errore: 'Per confermare scrivi il nome della persona' }, 400);
-  const chiavi = (await c.env.DB.prepare('SELECT chiave FROM allegati WHERE persona_id = ? AND chiave IS NOT NULL').bind(personaId).all<{ chiave: string }>()).results.map((r) => r.chiave);
-  await c.env.DB.batch([
-    c.env.DB.prepare('DELETE FROM persone WHERE id = ?').bind(personaId),
-    voceRegistro(c.env.DB, { utenteId: io.id, spazioId: acc.spazioId, personaId, azione: 'eliminazione', risorsa: 'persone/' + personaId, dettaglio: { file: chiavi.length } }),
-  ]);
-  for (let i = 0; i < chiavi.length; i += 1000) await c.env.FILES.delete(chiavi.slice(i, i + 1000));
-  return c.json({ eliminata: true, file: chiavi.length });
+  const { file } = await eliminaPersona(c.env, personaId, io.id, acc.spazioId);
+  return c.json({ eliminata: true, file });
 });
 
 /* ================================================================== membri */

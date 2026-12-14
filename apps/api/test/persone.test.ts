@@ -109,7 +109,7 @@ describe('persone seguite', () => {
     // anna non vede il quadro di marco
     expect((await elenco(c)).map((p) => p.id)).toEqual([giulioAnna.id]);
     // rifarlo non manda un'altra email
-    await c.del(`/api/persone/${giulioAnna.id}?conferma=Giulio`);
+    await c.del(`/api/persone/${giulioAnna.id}`, { conferma: "Giulio" });
     expect((await c.post('/api/persone', nuova('Giulio'))).status).toBe(201);
     expect(b.posta.length).toBe(prima + 1);
   });

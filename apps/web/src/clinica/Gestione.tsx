@@ -12,12 +12,14 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNo
 import {
   SCELTE_INVITATO, scelteRelazione, tuo, type Consenso, type PasskeyMia, type Famiglia, type Io, type PersonaSeguita, type Ruolo, type Sesso,
 } from '@quadro/shared';
-import { api, messaggio } from '../api';
+import { api, chiama, messaggio, post } from '../api';
+import { z } from 'zod';
 import { ModuloPersona } from '../accesso/Persona';
 import * as passkey from '../accesso/passkey';
 import '../accesso/accesso.css';
 import { Avatar } from './Chi';
 import { anni, corto, giornoDi } from './comuni';
+import { PermessoScheda } from './Permesso';
 
 export const RUOLI: Record<Ruolo, { nome: string; ico: string; cosa: string }> = {
   titolare: { nome: 'Responsabile', ico: '★', cosa: 'gestisce tutto: invita, toglie, cambia i ruoli, può eliminare le persone' },
@@ -67,7 +69,7 @@ export function Gestione(p: Props) {
   const inviti = famiglie?.reduce((n, f) => n + f.inviti.length, 0) ?? 0;
   const richieste = famiglie?.reduce((n, f) => n + f.richieste.length, 0) ?? 0;
   const conti: Record<string, number> = { inviti, richieste };
-  const attiva = sez === 'invita' ? 'inviti' : sez === 'nuova-persona' || sez === 'nuovo-gruppo' ? 'famiglie' : sez;
+  const attiva = sez === 'permesso' ? 'privacy' : sez === 'invita' ? 'inviti' : sez === 'nuova-persona' || sez === 'nuovo-gruppo' ? 'famiglie' : sez;
   const c: Comune = { ...p, famiglie: famiglie ?? [], esegui, fatto, setErrore };
 
   let corpo: ReactNode;
@@ -78,6 +80,9 @@ export function Gestione(p: Props) {
   else if (sez === 'richieste') corpo = <Richieste c={c} />;
   else if (sez === 'account') corpo = <Account c={c} />;
   else if (sez === 'privacy') corpo = <Privacy c={c} />;
+  else if (sez === 'permesso') { const per = p.seguite.find((x) => x.id === arg);
+    corpo = per ? <><Titolo t={`Il permesso di ${per.nome}`} indietro={() => p.cambia('privacy')} sub="La prova del consenso della persona: come l’ha dato, chi può vedere la scheda, i documenti." />
+      <PermessoScheda persona={per} io={p.io} fatto={() => fatto()} togli={() => p.cambia('famiglie')} /></> : <Privacy c={c} />; }
   else if (sez === 'nuovo-gruppo') corpo = <NuovoGruppo c={c} />;
   else if (sez === 'nuova-persona') corpo = <NuovaPersonaPagina c={c} spazio={arg} />;
   else corpo = <Famiglie c={c} />;
@@ -468,8 +473,36 @@ function Account({ c }: { c: Comune }) {
       <Bottone onClick={c.esci} title="Esci e rientra con un altro indirizzo email">Cambia account</Bottone>
       <Bottone onClick={c.esci}>Esci</Bottone>
     </div>
-    <p className="acc-nota">Per cancellare l'account e tutti i dati scrivi a supporto@quadroclinico.it: a breve si farà da qui.</p>
+    <CancellaAccount />
   </>;
+}
+
+/** 19 · blocco 2.2: cancellare l'account, con un codice alla propria email. Prima si vede cosa succede. */
+function CancellaAccount() {
+  const [piano, setPiano] = useState<{ elimina: { id: string; nome: string; persone: number }[]; esci: { id: string; nome: string }[] } | null>(null);
+  const [passo, setPasso] = useState<'chiuso' | 'piano' | 'codice'>('chiuso');
+  const [codice, setCodice] = useState('');
+  const [errore, setErrore] = useState('');
+  const [invio, setInvio] = useState(false);
+  const fai = async (f: () => Promise<void>) => { setErrore(''); setInvio(true); try { await f(); } catch (x) { setErrore(messaggio(x)); } finally { setInvio(false); } };
+  const Piano = z.object({ elimina: z.array(z.object({ id: z.string(), nome: z.string(), persone: z.number() })), esci: z.array(z.object({ id: z.string(), nome: z.string() })) });
+  if (passo === 'chiuso') return <div className="ges-righe" style={{ marginTop: 26 }}>
+    <button type="button" className="ges-riga" onClick={() => void fai(async () => { setPiano(await chiama(Piano, '/api/auth/cancella')); setPasso('piano'); })}>
+      <span className="ges-ico" aria-hidden="true">🗑️</span><span className="ges-t"><b>Cancella il mio account</b><span>prima ti mostro cosa succede; poi un codice alla tua email</span></span><span aria-hidden="true">›</span></button></div>;
+  return <div className="cs-avviso completare" style={{ marginTop: 26 }}>
+    <b>Cancellare l’account: cosa succede</b>
+    {piano && piano.elimina.length > 0 && <span>Si eliminano, con tutte le schede e i documenti, le famiglie in cui sei l’unico responsabile: {piano.elimina.map((x) => `«${x.nome}» (${x.persone} ${x.persone === 1 ? 'persona' : 'persone'})`).join(', ')}.</span>}
+    {piano && piano.esci.length > 0 && <span>Esci dalle famiglie in cui c’è un altro responsabile, che restano com’erano: {piano.esci.map((x) => `«${x.nome}»`).join(', ')}.</span>}
+    <span>Poi si cancellano il tuo accesso, i dispositivi, gli inviti e le richieste. Restano, senza la tua email, solo le prove dei consensi e il registro di chi ha visto cosa. Non si può annullare.</span>
+    {passo === 'codice' && <input className="cs-codice" inputMode="numeric" maxLength={6} value={codice} onChange={(e) => setCodice(e.target.value.replace(/\D/g, ''))} aria-label="Codice di 6 cifre ricevuto per email" />}
+    {errore && <span className="acc-err" role="alert">{errore}</span>}
+    <div style={{ display: 'flex', gap: 10 }}>
+      <button type="button" className="pm-indietro" onClick={() => { setPasso('chiuso'); setCodice(''); }}>Lascia stare</button>
+      {passo === 'piano' ? <button type="button" className="cs-cta" disabled={invio} onClick={() => void fai(async () => { await chiama(z.unknown(), '/api/auth/cancella/codice', post()); setPasso('codice'); })}>{invio ? 'Invio…' : 'Mandami il codice'}</button>
+        : <button type="button" className="cs-cta" style={{ background: 'var(--male)' }} disabled={invio || codice.length !== 6} onClick={() => void fai(async () => {
+          await chiama(z.unknown(), '/api/auth/cancella', post({ codice })); location.assign('/'); })}>{invio ? 'Cancello…' : 'Cancella per sempre'}</button>}
+    </div>
+  </div>;
 }
 
 /** Face ID, Touch ID, impronte: i dispositivi da cui si entra senza codice. */
@@ -540,6 +573,13 @@ function Privacy({ c }: { c: Comune }) {
   const persone = useMemo(() => new Map(c.famiglie.flatMap((f) => f.persone).map((x) => [x.id, x.nome])), [c.famiglie]);
   return <>
     <Titolo t="Privacy e consensi" sub="I dati restano in Europa e li vede solo chi fa parte del gruppo. Quadro non dà pareri medici. Ogni lettura e modifica resta registrata." />
+    <p className="ges-sez">Il permesso delle persone che segui</p>
+    <div className="ges-righe">
+      {c.seguite.filter((x) => x.ruolo === 'titolare').map((x) => (
+        <button key={x.id} type="button" className="ges-riga" onClick={() => c.cambia(`permesso:${x.id}`)}>
+          <span className="ges-ico" aria-hidden="true">{x.stato === 'bozza' ? '✍️' : x.consenso_da_completare ? '⚠️' : '✅'}</span>
+          <span className="ges-t"><b>{nomeDi(x)}</b><span>{x.stato === 'bozza' ? 'in bozza: manca il permesso' : x.consenso_da_completare ? 'consenso da completare' : 'permesso dato, con la sua prova'}</span></span><span aria-hidden="true">›</span></button>))}
+    </div>
     <p className="ges-sez">Consensi che hai dato</p>
     <div className="ges-righe">
       {consensi === null && <p className="ges-vuoto">Carico…</p>}

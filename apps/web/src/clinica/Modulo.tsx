@@ -525,7 +525,8 @@ function CampoInput({ c, v, setV, d, aree, escludi, personaId, ricarica }: { c: 
 }
 
 export async function carica(percorso: string, file: File) {
-  const r = await fetch(`${percorso}?nome=${encodeURIComponent(file.name)}`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
+  /* il nome del file nell'intestazione, mai nell'indirizzo (19 · blocco 2.3) */
+  const r = await fetch(percorso, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/octet-stream', 'X-Descrizione': encodeURIComponent(JSON.stringify({ nome: file.name })) }, body: file });
   if (!r.ok) {
     const e = (await r.json().catch(() => null)) as { errore?: string } | null;
     throw new Error(e?.errore ?? 'Caricamento del file non riuscito');
@@ -928,9 +929,9 @@ function ModuloDocumento({ richiesta, d, aree, personaId, chiudi, salvato }: Pro
         medico_id: v.medico_id || null, valido_fino: v.valido_fino || null, note: v.note.trim() };
       if (!esistente) {
         if (!file) throw new Error('Scegli il file da caricare');
-        const q = new URLSearchParams({ nome: file.name, ...Object.fromEntries(Object.entries(descr).map(([k, x]) => [k, x ?? ''])) });
+        const q = { nome: file.name, ...Object.fromEntries(Object.entries(descr).map(([k, x]) => [k, x ?? ''])) };
         const dove = v.collegato.startsWith('e:') ? `/api/eventi/${v.collegato.slice(2)}/allegati` : v.collegato.startsWith('s:') ? `/api/agenda/${v.collegato.slice(2)}/allegati` : `/api/persone/${personaId}/documenti`;
-        const r = await fetch(`${dove}?${q}`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
+        const r = await fetch(dove, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/octet-stream', 'X-Descrizione': encodeURIComponent(JSON.stringify(q)) }, body: file });
         if (!r.ok) throw new Error(((await r.json().catch(() => null)) as { errore?: string } | null)?.errore ?? 'Caricamento non riuscito');
         const caricato = (await r.json()) as { id: string };
         for (const f of fratelli.filter((x) => anche.has(x.id))) {
