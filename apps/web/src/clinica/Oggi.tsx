@@ -18,7 +18,7 @@ import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from
 import type { Farmaco, Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto, gg, oggiIso } from './comuni';
 import { azioni } from './dati';
-import { autonomia, comeIl, comeSiPrende, doseIl, previsteIl, residuo } from './scorte';
+import { autonomia, comeIl, comeSiPrende, doseAllOra, doseIl, previsteIl, residuo } from './scorte';
 import { titoloDoc } from './Documenti';
 import { ORIZZONTE, frase, inFila, type Cosa, type Stato } from './oggi';
 import type { Comuni } from './Quadro';
@@ -290,7 +290,7 @@ function Dose5W({ cosa, c }: { cosa: Extract<Cosa, { tipo: 'dose' }>; c: Props }
   const serve = r === null ? '' : `Restano ${r} ${f.unita || 'dosi'}${a !== null ? `, circa ${a} ${a === 1 ? 'giorno' : 'giorni'}` : ''}`;
   return (
     <div className="og-5w">
-      <Riga5W w="Quando" ico={I.quando}>Oggi alle {cosa.ora}: {doseIl(f, oggiIso()).dose || 'la dose scritta'}{f.nota && ` · ${f.nota}`}</Riga5W>
+      <Riga5W w="Quando" ico={I.quando}>Oggi alle {cosa.ora}: {doseAllOra(f, oggiIso(), cosa.ora) || 'la dose scritta'}{f.nota && ` · ${f.nota}`}</Riga5W>
       {f.modo && <Riga5W w="Come si prende" ico={I.quando}>{comeSiPrende(f, c.d.farmaci)}</Riga5W>}
       {serve && <Riga5W w="Cosa serve" ico={I.serve} manca={a !== null && a <= 7}>{serve}</Riga5W>}
       {f.perche && <Riga5W w="Perché" ico={I.perche}>{f.perche}</Riga5W>}
@@ -335,7 +335,7 @@ function Medicine({ d, esegui, puoScrivere, vai, dosi }: Props & { dosi: { f: Fa
                 aria-label={`${f.nome} delle ${ora}: ${presa ? 'presa, tocca per annullare' : 'segna come presa'}`}
                 onClick={() => void esegui(presa ? azioni.togliPresa(f.id, oggi, ora) : azioni.presa(f.id, oggi, ora))}>
                 <b className="og-dr-ora">{ora}</b>
-                <span className="og-dr-t"><b>{f.nome}</b><small>{[doseIl(f, oggi).dose, presa ? 'presa' : tardi ? 'in ritardo' : ''].filter(Boolean).join(' · ')}</small></span>
+                <span className="og-dr-t"><b>{f.nome}</b><small>{[doseAllOra(f, oggi, ora), presa ? 'presa' : tardi ? 'in ritardo' : ''].filter(Boolean).join(' · ')}</small></span>
                 <span className="og-dr-v" aria-hidden="true">{presa ? '✓' : ''}</span>
               </button>); })}</div></div>;
         })}

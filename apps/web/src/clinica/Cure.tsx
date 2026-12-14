@@ -13,7 +13,9 @@ import type { Banda } from './Pannello';
 import { CosaManca, Parte, vaiAParte, type Voce } from './Parti';
 import type { Comuni } from './Quadro';
 import { azioni } from './dati';
-import { FoglioDose, FoglioScalare, StoriaDose } from './Dose';
+import { FoglioScalare, StoriaDose } from './Dose';
+import { PercorsoMedicina, togliCambio } from './PercorsoMedicina';
+import type { Fase } from '@quadro/shared';
 import { Scalini } from './Binario';
 import { autonomia, comeIl, comeSiPrende, dosiPreviste, faseIl, giorniIndietro, previsteIl, residuo } from './scorte';
 
@@ -117,6 +119,9 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
   const fasi = [...f.fasi].sort((a, b) => (a.dal < b.dal ? -1 : 1));
   const prossima = fasi.find((x) => x.dal > oggiIso());
   const [dose, setDose] = useState<null | 'cambia' | 'scalare' | 'come'>(null);
+  /* Ds2: un cambio della storia toccato (null = la dose d'inizio); poi la sua correzione */
+  const [riga, setRiga] = useState<{ fase: Fase | null } | null>(null);
+  const [correggi, setCorreggi] = useState<{ fase: Fase | null } | null>(null);
   /* gli ultimi 30 giorni: per una cura a orari, prese su previste; al bisogno, quante volte */
   const giorni = giorniIndietro(29);
   const oggi = oggiIso();
@@ -211,7 +216,7 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
 
       <Parte ico="📈" tit="Storia della dose" col="var(--terapia)" n={fasi.length} max={6} vuoto="La dose non è mai cambiata."
         azione={puoScrivere && !f.sospeso ? ['✎ Cambia', () => setDose('cambia')] : null}>
-        <StoriaDose f={f} fasi={fasi} c={puoScrivere ? c : undefined} />
+        <StoriaDose f={f} fasi={fasi} apri={puoScrivere ? (fase) => setRiga({ fase }) : undefined} />
       </Parte>
 
       <Parte ico="🧭" tit="Da dove nasce" col="var(--imaging)" azione={puoScrivere ? ['Cambia', () => modifica('farmaci', f.id)] : null}>
@@ -222,7 +227,23 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
 
       {puoScrivere && <div className="md-piede">
         <button type="button" className="tf-link" onClick={() => modifica('farmaci', f.id)}>✎ Correggi o cambia la dose</button></div>}
-      {dose === 'cambia' && <FoglioDose f={f} c={c} chiudi={() => setDose(null)} scalare={() => setDose('scalare')} />}
+      {dose === 'cambia' && <FoglioBasso titolo={`Cambia ${f.nome}`} chiudi={() => setDose(null)}>
+        <PercorsoMedicina modo={{ k: 'cambia', f }} c={c} chiudi={() => setDose(null)} fatto={() => setDose(null)} sospendi={() => setSospendi(true)} />
+        <button type="button" className="tf-link pm-scalare" onClick={() => setDose('scalare')}>📉 È un programma a scalare? Scrivi tutti i passi in una volta</button></FoglioBasso>}
+      {correggi && <FoglioBasso titolo={correggi.fase ? `Correggi il cambio del ${corto(correggi.fase.dal)}` : `Correggi ${f.nome}`} chiudi={() => setCorreggi(null)}>
+        <PercorsoMedicina modo={{ k: 'correggi', f, fase: correggi.fase }} c={c} chiudi={() => setCorreggi(null)} fatto={() => setCorreggi(null)} /></FoglioBasso>}
+      {riga && (() => { const x = riga.fase; const vis = x?.origine_id ? d.eventi.find((e) => e.id === x.origine_id) : undefined; const oggi = oggiIso();
+        const giorni = x && x.dal <= oggi ? Math.round((+new Date(`${oggi}T12:00:00`) - +new Date(`${x.dal}T12:00:00`)) / 86_400_000) : 0;
+        return <FoglioBasso titolo={x ? `Il cambio del ${corto(x.dal)}` : `${f.nome}: com’era all’inizio`} chiudi={() => setRiga(null)}>
+          <div className="ds-corpo">
+            <div className="pm-adesso"><small>{x ? (x.dal > oggi ? `programmato dal ${corto(x.dal)}` : x.id === faseIl(f, oggi)?.id ? `vale da ${giorni} giorni: è la cura di adesso` : `è valso dal ${corto(x.dal)}`) : `dal ${f.dal ? corto(f.dal) : 'l’inizio'}`}</small>
+              <b>{[x ? x.dose : f.dose, x ? x.freq : f.freq].filter(Boolean).join(' · ') || '—'}</b>{vis && <span>deciso nella visita «{vis.tit}» del {corto(vis.data)}</span>}</div>
+            <div className="gd-lista">
+              <button type="button" onClick={() => { setRiga(null); setCorreggi({ fase: x }); }}><span className="gd-l-ico" aria-hidden="true">✏️</span><span className="gd-l-t"><b>Correggi</b><small>era scritto male: dose, come si prende{x ? ' o la data' : ''}</small></span><span className="tf-vai" aria-hidden="true">›</span></button>
+              {x && <button type="button" onClick={() => { setRiga(null); void togliCambio(c, f, x); }}><span className="gd-l-ico" aria-hidden="true">🗑️</span><span className="gd-l-t"><b>Toglilo</b><small>è stato scritto per sbaglio</small></span><span className="tf-vai" aria-hidden="true">›</span></button>}
+            </div>
+            <p className="gd-sotto">Se la cura è davvero cambiata da un giorno in poi, non si corregge: si fa un nuovo cambio, così la storia resta vera.</p>
+          </div></FoglioBasso>; })()}
       {dose === 'scalare' && <FoglioScalare f={f} c={c} chiudi={() => setDose(null)} />}
       {/* una domanda sola, con la data di oggi (prova caregiver B17) */}
       {conta && <FoglioBasso titolo={`Quante ${f.unita || 'ce ne sono'} di ${f.nome} adesso?`} chiudi={() => setConta(false)}>

@@ -95,6 +95,64 @@ export function comeSiPrende(f0: Farmaco, tutti: Farmaco[] = [], iso: string = o
   }
 }
 
+/* ------------------------------------------------- unità e quantità (0034, mockup Med2 e Med4) */
+/** In cosa si conta una medicina: si chiede una volta, a gruppi, con il passo di − e + adatto. Si salva il plurale. */
+export const UNITA: { k: string; uno: string; t: string; s?: string; ico: string; gruppo: string; passo: number }[] = [
+  { k: 'compresse', uno: 'compressa', t: 'Compresse', s: 'anche mezze e quarti', ico: '💊', gruppo: 'Da ingoiare', passo: 0.25 },
+  { k: 'capsule', uno: 'capsula', t: 'Capsule', ico: '💊', gruppo: 'Da ingoiare', passo: 1 },
+  { k: 'bustine', uno: 'bustina', t: 'Bustine', ico: '🧂', gruppo: 'Da ingoiare', passo: 0.5 },
+  { k: 'gocce', uno: 'goccia', t: 'Gocce', ico: '💧', gruppo: 'Liquidi', passo: 1 },
+  { k: 'ml', uno: 'ml', t: 'Millilitri (ml)', s: 'sciroppi, soluzioni', ico: '🧪', gruppo: 'Liquidi', passo: 0.5 },
+  { k: 'flaconcini', uno: 'flaconcino', t: 'Flaconcini', s: 'monodose, da bere', ico: '🧴', gruppo: 'Liquidi', passo: 1 },
+  { k: 'misurini', uno: 'misurino', t: 'Misurini o cucchiaini', s: 'come dice il foglietto', ico: '🥄', gruppo: 'Liquidi', passo: 0.5 },
+  { k: 'unità', uno: 'unità', t: 'Unità', s: 'per esempio l’insulina', ico: '💉', gruppo: 'Iniezioni', passo: 1 },
+  { k: 'fiale', uno: 'fiala', t: 'Fiale o siringhe', ico: '💉', gruppo: 'Iniezioni', passo: 1 },
+  { k: 'spruzzi', uno: 'spruzzo', t: 'Spruzzi o inalazioni', s: 'spray e inalatori', ico: '🌬️', gruppo: 'Altro', passo: 1 },
+  { k: 'cerotti', uno: 'cerotto', t: 'Cerotti', ico: '🩹', gruppo: 'Altro', passo: 1 },
+  { k: 'supposte', uno: 'supposta', t: 'Supposte', ico: '💊', gruppo: 'Altro', passo: 1 },
+  { k: 'applicazioni', uno: 'applicazione', t: 'Applicazioni', s: 'creme e pomate', ico: '🧴', gruppo: 'Altro', passo: 1 },
+];
+/** L'unità di una medicina fra quelle note (anche scritta al singolare o con le maiuscole). */
+export const unitaNota = (u: string) => { const x = u.trim().toLowerCase(); return UNITA.find((y) => y.k === x || y.uno === x || (x === 'compressa' && y.k === 'compresse')); };
+/** Proposta dal nome della confezione: «gocce orali» → gocce, «soluzione iniettabile» → fiale… Se non si capisce, nessuna. */
+export function unitaDalNome(t: string): string | undefined {
+  const x = t.toLowerCase();
+  const p: [RegExp, string][] = [[/gocc/, 'gocce'], [/compress|cpr\b/, 'compresse'], [/capsul|cps\b/, 'capsule'], [/bustin|granulato|polvere/, 'bustine'],
+    [/flaconcin|flacone monodose/, 'flaconcini'], [/sciropp|sospensione orale|soluzione orale/, 'ml'], [/iniett|fial|siring|penna/, 'fiale'], [/spray|inalat|aerosol/, 'spruzzi'], [/cerott/, 'cerotti'],
+    [/supposte/, 'supposte'], [/crema|pomata|gel\b|unguento/, 'applicazioni']];
+  return p.find(([r]) => r.test(x))?.[1];
+}
+/** 0,25 → ¼, 1,5 → 1½ (nell'unità della medicina) */
+export const numero = (q: number) => { const i = Math.floor(q), r = Math.round((q - i) * 100) / 100;
+  const fr = ({ 0.25: '¼', 0.5: '½', 0.75: '¾' } as Record<number, string>)[r];
+  return fr ? `${i ? i : ''}${fr}` : String(Math.round(q * 100) / 100).replace('.', ','); };
+/** «½ compressa», «20 gocce», «1 cerotto» */
+export function quanto(q: number, unita: string): string {
+  const u = unitaNota(unita);
+  const nome = u ? (q <= 1 ? u.uno : u.k) : unita;
+  return `${numero(q)}${nome ? ` ${nome}` : ''}`;
+}
+/** Quanto si prende a un orario in un giorno (dal cambio in vigore, o dalla medicina); null se non è scritto per orario. */
+export function quantitaIl(f0: Farmaco, iso: string, ora: string): number | null {
+  const f = comeIl(f0, iso);
+  const q = f.quantita?.[ora];
+  return typeof q === 'number' ? q : null;
+}
+/** La dose da mostrare per un orario: la quantità di quell'orario, altrimenti la dose scritta. */
+export function doseAllOra(f: Farmaco, iso: string, ora: string): string {
+  const q = quantitaIl(f, iso, ora);
+  return q !== null ? quanto(q, f.unita) : doseIl(f, iso).dose;
+}
+/** In parole, momenti e quantità: «20 gocce la mattina, 30 la sera»; «1 compressa la mattina e la sera» se uguali. */
+export function doseInParole(orari: string[], q: Record<string, number>, unita: string): string {
+  const conQ = orari.filter((o) => typeof q[o] === 'number');
+  if (!conQ.length) return '';
+  const quando = (o: string) => DETTO[o] ?? `alle ${o}`;
+  const uguali = conQ.every((o) => q[o] === q[conQ[0]!]);
+  if (uguali) return `${quanto(q[conQ[0]!]!, unita)} ${conQ.map(quando).join(' e ')}`;
+  return conQ.map((o, i) => `${i === 0 ? quanto(q[o]!, unita) : numero(q[o]!)} ${quando(o)}`).join(', ');
+}
+
 export function isoDi(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
@@ -116,8 +174,9 @@ export function dosiPreviste(farmaci: Farmaco[], giorni: number): number {
 
 export function residuo(f: Farmaco, dosi: Dose[]): number | null {
   if (f.scorta_quantita === null || !f.scorta_data) return null;
-  const usate = dosi.filter((x) => x.farmaco_id === f.id && x.giorno >= f.scorta_data).length;
-  return Math.max(0, f.scorta_quantita - usate);
+  /* 0034: ogni dose segnata consuma la sua quantità (1 se non è scritta per orario) */
+  const usate = dosi.filter((x) => x.farmaco_id === f.id && x.giorno >= f.scorta_data).reduce((n, x) => n + (quantitaIl(f, x.giorno, x.slot) ?? 1), 0);
+  return Math.max(0, Math.round((f.scorta_quantita - usate) * 100) / 100);
 }
 
 /** Giorni di autonomia della scorta (null se la scorta non è indicata). */
@@ -128,12 +187,14 @@ export function autonomia(f: Farmaco, dosi: Dose[]): number | null {
     const usi = dosi.filter((x) => x.farmaco_id === f.id && gg(x.giorno) >= -30).length;
     return usi ? Math.round((r / usi) * 30) : null;
   }
-  if (!f.modo && !f.sett) return Math.round(r / f.orari.length);
+  const alGiorno = (iso: string, orari: string[]) => orari.reduce((n, o) => n + (quantitaIl(f, iso, o) ?? 1), 0);
+  if (!f.modo && !f.sett && !f.fasi.some((x) => x.come)) return Math.round(r / alGiorno(oggiIso(), f.orari));
   /* calendari non quotidiani: si contano le dosi dei prossimi giorni finché bastano (al massimo un anno) */
   const o = giorno(oggiIso())!;
   let resto = r;
   for (let k = 0; k < 366; k++) {
-    resto -= previsteIl(f, isoDi(new Date(o.getFullYear(), o.getMonth(), o.getDate() + k))).length;
+    const iso = isoDi(new Date(o.getFullYear(), o.getMonth(), o.getDate() + k));
+    resto -= alGiorno(iso, previsteIl(f, iso));
     if (resto < 0) return k;
   }
   return 366;

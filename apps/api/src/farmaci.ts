@@ -35,7 +35,7 @@ type RigaFarmaco = {
   nota: string; dal: string; fine: string; trattamento: string; unita: string; font_id: string | null;
   conteggio_q: number | null; conteggio_data: string | null; problema_id: string | null; problema_da_chiedere: number; sospeso_data: string | null; sospeso_motivo: string;
   modo: Farmaco['modo']; giorni: string; giorno_mese: number | null; ogni: number | null; ciclo_si: number | null; ciclo_no: number | null; dopo_id: string | null; dopo_giorni: number;
-  bisogno_se: string; bisogno_max: number | null; bisogno_per: Farmaco['bisogno_per']; bisogno_ore: number | null;
+  bisogno_se: string; bisogno_max: number | null; bisogno_per: Farmaco['bisogno_per']; bisogno_ore: number | null; quantita: string;
 };
 type RigaFase = { id: string; farmaco_id: string; dal: string; dose: string; freq: string; nota: string; font_id: string | null; sospesa: number; causa: string; come: string };
 
@@ -53,7 +53,7 @@ async function caricaFarmaci(db: D1Database, personaId: string, soloId?: string)
   for (const r of (fasi?.results ?? []) as RigaFase[]) {
     fasiDi.set(r.farmaco_id, [...(fasiDi.get(r.farmaco_id) ?? []), {
       id: r.id, dal: r.dal, dose: r.dose, freq: r.freq, nota: r.nota, origine_id: r.font_id, sospesa: Boolean(r.sospesa), causa: r.causa,
-      come: r.come ? (JSON.parse(r.come) as Fase['come']) : null,
+      come: r.come ? ({ quantita: {}, ...JSON.parse(r.come) } as Fase['come']) : null,
     }]);
   }
   return ((base?.results ?? []) as RigaFarmaco[]).map((r) => ({
@@ -66,6 +66,7 @@ async function caricaFarmaci(db: D1Database, personaId: string, soloId?: string)
     fasi: fasiDi.get(r.id) ?? [],
     modo: r.modo, giorni: r.giorni ? r.giorni.split(',') : [], giorno_mese: r.giorno_mese, ogni: r.ogni, ciclo_si: r.ciclo_si, ciclo_no: r.ciclo_no,
     dopo_id: r.dopo_id, dopo_giorni: r.dopo_giorni, bisogno_se: r.bisogno_se, bisogno_max: r.bisogno_max, bisogno_per: r.bisogno_per, bisogno_ore: r.bisogno_ore,
+    quantita: JSON.parse(r.quantita || '{}') as Record<string, number>,
   }));
 }
 
@@ -93,7 +94,7 @@ const COLONNE = {
   scorta_quantita: 'conteggio_q', scorta_data: 'conteggio_data',
   condizione_id: 'problema_id', condizione_da_chiedere: 'problema_da_chiedere',
   modo: 'modo', giorni: 'giorni', giorno_mese: 'giorno_mese', ogni: 'ogni', ciclo_si: 'ciclo_si', ciclo_no: 'ciclo_no', dopo_id: 'dopo_id', dopo_giorni: 'dopo_giorni',
-  bisogno_se: 'bisogno_se', bisogno_max: 'bisogno_max', bisogno_per: 'bisogno_per', bisogno_ore: 'bisogno_ore',
+  bisogno_se: 'bisogno_se', bisogno_max: 'bisogno_max', bisogno_per: 'bisogno_per', bisogno_ore: 'bisogno_ore', quantita: 'quantita',
 } as const;
 
 /** Le regole di come si prende rifiutate dal database (0027): un messaggio comprensibile. */
@@ -111,6 +112,7 @@ function valoreColonna(k: keyof typeof COLONNE, v: unknown): unknown {
   if (k === 'scorta_data') return v === '' ? null : v;
   if (k === 'condizione_da_chiedere') return v ? 1 : 0;
   if (k === 'giorni') return (v as string[]).join(',');
+  if (k === 'quantita') return JSON.stringify(v ?? {});
   return v ?? null;
 }
 
@@ -138,11 +140,11 @@ farmaci.post('/persone/:id/farmaci', limiteJson, async (c) => {
     await c.env.DB.batch([
       c.env.DB.prepare(
         `INSERT INTO farmaci (id, persona_id, nome, principio, perche, dose, freq, orari_json, sett, nota, dal, fine, trattamento, unita, font_id, conteggio_q, conteggio_data, problema_id, problema_da_chiedere,
-           giorni, giorno_mese, ogni, ciclo_si, ciclo_no, dopo_id, dopo_giorni, bisogno_se, bisogno_max, bisogno_per, bisogno_ore, modo)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           giorni, giorno_mese, ogni, ciclo_si, ciclo_no, dopo_id, dopo_giorni, bisogno_se, bisogno_max, bisogno_per, bisogno_ore, modo, quantita)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).bind(id, acc.personaId, f.nome, f.principio, f.perche, f.dose, f.freq, JSON.stringify(f.orari), f.sett, f.nota, f.dal, f.fine,
         f.trattamento, f.unita, f.origine_id, f.scorta_quantita, f.scorta_data || null, f.condizione_id, f.condizione_da_chiedere ? 1 : 0,
-        f.giorni.join(','), f.giorno_mese, f.ogni, f.ciclo_si, f.ciclo_no, f.dopo_id, f.dopo_giorni, f.bisogno_se, f.bisogno_max, f.bisogno_per, f.bisogno_ore, f.modo),
+        f.giorni.join(','), f.giorno_mese, f.ogni, f.ciclo_si, f.ciclo_no, f.dopo_id, f.dopo_giorni, f.bisogno_se, f.bisogno_max, f.bisogno_per, f.bisogno_ore, f.modo, JSON.stringify(f.quantita)),
       ...righeAree(c.env.DB, id, acc.personaId, f.aree),
       voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: 'farmaci/' + id }),
     ]);

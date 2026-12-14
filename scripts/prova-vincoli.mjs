@@ -68,6 +68,7 @@ const casi = [
   ['nota di sviluppo senza testo (0033)', "INSERT INTO note_sviluppo(id,utente_id,dove,testo,creata,aggiornata) VALUES('ns1','u1','oggi','   ','x','x')"],
   ['nota di sviluppo con uno stato inventato (0033)', "INSERT INTO note_sviluppo(id,utente_id,dove,testo,stato,creata,aggiornata) VALUES('ns2','u1','oggi','a','chiusa','x','x')"],
   ['nota non fatta con un commit (0033)', "INSERT INTO note_sviluppo(id,utente_id,dove,testo,commit_fatta,creata,aggiornata) VALUES('ns3','u1','oggi','a','abc','x','x')"],
+  ['quantità per orario che non è un oggetto (0034)', "UPDATE farmaci SET quantita = '20' WHERE id = 'f1'"],
   ['medicina con giorni scritti male', "INSERT INTO farmaci(id,persona_id,nome,giorni) VALUES('fm2','p','X','Lun; Mer')"],
   ['medicina mensile senza il giorno del mese', "INSERT INTO farmaci(id,persona_id,nome,modo) VALUES('fm3','p','X','mese')"],
   ['medicina il 32 del mese', "INSERT INTO farmaci(id,persona_id,nome,modo,giorno_mese) VALUES('fm4','p','X','mese',32)"],

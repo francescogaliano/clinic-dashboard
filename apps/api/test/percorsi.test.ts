@@ -236,3 +236,19 @@ describe('il ritmo in un cambio di dose (0032)', () => {
     expect((await c.del(`/api/fasi/${fb.fasi[0]!.id}`)).status).toBe(200);
   });
 });
+
+describe('quantità per orario (0034)', () => {
+  it('si salva nella medicina e nei cambi, e si rilegge', async () => {
+    const { c, p } = await prepara('quantita@esempio.it', '1940-01-01');
+    const r = await c.post(`/api/persone/${p.id}/farmaci`, { nome: 'Novalgina gocce', unita: 'gocce', orari: ['08:00', '20:00'], quantita: { '08:00': 20, '20:00': 30 } });
+    expect(r.status).toBe(201);
+    const f = (await r.json()) as { id: string; quantita: Record<string, number> };
+    expect(f.quantita).toEqual({ '08:00': 20, '20:00': 30 });
+    const come = { modo: '', giorni: [], giorno_mese: null, ogni: null, ciclo_si: null, ciclo_no: null, dopo_id: null, dopo_giorni: 1, bisogno_se: '', bisogno_max: null, bisogno_per: '', bisogno_ore: null, orari: ['08:00'], quantita: { '08:00': 15 } };
+    expect((await c.post(`/api/farmaci/${f.id}/fasi`, { dal: '2026-12-20', dose: '15 gocce', come })).status).toBe(201);
+    const l = (await (await c.get(`/api/persone/${p.id}/farmaci`)).json()) as { fasi: { come: { quantita: Record<string, number> } }[] }[];
+    expect(l[0]!.fasi[0]!.come.quantita).toEqual({ '08:00': 15 });
+    expect((await c.post(`/api/persone/${p.id}/farmaci`, { nome: 'X', quantita: { '8:00': 1 } })).status).toBe(400);
+    expect((await c.post(`/api/persone/${p.id}/farmaci`, { nome: 'X', quantita: { '08:00': -1 } })).status).toBe(400);
+  });
+});

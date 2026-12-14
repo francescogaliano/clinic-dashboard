@@ -2575,7 +2575,7 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .ds-s-togli{flex:none; width:32px; height:32px; margin-left:6px; border-radius:50%; border:1px solid var(--line); background:none; color:var(--ink-3); font-size:13px}
 
 /* Note di sviluppo (solo fuori da produzione) */
-.ns-tasto{position:fixed;right:0;top:46%;z-index:9000;min-width:40px;min-height:44px;padding:0 8px;border-radius:12px 0 0 12px;border:1.5px dashed #E8C468;border-right:0;background:var(--bg,#141817);color:#E8C468;font-size:17px;display:flex;align-items:center;gap:4px;opacity:.85}
+.ns-tasto{position:fixed;right:0;bottom:calc(88px + env(safe-area-inset-bottom));z-index:9000;min-width:40px;min-height:44px;padding:0 8px;border-radius:12px 0 0 12px;border:1.5px dashed #E8C468;border-right:0;background:var(--bg,#141817);color:#E8C468;font-size:17px;display:flex;align-items:center;gap:4px;opacity:.85}
 .ns-tasto b{font-size:12px}
 .ns-ov{position:fixed;inset:0;z-index:9001;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
 .ns-f{width:min(560px,100%);max-height:88vh;overflow:auto;background:var(--card,#1D2322);color:var(--ink);border-radius:20px 20px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
@@ -2587,3 +2587,50 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .ns-n{display:flex;gap:10px;padding:10px;border-left:3px solid #E8C468;border-top:1px solid var(--line)}.ns-n span{flex:1;min-width:0}.ns-n b{display:block;font-size:14.5px;font-weight:600;white-space:pre-wrap}.ns-n small{font-size:12px;color:var(--ink-3)}.ns-n em{font-style:normal;font-size:12px;font-weight:700;color:#E8C468}
 .ns-in_lavoro{border-left-color:#7FA9E0}.ns-in_lavoro em{color:#7FA9E0}.ns-fatta{border-left-color:#71B392;opacity:.7}.ns-fatta em{color:#71B392}
 @media print{.ns{display:none}}
+
+/* Il percorso di una medicina (14/12/2026, mockup Med0–Med11): un passo per schermata */
+.pm{display:flex; flex-direction:column; gap:10px; padding:4px 16px 18px}
+.pm-barra{list-style:none; margin:0; padding:0; display:flex; gap:3px}
+.pm-barra li{flex:1; min-width:0}
+.pm-barra button{display:block; width:100%; padding:0; background:none; border:0; color:var(--ink-3); font:inherit; text-align:left}
+.pm-barra button:disabled{cursor:default}
+.pm-barra i{display:block; height:4px; border-radius:2px; background:var(--line)}
+.pm-barra small{display:block; margin-top:4px; font-size:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.pm-barra li.fatto i, .pm-barra li.qui i{background:var(--terapia)}
+.pm-barra li.qui small{color:var(--ink); font-weight:700}
+.pm-frase, .pm-adesso{padding:11px 13px; border-radius:14px; background:color-mix(in srgb, var(--terapia) 12%, var(--paper)); border:1px solid color-mix(in srgb, var(--terapia) 45%, transparent)}
+.pm-adesso{background:var(--paper); border-color:var(--line)}
+.pm-frase small, .pm-adesso small{display:block; font:600 10.5px/1.2 ui-monospace,monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--terapia); margin-bottom:4px}
+.pm-adesso small{color:var(--ink-3)}
+.pm-frase b, .pm-adesso b{font-size:15px; line-height:1.35}
+.pm-adesso span{display:block; font-size:12.5px; color:var(--ink-3); margin-top:3px}
+.pm-programmato{padding:10px 12px; border-radius:12px; border:1px dashed var(--terapia); font-size:14px; line-height:1.4}
+.pm-tit{margin:6px 0 0; font:500 21px/1.2 Newsreader, Georgia, serif}
+.pm-corpo{display:flex; flex-direction:column; gap:8px}
+.pm-eti{margin:8px 0 2px; font:600 10.5px/1.2 ui-monospace,monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-3)}
+.pm-righe{display:flex; flex-direction:column; border-radius:14px; border:1px solid var(--line); background:var(--paper); padding:0 12px}
+.pm-q, .pm-r{display:flex; align-items:center; gap:10px; min-height:56px; padding:4px 0; width:100%; background:none; border:0; color:var(--ink); font:inherit; text-align:left}
+.pm-q + .pm-q, .pm-r + .pm-r{border-top:1px solid var(--line-soft, var(--line))}
+.pm-q > span:first-child, .pm-r > span:first-child{font-size:19px}
+.pm-q-t{flex:1; min-width:0}
+.pm-q-t b{display:block; font-size:15px; font-weight:600}
+.pm-q-t small{display:block; font-size:12.5px; color:var(--ink-3)}
+.pm-r em{font-style:normal; font-size:13px; color:var(--visita)}
+.pm-passo{flex:none; display:flex; align-items:center; border:1px solid var(--line); border-radius:12px; overflow:hidden}
+.pm-passo button{width:44px; min-height:44px; background:none; border:0; color:var(--ink-2); font-size:20px}
+.pm-passo button:disabled{opacity:.35}
+.pm-passo b, .pm-passo input{min-width:54px; width:54px; text-align:center; font-size:16px; font-variant-numeric:tabular-nums; cursor:text}
+.pm-passo input{border:0; background:var(--panel); color:var(--ink); font:inherit; font-weight:700; padding:8px 0}
+.pm-piede{display:flex; gap:10px; margin-top:6px}
+.pm-piede .ds-salva{flex:2}
+.pm-indietro{flex:1; min-height:50px; border-radius:16px; border:1px solid var(--line); background:none; color:var(--ink-2); font:inherit; font-weight:600}
+.pm-prima-dopo{display:flex; flex-direction:column; border-radius:14px; border:1px solid var(--line); background:var(--paper)}
+.pm-prima-dopo > div{display:flex; gap:12px; padding:11px 13px}
+.pm-prima-dopo > div + div{border-top:1px solid var(--line-soft, var(--line))}
+.pm-prima-dopo small{flex:none; width:90px; font-size:12.5px; font-weight:700; color:var(--ink-3)}
+.pm-prima-dopo .prima{opacity:.65}
+.pm-prima-dopo .dopo small{color:var(--terapia)}
+.pm-scalare{margin:0 16px 16px; text-align:left}
+button.ds-s{width:100%; background:none; border:0; border-bottom:1px solid var(--line-soft, var(--line)); color:var(--ink); font:inherit; text-align:left; min-height:52px; cursor:pointer}
+.ds-s em.poi{background:none; color:var(--terapia); border:1px dashed var(--terapia)}
+.ds-s-vai{flex:none; color:var(--ink-3); font-size:18px}

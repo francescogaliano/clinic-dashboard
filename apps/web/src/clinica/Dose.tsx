@@ -5,7 +5,6 @@
  * con la sua data: la dose di prima resta nella storia. Solo le regole scritte dal medico, ricopiate:
  * Quadro non calcola né consiglia dosi (regola 5).
  */
-import { chiedi } from './Conferma';
 import { useState, type ReactNode } from 'react';
 import type { Farmaco, Fase } from '@quadro/shared';
 import { corto, oggiIso } from './comuni';
@@ -40,8 +39,8 @@ function Righe({ righe, aperta, apri }: { righe: Riga[]; aperta: string | null; 
 }
 
 /* --------------------------------------------------- come si prende */
-type Come = Pick<Farmaco, 'modo' | 'giorni' | 'giorno_mese' | 'ogni' | 'ciclo_si' | 'ciclo_no' | 'dopo_id' | 'dopo_giorni' | 'bisogno_se' | 'bisogno_max' | 'bisogno_per' | 'bisogno_ore' | 'orari'>;
-const comeDi = (f0: Farmaco): Come => { const f = comeIl(f0); return { modo: f.modo, giorni: f.giorni, giorno_mese: f.giorno_mese, ogni: f.ogni, ciclo_si: f.ciclo_si, ciclo_no: f.ciclo_no, dopo_id: f.dopo_id, dopo_giorni: f.dopo_giorni ?? 1,
+export type Come = Pick<Farmaco, 'modo' | 'giorni' | 'giorno_mese' | 'ogni' | 'ciclo_si' | 'ciclo_no' | 'dopo_id' | 'dopo_giorni' | 'bisogno_se' | 'bisogno_max' | 'bisogno_per' | 'bisogno_ore' | 'orari'>;
+export const comeDi = (f0: Farmaco): Come => { const f = comeIl(f0); return { modo: f.modo, giorni: f.giorni, giorno_mese: f.giorno_mese, ogni: f.ogni, ciclo_si: f.ciclo_si, ciclo_no: f.ciclo_no, dopo_id: f.dopo_id, dopo_giorni: f.dopo_giorni ?? 1,
   bisogno_se: f.bisogno_se, bisogno_max: f.bisogno_max, bisogno_per: f.bisogno_per, bisogno_ore: f.bisogno_ore, orari: f.orari  }; };
 /* 14/12/2026 (mockup Ord1–Ord3): tre gruppi, il ritmo dal più frequente al meno, «legata a un'altra» una voce sola, icone */
 const FORME: { k: string; t: string; s: string; ico: string; gruppo: string }[] = [
@@ -58,12 +57,13 @@ const FORME: { k: string; t: string; s: string; ico: string; gruppo: string }[] 
 const SETT: [string, string][] = [['lun', 'lunedì'], ['mar', 'martedì'], ['mer', 'mercoledì'], ['gio', 'giovedì'], ['ven', 'venerdì'], ['sab', 'sabato'], ['dom', 'domenica']];
 const SE = ['ha dolore', 'ha la febbre', 'non dorme', 'ha nausea', 'è agitato'];
 
-function CorpoCome({ c, f, v, metti }: { c: Ctx; f: Farmaco; v: Come; metti: (x: Partial<Come>) => void }) {
+export type { Ctx };
+export function CorpoCome({ c, f, v, metti, aperta }: { c: Ctx; f: Pick<Farmaco, 'id'>; v: Come; metti: (x: Partial<Come>) => void; aperta?: boolean }) {
   const num = (x: string) => (x.trim() === '' ? null : Math.max(1, Math.round(Number(x))));
   const [sett, setSett] = useState(v.modo === 'giorni' && v.giorni.length === 1);
   const forma = v.modo === 'giorni' && sett ? 'sett' : v.modo;
   /* una domanda per volta (mockup Ord2): scelto il ritmo, la lista si chiude sulla scelta e sotto restano solo le sue domande */
-  const [lista, setLista] = useState(false);
+  const [lista, setLista] = useState(Boolean(aperta));
   const scelta = FORME.find((x) => x.k === forma)!;
   const scegliForma = (k: string) => {
     setLista(false);
@@ -269,7 +269,7 @@ export function FoglioScalare({ f, c, chiudi }: { f: Farmaco; c: Ctx; chiudi: ()
 }
 
 /* --------------------------------------------------- storia della dose */
-export function StoriaDose({ f, fasi, c }: { f: Farmaco; fasi: Fase[]; c?: Ctx }) {
+export function StoriaDose({ f, fasi, apri }: { f: Farmaco; fasi: Fase[]; apri?: (fase: Fase | null) => void }) {
   const oggi = oggiIso();
   const ora = faseIl(f, oggi);
   const voci = [...(f.dose.trim() || !fasi.length ? [{ id: 'inizio', dal: f.dal, dose: f.dose, freq: f.freq, sospesa: false, causa: '', nota: '' }] : []), ...fasi]
@@ -278,23 +278,19 @@ export function StoriaDose({ f, fasi, c }: { f: Farmaco; fasi: Fase[]; c?: Ctx }
     <div className="ds-storia">
       {f.fine && <div className={`ds-s ${f.fine > oggi ? 'poi' : 'prima'} fine`}><i aria-hidden="true" /><span className="ds-s-d">{corto(f.fine)}</span><span className="ds-s-t"><b>basta</b><small>fine programmata</small></span></div>}
       {[...voci].reverse().map((x) => {
-        /* 14/12/2026 (Francesco): un cambio si può togliere, con una conferma che dice da dove viene (anche se l'ha deciso una visita) */
-        const fase = fasi.find((y) => y.id === x.id);
-        const togli = c && fase ? () => {
-          const vis = fase.origine_id ? c.d.eventi.find((e) => e.id === fase.origine_id) : undefined;
-          const prima = voci.filter((y) => y.id !== x.id && (y.dal ?? '') <= (x.dal ?? '')).at(-1);
-          void chiedi(`Togliere il cambio del ${corto(fase.dal)}?`, [vis ? `Era stato deciso nella visita «${vis.tit}» del ${corto(vis.data)}: la visita resta, si toglie solo questo cambio.` : 'Si toglie solo questo cambio.',
-            prima ? `Dal ${corto(fase.dal)} vale di nuovo: ${prima.dose || '—'}${prima.freq ? `, ${prima.freq}` : ''}.` : ''].filter(Boolean).join('\n\n'), { si: 'Togli il cambio', rosso: true })
-            .then((ok) => { if (ok) void c.esegui(azioni.eliminaFase(fase.id)); });
-        } : undefined;
-        return (
-        <div key={x.id} className={`ds-s ${x.stato}`}>
+        /* 14/12/2026 (mockup Ds1): niente ✕; ogni riga si tocca e apre «correggi o togli» */
+        const fase = fasi.find((y) => y.id === x.id) ?? null;
+        const dentro = <>
           <i aria-hidden="true" />
           <span className="ds-s-d">{x.dal ? corto(x.dal) : '—'}</span>
           <span className="ds-s-t"><b>{x.sospesa ? `⏸ pausa${x.causa ? ` (${x.causa})` : ''}` : x.dose || '—'}</b>{(x.freq || x.nota) && <small>{[x.freq, x.nota].filter(Boolean).join(' · ')}</small>}</span>
           {x.stato === 'adesso' && <em>adesso</em>}
-          {togli && <button type="button" className="ds-s-togli" onClick={togli} aria-label={`Togli il cambio del ${corto(x.dal ?? '')}`}>✕</button>}
-        </div>); })}
+          {x.stato === 'poi' && <em className="poi">dal {corto(x.dal ?? '')}</em>}
+          {apri && <span className="ds-s-vai" aria-hidden="true">›</span>}</>;
+        return apri
+          ? <button key={x.id} type="button" className={`ds-s ${x.stato}`} onClick={() => apri(fase)} aria-label={`${x.dal ? `Il cambio del ${corto(x.dal)}` : 'L’inizio'}: correggi o togli`}>{dentro}</button>
+          : <div key={x.id} className={`ds-s ${x.stato}`}>{dentro}</div>;
+      })}
     </div>
   );
 }
