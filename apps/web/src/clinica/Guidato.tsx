@@ -397,7 +397,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
       opz={[{ k: 'medicina', t: 'Preso una medicina', s: 'si segna anche la dose' }, { k: 'medico', t: 'Sentito il medico', s: 'dopo il salvataggio lo registri' }, { k: 'niente', t: 'Niente' }]} />
       {s.fatto.includes('medicina') && <Scelte nome="Quale medicina" val={s.farmacoPreso} scegli={(k) => metti({ farmacoPreso: s.farmacoPreso === k ? '' : k })}
         nuovo={{ eti: 'Un’altra medicina', ph: 'per esempio Tachipirina 1000', nota: 'nuova: entra nelle cure come «al bisogno»' }}
-        opz={[...alBisogno, ...inCorso.filter((f) => f.orari.length)].map((f) => ({ k: f.id, t: f.nome, s: f.orari.length ? `una dose in più · di solito ${f.freq || f.orari.join(', ')}` : f.freq || 'al bisogno' }))} />}
+        opz={[...alBisogno, ...inCorso.filter((f) => f.orari.length)].map((f) => ({ k: f.id, t: f.nome, s: f.orari.length ? `una dose in più · di solito ${f.freq || f.orari.join(', ')}` : f.freq || (f.modo === 'bisogno' ? 'al bisogno' : 'senza orario scritto') }))} />}
       <Testo lungo eti="Con parole tue" val={s.testo} metti={(x) => metti({ testo: x })} ph="cosa è successo, come è andata" /></> };
   P.diagnosiN = { k: 'diagnosiN', w: 'Di quale diagnosi', ico: 'chi', domanda: 'Di quale diagnosi?', vuoto: 'Se lo sai', se: true,
     val: s.diagnosi.length ? attive.find((p) => p.id === s.diagnosi[0])?.nome ?? nomeNuovo(s.diagnosi[0]!) : null,

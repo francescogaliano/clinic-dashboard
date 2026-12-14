@@ -195,7 +195,7 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
               : <i key={x.g} style={{ height: `${x.prese ? 20 + (x.prese / maxUsi) * 80 : 6}%` }} className={x.prese ? 'si' : ''} title={`${corto(x.g)}: ${x.prese}`} />)}
           </div>
           <div className="md-30-leg">{fisso ? <><span><i className="si" /> tutte segnate</span><span><i className="meta" /> in parte</span><span><i /> nessuna</span></> : <span>un’asta per giorno: più è alta, più volte è stata presa</span>}</div>
-          {!fisso && <RegolaBisogno f={f} mie={mie} />}
+          {!fisso && (f.modo === 'bisogno' || f.bisogno_max != null) && <RegolaBisogno f={f} mie={mie} />}
           {puoScrivere && !fisso && <button type="button" className="og-prim md-segna" onClick={() => void esegui(azioni.presa(f.id, oggiIso(), `bisogno${Date.now()}`))}>＋ Segna che l’ha presa adesso</button>}
         </section>
       )}

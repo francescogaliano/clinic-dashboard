@@ -300,8 +300,13 @@ function Dose5W({ cosa, c }: { cosa: Extract<Cosa, { tipo: 'dose' }>; c: Props }
 
 /* ---- le medicine della giornata: una linea da 0 a 24 e un riquadro per dose */
 function Medicine({ d, esegui, puoScrivere, vai, dosi }: Props & { dosi: { f: Farmaco; ora: string; presa: boolean }[] }) {
-  const bisogno = d.farmaci.filter((f) => !f.sospeso && (!f.orari.length || f.modo === 'bisogno') && (!f.fine || f.fine >= oggiIso()));
-  if (!dosi.length && !bisogno.length) return null;
+  /* 14/12/2026: «al bisogno» solo se è scritto così. Una medicina «ogni giorno» senza l'ora scritta non è al bisogno:
+     va fra quelle senza orario, con la sua cadenza (prima finivano tutte in «al bisogno», in produzione) */
+  const attive = d.farmaci.filter((f) => !f.sospeso && (!f.fine || f.fine >= oggiIso()));
+  const alBisogno = (f: Farmaco) => f.modo === 'bisogno' || /bisogno|se serve|al occorrenza|all'occorrenza|all’occorrenza/i.test(f.freq);
+  const bisogno = attive.filter(alBisogno);
+  const senzaOra = attive.filter((f) => !alBisogno(f) && !f.orari.length);
+  if (!dosi.length && !bisogno.length && !senzaOra.length) return null;
   const oggi = oggiIso();
   const adesso = new Date(), oraPos = ((adesso.getHours() * 60 + adesso.getMinutes()) / 1440) * 100;
   const pos = (ora: string) => { const [h, m] = ora.split(':').map(Number) as [number, number]; return ((h * 60 + m) / 1440) * 100; };
@@ -329,6 +334,12 @@ function Medicine({ d, esegui, puoScrivere, vai, dosi }: Props & { dosi: { f: Fa
           ))}
         </div>
       </>}
+      {senzaOra.length > 0 && (
+        <div className="og-bisogno"><span className="og-bis-eti">Senza orario scritto</span>
+          {senzaOra.map((f) => <button key={f.id} type="button" className="og-bis" onClick={() => vai('farmaco', f.id)}>
+            <b>{f.nome}</b><small>{comeSiPrende(f, d.farmaci) || doseIl(f, oggiIso()).freq || 'come si prende? scrivilo'}{' · aggiungi l’ora per segnarla qui'}</small>{finisce(f) && <em>quasi finito</em>}<span aria-hidden="true">›</span></button>)}
+        </div>
+      )}
       {bisogno.length > 0 && (
         /* 14/12/2026 (prova caregiver B20): un tasto per medicina; prima era un tasto solo che apriva sempre la prima */
         <div className="og-bisogno"><span className="og-bis-eti">Al bisogno</span>
