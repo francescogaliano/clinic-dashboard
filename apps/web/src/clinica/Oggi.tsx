@@ -299,7 +299,16 @@ function Dose5W({ cosa, c }: { cosa: Extract<Cosa, { tipo: 'dose' }>; c: Props }
 }
 
 /* ---- le medicine della giornata: una linea da 0 a 24 e un riquadro per dose */
-function Medicine({ d, esegui, puoScrivere, vai, dosi }: Props & { dosi: { f: Farmaco; ora: string; presa: boolean }[] }) {
+/** Le medicine di oggi anche nella pagina Cure (14/12/2026): le stesse righe di Oggi, al posto del vecchio elenco grigio. */
+export function MedicineDiOggi(c: Comuni) {
+  const oggi = oggiIso();
+  const dosi = useMemo(() => c.d.farmaci.flatMap((f) => previsteIl(f, oggi, c.d.farmaci).map((ora) => ({
+    f, ora, presa: c.d.dosi.some((x) => x.farmaco_id === f.id && x.giorno === oggi && x.slot === ora),
+  }))).sort((a, b) => a.ora.localeCompare(b.ora)), [c.d, oggi]);
+  return <Medicine {...c} fatto={() => undefined} dosi={dosi} inCure />;
+}
+
+function Medicine({ d, esegui, puoScrivere, vai, dosi, inCure }: Props & { dosi: { f: Farmaco; ora: string; presa: boolean }[]; inCure?: boolean }) {
   /* 14/12/2026: «al bisogno» solo se è scritto così. Una medicina «ogni giorno» senza l'ora scritta non è al bisogno:
      va fra quelle senza orario, con la sua cadenza (prima finivano tutte in «al bisogno», in produzione) */
   const attive = d.farmaci.filter((f) => !f.sospeso && (!f.fine || f.fine >= oggiIso())).map((f) => comeIl(f));
@@ -315,7 +324,7 @@ function Medicine({ d, esegui, puoScrivere, vai, dosi }: Props & { dosi: { f: Fa
   return (
     <section id="og-medicine" className="og-box og-med" aria-label="Medicine di oggi">
       <div className="og-med-t"><b>Medicine di oggi</b>{dosi.length > 0 && <small>{prese} {prese === 1 ? 'presa' : 'prese'} su {dosi.length}</small>}
-        <button type="button" className="tf-link" onClick={() => vai('cure')}>tutte le cure</button></div>
+        {!inCure && <button type="button" className="tf-link" onClick={() => vai('cure')}>tutte le cure</button>}</div>
       {dosi.length > 0 && <>
         <div className="og-giorno" aria-hidden="true">
           <i className="og-g-base" /><i className="og-g-fin" style={{ width: `${oraPos}%` }} />

@@ -17,6 +17,8 @@ import { FoglioScalare, StoriaDose } from './Dose';
 import { PercorsoMedicina, togliCambio } from './PercorsoMedicina';
 import type { Fase } from '@quadro/shared';
 import { Scalini } from './Binario';
+import { Asse, BarraCura, finestra } from './Tempo';
+import { MedicineDiOggi } from './Oggi';
 import { autonomia, comeIl, comeSiPrende, dosiPreviste, faseIl, giorniIndietro, previsteIl, residuo } from './scorte';
 
 /** Dose in vigore OGGI: lo scalino con data fino a oggi (quelli futuri di un programma a scalare non ancora), o quella iniziale. */
@@ -57,29 +59,41 @@ export function DoseOggi({ c, compatta = false }: { c: Comuni; compatta?: boolea
 }
 
 export function Cure(c: Comuni) {
-  const { d, nuovo, modifica, puoScrivere } = c;
-  const prev = dosiPreviste(d.farmaci, 30);
-  const prese = d.dosi.filter((x) => !x.slot.startsWith('bisogno') && x.giorno >= giorniIndietro(30)[0]!).length;
-  const attivi = d.farmaci.filter((f) => !f.sospeso).sort((a, b) => a.nome.localeCompare(b.nome, 'it'));
-  const gruppi = [...new Set(attivi.map((f) => f.trattamento.trim()))].sort((a, b) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b, 'it')));
-  const sospese = d.farmaci.filter((f) => f.sospeso);
-  /* il dettaglio di un farmaco si apre nel pannello, come tutto il resto */
-  const scheda = (f: Farmaco) => <Scheda key={f.id} f={f} c={c} aperta={false} apri={() => c.vai('farmaco', f.id)} />;
+  const { d, nuovo, modifica, puoScrivere, aree } = c;
+  const oggi = oggiIso();
+  const w = finestra(oggi);
+  const attivi = d.farmaci.filter((f) => !f.sospeso && !(f.fine && f.fine < oggi));
+  const sospese = d.farmaci.filter((f) => f.sospeso || (f.fine && f.fine < oggi));
+  /* come in Oggi: al bisogno solo se è scritto così */
+  const alBisogno = (f: Farmaco) => { const g = comeIl(f); return g.modo === 'bisogno' || (!g.modo && /bisogno|se serve|all.occorrenza/i.test(g.freq)); };
+  /* 14/12/2026 (mockup Cu1): le schede di sempre, divise per la diagnosi scelta, con la barra nel tempo */
+  const gruppi = new Map<string, Farmaco[]>();
+  for (const f of attivi.filter((x) => !alBisogno(x))) {
+    const k = f.condizione_id && d.condizioni.some((x) => x.id === f.condizione_id) ? f.condizione_id : '';
+    gruppi.set(k, [...(gruppi.get(k) ?? []), f]);
+  }
+  const ordine = [...gruppi.keys()].sort((x, y) => (x === '' ? 1 : y === '' ? -1 : (d.condizioni.find((z) => z.id === x)?.nome ?? '').localeCompare(d.condizioni.find((z) => z.id === y)?.nome ?? '', 'it')));
+  const perNome = (l: Farmaco[]) => [...l].sort((x, y) => x.nome.localeCompare(y.nome, 'it'));
+  const bisogno = perNome(attivi.filter(alBisogno));
+  const scheda = (f: Farmaco) => <Scheda key={f.id} f={f} c={c} aperta={false} apri={() => c.vai('farmaco', f.id)} w={w} />;
+  const [registro, setRegistro] = useState(false);
   return (
     <>
-      <DoseOggi c={c} />
-      <p className="lead">{prev ? <>Dosi segnate come prese: <b>{Math.min(prese, prev)}</b> di {prev} negli ultimi 30 giorni</> : 'Nessuna dose a orario fisso'}
-        {puoScrivere && <button className="act" onClick={() => nuovo('farmaci')}>+ aggiungi</button>}</p>
+      <MedicineDiOggi {...c} />
+      <CosaSuccede c={c} />
+      <p className="lead">Le medicine{gruppi.size > 1 || ordine[0] ? ', per diagnosi' : ''}{puoScrivere && <button className="act" onClick={() => nuovo('farmaci')}>+ aggiungi</button>}</p>
       {!attivi.length && <p className="empty">Nessuna terapia in corso.</p>}
-      {gruppi.map((g) => (
-        <div key={g || '_'}>
-          {(g || gruppi.length > 1) && <p style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em', color: 'var(--ink-3)', margin: '16px 0 6px' }}>{g ? `💊 ${g}` : 'Senza trattamento'}</p>}
-          {attivi.filter((f) => f.trattamento.trim() === g).map(scheda)}
-        </div>
-      ))}
-      {sospese.length > 0 && <><p className="lead">Non le prende più</p>{sospese.map(scheda)}</>}
+      {attivi.length > 0 && <div className="ct-testa"><Asse w={w} /></div>}
+      {ordine.map((k) => { const cond = d.condizioni.find((x) => x.id === k); return (
+        <div key={k || '_'}>
+          <p className="ct-gruppo"><i style={{ background: cond ? aree.colore(cond.area) : 'var(--ink-3)' }} />{cond ? <>{aree.icona(cond.area)} {cond.nome}</> : 'Senza diagnosi scelta'}</p>
+          {perNome(gruppi.get(k)!).map(scheda)}
+        </div>); })}
+      {bisogno.length > 0 && <div><p className="ct-gruppo"><i style={{ background: 'var(--ink-2)' }} />🙋 Al bisogno</p>{bisogno.map(scheda)}</div>}
+      {sospese.length > 0 && <><p className="lead">Non le prende più</p>{perNome(sospese).map(scheda)}</>}
 
-      <RegistroDosi c={c} />
+      <DosiSegnate c={c} />
+      {registro ? <RegistroDosi c={c} /> : d.dosi.length > 0 && <button type="button" className="tf-link ct-registro" onClick={() => setRegistro(true)}>Chi ha segnato cosa, giorno per giorno ›</button>}
 
       <p className="lead">Apparecchi e ausili{puoScrivere && <button className="act" onClick={() => nuovo('presidi')}>+ aggiungi</button>}</p>
       {d.presidi.length ? d.presidi.map((p) => (
@@ -94,7 +108,69 @@ export function Cure(c: Comuni) {
   );
 }
 
-/** La testata del pannello: colore della cura, area a parte, stato. */
+/** «Cosa succede, in ordine di data» (mockup Cu1): cambi programmati, scorte che finiscono, fini programmate. */
+function CosaSuccede({ c }: { c: Comuni }) {
+  const { d } = c;
+  const oggi = oggiIso();
+  const fra = (g: string) => Math.round((+new Date(`${g}T12:00:00`) - +new Date(`${oggi}T12:00:00`)) / 86_400_000);
+  const quando = (n: number, g: string) => (n <= 0 ? 'oggi' : n === 1 ? 'domani' : n <= 14 ? `tra ${n} gg` : corto(g).slice(0, 5));
+  const voci: { g: string; n: number; f: Farmaco; t: string; s: string; ico: string; cl: string }[] = [];
+  for (const f of d.farmaci.filter((x) => !x.sospeso)) {
+    for (const x of f.fasi.filter((y) => y.dal > oggi && fra(y.dal) <= 60)) {
+      const vis = x.origine_id ? d.eventi.find((e) => e.id === x.origine_id) : undefined;
+      voci.push({ g: x.dal, n: fra(x.dal), f, t: x.sospesa ? `${f.nome}: pausa` : `${f.nome} passa a ${x.dose || x.freq}`, s: [x.dose && x.freq, vis ? `deciso a «${vis.tit}»` : x.nota].filter(Boolean).join(' · ') || 'cambio programmato', ico: '📅', cl: 'cambio' });
+    }
+    const a = autonomia(f, d.dosi);
+    if (a !== null && a <= 10 && !(f.fine && f.fine < oggi)) {
+      const r = residuo(f, d.dosi);
+      voci.push({ g: '', n: a, f, t: a <= 0 ? `${f.nome} è finita` : `${f.nome} sta per finire`, s: `${r !== null ? `restano ${r} ${f.unita || 'dosi'}: ` : ''}serve una nuova confezione`, ico: '📦', cl: 'scorta' });
+    }
+    if (f.fine && f.fine >= oggi && fra(f.fine) <= 60) voci.push({ g: f.fine, n: fra(f.fine), f, t: `Finisce ${f.nome}`, s: 'fine programmata', ico: '⏹', cl: 'fine' });
+  }
+  if (!voci.length) return null;
+  voci.sort((x, y) => x.n - y.n);
+  return (
+    <section className="ct-succede" aria-label="Cosa succede">
+      <p className="ct-succede-t">Cosa succede, in ordine di data</p>
+      {voci.map((v, i) => (
+        <button key={i} type="button" className={`ct-s ${v.cl}`} onClick={() => c.vai('farmaco', v.f.id)}>
+          <b className="ct-s-q">{quando(v.n, v.g || oggi)}</b><span aria-hidden="true">{v.ico}</span>
+          <span className="ct-s-t"><b>{v.t}</b><small>{v.s}</small></span><span className="ct-s-v" aria-hidden="true">›</span>
+        </button>))}
+    </section>
+  );
+}
+
+/** Le dosi segnate negli ultimi 30 giorni, una striscia per medicina a orario (mockup Cu3). */
+function DosiSegnate({ c }: { c: Comuni }) {
+  const { d } = c;
+  const oggi = oggiIso();
+  const giorni = giorniIndietro(29);
+  const adesso = new Date().toTimeString().slice(0, 5);
+  const righe = d.farmaci.filter((f) => !f.sospeso).map((f) => {
+    const mie = d.dosi.filter((x) => x.farmaco_id === f.id);
+    const s = giorni.map((g) => { const prev = previsteIl(f, g, d.farmaci).filter((o) => g !== oggi || o <= adesso).length;
+      return { g, prev, prese: Math.min(prev, mie.filter((x) => x.giorno === g && !x.slot.startsWith('bisogno')).length) }; });
+    const prev = s.reduce((n, x) => n + x.prev, 0);
+    return { f, s, prev, prese: s.reduce((n, x) => n + x.prese, 0) };
+  }).filter((r) => r.prev > 0);
+  if (!righe.length) return null;
+  return (
+    <>
+      <p className="lead">Dosi segnate · ultimi 30 giorni</p>
+      <div className="ct-dosi">
+        {righe.map((r) => (
+          <button key={r.f.id} type="button" className="ct-d" onClick={() => c.vai('farmaco', r.f.id)}>
+            <span className="ct-d-t"><b>{r.f.nome}</b><small>{r.prese} di {r.prev}</small></span>
+            <span className="md-strisce" aria-label={`${r.prese} dosi segnate su ${r.prev}`}>
+              {r.s.map((x) => <i key={x.g} className={!x.prev ? 'no' : x.prese >= x.prev ? 'si' : x.prese > 0 ? 'meta' : ''} title={`${corto(x.g)}: ${x.prese} di ${x.prev}`} />)}
+            </span>
+          </button>))}
+      </div>
+    </>
+  );
+}
+
 export function bandaFarmaco(f: Farmaco, c: Comuni): { titolo: string; sotto: string; banda: Banda } {
   const aut = autonomia(f, c.d.dosi);
   const chip: NonNullable<Banda['chip']> = f.sospeso ? { t: 'Sospesa', cl: 'chiuso' } : aut !== null && aut <= 7 ? { t: 'Scorta bassa', cl: 'tardi' } : { t: 'In corso', cl: 'ok' };
@@ -269,7 +345,7 @@ function Riga({ t, v }: { t: string; v: string }) {
   return <div className="md-riga"><small>{t}</small><span>{v}</span></div>;
 }
 
-function Scheda({ f, c, aperta, apri, nelPannello }: { f: Farmaco; c: Comuni; aperta: boolean; apri: () => void; nelPannello?: boolean }) {
+function Scheda({ f, c, aperta, apri, nelPannello, w }: { f: Farmaco; c: Comuni; aperta: boolean; apri: () => void; nelPannello?: boolean; w?: ReturnType<typeof finestra> }) {
   const { d, aree, modifica, esegui, puoScrivere } = c;
   const r = residuo(f, d.dosi), aut = autonomia(f, d.dosi);
   const bassa = !f.sospeso && aut !== null && aut <= 7;
@@ -300,6 +376,7 @@ function Scheda({ f, c, aperta, apri, nelPannello }: { f: Farmaco; c: Comuni; ap
         {f.sospeso ? <span className="fcard-bdg" style={{ background: 'var(--line-soft)', color: 'var(--ink-3)' }}>sospesa</span>
           : bassa && <span className="fcard-bdg" style={{ background: 'var(--male-bg)', color: 'var(--male)' }}>scorta bassa</span>}
         {nelPannello ? null : <span className="fcard-chev">›</span>}
+        {w && <div className="fcard-tempo"><BarraCura f={f} w={w} /></div>}
       </button>
       {aperta && (
         <div className="fcard-body">

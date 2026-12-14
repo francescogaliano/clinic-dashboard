@@ -14,6 +14,7 @@ import type { Dati } from './dati';
 /** Basta poco: i dati e il modo di eseguire un'azione (dalla scheda o dal modulo completo). */
 type Ctx = { d: Dati; esegui: (p: Promise<unknown>) => Promise<void> };
 import { FoglioBasso } from './Telefono';
+import { Asse, BarraCura, finestra } from './Tempo';
 import { Scelte, Testo } from './Guidato';
 import { comeSiPrende, faseIl, MOMENTI, nomeOra, comeIl } from './scorte';
 
@@ -276,6 +277,8 @@ export function StoriaDose({ f, fasi, apri }: { f: Farmaco; fasi: Fase[]; apri?:
     .map((x) => ({ ...x, stato: x.id === 'inizio' ? (ora ? 'prima' : 'adesso') : x.dal > oggi ? 'poi' : x.id === ora?.id ? 'adesso' : 'prima' }));
   return (
     <div className="ds-storia">
+      {/* 14/12/2026 (mockup Cu4): la barra nel tempo in cima alla storia */}
+      <div className="ct-storia"><Asse w={finestra()} /><BarraCura f={f} w={finestra()} /></div>
       {f.fine && <div className={`ds-s ${f.fine > oggi ? 'poi' : 'prima'} fine`}><i aria-hidden="true" /><span className="ds-s-d">{corto(f.fine)}</span><span className="ds-s-t"><b>basta</b><small>fine programmata</small></span></div>}
       {[...voci].reverse().map((x) => {
         /* 14/12/2026 (mockup Ds1): niente ✕; ogni riga si tocca e apre «correggi o togli» */
