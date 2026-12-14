@@ -2,7 +2,7 @@
 export function r2Locale() {
   const oggetti = new Map<string, { byte: Uint8Array; tipo?: string; meta?: Record<string, string> }>();
   const r2 = {
-    put: async (k: string, v: ArrayBuffer, o?: { httpMetadata?: { contentType?: string }; customMetadata?: Record<string, string> }) => {
+    put: async (k: string, v: ArrayBuffer | Uint8Array, o?: { httpMetadata?: { contentType?: string }; customMetadata?: Record<string, string> }) => {
       oggetti.set(k, { byte: v instanceof Uint8Array ? v.slice() : new Uint8Array(v.slice(0)), ...(o?.httpMetadata?.contentType ? { tipo: o.httpMetadata.contentType } : {}), ...(o?.customMetadata ? { meta: o.customMetadata } : {}) });
       return { key: k };
     },
