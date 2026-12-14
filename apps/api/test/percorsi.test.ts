@@ -206,3 +206,14 @@ describe('eliminare un passo in mezzo (prova caregiver 14/12/2026)', () => {
     expect(ag.find((x) => x.id === imp.id)?.origine_id).toBe(radice.id);
   });
 });
+
+describe('una medicina insieme a un\'altra (0031)', () => {
+  it('dopo_giorni: 1 di partenza, 0 = insieme, fuori da 0–7 rifiutato', async () => {
+    const { c, p } = await prepara('insieme@esempio.it', '1940-01-01');
+    const a = (await (await c.post(`/api/persone/${p.id}/farmaci`, { nome: 'Metotrexato', modo: 'giorni', giorni: ['lun'], orari: ['08:00'] })).json()) as { id: string; dopo_giorni: number };
+    expect(a.dopo_giorni).toBe(1);
+    const b = (await (await c.post(`/api/persone/${p.id}/farmaci`, { nome: 'Folina', modo: 'dopo', dopo_id: a.id, dopo_giorni: 0, orari: ['08:00'] })).json()) as { dopo_giorni: number };
+    expect(b.dopo_giorni).toBe(0);
+    expect((await c.post(`/api/persone/${p.id}/farmaci`, { nome: 'X', modo: 'dopo', dopo_id: a.id, dopo_giorni: 9, orari: ['08:00'] })).status).toBe(400);
+  });
+});

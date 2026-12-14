@@ -63,6 +63,7 @@ const casi = [
   ['motivo di «non si farà» inventato', "INSERT INTO scadenze(id,persona_id,tit,non_si_fa,non_si_fa_motivo) VALUES('s23','p','x','2026-12-13','pigrizia')"],
   ['«non si farà», poi segnato fatto', "INSERT INTO scadenze(id,persona_id,tit,non_si_fa,non_si_fa_motivo) VALUES('s24','p','x','2026-12-13','deciso'); UPDATE scadenze SET fatto=1 WHERE id='s24'"],
   ['medicina «alcuni giorni» senza i giorni', "INSERT INTO farmaci(id,persona_id,nome,modo) VALUES('fm1','p','X','giorni')"],
+  ['medicina dieci giorni dopo un\'altra (0031: da 0 a 7)', "INSERT INTO farmaci(id,persona_id,nome,modo,dopo_giorni) VALUES('fm31','p','X','dopo',10)"],
   ['medicina con giorni scritti male', "INSERT INTO farmaci(id,persona_id,nome,giorni) VALUES('fm2','p','X','Lun; Mer')"],
   ['medicina mensile senza il giorno del mese', "INSERT INTO farmaci(id,persona_id,nome,modo) VALUES('fm3','p','X','mese')"],
   ['medicina il 32 del mese', "INSERT INTO farmaci(id,persona_id,nome,modo,giorno_mese) VALUES('fm4','p','X','mese',32)"],

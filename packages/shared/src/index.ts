@@ -644,6 +644,8 @@ const CampiFarmaco = z.object({
   giorni: z.array(z.enum(GIORNI_SETT)).max(7).refine((g) => new Set(g).size === g.length, 'Giorni ripetuti'),
   giorno_mese: Intero(1, 31), ogni: Intero(2, 366), ciclo_si: Intero(1, 366), ciclo_no: Intero(1, 366),
   dopo_id: z.string().max(60).nullable(),
+  /** 0031: per «dopo», quanti giorni dopo l'altra (0 = insieme, lo stesso giorno) */
+  dopo_giorni: z.number().int().min(0).max(7),
   bisogno_se: Testo(300), bisogno_max: Intero(1, 24), bisogno_per: z.enum(['', 'giorno', 'settimana']), bisogno_ore: Intero(1, 72),
 });
 export const NuovoFarmaco = CampiFarmaco.extend({
@@ -669,6 +671,7 @@ export const NuovoFarmaco = CampiFarmaco.extend({
   giorno_mese: CampiFarmaco.shape.giorno_mese.default(null), ogni: CampiFarmaco.shape.ogni.default(null),
   ciclo_si: CampiFarmaco.shape.ciclo_si.default(null), ciclo_no: CampiFarmaco.shape.ciclo_no.default(null),
   dopo_id: CampiFarmaco.shape.dopo_id.default(null),
+  dopo_giorni: CampiFarmaco.shape.dopo_giorni.default(1),
   bisogno_se: CampiFarmaco.shape.bisogno_se.default(''), bisogno_max: CampiFarmaco.shape.bisogno_max.default(null),
   bisogno_per: CampiFarmaco.shape.bisogno_per.default(''), bisogno_ore: CampiFarmaco.shape.bisogno_ore.default(null),
 });
@@ -725,7 +728,7 @@ export const Farmaco = z.object({
   sospeso: z.object({ data: z.string(), motivo: z.string() }).nullable(),
   fasi: z.array(Fase),
   modo: z.enum(MODI_FARMACO), giorni: z.array(z.string()), giorno_mese: z.number().nullable(), ogni: z.number().nullable(),
-  ciclo_si: z.number().nullable(), ciclo_no: z.number().nullable(), dopo_id: z.string().nullable(),
+  ciclo_si: z.number().nullable(), ciclo_no: z.number().nullable(), dopo_id: z.string().nullable(), dopo_giorni: z.number(),
   bisogno_se: z.string(), bisogno_max: z.number().nullable(), bisogno_per: z.enum(['', 'giorno', 'settimana']), bisogno_ore: z.number().nullable(),
 });
 export type Farmaco = z.infer<typeof Farmaco>;

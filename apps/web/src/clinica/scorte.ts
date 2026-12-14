@@ -39,8 +39,9 @@ function giornoSi(f: Farmaco, iso: string, tutti?: Farmaco[], prof = 0): boolean
     case 'dopo': {
       const altra = tutti?.find((x) => x.id === f.dopo_id);
       if (!altra || prof > 3) return false;
-      const ieri = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
-      return previsteIl(altra, isoDi(ieri), tutti, prof + 1).length > 0;
+      /* 0031: dopo_giorni = 0 insieme (lo stesso giorno), 1 il giorno dopo, … */
+      const prima = new Date(d.getFullYear(), d.getMonth(), d.getDate() - (f.dopo_giorni ?? 1));
+      return previsteIl(altra, isoDi(prima), tutti, prof + 1).length > 0;
     }
     case 'bisogno': return false;
     default: return true;
@@ -62,11 +63,12 @@ export function comeSiPrende(f: Farmaco, tutti: Farmaco[] = []): string {
   const ore = f.orari.length ? ` alle ${f.orari.join(' e ')}` : '';
   const nomi: Record<string, string> = { lun: 'lunedì', mar: 'martedì', mer: 'mercoledì', gio: 'giovedì', ven: 'venerdì', sab: 'sabato', dom: 'domenica' };
   switch (f.modo) {
-    case 'giorni': return f.giorni.length === 1 ? `una volta a settimana, il ${nomi[f.giorni[0]!]}${ore}` : `${f.giorni.join(', ')}${ore}`;
+    case 'giorni': return f.giorni.length === 1 ? `ogni settimana, il ${nomi[f.giorni[0]!]}${ore}` : `ogni ${f.giorni.map((g) => nomi[g] ?? g).join(', ')}${ore}`;
     case 'mese': return `una volta al mese, il ${f.giorno_mese}${ore}`;
     case 'ogni': return `ogni ${f.ogni} giorni${ore}`;
     case 'ciclo': return `a cicli: ${f.ciclo_si} giorni sì, ${f.ciclo_no} no${ore}`;
-    case 'dopo': return `il giorno dopo ${tutti.find((x) => x.id === f.dopo_id)?.nome ?? 'un’altra medicina'}${ore}`;
+    case 'dopo': { const n = tutti.find((x) => x.id === f.dopo_id)?.nome ?? 'un’altra medicina', g = f.dopo_giorni ?? 1;
+      return `${g === 0 ? `insieme a ${n}, gli stessi giorni` : g === 1 ? `il giorno dopo ${n}` : `${g} giorni dopo ${n}`}${ore}`; }
     case 'una_volta': return `una volta sola${f.dal ? `, il ${giorno(f.dal)!.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}` : ''}${ore}`;
     case 'bisogno': return ['al bisogno', f.bisogno_se && (f.bisogno_se.startsWith('se ') ? f.bisogno_se : `se ${f.bisogno_se}`),
       f.bisogno_max && `al massimo ${f.bisogno_max} ${f.bisogno_per === 'settimana' ? 'a settimana' : 'al giorno'}`, f.bisogno_ore && `a ${f.bisogno_ore} ore di distanza`].filter(Boolean).join(', ');

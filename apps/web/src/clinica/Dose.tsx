@@ -39,11 +39,14 @@ function Righe({ righe, aperta, apri }: { righe: Riga[]; aperta: string | null; 
 }
 
 /* --------------------------------------------------- come si prende */
-type Come = Pick<Farmaco, 'modo' | 'giorni' | 'giorno_mese' | 'ogni' | 'ciclo_si' | 'ciclo_no' | 'dopo_id' | 'bisogno_se' | 'bisogno_max' | 'bisogno_per' | 'bisogno_ore' | 'orari'>;
-const comeDi = (f: Farmaco): Come => ({ modo: f.modo, giorni: f.giorni, giorno_mese: f.giorno_mese, ogni: f.ogni, ciclo_si: f.ciclo_si, ciclo_no: f.ciclo_no, dopo_id: f.dopo_id,
+type Come = Pick<Farmaco, 'modo' | 'giorni' | 'giorno_mese' | 'ogni' | 'ciclo_si' | 'ciclo_no' | 'dopo_id' | 'dopo_giorni' | 'bisogno_se' | 'bisogno_max' | 'bisogno_per' | 'bisogno_ore' | 'orari'>;
+const comeDi = (f: Farmaco): Come => ({ modo: f.modo, giorni: f.giorni, giorno_mese: f.giorno_mese, ogni: f.ogni, ciclo_si: f.ciclo_si, ciclo_no: f.ciclo_no, dopo_id: f.dopo_id, dopo_giorni: f.dopo_giorni ?? 1,
   bisogno_se: f.bisogno_se, bisogno_max: f.bisogno_max, bisogno_per: f.bisogno_per, bisogno_ore: f.bisogno_ore, orari: f.orari });
 const FORME: { k: string; t: string; s: string }[] = [
-  { k: '', t: 'Ogni giorno', s: 'agli orari scritti' }, { k: 'giorni', t: 'Solo alcuni giorni della settimana', s: 'anche uno solo: una volta a settimana' },
+  /* 14/12/2026 (Francesco): «ogni settimana» e «insieme a un'altra» in chiaro; sotto sono giorni (uno) e dopo (0 giorni) */
+  { k: '', t: 'Ogni giorno', s: 'agli orari scritti' }, { k: 'sett', t: 'Ogni settimana', s: 'in un giorno della settimana' },
+  { k: 'giorni', t: 'Alcuni giorni della settimana', s: 'per esempio lunedì, mercoledì e venerdì' },
+  { k: 'insieme', t: 'Insieme a un’altra medicina', s: 'gli stessi giorni dell’altra' },
   { k: 'dopo', t: 'Il giorno dopo un’altra medicina', s: 'per esempio la folina il giorno dopo il metotrexato' },
   { k: 'mese', t: 'Una volta al mese', s: 'in un giorno del mese' }, { k: 'ogni', t: 'Ogni tot giorni', s: 'ogni 2, 3… giorni' },
   { k: 'ciclo', t: 'A cicli', s: 'tot giorni sì, tot no' }, { k: 'una_volta', t: 'Una volta sola', s: 'in un giorno preciso' },
@@ -54,10 +57,19 @@ const SE = ['ha dolore', 'ha la febbre', 'non dorme', 'ha nausea', 'è agitato']
 
 function CorpoCome({ c, f, v, metti }: { c: Ctx; f: Farmaco; v: Come; metti: (x: Partial<Come>) => void }) {
   const num = (x: string) => (x.trim() === '' ? null : Math.max(1, Math.round(Number(x))));
+  const [sett, setSett] = useState(v.modo === 'giorni' && v.giorni.length === 1);
+  const forma = v.modo === 'dopo' && v.dopo_giorni === 0 ? 'insieme' : v.modo === 'giorni' && sett ? 'sett' : v.modo;
+  const scegliForma = (k: string) => {
+    setSett(k === 'sett');
+    const modo = (k === 'sett' ? 'giorni' : k === 'insieme' ? 'dopo' : k) as Come['modo'];
+    metti({ modo, ...(k === 'insieme' ? { dopo_giorni: 0 } : k === 'dopo' ? { dopo_giorni: 1 } : {}), ...(k === 'sett' && v.giorni.length !== 1 ? { giorni: [] } : {}),
+      ...(k === 'bisogno' ? { orari: [] } : !v.orari.length ? { orari: ['08:00'] } : {}) });
+  };
   return <>
-    <Scelte nome="Come si prende" val={v.modo} scegli={(k) => metti({ modo: k as Come['modo'], ...(k === 'bisogno' ? { orari: [] } : !v.orari.length ? { orari: ['08:00'] } : {}) })} opz={FORME} />
-    {v.modo === 'giorni' && <Scelte multi nome="Quali giorni" val={v.giorni} scegli={(k) => metti({ giorni: (v.giorni.includes(k) ? v.giorni.filter((x) => x !== k) : [...v.giorni, k]).sort((a, b) => SETT.findIndex((s) => s[0] === a) - SETT.findIndex((s) => s[0] === b)) })} opz={SETT.map(([k, t]) => ({ k, t }))} />}
-    {v.modo === 'dopo' && <Scelte nome="Dopo quale medicina" val={v.dopo_id ?? ''} scegli={(k) => metti({ dopo_id: k })} opz={c.d.farmaci.filter((x) => x.id !== f.id && !x.sospeso).map((x) => ({ k: x.id, t: x.nome, s: comeSiPrende(x, c.d.farmaci) }))} />}
+    <Scelte nome="Come si prende" val={forma} scegli={scegliForma} opz={FORME} />
+    {forma === 'sett' && <Scelte nome="Che giorno" val={v.giorni[0] ?? ''} scegli={(k) => metti({ giorni: [k] })} opz={SETT.map(([k, t]) => ({ k, t }))} />}
+    {forma === 'giorni' && <Scelte multi nome="Quali giorni" val={v.giorni} scegli={(k) => metti({ giorni: (v.giorni.includes(k) ? v.giorni.filter((x) => x !== k) : [...v.giorni, k]).sort((a, b) => SETT.findIndex((s) => s[0] === a) - SETT.findIndex((s) => s[0] === b)) })} opz={SETT.map(([k, t]) => ({ k, t }))} />}
+    {v.modo === 'dopo' && <Scelte nome={v.dopo_giorni === 0 ? 'Insieme a quale medicina' : 'Dopo quale medicina'} val={v.dopo_id ?? ''} scegli={(k) => metti({ dopo_id: k })} opz={c.d.farmaci.filter((x) => x.id !== f.id && !x.sospeso).map((x) => ({ k: x.id, t: x.nome, s: comeSiPrende(x, c.d.farmaci) }))} />}
     {v.modo === 'mese' && <Testo eti="Che giorno del mese (1–31)" tipo="number" val={v.giorno_mese ? String(v.giorno_mese) : ''} metti={(x) => metti({ giorno_mese: num(x) })} />}
     {v.modo === 'ogni' && <Testo eti="Ogni quanti giorni" tipo="number" val={v.ogni ? String(v.ogni) : ''} metti={(x) => metti({ ogni: num(x) })} />}
     {v.modo === 'ciclo' && <div className="gd-due"><Testo eti="Giorni sì" tipo="number" val={v.ciclo_si ? String(v.ciclo_si) : ''} metti={(x) => metti({ ciclo_si: num(x) })} /><Testo eti="Giorni no" tipo="number" val={v.ciclo_no ? String(v.ciclo_no) : ''} metti={(x) => metti({ ciclo_no: num(x) })} /></div>}
@@ -108,7 +120,7 @@ export function FoglioDose({ f, c, chiudi, scalare, correggi }: { f: Farmaco; c:
   async function salva() {
     if (!dose && !cambiaCome) { setErrore('Scegli la nuova dose, o come si prende.'); setAperta('quanto'); return; }
     if (come.modo === 'giorni' && !come.giorni.length) { setErrore('Scegli i giorni.'); setAperta('come'); return; }
-    if (come.modo === 'dopo' && !come.dopo_id) { setErrore('Scegli dopo quale medicina.'); setAperta('come'); return; }
+    if (come.modo === 'dopo' && !come.dopo_id) { setErrore(come.dopo_giorni === 0 ? 'Scegli insieme a quale medicina.' : 'Scegli dopo quale medicina.'); setAperta('come'); return; }
     if (cambiaCome && come.modo !== 'bisogno' && come.modo !== '' && !come.orari.length) { setErrore('Manca almeno un orario.'); setAperta('ore'); return; }
     if (correggi) {
       setInvio(true); setErrore(undefined);
