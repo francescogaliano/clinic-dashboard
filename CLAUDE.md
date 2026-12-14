@@ -69,6 +69,6 @@ Si lavora in italiano: codice, commenti, messaggi di commit e comunicazione con 
    aiuta a contenerla e a scrivere, non apre i dati.
 
 ## Documenti
-- `docs/RIPRISTINO.md` (copie di sicurezza e prova di ripristino), `docs/ACCESSI-AMMINISTRATIVI.md` (accessi ai dati e violazioni entro 72 ore).
+- `docs/DPIA.md` (valutazione d'impatto), `docs/RIPRISTINO.md` (copie di sicurezza e prova di ripristino), `docs/ACCESSI-AMMINISTRATIVI.md` (accessi ai dati e violazioni entro 72 ore).
 - `docs/02-MANUALE-TECNICO.md`, `docs/03-DECISIONI-E-PERCHE.md`, `docs/04-COME-LAVORARE.md`: la vecchia app.
 - `docs/07-PIANO-UPGRADE.md`: il piano di ottobre (superato in parte dalla scelta di fare un prodotto).
