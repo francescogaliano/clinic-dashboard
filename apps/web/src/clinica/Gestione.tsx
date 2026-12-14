@@ -21,6 +21,7 @@ import { Avatar } from './Chi';
 import { anni, corto, giornoDi } from './comuni';
 import { PermessoScheda } from './Permesso';
 import { ScaricaDati } from './Scarica';
+import { ChiHaVisto } from './ChiHaVisto';
 import { CancellaAccount, ConfermaFoglio, RichiesteGestione, type Prova } from './Decisioni';
 
 export const RUOLI: Record<Ruolo, { nome: string; ico: string; cosa: string }> = {
@@ -71,7 +72,7 @@ export function Gestione(p: Props) {
   const inviti = famiglie?.reduce((n, f) => n + f.inviti.length, 0) ?? 0;
   const richieste = famiglie?.reduce((n, f) => n + f.richieste.length, 0) ?? 0;
   const conti: Record<string, number> = { inviti, richieste };
-  const attiva = sez === 'permesso' ? 'privacy' : sez === 'invita' ? 'inviti' : sez === 'nuova-persona' || sez === 'nuovo-gruppo' ? 'famiglie' : sez;
+  const attiva = sez === 'permesso' || sez === 'registro' ? 'privacy' : sez === 'invita' ? 'inviti' : sez === 'nuova-persona' || sez === 'nuovo-gruppo' ? 'famiglie' : sez;
   const c: Comune = { ...p, famiglie: famiglie ?? [], esegui, fatto, setErrore };
 
   let corpo: ReactNode;
@@ -85,6 +86,8 @@ export function Gestione(p: Props) {
   else if (sez === 'permesso') { const per = p.seguite.find((x) => x.id === arg);
     corpo = per ? <><Titolo t={`Il permesso di ${per.nome}`} indietro={() => p.cambia('privacy')} sub="La prova del consenso della persona: come l’ha dato, chi può vedere la scheda, i documenti." />
       <PermessoScheda persona={per} io={p.io} fatto={() => fatto()} togli={() => p.cambia('famiglie')} /></> : <Privacy c={c} />; }
+  else if (sez === 'registro') { const per = p.seguite.find((x) => x.id === arg);
+    corpo = per ? <><Titolo t={`Chi ha visto cosa · ${per.nome}`} indietro={() => p.cambia('privacy')} sub="Ogni lettura e ogni modifica della scheda, con chi e quando." /><ChiHaVisto personaId={per.id} /></> : <Privacy c={c} />; }
   else if (sez === 'nuovo-gruppo') corpo = <NuovoGruppo c={c} />;
   else if (sez === 'nuova-persona') corpo = <NuovaPersonaPagina c={c} spazio={arg} />;
   else corpo = <Famiglie c={c} />;
@@ -621,9 +624,11 @@ function Privacy({ c }: { c: Comune }) {
       })}
     </div>
     <ScaricaDati seguite={c.seguite} />
-    <p className="ges-sez">In arrivo</p>
+    <p className="ges-sez">Chi ha visto cosa</p>
     <div className="ges-righe">
-      <div className="ges-riga"><span className="ges-ico" aria-hidden="true">👁</span><span className="ges-t"><b>Chi ha visto cosa</b><span>il registro delle letture e delle modifiche, per ogni persona</span></span><span className="ges-stato">in arrivo</span></div>
+      {c.seguite.filter((x) => x.ruolo === 'titolare').map((x) => (
+        <button key={x.id} type="button" className="ges-riga" onClick={() => c.cambia(`registro:${x.id}`)}>
+          <span className="ges-ico" aria-hidden="true">👁</span><span className="ges-t"><b>{nomeDi(x)}</b><span>chi ha aperto, aggiunto, cambiato o scaricato, e quando</span></span><span aria-hidden="true">›</span></button>))}
     </div>
   </>;
 }

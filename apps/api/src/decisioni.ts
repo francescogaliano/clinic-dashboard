@@ -177,7 +177,7 @@ export async function eseguiRichiesta(env: Env, r: RigaRichiesta): Promise<void>
 }
 
 /** Il lavoro programmato (Cron): scadenze, richieste da eseguire, cestino. Pochi per volta (piano Free). */
-export async function lavoriProgrammati(env: Env, ora = Date.now(), max = 2): Promise<{ scadute: number; eseguite: number; cestino: number; copia: string | null }> {
+export async function lavoriProgrammati(env: Env, ora = Date.now(), max = 2): Promise<{ scadute: number; eseguite: number; cestino: number; copia: string | null; sigilli: number; pulite: Record<string, number>; inattivi: { avvisati: number; cancellati: number } }> {
   const db = env.DB;
   const scadute = (await db.prepare("UPDATE richieste_gestione SET stato = 'scaduta', chiuso = ?1 WHERE stato = 'attesa_conferma' AND scade <= ?1").bind(iso(ora)).run()).meta.changes;
   const pronte = (await db.prepare("SELECT * FROM richieste_gestione WHERE stato = 'in_attesa' AND esegui_dopo <= ? ORDER BY esegui_dopo LIMIT ?").bind(iso(ora), max).all<RigaRichiesta>()).results;
@@ -189,10 +189,16 @@ export async function lavoriProgrammati(env: Env, ora = Date.now(), max = 2): Pr
   let recuperate = 0;
   try { const cp = await import('./copie'); copia = await cp.copiaDatabase(env, ora); recuperate = await cp.recuperaCopie(env); }
   catch { await registra(db, { utenteId: null, azione: 'modifica', risorsa: 'lavori_programmati', esito: 'errore', dettaglio: { fase: 'copia_database' } }); }
-  if (scadute || pronte.length || cestino || copia || recuperate) {
-    await registra(db, { utenteId: null, azione: 'modifica', risorsa: 'lavori_programmati', dettaglio: { scadute, eseguite: pronte.length, cestino, copia: Boolean(copia), recuperate } });
+  /* 19 · blocco 5: conservazione automatica e sigilli del registro (prima il sigillo: la pulizia del registro viene dopo) */
+  const cons = await import('./conservazione');
+  const sigilli = await cons.sigilla(env, ora);
+  const pulite = await cons.pulizia(env, ora);
+  const inattivi = await cons.inattivi(env, ora);
+  if (scadute || pronte.length || cestino || copia || recuperate || sigilli || Object.keys(pulite).length || inattivi.avvisati || inattivi.cancellati) {
+    await registra(db, { utenteId: null, azione: 'modifica', risorsa: 'lavori_programmati',
+      dettaglio: { scadute, eseguite: pronte.length, cestino, copia: Boolean(copia), recuperate, sigilli, pulite, ...inattivi } });
   }
-  return { scadute, eseguite: pronte.length, cestino, copia };
+  return { scadute, eseguite: pronte.length, cestino, copia, sigilli, pulite, inattivi };
 }
 
 /* ============================================================== le rotte */
