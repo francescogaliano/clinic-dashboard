@@ -34,7 +34,9 @@
         }
       ],
       "r2_buckets": [
-        { "binding": "FILES", "bucket_name": "quadro-files-dev", "jurisdiction": "eu" }
+        { "binding": "FILES", "bucket_name": "quadro-files-dev", "jurisdiction": "eu" },
+        // copie cifrate (doc 19, blocco 6): si cancellano da sole dopo 30 giorni
+        { "binding": "COPIE", "bucket_name": "quadro-backup-dev", "jurisdiction": "eu" }
       ]
     },
     "staging": {
@@ -68,7 +70,9 @@
         }
       ],
       "r2_buckets": [
-        { "binding": "FILES", "bucket_name": "quadro-files-prod", "jurisdiction": "eu" }
+        { "binding": "FILES", "bucket_name": "quadro-files-prod", "jurisdiction": "eu" },
+        // copie cifrate (doc 19, blocco 6): si cancellano da sole dopo 30 giorni
+        { "binding": "COPIE", "bucket_name": "quadro-backup-prod", "jurisdiction": "eu" }
       ]
     }
   }

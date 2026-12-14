@@ -18,6 +18,7 @@ import { richiediUtente } from './accesso';
 import { nuovoId } from './cripto';
 import { accessoPersona, NON_TROVATO, oggiRoma } from './comuni';
 import { voceRegistro } from './registro';
+import { togliCopieFile } from './copie';
 
 export const GIORNI_CESTINO = 30;
 export const SOGLIA_AVVISO = 10;
@@ -136,7 +137,7 @@ export async function svuotaCestino(env: Env, ora = Date.now(), max = 20): Promi
     /* un file che nel frattempo è tornato in uso (rimesso da un'altra copia) non si tocca */
     const libere: string[] = [];
     for (const k of chiavi) if (!(await db.prepare('SELECT 1 FROM allegati WHERE chiave = ?').bind(k).first())) libere.push(k);
-    if (libere.length) await env.FILES.delete(libere);
+    if (libere.length) { await env.FILES.delete(libere); await togliCopieFile(env, libere); }
     await db.prepare('DELETE FROM cestino WHERE id = ?').bind(x.id).run();
   }
   /* le copie già rimesse non servono più dopo 30 giorni */

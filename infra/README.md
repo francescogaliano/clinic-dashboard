@@ -10,8 +10,15 @@ e non si cambia dopo. Per ricrearle altrove usare `infra/crea-risorse.sh`.
 |---|---|---|---|
 | D1 (database) | `quadro-db-dev` `1b1b10b3-6f35-40aa-adf9-0165ab26c38c` | `quadro-db-staging` `9c087362-9155-4964-bf65-b2d99892bd03` | `quadro-db-prod` `737efa9b-e86b-4eb8-944b-616663f4126e` |
 | R2 (file) | `quadro-files-dev` | `quadro-files-staging` | `quadro-files-prod` |
+| R2 (copie cifrate, 14/12) | `quadro-backup-dev` | — | `quadro-backup-prod` |
 
 Creati il 9 dicembre 2026. Location R2 assegnata da Cloudflare dentro l'UE: EEUR.
+
+Copie di sicurezza (doc 19, blocco 6, 14/12/2026): bucket in giurisdizione `eu`, regola di ciclo di vita
+`via-dopo-30-giorni` (ogni oggetto si cancella dopo 30 giorni). Binding `COPIE` su dev e prod. Il Worker ha solo la
+chiave pubblica (secret `BACKUP_CHIAVE_PUBBLICA`): scrive le copie ma non le legge. La chiave privata di prod la tiene
+Francesco; quella di dev è una chiave di prova, solo per i dati finti. Ripristino: `docs/RIPRISTINO.md`.
+Piano Workers Paid dal 14/12/2026 (5 $/mese). Cron orario `11 * * * *` su dev e prod.
 
 ## Regole
 - Il codice arriva su Cloudflare **solo dalla pipeline GitHub** (segreti `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`).

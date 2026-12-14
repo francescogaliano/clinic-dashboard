@@ -22,6 +22,7 @@ import type { Capacita } from './permessi';
 import { NON_TROVATO, accessoPersona, accessoRiga, dellaPersona, leggiJson, limiteJson, oggiRoma, primoErrore } from './comuni';
 import { registra, voceRegistro } from './registro';
 import { forseAvvisa, nelCestino } from './cestino';
+import { copiaFile } from './copie';
 import { PASSAGGIO_DEL_DOCUMENTO, annullaFatto, istruzioneSpunta } from './passaggi';
 import { caricaProvenienze, controllaOrigini, istruzioniProvenienze } from './provenienze';
 
@@ -488,6 +489,7 @@ export async function salvaAllegato(
     customMetadata: { sha256: impronta },
     sha256: impronta, // R2 verifica l'integrita' all'arrivo
   });
+  await copiaFile(c.env, chiave, dati);   // 19 · blocco 6: copia cifrata
   try {
     const col = padre ? `, ${padre.colonna}` : '';
     const ordine = padre ? `(SELECT COUNT(*) FROM allegati WHERE ${padre.colonna} = ?)` : '0';

@@ -20,6 +20,10 @@ export interface Env {
   REGISTRAZIONE?: 'invito' | 'libera';
   /** Segreto: email di chi amministra Quadro (separate da virgole): gestisce la lista degli ammessi. Mai nel repo. */
   AMMINISTRATORI?: string;
+  /** Bucket delle copie di sicurezza (blocco 6): manca dove le copie non servono (staging, prove). */
+  COPIE?: R2Bucket;
+  /** Segreto: chiave PUBBLICA RSA (PEM) con cui si cifrano le copie. La privata non sta mai qui. */
+  BACKUP_CHIAVE_PUBBLICA?: string;
 }
 
 /** Valori che i middleware mettono a disposizione delle rotte. */

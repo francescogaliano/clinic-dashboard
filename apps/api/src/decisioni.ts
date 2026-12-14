@@ -177,17 +177,21 @@ export async function eseguiRichiesta(env: Env, r: RigaRichiesta): Promise<void>
 }
 
 /** Il lavoro programmato (Cron): scadenze, richieste da eseguire, cestino. Pochi per volta (piano Free). */
-export async function lavoriProgrammati(env: Env, ora = Date.now(), max = 2): Promise<{ scadute: number; eseguite: number; cestino: number }> {
+export async function lavoriProgrammati(env: Env, ora = Date.now(), max = 2): Promise<{ scadute: number; eseguite: number; cestino: number; copia: string | null }> {
   const db = env.DB;
   const scadute = (await db.prepare("UPDATE richieste_gestione SET stato = 'scaduta', chiuso = ?1 WHERE stato = 'attesa_conferma' AND scade <= ?1").bind(iso(ora)).run()).meta.changes;
   const pronte = (await db.prepare("SELECT * FROM richieste_gestione WHERE stato = 'in_attesa' AND esegui_dopo <= ? ORDER BY esegui_dopo LIMIT ?").bind(iso(ora), max).all<RigaRichiesta>()).results;
   for (const r of pronte) await eseguiRichiesta(env, r);
   const { svuotaCestino } = await import('./cestino');
   const cestino = await svuotaCestino(env, ora);
-  if (scadute || pronte.length || cestino) {
-    await registra(db, { utenteId: null, azione: 'modifica', risorsa: 'lavori_programmati', dettaglio: { scadute, eseguite: pronte.length, cestino } });
+  /* 19 · blocco 6: una copia cifrata del database al giorno */
+  let copia: string | null = null;
+  try { copia = await (await import('./copie')).copiaDatabase(env, ora); }
+  catch { await registra(db, { utenteId: null, azione: 'modifica', risorsa: 'lavori_programmati', esito: 'errore', dettaglio: { fase: 'copia_database' } }); }
+  if (scadute || pronte.length || cestino || copia) {
+    await registra(db, { utenteId: null, azione: 'modifica', risorsa: 'lavori_programmati', dettaglio: { scadute, eseguite: pronte.length, cestino, copia: Boolean(copia) } });
   }
-  return { scadute, eseguite: pronte.length, cestino };
+  return { scadute, eseguite: pronte.length, cestino, copia };
 }
 
 /* ============================================================== le rotte */

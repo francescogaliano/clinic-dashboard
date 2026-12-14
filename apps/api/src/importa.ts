@@ -17,6 +17,7 @@ import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { AREE_BASE, MAX_BYTE_ALLEGATO } from '@quadro/shared';
 import { CAMPI_NOTI, inRighe, type Riga, type Righe } from '../../../packages/import-legacy/mappa.js';
+import { copiaFile } from './copie';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { NON_TROVATO, accessoPersona, oggiRoma } from './comuni';
@@ -400,6 +401,7 @@ async function daDrive(c: Context<Contesto>, id: string) {
   const impronta = await sha256Byte(dati);
   const chiave = `persone/${acc.personaId}/allegati/${id}.${tipo.ext}`;
   await c.env.FILES.put(chiave, dati, { httpMetadata: { contentType: tipo.mime }, customMetadata: { sha256: impronta }, sha256: impronta });
+  await copiaFile(c.env, chiave, dati);
   try {
     const [agg] = await c.env.DB.batch([
       c.env.DB.prepare('UPDATE allegati SET chiave = ?, mime = ?, byte = ?, sha256 = ?, caricato = COALESCE(caricato, ?) WHERE id = ? AND chiave IS NULL')

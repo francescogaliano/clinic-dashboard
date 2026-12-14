@@ -14,6 +14,7 @@ import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import { INFORMATIVA_ASSISTITO, Ruolo, testoInformativa } from '@quadro/shared';
+import { copiaFile } from './copie';
 import type { Contesto } from './env';
 import { CODICE_MINUTI, MAX_CODICI_IP_ORA, MAX_TENTATIVI, richiediUtente } from './accesso';
 import { codiceSeiCifre, impronta, nuovoId, sha256 } from './cripto';
@@ -79,6 +80,7 @@ async function salvaProva(c: Context<Contesto>, personaId: string, file: string,
   const gia = await c.env.DB.prepare("SELECT 1 FROM allegati WHERE sha256 = ? AND persona_id <> ? AND tipo_doc IN ('consenso', 'documento_identita') LIMIT 1").bind(sha, personaId).first();
   if (gia) throw new ErroreProva(`${etichetta}: questo file è già stato usato per un'altra persona`);
   await c.env.FILES.put(chiave, dati, { httpMetadata: { contentType: tipo.mime }, customMetadata: { sha256: sha }, sha256: sha });
+  await copiaFile(c.env, chiave, dati);
   return {
     id, sha, chiave,
     riga: c.env.DB.prepare(`INSERT INTO allegati (id, persona_id, ordine, tipo_doc, etichetta, data_doc, nome_file, chiave, mime, byte, sha256, caricato)

@@ -17,6 +17,7 @@ import type { Contesto, Env } from './env';
 import { richiediUtente } from './accesso';
 import { leggiJson, primoErrore } from './comuni';
 import { voceRegistro } from './registro';
+import { togliCopiePersona } from './copie';
 import { avvisa, chiSei, nuovaRichiesta, Prova } from './decisioni';
 
 /** Tabelle con `persona_id` senza cascata da `persone`: si svuotano a mano. Consensi e registro restano di proposito. */
@@ -41,6 +42,7 @@ export async function eliminaPersona(env: Env, personaId: string, utenteId: stri
     if (chiavi.length) { await env.FILES.delete(chiavi); file += chiavi.length; }
     cursore = l.truncated ? l.cursor : undefined;
   } while (cursore);
+  await togliCopiePersona(env, personaId);   // 19 · blocco 6: anche le copie dei suoi file, subito
   return { file };
 }
 
