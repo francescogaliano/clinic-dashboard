@@ -46,7 +46,10 @@ const VUOTO: Come = { modo: '', giorni: [], giorno_mese: null, ogni: null, ciclo
 function statoDi(f: Farmaco, fase: Fase | null | undefined): Bozza {
   const iso = fase?.dal ?? oggiIso();
   const g = comeIl(f, iso);
-  const unita = unitaNota(f.unita)?.k ?? f.unita;
+  /* nel cambio l'unità è già scelta: quella scritta, o quella che si capisce dalla dose, dal nome o da com'era scritta */
+  const dose0 = fase?.dose || faseIl(f, iso)?.dose || f.dose;
+  const dallaDose = [...dose0.matchAll(/[a-zàèéìòù]+/gi)].map((m) => unitaNota(m[0])?.k).find(Boolean);
+  const unita = unitaNota(f.unita)?.k ?? unitaDalNome(f.unita) ?? dallaDose ?? unitaDalNome(`${f.nome} ${dose0}`) ?? f.unita;
   /* una medicina scritta prima dello 0034: «1 compressa» diventa 1 per ogni orario, se il numero si legge */
   const dose = fase?.dose || faseIl(f, iso)?.dose || f.dose;
   const letto = leggiDose(dose);
@@ -163,6 +166,7 @@ export function PercorsoMedicina({ modo, c, personaId, chiudi, fatto, sospendi }
   const [inizioTipo, setInizioTipo] = useState<'oggi' | 'altro' | 'prima' | 'domani'>(modo.k === 'cambia' ? 'domani' : 'oggi');
   const [piuBisogno, setPiuBisogno] = useState(Boolean(iniziale.bisogno_se) && iniziale.modo !== 'bisogno');
   const unitaProposta = unitaDalNome(b.nome);
+  const proposta = f ? iniziale.unita : unitaProposta;
   const minDal = programmato && base === programmato ? piu(1, programmato.dal) : modo.k === 'cambia' ? oggi : '';
 
   const okCome = () => b.modo === 'giorni' && !b.giorni.length ? 'Scegli i giorni.' : b.modo === 'dopo' && !b.dopo_id ? 'Scegli a quale medicina è legata.'
@@ -175,7 +179,7 @@ export function PercorsoMedicina({ modo, c, personaId, chiudi, fatto, sospendi }
       <p className="gd-sotto">Se scrivi anche com’è fatta (gocce, compresse, sciroppo…), al passo dopo l’unità è già proposta.</p></> },
     unita: { k: 'unita', nome: 'Unità', titolo: 'In cosa si conta?', ok: b.unita ? null : 'Scegli in cosa si conta.', corpo: <>
       <Scelte nome="In cosa si conta" val={b.unita} scegli={(k) => metti({ unita: k })}
-        opz={[...UNITA.filter((u) => u.k === unitaProposta).map((u) => ({ ...u, s: 'proposta dal nome', gruppo: 'Proposta' })), ...UNITA.filter((u) => u.k !== unitaProposta)]} />
+        opz={[...UNITA.filter((u) => u.k === proposta).map((u) => ({ ...u, s: f ? 'da com’è scritta la medicina' : 'proposta dal nome', gruppo: 'Proposta' })), ...UNITA.filter((u) => u.k !== proposta)]} />
       <p className="gd-sotto">Si chiede una volta sola: da qui in poi ogni quantità è in {unitaNota(b.unita)?.k ?? 'questa unità'}, anche nelle scorte.</p></> },
     come: { k: 'come', nome: 'Come', titolo: 'Come si prende?', ok: okCome(), corpo:
       <CorpoCome c={c} f={{ id: f?.id ?? '_' }} v={b} aperta={!f} metti={(x) => setB((v) => {

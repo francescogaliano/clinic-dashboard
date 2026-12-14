@@ -118,7 +118,7 @@ export const unitaNota = (u: string) => { const x = u.trim().toLowerCase(); retu
 export function unitaDalNome(t: string): string | undefined {
   const x = t.toLowerCase();
   const p: [RegExp, string][] = [[/gocc/, 'gocce'], [/compress|cpr\b/, 'compresse'], [/capsul|cps\b/, 'capsule'], [/bustin|granulato|polvere/, 'bustine'],
-    [/flaconcin|flacone monodose/, 'flaconcini'], [/sciropp|sospensione orale|soluzione orale/, 'ml'], [/iniett|fial|siring|penna/, 'fiale'], [/spray|inalat|aerosol/, 'spruzzi'], [/cerott/, 'cerotti'],
+    [/sciropp|sospensione orale|soluzione orale/, 'ml'], [/flacon/, 'flaconcini'], [/iniett|fial|siring|penna/, 'fiale'], [/spray|inalat|aerosol/, 'spruzzi'], [/cerott/, 'cerotti'],
     [/supposte/, 'supposte'], [/crema|pomata|gel\b|unguento/, 'applicazioni']];
   return p.find(([r]) => r.test(x))?.[1];
 }
