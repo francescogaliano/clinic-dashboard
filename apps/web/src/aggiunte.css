@@ -2538,3 +2538,6 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .md-bis-regola small{display:block; margin-top:3px; font-size:12.5px; color:var(--ink-2)}
 .md-bis-regola.att{border:1px solid color-mix(in srgb, var(--male) 55%, transparent)}
 .md-bis-regola small.att{color:var(--male); font-weight:600}
+.og-pa-azioni{display:flex; align-items:center; gap:16px; margin-top:12px; flex-wrap:wrap}
+.og-pa-si{padding:9px 16px; border-radius:12px; border:0; background:var(--ink); color:var(--paper); font:inherit; font-weight:600}
+.og-passata{padding:12px 14px}
