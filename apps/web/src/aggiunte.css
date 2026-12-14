@@ -2572,3 +2572,4 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .cd-lati button{flex:1; min-height:42px; border-radius:10px; border:0; background:none; color:var(--ink-2); font:inherit; font-weight:600}
 .cd-lati button.on{background:var(--ink); color:var(--paper)}
 .cd-indietro{align-self:flex-start}
+.ds-s-togli{flex:none; width:32px; height:32px; margin-left:6px; border-radius:50%; border:1px solid var(--line); background:none; color:var(--ink-3); font-size:13px}

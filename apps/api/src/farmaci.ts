@@ -37,7 +37,7 @@ type RigaFarmaco = {
   modo: Farmaco['modo']; giorni: string; giorno_mese: number | null; ogni: number | null; ciclo_si: number | null; ciclo_no: number | null; dopo_id: string | null; dopo_giorni: number;
   bisogno_se: string; bisogno_max: number | null; bisogno_per: Farmaco['bisogno_per']; bisogno_ore: number | null;
 };
-type RigaFase = { id: string; farmaco_id: string; dal: string; dose: string; freq: string; nota: string; font_id: string | null; sospesa: number; causa: string };
+type RigaFase = { id: string; farmaco_id: string; dal: string; dose: string; freq: string; nota: string; font_id: string | null; sospesa: number; causa: string; come: string };
 
 async function caricaFarmaci(db: D1Database, personaId: string, soloId?: string): Promise<Farmaco[]> {
   const f = soloId ? ' AND f.id = ?' : '';
@@ -53,6 +53,7 @@ async function caricaFarmaci(db: D1Database, personaId: string, soloId?: string)
   for (const r of (fasi?.results ?? []) as RigaFase[]) {
     fasiDi.set(r.farmaco_id, [...(fasiDi.get(r.farmaco_id) ?? []), {
       id: r.id, dal: r.dal, dose: r.dose, freq: r.freq, nota: r.nota, origine_id: r.font_id, sospesa: Boolean(r.sospesa), causa: r.causa,
+      come: r.come ? (JSON.parse(r.come) as Fase['come']) : null,
     }]);
   }
   return ((base?.results ?? []) as RigaFarmaco[]).map((r) => ({
@@ -239,11 +240,12 @@ farmaci.post('/farmaci/:id/fasi', limiteJson, async (c) => {
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const f = d.data;
   if (f.origine_id && !(await dellaPersona(c.env.DB, 'eventi', f.origine_id, acc.personaId))) return c.json({ errore: 'Visita non valida' }, 400);
+  if (f.come?.dopo_id && (f.come.dopo_id === farmacoId || !(await dellaPersona(c.env.DB, 'farmaci', f.come.dopo_id, acc.personaId)))) return c.json({ errore: 'Medicina collegata non valida' }, 400);
   const id = nuovoId('fs');
   try {
     await c.env.DB.batch([
-      c.env.DB.prepare('INSERT INTO farmaci_fasi (id, farmaco_id, dal, dose, freq, nota, font_id, sospesa, causa) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .bind(id, farmacoId, f.dal, f.dose, f.freq, f.nota, f.origine_id, f.sospesa ? 1 : 0, f.causa),
+      c.env.DB.prepare('INSERT INTO farmaci_fasi (id, farmaco_id, dal, dose, freq, nota, font_id, sospesa, causa, come) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(id, farmacoId, f.dal, f.dose, f.freq, f.nota, f.origine_id, f.sospesa ? 1 : 0, f.causa, f.come ? JSON.stringify(f.come) : ''),
       voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: 'fasi/' + id }),
     ]);
   } catch (e) {
@@ -279,7 +281,7 @@ farmaci.post('/farmaci/:id/programma', limiteJson, async (c) => {
   return c.json(agg, 201);
 });
 
-const COLONNE_FASE = { dal: 'dal', dose: 'dose', freq: 'freq', nota: 'nota', origine_id: 'font_id', sospesa: 'sospesa', causa: 'causa' } as const;
+const COLONNE_FASE = { dal: 'dal', dose: 'dose', freq: 'freq', nota: 'nota', origine_id: 'font_id', sospesa: 'sospesa', causa: 'causa', come: 'come' } as const;
 
 farmaci.patch('/fasi/:id', limiteJson, async (c) => {
   const id = c.req.param('id');
@@ -289,11 +291,12 @@ farmaci.patch('/fasi/:id', limiteJson, async (c) => {
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const m = d.data;
   if (m.origine_id && !(await dellaPersona(c.env.DB, 'eventi', m.origine_id, acc.personaId))) return c.json({ errore: 'Visita non valida' }, 400);
+  if (m.come?.dopo_id && (m.come.dopo_id === acc.farmacoId || !(await dellaPersona(c.env.DB, 'farmaci', m.come.dopo_id, acc.personaId)))) return c.json({ errore: 'Medicina collegata non valida' }, 400);
   const campi = (Object.keys(COLONNE_FASE) as (keyof typeof COLONNE_FASE)[]).filter((k) => m[k] !== undefined);
   try {
     await c.env.DB.batch([
       c.env.DB.prepare(`UPDATE farmaci_fasi SET ${campi.map((k) => `${COLONNE_FASE[k]} = ?`).join(', ')} WHERE id = ?`)
-        .bind(...campi.map((k) => (k === 'sospesa' ? (m.sospesa ? 1 : 0) : (m[k] ?? null))), id),
+        .bind(...campi.map((k) => (k === 'sospesa' ? (m.sospesa ? 1 : 0) : k === 'come' ? (m.come ? JSON.stringify(m.come) : '') : (m[k] ?? null))), id),
       voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'fasi/' + id }),
     ]);
   } catch (e) {

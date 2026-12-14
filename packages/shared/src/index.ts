@@ -686,7 +686,12 @@ export const Sospensione = z.object({ data: DataIso, motivo: Testo(300).default(
  * Fase: uno scalino di dosaggio, valido dalla sua data fino al successivo.
  * Due fasi con la stessa data non possono esistere (vincolo del database).
  */
+/** 0032: il ritmo di un cambio di dose (gli stessi campi della medicina). null = resta quello di prima. */
+export const ComeFase = CampiFarmaco.pick({ modo: true, giorni: true, giorno_mese: true, ogni: true, ciclo_si: true, ciclo_no: true, dopo_id: true,
+  dopo_giorni: true, bisogno_se: true, bisogno_max: true, bisogno_per: true, bisogno_ore: true, orari: true });
+export type ComeFase = z.infer<typeof ComeFase>;
 const CampiFase = z.object({
+  come: ComeFase.nullable(),
   dal: DataIso,
   dose: Testo(100),
   freq: Testo(100),
@@ -700,6 +705,7 @@ export const NuovaFase = CampiFase.extend({
   freq: CampiFase.shape.freq.default(''),
   nota: CampiFase.shape.nota.default(''),
   origine_id: CampiFase.shape.origine_id.default(null),
+  come: CampiFase.shape.come.default(null),
   sospesa: CampiFase.shape.sospesa.default(false),
   causa: CampiFase.shape.causa.default(''),
 });
@@ -716,6 +722,9 @@ export const ModificaFase = CampiFase.partial().refine((m) => Object.keys(m).len
 export const Fase = z.object({
   id: z.string(), dal: z.string(), dose: z.string(), freq: z.string(), nota: z.string(),
   origine_id: z.string().nullable(), sospesa: z.boolean(), causa: z.string(),
+  come: z.object({ modo: z.enum(MODI_FARMACO), giorni: z.array(z.string()), giorno_mese: z.number().nullable(), ogni: z.number().nullable(), ciclo_si: z.number().nullable(),
+    ciclo_no: z.number().nullable(), dopo_id: z.string().nullable(), dopo_giorni: z.number(), bisogno_se: z.string(), bisogno_max: z.number().nullable(),
+    bisogno_per: z.enum(['', 'giorno', 'settimana']), bisogno_ore: z.number().nullable(), orari: z.array(z.string()) }).nullable(),
 });
 export type Fase = z.infer<typeof Fase>;
 

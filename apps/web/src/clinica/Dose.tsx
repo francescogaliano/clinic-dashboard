@@ -5,6 +5,7 @@
  * con la sua data: la dose di prima resta nella storia. Solo le regole scritte dal medico, ricopiate:
  * Quadro non calcola né consiglia dosi (regola 5).
  */
+import { chiedi } from './Conferma';
 import { useState, type ReactNode } from 'react';
 import type { Farmaco, Fase } from '@quadro/shared';
 import { corto, oggiIso } from './comuni';
@@ -15,7 +16,7 @@ import type { Dati } from './dati';
 type Ctx = { d: Dati; esegui: (p: Promise<unknown>) => Promise<void> };
 import { FoglioBasso } from './Telefono';
 import { Scelte, Testo } from './Guidato';
-import { comeSiPrende, faseIl, MOMENTI, nomeOra } from './scorte';
+import { comeSiPrende, faseIl, MOMENTI, nomeOra, comeIl } from './scorte';
 
 const piu = (n: number, da = oggiIso()) => { const t = new Date(`${da}T12:00:00`); t.setDate(t.getDate() + n); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
 const lungo = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'long' });
@@ -40,8 +41,8 @@ function Righe({ righe, aperta, apri }: { righe: Riga[]; aperta: string | null; 
 
 /* --------------------------------------------------- come si prende */
 type Come = Pick<Farmaco, 'modo' | 'giorni' | 'giorno_mese' | 'ogni' | 'ciclo_si' | 'ciclo_no' | 'dopo_id' | 'dopo_giorni' | 'bisogno_se' | 'bisogno_max' | 'bisogno_per' | 'bisogno_ore' | 'orari'>;
-const comeDi = (f: Farmaco): Come => ({ modo: f.modo, giorni: f.giorni, giorno_mese: f.giorno_mese, ogni: f.ogni, ciclo_si: f.ciclo_si, ciclo_no: f.ciclo_no, dopo_id: f.dopo_id, dopo_giorni: f.dopo_giorni ?? 1,
-  bisogno_se: f.bisogno_se, bisogno_max: f.bisogno_max, bisogno_per: f.bisogno_per, bisogno_ore: f.bisogno_ore, orari: f.orari });
+const comeDi = (f0: Farmaco): Come => { const f = comeIl(f0); return { modo: f.modo, giorni: f.giorni, giorno_mese: f.giorno_mese, ogni: f.ogni, ciclo_si: f.ciclo_si, ciclo_no: f.ciclo_no, dopo_id: f.dopo_id, dopo_giorni: f.dopo_giorni ?? 1,
+  bisogno_se: f.bisogno_se, bisogno_max: f.bisogno_max, bisogno_per: f.bisogno_per, bisogno_ore: f.bisogno_ore, orari: f.orari  }; };
 /* 14/12/2026 (mockup Ord1–Ord3): tre gruppi, il ritmo dal più frequente al meno, «legata a un'altra» una voce sola, icone */
 const FORME: { k: string; t: string; s: string; ico: string; gruppo: string }[] = [
   { k: '', t: 'Ogni giorno', s: 'mattina, pranzo, sera o un orario', ico: '☀️', gruppo: 'Con un ritmo · dal più frequente' },
@@ -142,7 +143,7 @@ export function FoglioDose({ f, c, chiudi, scalare, correggi }: { f: Farmaco; c:
   const [invio, setInvio] = useState(false);
   const metti = (x: Partial<Come>) => setCome((v) => ({ ...v, ...x }));
   const dose = scritta.trim() || (quanto ? `${quanto} ${unitaPer(quanto, unita)}` : '');
-  const finta = { ...f, ...come } as Farmaco;
+  const finta = { ...f, ...come, fasi: [] } as Farmaco;
   const comeTesto = comeSiPrende(finta, c.d.farmaci);
   const cambiaCome = JSON.stringify(come) !== JSON.stringify(comeDi(f));
   async function salva() {
@@ -156,8 +157,9 @@ export function FoglioDose({ f, c, chiudi, scalare, correggi }: { f: Farmaco; c:
         await c.esegui((async () => {
           const nuovaFreq = cambiaCome ? comeTesto : undefined;
           /* si corregge il passo di oggi se c'è, altrimenti la medicina stessa */
-          if (ora) { const m = { ...(dose ? { dose } : {}), ...(nuovaFreq ? { freq: nuovaFreq } : {}) }; if (Object.keys(m).length) await azioni.modifica('fasi', ora.id, m); }
-          const mf = { ...(cambiaCome ? come : {}), ...(!ora && dose ? { dose } : {}), ...(!ora && nuovaFreq ? { freq: nuovaFreq } : {}) };
+          /* 0032: il ritmo si corregge dove sta, nel cambio in vigore oggi; senza cambi, sulla medicina */
+          if (ora) { const m = { ...(dose ? { dose } : {}), ...(nuovaFreq ? { freq: nuovaFreq, come } : {}) }; if (Object.keys(m).length) await azioni.modifica('fasi', ora.id, m); }
+          const mf = { ...(cambiaCome && !ora ? come : {}), ...(!ora && dose ? { dose } : {}), ...(!ora && nuovaFreq ? { freq: nuovaFreq } : {}) };
           if (Object.keys(mf).length) await azioni.modifica('farmaci', f.id, mf);
         })());
         chiudi();
@@ -167,8 +169,9 @@ export function FoglioDose({ f, c, chiudi, scalare, correggi }: { f: Farmaco; c:
     if (f.fasi.some((x) => x.dal === dal)) { setErrore(`C’è già un cambio il ${corto(dal)}: scegli un altro giorno, o correggi quello dalla storia.`); setAperta('dal'); return; }
     setInvio(true); setErrore(undefined);
     try {
-      if (cambiaCome) await azioni.modifica('farmaci', f.id, { ...come, ...(come.modo === 'una_volta' ? { dal, fine: dal } : {}) });
-      await c.esegui(azioni.nuovaFase(f.id, { dal, dose: dose || ora?.dose || f.dose, freq: cambiaCome ? comeTesto : ora?.freq || f.freq || comeTesto, nota: nota.trim() }));
+      /* 0032: il ritmo nuovo vale dal giorno del cambio, non da subito (prima si scriveva sulla medicina) */
+      if (cambiaCome && come.modo === 'una_volta') await azioni.modifica('farmaci', f.id, { dal, fine: dal });
+      await c.esegui(azioni.nuovaFase(f.id, { dal, dose: dose || ora?.dose || f.dose, freq: cambiaCome ? comeTesto : ora?.freq || f.freq || comeTesto, nota: nota.trim(), ...(cambiaCome ? { come } : {}) }));
       chiudi();
     } catch (x) { setErrore(messaggio(x)); } finally { setInvio(false); }
   }
@@ -266,7 +269,7 @@ export function FoglioScalare({ f, c, chiudi }: { f: Farmaco; c: Ctx; chiudi: ()
 }
 
 /* --------------------------------------------------- storia della dose */
-export function StoriaDose({ f, fasi }: { f: Farmaco; fasi: Fase[] }) {
+export function StoriaDose({ f, fasi, c }: { f: Farmaco; fasi: Fase[]; c?: Ctx }) {
   const oggi = oggiIso();
   const ora = faseIl(f, oggi);
   const voci = [...(f.dose.trim() || !fasi.length ? [{ id: 'inizio', dal: f.dal, dose: f.dose, freq: f.freq, sospesa: false, causa: '', nota: '' }] : []), ...fasi]
@@ -274,13 +277,24 @@ export function StoriaDose({ f, fasi }: { f: Farmaco; fasi: Fase[] }) {
   return (
     <div className="ds-storia">
       {f.fine && <div className={`ds-s ${f.fine > oggi ? 'poi' : 'prima'} fine`}><i aria-hidden="true" /><span className="ds-s-d">{corto(f.fine)}</span><span className="ds-s-t"><b>basta</b><small>fine programmata</small></span></div>}
-      {[...voci].reverse().map((x) => (
+      {[...voci].reverse().map((x) => {
+        /* 14/12/2026 (Francesco): un cambio si può togliere, con una conferma che dice da dove viene (anche se l'ha deciso una visita) */
+        const fase = fasi.find((y) => y.id === x.id);
+        const togli = c && fase ? () => {
+          const vis = fase.origine_id ? c.d.eventi.find((e) => e.id === fase.origine_id) : undefined;
+          const prima = voci.filter((y) => y.id !== x.id && (y.dal ?? '') <= (x.dal ?? '')).at(-1);
+          void chiedi(`Togliere il cambio del ${corto(fase.dal)}?`, [vis ? `Era stato deciso nella visita «${vis.tit}» del ${corto(vis.data)}: la visita resta, si toglie solo questo cambio.` : 'Si toglie solo questo cambio.',
+            prima ? `Dal ${corto(fase.dal)} vale di nuovo: ${prima.dose || '—'}${prima.freq ? `, ${prima.freq}` : ''}.` : ''].filter(Boolean).join('\n\n'), { si: 'Togli il cambio', rosso: true })
+            .then((ok) => { if (ok) void c.esegui(azioni.eliminaFase(fase.id)); });
+        } : undefined;
+        return (
         <div key={x.id} className={`ds-s ${x.stato}`}>
           <i aria-hidden="true" />
           <span className="ds-s-d">{x.dal ? corto(x.dal) : '—'}</span>
           <span className="ds-s-t"><b>{x.sospesa ? `⏸ pausa${x.causa ? ` (${x.causa})` : ''}` : x.dose || '—'}</b>{(x.freq || x.nota) && <small>{[x.freq, x.nota].filter(Boolean).join(' · ')}</small>}</span>
           {x.stato === 'adesso' && <em>adesso</em>}
-        </div>))}
+          {togli && <button type="button" className="ds-s-togli" onClick={togli} aria-label={`Togli il cambio del ${corto(x.dal ?? '')}`}>✕</button>}
+        </div>); })}
     </div>
   );
 }

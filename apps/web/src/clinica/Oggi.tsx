@@ -18,7 +18,7 @@ import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from
 import type { Farmaco, Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto, gg, oggiIso } from './comuni';
 import { azioni } from './dati';
-import { autonomia, comeSiPrende, doseIl, previsteIl, residuo } from './scorte';
+import { autonomia, comeIl, comeSiPrende, doseIl, previsteIl, residuo } from './scorte';
 import { titoloDoc } from './Documenti';
 import { ORIZZONTE, frase, inFila, type Cosa, type Stato } from './oggi';
 import type { Comuni } from './Quadro';
@@ -302,7 +302,7 @@ function Dose5W({ cosa, c }: { cosa: Extract<Cosa, { tipo: 'dose' }>; c: Props }
 function Medicine({ d, esegui, puoScrivere, vai, dosi }: Props & { dosi: { f: Farmaco; ora: string; presa: boolean }[] }) {
   /* 14/12/2026: «al bisogno» solo se è scritto così. Una medicina «ogni giorno» senza l'ora scritta non è al bisogno:
      va fra quelle senza orario, con la sua cadenza (prima finivano tutte in «al bisogno», in produzione) */
-  const attive = d.farmaci.filter((f) => !f.sospeso && (!f.fine || f.fine >= oggiIso()));
+  const attive = d.farmaci.filter((f) => !f.sospeso && (!f.fine || f.fine >= oggiIso())).map((f) => comeIl(f));
   const alBisogno = (f: Farmaco) => f.modo === 'bisogno' || /bisogno|se serve|al occorrenza|all'occorrenza|all’occorrenza/i.test(f.freq);
   const bisogno = attive.filter(alBisogno);
   const senzaOra = attive.filter((f) => !alBisogno(f) && !f.orari.length);

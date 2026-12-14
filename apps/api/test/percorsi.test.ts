@@ -217,3 +217,22 @@ describe('una medicina insieme a un\'altra (0031)', () => {
     expect((await c.post(`/api/persone/${p.id}/farmaci`, { nome: 'X', modo: 'dopo', dopo_id: a.id, dopo_giorni: 9, orari: ['08:00'] })).status).toBe(400);
   });
 });
+
+describe('il ritmo in un cambio di dose (0032)', () => {
+  it('si salva nel cambio, si toglie, e la medicina collegata deve essere della stessa persona', async () => {
+    const { c, p } = await prepara('ritmo@esempio.it', '1940-01-01');
+    const a = (await (await c.post(`/api/persone/${p.id}/farmaci`, { nome: 'Reumaflex', modo: 'giorni', giorni: ['lun'], orari: ['08:00'] })).json()) as { id: string };
+    const b = (await (await c.post(`/api/persone/${p.id}/farmaci`, { nome: 'Folina', orari: ['08:00'] })).json()) as { id: string };
+    const come = { modo: 'dopo', giorni: [], giorno_mese: null, ogni: null, ciclo_si: null, ciclo_no: null, dopo_id: a.id, dopo_giorni: 0, bisogno_se: '', bisogno_max: null, bisogno_per: '', bisogno_ore: null, orari: ['08:00'] };
+    expect((await c.post(`/api/farmaci/${b.id}/fasi`, { dal: '2026-12-15', dose: '1 compressa', come })).status).toBe(201);
+    const f = (await (await c.get(`/api/persone/${p.id}/farmaci`)).json()) as { id: string; modo: string; fasi: { id: string; come: { dopo_giorni: number } | null }[] }[];
+    const fb = f.find((x) => x.id === b.id)!;
+    expect(fb.modo).toBe(''); // la medicina resta com'era: il ritmo nuovo è nel cambio
+    expect(fb.fasi[0]!.come?.dopo_giorni).toBe(0);
+    expect((await c.post(`/api/farmaci/${b.id}/fasi`, { dal: '2026-12-15', dose: 'x' })).status).toBe(409);
+    const { c: c2, p: p2 } = await prepara('altra@esempio.it', '1940-01-01');
+    const z2 = (await (await c2.post(`/api/persone/${p2.id}/farmaci`, { nome: 'X', orari: ['08:00'] })).json()) as { id: string };
+    expect((await c2.post(`/api/farmaci/${z2.id}/fasi`, { dal: '2026-12-16', dose: 'x', come: { ...come, dopo_id: a.id } })).status).toBe(400);
+    expect((await c.del(`/api/fasi/${fb.fasi[0]!.id}`)).status).toBe(200);
+  });
+});

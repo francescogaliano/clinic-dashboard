@@ -20,6 +20,15 @@ export function doseIl(f: Pick<Farmaco, 'fasi' | 'dose' | 'freq'>, iso: string) 
   return { dose: u?.dose || f.dose, freq: u?.freq || f.freq, sospesa: Boolean(u?.sospesa), fase: u };
 }
 
+/**
+ * Il ritmo in vigore in un giorno (0032): quello dell'ultimo cambio fino a quel giorno che lo ha scritto, altrimenti quello
+ * della medicina. Così un ritmo nuovo «dal 15/12» vale dal 15/12, e i giorni prima restano come erano.
+ */
+export function comeIl<F extends Farmaco>(f: F, iso: string = oggiIso()): F {
+  const u = f.fasi.filter((x) => x.dal && x.dal <= iso && x.come).sort((a, b) => (a.dal < b.dal ? -1 : 1)).at(-1);
+  return u?.come ? { ...f, ...u.come, giorni: u.come.giorni as F['giorni'] } : f;
+}
+
 /** Dentro un tratto sospeso temporaneamente (fase con sospesa=true) non ci sono dosi previste. */
 function interrottaIl(f: Farmaco, iso: string): boolean {
   return Boolean(faseIl(f, iso)?.sospesa);
@@ -49,7 +58,8 @@ function giornoSi(f: Farmaco, iso: string, tutti?: Farmaco[], prof = 0): boolean
 }
 
 /** Orari previsti in un giorno (AAAA-MM-GG). `tutti`: le altre medicine, per «il giorno dopo un'altra». */
-export function previsteIl(f: Farmaco, iso: string, tutti?: Farmaco[], prof = 0): string[] {
+export function previsteIl(f0: Farmaco, iso: string, tutti?: Farmaco[], prof = 0): string[] {
+  const f = comeIl(f0, iso);
   if (f.sospeso || !f.orari.length || f.modo === 'bisogno') return [];
   if (f.dal && iso < f.dal) return [];
   if (f.fine && iso > f.fine) return [];
@@ -66,7 +76,8 @@ const DETTO: Record<string, string> = { '08:00': 'la mattina', '13:00': 'a pranz
 export const nomeOra = (o: string) => { const m = MOMENTI.find((x) => x[2] === o); return m ? `${m[1]} (${o})` : o; };
 const orariDetti = (orari: string[]) => orari.map((o) => (DETTO[o] ? `${DETTO[o]} (${o})` : `alle ${o}`)).join(' e ');
 
-export function comeSiPrende(f: Farmaco, tutti: Farmaco[] = []): string {
+export function comeSiPrende(f0: Farmaco, tutti: Farmaco[] = [], iso: string = oggiIso()): string {
+  const f = comeIl(f0, iso);
   const ore = f.orari.length ? `, ${orariDetti(f.orari)}` : '';
   const nomi: Record<string, string> = { lun: 'lunedì', mar: 'martedì', mer: 'mercoledì', gio: 'giovedì', ven: 'venerdì', sab: 'sabato', dom: 'domenica' };
   switch (f.modo) {

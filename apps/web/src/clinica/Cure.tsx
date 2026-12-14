@@ -15,7 +15,7 @@ import type { Comuni } from './Quadro';
 import { azioni } from './dati';
 import { FoglioDose, FoglioScalare, StoriaDose } from './Dose';
 import { Scalini } from './Binario';
-import { autonomia, comeSiPrende, dosiPreviste, faseIl, giorniIndietro, previsteIl, residuo } from './scorte';
+import { autonomia, comeIl, comeSiPrende, dosiPreviste, faseIl, giorniIndietro, previsteIl, residuo } from './scorte';
 
 /** Dose in vigore OGGI: lo scalino con data fino a oggi (quelli futuri di un programma a scalare non ancora), o quella iniziale. */
 function doseCorrente(f: Farmaco) {
@@ -112,7 +112,7 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
   const r = residuo(f, d.dosi), aut = autonomia(f, d.dosi);
   const bassa = !f.sospeso && aut !== null && aut <= 7;
   const cur = doseCorrente(f);
-  const fisso = f.orari.length > 0;
+  const fisso = comeIl(f).orari.length > 0;
   const origine = f.origine_id ? d.eventi.find((e) => e.id === f.origine_id) : null;
   const fasi = [...f.fasi].sort((a, b) => (a.dal < b.dal ? -1 : 1));
   const prossima = fasi.find((x) => x.dal > oggiIso());
@@ -195,7 +195,7 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
               : <i key={x.g} style={{ height: `${x.prese ? 20 + (x.prese / maxUsi) * 80 : 6}%` }} className={x.prese ? 'si' : ''} title={`${corto(x.g)}: ${x.prese}`} />)}
           </div>
           <div className="md-30-leg">{fisso ? <><span><i className="si" /> tutte segnate</span><span><i className="meta" /> in parte</span><span><i /> nessuna</span></> : <span>un’asta per giorno: più è alta, più volte è stata presa</span>}</div>
-          {!fisso && (f.modo === 'bisogno' || f.bisogno_max != null) && <RegolaBisogno f={f} mie={mie} />}
+          {!fisso && (comeIl(f).modo === 'bisogno' || comeIl(f).bisogno_max != null) && <RegolaBisogno f={comeIl(f)} mie={mie} />}
           {puoScrivere && !fisso && <button type="button" className="og-prim md-segna" onClick={() => void esegui(azioni.presa(f.id, oggiIso(), `bisogno${Date.now()}`))}>＋ Segna che l’ha presa adesso</button>}
         </section>
       )}
@@ -211,7 +211,7 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
 
       <Parte ico="📈" tit="Storia della dose" col="var(--terapia)" n={fasi.length} max={6} vuoto="La dose non è mai cambiata."
         azione={puoScrivere && !f.sospeso ? ['✎ Cambia', () => setDose('cambia')] : null}>
-        <StoriaDose f={f} fasi={fasi} />
+        <StoriaDose f={f} fasi={fasi} c={puoScrivere ? c : undefined} />
       </Parte>
 
       <Parte ico="🧭" tit="Da dove nasce" col="var(--imaging)" azione={puoScrivere ? ['Cambia', () => modifica('farmaci', f.id)] : null}>
@@ -255,7 +255,7 @@ function Scheda({ f, c, aperta, apri, nelPannello }: { f: Farmaco; c: Comuni; ap
   const cur = doseCorrente(f);
   const sotto = [cur.testo, f.perche].filter(Boolean).join(' — ');
   const origine = f.origine_id ? d.eventi.find((e) => e.id === f.origine_id) : null;
-  const fisso = f.orari.length > 0;
+  const fisso = comeIl(f).orari.length > 0;
   const dl: [string, string][] = [];
   if (f.perche) dl.push(['A cosa serve', f.perche]);
   if (!cur.interrotta && cur.dose) dl.push(['Dose attuale', cur.dose]);
