@@ -4,6 +4,7 @@
  * In modifica si inviano SOLO i campi cambiati (l'API non accetta predefiniti
  * nelle modifiche parziali). La risposta valida è quella del server.
  */
+import { CosaDopo } from './CosaDopo';
 import { chiedi as chiediConferma } from './Conferma';
 import { SceltaOrigini } from './Origini';
 import { Guidato, GUIDATI } from './Guidato';
@@ -215,15 +216,6 @@ function origini(v: Valori): string[] {
  * cosa è successo o c'è da fare. Se i passi vengono da percorsi diversi, lì i percorsi si
  * uniscono. cosa = riunisci:<radice del percorso, o vuoto>, id = passo da cui si parte.
  */
-const COSA_NASCE: [string, string, string, string][] = [
-  ['sentito', '✉️', 'Ho sentito il medico', 'per email, telefono, messaggio o video'],
-  ['evento', '🏥', 'Una visita fatta', 'con il suo referto'],
-  ['agenda-visita', '📅', 'Una visita da prenotare', 'un controllo, uno specialista'],
-  ['agenda-sentire', '📞', 'Sentire il medico', 'da fare: telefonata, messaggio o email, per esempio per dargli i risultati'],
-  ['agenda-esame', '🔬', 'Un esame da fare', 'prescritto dopo questi passi'],
-  ['farmaco', '💊', 'Una medicina', 'iniziata o cambiata dopo questi passi'],
-  ['nota', '📝', 'Una nota', 'per ricordare cosa è venuto fuori'],
-];
 function Riunisci({ richiesta, d, chiudi, cambia }: Props) {
   // id: il passo da cui si parte (o più passi, separati da virgole: da «Collega a un altro percorso»)
   const [scelti, setScelti] = useState<string[]>(richiesta.id ? richiesta.id.split(',').filter(Boolean) : []);
@@ -239,15 +231,8 @@ function Riunisci({ richiesta, d, chiudi, cambia }: Props) {
         {n > 1 && <Confluenza ev={ev} />}
         <h3 className="pp-h">Nasce da{n ? ` · ${n}` : ''}</h3>
         <SceltaOrigini d={d} scelti={scelti} metti={setScelti} escludi={null} data={null} />
-        <h3 className="pp-h">Cos'è successo, o cosa c'è da fare?</h3>
-        <div className="pp-scelte">
-          {COSA_NASCE.map(([k, ico, eti, sub]) => (
-            <button key={k} type="button" disabled={!n} onClick={() => vai(k)}>
-              <span className="pp-ico" aria-hidden="true">{ico}</span><span><b>{eti}</b><small>{sub}</small></span><span className="pp-vai" aria-hidden="true">›</span>
-            </button>
-          ))}
-        </div>
-        {!n && <p className="sis-nota" style={{ marginTop: 8 }}>Scegli prima almeno un passo da cui nasce.</p>}
+        <h3 className="pp-h">Cosa viene dopo?</h3>
+        {n ? <CosaDopo vai={vai} partenza="fatto" /> : <p className="sis-nota" style={{ marginTop: 8 }}>Scegli prima almeno un passo da cui nasce.</p>}
       </div>
       <div className="mfoot" />
     </>
@@ -286,11 +271,14 @@ function iniziali(cosa: string, d: Dati): { tipo: string; v: Valori } {
   if (cosa === 'da-visita' || cosa === 'da-esame') return { tipo: 'agenda', v: { tipo: cosa === 'da-visita' ? 'visita' : 'esame', tit: '', aree: [] } };
   if (cosa.startsWith('nasce:')) {
     /* da «Riunisci passi»: nasce:<cosa>:<id,id,…> — origini e aree dai passi scelti */
-    const [, che, lista = ''] = cosa.split(':');
+    const [, che = '', lista = ''] = cosa.split(':');
     const ids = lista.split(',').filter(Boolean);
     const aree = [...new Set(ids.flatMap((id) => d.eventi.find((e) => e.id === id)?.aree ?? []))];
     const origini = { origine_id: ids[0] ?? null, anche_da: ids.slice(1), aree };
-    if (che === 'sentito') return { tipo: 'eventi', v: { tipo: 'visita', modalita: 'email', tit: 'Sentito il medico', data: oggi, ...origini } };
+    if (che === 'sentito' || che.startsWith('sentito-')) return { tipo: 'eventi', v: { tipo: 'visita', modalita: che.slice(8) || 'telefono', tit: 'Sentito il medico', data: oggi, ...origini } };
+    if (che === 'esame' || che === 'imaging') return { tipo: 'eventi', v: { tipo: che, data: oggi, ...origini } };
+    if (che === 'agenda-promemoria') return { tipo: 'agenda', v: { tipo: 'altro', tit: '', ...origini } };
+    if (che === 'agenda-imaging') return { tipo: 'agenda', v: { tipo: 'imaging', tit: '', ...origini } };
     if (che === 'agenda-sentire') return { tipo: 'agenda', v: { tipo: 'sentire', tit: 'Sentire il medico', ...origini } };
     if (che === 'agenda-visita' || che === 'agenda-esame') return { tipo: 'agenda', v: { tipo: che === 'agenda-visita' ? 'visita' : 'esame', tit: '', ...origini } };
     // una medicina nasce da un passo solo (il primo scelto)

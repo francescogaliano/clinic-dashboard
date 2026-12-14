@@ -59,11 +59,18 @@ export function previsteIl(f: Farmaco, iso: string, tutti?: Farmaco[], prof = 0)
 }
 
 /** Come si prende, in parole: «lun, mer, ven alle 08:00», «il 1 del mese», «al bisogno, se…». Solo le regole scritte. */
+/** I momenti della giornata, con l'orario preimpostato (14/12/2026, mockup Ord2): si salva l'orario, si mostra il momento se coincide. */
+export const MOMENTI: [string, string, string][] = [['🌅', 'Mattina', '08:00'], ['🍽️', 'Pranzo', '13:00'], ['🌆', 'Sera', '20:00'], ['🌙', 'Prima di dormire', '22:30']];
+const DETTO: Record<string, string> = { '08:00': 'la mattina', '13:00': 'a pranzo', '20:00': 'la sera', '22:30': 'prima di dormire' };
+/** «Pranzo (13:00)» per un orario che è un momento, altrimenti l'orario. */
+export const nomeOra = (o: string) => { const m = MOMENTI.find((x) => x[2] === o); return m ? `${m[1]} (${o})` : o; };
+const orariDetti = (orari: string[]) => orari.map((o) => (DETTO[o] ? `${DETTO[o]} (${o})` : `alle ${o}`)).join(' e ');
+
 export function comeSiPrende(f: Farmaco, tutti: Farmaco[] = []): string {
-  const ore = f.orari.length ? ` alle ${f.orari.join(' e ')}` : '';
+  const ore = f.orari.length ? `, ${orariDetti(f.orari)}` : '';
   const nomi: Record<string, string> = { lun: 'lunedì', mar: 'martedì', mer: 'mercoledì', gio: 'giovedì', ven: 'venerdì', sab: 'sabato', dom: 'domenica' };
   switch (f.modo) {
-    case 'giorni': return f.giorni.length === 1 ? `ogni settimana, il ${nomi[f.giorni[0]!]}${ore}` : `ogni ${f.giorni.map((g) => nomi[g] ?? g).join(', ')}${ore}`;
+    case 'giorni': if (!f.giorni.length) return `giorni da scegliere${ore}`; return f.giorni.length === 1 ? `ogni settimana, il ${nomi[f.giorni[0]!]}${ore}` : `ogni ${f.giorni.map((g) => nomi[g] ?? g).join(', ')}${ore}`;
     case 'mese': return `una volta al mese, il ${f.giorno_mese}${ore}`;
     case 'ogni': return `ogni ${f.ogni} giorni${ore}`;
     case 'ciclo': return `a cicli: ${f.ciclo_si} giorni sì, ${f.ciclo_no} no${ore}`;

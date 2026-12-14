@@ -12,6 +12,7 @@
  *   → dettagli chiusi: modifiche a pezzi, ognuna con i suoi controlli; il modulo intero solo come link.
  * Regola 5: i valori si mostrano come stampati, senza colori o giudizi; l'intervallo è quello del referto.
  */
+import { CosaDopo } from './CosaDopo';
 import { testoElimina } from './elimina';
 import { mancaDaScrivere, nonServe } from './DaScrivere';
 import { MOTIVO_ETI } from './NonSiFa';
@@ -342,24 +343,13 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
 function FoglioPasso({ e, c, prescrivi, prossimo, chiudi }: { e: Evento; c: Comuni; prescrivi: () => void; prossimo: () => void; chiudi: () => void }) {
   const visita = e.tipo === 'visita';
   const nasce = (che: string) => { chiudi(); c.nuovo(`nasce:${che}:${e.id}`); };
-  const scelte: [string, string, string, () => void][] = [
-    ...(visita ? [['📋', 'Esami, medicine o controlli che ha chiesto il medico', 'diventano cose da fare, in agenda, con la ricetta se serve', () => { chiudi(); prescrivi(); }] as [string, string, string, () => void]] : []),
-    ['📞', 'Sentire il medico', 'da fare: una telefonata, un messaggio, una email', () => nasce('agenda-sentire')],
-    ['📅', 'Una visita da prenotare', 'un controllo, uno specialista', () => nasce('agenda-visita')],
-    ['🔬', 'Un esame da fare', 'del sangue, un\'ecografia…', () => nasce('agenda-esame')],
-    ['✉️', 'Ho già sentito il medico', 'è già successo: cosa ha detto', () => nasce('sentito')],
-    ['➕', 'Altro', 'una visita già fatta, una medicina, una nota: tutte le scelte', () => { chiudi(); prossimo(); }],
-  ];
+  /* 14/12/2026 (mockup Ord5–Ord6): prima fatto o da fare, poi il tipo con l'icona; il «come» di una visita al passo dopo */
   return (
-    <FoglioBasso titolo="Aggiungi un prossimo passo" chiudi={chiudi}>
+    <FoglioBasso titolo="Cosa viene dopo?" chiudi={chiudi}>
       <div className="im-form">
         <Modifichi di={e.tit} cosa="Aggiungi il passo dopo" />
-        <div className="esito-scelte">
-          {scelte.map(([ico, t, sotto, fai]) => (
-            <button key={t} type="button" className="tf-riga" onClick={fai}>
-              <span className="tf-ico" aria-hidden="true">{ico}</span><span className="tf-t"><b>{t}</b><small>{sotto}</small></span><span className="tf-vai" aria-hidden="true">›</span>
-            </button>))}
-        </div>
+        <CosaDopo vai={nasce} partenza="dafare"
+          sopra={visita ? { ico: '📋', t: 'Quello che ha chiesto il medico', s: 'esami, medicine o controlli: diventano cose da fare, con la ricetta se serve', fai: () => { chiudi(); prescrivi(); } } : undefined} />
       </div>
     </FoglioBasso>
   );

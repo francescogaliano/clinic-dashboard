@@ -323,16 +323,22 @@ function Medicine({ d, esegui, puoScrivere, vai, dosi }: Props & { dosi: { f: Fa
           <i className="og-g-ora" style={{ left: `${oraPos}%` }} />
           <small style={{ left: 0 }}>0</small><small className="ora" style={{ left: `${oraPos}%` }}>ora</small><small style={{ right: 0 }}>24</small>
         </div>
-        <div className="og-dosi">
-          {dosi.map(({ f, ora, presa }) => (
-            <button key={`${f.id}|${ora}`} type="button" className={`og-dose${presa ? ' presa' : ''}`} aria-pressed={presa} disabled={!puoScrivere}
-              aria-label={`${f.nome} delle ${ora}: ${presa ? 'presa, tocca per annullare' : 'segna come presa'}`}
-              onClick={() => void esegui(presa ? azioni.togliPresa(f.id, oggi, ora) : azioni.presa(f.id, oggi, ora))}>
-              <span className="og-dose-v" aria-hidden="true">{presa ? '✓' : ''}</span>
-              <span className="og-dose-t"><b>{f.nome}</b><small>{[ora, doseIl(f, oggi).dose, presa ? 'presa' : Number(ora.slice(0, 2)) >= 18 ? 'stasera' : 'da prendere'].filter(Boolean).join(' · ')}</small></span>
-            </button>
-          ))}
-        </div>
+        {/* 14/12/2026 (mockup Ord4): una riga per dose in ordine d'ora, divise per parte della giornata; niente riquadri */}
+        {(['Mattina', 'Pomeriggio', 'Sera'] as const).map((parte) => {
+          const qui = dosi.filter((x) => { const h = Number(x.ora.slice(0, 2)); return parte === 'Mattina' ? h < 12 : parte === 'Pomeriggio' ? h >= 12 && h < 18 : h >= 18; })
+            .sort((a, b) => a.ora.localeCompare(b.ora));
+          if (!qui.length) return null;
+          const adessoHM = `${String(adesso.getHours()).padStart(2, '0')}:${String(adesso.getMinutes()).padStart(2, '0')}`;
+          return <div key={parte}><span className="og-bis-eti">{parte}</span>
+            <div className="og-dosi-r">{qui.map(({ f, ora, presa }) => { const tardi = !presa && ora < adessoHM; return (
+              <button key={`${f.id}|${ora}`} type="button" className={`og-dr${presa ? ' presa' : ''}${tardi ? ' tardi' : ''}`} aria-pressed={presa} disabled={!puoScrivere}
+                aria-label={`${f.nome} delle ${ora}: ${presa ? 'presa, tocca per annullare' : 'segna come presa'}`}
+                onClick={() => void esegui(presa ? azioni.togliPresa(f.id, oggi, ora) : azioni.presa(f.id, oggi, ora))}>
+                <b className="og-dr-ora">{ora}</b>
+                <span className="og-dr-t"><b>{f.nome}</b><small>{[doseIl(f, oggi).dose, presa ? 'presa' : tardi ? 'in ritardo' : ''].filter(Boolean).join(' · ')}</small></span>
+                <span className="og-dr-v" aria-hidden="true">{presa ? '✓' : ''}</span>
+              </button>); })}</div></div>;
+        })}
       </>}
       {senzaOra.length > 0 && (
         <div className="og-bisogno"><span className="og-bis-eti">Senza orario scritto</span>

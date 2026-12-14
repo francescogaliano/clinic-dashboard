@@ -15,7 +15,7 @@ import type { Dati } from './dati';
 type Ctx = { d: Dati; esegui: (p: Promise<unknown>) => Promise<void> };
 import { FoglioBasso } from './Telefono';
 import { Scelte, Testo } from './Guidato';
-import { comeSiPrende, faseIl } from './scorte';
+import { comeSiPrende, faseIl, MOMENTI, nomeOra } from './scorte';
 
 const piu = (n: number, da = oggiIso()) => { const t = new Date(`${da}T12:00:00`); t.setDate(t.getDate() + n); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
 const lungo = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'long' });
@@ -42,15 +42,17 @@ function Righe({ righe, aperta, apri }: { righe: Riga[]; aperta: string | null; 
 type Come = Pick<Farmaco, 'modo' | 'giorni' | 'giorno_mese' | 'ogni' | 'ciclo_si' | 'ciclo_no' | 'dopo_id' | 'dopo_giorni' | 'bisogno_se' | 'bisogno_max' | 'bisogno_per' | 'bisogno_ore' | 'orari'>;
 const comeDi = (f: Farmaco): Come => ({ modo: f.modo, giorni: f.giorni, giorno_mese: f.giorno_mese, ogni: f.ogni, ciclo_si: f.ciclo_si, ciclo_no: f.ciclo_no, dopo_id: f.dopo_id, dopo_giorni: f.dopo_giorni ?? 1,
   bisogno_se: f.bisogno_se, bisogno_max: f.bisogno_max, bisogno_per: f.bisogno_per, bisogno_ore: f.bisogno_ore, orari: f.orari });
-const FORME: { k: string; t: string; s: string }[] = [
-  /* 14/12/2026 (Francesco): «ogni settimana» e «insieme a un'altra» in chiaro; sotto sono giorni (uno) e dopo (0 giorni) */
-  { k: '', t: 'Ogni giorno', s: 'agli orari scritti' }, { k: 'sett', t: 'Ogni settimana', s: 'in un giorno della settimana' },
-  { k: 'giorni', t: 'Alcuni giorni della settimana', s: 'per esempio lunedì, mercoledì e venerdì' },
-  { k: 'insieme', t: 'Insieme a un’altra medicina', s: 'gli stessi giorni dell’altra' },
-  { k: 'dopo', t: 'Il giorno dopo un’altra medicina', s: 'per esempio la folina il giorno dopo il metotrexato' },
-  { k: 'mese', t: 'Una volta al mese', s: 'in un giorno del mese' }, { k: 'ogni', t: 'Ogni tot giorni', s: 'ogni 2, 3… giorni' },
-  { k: 'ciclo', t: 'A cicli', s: 'tot giorni sì, tot no' }, { k: 'una_volta', t: 'Una volta sola', s: 'in un giorno preciso' },
-  { k: 'bisogno', t: 'Al bisogno, se…', s: 'quando serve, con le regole del medico' },
+/* 14/12/2026 (mockup Ord1–Ord3): tre gruppi, il ritmo dal più frequente al meno, «legata a un'altra» una voce sola, icone */
+const FORME: { k: string; t: string; s: string; ico: string; gruppo: string }[] = [
+  { k: '', t: 'Ogni giorno', s: 'mattina, pranzo, sera o un orario', ico: '☀️', gruppo: 'Con un ritmo · dal più frequente' },
+  { k: 'giorni', t: 'Alcuni giorni della settimana', s: 'per esempio lunedì, mercoledì e venerdì', ico: '📆', gruppo: 'Con un ritmo · dal più frequente' },
+  { k: 'sett', t: 'Ogni settimana', s: 'un giorno fisso', ico: '7️⃣', gruppo: 'Con un ritmo · dal più frequente' },
+  { k: 'ogni', t: 'Ogni tot giorni', s: 'ogni 2, 3, 10 giorni…', ico: '⏳', gruppo: 'Con un ritmo · dal più frequente' },
+  { k: 'ciclo', t: 'A cicli', s: 'tot giorni sì, tot giorni no', ico: '🔄', gruppo: 'Con un ritmo · dal più frequente' },
+  { k: 'mese', t: 'Ogni mese', s: 'un giorno del mese', ico: '🗓️', gruppo: 'Con un ritmo · dal più frequente' },
+  { k: 'dopo', t: 'Legata a un’altra medicina', s: 'lo stesso giorno, il giorno dopo…', ico: '🔗', gruppo: 'Insieme ad altro' },
+  { k: 'una_volta', t: 'Una volta sola', s: 'in un giorno preciso', ico: '1️⃣', gruppo: 'Altro' },
+  { k: 'bisogno', t: 'Solo al bisogno', s: 'se serve, con le regole del medico', ico: '🙋', gruppo: 'Altro' },
 ];
 const SETT: [string, string][] = [['lun', 'lunedì'], ['mar', 'martedì'], ['mer', 'mercoledì'], ['gio', 'giovedì'], ['ven', 'venerdì'], ['sab', 'sabato'], ['dom', 'domenica']];
 const SE = ['ha dolore', 'ha la febbre', 'non dorme', 'ha nausea', 'è agitato'];
@@ -58,18 +60,35 @@ const SE = ['ha dolore', 'ha la febbre', 'non dorme', 'ha nausea', 'è agitato']
 function CorpoCome({ c, f, v, metti }: { c: Ctx; f: Farmaco; v: Come; metti: (x: Partial<Come>) => void }) {
   const num = (x: string) => (x.trim() === '' ? null : Math.max(1, Math.round(Number(x))));
   const [sett, setSett] = useState(v.modo === 'giorni' && v.giorni.length === 1);
-  const forma = v.modo === 'dopo' && v.dopo_giorni === 0 ? 'insieme' : v.modo === 'giorni' && sett ? 'sett' : v.modo;
+  const forma = v.modo === 'giorni' && sett ? 'sett' : v.modo;
+  /* una domanda per volta (mockup Ord2): scelto il ritmo, la lista si chiude sulla scelta e sotto restano solo le sue domande */
+  const [lista, setLista] = useState(false);
+  const scelta = FORME.find((x) => x.k === forma)!;
   const scegliForma = (k: string) => {
+    setLista(false);
     setSett(k === 'sett');
-    const modo = (k === 'sett' ? 'giorni' : k === 'insieme' ? 'dopo' : k) as Come['modo'];
-    metti({ modo, ...(k === 'insieme' ? { dopo_giorni: 0 } : k === 'dopo' ? { dopo_giorni: 1 } : {}), ...(k === 'sett' && v.giorni.length !== 1 ? { giorni: [] } : {}),
+    const modo = (k === 'sett' ? 'giorni' : k) as Come['modo'];
+    metti({ modo, ...(k === 'sett' && v.giorni.length !== 1 ? { giorni: [] } : {}),
       ...(k === 'bisogno' ? { orari: [] } : !v.orari.length ? { orari: ['08:00'] } : {}) });
   };
+  const ordina = (g: string[]) => g.sort((a, b) => SETT.findIndex((x) => x[0] === a) - SETT.findIndex((x) => x[0] === b));
   return <>
-    <Scelte nome="Come si prende" val={forma} scegli={scegliForma} opz={FORME} />
-    {forma === 'sett' && <Scelte nome="Che giorno" val={v.giorni[0] ?? ''} scegli={(k) => metti({ giorni: [k] })} opz={SETT.map(([k, t]) => ({ k, t }))} />}
-    {forma === 'giorni' && <Scelte multi nome="Quali giorni" val={v.giorni} scegli={(k) => metti({ giorni: (v.giorni.includes(k) ? v.giorni.filter((x) => x !== k) : [...v.giorni, k]).sort((a, b) => SETT.findIndex((s) => s[0] === a) - SETT.findIndex((s) => s[0] === b)) })} opz={SETT.map(([k, t]) => ({ k, t }))} />}
-    {v.modo === 'dopo' && <Scelte nome={v.dopo_giorni === 0 ? 'Insieme a quale medicina' : 'Dopo quale medicina'} val={v.dopo_id ?? ''} scegli={(k) => metti({ dopo_id: k })} opz={c.d.farmaci.filter((x) => x.id !== f.id && !x.sospeso).map((x) => ({ k: x.id, t: x.nome, s: comeSiPrende(x, c.d.farmaci) }))} />}
+    {lista ? <Scelte nome="Come si prende" val={forma} scegli={scegliForma} opz={FORME} />
+      : <div className="gd-lista"><button type="button" className="on" onClick={() => setLista(true)}>
+        <span className="gd-l-ico" aria-hidden="true">{scelta.ico}</span><span className="gd-l-t"><b>{scelta.t}</b><small>cambia il ritmo</small></span><span className="tf-vai" aria-hidden="true">›</span></button></div>}
+    {(forma === 'sett' || forma === 'giorni') && <>
+      <p className="gd-sotto">{forma === 'sett' ? 'Che giorno' : 'Quali giorni'}</p>
+      {/* sempre su una riga, a segmenti uguali (mockup Ord2) */}
+      <div className="ds-sette" role={forma === 'sett' ? 'radiogroup' : 'group'} aria-label="Giorni">
+        {SETT.map(([k, t]) => { const on = v.giorni.includes(k); return <button key={k} type="button" className={on ? 'on' : undefined} aria-pressed={on}
+          onClick={() => metti({ giorni: forma === 'sett' ? [k] : ordina(on ? v.giorni.filter((x) => x !== k) : [...v.giorni, k]) })}>{t.slice(0, 3).replace(/^./, (x) => x.toUpperCase())}</button>; })}
+      </div></>}
+    {v.modo === 'dopo' && <>
+      <Scelte nome="Quale medicina" val={v.dopo_id ?? ''} scegli={(k) => metti({ dopo_id: k })} opz={c.d.farmaci.filter((x) => x.id !== f.id && !x.sospeso).map((x) => ({ k: x.id, t: x.nome, s: comeSiPrende(x, c.d.farmaci), ico: '💊' }))} />
+      <p className="gd-sotto">Quando, rispetto a quella</p>
+      <Scelte nome="Quando rispetto all'altra" val={String(v.dopo_giorni)} scegli={(k) => metti({ dopo_giorni: Number(k) })}
+        opz={[{ k: '0', t: 'Lo stesso giorno' }, { k: '1', t: 'Il giorno dopo' }, ...[2, 3, 7].map((n) => ({ k: String(n), t: `${n} giorni dopo` }))]} />
+    </>}
     {v.modo === 'mese' && <Testo eti="Che giorno del mese (1–31)" tipo="number" val={v.giorno_mese ? String(v.giorno_mese) : ''} metti={(x) => metti({ giorno_mese: num(x) })} />}
     {v.modo === 'ogni' && <Testo eti="Ogni quanti giorni" tipo="number" val={v.ogni ? String(v.ogni) : ''} metti={(x) => metti({ ogni: num(x) })} />}
     {v.modo === 'ciclo' && <div className="gd-due"><Testo eti="Giorni sì" tipo="number" val={v.ciclo_si ? String(v.ciclo_si) : ''} metti={(x) => metti({ ciclo_si: num(x) })} /><Testo eti="Giorni no" tipo="number" val={v.ciclo_no ? String(v.ciclo_no) : ''} metti={(x) => metti({ ciclo_no: num(x) })} /></div>}
@@ -88,10 +107,19 @@ function CorpoCome({ c, f, v, metti }: { c: Ctx; f: Farmaco; v: Come; metti: (x:
 
 function CorpoOrari({ v, metti }: { v: Come; metti: (x: Partial<Come>) => void }) {
   const [nuovo, setNuovo] = useState('');
+  const [preciso, setPreciso] = useState(false);
+  const tog = (o: string) => metti({ orari: (v.orari.includes(o) ? v.orari.filter((x) => x !== o) : [...v.orari, o]).sort() });
+  const altri = v.orari.filter((o) => !MOMENTI.some((m) => m[2] === o));
   return <>
-    {v.orari.length > 0 && <div className="ds-orari">{v.orari.map((o) => <button key={o} type="button" onClick={() => metti({ orari: v.orari.filter((x) => x !== o) })} aria-label={`togli ${o}`}>⏰ {o} <i aria-hidden="true">✕</i></button>)}</div>}
-    <div className="ds-agg"><input type="time" value={nuovo} onChange={(e) => setNuovo(e.target.value)} aria-label="Un orario" />
+    {/* i momenti della giornata con l'orario preimpostato (mockup Ord2) */}
+    <div className="ds-momenti" role="group" aria-label="Quando nella giornata">
+      {MOMENTI.map(([ico, t, o]) => { const on = v.orari.includes(o); return <button key={o} type="button" className={on ? 'on' : undefined} aria-pressed={on} onClick={() => tog(o)}>
+        <span aria-hidden="true">{ico}</span><span><b>{t}</b><small>{o}</small></span></button>; })}
+    </div>
+    {altri.length > 0 && <div className="ds-orari">{altri.map((o) => <button key={o} type="button" onClick={() => tog(o)} aria-label={`togli ${o}`}>⏰ {o} <i aria-hidden="true">✕</i></button>)}</div>}
+    {preciso || altri.length ? <div className="ds-agg"><input type="time" value={nuovo} onChange={(e) => setNuovo(e.target.value)} aria-label="Un orario" />
       <button type="button" disabled={!nuovo || v.orari.includes(nuovo)} onClick={() => { metti({ orari: [...v.orari, nuovo].sort() }); setNuovo(''); }}>＋ aggiungi</button></div>
+      : <button type="button" className="tf-link" onClick={() => setPreciso(true)}>⏰ un orario preciso…</button>}
     <p className="gd-sotto">Ogni orario diventa una dose da segnare in Oggi.</p>
   </>;
 }
@@ -120,7 +148,7 @@ export function FoglioDose({ f, c, chiudi, scalare, correggi }: { f: Farmaco; c:
   async function salva() {
     if (!dose && !cambiaCome) { setErrore('Scegli la nuova dose, o come si prende.'); setAperta('quanto'); return; }
     if (come.modo === 'giorni' && !come.giorni.length) { setErrore('Scegli i giorni.'); setAperta('come'); return; }
-    if (come.modo === 'dopo' && !come.dopo_id) { setErrore(come.dopo_giorni === 0 ? 'Scegli insieme a quale medicina.' : 'Scegli dopo quale medicina.'); setAperta('come'); return; }
+    if (come.modo === 'dopo' && !come.dopo_id) { setErrore('Scegli a quale medicina è legata.'); setAperta('come'); return; }
     if (cambiaCome && come.modo !== 'bisogno' && come.modo !== '' && !come.orari.length) { setErrore('Manca almeno un orario.'); setAperta('ore'); return; }
     if (correggi) {
       setInvio(true); setErrore(undefined);
@@ -154,7 +182,7 @@ export function FoglioDose({ f, c, chiudi, scalare, correggi }: { f: Farmaco; c:
       <Testo eti="Unità" val={unita} metti={setUnita} ph="compressa, gocce, mg…" />
       <Testo eti="Oppure come è scritto sulla ricetta" val={scritta} metti={setScritta} ph="per esempio 25 mg, 10 gocce" /></> },
     { k: 'come', w: 'Quando', val: comeTesto, corpo: <CorpoCome c={c} f={f} v={come} metti={metti} /> },
-    ...(come.modo !== 'bisogno' ? [{ k: 'ore', w: 'A che ora', val: come.orari.length ? come.orari.join(' · ') : 'nessun orario', corpo: <CorpoOrari v={come} metti={metti} /> }] : []),
+    ...(come.modo !== 'bisogno' ? [{ k: 'ore', w: 'Quando nella giornata', val: come.orari.length ? come.orari.map(nomeOra).join(' · ') : 'nessun orario', corpo: <CorpoOrari v={come} metti={metti} /> }] : []),
     ...(correggi ? [] : [{ k: 'chi', w: 'Chi l’ha deciso, e perché', val: nota.trim() || 'se vuoi', corpo: <Testo lungo eti="Con parole tue" val={nota} metti={setNota} ph="per esempio: la dottoressa Bassi, «si scala piano»" /> }]),
   ];
   return (

@@ -2541,3 +2541,34 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .og-pa-azioni{display:flex; align-items:center; gap:16px; margin-top:12px; flex-wrap:wrap}
 .og-pa-si{padding:9px 16px; border-radius:12px; border:0; background:var(--ink); color:var(--paper); font:inherit; font-weight:600}
 .og-passata{padding:12px 14px}
+/* liste a gruppi, con icone (14/12/2026) */
+.gd-gruppi{display:flex; flex-direction:column; gap:4px}
+.gd-gruppo{margin:10px 4px 6px; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-3); font-weight:600}
+.gd-l-ico{flex:none; width:34px; height:34px; border-radius:50%; border:2px solid var(--t, var(--terapia)); background:var(--ink-inv, #141817); display:flex; align-items:center; justify-content:center; font-size:16px}
+.ds-sette{display:grid; grid-template-columns:repeat(7, 1fr); gap:4px}
+.ds-sette button{min-height:44px; border-radius:10px; border:1px solid var(--line); background:var(--paper); color:var(--ink); font:inherit; font-size:13px}
+.ds-sette button.on{background:var(--terapia); border-color:var(--terapia); color:#141817; font-weight:650}
+.ds-momenti{display:grid; grid-template-columns:1fr 1fr; gap:6px}
+.ds-momenti button{display:flex; align-items:center; gap:8px; min-height:50px; padding:0 10px; border-radius:12px; border:1px solid var(--line); background:var(--paper); color:var(--ink); font:inherit; text-align:left}
+.ds-momenti button.on{border-color:var(--terapia); background:color-mix(in srgb, var(--terapia) 16%, var(--paper))}
+.ds-momenti b{display:block; font-size:14px}
+.ds-momenti small{display:block; font-size:12px; color:var(--ink-2)}
+.ds-momenti span:first-child{font-size:18px}
+/* Oggi: dosi in fila per ora (14/12/2026, mockup Ord4) */
+.og-dosi-r{display:flex; flex-direction:column; border-radius:14px; border:1px solid var(--line); background:var(--panel); padding:0 10px; margin-bottom:4px}
+.og-dr{display:flex; align-items:center; gap:12px; min-height:54px; padding:4px 0; background:none; border:0; color:var(--ink); font:inherit; text-align:left; width:100%}
+.og-dr + .og-dr{border-top:1px solid var(--line-soft, var(--line))}
+.og-dr-ora{flex:none; width:46px; font-size:14px; color:var(--ink-2); font-variant-numeric:tabular-nums}
+.og-dr-t{flex:1; min-width:0}
+.og-dr-t b{display:block; font-size:15px; font-weight:600}
+.og-dr-t small{display:block; font-size:12.5px; color:var(--ink-2)}
+.og-dr-v{flex:none; width:30px; height:30px; border-radius:50%; border:2px solid var(--terapia); display:flex; align-items:center; justify-content:center; font-weight:700}
+.og-dr.presa{opacity:.55}
+.og-dr.presa .og-dr-v{background:var(--bene, #71B392); border-color:var(--bene, #71B392); color:#141817}
+.og-dr.tardi .og-dr-ora{color:var(--male)}
+.og-dr.tardi .og-dr-v{border-color:var(--male)}
+.cd{display:flex; flex-direction:column; gap:8px}
+.cd-lati{display:flex; gap:4px; padding:4px; border-radius:14px; background:var(--panel); border:1px solid var(--line)}
+.cd-lati button{flex:1; min-height:42px; border-radius:10px; border:0; background:none; color:var(--ink-2); font:inherit; font-weight:600}
+.cd-lati button.on{background:var(--ink); color:var(--paper)}
+.cd-indietro{align-self:flex-start}

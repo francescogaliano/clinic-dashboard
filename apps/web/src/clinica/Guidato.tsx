@@ -62,7 +62,8 @@ const piuMesi = (m: number, da = oggiIso()) => { const t = new Date(`${da}T12:00
 const lungo = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'long' });
 
 /* ---------------------------------------------------------------- le scelte */
-type Opz = { k: string; t: string; s?: string | undefined };
+/** ico: l'icona della voce; gruppo: l'etichetta del gruppo (le voci di un gruppo stanno insieme, nell'ordine dato) — 14/12/2026 */
+type Opz = { k: string; t: string; s?: string | undefined; ico?: string; gruppo?: string };
 /** Un valore scritto a mano in una scelta fra cose che esistono: si crea davvero solo al salvataggio. */
 export const NUOVO = 'nuovo:';
 export const nomeNuovo = (k: string) => (k.startsWith(NUOVO) ? k.slice(NUOVO.length) : '');
@@ -76,13 +77,22 @@ export function Scelte({ opz, val, multi, scegli, nome, nuovo }: { opz: Opz[]; v
     .map((k) => ({ k, t: nomeNuovo(k), s: nuovo?.nota ?? 'nuovo: si aggiunge salvando' }));
   const aggiungi = () => { const t = testo.trim(); if (!t) return; const gia = opz.find((o) => o.t.trim().toLowerCase() === t.toLowerCase());
     scegli(gia ? gia.k : NUOVO + t); setTesto(''); setScrivi(false); };
+  const voce = (o: Opz) => (
+    <button key={o.k} type="button" role={multi ? 'checkbox' : 'radio'} aria-checked={on(o.k)} className={on(o.k) ? 'on' : undefined} onClick={() => scegli(o.k)}>
+      {o.ico && <span className="gd-l-ico" aria-hidden="true">{o.ico}</span>}
+      <span className="gd-l-t"><b>{o.t}</b>{o.s && <small>{o.s}</small>}</span>
+      <i className={multi ? 'q' : 'c'} aria-hidden="true">{on(o.k) ? '✓' : ''}</i>
+    </button>);
+  /* a gruppi: un'etichetta e una lista per gruppo, nell'ordine in cui arrivano */
+  if (opz.some((o) => o.gruppo)) {
+    const gruppi = [...new Set(opz.map((o) => o.gruppo ?? ''))];
+    return <div className="gd-gruppi" role={multi ? 'group' : 'radiogroup'} aria-label={nome}>
+      {gruppi.map((g) => <div key={g}>{g && <p className="gd-gruppo">{g}</p>}<div className="gd-lista">{opz.filter((o) => (o.gruppo ?? '') === g).map(voce)}</div></div>)}
+    </div>;
+  }
   return (
     <div className="gd-lista" role={multi ? 'group' : 'radiogroup'} aria-label={nome}>
-      {[...opz, ...sospesi].map((o) => (
-        <button key={o.k} type="button" role={multi ? 'checkbox' : 'radio'} aria-checked={on(o.k)} className={on(o.k) ? 'on' : undefined} onClick={() => scegli(o.k)}>
-          <span className="gd-l-t"><b>{o.t}</b>{o.s && <small>{o.s}</small>}</span>
-          <i className={multi ? 'q' : 'c'} aria-hidden="true">{on(o.k) ? '✓' : ''}</i>
-        </button>))}
+      {[...opz, ...sospesi].map(voce)}
       {nuovo && (scrivi ? <div className="gd-nuovo"><input autoFocus value={testo} placeholder={nuovo.ph} aria-label={nuovo.eti} onChange={(e) => setTesto(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); aggiungi(); } }} />
           <button type="button" disabled={!testo.trim()} onClick={aggiungi}>Aggiungi</button></div>
