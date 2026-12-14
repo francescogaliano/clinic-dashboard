@@ -62,7 +62,13 @@ Si lavora in italiano: codice, commenti, messaggi di commit e comunicazione con 
    conservazione né addestramento, conferma dell'utente prima di salvare, ogni chiamata in `chiamate_ai`.
 7. **Segreti mai in chiaro**: né nel repo né nel database (solo impronte di token e codici).
 8. **Si registrano anche le letture** (`registro_accessi`), mai contenuti clinici nei log.
+9. **Nessun agente interroga prod.** Su `prod` Claude e ogni altro agente vedono solo configurazione, log, stato,
+   `/api/salute` e conteggi (righe per tabella, oggetti per bucket, sigilli del registro). Nessuna query che restituisca
+   righe, nessun download da R2, nessuna copia decifrata, neanche per aiutare: ogni accesso ai dati lo fa Francesco,
+   per i motivi e con l'annotazione di `docs/ACCESSI-AMMINISTRATIVI.md`. Lo stesso vale per una violazione: l'agente
+   aiuta a contenerla e a scrivere, non apre i dati.
 
 ## Documenti
+- `docs/RIPRISTINO.md` (copie di sicurezza e prova di ripristino), `docs/ACCESSI-AMMINISTRATIVI.md` (accessi ai dati e violazioni entro 72 ore).
 - `docs/02-MANUALE-TECNICO.md`, `docs/03-DECISIONI-E-PERCHE.md`, `docs/04-COME-LAVORARE.md`: la vecchia app.
 - `docs/07-PIANO-UPGRADE.md`: il piano di ottobre (superato in parte dalla scelta di fare un prodotto).
