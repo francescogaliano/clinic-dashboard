@@ -12,3 +12,6 @@ quadro-clinico-*.json
 # prove end-to-end locali
 .e2e/
 apps/web/public/prova-lettura/
+
+# PDF di informativa e termini: li genera scripts/sito-pdf.sh a ogni pubblicazione
+sito/*.pdf

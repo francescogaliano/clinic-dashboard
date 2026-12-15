@@ -69,3 +69,4 @@ Piano Workers Paid dal 14/12/2026 (5 $/mese). Cron orario `11 * * * *` su dev e 
 - Informativa privacy (in fondo a `/privacy`, ancora `#informativa`) e termini (`/termini`) sono pubblicati dal 15/12/2026:
   le pagine sono indicizzabili, tranne la 404 e gli indirizzi tecnici `*.pages.dev` (`_headers`). I testi vengono
   dalle versioni pubblicabili nei Claude Docs (doc 24 del progetto): chi li cambia li aggiorna qui e nell'app.
+  I PDF scaricabili li stampa `scripts/sito-pdf.sh` dalle pagine stesse a ogni pubblicazione (non si versionano).

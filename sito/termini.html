@@ -33,6 +33,21 @@ img{max-width:100%}
 @media (max-width: 640px){h1{font-size:44px !important}h2{font-size:32px !important}}
 @media (prefers-reduced-motion: reduce){*{scroll-behavior:auto !important}}
 html{scroll-behavior:smooth}
+.solo-stampa{display:none}
+.scarica{margin:8px 0 0;font-size:15px}
+@page{size:A4;margin:18mm 16mm}
+@media print{
+body,body>div{background:#FFFFFF !important}
+header,footer,main>section{display:none !important}
+main>section.stampa{display:block !important;border:0 !important}
+.stampa>div,section.stampa{padding:0 !important;margin:0 !important;max-width:none !important}
+.solo-stampa{display:block}
+.scarica{display:none}
+.legale{max-width:none;font-size:11pt}
+.legale a{color:#0F1413}
+.legale h2{break-after:avoid}
+.legale tr{break-inside:avoid}
+}
 .legale{max-width:900px}
 .legale h2{margin:56px 0 16px;font-family:Fraunces,Georgia,serif;font-weight:600;font-size:30px;line-height:1.2}
 .legale h2:first-child{margin-top:0}
@@ -76,12 +91,13 @@ html{scroll-behavior:smooth}
 <p style="margin: 0; font-size: 20px; line-height: 1.55; color: #D3DAD7; max-width: 36em">Le regole per usare Quadro Clinico. Come trattiamo i dati lo trovi nell'<a href="/privacy#informativa" style="color: #F4B08F">informativa privacy</a>.</p>
 </div>
 </section>
-<section style="max-width: 1160px; margin: 0 auto; padding: 80px 24px 96px">
+<section class="stampa" style="max-width: 1160px; margin: 0 auto; padding: 80px 24px 96px">
+<h2 class="solo-stampa" style="margin: 0 0 24px; font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 28px">Quadro Clinico — Termini d'uso</h2>
 <div class="legale">
 <h2>1. Chi siamo e cos'è il servizio</h2>
 <p>Quadro Clinico è offerto da <strong>Francesco Galiano</strong>, persona fisica («noi»). Per qualsiasi domanda: <a href="mailto:supporto@quadroclinico.it">supporto@quadroclinico.it</a>. Per comunicazioni formali: PEC <a href="mailto:francesco.galiano@pec-mail.it">francesco.galiano@pec-mail.it</a>.</p>
 <p>Quadro Clinico è un'applicazione web, raggiungibile su app.quadroclinico.it, per <strong>archiviare e organizzare</strong> le informazioni sanitarie di una persona: referti, documenti, esami, visite, valori di laboratorio, medicine, appuntamenti e la loro storia. Serve a chi si occupa della salute di un familiare o della propria, e permette di condividere queste informazioni con altre persone scelte.</p>
-<p><strong>Fase di prova.</strong> Oggi il servizio è in prova (beta) ed è <strong>gratuito</strong>. Può contenere errori e cambiare spesso. Se in futuro diventerà a pagamento, te lo diremo con almeno 30 giorni di anticipo e niente ti sarà addebitato senza un tuo nuovo consenso esplicito.</p>
+<p><strong>Fase di prova.</strong> Oggi il servizio è in prova ed è <strong>gratuito</strong>. Alcune funzioni possono cambiare o avere difetti. I dati che salvi restano come li hai inseriti: ne facciamo ogni giorno una copia di sicurezza cifrata, puoi scaricarli tutti quando vuoi, e ti chiediamo di conservare comunque gli originali. Se in futuro diventerà a pagamento, te lo diremo con almeno 30 giorni di anticipo e niente ti sarà addebitato senza un tuo nuovo consenso esplicito.</p>
 <p>Usando il servizio accetti questi termini. Il trattamento dei dati personali è descritto nell'informativa privacy, che fa parte di questi termini.</p>
 <h2>2. Cosa Quadro Clinico non è</h2>
 <ul>
@@ -142,6 +158,7 @@ html{scroll-behavior:smooth}
 <li>Per qualsiasi domanda: <a href="mailto:supporto@quadroclinico.it">supporto@quadroclinico.it</a>.</li>
 </ul>
 <p class="versione">Versione beta-2026-12 · aggiornata il 15 dicembre 2026</p>
+<p class="scarica"><a href="/quadro-clinico-termini-d-uso.pdf" download>Scarica i termini in PDF</a></p>
 </div>
 </section>
 </main>

@@ -6,7 +6,7 @@ name: Sito
 on:
   push:
     branches: [main]
-    paths: ['sito/**', '.github/workflows/sito.yml']
+    paths: ['sito/**', '.github/workflows/sito.yml', 'scripts/sito-pdf.sh']
   workflow_dispatch:
 permissions:
   contents: read
@@ -39,6 +39,9 @@ jobs:
             test -s "sito/$p.html" || { echo "::error::Manca sito/$p.html"; exit 1; }
           done
           grep -q 'id="informativa"' sito/privacy.html || { echo "::error::Manca l'informativa in /privacy"; exit 1; }
+      - name: PDF di informativa e termini
+        # stampati dalle pagine stesse, cosi' non possono divergere dal testo pubblicato
+        run: CHROME="$(command -v google-chrome)" scripts/sito-pdf.sh
       - name: Pubblica
         run: |
           wrangler="$GITHUB_WORKSPACE/node_modules/.bin/wrangler"
@@ -50,7 +53,7 @@ jobs:
         # un progetto Pages appena creato puo' rispondere 522 per qualche minuto: si riprova
         run: |
           for i in $(seq 1 12); do
-            if curl -sS -f https://quadro-sito.pages.dev/privacy | grep -q "Chi tratta i tuoi dati" && curl -sS -f https://quadro-sito.pages.dev/termini | grep -q "Chi siamo"; then echo "sito online"; exit 0; fi
+            if curl -sS -f https://quadro-sito.pages.dev/privacy | grep -q "Chi tratta i tuoi dati" && curl -sS -f https://quadro-sito.pages.dev/termini | grep -q "Chi siamo" && curl -sS -f -o /dev/null https://quadro-sito.pages.dev/quadro-clinico-termini-d-uso.pdf; then echo "sito online"; exit 0; fi
             sleep 15
           done
           echo "::error::Il sito non risponde dopo 3 minuti"; exit 1

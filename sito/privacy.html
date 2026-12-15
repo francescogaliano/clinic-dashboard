@@ -33,6 +33,21 @@ img{max-width:100%}
 @media (max-width: 640px){h1{font-size:44px !important}h2{font-size:32px !important}}
 @media (prefers-reduced-motion: reduce){*{scroll-behavior:auto !important}}
 html{scroll-behavior:smooth}
+.solo-stampa{display:none}
+.scarica{margin:8px 0 0;font-size:15px}
+@page{size:A4;margin:18mm 16mm}
+@media print{
+body,body>div{background:#FFFFFF !important}
+header,footer,main>section{display:none !important}
+main>section.stampa{display:block !important;border:0 !important}
+.stampa>div,section.stampa{padding:0 !important;margin:0 !important;max-width:none !important}
+.solo-stampa{display:block}
+.scarica{display:none}
+.legale{max-width:none;font-size:11pt}
+.legale a{color:#0F1413}
+.legale h2{break-after:avoid}
+.legale tr{break-inside:avoid}
+}
 .legale{max-width:900px}
 .legale h2{margin:56px 0 16px;font-family:Fraunces,Georgia,serif;font-weight:600;font-size:30px;line-height:1.2}
 .legale h2:first-child{margin-top:0}
@@ -128,7 +143,7 @@ html{scroll-behavior:smooth}
 </div>
 </section>
 
-<section id="informativa" style="border-top: 1px solid #DDD6CE">
+<section id="informativa" class="stampa" style="border-top: 1px solid #DDD6CE">
 <div style="max-width: 1160px; margin: 0 auto; padding: 88px 24px 96px">
 <p style="margin: 0 0 12px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #8C2F5C">Testo legale</p>
 <h2 style="margin: 0 0 40px; font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 44px; line-height: 1.1">Informativa privacy</h2>
@@ -466,6 +481,7 @@ html{scroll-behavior:smooth}
 <p>Per creare un account devi avere almeno 18 anni e lo dichiari al momento della registrazione: non ti chiediamo documenti né la data di nascita, e conserviamo solo il giorno della dichiarazione. Se risulta che un account è di un minore, lo chiudiamo. Un minore può essere seguito solo da chi ne esercita la responsabilità genitoriale o ne è tutore.</p>
 <p>Se cambiamo questa informativa in modo rilevante, te lo diciamo nell'app prima che le modifiche valgano e, quando serve, ti chiediamo di nuovo il consenso. Le versioni precedenti restano disponibili su richiesta.</p>
 <p class="versione">Versione beta-2026-12 · aggiornata il 15 dicembre 2026</p>
+<p class="scarica"><a href="/quadro-clinico-informativa-privacy.pdf" download>Scarica l'informativa in PDF</a></p>
 </div>
 </div>
 </section>
