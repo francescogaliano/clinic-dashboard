@@ -20,10 +20,13 @@ const ISTRUZIONI = `Sei un trascrittore di documenti sanitari italiani. Trascriv
 senza dedurre diagnosi, senza giudicare i valori. Se un dato non c'è, lascia vuoto o null. I dati del paziente sono stati tolti.
 - tipo_doc: referto | lettera_dimissione | impegnativa | ricetta | certificato | altro
 - tipo_evento: esame (analisi di laboratorio) | imaging (ecografia, RX, TAC, RM) | visita (visita, pronto soccorso, dimissione) | nota (ricette e impegnative)
-- data: data del documento (AAAA-MM-GG); per un referto la data dell'esame o della refertazione
+- data: (AAAA-MM-GG) per gli esami di laboratorio la data del prelievo; per gli altri la data della visita o dell'esame; per ricette e impegnative la data di emissione
 - disciplina: come scritta o evidente dall'intestazione (es. «Cardiologia», «Laboratorio», «Radiologia»)
-- struttura: nome dell'ente o della struttura; medico: nome e cognome di chi firma, senza «Dott.»
-- valori: una riga per ogni risultato stampato, nome come stampato; valore numerico in «valore» (punto decimale) oppure il testo
+- struttura: nome dell'ente o della struttura che ha emesso il documento (vuoto per le ricette del medico di base); medico: nome e cognome di chi firma, senza «Dott.»
+- conclusione: il testo della conclusione o del referto descrittivo (ecografie, RX, visite), parola per parola
+- valori: SOLO risultati misurati con un numero o un esito di laboratorio (non le frasi descrittive di un'ecografia o di una
+  RX: quelle vanno in «conclusione»). Una riga per ogni risultato stampato, nome come stampato. La pressione «135/85» sono due
+  righe: «PA massima» 135 e «PA minima» 85, unità mmHg; valore numerico in «valore» (punto decimale) oppure il testo
   in «testo» («Negativo», «<0,5»); unità come stampata; intervallo di riferimento in min/max (es. «<200» → max 200)
 - diagnosi: solo quelle scritte dal medico, con certezza «certo» o «sospetto»; farmaci: nome e dose come scritti
 - controlli: visite o esami da fare indicati nel documento, tipo visita|esame|imaging, «entro» se c'è una data o si ricava
@@ -36,7 +39,7 @@ const STRUMENTO = {
     type: 'object',
     properties: {
       tipo_doc: { type: 'string' }, tipo_evento: { type: 'string' }, data: { type: 'string' }, disciplina: { type: 'string' },
-      struttura: { type: 'string' }, medico: { type: 'string' }, rettifica: { type: 'boolean' },
+      struttura: { type: 'string' }, medico: { type: 'string' }, rettifica: { type: 'boolean' }, conclusione: { type: 'string' },
       valori: { type: 'array', items: { type: 'object', properties: { stampa: { type: 'string' }, valore: { type: ['number', 'null'] }, testo: { type: 'string' }, um: { type: 'string' }, min: { type: ['number', 'null'] }, max: { type: ['number', 'null'] } }, required: ['stampa'] } },
       diagnosi: { type: 'array', items: { type: 'object', properties: { nome: { type: 'string' }, certezza: { type: 'string' } } } },
       farmaci: { type: 'array', items: { type: 'object', properties: { nome: { type: 'string' }, dose: { type: 'string' } } } },
@@ -87,6 +90,7 @@ function confronta(e: Letto, a: Atteso, testoSorgente: string | null) {
     ...(a.nre !== undefined ? { nre: e.nre === a.nre, priorita: e.priorita === a.priorita, esenzione: (e.esenzione ?? '') === (a.esenzione ?? ''),
       prestazioni: (e.prestazioni ?? []).map((x) => x.codice).join(',') === (a.prestazioni ?? []).map((x) => x.codice).join(',') } : {}),
   };
+  const sbagliati = Object.entries(campi).filter(([, ok]) => !ok).map(([k]) => `${k}: letto «${String((e as Record<string, unknown>)[k] ?? (k === 'prestazioni' ? JSON.stringify(e.prestazioni) : ''))}» atteso «${String((a as Record<string, unknown>)[k] ?? '')}»`);
   const ev = e.valori ?? []; const usati = new Set<number>();
   let giusti = 0, trovati = 0, nonSegnalati = 0; const errori: string[] = [];
   /* un numero letto che non si ritrova nel testo del documento sarebbe «da guardare» (solo per i PDF con testo) */
@@ -115,7 +119,7 @@ function confronta(e: Letto, a: Atteso, testoSorgente: string | null) {
     diagnosi: lista(a.diagnosi, e.diagnosi ?? [], (p, q) => contiene(q.nome, p.nome)),
     farmaci: lista(a.farmaci, e.farmaci ?? [], (p, q) => contiene(q.nome, p.nome)),
     controlli: lista(a.controlli, e.controlli ?? [], (p, q) => p.tipo === q.tipo),
-    errori,
+    errori: [...sbagliati, ...errori],
   };
 }
 
