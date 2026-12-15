@@ -14,7 +14,12 @@ export const provaai = new Hono<Contesto>();
 provaai.use('/amministrazione/bedrock/prova-lettura', richiediUtente);
 
 export const MODELLO_LETTURA = 'eu.anthropic.claude-haiku-4-5-20251001-v1:0';
-const PREZZO = { ingresso: 1.1 / 1e6, uscita: 5.5 / 1e6 }; // $ per token, stima (profilo UE)
+/** Modelli che la prova può usare (?modello=haiku-5-5): solo profili UE, mai Fable (conserva per la revisione). */
+const MODELLI: Record<string, { id: string; prezzo: { ingresso: number; uscita: number } }> = {
+  'haiku-4-5': { id: MODELLO_LETTURA, prezzo: { ingresso: 1.1 / 1e6, uscita: 5.5 / 1e6 } },
+  'haiku-5-5': { id: 'eu.anthropic.claude-haiku-5-5', prezzo: { ingresso: 0.11 / 1e6, uscita: 0.55 / 1e6 } },
+  'sonnet-5-5': { id: 'eu.anthropic.claude-sonnet-5-5', prezzo: { ingresso: 3.3 / 1e6, uscita: 16.5 / 1e6 } },
+};
 
 const ISTRUZIONI = `Sei un trascrittore di documenti sanitari italiani. Trascrivi SOLO ciò che è scritto, senza interpretare,
 senza dedurre diagnosi, senza giudicare i valori. Se un dato non c'è, lascia vuoto o null. I dati del paziente sono stati tolti.
@@ -68,9 +73,9 @@ function pseudonimizza(t: string, nome: string): string {
   return s;
 }
 
-async function leggiConAi(k: string, contenuto: unknown[]): Promise<{ letto: Letto | null; ingresso: number; uscita: number; ms: number; errore?: string }> {
+async function leggiConAi(k: string, modello: string, contenuto: unknown[]): Promise<{ letto: Letto | null; ingresso: number; uscita: number; ms: number; errore?: string }> {
   const t0 = Date.now();
-  const r = await fetch(`https://bedrock-runtime.${REGION_PARTENZA}.amazonaws.com/model/${encodeURIComponent(MODELLO_LETTURA)}/converse`, {
+  const r = await fetch(`https://bedrock-runtime.${REGION_PARTENZA}.amazonaws.com/model/${encodeURIComponent(modello)}/converse`, {
     method: 'POST', headers: { Authorization: `Bearer ${k}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       system: [{ text: ISTRUZIONI }], messages: [{ role: 'user', content: contenuto }],
@@ -135,6 +140,8 @@ provaai.get('/amministrazione/bedrock/prova-lettura', async (c) => {
   }
   const elenco = (await (await c.env.FILES.get('sviluppo/prova-ai/elenco.txt'))?.text() ?? '').split('\n').map((x) => x.trim()).filter(Boolean);
   const solo = c.req.query('solo');
+  const scelto = MODELLI[c.req.query('modello') ?? 'haiku-4-5'];
+  if (!scelto) return c.json({ errore: `Modelli possibili: ${Object.keys(MODELLI).join(', ')}` }, 400);
   const lavori = elenco.filter((d) => !solo || d.includes(solo)).flatMap((d) => [{ d, modo: 'testo' as const }, { d, modo: 'foto' as const }]);
   const risultati: unknown[] = [];
   let ingresso = 0, uscita = 0;
@@ -150,7 +157,7 @@ provaai.get('/amministrazione/bedrock/prova-lettura', async (c) => {
       const img = await (await c.env.FILES.get(`sviluppo/prova-ai/${d}_scansione.png`))!.arrayBuffer();
       contenuto = [{ text: 'Documento (scansione). Il nome del paziente non va trascritto.' }, { image: { format: 'png', source: { bytes: b64(img) } } }];
     }
-    const l = await leggiConAi(k, contenuto);
+    const l = await leggiConAi(k, scelto.id, contenuto);
     ingresso += l.ingresso; uscita += l.uscita;
     risultati.push({ documento: d, modo, secondi: Math.round(l.ms / 100) / 10, token: [l.ingresso, l.uscita], ...(l.errore ? { errore: l.errore } : {}), ...(l.letto ? { confronto: confronta(l.letto, atteso, sorgente) } : {}) });
   };
@@ -169,10 +176,10 @@ provaai.get('/amministrazione/bedrock/prova-lettura', async (c) => {
     };
   };
   return c.json({
-    modello: MODELLO_LETTURA, documenti: elenco.length,
+    modello: scelto.id, documenti: elenco.length,
     riepilogo: { testo_pdf: somma('testo'), scansioni: somma('foto') },
-    costo_stimato_dollari: Math.round((ingresso * PREZZO.ingresso + uscita * PREZZO.uscita) * 10000) / 10000,
-    costo_per_documento_dollari: lavori.length ? Math.round(((ingresso * PREZZO.ingresso + uscita * PREZZO.uscita) / lavori.length) * 10000) / 10000 : 0,
+    costo_stimato_dollari: Math.round((ingresso * scelto.prezzo.ingresso + uscita * scelto.prezzo.uscita) * 10000) / 10000,
+    costo_per_documento_dollari: lavori.length ? Math.round(((ingresso * scelto.prezzo.ingresso + uscita * scelto.prezzo.uscita) / lavori.length) * 10000) / 10000 : 0,
     token: { ingresso, uscita },
     dettagli: risultati,
   });
