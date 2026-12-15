@@ -247,7 +247,8 @@ export function Permesso({ persona, io, chiudi, fatto }: { persona: PersonaSegui
   </>, <><button type="button" className="pm-indietro" onClick={() => setPasso('chivede')}>Non ho ricevuto niente</button>
     <button type="button" className="cs-cta verde" disabled={invio || codice.length !== 6} onClick={() => void esegui(async () => {
       const r = await chiama(Prove, `/api/persone/${persona.id}/consenso/conferma`, post({ email, codice }));
-      await documento(r.id!, { codice: { a: email.replace(/^(.).*@/, '$1•••@'), quando: new Date().toLocaleString('it-IT') } });
+      /* nel documento l'email intera: è la prova di dove è arrivato il codice (i puntini non esistono nel font del PDF) */
+      await documento(r.id!, { codice: { a: email.trim(), quando: new Date().toLocaleString('it-IT') } });
       await fatto(); setPasso('fatto');
     })}>{invio ? 'Salvo…' : 'Do il permesso'}</button></>);
 
