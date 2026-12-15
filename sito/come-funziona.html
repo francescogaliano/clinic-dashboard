@@ -33,6 +33,23 @@ img{max-width:100%}
 @media (max-width: 640px){h1{font-size:44px !important}h2{font-size:32px !important}}
 @media (prefers-reduced-motion: reduce){*{scroll-behavior:auto !important}}
 html{scroll-behavior:smooth}
+/* Carosello di schermate vere: solo CSS (la CSP non ammette script). 8 schermate, 3.5s ciascuna. */
+.car{position:relative;width:290px;border-radius:46px;padding:12px;background:#0A0D0C;box-shadow:0 40px 80px rgba(0,0,0,.55),0 0 0 1px #2C3634}
+.car-sch{position:relative;aspect-ratio:1/2;border-radius:36px;overflow:hidden;background:#F4F1EC}
+.car-sch img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;animation:car-vai 28.0s infinite}
+.car-cap{position:relative;height:48px;margin-top:22px;text-align:center;width:330px}
+.car-cap span{position:absolute;inset:0;color:#ECE6DF;font-size:16px;font-weight:500;line-height:1.35;opacity:0;animation:car-cap 28.0s infinite}
+.car-cap b{font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:12px;letter-spacing:.08em;color:#F4B08F;margin-right:6px}
+.car-punti{display:flex;justify-content:center;gap:6px;margin-top:6px}
+.car-punti i{width:22px;height:3px;border-radius:2px;background:rgba(255,255,255,.18);position:relative;overflow:hidden}
+.car-punti i::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#F08A5D,#E2709A);transform:scaleX(0);transform-origin:0 50%;animation:car-barra 28.0s infinite linear;animation-delay:inherit}
+.car-chiaro .car{box-shadow:0 30px 60px rgba(20,24,23,.25),0 0 0 1px #2C3634}
+.car-chiaro .car-cap span{color:#2B3230}.car-chiaro .car-cap b{color:#8C2F5C}
+.car-chiaro .car-punti i{background:rgba(20,24,23,.12)}
+@keyframes car-vai{0%{opacity:0;transform:translateX(16px) scale(1.02)}2%{opacity:1;transform:none}10.50%{opacity:1;transform:scale(1.015)}12.50%{opacity:0;transform:translateX(-16px) scale(1.015)}100%{opacity:0}}
+@keyframes car-cap{0%{opacity:0;transform:translateY(6px)}2%{opacity:1;transform:none}10.50%{opacity:1}12.50%{opacity:0}100%{opacity:0}}
+@keyframes car-barra{0%{transform:scaleX(0)}12.50%{transform:scaleX(1)}12.51%{transform:scaleX(0)}100%{transform:scaleX(0)}}
+@media (prefers-reduced-motion: reduce){.car-sch img,.car-cap span,.car-punti i::after{animation:none}.car-sch img:first-child,.car-cap span:first-child{opacity:1}}
 </style>
 </head>
 <body>
@@ -64,8 +81,8 @@ html{scroll-behavior:smooth}
 </div>
 </section>
 
-<section style="max-width: 1160px; margin: 0 auto; padding: 80px 24px 96px">
-<div style="max-width: 900px">
+<section style="max-width: 1160px; margin: 0 auto; padding: 80px 24px 96px; display: flex; flex-wrap: wrap; gap: 48px 64px; align-items: flex-start">
+<div style="flex: 999 1 520px; min-width: 0">
 <div style="border-top: 1px solid #DDD6CE; padding: 28px 0; display: flex; flex-wrap: wrap; gap: 8px 32px">
 <span style="flex: 0 0 64px; font-family: 'IBM Plex Mono', monospace; font-size: 14px; color: #8C2F5C; padding-top: 6px">01</span>
 <div style="flex: 1 1 520px; min-width: 0">
@@ -94,6 +111,11 @@ html{scroll-behavior:smooth}
 <p style="margin: 0; color: #2B3230">Mandi un invito all'email di un fratello, del partner o di chi assiste la persona. Vale sette giorni e solo per quell'indirizzo. Scegli tu se potrà modificare o solo leggere.</p>
 </div>
 </div>
+</div>
+<div class="car-chiaro" style="flex: 1 1 320px; display: flex; flex-direction: column; align-items: center; position: sticky; top: 96px">
+<div class="car" role="img" aria-label="I passi nell’app, con dati inventati: Scrivi la tua email; Arriva un codice di sei cifre; Aggiungi la persona che segui; Lei dà il permesso, nel modo più comodo; Dal ＋ aggiungi visite, esami, documenti; Un esame con il suo referto e i valori; Inviti chi ti dà una mano; E il quadro è pronto."><div class="car-sch"><img src="/schermate/reg-email.webp" alt="" width="280" height="560" decoding="async" style="animation-delay:0.0s"><img src="/schermate/reg-codice.webp" alt="" width="280" height="560" decoding="async" style="animation-delay:3.5s"><img src="/schermate/reg-persona.webp" alt="" width="280" height="560" decoding="async" style="animation-delay:7.0s"><img src="/schermate/reg-permesso.webp" alt="" width="280" height="560" decoding="async" style="animation-delay:10.5s"><img src="/schermate/reg-aggiungi.webp" alt="" width="280" height="560" decoding="async" style="animation-delay:14.0s"><img src="/schermate/reg-esame.webp" alt="" width="280" height="560" decoding="async" style="animation-delay:17.5s"><img src="/schermate/reg-invito.webp" alt="" width="280" height="560" decoding="async" style="animation-delay:21.0s"><img src="/schermate/oggi.webp" alt="" width="280" height="560" decoding="async" style="animation-delay:24.5s"></div></div>
+<div class="car-cap" aria-hidden="true"><span style="animation-delay:0.0s"><b>01</b>Scrivi la tua email</span><span style="animation-delay:3.5s"><b>01</b>Arriva un codice di sei cifre</span><span style="animation-delay:7.0s"><b>02</b>Aggiungi la persona che segui</span><span style="animation-delay:10.5s"><b>02</b>Lei dà il permesso, nel modo più comodo</span><span style="animation-delay:14.0s"><b>03</b>Dal ＋ aggiungi visite, esami, documenti</span><span style="animation-delay:17.5s"><b>03</b>Un esame con il suo referto e i valori</span><span style="animation-delay:21.0s"><b>04</b>Inviti chi ti dà una mano</span><span style="animation-delay:24.5s">E il quadro è pronto</span></div>
+<div class="car-punti" aria-hidden="true"><i style="animation-delay:0.0s"></i><i style="animation-delay:3.5s"></i><i style="animation-delay:7.0s"></i><i style="animation-delay:10.5s"></i><i style="animation-delay:14.0s"></i><i style="animation-delay:17.5s"></i><i style="animation-delay:21.0s"></i><i style="animation-delay:24.5s"></i></div>
 </div>
 </section>
 

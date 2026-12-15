@@ -33,6 +33,23 @@ img{max-width:100%}
 @media (max-width: 640px){h1{font-size:44px !important}h2{font-size:32px !important}}
 @media (prefers-reduced-motion: reduce){*{scroll-behavior:auto !important}}
 html{scroll-behavior:smooth}
+/* Carosello di schermate vere: solo CSS (la CSP non ammette script). 8 schermate, 3.5s ciascuna. */
+.car{position:relative;width:290px;border-radius:46px;padding:12px;background:#0A0D0C;box-shadow:0 40px 80px rgba(0,0,0,.55),0 0 0 1px #2C3634}
+.car-sch{position:relative;aspect-ratio:1/2;border-radius:36px;overflow:hidden;background:#F4F1EC}
+.car-sch img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;animation:car-vai 28.0s infinite}
+.car-cap{position:relative;height:48px;margin-top:22px;text-align:center;width:330px}
+.car-cap span{position:absolute;inset:0;color:#ECE6DF;font-size:16px;font-weight:500;line-height:1.35;opacity:0;animation:car-cap 28.0s infinite}
+.car-cap b{font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:12px;letter-spacing:.08em;color:#F4B08F;margin-right:6px}
+.car-punti{display:flex;justify-content:center;gap:6px;margin-top:6px}
+.car-punti i{width:22px;height:3px;border-radius:2px;background:rgba(255,255,255,.18);position:relative;overflow:hidden}
+.car-punti i::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#F08A5D,#E2709A);transform:scaleX(0);transform-origin:0 50%;animation:car-barra 28.0s infinite linear;animation-delay:inherit}
+.car-chiaro .car{box-shadow:0 30px 60px rgba(20,24,23,.25),0 0 0 1px #2C3634}
+.car-chiaro .car-cap span{color:#2B3230}.car-chiaro .car-cap b{color:#8C2F5C}
+.car-chiaro .car-punti i{background:rgba(20,24,23,.12)}
+@keyframes car-vai{0%{opacity:0;transform:translateX(16px) scale(1.02)}2%{opacity:1;transform:none}10.50%{opacity:1;transform:scale(1.015)}12.50%{opacity:0;transform:translateX(-16px) scale(1.015)}100%{opacity:0}}
+@keyframes car-cap{0%{opacity:0;transform:translateY(6px)}2%{opacity:1;transform:none}10.50%{opacity:1}12.50%{opacity:0}100%{opacity:0}}
+@keyframes car-barra{0%{transform:scaleX(0)}12.50%{transform:scaleX(1)}12.51%{transform:scaleX(0)}100%{transform:scaleX(0)}}
+@media (prefers-reduced-motion: reduce){.car-sch img,.car-cap span,.car-punti i::after{animation:none}.car-sch img:first-child,.car-cap span:first-child{opacity:1}}
 </style>
 </head>
 <body>
@@ -64,36 +81,14 @@ html{scroll-behavior:smooth}
 <p style="margin: 0 0 40px; font-size: 21px; line-height: 1.55; color: #D3DAD7; max-width: 32em">Referti, esami, medicine, appuntamenti e scadenze di tuo padre, di tua madre o di chi segui. In ordine, sempre con te, condivisi con chi ti dà una mano.</p>
 <div style="display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center">
 <a href="https://app.quadroclinico.it" style="background: linear-gradient(90deg, #F08A5D, #E2709A); color: #1A0E12; text-decoration: none; font-weight: 700; font-size: 17px; padding: 17px 30px; border-radius: 12px; box-shadow: 0 10px 30px rgba(226,112,154,0.35)">Inizia adesso</a>
-<a href="/come-funziona" style="color: #FFFFFF; font-weight: 600; text-decoration: none; padding: 16px 4px; border-bottom: 2px solid rgba(255,255,255,0.5)">Guarda come funziona</a>
+<a href="/come-funziona" style="color: #FFFFFF; font-weight: 600; text-decoration: none; padding: 16px 4px; border-bottom: 2px solid rgba(255,255,255,0.5)">Scopri come funziona</a>
 </div>
 </div>
 
-<div style="flex: 1 1 320px; display: flex; justify-content: center">
-<div role="img" aria-label="Anteprima dell'app: la schermata Oggi con medicine, prossimo appuntamento e una scadenza" style="width: 310px; border-radius: 46px; padding: 12px; background: #0A0D0C; box-shadow: 0 40px 80px rgba(0,0,0,0.55), 0 0 0 1px #2C3634">
-<div style="border-radius: 36px; background: #FFFFFF; color: #0F1413; padding: 28px 20px 24px; font-size: 14px; line-height: 1.4">
-<div style="display: flex; align-items: center; gap: 10px; margin-bottom: 18px">
-<img src="/icona.png" alt="" style="width: 28px; height: 28px; border-radius: 8px">
-<div>
-<p style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: #5F6865">Giovedì</p>
-<p style="margin: 0; font-family: Fraunces, Georgia, serif; font-size: 22px; font-weight: 600">Oggi · Papà</p>
-</div>
-</div>
-<p style="margin: 0 0 6px; font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: #5F6865">Medicine</p>
-<div style="border-left: 3px solid #F08A5D; padding: 8px 0 8px 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 1px solid #EEE9E3"><span><b style="font-variant-numeric: tabular-nums">08:00</b> Ramipril 5 mg</span><span style="color: #2E7D5B; font-weight: 600; font-size: 12px; white-space: nowrap">presa</span></div>
-<div style="border-left: 3px solid #F08A5D; padding: 8px 0 8px 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 1px solid #EEE9E3"><span><b style="font-variant-numeric: tabular-nums">13:00</b> Metformina 500 mg</span><span style="color: #5F6865; font-size: 12px; white-space: nowrap">da prendere</span></div>
-<div style="border-left: 3px solid #F08A5D; padding: 8px 0 8px 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 16px"><span><b style="font-variant-numeric: tabular-nums">20:00</b> Atorvastatina 20 mg</span><span style="color: #5F6865; font-size: 12px; white-space: nowrap">da prendere</span></div>
-<p style="margin: 0 0 6px; font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: #5F6865">Prossimo appuntamento</p>
-<div style="border-left: 3px solid #A98BE0; padding: 8px 0 8px 12px; margin-bottom: 16px">
-<p style="margin: 0; font-weight: 600">Mar 16 · Visita cardiologica</p>
-<p style="margin: 0; color: #5F6865">Porta: ultimo ECG, esami del sangue</p>
-</div>
-<p style="margin: 0 0 6px; font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: #5F6865">In scadenza</p>
-<div style="border-left: 3px solid #E2709A; padding: 8px 0 8px 12px">
-<p style="margin: 0; font-weight: 600">Piano terapeutico</p>
-<p style="margin: 0; color: #5F6865">Scade tra 12 giorni</p>
-</div>
-</div>
-</div>
+<div style="flex: 1 1 320px; display: flex; flex-direction: column; align-items: center">
+<div class="car" role="img" aria-label="Schermate vere dell’app, con dati inventati: Ogni mattina, cosa c’è da fare oggi; Le medicine del giorno, prese o da prendere; Ogni medicina: come si prende e quanta ne resta; Il calendario di visite, esami e cure; Tutta la storia in corsie, per area del corpo; Ogni problema di salute come una linea nel tempo; Referti e documenti, in ordine e ritrovabili; Come cambia un valore, esame dopo esame."><div class="car-sch"><img src="/schermate/oggi.webp" alt="" width="280" height="560" decoding="async" fetchpriority="high" style="animation-delay:0.0s"><img src="/schermate/cure.webp" alt="" width="280" height="560" decoding="async" style="animation-delay:3.5s"><img src="/schermate/medicina.webp" alt="" width="280" height="560" decoding="async" style="animation-delay:7.0s"><img src="/schermate/calendario.webp" alt="" width="280" height="560" decoding="async" style="animation-delay:10.5s"><img src="/schermate/corsie.webp" alt="" width="280" height="560" decoding="async" style="animation-delay:14.0s"><img src="/schermate/mappa.webp" alt="" width="280" height="560" decoding="async" style="animation-delay:17.5s"><img src="/schermate/archivio.webp" alt="" width="280" height="560" decoding="async" style="animation-delay:21.0s"><img src="/schermate/valore.webp" alt="" width="280" height="560" decoding="async" style="animation-delay:24.5s"></div></div>
+<div class="car-cap" aria-hidden="true"><span style="animation-delay:0.0s">Ogni mattina, cosa c’è da fare oggi</span><span style="animation-delay:3.5s">Le medicine del giorno, prese o da prendere</span><span style="animation-delay:7.0s">Ogni medicina: come si prende e quanta ne resta</span><span style="animation-delay:10.5s">Il calendario di visite, esami e cure</span><span style="animation-delay:14.0s">Tutta la storia in corsie, per area del corpo</span><span style="animation-delay:17.5s">Ogni problema di salute come una linea nel tempo</span><span style="animation-delay:21.0s">Referti e documenti, in ordine e ritrovabili</span><span style="animation-delay:24.5s">Come cambia un valore, esame dopo esame</span></div>
+<div class="car-punti" aria-hidden="true"><i style="animation-delay:0.0s"></i><i style="animation-delay:3.5s"></i><i style="animation-delay:7.0s"></i><i style="animation-delay:10.5s"></i><i style="animation-delay:14.0s"></i><i style="animation-delay:17.5s"></i><i style="animation-delay:21.0s"></i><i style="animation-delay:24.5s"></i></div>
 </div>
 </div>
 </section>
