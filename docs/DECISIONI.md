@@ -80,7 +80,7 @@ con «(sostituisce …)».
 
 | Tema | Stato |
 |---|---|
-| Email: passare da Resend a Cloudflare Email Sending | proposto il 15/12: incluso nel piano, un fornitore americano in meno; è in beta e non garantisce dove restano i log. Resend resterebbe come riserva |
+| Email: passare da Resend a Cloudflare Email Sending | 15/12: **per ora si resta su Resend** (Francesco: non è urgente). Si riprende prima di aprire a molti utenti; nelle email restano solo codici e avvisi senza nomi |
 | Decesso della persona assistita (12 mesi ai familiari) | al legale; non implementato |
 | Testi legali definitivi e blocco 8 | correzioni in `21-CORREZIONI-TESTI`, poi l'ok di Francesco |
 | Revisione legale, DPO | ultima cosa, prima di aprire a molti |
