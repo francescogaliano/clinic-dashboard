@@ -19,7 +19,8 @@ Questo documento si aggiorna quando cambia un pezzo della struttura, non a ogni 
    ├── R2  quadro-files-prod     (documenti, UE)
    ├── R2  quadro-backup-prod    (copie cifrate, UE, si cancellano dopo 30 giorni)
    ├── Cron «11 * * * *»         (lavoro programmato ogni ora)
-   └── Resend                    (email: codici, inviti, avvisi; mai dati sanitari né nomi di assistiti)
+   ├── Resend                    (email: codici, inviti, avvisi; mai dati sanitari né nomi di assistiti)
+   └── AWS Bedrock (AWS EMEA)    (trascrizione con Claude Haiku 4.5, profilo UE, conservazione none; oggi solo prova del titolare, con consenso ai_estrazione; privacy beta-2026-12b)
 ```
 
 Tre ambienti uguali, con risorse separate: `dev` e `staging` (solo dati inventati) e `prod`. Gli identificativi sono

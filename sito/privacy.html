@@ -124,7 +124,7 @@ main>section.stampa{display:block !important;border:0 !important}
 </div>
 <div style="border-top: 1px solid #DDD6CE; border-bottom: 1px solid #DDD6CE; padding: 26px 0; display: flex; flex-wrap: wrap; gap: 6px 40px">
 <h2 style="margin: 0; flex: 0 0 260px; font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 24px; line-height: 1.25">L'intelligenza artificiale</h2>
-<p style="margin: 0; flex: 1 1 420px; color: #2B3230">Nessun servizio di intelligenza artificiale riceve i dati. Se in futuro offriremo la trascrizione automatica dei referti, sarà facoltativa, con un consenso separato, e lo scriveremo nell'informativa prima di attivarla.</p>
+<p style="margin: 0; flex: 1 1 420px; color: #2B3230">Arriverà la trascrizione automatica dei documenti, solo nei piani a pagamento, che oggi non sono disponibili. Sarà facoltativa e chiederà un consenso separato della persona seguita. I documenti saranno elaborati in data center nell'Unione europea, e il fornitore non li conserverà né li userà per addestrare modelli. Oggi la prova soltanto il titolare, sui documenti di un suo familiare che ha dato quel consenso: per tutti gli altri non è attiva e nessun servizio di intelligenza artificiale riceve i loro dati.</p>
 </div>
 </div>
 </section>
@@ -237,6 +237,12 @@ main>section.stampa{display:block !important;border:0 !important}
 <td>non puoi usare «Sono io»</td>
 </tr>
 <tr>
+<td>Trascrivere con l'intelligenza artificiale un documento caricato, perché tu ne controlli e confermi i campi (oggi solo in prova per il titolare; per gli altri nei piani a pagamento, quando saranno disponibili)</td>
+<td>il documento caricato</td>
+<td>consenso esplicito e separato della persona seguita o del suo rappresentante legale (art. 9.2.a e 6.1.a)</td>
+<td>i dati si inseriscono a mano, come oggi</td>
+</tr>
+<tr>
 <td>Proteggere il servizio: limitare i tentativi di accesso, registrare chi vede cosa, individuare abusi e violazioni</td>
 <td>accesso e sicurezza, registro delle attività</td>
 <td>obbligo di sicurezza (art. 32 GDPR, art. 6.1.c) e legittimo interesse a proteggere i dati delle persone (art. 6.1.f)</td>
@@ -312,7 +318,8 @@ main>section.stampa{display:block !important;border:0 !important}
 <ul>
 <li>un fornitore di infrastruttura cloud, che ospita l'app, il database, i documenti e le copie di sicurezza cifrate, e quindi tratta tutti i dati dell'app;</li>
 <li>un servizio di invio email, che riceve l'indirizzo di chi riceve l'email (anche della persona seguita, quando riceve il codice per il consenso o la ricevuta) e, nelle richieste di aiuto, il nome del familiare che chiede; mai dati sulla salute né il nome della persona seguita;</li>
-<li>il fornitore del dominio e della casella del supporto, che riceve i messaggi che ci scrivi.</li>
+<li>il fornitore del dominio e della casella del supporto, che riceve i messaggi che ci scrivi;</li>
+<li>per la trascrizione con l'intelligenza artificiale, solo quando è attiva e c'è il consenso, un fornitore di servizi cloud che esegue il modello in data center nell'Unione europea e riceve soltanto il documento da trascrivere, senza conservarlo.</li>
 </ul>
 <p>L'elenco aggiornato dei fornitori, con il nome e il paese di ciascuno, te lo mandiamo su richiesta a <a href="mailto:supporto@quadroclinico.it">supporto@quadroclinico.it</a>.</p>
 <p><strong>Le autorità</strong>, solo se la legge lo impone.</p>
@@ -321,8 +328,15 @@ main>section.stampa{display:block !important;border:0 !important}
 <h2>Dove sono i dati</h2>
 <p><strong>Conservati nell'Unione europea.</strong> Il database, i documenti e le copie di sicurezza cifrate stanno su server nell'Unione europea, con un vincolo fissato quando sono stati creati e che non si può togliere.</p>
 <p><strong>Elaborati anche fuori dall'Unione europea.</strong> Quando usi l'app, la tua richiesta può essere elaborata dal centro più vicino a te, che di solito è in Europa ma può trovarsi altrove (per esempio se viaggi).</p>
-<p>Il fornitore di infrastruttura cloud e il servizio di invio email sono società con sede negli Stati Uniti. Il trasferimento dei dati verso gli Stati Uniti si basa sulla decisione di adeguatezza del 10 luglio 2023 (EU-U.S. Data Privacy Framework), a cui entrambi aderiscono, e in aggiunta sulle clausole contrattuali tipo approvate dalla Commissione europea (art. 46 GDPR). Puoi chiederci una copia di queste garanzie.</p>
+<p>Il fornitore di infrastruttura cloud e il servizio di invio email sono società con sede negli Stati Uniti. Il fornitore della trascrizione con l'intelligenza artificiale è Amazon Web Services EMEA SARL, in Lussemburgo: elabora i documenti solo nell'Unione europea, ma fa parte di un gruppo statunitense, soggetto alla legge del suo paese. Il trasferimento dei dati verso gli Stati Uniti si basa sulla decisione di adeguatezza del 10 luglio 2023 (EU-U.S. Data Privacy Framework), a cui aderiscono le società statunitensi dei tre gruppi, e in aggiunta sulle clausole contrattuali tipo approvate dalla Commissione europea (art. 46 GDPR). Puoi chiederci una copia di queste garanzie.</p>
 <p>Il servizio email conserva i suoi dati negli Stati Uniti: per questo nelle email non mettiamo mai dati sulla salute, solo codici, inviti e avvisi generici.</p>
+<h2>La trascrizione con l'intelligenza artificiale</h2>
+<p><strong>Che cosa fa.</strong> Carichi un referto, una ricetta, una lettera di dimissione o un altro documento sanitario, e un modello di intelligenza artificiale ne copia il contenuto nei campi dell'app: data, medico, struttura, valori con unità e intervalli come sono stampati, farmaci, controlli indicati. Trascrive soltanto: non interpreta, non giudica i valori e non fa diagnosi. Ogni campo lo controlli e lo confermi tu prima che venga salvato. Se annulli, la proposta si cancella: resta solo la registrazione dell'invio, senza contenuto. Non è una decisione automatica che abbia effetti sulla persona (art. 22 GDPR): decide sempre chi conferma.</p>
+<p><strong>Quando.</strong> Sarà disponibile solo nei piani a pagamento, che oggi non esistono. Prima del lancio la prova soltanto il titolare, sui documenti di un suo familiare, per controllare che trascriva bene: il familiare ha letto questa sezione e ha dato il consenso separato. Per tutti gli altri non è attiva.</p>
+<p><strong>Con quale consenso.</strong> Serve il consenso esplicito della persona seguita, o del suo rappresentante legale, separato da quello per l'archivio. Senza, l'app non manda nessun documento. Si può revocare in ogni momento: da lì in poi non parte più nessun invio, e i dati già confermati restano come quelli inseriti a mano.</p>
+<p><strong>Che cosa mandiamo.</strong> Solo il documento che hai scelto di trascrivere: mai la scheda, mai altri documenti. Dal testo togliamo il nome e il codice fiscale della persona quando riusciamo a riconoscerli. In una foto o in una scansione possono restare leggibili, e il fornitore li riceve così.</p>
+<p><strong>Dove e come.</strong> Il modello viene eseguito da un fornitore di servizi cloud, responsabile del trattamento con un contratto (art. 28 GDPR), solo in data center nell'Unione europea: oggi Svezia, Francia, Italia, Spagna, Irlanda e Germania. Se l'elenco cambia, lo aggiorniamo qui. Abbiamo impostato la conservazione a zero: il fornitore elabora il documento, restituisce la trascrizione e non salva né l'uno né l'altra. Fanno eccezione solo i contenuti illegali segnalati dai suoi controlli automatici, come prevedono le sue condizioni. Tiene soltanto dati tecnici della chiamata, senza contenuto. Non li usa per addestrare modelli e non li passa all'azienda che ha creato il modello. Il collegamento con il fornitore è cifrato.</p>
+<p><strong>Che cosa registriamo.</strong> Per ogni invio: quando, chi lo ha fatto, per quale persona, con quale modello, quanti dati e con quale esito. Mai il contenuto. La registrazione si cancella con la scheda.</p>
 <h2>Quanto conserviamo i dati</h2>
 <div class="tabella"><table>
 <thead>
@@ -371,6 +385,14 @@ main>section.stampa{display:block !important;border:0 !important}
 <tr>
 <td>Registri tecnici dei fornitori</td>
 <td>7 giorni per l'infrastruttura cloud; 30 giorni per i dati delle email inviate</td>
+</tr>
+<tr>
+<td>Documenti mandati alla trascrizione con l'intelligenza artificiale</td>
+<td>il fornitore non li conserva; nell'app la proposta resta solo finché la confermi o la annulli</td>
+</tr>
+<tr>
+<td>Registro delle trascrizioni (senza contenuto)</td>
+<td>finché esiste la scheda</td>
 </tr>
 <tr>
 <td>Messaggi al supporto</td>
@@ -446,7 +468,7 @@ main>section.stampa{display:block !important;border:0 !important}
 <h2>Cosa non facciamo</h2>
 <ul>
 <li><strong>Non interpretiamo i dati.</strong> Quadro Clinico archivia e ordina: non fa diagnosi, non giudica i valori, non segnala soglie superate, non suggerisce terapie né dosi. Non è un dispositivo medico e non sostituisce il medico.</li>
-<li><strong>Non mandiamo i dati a servizi di intelligenza artificiale.</strong> Per controllare un modulo di consenso caricato, il testo viene letto da un programma che funziona solo sul tuo dispositivo, senza servizi esterni. Se in futuro offriremo la trascrizione automatica dei referti, sarà facoltativa, con un consenso separato, e lo scriveremo qui prima di attivarla.</li>
+<li><strong>Mandiamo dati a un servizio di intelligenza artificiale solo per la trascrizione descritta sopra, e solo con il suo consenso separato.</strong> Per controllare un modulo di consenso caricato, il testo viene letto da un programma che funziona solo sul tuo dispositivo, senza servizi esterni.</li>
 <li><strong>Non profiliamo e non prendiamo decisioni automatiche</strong> che abbiano effetti su di te (art. 22 GDPR).</li>
 <li><strong>Non facciamo marketing</strong> e non mandiamo newsletter.</li>
 <li><strong>Non usiamo i dati per ricerca o statistiche</strong> sulle persone, nemmeno in forma anonima, senza avertelo chiesto prima.</li>
@@ -454,7 +476,7 @@ main>section.stampa{display:block !important;border:0 !important}
 <h2>Minori e modifiche</h2>
 <p>Per creare un account devi avere almeno 18 anni e lo dichiari al momento della registrazione: non ti chiediamo documenti né la data di nascita, e conserviamo solo il giorno della dichiarazione. Se risulta che un account è di un minore, lo chiudiamo. Un minore può essere seguito solo da chi ne esercita la responsabilità genitoriale o ne è tutore.</p>
 <p>Se cambiamo questa informativa in modo rilevante, te lo diciamo nell'app prima che le modifiche valgano e, quando serve, ti chiediamo di nuovo il consenso. Le versioni precedenti restano disponibili su richiesta.</p>
-<p class="versione">Versione beta-2026-12 · aggiornata il 15 dicembre 2026</p>
+<p class="versione">Versione beta-2026-12b · aggiornata il 15 dicembre 2026</p>
 <p class="scarica"><a href="/quadro-clinico-informativa-privacy.pdf" download>Scarica l'informativa in PDF</a></p>
 </div>
 </div>

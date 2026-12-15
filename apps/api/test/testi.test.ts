@@ -13,9 +13,9 @@ beforeEach(() => { b = nuovoBanco(); });
 describe('testi pubblicati', () => {
   it('le versioni sono quelle pubblicate, nessuna bozza', () => {
     expect(VERSIONI_DOCUMENTI.termini).toBe('beta-2026-12');
-    expect(VERSIONI_DOCUMENTI.privacy).toBe('beta-2026-12');
+    expect(VERSIONI_DOCUMENTI.privacy).toBe('beta-2026-12b');
     expect(Object.values(VERSIONI_DOCUMENTI).some((v) => v.startsWith('bozza'))).toBe(false);
-    expect(INFORMATIVA_ASSISTITO.versione).toBe('assistito-beta-2026-12b');
+    expect(INFORMATIVA_ASSISTITO.versione).toBe('assistito-beta-2026-12c');
     expect(testoInformativa()).toContain('app.quadroclinico.it/cancella-i-miei-dati: nessun familiare può fermarlo.');
     expect(testoInformativa()).toContain('Per comunicazioni formali puoi usare anche la PEC francesco.galiano@pec-mail.it.');
   });

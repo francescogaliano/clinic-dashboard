@@ -109,11 +109,12 @@ export type CodiceInviato = z.infer<typeof CodiceInviato>;
  * www.quadroclinico.it/termini e /privacy (15/12/2026): un testo legale cambia in tre posti insieme (documento
  * pubblicabile, sito, qui). `dati_salute` e `rappresentanza` sono le dichiarazioni di chi aggiunge una persona
  * (`apps/web/src/documenti.ts`); il permesso vero della persona ha la sua versione in `informativa.ts`.
- * `ai_estrazione` non si usa: l'app non chiama nessuna AI (regola 6).
+ * `ai_estrazione`: il consenso separato della persona per la trascrizione con AI (privacy beta-2026-12b, sezione
+ * «La trascrizione con l'intelligenza artificiale»); oggi solo in prova per il titolare (regola 6).
  */
 export const VERSIONI_DOCUMENTI = {
   termini: 'beta-2026-12',
-  privacy: 'beta-2026-12',
+  privacy: 'beta-2026-12b',
   dati_salute: 'beta-2026-12',
   rappresentanza: 'beta-2026-12',
   ai_estrazione: 'beta-2026-12',

@@ -20,7 +20,7 @@ inseriti da familiari. Dati particolari + interessati vulnerabili + trattamento 
 | Base giuridica | consenso esplicito della persona assistita o di chi la rappresenta (art. 9.2.a), raccolto con le prove del blocco 1 |
 | Destinatari | solo i familiari invitati nella famiglia, con il ruolo scelto dal responsabile |
 | Fornitori | Cloudflare (Worker, D1, R2 in giurisdizione UE); Resend (email di servizio, senza dati sanitari né nomi di persone assistite) |
-| AI | oggi nessuna. Se arriva: solo trascrizione, consenso `ai_estrazione`, fornitore UE senza conservazione, conferma dell'utente (regola 6) |
+| AI | trascrizione dei documenti con Claude Haiku 4.5 su AWS Bedrock, solo in 6 Region UE, conservazione `none`; solo con il consenso `ai_estrazione` della persona e conferma di ogni campo; oggi in prova solo per il titolare, poi nei piani a pagamento (regola 6) |
 | Conservazione | finché la scheda esiste; cestino 30 giorni; copie di sicurezza 30 giorni; registro 24 mesi; consensi 10 anni dopo la revoca (solo prova); account fermi: avviso a 24 mesi, cancellazione 60 giorni dopo |
 
 ## 3. Necessità e proporzionalità
@@ -48,6 +48,7 @@ Probabilità e gravità: B = bassa, M = media, A = alta. «Residuo» è il risch
 | R10 | Un valore o un'indicazione letti come consiglio medico | M/A | nessuna soglia né giudizio (regola 5); conversioni di unità solo aritmetiche, con il valore originale sempre visibile | `packages/shared/src/unita.ts` | B/M |
 | R11 | Dati reali in sviluppo o nei test | B/A | regola 1: solo il profilo inventato fuori da prod | `scripts/fixture-dimostrativa*.json` | B/B |
 | R12 | Violazione scoperta tardi o gestita male | B/A | procedura entro 72 ore con ruoli e passi | `docs/ACCESSI-AMMINISTRATIVI.md` | B/M |
+| R13 | Un documento mandato all'AI resta al fornitore, viene usato per addestrare o letto da terzi; una trascrizione sbagliata viene salvata | M/A | profilo UE, conservazione `none` verificata in tutte le Region; nome e codice fiscale tolti dal testo; consenso separato; ogni campo confermato; `chiamate_ai` senza contenuto; attiva solo per il titolare finché non ci sono i piani | `bedrock.ts`, doc 26 · `sospensioni.test.ts` | B/M |
 
 ## 5. Rischi che restano aperti
 
@@ -55,6 +56,7 @@ Probabilità e gravità: B = bassa, M = media, A = alta. «Residuo» è il risch
 - Nessuna revisione legale finora; nessun DPO nominato (verificare se serve quando il servizio cresce).
 - Un responsabile con l'email compromessa e senza passkey resta il punto più debole: suggerire la passkey all'ingresso.
 - Resend tratta indirizzi email fuori dall'UE: valutare un fornitore UE o le clausole contrattuali standard.
+- AI: le foto e le scansioni partono con nome e codice fiscale leggibili; valutare di coprirli nel telefono prima dell'invio. AWS è una società statunitense anche se elabora in UE.
 
 ## 6. Esito
 

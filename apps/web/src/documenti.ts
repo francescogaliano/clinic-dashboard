@@ -18,7 +18,7 @@ export const DOCUMENTI = {
     url: 'https://www.quadroclinico.it/privacy#informativa',
     testo: [
       'I dati stanno su server nell’Unione europea e li vedono solo le persone invitate nella famiglia.',
-      'Non vendiamo dati, non facciamo pubblicità e non usiamo servizi di intelligenza artificiale esterni.',
+      'Non vendiamo dati e non facciamo pubblicità. Nessun servizio di intelligenza artificiale riceve i dati senza un consenso separato della persona o del suo rappresentante legale. La trascrizione dei documenti, oggi in prova, arriverà nei piani a pagamento, nell’Unione europea e senza conservazione.',
       'Ogni accesso alla scheda resta registrato: puoi vedere chi ha visto cosa, scaricare tutto o cancellare.',
     ],
   },
