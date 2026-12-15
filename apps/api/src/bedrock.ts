@@ -94,3 +94,36 @@ bedrock.post('/amministrazione/bedrock/conservazione-zero', async (c) => {
   }] as const)));
   return c.json(esito);
 });
+
+/** Diagnosi dell'accesso ai modelli (senza dati di nessuno): disponibilità per l'account e una frase di prova
+ *  su alcuni modelli, per capire se il blocco è su Claude nuovo, su tutti i Claude o su tutto Bedrock. */
+const DA_PROVARE = [
+  ['anthropic.claude-haiku-5-5', 'eu.anthropic.claude-haiku-5-5'],
+  ['anthropic.claude-sonnet-5-5', 'eu.anthropic.claude-sonnet-5-5'],
+  ['anthropic.claude-haiku-4-5-20251001-v1:0', 'eu.anthropic.claude-haiku-4-5-20251001-v1:0'],
+  ['anthropic.claude-sonnet-4-5-20250929-v1:0', 'eu.anthropic.claude-sonnet-4-5-20250929-v1:0'],
+  ['amazon.nova-lite-v1:0', 'eu.amazon.nova-lite-v1:0'],
+] as const;
+bedrock.get('/amministrazione/bedrock/diagnosi', async (c) => {
+  if (c.env.AMBIENTE === 'prod' || !amministra(c)) return c.json({ errore: 'Non trovato' }, 404);
+  const k = c.env.BEDROCK_API_KEY;
+  if (!k) return c.json({ errore: 'Manca il secret BEDROCK_API_KEY in questo ambiente' }, 409);
+  /* stessa garanzia della prova: si chiama solo se la conservazione è zero in tutte le Region del profilo */
+  const modi = await Promise.all(REGION_PROFILO_UE.map(async (r) => ((await leggi(`https://bedrock.${r}.amazonaws.com/data-retention`, k, true)).corpo as { mode?: string } | null)?.mode));
+  const sicuro = modi.every((m) => m === 'none');
+  const esiti = await Promise.all(DA_PROVARE.map(async ([modello, profilo]) => {
+    const disponibilita = await leggi(`https://bedrock.${REGION_PARTENZA}.amazonaws.com/foundation-model-availability/${encodeURIComponent(modello)}`, k, true);
+    let prova: unknown = 'non fatta: conservazione non zero ovunque';
+    if (sicuro) {
+      try {
+        const r = await fetch(`https://bedrock-runtime.${REGION_PARTENZA}.amazonaws.com/model/${encodeURIComponent(profilo)}/converse`, {
+          method: 'POST', headers: { Authorization: `Bearer ${k}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ messages: [{ role: 'user', content: [{ text: 'Rispondi solo con la parola: pronto' }] }], inferenceConfig: { maxTokens: 10 } }),
+        });
+        prova = { stato: r.status, corpo: (await r.text()).slice(0, 300) };
+      } catch (e) { prova = String(e).slice(0, 200); }
+    }
+    return { modello, profilo, disponibilita, prova };
+  }));
+  return c.json({ conservazione_zero_ovunque: sicuro, esiti });
+});
