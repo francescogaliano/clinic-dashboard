@@ -14,6 +14,9 @@ bedrock.use('/amministrazione/bedrock/*', richiediUtente);
 
 export const REGION_UE = ['eu-north-1', 'eu-west-1', 'eu-west-3', 'eu-central-1', 'eu-central-2', 'eu-south-1', 'eu-south-2', 'eu-west-2'] as const;
 export const REGION_PARTENZA = 'eu-north-1';
+/** Le Region del profilo europeo di Claude (lette dal profilo il 15/12/2026): la conservazione dev'essere `none` in tutte. */
+export const REGION_PROFILO_UE = ['eu-north-1', 'eu-west-3', 'eu-south-1', 'eu-south-2', 'eu-west-1', 'eu-central-1'] as const;
+export const MODELLO_PROVA = 'eu.anthropic.claude-haiku-5-5';
 
 async function leggi(url: string, chiave: string, bearer = false): Promise<{ stato: number; corpo: unknown }> {
   try {
@@ -44,8 +47,29 @@ bedrock.get('/amministrazione/bedrock/controllo', async (c) => {
   const ue = ((profili.corpo as { inferenceProfileSummaries?: { inferenceProfileId: string; models?: { modelArn: string }[] }[] } | null)?.inferenceProfileSummaries ?? [])
     .filter((p) => /^eu\..*claude/i.test(p.inferenceProfileId))
     .map((p) => ({ id: p.inferenceProfileId, region: [...new Set((p.models ?? []).map((m) => m.modelArn.split(':')[3]))] }));
+  /* bedrock-runtime (Converse) ha la sua impostazione, quella della console (Settings → Data retention): API di controllo */
+  const runtime = Object.fromEntries(await Promise.all(REGION_PROFILO_UE.map(async (r) => {
+    const x = await leggi(`https://bedrock.${r}.amazonaws.com/data-retention`, k, true);
+    const corpo = x.corpo as { mode?: string; dataRetentionMode?: string } | null;
+    return [r, { stato: x.stato, modo: corpo?.mode ?? corpo?.dataRetentionMode ?? x.corpo }] as const;
+  })));
+  const tuttoNone = Object.values(runtime).every((x) => x.modo === 'none');
+  /* una sola chiamata di prova, senza dati di nessuno, e solo se la conservazione è zero ovunque */
+  let prova: unknown = 'non fatta: la conservazione non è «none» in tutte le Region del profilo';
+  if (tuttoNone) {
+    try {
+      const r = await fetch(`https://bedrock-runtime.${REGION_PARTENZA}.amazonaws.com/model/${encodeURIComponent(MODELLO_PROVA)}/converse`, {
+        method: 'POST', headers: { Authorization: `Bearer ${k}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: [{ role: 'user', content: [{ text: 'Rispondi solo con la parola: pronto' }] }], inferenceConfig: { maxTokens: 10 } }),
+      });
+      const t = await r.text();
+      prova = { stato: r.status, corpo: t.slice(0, 800) };
+    } catch (e) { prova = String(e).slice(0, 300); }
+  }
   return c.json({
     partenza: REGION_PARTENZA,
+    runtime_conservazione: runtime,
+    prova_converse: prova,
     conservazione: Object.fromEntries(Object.entries(conservazione).map(([r, x]) => [r, { stato: x.stato, modo: (x.corpo as { mode?: string } | null)?.mode ?? x.corpo }])),
     modelli: { stato: modelli.stato, claude, dettagli },
     profili_ue: { stato: profili.stato, profili: ue, errore: profili.stato === 200 ? undefined : profili.corpo },
