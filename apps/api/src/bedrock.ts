@@ -127,3 +127,24 @@ bedrock.get('/amministrazione/bedrock/diagnosi', async (c) => {
   }));
   return c.json({ conservazione_zero_ovunque: sicuro, esiti });
 });
+
+/** Il modulo d'uso di Anthropic (first time use), che la console nuova non mostra: lo stesso dati, via API.
+ *  Solo amministratori, mai in prod; nessun dato di persone. */
+bedrock.post('/amministrazione/bedrock/modulo-anthropic', async (c) => {
+  if (c.env.AMBIENTE === 'prod' || !amministra(c)) return c.json({ errore: 'Non trovato' }, 404);
+  const k = c.env.BEDROCK_API_KEY;
+  if (!k) return c.json({ errore: 'Manca il secret BEDROCK_API_KEY in questo ambiente' }, 409);
+  const modulo = {
+    companyName: 'Quadro Clinico (Francesco Galiano)',
+    companyWebsite: 'https://www.quadroclinico.it',
+    intendedUsers: '1',
+    industryOption: 'Healthcare',
+    otherIndustryOption: '',
+    useCases: 'Family health record app for caregivers in Italy. The model transcribes medical documents (lab reports, visit letters, prescriptions) into structured fields that the user reviews and confirms before saving. No diagnosis or clinical advice. Patient identifiers are removed before sending; data retention is set to none and processing stays in EU regions.',
+  };
+  const formData = btoa(unescape(encodeURIComponent(JSON.stringify(modulo))));
+  const r = await fetch(`https://bedrock.${REGION_PARTENZA}.amazonaws.com/use-case-for-model-access`, {
+    method: 'POST', headers: { Authorization: `Bearer ${k}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ formData }),
+  }).catch((e) => new Response(String(e), { status: 599 }));
+  return c.json({ stato: r.status, corpo: (await r.text()).slice(0, 600) });
+});
