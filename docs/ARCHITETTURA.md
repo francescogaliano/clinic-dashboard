@@ -1,0 +1,136 @@
+# Architettura di Quadro
+
+Fotografia del 15/12/2026 (produzione `c2ebdd2`, 39 migrazioni). Descrive il **prodotto**. La vecchia app
+(HTML + Apps Script) è descritta in `02-MANUALE-TECNICO.md` e `03-DECISIONI-E-PERCHE.md` e resta solo come specifica.
+Le scelte, con il perché e la data, sono in `DECISIONI.md`. Le regole di lavoro sono in `CLAUDE.md`.
+Questo documento si aggiorna quando cambia un pezzo della struttura, non a ogni funzione nuova.
+
+## 1. In una figura
+
+```
+ browser (telefono o computer)
+   │  https://app.quadroclinico.it          https://www.quadroclinico.it
+   ▼                                          ▼
+ Pages «quadro-ponte-prod» (apps/ponte)      Pages «quadro-sito» (sito/, pagine statiche)
+   │  passa la richiesta identica, nessuna logica
+   ▼
+ Worker «quadro-prod» (apps/api, Hono) ── serve l'app React (apps/web) e /api sulla stessa origine
+   ├── D1  quadro-db-prod        (database, UE)
+   ├── R2  quadro-files-prod     (documenti, UE)
+   ├── R2  quadro-backup-prod    (copie cifrate, UE, si cancellano dopo 30 giorni)
+   ├── Cron «11 * * * *»         (lavoro programmato ogni ora)
+   └── Resend                    (email: codici, inviti, avvisi; mai dati sanitari né nomi di assistiti)
+```
+
+Tre ambienti uguali, con risorse separate: `dev` e `staging` (solo dati inventati) e `prod`. Gli identificativi sono
+in `infra/README.md`. Tutto vive su un account Cloudflare dedicato, con il piano Workers Paid (5 $/mese) dal 14/12/2026.
+
+## 2. Il codice
+
+| Cartella | Cosa | Note |
+|---|---|---|
+| `apps/api` | API Hono su Workers | `src/index.ts` monta i moduli; `wrangler.jsonc` per gli ambienti |
+| `apps/web` | app React + Vite | `App.tsx` (ingresso e accesso), `accesso/` (codice, passkey), `clinica/` (tutte le schermate) |
+| `packages/shared` | contratti Zod comuni ad API e app | `index.ts` (tipi), `catalogo.ts`, `unita.ts`, `informativa.ts` (testi e versioni dei consensi), `codiceFiscale.ts` |
+| `packages/shared/src/lettura`, `normalizzazione` | lettura dei referti nel telefono e riconoscimento dei parametri | dietro feature flag; doc 17 |
+| `packages/import-legacy` | ponte dal JSON della vecchia app | usato una volta per i dati del padre |
+| `apps/ponte` | progetto Pages che inoltra al Worker | nessuna logica, risponde solo su `HOST_PUBBLICO` |
+| `sito/` | sito di presentazione | nasce dai mockup con `scripts/sito-da-mockup.py`; `noindex` finché mancano i testi legali |
+| `db/migrations` | schema SQL, 0001-0039 | applicate dalla pipeline; mai modificate dopo l'applicazione |
+| `scripts/` | prove e strumenti | `prova-vincoli.mjs`, `leggi-copia.mjs`, fixture dimostrative |
+| `infra/` | creazione delle risorse e note | `crea-risorse.sh`, `README.md` |
+| `legacy/` | la vecchia app | specifica funzionale, non si estende |
+
+### Moduli dell'API (`apps/api/src`)
+
+| Area | Moduli |
+|---|---|
+| Ingresso e identità | `accesso.ts` (codice email, sessioni, cookie `__Host-quadro`, maggiorenni), `passkey.ts`, `ammessi.ts` (solo su invito e amministratori), `sicurezza.ts` (intestazioni, anti-CSRF), `cripto.ts` |
+| Famiglie e permessi | `spazi.ts` (famiglie, persone, membri, ruoli, inviti, spostamenti), `permessi.ts` (`ruoloSullaPersona`, `puo`), `comuni.ts` (`accessoPersona`: ruolo, bozza, sospensione) |
+| Dati clinici | `eventi.ts` (visite, esami, referti, allegati), `misure.ts` (valori), `farmaci.ts`, `agenda.ts` (impegni e scadenze), `passaggi.ts`, `percorsi.ts`, `legami.ts`, `schede.ts`, `pannelli.ts`, `profilo.ts`, `documenti.ts`, `provenienze.ts`, `cronologia.ts`, `importa.ts` |
+| Privacy | `consenso.ts` (permesso della persona assistita), `decisioni.ts` (decisioni condivise, lavoro programmato), `cestino.ts`, `cancellazioni.ts` (unica strada per togliere una persona o un account), `esporta.ts`, `chivisto.ts`, `conservazione.ts` (pulizia, inattivi, sigilli, controlli periodici), `copie.ts` (copie cifrate), `sospensioni.ts`, `registro.ts` |
+| Servizio | `email.ts` (Resend), `ambiente.ts`, `env.ts`, `sviluppo.ts` (note di sviluppo, solo fuori da prod) |
+
+## 3. I dati
+
+Il database è SQLite (D1), scritto in SQL compatibile anche con Postgres (regola 3). Le regole sui dati stanno nel
+database come vincoli (regola 4). `scripts/prova-vincoli.mjs` verifica che ogni errore noto sia rifiutato con un
+errore di vincolo.
+
+| Gruppo | Tabelle principali | Migrazioni |
+|---|---|---|
+| Identità e accesso | `utenti`, `sessioni`, `codici_accesso`, `passkey`, `sfide_passkey`, `ammessi` | 0001, 0003, 0015, 0037, 0039 |
+| Famiglie | `spazi`, `membri` (ruoli `titolare`/`editore`/`lettore`, `titolare_dal`), `inviti`, `parentele`, `richieste_accesso` | 0001, 0013, 0014, 0036 |
+| Persona assistita | `persone` (anagrafica, `stato` bozza/attiva), `consensi` (con `prova`), `consenso_codici` | 0001, 0008, 0035 |
+| Clinica | `eventi` (visite, esami, referti), `allegati`, `misure`, `analiti` (parametri) con `alias_analiti`, `aree`, `pannelli`, `farmaci`, `farmaci_fasi`, `dosi_prese`, `scadenze` (impegni) con `passaggi`, `problemi` (diagnosi e condizioni) con `problemi_volte`, `presidi`, `medici`, `monitoraggi`, `collegamenti`, `percorsi_*`, `esiti_evento` | 0002-0034 |
+| Catalogo e parametri | il catalogo di riferimento è codice (`packages/shared/src/catalogo.ts`: nomi, LOINC, grandezza, unità; mai intervalli né giudizi); nel database le unioni annullabili (`fusioni`) e le `provenienze` | 0010-0012 |
+| Privacy | `registro_accessi`, `registro_sigilli`, `richieste_gestione`, `cestino`, `avvisi_cestino`, `sospensioni`, `chiamate_ai` (vuota: regola 6) | 0001, 0036, 0038, 0039 |
+
+- **File**: in R2 con chiave logica `persone/<id>/allegati/<id>.<ext>` e impronta SHA-256, mai con URL del fornitore.
+  Le copie cifrate stanno in `quadro-backup-*` (`file/…` e `db/<giorno>.qcb`).
+- **Date**: i timestamp li scrive l'API in ISO UTC; l'app li mostra con `giornoDi()` nel fuso del telefono.
+- **Unità**: la misura resta come stampata; le conversioni sono solo aritmetiche, in lettura (`unita.ts`).
+
+## 4. Chi può fare cosa
+
+1. **Sessione**: dopo il codice email o la passkey, cookie `__Host-quadro` (HttpOnly, Secure, SameSite=Strict). Nel
+   database c'è solo l'impronta del token. La sessione scade dopo 7 giorni senza uso e comunque dopo 30.
+2. **Account valido**: termini e privacy della versione corrente, più la dichiarazione dei 18 anni
+   (`consensiAccountValidi`). Senza, si legge ma non si creano famiglie, persone né inviti.
+3. **Ruolo sulla persona**: `ruoloSullaPersona` dal membro della famiglia; chi non è membro riceve 404 e non sa che
+   la scheda esiste.
+4. **Stato della persona**: in `bozza` (manca il consenso con prova) si scrive solo l'anagrafica; se è `sospesa`
+   ogni rotta risponde 423.
+5. **Azioni gravi** (eliminare una scheda, togliere un responsabile, spostare, cancellare l'account) passano da
+   `richieste_gestione`: conferma di chi sei, conferma di un secondo responsabile, 7 giorni per fermarle.
+6. **Amministratore**: le email nel secret `AMMINISTRATORI`. Vede solo le rotte `/api/amministrazione/*` e
+   `ammessi`, mai i dati delle persone (regola 9).
+
+Ogni rotta sotto `/api` è protetta per definizione: `test/rotte.test.ts` lo verifica, tranne le rotte pubbliche
+dichiarate (accesso, salute, cancellazione da parte della persona assistita).
+
+## 5. Il lavoro programmato (ogni ora, `lavoriProgrammati()`)
+
+In ordine, a lotti, ripreso al giro dopo se non finisce:
+
+1. richieste di gestione scadute o pronte (saltate se la persona è sospesa);
+2. svuotamento del cestino dopo 30 giorni (saltato se la persona è sospesa);
+3. copia cifrata del database del giorno e recupero delle copie di file mancanti;
+4. sigillo dei giorni finiti del registro;
+5. pulizia: codici, sfide, sessioni, inviti, registro oltre 24 mesi, consensi revocati da 10 anni;
+6. account fermi: avviso a 24 mesi, cancellazione 60 giorni dopo;
+7. ogni settimana la verifica dei sigilli, ogni mese il promemoria del supporto (email agli amministratori);
+8. una riga di riepilogo nel registro, solo con i conteggi.
+
+## 6. Copie e ripristino
+
+Ogni file caricato e ogni giorno il database vengono copiati in formato QCB1:
+- i dati sono cifrati con AES-256-GCM;
+- la chiave AES è a sua volta cifrata con RSA-OAEP-4096 e la chiave pubblica nel secret `BACKUP_CHIAVE_PUBBLICA`;
+- la chiave privata ce l'ha solo Francesco, fuori da Cloudflare e da GitHub.
+
+Le copie si cancellano dopo 30 giorni. RPO, RTO, procedura e prove di ripristino sono in `RIPRISTINO.md`.
+
+## 7. Dalla scrittura alla produzione
+
+1. In locale: `npm run typecheck`, `npm test`, `npm run build` con esito 0; `node scripts/prova-vincoli.mjs` con 0 ✗.
+   Le prove dell'API girano su SQLite in memoria (`test/aiuti.ts`), con R2 e posta finti.
+2. Push su `main`: la pipeline (`.github/workflows/ci.yml`) rifà le prove, applica le migrazioni e pubblica su dev,
+   poi su staging, e controlla `/api/salute`.
+3. Produzione: `gh workflow run ci.yml --ref main -f produzione=true`, solo con il via di Francesco nella
+   conversazione. La pipeline ripassa da dev e staging e controlla `/api/salute` di prod dal dominio.
+4. Interfacce: prima il mockup sul canvas con dati inventati, partendo dalle schermate reali, poi dev, poi produzione.
+
+## 8. Documenti collegati
+
+| Documento | Cosa |
+|---|---|
+| `CLAUDE.md` | regole non negoziabili e modo di lavorare |
+| `docs/DECISIONI.md` | tutte le scelte, con data e perché |
+| `docs/DPIA.md` | rischi per le persone e misure |
+| `docs/PROMESSE.md` | ogni promessa dei testi legali → codice → prova |
+| `docs/RIPRISTINO.md` | copie, ripristino, prove fatte |
+| `docs/ACCESSI-AMMINISTRATIVI.md` | quando il titolare può vedere i dati; violazioni entro 72 ore |
+| `docs/17-LETTURA-DOCUMENTI.md` | lettura dei referti nel telefono |
+| `infra/README.md` | risorse Cloudflare, dominio, pubblicazione |
+| progetto, `00-LAVORO-IN-PARALLELO` | stato dei rami e decisioni comuni fra le chat |

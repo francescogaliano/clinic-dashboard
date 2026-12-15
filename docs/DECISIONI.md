@@ -1,0 +1,88 @@
+# Decisioni di Quadro, con il perché
+
+Registro delle scelte del prodotto, dalla più vecchia. Ogni voce dice cosa si è deciso, perché, cosa si è scartato e
+dove si vede nel codice. Le decisioni della vecchia app sono in `03-DECISIONI-E-PERCHE.md`. Le decisioni minute di
+interfaccia e di modello fra le chat stanno nel documento di progetto `00-LAVORO-IN-PARALLELO`, «Decisioni comuni»:
+qui c'è solo ciò che regge la struttura.
+
+Una decisione nuova si aggiunge in fondo alla sezione giusta. Una decisione cambiata non si cancella: si scrive la nuova
+con «(sostituisce …)».
+
+## Piattaforma
+
+| Data | Decisione | Perché | Scartato | Dove |
+|---|---|---|---|---|
+| 15/10/2026 | Cloudflare: Workers per l'API, D1 per il database, R2 per i file, tutto in giurisdizione UE | database relazionale gratuito, dati in Europa con un vincolo che non si toglie | Firebase (database a documenti, inadatto a dati fatti di relazioni); Supabase e GCP (a pagamento; il gratuito di Supabase va in pausa e non fa copie) | `infra/README.md` |
+| 15/10/2026 | Regole di portabilità: SQL valido anche su Postgres, file per chiave logica con SHA-256, l'app parla solo con la sua API, login in un punto solo, id conservati | poter cambiare fornitore riscrivendo solo lo strato dati | — | `CLAUDE.md` regola 3 |
+| 15/10/2026 | Le regole sui dati stanno nel database come vincoli; ogni errore storico diventa un vincolo con la sua prova | gli errori della vecchia app venivano da dati incoerenti | controlli solo nel codice | `scripts/prova-vincoli.mjs` |
+| 12/2026 | Da strumento personale a **prodotto** per chi segue la salute di un familiare, costruito prima per Francesco e suo padre | — | — | doc 08 |
+| 12/2026 | App web React + Vite, da impacchettare con Capacitor per gli store quando serviranno notifiche affidabili | un solo codice per telefono e computer | app native | `apps/web` |
+| 12/2026 | Un Worker per ambiente (dev, staging, prod) che serve app e API sulla stessa origine | cookie e anti-CSRF semplici, niente CORS | app e API su domini separati | `wrangler.jsonc` |
+| 12/2026 | Il codice arriva su Cloudflare solo dalla pipeline GitHub; produzione solo con il via di Francesco | ogni versione in prod è provata e voluta | pubblicazioni a mano | `.github/workflows/ci.yml` |
+| 14/12/2026 | **Piano Workers Paid** (5 $/mese) | 30 s di CPU per richiesta e 15 minuti per il Cron: copie del database e lavori programmati senza acrobazie; Time Travel di D1 a 30 giorni | restare sul gratuito (10 ms di CPU, 50 query per invocazione) | `infra/README.md` |
+
+## Dominio e sito
+
+| Data | Decisione | Perché | Scartato | Dove |
+|---|---|---|---|---|
+| 10/12/2026 | Dominio `quadroclinico.it` su Register.it, **DNS lasciati su Register** | la casella di posta di Register funziona solo con i suoi DNS | spostare i nameserver su Cloudflare | doc 09 |
+| 10/12/2026 | `app.` arriva al Worker attraverso un progetto Pages ponte, senza logica | senza zona Cloudflare un Worker non può avere un dominio suo; per il browser l'origine resta una | — | `apps/ponte` |
+| 10/12/2026 | Sito di presentazione statico su `www.`, nato dai mockup, caratteri ospitati nel sito, `noindex` finché mancano i testi legali | niente servizi di terzi né cookie | Google Fonts, costruttori di siti | `sito/` |
+| 14/12/2026 | Produzione senza indirizzo `workers.dev`; query string oscurata nei log | una sola porta d'ingresso; niente dati personali nei log | — | `wrangler.jsonc` |
+| aperta | Nome commerciale | criteri e scarti nel doc 09 | — | — |
+
+## Regole di prodotto
+
+| Data | Decisione | Perché | Dove |
+|---|---|---|---|
+| 12/2026 | **Niente interpretazione clinica**: nessuna soglia, giudizio, diagnosi o allarme; il catalogo non ha intervalli | resta fuori dal regolamento sui dispositivi medici (MDR) | `CLAUDE.md` regola 5 |
+| 12/2026 | Conversione delle unità solo aritmetica, in lettura, con il valore originale sempre visibile | la misura stampata è la fonte | `packages/shared/src/unita.ts` |
+| 12/2026 | Riconoscimento dei parametri deterministico (LOINC, nome, sinonimo, catalogo); con più candidati non si sceglie; fondere e separare li decide l'utente | nessun errore silenzioso sui valori | `risolvi.ts`, coda «Da sistemare» |
+| 13/12/2026 | **Il referto è un documento**: da un esame non nasce mai una diagnosi; la diagnosi nasce da una visita se il medico la dice. Anche l'API lo rifiuta | evitare che l'app «diagnostichi» | doc 00 |
+| 13/12/2026 | **Lettura dei referti solo nel telefono**: nessun fornitore di AI esterno, nemmeno europeo (sostituisce «AI solo per trascrivere con fornitore UE») | dati sanitari: non escono | doc 17 |
+| 12/2026 | Mai dati sanitari reali fuori da produzione; sviluppo con il profilo inventato | — | regola 1 |
+
+## Accesso e famiglie
+
+| Data | Decisione | Perché | Scartato | Dove |
+|---|---|---|---|---|
+| 12/2026 | Niente password: codice di 6 cifre via email (10 minuti, una volta) o passkey (Face ID, impronta) | nessuna password da rubare o dimenticare | password; Cloudflare Access (piano di ottobre) | `accesso.ts`, `passkey.ts` |
+| 12/2026 | Un solo cookie di sessione `__Host-quadro`; nel database solo l'impronta del token | segreti mai in chiaro (regola 7) | token nel browser | `accesso.ts` |
+| 12/2026 | Famiglie (spazi) con ruoli per persona: responsabile, aiuta, guarda | chi assiste non è uno solo | condivisione di singole schede | `spazi.ts` |
+| 12/2026 | Chi non è nella famiglia non sa che la scheda esiste; stesso codice fiscale altrove: avviso al responsabile dell'altra famiglia, risposta identica | niente scoperte involontarie | — | `spazi.ts` |
+| 14/12/2026 | Solo su invito, poi **registrazione aperta** la sera stessa (sostituisce «solo su invito») | segnale per il go-to-market; il meccanismo resta pronto (`REGISTRAZIONE=invito`) | — | `ammessi.ts` |
+| 14/12/2026 | **Maggiorenni** con una dichiarazione «Ho almeno 18 anni», senza documento, data di nascita o codice fiscale | i documenti di tutti sono più rischio che protezione e una foto non prova l'età; il controllo forte resta sul consenso della persona assistita | documento d'identità; codice fiscale (si può copiare, ed è un identificativo da custodire); data di nascita. Per il futuro: SPID o CIE | `accesso.ts` |
+| 15/12/2026 | Invito, non obbligo, alla passkey per chi è responsabile | è il punto più debole della DPIA (email rubata) | passkey obbligatoria | `InvitoPasskey.tsx` |
+
+## Privacy
+
+| Data | Decisione | Perché | Scartato | Dove |
+|---|---|---|---|---|
+| 14/12/2026 | **Privacy prima di tutto**: le funzioni nuove si fermano finché quello che promettono i testi non è vero e provato | si apre con dati reali prima del legale | — | doc 19, `PROMESSE.md` |
+| 14/12/2026 | Il consenso sui dati sanitari lo dà la **persona assistita** o il suo rappresentante, con una prova (codice alla sua email, firma col dito e documento, modulo); senza, la scheda resta in bozza | art. 9 GDPR: i dati sono suoi, non del familiare | consenso dato dal familiare | `consenso.ts` |
+| 14/12/2026 | Mai il nome della persona assistita né dati sanitari nelle email | Resend conserva le email negli USA | — | `email.ts` |
+| 14/12/2026 | **Una sola strada per cancellare** (`eliminaPersona`, `eseguiCancellaAccount`) e prove che non resti niente | la cancellazione deve essere vera | cancellazioni sparse | `cancellazioni.ts` |
+| 14/12/2026 | **Decisioni condivise**: le azioni gravi richiedono chi sei, un secondo responsabile (mai chi chiede, mai uno arrivato da meno di 7 giorni) e 7 giorni per fermarle; con una richiesta aperta i ruoli non si toccano | attriti familiari e colpi di mano | conferma del solo richiedente | `decisioni.ts` |
+| 14/12/2026 | **Cestino** di 30 giorni per ogni cosa tolta; avviso oltre 10 in un giorno | errori e sabotaggi si rimediano | cancellazione immediata | `cestino.ts` |
+| 14/12/2026 | La persona assistita cancella da sola, subito, da una pagina pubblica con il codice alla sua email | deve poterlo fare senza il familiare | passare dal responsabile | `decisioni.ts` |
+| 14/12/2026 | Scaricare i dati: JSON dall'API, ZIP costruito nel browser | il Worker non deve impacchettare file | ZIP lato server | `esporta.ts`, `Scarica.tsx` |
+| 14/12/2026 | «Chi ha visto cosa» per ogni persona, visibile ai responsabili e incluso nello scarico | promesso nelle informative; regola 8 | — | `chivisto.ts` |
+| 14/12/2026 | **Copie di sicurezza tutte su Cloudflare UE** (opzione B): file al caricamento e database ogni giorno, cifrati QCB1 (AES-GCM + RSA-OAEP), 30 giorni | i dati non escono dall'UE e dal fornitore che li ha già | copia da GitHub Actions (dati in chiaro fuori dall'UE); nessuna copia | `copie.ts`, `RIPRISTINO.md` |
+| 14/12/2026 | La chiave privata delle copie la tiene solo Francesco (due copie, una offline); il Worker ha solo la pubblica | chi entra nel Worker non legge le copie | chiave nei secret | `infra/README.md` |
+| 14/12/2026 | Conservazione: codici 30 giorni, sessioni 30 giorni dopo la scadenza, inviti 90 giorni, registro 24 mesi, consensi revocati 10 anni, account fermi avviso a 24 mesi e cancellazione 60 giorni dopo | minimizzazione; i consensi servono come prova | — (non esiste un obbligo di 90 giorni) | `conservazione.ts` |
+| 14/12/2026 | **Registro sigillato** un giorno alla volta (SHA-256 a catena) e verificato ogni settimana | un'alterazione si vede con il giorno preciso | catena riga per riga (scritture più lente e contese) | `conservazione.ts` |
+| 14/12/2026 | **Nessun agente legge righe di prod**; gli accessi del titolare solo per problemi segnalati, ripristini e violazioni, annotati | regola 9 | — | `ACCESSI-AMMINISTRATIVI.md` |
+| 14/12/2026 | Procedura scritta per le violazioni entro 72 ore; DPIA semplice; RPO e RTO dichiarati | GDPR artt. 33-35 | — | `DPIA.md`, `RIPRISTINO.md` |
+| 14/12/2026 | **Schede sospese**: l'amministratore le cerca dal codice fiscale senza vederne i dati; la famiglia non apre, non scrive, non scarica; nulla si cancella; si chiude riattivando o cancellando con il riferimento di una richiesta | promesso nei termini; serve nei conflitti | sospendere cancellando, o senza scadenza visibile | `sospensioni.ts` |
+| 14/12/2026 | Nessuna scadenza automatica per una sospensione, ma un elenco con da quanti giorni | una decisione così la prende una persona | scadenza automatica | `sospensioni.ts` |
+
+## Decisioni aperte
+
+| Tema | Stato |
+|---|---|
+| Email: passare da Resend a Cloudflare Email Sending | proposto il 15/12: incluso nel piano, un fornitore americano in meno; è in beta e non garantisce dove restano i log. Resend resterebbe come riserva |
+| Decesso della persona assistita (12 mesi ai familiari) | al legale; non implementato |
+| Testi legali definitivi e blocco 8 | correzioni in `21-CORREZIONI-TESTI`, poi l'ok di Francesco |
+| Revisione legale, DPO | ultima cosa, prima di aprire a molti |
+| Verifica dell'età più forte (SPID o CIE) | solo se servirà (pagamenti, richiesta del legale) |
+| Cruscotto operativo con metriche e KPI | rimandato da Francesco |
