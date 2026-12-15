@@ -66,4 +66,6 @@ Piano Workers Paid dal 14/12/2026 (5 $/mese). Cron orario `11 * * * *` su dev e 
 - Una volta sola, a mano: Pages › `quadro-sito` › Custom domains › `www.quadroclinico.it`, scegliendo
   «My DNS provider»; su Register.it il CNAME `www` verso `quadro-sito.pages.dev`.
 - Il dominio nudo `quadroclinico.it` si reindirizza a `https://www.quadroclinico.it` dal pannello di Register.
-- Le pagine hanno `noindex` finché informativa privacy e termini di servizio non sono pubblicati.
+- Informativa privacy (in fondo a `/privacy`, ancora `#informativa`) e termini (`/termini`) sono pubblicati dal 15/12/2026:
+  le pagine sono indicizzabili, tranne la 404 e gli indirizzi tecnici `*.pages.dev` (`_headers`). I testi vengono
+  dalle versioni pubblicabili nei Claude Docs (doc 24 del progetto): chi li cambia li aggiorna qui e nell'app.

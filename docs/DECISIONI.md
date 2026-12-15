@@ -29,6 +29,7 @@ con «(sostituisce …)».
 | 10/12/2026 | `app.` arriva al Worker attraverso un progetto Pages ponte, senza logica | senza zona Cloudflare un Worker non può avere un dominio suo; per il browser l'origine resta una | — | `apps/ponte` |
 | 10/12/2026 | Sito di presentazione statico su `www.`, nato dai mockup, caratteri ospitati nel sito, `noindex` finché mancano i testi legali | niente servizi di terzi né cookie | Google Fonts, costruttori di siti | `sito/` |
 | 14/12/2026 | Produzione senza indirizzo `workers.dev`; query string oscurata nei log | una sola porta d'ingresso; niente dati personali nei log | — | `wrangler.jsonc` |
+| 15/12/2026 | Informativa completa in fondo a `/privacy` e termini in `/termini`; tolto il `noindex`; titolare con email e PEC, senza indirizzo di casa | i testi richiamati dall'app devono esistere; il resto del sito allineato ai testi (ruoli, consenso, eliminazione con conferma, dati conservati in UE ma elaborati anche fuori) | pagina `/informativa` separata (l'app rimanda già a `/privacy`) | `sito/` |
 | aperta | Nome commerciale | criteri e scarti nel doc 09 | — | — |
 
 ## Regole di prodotto

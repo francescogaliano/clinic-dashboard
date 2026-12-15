@@ -12,7 +12,8 @@ Si lavora in italiano: codice, commenti, messaggi di commit e comunicazione con 
   da ponte verso il Worker (`apps/ponte`, vedi `infra/README.md`). Nel ponte non va mai messa logica.
 - Sito di presentazione `www.quadroclinico.it`: pagine statiche in `sito/` (progetto Pages `quadro-sito`,
   workflow `sito.yml`). Nasce dai mockup del canvas con `scripts/sito-da-mockup.py`; niente servizi di terzi
-  (caratteri ospitati nel sito), niente segnaposto in pubblico, `noindex` finché informativa e termini mancano.
+  (caratteri ospitati nel sito), niente segnaposto in pubblico, informativa in fondo a `/privacy` e termini in `/termini`
+  (pubblicati il 15/12/2026): ogni frase del sito deve dire il vero quanto i testi legali.
 - Database D1 e file R2 in giurisdizione UE, uno per ambiente (vedi `infra/README.md`).
 - Migrazioni in `db/migrations`, applicate dalla pipeline. Mai modificare una migrazione già applicata
   in dev/staging/prod: se ne aggiunge una nuova.

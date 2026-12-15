@@ -27,10 +27,18 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Controlli sulle pagine
+        # Con bash -e un comando preceduto da «!» non ferma lo script: ogni controllo usa if ... exit 1.
         run: |
-          # niente segnaposto ne' riferimenti al canvas di design nelle pagine pubblicate
-          ! grep -nE '\[[A-Z][A-Z /.]{3,}\]|\.dc\.html|/_blob/|fonts\.googleapis' sito/*.html
-          for p in index come-funziona cosa-contiene privacy domande; do test -s "sito/$p.html"; done
+          if grep -nE '\[[A-Z][A-Z /.]{3,}\]|\.dc\.html|/_blob/|fonts\.googleapis' sito/*.html; then
+            echo "::error::Segnaposto o riferimenti al canvas nelle pagine pubblicate"; exit 1
+          fi
+          if grep -l noindex sito/*.html | grep -v '404.html'; then
+            echo "::error::noindex su una pagina pubblicata (ammesso solo nella 404)"; exit 1
+          fi
+          for p in index come-funziona cosa-contiene privacy termini domande; do
+            test -s "sito/$p.html" || { echo "::error::Manca sito/$p.html"; exit 1; }
+          done
+          grep -q 'id="informativa"' sito/privacy.html || { echo "::error::Manca l'informativa in /privacy"; exit 1; }
       - name: Pubblica
         run: |
           wrangler="$GITHUB_WORKSPACE/node_modules/.bin/wrangler"
@@ -42,7 +50,7 @@ jobs:
         # un progetto Pages appena creato puo' rispondere 522 per qualche minuto: si riprova
         run: |
           for i in $(seq 1 12); do
-            if curl -sS -f https://quadro-sito.pages.dev/privacy | grep -q "Sono dati delicati"; then echo "sito online"; exit 0; fi
+            if curl -sS -f https://quadro-sito.pages.dev/privacy | grep -q "Chi tratta i tuoi dati" && curl -sS -f https://quadro-sito.pages.dev/termini | grep -q "Chi siamo"; then echo "sito online"; exit 0; fi
             sleep 15
           done
           echo "::error::Il sito non risponde dopo 3 minuti"; exit 1
