@@ -9,6 +9,9 @@ import { App } from './App';
 import './stile.css';
 import './quadro.css';
 import './aggiunte.css';
+import { applicaTema } from './tema';
+
+applicaTema();
 
 const radice = document.getElementById('root');
 if (!radice) throw new Error('Elemento #root mancante');

@@ -45,7 +45,7 @@ async function caricaAnaliti(db: D1Database, personaId: string, soloId?: string)
   const f = soloId ? ' AND a.id = ?' : '';
   const v = soloId ? [personaId, soloId] : [personaId];
   const [base, aree, unita, alias] = await db.batch([
-    db.prepare(`SELECT a.id, a.nome, a.comune, a.spiega, a.disciplina, a.tipo, a.um, a.loinc, a.catalogo,
+    db.prepare(`SELECT a.id, a.nome, a.comune, a.spiega, a.disciplina, a.tipo, a.um, a.loinc, a.catalogo, a.seguito,
                 (SELECT COUNT(*) FROM misure m WHERE m.analita_id = a.id) AS misure
                 FROM analiti a WHERE a.persona_id = ?${f} ORDER BY a.nome`).bind(...v),
     db.prepare(`SELECT x.analita_id AS id, x.area_id AS v FROM analiti_aree x JOIN analiti a ON a.id = x.analita_id
@@ -61,8 +61,8 @@ async function caricaAnaliti(db: D1Database, personaId: string, soloId?: string)
     return m;
   };
   const [ar, un, al] = [raggruppa(aree), raggruppa(unita), raggruppa(alias)];
-  return ((base?.results ?? []) as Omit<Analita, 'aree' | 'unita' | 'alias'>[]).map((a) => ({
-    ...a, aree: ar.get(a.id) ?? [], unita: un.get(a.id) ?? [], alias: al.get(a.id) ?? [],
+  return ((base?.results ?? []) as (Omit<Analita, 'aree' | 'unita' | 'alias' | 'seguito'> & { seguito: number })[]).map((a) => ({
+    ...a, seguito: a.seguito === 1, aree: ar.get(a.id) ?? [], unita: un.get(a.id) ?? [], alias: al.get(a.id) ?? [],
   }));
 }
 
@@ -109,7 +109,7 @@ misure.post('/persone/:id/analiti', limiteJson, async (c) => {
   return c.json(creato, 201);
 });
 
-const COLONNE_ANALITA = ['nome', 'comune', 'spiega', 'disciplina', 'tipo', 'um', 'loinc', 'catalogo'] as const;
+const COLONNE_ANALITA = ['nome', 'comune', 'spiega', 'disciplina', 'tipo', 'um', 'loinc', 'catalogo', 'seguito'] as const;
 
 misure.patch('/analiti/:id', limiteJson, async (c) => {
   const id = c.req.param('id');
@@ -127,7 +127,7 @@ misure.patch('/analiti/:id', limiteJson, async (c) => {
   }
   const campi = COLONNE_ANALITA.filter((k) => m[k] !== undefined);
   const istruzioni: D1PreparedStatement[] = [];
-  if (campi.length) istruzioni.push(c.env.DB.prepare(`UPDATE analiti SET ${campi.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).bind(...campi.map((k) => m[k] ?? null), id));
+  if (campi.length) istruzioni.push(c.env.DB.prepare(`UPDATE analiti SET ${campi.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).bind(...campi.map((k) => (typeof m[k] === 'boolean' ? (m[k] ? 1 : 0) : m[k] ?? null)), id));
   if (m.aree) {
     istruzioni.push(c.env.DB.prepare('UPDATE analiti SET area_id = ? WHERE id = ?').bind(m.aree[0]!, id));
     istruzioni.push(...righeAree(c.env.DB, id, acc.personaId, m.aree));

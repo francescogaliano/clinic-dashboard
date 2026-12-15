@@ -2751,3 +2751,75 @@ button.dc-r{cursor:pointer}
 .pk-invito{border-left:4px solid var(--buono)}
 .pk-tasti{display:flex; gap:10px; align-items:center; margin-top:6px}
 .pk-no{border:0; background:none; color:var(--ink-3); font:inherit; padding:10px 8px; min-height:44px}
+
+/* ------------------------------------------------ Valori (15/12/2026, mockup Val0-Val5)
+   Una vista per volta, righe piatte. Nessun colore che giudica: linea e punti nel colore del testo,
+   la fascia scritta sul referto è una banda neutra. */
+.vl-viste{display:flex; gap:22px; border-bottom:1px solid var(--line); margin:0 0 14px; overflow-x:auto; scrollbar-width:none}
+.vl-viste button,.vl-aree button{background:none; border:0; padding:10px 0 9px; font:inherit; font-size:15px; color:var(--ink-3); border-bottom:2px solid transparent; margin-bottom:-1px; white-space:nowrap; cursor:pointer; min-height:44px}
+.vl-viste button.on,.vl-aree button.on{color:var(--ink); border-bottom-color:var(--ink); font-weight:600}
+.vl-aree{display:flex; gap:18px; overflow-x:auto; scrollbar-width:none; margin:6px 0 4px; border-bottom:1px solid var(--line-soft)}
+.vl-aree button{font-size:14px; min-height:40px}
+.vl-gruppo{border-top:1px solid var(--line)}
+.vl-riga,.vl-riga-e,.vl-grande{display:grid; align-items:center; width:100%; text-align:left; background:none; border:0; border-bottom:1px solid var(--line); padding:11px 2px; font:inherit; color:inherit; cursor:pointer; min-height:56px}
+.vl-riga{grid-template-columns:minmax(0,1fr) 84px 76px; gap:12px}
+.vl-riga-e{grid-template-columns:minmax(0,1fr) 64px 76px; gap:10px}
+.vl-riga:hover,.vl-riga-e:hover,.vl-grande:hover{background:var(--line-soft)}
+.vl-t{min-width:0; display:flex; flex-direction:column; gap:2px}
+.vl-t b{font-weight:600; font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.vl-t small{font-size:12.5px; color:var(--ink-3); font-variant-numeric:tabular-nums}
+.vl-stella{color:var(--terapia); margin-right:5px; font-weight:400}
+.vl-ora{text-align:right; display:flex; flex-direction:column; align-items:flex-end; font-variant-numeric:tabular-nums}
+.vl-ora b{font-size:19px; font-weight:600; line-height:1.1}
+.vl-ora small{font-size:11.5px; color:var(--ink-3)}
+.vl-prima{text-align:right; color:var(--ink-3); font-size:15px; font-variant-numeric:tabular-nums}
+.vl-col{display:grid; grid-template-columns:minmax(0,1fr) 64px 76px; gap:10px; padding:4px 2px 6px; border-bottom:1px solid var(--line); font:500 10.5px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-3)}
+.vl-col span:not(:first-child){text-align:right}
+.vl-col .on{color:var(--ink)}
+.vl-esame-testa{display:flex; align-items:center; gap:12px; padding:4px 0 12px}
+.vl-pall{width:36px; height:36px; display:grid; place-items:center; border-radius:10px; background:var(--line-soft); font-size:18px; flex:none}
+.vl-esame-t{flex:1; min-width:0; display:flex; flex-direction:column}
+.vl-esame-t b{font-family:Newsreader,Georgia,serif; font-weight:500; font-size:21px; line-height:1.15}
+.vl-esame-t small{font-size:13px; color:var(--ink-3)}
+.vl-naviga{display:flex; justify-content:space-between; gap:10px; margin-top:14px}
+.vl-linea{display:block; overflow:visible}
+.vl-linea.piena{width:100%; margin:8px 0 4px}
+.vl-linea-vuota{width:84px}
+.vl-fascia,.gt-fascia{fill:var(--ink); opacity:.07}
+.vl-limite,.gt-limite{stroke:var(--ink-3); stroke-width:1; stroke-dasharray:4 4}
+.vl-traccia{fill:none; stroke:var(--ink-2); stroke-width:1.6; stroke-linejoin:round; stroke-linecap:round}
+.vl-punto{fill:var(--panel); stroke:var(--ink-2); stroke-width:1.4}
+.vl-punto.ult{fill:var(--ink); stroke:var(--ink)}
+.vl-grande{display:block; padding:14px 2px 12px}
+.vl-grande-testa{display:flex; justify-content:space-between; align-items:baseline; gap:10px}
+.vl-grande-testa > b{font-size:16px; font-weight:600}
+.vl-grande-date{display:flex; justify-content:space-between; font-size:12px; color:var(--ink-3); font-variant-numeric:tabular-nums}
+.vl-sistemare{display:flex; align-items:center; gap:10px; width:100%; margin-top:26px; padding:12px 2px; background:none; border:0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); font:inherit; font-size:14px; color:var(--ink-2); text-align:left; cursor:pointer; min-height:48px}
+.vl-sistemare span:nth-child(2){flex:1}
+.vl-segui{display:block; width:100%; margin:12px 0 4px; padding:11px 2px; background:none; border:0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); font:inherit; font-size:15px; color:var(--ink-2); text-align:left; cursor:pointer; min-height:46px}
+.vl-segui.on{color:var(--ink); font-weight:600}
+/* grafico grande nel tempo */
+.gt{width:100%}
+.gt svg{display:block; overflow:visible}
+.gt-griglia{stroke:var(--line-soft); stroke-width:1}
+.gt-asse{font:500 10.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace; fill:var(--ink-3)}
+.gt-oggi{stroke:var(--ink-3); stroke-width:1; stroke-dasharray:2 3}
+.gt-traccia{fill:none; stroke:var(--ink); stroke-width:2; stroke-linejoin:round; stroke-linecap:round}
+.gt-punto{fill:var(--panel); stroke:var(--ink); stroke-width:1.8}
+.gt-punto.ult{fill:var(--ink)}
+.gt-scelto{stroke:var(--ink); stroke-width:1.4}
+.gt-num{font-size:12px; font-weight:600; fill:var(--ink); font-variant-numeric:tabular-nums; paint-order:stroke; stroke:var(--panel); stroke-width:3px}
+.gt-sotto{margin-top:12px; border-top:1px solid var(--line); padding-top:8px}
+.gt-sotto .tf-lab{margin:0 0 4px}
+.gt-corsia{position:relative; display:block; width:100%; text-align:left; background:none; border:0; border-bottom:1px solid var(--line-soft); padding:16px 0 6px; font:inherit; font-size:13px; color:var(--ink-2); cursor:pointer; min-height:44px}
+.gt-corsia i{position:absolute; top:7px; height:5px; border-radius:3px; background:var(--terapia); opacity:.85}
+.gt-corsia b{color:var(--ink); font-weight:600}
+.gt-visite{position:relative; height:34px; border-bottom:1px solid var(--line-soft)}
+.gt-visite button{position:absolute; top:3px; transform:translateX(-50%); width:28px; height:28px; border:0; background:none; font-size:16px; cursor:pointer; padding:0}
+@media (min-width:900px){ .vl{max-width:760px} }
+.vl{padding:0 16px 24px}
+.vl .vl-fascia{opacity:.05}
+.vl-naviga .tf-link{min-height:44px; font-size:14px}
+.tf-grafico .gt svg{width:auto; height:auto}
+.gt-visite-t{position:absolute; left:0; top:9px; font-size:12px; color:var(--ink-3)}
+.tf-grafico.fisso:has(.gt-sotto){position:static}

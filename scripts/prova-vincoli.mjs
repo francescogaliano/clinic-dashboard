@@ -38,6 +38,7 @@ const casi = [
   ['chiamata AI per interpretare', `INSERT INTO consensi(id,utente_id,tipo,versione_documento,dato) VALUES('c2','u_prova','ai_estrazione','v1',${T}); INSERT INTO chiamate_ai(id,quando,utente_id,spazio_id,consenso_id,fornitore,modello,scopo,byte_inviati,pseudonimizzato,esito) VALUES('a2',${T},'u_prova','s_prova','c2','x','y','diagnosi',10,1,'ok')`],
   ['due parametri sulla stessa voce del catalogo', "UPDATE analiti SET catalogo='ldl' WHERE id='a1'; INSERT INTO analiti(id,persona_id,nome,area_id,tipo,catalogo) VALUES('a4','p','LDL calcolato','cardio','numero','ldl')"],
   ['voce di catalogo scritta male', "INSERT INTO analiti(id,persona_id,nome,area_id,tipo,catalogo) VALUES('a5','p','HDL','cardio','numero','Colesterolo HDL')"],
+  ['«da seguire» con un valore diverso da 0 o 1', "UPDATE analiti SET seguito=2 WHERE id='a1'"],
   ['voce di catalogo vuota', "INSERT INTO analiti(id,persona_id,nome,area_id,tipo,catalogo) VALUES('a6','p','HDL','cardio','numero','')"],
   ['unione con origine non JSON', "INSERT INTO fusioni(id,persona_id,verso_id,origine_id,origine,creato) VALUES('f1','p','a1','x','nome','2026-12-10T10:00:00Z')"],
   ['unione di un parametro con se stesso', "INSERT INTO fusioni(id,persona_id,verso_id,origine_id,origine,creato) VALUES('f2','p','a1','a1','{}','2026-12-10T10:00:00Z')"],

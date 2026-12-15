@@ -204,3 +204,17 @@ describe('da sistemare', () => {
   });
 });
 
+
+describe('valori «da seguire» (0040)', () => {
+  it('nasce non seguito; il flag si accende, si spegne e non tocca il resto', async () => {
+    const { c, P, parametro, elenco } = await prepara(await entraConConsensi(b, 'anna@esempio.it'));
+    const ldl = await parametro('LDL', { comune: 'colesterolo cattivo' });
+    expect(ldl.seguito).toBe(false);
+    const segui = async (v: boolean) => Analita.parse(await (await c.patch(`/api/analiti/${ldl.id}`, { seguito: v })).json());
+    const acceso = await segui(true);
+    expect(acceso.seguito).toBe(true);
+    expect(acceso.comune).toBe('colesterolo cattivo');
+    expect((await elenco()).find((a) => a.id === ldl.id)?.seguito).toBe(true);
+    expect((await segui(false)).seguito).toBe(false);
+  });
+});

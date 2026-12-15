@@ -461,8 +461,11 @@ const CampiAnalita = z.object({
   loinc: z.string().regex(/^\d{1,7}-\d$/, 'Codice LOINC nel formato 12345-6').nullable(),
   /** voce del catalogo di riferimento (vedi catalogo.ts): identita' del parametro, unita' e conversioni */
   catalogo: z.string().max(40).refine((x) => VOCI.has(x), 'Voce di catalogo sconosciuta').nullable(),
+  /** «da seguire»: lo sceglie chi segue la persona (0040) */
+  seguito: z.boolean(),
 });
 export const NuovoAnalita = CampiAnalita.extend({
+  seguito: CampiAnalita.shape.seguito.default(false),
   loinc: CampiAnalita.shape.loinc.default(null),
   catalogo: CampiAnalita.shape.catalogo.default(null),
   comune: CampiAnalita.shape.comune.default(''),
@@ -495,6 +498,7 @@ export const Analita = z.object({
   um: z.string(),
   loinc: z.string().nullable(),
   catalogo: z.string().nullable(),
+  seguito: z.boolean(),
   misure: z.number().int().nonnegative(),
   /** unita' effettivamente usate nelle misure: se sono piu' d'una, non vanno mescolate in una serie */
   unita: z.array(z.string()),

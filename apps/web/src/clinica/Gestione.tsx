@@ -8,6 +8,7 @@
  * d'origine, la propria, un amico. Può seguire anche se stesso («sono io»).
  * A vista: «responsabile» (titolare), «aiuta» (caregiver), «guarda» (lettore).
  */
+import { scegliTema, temaScelto, type Tema } from '../tema';
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import {
   SCELTE_INVITATO, scelteRelazione, tuo, type Consenso, type PasskeyMia, type Famiglia, type Io, type PersonaSeguita, type Ruolo, type Sesso,
@@ -448,6 +449,26 @@ function Richieste({ c }: { c: Comune }) {
 
 /* ================================================================= account */
 
+/** Chiaro o scuro: due righe, la scelta vale su questo dispositivo. */
+function Aspetto() {
+  const [t, setT] = useState<Tema>(temaScelto);
+  const voce = (k: Tema, ico: string, nome: string, sotto: string) => (
+    <button type="button" className="ges-riga" aria-pressed={t === k} onClick={() => { scegliTema(k); setT(k); }}>
+      <span className="ges-ico" aria-hidden="true">{ico}</span>
+      <span className="ges-t"><b>{nome}</b><span>{sotto}</span></span>
+      {t === k && <span className="ges-stato on">in uso</span>}
+    </button>
+  );
+  return <>
+    <p className="ges-sez">Aspetto</p>
+    <div className="ges-righe">
+      {voce('chiaro', '☀️', 'Chiaro', 'fondo chiaro, il più facile da leggere di giorno')}
+      {voce('scuro', '🌙', 'Scuro', 'fondo scuro, riposa gli occhi la sera')}
+    </div>
+    <p className="ges-nota" style={{ fontSize: 13, color: 'var(--ink-3)', margin: '6px 2px 0' }}>Vale su questo dispositivo.</p>
+  </>;
+}
+
 function Account({ c }: { c: Comune }) {
   const [nome, setNome] = useState<string | null>(null);
   const profilo = c.famiglie.flatMap((f) => f.persone).find((x) => x.relazione === 'io');
@@ -481,6 +502,8 @@ function Account({ c }: { c: Comune }) {
         : <div className="ges-riga"><span className="ges-ico" aria-hidden="true">🙂</span><span className="ges-t"><b>Vuoi tenere in ordine anche la tua salute?</b><span>aggiungi te stesso, scegliendo «Sono io»</span></span>
           <span className="ges-dx"><Bottone onClick={() => c.cambia('nuova-persona')}>Aggiungi</Bottone></span></div>}
     </div>
+
+    <Aspetto />
 
     <p className="ges-sez">Come entri</p>
     <div className="ges-righe">

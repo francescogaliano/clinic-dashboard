@@ -42,6 +42,9 @@ con «(sostituisce …)».
 | 13/12/2026 | **Il referto è un documento**: da un esame non nasce mai una diagnosi; la diagnosi nasce da una visita se il medico la dice. Anche l'API lo rifiuta | evitare che l'app «diagnostichi» | doc 00 |
 | 13/12/2026 | **Lettura dei referti solo nel telefono**: nessun fornitore di AI esterno, nemmeno europeo (sostituisce «AI solo per trascrivere con fornitore UE») | dati sanitari: non escono | doc 17 |
 | 12/2026 | Mai dati sanitari reali fuori da produzione; sviluppo con il profilo inventato | — | regola 1 |
+| 15/12/2026 | **Valori in tre viste**: ultimo esame (accanto a quello di prima), tutti i valori per area con la loro linea, «da seguire». Il grafico di un valore ha il tempo in mesi fino a oggi, i numeri sui punti, la fascia «scritta sul referto» e sotto, sulla stessa scala, medicine e visite dello stesso periodo. Niente rosso/verde | si legge da sé senza giudicare (regola 5) | mockup Val0-Val5, `Valori.tsx` |
+| 15/12/2026 | «Da seguire» lo sceglie la persona (stella sul valore), l'app non propone | proporre sarebbe già un giudizio clinico | 0040 |
+| 15/12/2026 | Tema chiaro o scuro a scelta in «Il tuo account», predefinito chiaro, salvato sul dispositivo | il chiaro è più immediato per chi non è abituato; è una preferenza di vista, non un dato | `tema.ts` |
 
 ## Accesso e famiglie
 
