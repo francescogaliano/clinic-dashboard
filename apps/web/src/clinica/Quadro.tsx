@@ -3,6 +3,7 @@
  * (legacy/, funzione render) con i dati presi dall'API.
  */
 import { BarraAnnulla, CronologiaPagina } from './Cronologia';
+import { AvvisoTesti } from './AvvisoTesti';
 import { InvitoPasskey } from './InvitoPasskey';
 import { SchedaSospesa } from './Sospesa';
 import { Conferma } from './Conferma';
@@ -282,6 +283,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
         </nav></>}
       </header>
       {persona.sospesa ? <main><SchedaSospesa persona={persona} /></main> : <main>
+        <AvvisoTesti />
         <InvitoPasskey seguite={seguite} />
         <AvvisoPermesso persona={persona} apri={() => setPermesso(true)} />
         <AvvisoRichiesta key={persona.id} personaId={persona.id} vedi={() => apri({ cosa: 'gestione:richieste', id: null })} />

@@ -43,6 +43,17 @@ Prove: file in `apps/api/test/`, salvo dove indicato.
 | Nessuna AI sui dati (Inf. «Cosa non facciamo») | nessuna chiamata a un modello nel codice | verificato con ricerca nel codice il 14/12 |
 | Nessun cookie di terzi, nessun tracciamento; il sito non usa cookie (Inf.) | `sito/` senza servizi di terzi (CLAUDE.md) | regola di lavoro |
 
+| Testi accettati nell'app = testi pubblicati (versione `beta-2026-12`; assistito `assistito-beta-2026-12b`) (doc 25) | `VERSIONI_DOCUMENTI`, `informativa.ts`, `documenti.ts` con i link al sito | `testi.test.ts` |
+| Chi aveva accettato una versione precedente riaccetta, e l'app lo dice (doc 25) | `motivoAccountNonValido` in `spazi.ts`; schermata «Prima di continuare» | `testi.test.ts` |
+| Avviso nell'app almeno 15 giorni prima che una modifica dei termini valga (Termini §8) | `PROSSIME_VERSIONI` e `versioneInVigore` (shared), `AvvisoTesti.tsx` | `testi.test.ts` (15 giorni e passaggio automatico) |
+| Le prove del consenso (modulo, firma, foto) si cancellano con la scheda (doc 24 §1.3) | `consenso.ts` le salva sotto `persone/<id>/`; `eliminaPersona` cancella il prefisso | `cancellazioni.test.ts` |
+| La persona assistita cancella da sola solo se ha dato il permesso con il codice alla sua email (doc 24 §1.3) | `decisioni.ts` (`prova = 'otp_email'`) | `decisioni.test.ts` |
+| Resend riceve anche l'email della persona assistita (codice e ricevuta) (doc 24 §1.3) | `consenso.ts` | `consenso.test.ts` |
+| Scheda sospesa: nessuno la apre, modifica o scarica; richieste e cestino fermi; la persona può chiedere la cancellazione (doc 24 §1.3) | `sospensioni.ts`, `comuni.ts`, `cancellazioni.ts` | `sospensioni.test.ts` |
+| Un controllo settimanale segnala se qualcuno altera il registro (informativa) | `controlliPeriodici` in `conservazione.ts` | `conservazione.test.ts` |
+| Eliminare una scheda o togliere un responsabile lo conferma un altro responsabile, se c'è (informativa) | `decisioni.ts` | `decisioni.test.ts` |
+| L'elenco dei fornitori su richiesta (informativa) | procedura in `docs/ACCESSI-AMMINISTRATIVI.md` §4 bis | procedura (manuale) |
+
 ## 2. Promesse non mantenute o da correggere nei testi
 
 | # | Testo | Cosa dice | Com'è davvero | Proposta |
@@ -63,3 +74,4 @@ Prove: file in `apps/api/test/`, salvo dove indicato.
 | 14 | Mod. C | Chi ha visto la scheda negli ultimi ____ mesi | Il registro tiene 24 mesi | Mettere «al massimo 24» accanto allo spazio |
 | 15 | Inf. «Dove sono» | Registri tecnici di Cloudflare per 7 giorni | Corretto per Workers Logs; in più il registro delle attività dell'app (24 mesi) è già nella tabella | Nessuna correzione |
 | 16 | Nessun testo | — | Il registro è sigillato ogni giorno (impronte a catena): un'alterazione si vede | Si può aggiungere in «Come proteggiamo», se vuoi |
+| 17 | Termini §7 | «Quando chiudi l'account… per 7 giorni chi è coinvolto può ancora scaricare le schede» | Durante i 7 giorni scarica le schede solo chi chiude l'account (è il responsabile); gli altri membri della famiglia (Aiuta, Guarda) non possono scaricare | Scrivere «puoi ancora scaricare le schede», oppure decidere se far scaricare anche gli altri membri (è un allargamento: oggi scarica solo un responsabile) |

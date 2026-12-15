@@ -25,7 +25,7 @@ import { ChiHaVisto } from './ChiHaVisto';
 import { CancellaAccount, ConfermaFoglio, RichiesteGestione, type Prova } from './Decisioni';
 
 export const RUOLI: Record<Ruolo, { nome: string; ico: string; cosa: string }> = {
-  titolare: { nome: 'Responsabile', ico: '★', cosa: 'gestisce tutto: invita, toglie, cambia i ruoli, può eliminare le persone' },
+  titolare: { nome: 'Responsabile', ico: '★', cosa: 'gestisce tutto: invita, toglie, cambia i ruoli, chiede di eliminare le persone (con la conferma di un altro responsabile, se c’è)' },
   caregiver: { nome: 'Aiuta', ico: '✎', cosa: 'aggiunge referti e valori, segna le medicine, aggiorna l\'agenda. Non invita e non cancella le persone' },
   lettore: { nome: 'Guarda', ico: '👁', cosa: 'vede tutto, non cambia niente: per un medico o chi vuole solo stare informato' },
 };

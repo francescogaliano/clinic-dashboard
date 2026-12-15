@@ -9,7 +9,7 @@ import { useState, type FormEvent } from 'react';
 import { VERSIONI_DOCUMENTI, cfTornaConNome, leggiCodiceFiscale, scelteRelazione, sessoDaRelazione, type BaseGiuridica, type Persona, type Sesso } from '@quadro/shared';
 import { z } from 'zod';
 import { chiama, messaggio, post } from '../api';
-import { DICHIARAZIONI } from '../documenti';
+import { DICHIARAZIONE_GENITORE, DICHIARAZIONI } from '../documenti';
 import './accesso.css';
 
 const ETICHETTA: Record<string, string> = { io: '🙂 Sono io', altro: "un'altra persona" };
@@ -144,7 +144,7 @@ export function ModuloPersona({ dopo, etichetta: testoCta, gruppi = [], gruppo: 
             <span className="acc-lab">Puoi occupartene perché</span>
             <div className="acc-box" style={{ marginTop: 0, padding: '2px 14px' }} role="radiogroup">
               <label className="acc-radio"><input type="radio" name="np-base" checked={!rappresento} onChange={() => setRappresento(false)} />
-                <span>Mi ha dato il suo consenso<small>{DICHIARAZIONI.consenso_interessato.sotto}</small></span></label>
+                <span>{DICHIARAZIONI.consenso_interessato.titolo}<small>{DICHIARAZIONI.consenso_interessato.sotto}</small></span></label>
               <label className="acc-radio"><input type="radio" name="np-base" checked={rappresento} onChange={() => setRappresento(true)} />
                 <span>Sono il suo tutore o amministratore di sostegno<small>serve indicare gli estremi della nomina</small></span></label>
             </div>
@@ -157,7 +157,7 @@ export function ModuloPersona({ dopo, etichetta: testoCta, gruppi = [], gruppo: 
         )}
 
         <label className="acc-spunta"><input type="checkbox" required />
-          <span>{minore ? 'Dichiaro di essere il genitore o chi ha la responsabilità del minore, e di agire nel suo interesse.' : DICHIARAZIONI[base].dichiarazione}</span></label>
+          <span>{minore ? DICHIARAZIONE_GENITORE : DICHIARAZIONI[base].dichiarazione}</span></label>
         {errore && <p role="alert" className="acc-err">{errore}</p>}
         <button className="acc-cta" disabled={invio || !pronto}>{invio ? 'Salvo…' : (testoCta ?? ((n) => `Inizia con ${n}`))(nome.trim() || 'questa persona')}</button>
       </>

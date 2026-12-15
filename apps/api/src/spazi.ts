@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { bodyLimit } from 'hono/body-limit';
 import {
   AREE_BASE, AccettaInvito, CONSENSI_ACCOUNT, CambiaRuolo, NuovaParentela, NuovaPersona, NuovoConsensoAccount, NuovoInvito, NuovoSpazio,
-  RinominaSpazio, SpostaPersona, VERSIONI_DOCUMENTI, inversa, leggiCodiceFiscale, sessoDaRelazione, type Consenso, type Famiglia, type Sesso, type PersonaSeguita, type Invito, type InvitoCreato, type Membro, type Persona, type Ruolo, type Spazio,
+  RinominaSpazio, SpostaPersona, VERSIONI_DOCUMENTI, PROSSIME_VERSIONI, versioneInVigore, oggiRoma, inversa, leggiCodiceFiscale, sessoDaRelazione, type Consenso, type Famiglia, type Sesso, type PersonaSeguita, type Invito, type InvitoCreato, type Membro, type Persona, type Ruolo, type Spazio,
 } from '@quadro/shared';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
@@ -56,12 +56,13 @@ spazi.get('/consensi', async (c) => {
   return c.json(r.results);
 });
 
-/** Accetta termini o informativa. Si accetta solo la versione corrente. */
+/** Accetta termini o informativa: la versione in vigore, o quella già annunciata (Termini §8). */
 spazi.post('/consensi', async (c) => {
   const io = c.get('utente');
   const d = NuovoConsensoAccount.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
-  if (d.data.versione_documento !== VERSIONI_DOCUMENTI[d.data.tipo]) {
+  const futura = (PROSSIME_VERSIONI as Partial<Record<string, { versione: string }>>)[d.data.tipo]?.versione;
+  if (d.data.versione_documento !== versioneInVigore(d.data.tipo, oggiRoma()) && d.data.versione_documento !== futura) {
     return c.json({ errore: 'Versione del documento non aggiornata: ricarica la pagina' }, 409);
   }
   const id = nuovoId('cons');
@@ -85,12 +86,25 @@ spazi.post('/consensi/:id/revoca', async (c) => {
   return c.json({ revocato: true });
 });
 
-async function consensiAccountValidi(db: D1Database, utenteId: string): Promise<boolean> {
+/**
+ * Perché l'account non può ancora creare famiglie, persone o accettare inviti; null se può.
+ * Valgono le versioni in vigore oggi: chi aveva accettato una versione precedente (per esempio le bozze
+ * `bozza-2026-12`) deve riaccettare, e il messaggio lo dice.
+ */
+export async function motivoAccountNonValido(db: D1Database, utenteId: string, ora = Date.now()): Promise<string | null> {
   const r = await db.prepare(
     `SELECT tipo, versione_documento FROM consensi WHERE utente_id = ? AND revocato IS NULL AND spazio_id IS NULL AND persona_id IS NULL`,
   ).bind(utenteId).all<{ tipo: string; versione_documento: string }>();
+  const oggi = oggiRoma(ora);
+  const mancano = CONSENSI_ACCOUNT.filter((t) => !r.results.some((x) => x.tipo === t && x.versione_documento === versioneInVigore(t, oggi)));
+  if (mancano.length) {
+    const vecchi = mancano.some((t) => r.results.some((x) => x.tipo === t));
+    return vecchi
+      ? "Termini d'uso e informativa privacy sono stati aggiornati: leggili e accettali di nuovo per continuare"
+      : "Prima vanno accettati i termini d'uso e l'informativa privacy";
+  }
   const m = await db.prepare('SELECT maggiorenne_dal FROM utenti WHERE id = ?').bind(utenteId).first<{ maggiorenne_dal: string | null }>();
-  return Boolean(m?.maggiorenne_dal) && CONSENSI_ACCOUNT.every((t) => r.results.some((x) => x.tipo === t && x.versione_documento === VERSIONI_DOCUMENTI[t]));
+  return m?.maggiorenne_dal ? null : 'Prima va dichiarato di avere almeno 18 anni';
 }
 
 /* =================================================================== spazi */
@@ -108,9 +122,7 @@ spazi.post('/spazi', async (c) => {
   const io = c.get('utente');
   const d = NuovoSpazio.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
-  if (!(await consensiAccountValidi(c.env.DB, io.id))) {
-    return c.json({ errore: "Prima vanno accettati i termini d'uso e l'informativa privacy, e dichiarato di avere almeno 18 anni" }, 403);
-  }
+  { const motivo = await motivoAccountNonValido(c.env.DB, io.id); if (motivo) return c.json({ errore: motivo, riaccettare: true }, 403); }
   const id = nuovoId('sp');
   const ora = new Date().toISOString();
   await c.env.DB.batch([
@@ -217,8 +229,7 @@ async function creaPersona(c: Context<Contesto>, corpo: unknown) {
     if (!puo(ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
     if (!puo(ruolo, 'scrivere')) return c.json({ errore: 'Il tuo ruolo permette solo di leggere' }, 403);
     spazioEsistente = p.spazio_id;
-  } else if (!(await consensiAccountValidi(c.env.DB, io.id))) {
-    return c.json({ errore: "Prima vanno accettati i termini d'uso e l'informativa privacy, e dichiarato di avere almeno 18 anni" }, 403);
+  } else { const motivo = await motivoAccountNonValido(c.env.DB, io.id); if (motivo) return c.json({ errore: motivo, riaccettare: true }, 403);
   }
   const tipo = p.base_giuridica === 'rappresentante_legale' ? 'rappresentanza' : 'dati_salute';
   if (p.versione_documento !== VERSIONI_DOCUMENTI[tipo]) {
@@ -501,9 +512,7 @@ spazi.post('/inviti/accetta', async (c) => {
   const d = AccettaInvito.safeParse(await leggiJson(c.req.raw));
   const ERRORE = { errore: 'Invito non valido, scaduto o destinato a un altro indirizzo' };
   if (!d.success) return c.json(ERRORE, 400);
-  if (!(await consensiAccountValidi(c.env.DB, io.id))) {
-    return c.json({ errore: "Prima vanno accettati i termini d'uso e l'informativa privacy, e dichiarato di avere almeno 18 anni" }, 403);
-  }
+  { const motivo = await motivoAccountNonValido(c.env.DB, io.id); if (motivo) return c.json({ errore: motivo, riaccettare: true }, 403); }
   const adesso = new Date().toISOString();
   const inv = await c.env.DB.prepare(
     `SELECT id, spazio_id, email, ruolo, parentele FROM inviti

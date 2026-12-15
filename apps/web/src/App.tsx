@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent } from 'react';
 import { CancellaIMieiDati } from './clinica/Decisioni';
-import { CONSENSI_ACCOUNT, PersonaSeguita, VERSIONI_DOCUMENTI, type AnteprimaInvito, type Io } from '@quadro/shared';
+import { CONSENSI_ACCOUNT, PersonaSeguita, oggiRoma, versioneInVigore, type AnteprimaInvito, type Io } from '@quadro/shared';
 import { api, chiama, messaggio } from './api';
 import { Accesso } from './Accesso';
 import { Guscio, Passi, Piede } from './accesso/Guscio';
@@ -61,7 +61,7 @@ function AppConAccesso() {
     const io = ioDa.maggiorenne === undefined ? await api.io() : ioDa;
     const validi = await api.consensi();
     const mancanti = CONSENSI_ACCOUNT.filter(
-      (t) => !validi.some((c) => c.tipo === t && c.versione_documento === VERSIONI_DOCUMENTI[t] && !c.spazio_id && !c.persona_id),
+      (t) => !validi.some((c) => c.tipo === t && c.versione_documento === versioneInVigore(t, oggiRoma()) && !c.spazio_id && !c.persona_id),
     );
     const proponi = conCodice && await passkey.daProporre();
     setProporre(proponi);
@@ -150,7 +150,7 @@ function Tu({ io, mancanti, passi, onFatto }: { io: Io; mancanti: Mancante[]; pa
     setInvio(true); setErrore(undefined);
     try {
       const aggiornato = nome.trim() !== io.nome ? await api.mioNome(nome.trim()) : io;
-      for (const t of mancanti) await api.accetta(t, VERSIONI_DOCUMENTI[t]);
+      for (const t of mancanti) await api.accetta(t, versioneInVigore(t, oggiRoma()));
       if (!io.maggiorenne) await api.maggiorenne();
       onFatto({ ...aggiornato, maggiorenne: true });
     } catch (x) { setErrore(messaggio(x)); setInvio(false); }
@@ -171,13 +171,14 @@ function Tu({ io, mancanti, passi, onFatto }: { io: Io; mancanti: Mancante[]; pa
             <details key={t} className="acc-doc">
               <summary><span>{t === 'termini' ? '📄' : '🔒'} {DOCUMENTI[t].titolo}</span><span>leggi</span></summary>
               {DOCUMENTI[t].testo.map((p) => <p key={p}>{p}</p>)}
-              <p style={{ fontSize: 12, color: 'var(--a-ink3)' }}>Versione {VERSIONI_DOCUMENTI[t]} · testo provvisorio, in attesa della versione scritta con un legale.</p>
+              <p><a href={DOCUMENTI[t].url} target="_blank" rel="noopener">Leggi il testo completo ↗</a></p>
+              <p style={{ fontSize: 12, color: 'var(--a-ink3)' }}>Versione {versioneInVigore(t, oggiRoma())}</p>
             </details>
           ))}
         </div>
         <p className="acc-nota">In breve: i dati sono tuoi, restano in Europa e li vede solo chi inviti. Quadro non dà pareri medici. Puoi cancellare tutto quando vuoi.</p>
         <label className="acc-spunta"><input type="checkbox" required />
-          <span>Ho letto e accetto {mancanti.map((t) => DOCUMENTI[t].titolo.toLowerCase()).join(' e ')}.</span></label>
+          <span>Ho letto e accetto {mancanti.map((t, i) => <span key={t}>{i > 0 && ' e '}<a href={DOCUMENTI[t].url} target="_blank" rel="noopener">{DOCUMENTI[t].titolo.toLowerCase()}</a></span>)}.</span></label>
       </>}
       {!io.maggiorenne && <>
         <label className="acc-spunta"><input type="checkbox" required />

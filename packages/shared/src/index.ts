@@ -104,13 +104,41 @@ export type CodiceInviato = z.infer<typeof CodiceInviato>;
  * ATTENZIONE: sono bozze. Prima di qualsiasi utente esterno servono i testi
  * definitivi scritti con un legale.
  */
+/**
+ * Versioni in vigore dei testi da accettare. `termini` e `privacy` sono le stesse pubblicate su
+ * www.quadroclinico.it/termini e /privacy (15/12/2026): un testo legale cambia in tre posti insieme (documento
+ * pubblicabile, sito, qui). `dati_salute` e `rappresentanza` sono le dichiarazioni di chi aggiunge una persona
+ * (`apps/web/src/documenti.ts`); il permesso vero della persona ha la sua versione in `informativa.ts`.
+ * `ai_estrazione` non si usa: l'app non chiama nessuna AI (regola 6).
+ */
 export const VERSIONI_DOCUMENTI = {
-  termini: 'bozza-2026-12',
-  privacy: 'bozza-2026-12',
-  dati_salute: 'bozza-2026-12',
-  rappresentanza: 'bozza-2026-12',
-  ai_estrazione: 'bozza-2026-12',
+  termini: 'beta-2026-12',
+  privacy: 'beta-2026-12',
+  dati_salute: 'beta-2026-12',
+  rappresentanza: 'beta-2026-12',
+  ai_estrazione: 'beta-2026-12',
 } as const satisfies Record<TipoConsenso, string>;
+
+/**
+ * Termini §8: una modifica si annuncia nell'app almeno 15 giorni prima che valga. Una versione nuova si scrive qui
+ * (non in VERSIONI_DOCUMENTI) con il giorno dell'annuncio, il giorno in cui vale e cosa cambia in una riga; l'app
+ * mostra l'avviso fino a quel giorno, poi la versione passa in vigore da sola e va riaccettata.
+ * Una prova controlla che fra `annunciata` e `dal` ci siano almeno 15 giorni.
+ * Esempio: termini: { versione: 'v2-2027-02', annunciata: '2027-01-10', dal: '2027-01-25', cosa: 'Prezzi e rinnovo' }
+ */
+export type VersioneFutura = { versione: string; annunciata: string; dal: string; cosa: string };
+export const PROSSIME_VERSIONI: Partial<Record<'termini' | 'privacy', VersioneFutura>> = {};
+export const GIORNI_PREAVVISO = 15;
+
+/** La versione che vale in un giorno (AAAA-MM-GG, fuso di Roma): quella futura appena arriva il suo giorno. */
+export function versioneInVigore(tipo: TipoConsenso, oggi: string): string {
+  const f = (PROSSIME_VERSIONI as Partial<Record<TipoConsenso, VersioneFutura>>)[tipo];
+  return f && oggi >= f.dal ? f.versione : VERSIONI_DOCUMENTI[tipo];
+}
+/** Oggi a Roma, AAAA-MM-GG: lo stesso giorno per l'API e per l'app. */
+export function oggiRoma(ora = Date.now()): string {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date(ora));
+}
 
 /** Senza questi due consensi validi non si crea nessuno spazio. */
 export const CONSENSI_ACCOUNT = ['termini', 'privacy'] as const;

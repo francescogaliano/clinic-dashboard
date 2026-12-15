@@ -77,13 +77,22 @@ con «(sostituisce …)».
 | 14/12/2026 | **Schede sospese**: l'amministratore le cerca dal codice fiscale senza vederne i dati; la famiglia non apre, non scrive, non scarica; nulla si cancella; si chiude riattivando o cancellando con il riferimento di una richiesta | promesso nei termini; serve nei conflitti | sospendere cancellando, o senza scadenza visibile | `sospensioni.ts` |
 | 14/12/2026 | Nessuna scadenza automatica per una sospensione, ma un elenco con da quanti giorni | una decisione così la prende una persona | scadenza automatica | `sospensioni.ts` |
 
+## Testi legali
+
+| Data | Decisione | Perché | Scartato | Dove |
+|---|---|---|---|---|
+| 15/12/2026 | L'app fa accettare i testi pubblicati sul sito, con la stessa versione (`beta-2026-12`); nell'app solo una sintesi e il link al testo completo | un testo solo, verificabile; chi accetta sa cosa accetta | copiare i testi interi nell'app (due versioni da tenere uguali) | `documenti.ts`, `VERSIONI_DOCUMENTI` |
+| 15/12/2026 | Un testo legale cambia in tre posti insieme: documento pubblicabile, sito, versione nell'app | evitare che l'app faccia accettare testi che non esistono | — | doc 25 |
+| 15/12/2026 | Modifiche annunciate con `PROSSIME_VERSIONI` (annuncio, entrata in vigore, cosa cambia): avviso nell'app fino a quel giorno, poi la versione passa in vigore da sola e va riaccettata; una prova esige almeno 15 giorni | Termini §8 | togliere la promessa dai termini | `index.ts` (shared), `AvvisoTesti.tsx` |
+| 15/12/2026 | Le dichiarazioni di chi aggiunge una persona dicono che la scheda resta in bozza finché arriva il permesso con una prova | prima sembravano sostituire il consenso della persona | — | `documenti.ts` |
+
 ## Decisioni aperte
 
 | Tema | Stato |
 |---|---|
 | Email: passare da Resend a Cloudflare Email Sending | 15/12: **per ora si resta su Resend** (Francesco: non è urgente). Si riprende prima di aprire a molti utenti; nelle email restano solo codici e avvisi senza nomi |
 | Decesso della persona assistita (12 mesi ai familiari) | al legale; non implementato |
-| Testi legali definitivi e blocco 8 | correzioni in `21-CORREZIONI-TESTI`, poi l'ok di Francesco |
+| Testi legali | pubblicati il 15/12 (`beta-2026-12`), app allineata il 15/12 (doc 25) |
 | Revisione legale, DPO | ultima cosa, prima di aprire a molti |
 | Verifica dell'età più forte (SPID o CIE) | solo se servirà (pagamenti, richiesta del legale) |
 | Cruscotto operativo con metriche e KPI | rimandato da Francesco |

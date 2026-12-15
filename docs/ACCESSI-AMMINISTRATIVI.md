@@ -69,6 +69,25 @@ fuori posto.
 
 Anche una violazione che non va notificata si annota: l'art. 33.5 chiede di documentarle tutte.
 
+## 4 bis. Richieste al supporto che non aprono dati
+
+L'informativa promette alcune risposte su richiesta, a supporto@quadroclinico.it, entro un mese. Non sono accessi ai
+dati e non si annotano nel registro qui sotto.
+
+- **Elenco dei fornitori** («te lo mandiamo su richiesta»). Si risponde con questo elenco, da tenere aggiornato
+  insieme a `docs/ARCHITETTURA.md`:
+
+  | Fornitore | Paese | Cosa fa | Dati |
+  |---|---|---|---|
+  | Cloudflare, Inc. e sue società | USA; dati conservati nell'UE | ospita l'app, il database, i documenti e le copie cifrate | tutti i dati dell'app |
+  | Resend (Plus Five Five, Inc.) | USA | invia le email di accesso, inviti e avvisi | indirizzo di chi riceve, compresa la persona seguita per il codice del consenso e la ricevuta; nelle richieste di aiuto il nome del familiare che chiede; mai dati sanitari né il nome della persona seguita |
+  | Register.it S.p.A. | Italia | dominio e casella del supporto | i messaggi che ci scrivono |
+
+  Con l'elenco si mandano, se chieste, le garanzie per il trasferimento negli USA (Data Privacy Framework e clausole
+  contrattuali tipo).
+- **Copia delle garanzie per gli USA**: come sopra.
+- **Versioni precedenti dei testi**: dal repo (`sito/` nella storia di git) o dai PDF pubblicati.
+
 ## 5. Registro degli accessi
 
 | Data | Chi | Perché | Cosa | Richiesta collegata |

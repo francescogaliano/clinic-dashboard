@@ -1,10 +1,11 @@
 /*
- * Il testo che la persona assistita legge prima di dare il consenso (doc 19, blocco 1). Viene dalla bozza
- * «Informativa e consenso per la persona assistita» (sezione «Informativa per te»). Ogni volta che il testo
+ * Il testo che la persona assistita legge prima di dare il consenso (doc 19, blocco 1). È parola per parola la
+ * sezione «Informativa per te» del documento pubblicabile (versione assistito-beta-2026-12b, 15/12/2026, doc 24-25),
+ * la stessa versione stampata nei Moduli A e B. I consensi raccolti con la versione precedente restano validi. Ogni volta che il testo
  * cambia, cambia la versione: l'impronta SHA-256 del testo esatto mostrato resta nella prova del consenso.
  */
 export const INFORMATIVA_ASSISTITO = {
-  versione: 'assistito-beta-2026-12',
+  versione: 'assistito-beta-2026-12b',
   titolo: 'Un tuo familiare vuole tenere in ordine le informazioni sulla tua salute',
   apertura: 'con un\'app che si chiama Quadro Clinico. Prima di farlo, ti chiediamo il permesso. Qui ti spieghiamo cosa succede, in poche righe.',
   paragrafi: [
@@ -12,8 +13,8 @@ export const INFORMATIVA_ASSISTITO = {
     ['A cosa serve.', 'Solo a tenere tutto in ordine, in un posto solo, per chi ti aiuta. L\'app non fa diagnosi, non giudica i risultati e non sostituisce il medico.'],
     ['Chi lo vede.', 'Solo i familiari o le persone che vengono invitati nel tuo spazio. Nessun altro: non i medici, non le assicurazioni, non le aziende. I dati non si vendono e non si usano per pubblicità.'],
     ['Dove sono.', 'Su server in Europa, cifrati, presso un fornitore specializzato. Ogni volta che qualcuno apre la tua scheda, resta scritto chi è stato e quando.'],
-    ['Chi è responsabile.', 'Francesco Galiano, che gestisce Quadro Clinico. Puoi scrivergli a supporto@quadroclinico.it, anche senza passare dal tuo familiare.'],
-    ['Puoi cambiare idea quando vuoi.', 'Puoi chiedere di vedere tutto, di correggere qualcosa, di sapere chi ha guardato, di togliere qualcuno, oppure di cancellare tutto. Basta dirlo al tuo familiare o scrivere all\'indirizzo qui sopra. Se dici di no adesso, l\'app non conserverà i tuoi dati sanitari, e non ci saranno conseguenze sulle tue cure.'],
+    ['Chi è responsabile.', 'Francesco Galiano, che gestisce Quadro Clinico. Puoi scrivergli a supporto@quadroclinico.it, anche senza passare dal tuo familiare. Per comunicazioni formali puoi usare anche la PEC francesco.galiano@pec-mail.it.'],
+    ['Puoi cambiare idea quando vuoi.', 'Puoi chiedere di vedere tutto, di correggere qualcosa, di sapere chi ha guardato, di togliere qualcuno, oppure di cancellare tutto. Basta dirlo al tuo familiare o scrivere all\'indirizzo qui sopra. Se hai dato il permesso con il codice arrivato alla tua email, puoi anche cancellare tutto da te, subito, dalla pagina app.quadroclinico.it/cancella-i-miei-dati: nessun familiare può fermarlo. Se dici di no adesso, l\'app non conserverà i tuoi dati sanitari, e non ci saranno conseguenze sulle tue cure.'],
     ['Se qualcosa non va,', 'puoi rivolgerti al Garante per la protezione dei dati personali (www.garanteprivacy.it).'],
   ] as [string, string][],
   chiusura: 'L\'informativa completa, con tutti i dettagli previsti dalla legge (articoli 13 e 14 del Regolamento europeo 2016/679), è su www.quadroclinico.it/privacy e il tuo familiare può stamparla per te.',
