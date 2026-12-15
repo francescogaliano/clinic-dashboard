@@ -2843,3 +2843,12 @@ button.dc-r{cursor:pointer}
 .dv-nuova .dv-t{text-align:left; align-items:flex-start}
 .dv-senza{justify-content:flex-start}
 .dv-senza input{width:20px; height:20px; flex:none; margin:0}
+
+/* Note di sviluppo 14-15/12 (schermo largo): ogni vista occupa tutta la colonna della testata, come Cure;
+   nei pannelli il contenuto riempie il pannello, senza margini larghi ai lati. */
+@media (min-width:900px){
+  .og, .cammino, .perc-pag, .pagina-dett, .tempo, .barra-vista, .vl{max-width:none}
+  .viste-storia{max-width:none !important}
+  .pn-dentro{max-width:none}
+  .pn-dentro .im{max-width:none; margin:0}
+}
