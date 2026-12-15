@@ -33,23 +33,34 @@ img{max-width:100%}
 @media (max-width: 640px){h1{font-size:44px !important}h2{font-size:32px !important}}
 @media (prefers-reduced-motion: reduce){*{scroll-behavior:auto !important}}
 html{scroll-behavior:smooth}
-/* Carosello di schermate vere: solo CSS (la CSP non ammette script). 8 schermate, 3.5s ciascuna. */
+/* Carosello di schermate vere: solo CSS (la CSP non ammette script). 8 schermate, 3.5s ciascuna.
+   Si muove da solo; toccando una barretta si sceglie la schermata e il carosello si ferma lì. */
+.carw{display:flex;flex-direction:column;align-items:center}
+.carw>input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
 .car{position:relative;width:290px;border-radius:46px;padding:12px;background:#0A0D0C;box-shadow:0 40px 80px rgba(0,0,0,.55),0 0 0 1px #2C3634}
 .car-sch{position:relative;aspect-ratio:1/2;border-radius:36px;overflow:hidden;background:#F4F1EC}
 .car-sch img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;animation:car-vai 28.0s infinite}
 .car-cap{position:relative;height:48px;margin-top:22px;text-align:center;width:330px}
 .car-cap span{position:absolute;inset:0;color:#ECE6DF;font-size:16px;font-weight:500;line-height:1.35;opacity:0;animation:car-cap 28.0s infinite}
 .car-cap b{font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:12px;letter-spacing:.08em;color:#F4B08F;margin-right:6px}
-.car-punti{display:flex;justify-content:center;gap:6px;margin-top:6px}
-.car-punti i{width:22px;height:3px;border-radius:2px;background:rgba(255,255,255,.18);position:relative;overflow:hidden}
+.car-punti{display:flex;justify-content:center;gap:2px;margin-top:-4px}
+.car-punti label{padding:12px 3px;cursor:pointer;border-radius:6px}
+.car-punti i{display:block;width:24px;height:4px;border-radius:2px;background:rgba(255,255,255,.2);position:relative;overflow:hidden;transition:background .15s}
+.car-punti label:hover i{background:rgba(255,255,255,.45)}
 .car-punti i::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#F08A5D,#E2709A);transform:scaleX(0);transform-origin:0 50%;animation:car-barra 28.0s infinite linear;animation-delay:inherit}
+.carw:has(input:focus-visible) .car-punti{outline:2px solid #F4B08F;outline-offset:2px;border-radius:8px}
+.carw:has(input:checked) .car-sch img,.carw:has(input:checked) .car-cap span{animation:none;opacity:0;transition:opacity .35s}
+.carw:has(input:checked) .car-punti i::after{animation:none;transform:scaleX(0)}
+.carw:has(input:nth-of-type(1):checked) .car-sch img:nth-child(1),.carw:has(input:nth-of-type(1):checked) .car-cap span:nth-child(1){opacity:1;transform:none}.carw:has(input:nth-of-type(1):checked) .car-punti label:nth-of-type(1) i::after{transform:scaleX(1)}.carw:has(input:nth-of-type(2):checked) .car-sch img:nth-child(2),.carw:has(input:nth-of-type(2):checked) .car-cap span:nth-child(2){opacity:1;transform:none}.carw:has(input:nth-of-type(2):checked) .car-punti label:nth-of-type(2) i::after{transform:scaleX(1)}.carw:has(input:nth-of-type(3):checked) .car-sch img:nth-child(3),.carw:has(input:nth-of-type(3):checked) .car-cap span:nth-child(3){opacity:1;transform:none}.carw:has(input:nth-of-type(3):checked) .car-punti label:nth-of-type(3) i::after{transform:scaleX(1)}.carw:has(input:nth-of-type(4):checked) .car-sch img:nth-child(4),.carw:has(input:nth-of-type(4):checked) .car-cap span:nth-child(4){opacity:1;transform:none}.carw:has(input:nth-of-type(4):checked) .car-punti label:nth-of-type(4) i::after{transform:scaleX(1)}.carw:has(input:nth-of-type(5):checked) .car-sch img:nth-child(5),.carw:has(input:nth-of-type(5):checked) .car-cap span:nth-child(5){opacity:1;transform:none}.carw:has(input:nth-of-type(5):checked) .car-punti label:nth-of-type(5) i::after{transform:scaleX(1)}.carw:has(input:nth-of-type(6):checked) .car-sch img:nth-child(6),.carw:has(input:nth-of-type(6):checked) .car-cap span:nth-child(6){opacity:1;transform:none}.carw:has(input:nth-of-type(6):checked) .car-punti label:nth-of-type(6) i::after{transform:scaleX(1)}.carw:has(input:nth-of-type(7):checked) .car-sch img:nth-child(7),.carw:has(input:nth-of-type(7):checked) .car-cap span:nth-child(7){opacity:1;transform:none}.carw:has(input:nth-of-type(7):checked) .car-punti label:nth-of-type(7) i::after{transform:scaleX(1)}.carw:has(input:nth-of-type(8):checked) .car-sch img:nth-child(8),.carw:has(input:nth-of-type(8):checked) .car-cap span:nth-child(8){opacity:1;transform:none}.carw:has(input:nth-of-type(8):checked) .car-punti label:nth-of-type(8) i::after{transform:scaleX(1)}
 .car-chiaro .car{box-shadow:0 30px 60px rgba(20,24,23,.25),0 0 0 1px #2C3634}
 .car-chiaro .car-cap span{color:#2B3230}.car-chiaro .car-cap b{color:#8C2F5C}
-.car-chiaro .car-punti i{background:rgba(20,24,23,.12)}
+.car-chiaro .car-punti i{background:rgba(20,24,23,.14)}.car-chiaro .car-punti label:hover i{background:rgba(20,24,23,.3)}
+.car-chiaro .carw:has(input:focus-visible) .car-punti{outline-color:#8C2F5C}
 @keyframes car-vai{0%{opacity:0;transform:translateX(16px) scale(1.02)}2%{opacity:1;transform:none}10.50%{opacity:1;transform:scale(1.015)}12.50%{opacity:0;transform:translateX(-16px) scale(1.015)}100%{opacity:0}}
 @keyframes car-cap{0%{opacity:0;transform:translateY(6px)}2%{opacity:1;transform:none}10.50%{opacity:1}12.50%{opacity:0}100%{opacity:0}}
 @keyframes car-barra{0%{transform:scaleX(0)}12.50%{transform:scaleX(1)}12.51%{transform:scaleX(0)}100%{transform:scaleX(0)}}
-@media (prefers-reduced-motion: reduce){.car-sch img,.car-cap span,.car-punti i::after{animation:none}.car-sch img:first-child,.car-cap span:first-child{opacity:1}}
+@media (prefers-reduced-motion: reduce){.car-sch img,.car-cap span,.car-punti i::after{animation:none}.carw:not(:has(input:checked)) .car-sch img:first-child,.carw:not(:has(input:checked)) .car-cap span:first-child{opacity:1}}
+/* fine carosello */
 </style>
 </head>
 <body>
@@ -113,9 +124,11 @@ html{scroll-behavior:smooth}
 </div>
 </div>
 <div class="car-chiaro" style="flex: 1 1 320px; display: flex; flex-direction: column; align-items: center; position: sticky; top: 96px">
+<div class="carw"><input type="radio" name="car-passi" id="car-passi-1" aria-label="Schermata 1 di 8: Scrivi la tua email"><input type="radio" name="car-passi" id="car-passi-2" aria-label="Schermata 2 di 8: Arriva un codice di sei cifre"><input type="radio" name="car-passi" id="car-passi-3" aria-label="Schermata 3 di 8: Aggiungi la persona che segui"><input type="radio" name="car-passi" id="car-passi-4" aria-label="Schermata 4 di 8: Lei dà il permesso, nel modo più comodo"><input type="radio" name="car-passi" id="car-passi-5" aria-label="Schermata 5 di 8: Dal ＋ aggiungi visite, esami, documenti"><input type="radio" name="car-passi" id="car-passi-6" aria-label="Schermata 6 di 8: Un esame con il suo referto e i valori"><input type="radio" name="car-passi" id="car-passi-7" aria-label="Schermata 7 di 8: Inviti chi ti dà una mano"><input type="radio" name="car-passi" id="car-passi-8" aria-label="Schermata 8 di 8: E il quadro è pronto">
 <div class="car" role="img" aria-label="I passi nell’app, con dati inventati: Scrivi la tua email; Arriva un codice di sei cifre; Aggiungi la persona che segui; Lei dà il permesso, nel modo più comodo; Dal ＋ aggiungi visite, esami, documenti; Un esame con il suo referto e i valori; Inviti chi ti dà una mano; E il quadro è pronto."><div class="car-sch"><img src="/schermate/reg-email.webp" alt="" width="280" height="560" decoding="async" style="animation-delay:0.0s"><img src="/schermate/reg-codice.webp" alt="" width="280" height="560" decoding="async" style="animation-delay:3.5s"><img src="/schermate/reg-persona.webp" alt="" width="280" height="560" decoding="async" style="animation-delay:7.0s"><img src="/schermate/reg-permesso.webp" alt="" width="280" height="560" decoding="async" style="animation-delay:10.5s"><img src="/schermate/reg-aggiungi.webp" alt="" width="280" height="560" decoding="async" style="animation-delay:14.0s"><img src="/schermate/reg-esame.webp" alt="" width="280" height="560" decoding="async" style="animation-delay:17.5s"><img src="/schermate/reg-invito.webp" alt="" width="280" height="560" decoding="async" style="animation-delay:21.0s"><img src="/schermate/oggi.webp" alt="" width="280" height="560" decoding="async" style="animation-delay:24.5s"></div></div>
 <div class="car-cap" aria-hidden="true"><span style="animation-delay:0.0s"><b>01</b>Scrivi la tua email</span><span style="animation-delay:3.5s"><b>01</b>Arriva un codice di sei cifre</span><span style="animation-delay:7.0s"><b>02</b>Aggiungi la persona che segui</span><span style="animation-delay:10.5s"><b>02</b>Lei dà il permesso, nel modo più comodo</span><span style="animation-delay:14.0s"><b>03</b>Dal ＋ aggiungi visite, esami, documenti</span><span style="animation-delay:17.5s"><b>03</b>Un esame con il suo referto e i valori</span><span style="animation-delay:21.0s"><b>04</b>Inviti chi ti dà una mano</span><span style="animation-delay:24.5s">E il quadro è pronto</span></div>
-<div class="car-punti" aria-hidden="true"><i style="animation-delay:0.0s"></i><i style="animation-delay:3.5s"></i><i style="animation-delay:7.0s"></i><i style="animation-delay:10.5s"></i><i style="animation-delay:14.0s"></i><i style="animation-delay:17.5s"></i><i style="animation-delay:21.0s"></i><i style="animation-delay:24.5s"></i></div>
+<div class="car-punti"><label for="car-passi-1" title="Scrivi la tua email"><i style="animation-delay:0.0s"></i></label><label for="car-passi-2" title="Arriva un codice di sei cifre"><i style="animation-delay:3.5s"></i></label><label for="car-passi-3" title="Aggiungi la persona che segui"><i style="animation-delay:7.0s"></i></label><label for="car-passi-4" title="Lei dà il permesso, nel modo più comodo"><i style="animation-delay:10.5s"></i></label><label for="car-passi-5" title="Dal ＋ aggiungi visite, esami, documenti"><i style="animation-delay:14.0s"></i></label><label for="car-passi-6" title="Un esame con il suo referto e i valori"><i style="animation-delay:17.5s"></i></label><label for="car-passi-7" title="Inviti chi ti dà una mano"><i style="animation-delay:21.0s"></i></label><label for="car-passi-8" title="E il quadro è pronto"><i style="animation-delay:24.5s"></i></label></div>
+</div>
 </div>
 </section>
 
