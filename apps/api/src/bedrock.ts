@@ -75,3 +75,22 @@ bedrock.get('/amministrazione/bedrock/controllo', async (c) => {
     profili_ue: { stato: profili.stato, profili: ue, errore: profili.stato === 200 ? undefined : profili.corpo },
   });
 });
+
+/** Imposta la conservazione zero (`none`) per bedrock-runtime e bedrock-mantle in tutte le Region del profilo UE.
+ *  Solo amministratori, mai in prod; tocca solo la configurazione dell'account AWS, nessun dato. */
+bedrock.post('/amministrazione/bedrock/conservazione-zero', async (c) => {
+  if (c.env.AMBIENTE === 'prod' || !amministra(c)) return c.json({ errore: 'Non trovato' }, 404);
+  const k = c.env.BEDROCK_API_KEY;
+  if (!k) return c.json({ errore: 'Manca il secret BEDROCK_API_KEY in questo ambiente' }, 409);
+  const metti = async (url: string, headers: Record<string, string>) => {
+    try {
+      const r = await fetch(url, { method: 'PUT', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'none' }) });
+      return { stato: r.status, corpo: (await r.text()).slice(0, 400) };
+    } catch (e) { return { stato: 0, corpo: String(e).slice(0, 200) }; }
+  };
+  const esito = Object.fromEntries(await Promise.all(REGION_PROFILO_UE.map(async (r) => [r, {
+    runtime: await metti(`https://bedrock.${r}.amazonaws.com/data-retention`, { Authorization: `Bearer ${k}` }),
+    mantle: await metti(`https://bedrock-mantle.${r}.api.aws/v1/data_retention`, { 'x-api-key': k }),
+  }] as const)));
+  return c.json(esito);
+});

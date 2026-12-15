@@ -93,6 +93,8 @@ describe('controllo di Bedrock (doc 26)', () => {
     b.env.AMMINISTRATORI = 'francesco@esempio.it';
     expect((await client(b, altri.cookie).get('/api/amministrazione/bedrock/controllo')).status).toBe(404);
     expect((await client(b, fr.cookie).get('/api/amministrazione/bedrock/controllo')).status).toBe(409);
+    expect((await client(b, altri.cookie).post('/api/amministrazione/bedrock/conservazione-zero', {})).status).toBe(404);
+    expect((await client(b, fr.cookie).post('/api/amministrazione/bedrock/conservazione-zero', {})).status).toBe(409);
     const prima = b.env.AMBIENTE; b.env.AMBIENTE = 'prod';
     expect((await client(b, fr.cookie).get('/api/amministrazione/bedrock/controllo')).status).toBe(404);
     b.env.AMBIENTE = prima;
