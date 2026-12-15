@@ -1,0 +1,30 @@
+# Lettura con l'AI (doc 26): copia i documenti INVENTATI della prova (ramo lettura-prova, bench-lettura/corpus) nel bucket
+# di DEV, sotto sviluppo/prova-ai/. Solo dev: regola 1, nessun dato vero. Si avvia a mano.
+name: Prova AI · documenti inventati su dev
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  copia:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: lettura-prova
+          sparse-checkout: bench-lettura/corpus
+      - name: Copia nel bucket di dev
+        run: |
+          cd bench-lettura/corpus
+          n=0
+          for f in */*.atteso.json */*.pdf_testo.json */*_scansione.png; do
+            npx --yes wrangler@4 r2 object put "quadro-files-dev/sviluppo/prova-ai/$f" --file "$f" --jurisdiction eu --remote > /dev/null
+            n=$((n+1))
+          done
+          echo "Copiati $n file"
+          ls */*.atteso.json | sed 's/\.atteso\.json$//' > ../elenco.txt
+          npx --yes wrangler@4 r2 object put "quadro-files-dev/sviluppo/prova-ai/elenco.txt" --file ../elenco.txt --jurisdiction eu --remote > /dev/null
+          cat ../elenco.txt
