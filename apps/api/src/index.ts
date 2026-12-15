@@ -33,6 +33,7 @@ import { cestino } from './cestino';
 import { ammessi } from './ammessi';
 import { sospensioni } from './sospensioni';
 import { bedrock } from './bedrock';
+import { provaai } from './provaai';
 import { esporta } from './esporta';
 import { chivisto } from './chivisto';
 import { stessaOrigine } from './sicurezza';
@@ -127,6 +128,7 @@ app.route('/api', cestino);
 app.route('/api', ammessi);
 app.route('/api', sospensioni);
 app.route('/api', bedrock);
+app.route('/api', provaai);
 app.route('/api', esporta);
 app.route('/api', chivisto);
 
