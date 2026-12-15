@@ -85,3 +85,16 @@ describe('sospendere una scheda', () => {
     expect(b.sqlite.prepare('SELECT esito, riferimento_chiusura AS r FROM sospensioni WHERE id = ?').get(s.id)).toEqual({ esito: 'cancellata', r: 'Modulo C firmato, 15/12' });
   });
 });
+
+describe('controllo di Bedrock (doc 26)', () => {
+  it('solo per gli amministratori e mai in produzione; senza chiave lo dice', async () => {
+    const fr = await entraConConsensi(b, 'francesco@esempio.it');
+    const altri = await entraConConsensi(b, 'anna@esempio.it');
+    b.env.AMMINISTRATORI = 'francesco@esempio.it';
+    expect((await client(b, altri.cookie).get('/api/amministrazione/bedrock/controllo')).status).toBe(404);
+    expect((await client(b, fr.cookie).get('/api/amministrazione/bedrock/controllo')).status).toBe(409);
+    const prima = b.env.AMBIENTE; b.env.AMBIENTE = 'prod';
+    expect((await client(b, fr.cookie).get('/api/amministrazione/bedrock/controllo')).status).toBe(404);
+    b.env.AMBIENTE = prima;
+  });
+});

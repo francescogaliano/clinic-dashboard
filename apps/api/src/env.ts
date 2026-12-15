@@ -24,6 +24,8 @@ export interface Env {
   COPIE?: R2Bucket;
   /** Segreto: chiave PUBBLICA RSA (PEM) con cui si cifrano le copie. La privata non sta mai qui. */
   BACKUP_CHIAVE_PUBBLICA?: string;
+  /** Segreto: chiave API di Amazon Bedrock (doc 26). Solo dove si prova la lettura con l'AI. Mai nel repo. */
+  BEDROCK_API_KEY?: string;
 }
 
 /** Valori che i middleware mettono a disposizione delle rotte. */

@@ -32,6 +32,7 @@ import { decisioni, lavoriProgrammati } from './decisioni';
 import { cestino } from './cestino';
 import { ammessi } from './ammessi';
 import { sospensioni } from './sospensioni';
+import { bedrock } from './bedrock';
 import { esporta } from './esporta';
 import { chivisto } from './chivisto';
 import { stessaOrigine } from './sicurezza';
@@ -125,6 +126,7 @@ app.route('/api', decisioni);
 app.route('/api', cestino);
 app.route('/api', ammessi);
 app.route('/api', sospensioni);
+app.route('/api', bedrock);
 app.route('/api', esporta);
 app.route('/api', chivisto);
 
