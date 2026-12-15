@@ -63,6 +63,7 @@ errore di vincolo.
 | Famiglie | `spazi`, `membri` (ruoli `titolare`/`editore`/`lettore`, `titolare_dal`), `inviti`, `parentele`, `richieste_accesso` | 0001, 0013, 0014, 0036 |
 | Persona assistita | `persone` (anagrafica, `stato` bozza/attiva), `consensi` (con `prova`), `consenso_codici` | 0001, 0008, 0035 |
 | Clinica | `eventi` (visite, esami, referti), `allegati`, `misure`, `analiti` (parametri) con `alias_analiti`, `aree`, `pannelli`, `farmaci`, `farmaci_fasi`, `dosi_prese`, `scadenze` (impegni) con `passaggi`, `problemi` (diagnosi e condizioni) con `problemi_volte`, `presidi`, `medici`, `monitoraggi`, `collegamenti`, `percorsi_*`, `esiti_evento` | 0002-0034 |
+| Versioni dei documenti | `allegati.sostituito_da` (la versione che ne ha preso il posto, `ON DELETE SET NULL`, indice unico: una fila) e `allegati.versione`; negli elenchi solo quelle in uso; `POST /allegati/:id/versione`, `GET /allegati/:id/versioni` | 0041 |
 | Valori «da seguire» | `analiti.seguito` (0/1): lo sceglie chi segue la persona, mai l'app | 0040 |
 | Catalogo e parametri | il catalogo di riferimento è codice (`packages/shared/src/catalogo.ts`: nomi, LOINC, grandezza, unità; mai intervalli né giudizi); nel database le unioni annullabili (`fusioni`) e le `provenienze` | 0010-0012 |
 | Privacy | `registro_accessi`, `registro_sigilli`, `richieste_gestione`, `cestino`, `avvisi_cestino`, `sospensioni`, `chiamate_ai` (vuota: regola 6) | 0001, 0036, 0038, 0039 |

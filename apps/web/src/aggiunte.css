@@ -2823,3 +2823,23 @@ button.dc-r{cursor:pointer}
 .tf-grafico .gt svg{width:auto; height:auto}
 .gt-visite-t{position:absolute; left:0; top:9px; font-size:12px; color:var(--ink-3)}
 .tf-grafico.fisso:has(.gt-sotto){position:static}
+
+/* Versioni dei documenti (0041) */
+.dv-valido{margin:2px 18px 8px; padding:6px 10px; border-left:3px solid var(--terapia); font-weight:600; font-size:14.5px}
+.dv-nuova{align-items:center}
+.dv-t{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px}
+.dv-t small{font-size:12.5px; color:var(--ink-3)}
+.dv-passo{padding:14px 18px; border-top:1px solid var(--line-soft); display:flex; flex-direction:column; gap:10px}
+.dv-dom{font:500 20px/1.2 Newsreader,Georgia,serif; margin:0}
+.dv-sotto{font-size:13.5px; color:var(--ink-3); margin:0}
+.dv-senza{display:flex; align-items:center; gap:8px; font-size:14.5px; min-height:40px}
+.dv-cosa{font-size:14px; color:var(--ink-2); border-left:3px solid var(--esame); padding:4px 10px; margin:0}
+.dv-azioni{display:flex; gap:10px; flex-wrap:wrap}
+.dv-versioni{padding:12px 18px 6px; border-top:1px solid var(--line-soft)}
+.dv-riga{display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--line-soft); color:var(--ink); text-decoration:none; min-height:52px}
+.dv-n{flex:none; width:28px; height:28px; border-radius:50%; border:1.5px solid var(--ink-3); display:grid; place-items:center; font-size:13px; font-weight:600; color:var(--ink-2)}
+.dv-riga.on .dv-n{border-color:var(--esame); color:var(--esame)}
+.dv-togli{display:block; margin:10px 0 4px; font-size:13.5px; text-align:left; min-height:40px}
+.dv-nuova .dv-t{text-align:left; align-items:flex-start}
+.dv-senza{justify-content:flex-start}
+.dv-senza input{width:20px; height:20px; flex:none; margin:0}

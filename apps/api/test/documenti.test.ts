@@ -174,3 +174,39 @@ describe('titolo e categoria dei documenti', () => {
     expect(formatoFile('foto.heic', '')).toBe('HEIC');
   });
 });
+
+describe('versioni dei documenti (0041)', () => {
+  it('la nuova prende il posto (elenco e collegamento), la vecchia resta dentro; togliendo la nuova torna quella di prima', async () => {
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const { c, persona, impegno } = await prepara(anna);
+    const r0 = await c.carica(`/api/agenda/${impegno.id}/allegati?${qs({ nome: 'esenzione.pdf', tipo_doc: 'esenzione', etichetta: 'Esenzione 031', emesso_da: 'ASL di prova', valido_fino: '2026-12-31' })}`, PDF);
+    expect(r0.status).toBe(201);
+    const v1 = Documento.parse(await r0.json());
+    expect(v1).toMatchObject({ versione: 1, sostituito_da: null, scadenza_id: impegno.id });
+    const r1 = await c.carica(`/api/allegati/${v1.id}/versione?${qs({ nome: 'esenzione-2029.pdf', valido_fino: '2029-12-31' })}`, PDF);
+    expect(r1.status).toBe(201);
+    const v2 = Documento.parse(await r1.json());
+    expect(v2).toMatchObject({ versione: 2, sostituito_da: null, etichetta: 'Esenzione 031', tipo_doc: 'esenzione', emesso_da: 'ASL di prova', valido_fino: '2029-12-31', scadenza_id: impegno.id });
+    const elenco = Documento.array().parse(await (await c.get(`/api/persone/${persona.id}/documenti`)).json());
+    expect(elenco.map((x) => x.id)).toEqual([v2.id]);
+    const prima = Documento.array().parse(await (await c.get(`/api/allegati/${v2.id}/versioni`)).json());
+    expect(prima).toHaveLength(1);
+    expect(prima[0]).toMatchObject({ id: v1.id, sostituito_da: v2.id, valido_fino: '2026-12-31', scadenza_id: null });
+    /* solo dalla versione in uso */
+    expect((await c.carica(`/api/allegati/${v1.id}/versione?${qs({ nome: 'x.pdf' })}`, PDF)).status).toBe(409);
+    /* togli la nuova: la vecchia torna in uso, attaccata all'impegno */
+    expect((await c.del(`/api/allegati/${v2.id}`)).status).toBe(200);
+    const dopo = Documento.array().parse(await (await c.get(`/api/persone/${persona.id}/documenti`)).json());
+    expect(dopo).toHaveLength(1);
+    expect(dopo[0]).toMatchObject({ id: v1.id, sostituito_da: null, scadenza_id: impegno.id });
+  });
+
+  it('un altro utente non vede né carica versioni', async () => {
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const { doc } = await prepara(anna);
+    const d = await doc(PDF, { nome: 'a.pdf', etichetta: 'Piano terapeutico' });
+    const e = client(b, (await entraConConsensi(b, 'estraneo@esempio.it')).cookie);
+    expect((await e.get(`/api/allegati/${d.id}/versioni`)).status).toBe(404);
+    expect((await e.carica(`/api/allegati/${d.id}/versione?${qs({ nome: 'b.pdf' })}`, PDF)).status).toBe(404);
+  });
+});

@@ -6,6 +6,8 @@
  */
 import { RecuperaDrive } from './Importa';
 import { useEffect, useState } from 'react';
+import { Documento as DocumentoS } from '@quadro/shared';
+import { chiama } from '../api';
 import { TIPI_DOCUMENTO, type Documento, type TipoDocumento, sembraNomeFile, formatoFile } from '@quadro/shared';
 import { TIPI_EVENTO, corto, gg, giornoDi } from './comuni';
 import type { Comuni } from './Quadro';
@@ -103,6 +105,7 @@ function RigaDocTelefono({ doc, c, apri }: { doc: Documento; c: Comuni; apri: ()
       <span className="tf-t">
         {senza ? <b className="tf-senza">Senza titolo · scrivilo tu</b> : <b>{doc.etichetta}</b>}
         <small>{[TIPI_DOCUMENTO[doc.tipo_doc], corto(quandoDoc(doc)), [fmt, peso(doc.byte)].filter(Boolean).join(' ')].filter(Boolean).join(' · ')}{!doc.disponibile && ' · file non caricato'}</small>
+        {doc.versione > 1 && <em className="tf-collegato">versione {doc.versione}</em>}
         {(ev || imp) && <em className="tf-collegato">↳ {ev ? `${ev.tit || TIPI_EVENTO[ev.tipo]?.eti} del ${corto(ev.data).slice(0, 5)}` : `${imp!.tit} (impegno)`}</em>}
         {sc && <em style={{ color: sc.colore, fontWeight: 600 }}>{sc.testo}</em>}
       </span>
@@ -121,6 +124,7 @@ function FoglioDoc({ doc, c, chiudi }: { doc: Documento; c: Comuni; chiudi: () =
   return (
     <FoglioBasso titolo={titolo} chiudi={chiudi}>
       <p className="tf-foglio-sotto">{dettagli}</p>
+      {doc.valido_fino && <p className="dv-valido">valido fino al {corto(doc.valido_fino)}</p>}
       {doc.note && <p className="tf-foglio-sotto">{doc.note}</p>}
       {doc.disponibile ? <>
         <a className="tf-az" href={`/api/allegati/${doc.id}?vedi=1`} target="_blank" rel="noopener"><span aria-hidden="true">👁</span>Apri</a>
@@ -129,8 +133,89 @@ function FoglioDoc({ doc, c, chiudi }: { doc: Documento; c: Comuni; chiudi: () =
       {(ev || imp) && <button type="button" className="tf-az" onClick={() => { chiudi(); ev ? vai('storia', ev.id) : vai('agenda', imp!.id); }}>
         <span aria-hidden="true">↪</span>{ev ? `${TIPI_EVENTO[ev.tipo]?.eti ?? 'Evento'} «${ev.tit}» del ${corto(ev.data)}` : `Impegno «${imp!.tit}»`}</button>}
       {puoScrivere && <button type="button" className="tf-az" onClick={() => { chiudi(); modifica('documento', doc.id); }}><span aria-hidden="true">✎</span>Rinomina, cambia tipo o collegamento</button>}
+      <Versioni doc={doc} c={c} chiudi={chiudi} />
     </FoglioBasso>
   );
+}
+
+/* ------------------------------------------------------------ versioni (0041, mockup Ver0-Ver4)
+   Quando arriva il rinnovo, la versione nuova prende il posto di questa: nell'elenco, nel collegamento e nella
+   scadenza. Le precedenti restano qui sotto, ognuna con il suo file e la sua «valida fino al». */
+async function caricaVersione(id: string, file: File, validoFino: string | null) {
+  const desc = { nome: file.name, valido_fino: validoFino ?? '' };
+  const r = await fetch(`/api/allegati/${id}/versione`, { method: 'POST', credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/octet-stream', 'X-Descrizione': encodeURIComponent(JSON.stringify(desc)) }, body: file });
+  if (!r.ok) {
+    const e = (await r.json().catch(() => null)) as { errore?: string } | null;
+    throw new Error(e?.errore ?? 'Caricamento non riuscito');
+  }
+}
+
+function Versioni({ doc, c, chiudi }: { doc: Documento; c: Comuni; chiudi: () => void }) {
+  const [prima, setPrima] = useState<Documento[]>([]);
+  const [file, setFile] = useState<File | null>(null);
+  const [fino, setFino] = useState('');
+  const [senza, setSenza] = useState(false);
+  const [errore, setErrore] = useState('');
+  const [togli, setTogli] = useState(false);
+  const [lavoro, setLavoro] = useState(false);
+  useEffect(() => {
+    if (doc.versione <= 1) { setPrima([]); return; }
+    let vivo = true;
+    chiama(DocumentoS.array(), `/api/allegati/${doc.id}/versioni`).then((x) => { if (vivo) setPrima(x); }).catch(() => undefined);
+    return () => { vivo = false; };
+  }, [doc.id, doc.versione]);
+  const salva = async () => {
+    if (!file) return;
+    setLavoro(true); setErrore('');
+    try { await c.esegui(caricaVersione(doc.id, file, senza || !fino ? null : fino)); chiudi(); }
+    catch (x) { setErrore(x instanceof Error ? x.message : 'Caricamento non riuscito'); setLavoro(false); }
+  };
+  const toglila = async () => {
+    setLavoro(true);
+    try { await c.esegui(fetch(`/api/allegati/${doc.id}`, { method: 'DELETE', credentials: 'same-origin' }).then((r) => { if (!r.ok) throw new Error('Non riuscito'); })); chiudi(); }
+    catch { setErrore('Non sono riuscito a togliere questa versione'); setLavoro(false); }
+  };
+  return <>
+    {c.puoScrivere && doc.disponibile && !file && (
+      <label className="tf-az dv-nuova"><span aria-hidden="true">⟳</span>
+        <span className="dv-t"><b>Carica la versione nuova</b><small>quando arriva il rinnovo: prende il posto di questa</small></span>
+        <input type="file" accept="application/pdf,image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFile(f); setFino(''); setSenza(false); } }} />
+      </label>
+    )}
+    {file && (
+      <div className="dv-passo">
+        <p className="dv-dom">Fino a quando vale la nuova?</p>
+        <p className="dv-sotto">È la data scritta sul documento. Se non c’è, lascia vuoto. File: {file.name}</p>
+        {!senza && <input className="acc-campo" type="date" value={fino} onChange={(e) => setFino(e.target.value)} aria-label="Valida fino al" />}
+        <label className="dv-senza"><input type="checkbox" checked={senza} onChange={(e) => setSenza(e.target.checked)} /> Non ha una scadenza</label>
+        <p className="dv-cosa">La nuova prende il posto di questa{doc.valido_fino ? `, che resta sotto «Versioni», valida fino al ${corto(doc.valido_fino)}` : ', che resta sotto «Versioni»'}.{doc.valido_fino ? ' L’avviso di scadenza guarderà la nuova.' : ''}</p>
+        {errore && <p className="err">{errore}</p>}
+        <div className="dv-azioni">
+          <button type="button" className="ges-bt p" disabled={lavoro} onClick={() => void salva()}>{lavoro ? 'Carico…' : 'Salva la versione nuova'}</button>
+          <button type="button" className="ges-bt" disabled={lavoro} onClick={() => setFile(null)}>Annulla</button>
+        </div>
+      </div>
+    )}
+    {doc.versione > 1 && (
+      <section className="dv-versioni">
+        <p className="tf-lab">Versioni · {prima.length + 1}</p>
+        <div className="dv-riga on"><span className="dv-n">{doc.versione}</span><span className="dv-t"><b>In uso · versione {doc.versione}</b>
+          <small>{[doc.caricato ? `caricata il ${corto(giornoDi(doc.caricato))}` : '', doc.valido_fino ? `valida fino al ${corto(doc.valido_fino)}` : 'senza scadenza'].filter(Boolean).join(' · ')}</small></span></div>
+        {prima.map((v) => (
+          <a key={v.id} className="dv-riga" href={`/api/allegati/${v.id}?vedi=1`} target="_blank" rel="noopener">
+            <span className="dv-n">{v.versione}</span>
+            <span className="dv-t"><b>Versione precedente</b><small>{[v.caricato ? `caricata il ${corto(giornoDi(v.caricato))}` : '', v.valido_fino ? `valida fino al ${corto(v.valido_fino)}` : ''].filter(Boolean).join(' · ')}</small></span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        ))}
+        {c.puoScrivere && (togli
+          ? <div className="dv-azioni"><button type="button" className="ges-bt" disabled={lavoro} onClick={() => void toglila()}>Sì, togli la versione {doc.versione}</button><button type="button" className="ges-bt" onClick={() => setTogli(false)}>No</button></div>
+          : <button type="button" className="tf-link dv-togli" onClick={() => setTogli(true)}>Togli questa versione: torna in uso quella di prima (va nel cestino per 30 giorni)</button>)}
+        {errore && !file && <p className="err">{errore}</p>}
+      </section>
+    )}
+  </>;
 }
 
 function DocumentiTelefono(c: Comuni) {

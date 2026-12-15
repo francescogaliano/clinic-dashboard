@@ -155,6 +155,10 @@ const casi = [
   ['presidio in un\'area che non esiste', "INSERT INTO presidi(id,persona_id,nome,area_id) VALUES('pd2','p','Occhiali','boh')"],
   ['documento sotto un evento e un impegno insieme', "INSERT INTO scadenze(id,persona_id,tit) VALUES('s9','p','x'); INSERT INTO allegati(id,persona_id,evento_id,scadenza_id) VALUES('al9','p','e1','s9')"],
   ['tipo di documento inventato', "INSERT INTO allegati(id,persona_id,tipo_doc) VALUES('al8','p','pergamena')"],
+  ['documento che sostituisce se stesso', "INSERT INTO allegati(id,persona_id,sostituito_da) VALUES('av1','p','av1')"],
+  ['versione zero', "INSERT INTO allegati(id,persona_id,versione) VALUES('av2','p',0)"],
+  ['due documenti sostituiti dalla stessa versione', "INSERT INTO allegati(id,persona_id) VALUES('av3','p'); INSERT INTO allegati(id,persona_id,sostituito_da) VALUES('av4','p','av3'); INSERT INTO allegati(id,persona_id,sostituito_da) VALUES('av5','p','av3')"],
+  ['versione nuova che non esiste', "INSERT INTO allegati(id,persona_id,sostituito_da) VALUES('av6','p','nessuno')"],
   ['data del documento scritta male', "INSERT INTO allegati(id,persona_id,data_doc) VALUES('al7','p','16/11/2026')"],
 ];
 let ko = 0;

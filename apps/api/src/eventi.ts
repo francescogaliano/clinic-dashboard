@@ -436,7 +436,7 @@ eventi.post('/eventi/:id/fondi', limiteJson, async (c) => {
 });
 
 /** Colonne di un allegato, le stesse ovunque si leggano (eventi, agenda, documenti). */
-export const COLONNE_ALLEGATO = 'a.id, a.tipo_doc, a.etichetta, a.data_doc, a.emesso_da, a.medico_id, a.valido_fino, a.note, a.nome_file, a.mime, a.byte, a.sha256, a.caricato, a.chiave';
+export const COLONNE_ALLEGATO = 'a.id, a.tipo_doc, a.etichetta, a.data_doc, a.emesso_da, a.medico_id, a.valido_fino, a.note, a.nome_file, a.mime, a.byte, a.sha256, a.caricato, a.chiave, a.versione, a.sostituito_da';
 export const comeAllegato = <T extends { chiave: string | null }>(r: T) => {
   const { chiave, ...resto } = r;
   return { ...resto, disponibile: chiave !== null };
@@ -455,6 +455,8 @@ export async function salvaAllegato(
   c: Context<Contesto>,
   acc: { personaId: string; spazioId: string },
   padre: { colonna: 'evento_id' | 'scadenza_id'; id: string; tipo?: TipoDocumento; data?: string | null; titolo?: string; da?: string } | null,
+  /** 0041: versione nuova di un documento in uso; ne prende il posto (collegamento compreso), la vecchia resta dentro */
+  sostituisce?: { id: string; versione: number; tipo_doc: TipoDocumento; etichetta: string; emesso_da: string; medico_id: string | null },
 ): Promise<Response> {
   /* 19 · blocco 2.3: nome del file e descrizione (titolo, note…) arrivano nell'intestazione X-Descrizione, mai nella
      query string, che finisce nei log. È JSON codificato con encodeURIComponent. */
@@ -477,10 +479,11 @@ export async function salvaAllegato(
   const nome = nomePulito(q.nome ?? '');
   const ora = new Date().toISOString();
   // senza descrizione si eredita dal padre: un file sotto una visita è il suo referto, con la sua data
-  const tipoDoc = m.tipo_doc ?? padre?.tipo ?? 'altro';
-  const etichetta = m.etichetta ?? padre?.titolo ?? '';
-  const dataDoc = m.data_doc !== undefined ? m.data_doc : padre?.data ?? null;
-  const emesso = m.emesso_da ?? padre?.da ?? '';
+  const tipoDoc = m.tipo_doc ?? sostituisce?.tipo_doc ?? padre?.tipo ?? 'altro';
+  const etichetta = m.etichetta ?? sostituisce?.etichetta ?? padre?.titolo ?? '';
+  const dataDoc = m.data_doc !== undefined ? m.data_doc : sostituisce ? null : padre?.data ?? null;
+  const emesso = m.emesso_da ?? sostituisce?.emesso_da ?? padre?.da ?? '';
+  const medico = m.medico_id !== undefined ? m.medico_id : sostituisce?.medico_id ?? null;
   // il titolo è quello che si legge nell'archivio: mai vuoto, e mai solo il nome del file
   if (!etichetta.trim()) return c.json({ errore: 'Serve un titolo per il documento (per esempio «Referto ecografia addome»)' }, 400);
 
@@ -495,12 +498,14 @@ export async function salvaAllegato(
     const ordine = padre ? `(SELECT COUNT(*) FROM allegati WHERE ${padre.colonna} = ?)` : '0';
     await c.env.DB.batch([
       c.env.DB.prepare(
-        `INSERT INTO allegati (id, persona_id${col}, ordine, tipo_doc, etichetta, data_doc, emesso_da, medico_id, valido_fino, note, nome_file, chiave, mime, byte, sha256, caricato)
-         VALUES (?, ?${padre ? ', ?' : ''}, ${ordine}, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      ).bind(id, acc.personaId, ...(padre ? [padre.id, padre.id] : []), tipoDoc, etichetta, dataDoc, emesso, m.medico_id ?? null, m.valido_fino ?? null, m.note ?? '',
-        nome, chiave, tipo.mime, dati.byteLength, impronta, ora),
+        `INSERT INTO allegati (id, persona_id${col}, ordine, tipo_doc, etichetta, data_doc, emesso_da, medico_id, valido_fino, note, nome_file, chiave, mime, byte, sha256, caricato, versione)
+         VALUES (?, ?${padre ? ', ?' : ''}, ${ordine}, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).bind(id, acc.personaId, ...(padre ? [padre.id, padre.id] : []), tipoDoc, etichetta, dataDoc, emesso, medico, m.valido_fino ?? null, m.note ?? '',
+        nome, chiave, tipo.mime, dati.byteLength, impronta, ora, sostituisce ? sostituisce.versione + 1 : 1),
+      /* la vecchia resta, staccata da ciò a cui era attaccata (ora c'è la nuova) e segnata come sostituita */
+      ...(sostituisce ? [c.env.DB.prepare('UPDATE allegati SET sostituito_da = ?, evento_id = NULL, scadenza_id = NULL WHERE id = ? AND sostituito_da IS NULL').bind(id, sostituisce.id)] : []),
       // un'impegnativa, un referto o una fattura fanno avanzare i passaggi dell'impegno (o degli impegni chiusi da questo evento)
-      ...(padre && PASSAGGIO_DEL_DOCUMENTO[tipoDoc] && (padre.colonna === 'scadenza_id' || PASSAGGIO_DEL_DOCUMENTO[tipoDoc] === 'referto')
+      ...(padre && !sostituisce && PASSAGGIO_DEL_DOCUMENTO[tipoDoc] && (padre.colonna === 'scadenza_id' || PASSAGGIO_DEL_DOCUMENTO[tipoDoc] === 'referto')
         ? [istruzioneSpunta(c.env.DB, padre.colonna === 'scadenza_id' ? { scadenzaId: padre.id } : { eventoId: padre.id }, PASSAGGIO_DEL_DOCUMENTO[tipoDoc]!, null, id)] : []),
       voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: 'allegati/' + id, dettaglio: { byte: dati.byteLength, mime: tipo.mime } }),
     ]);
@@ -582,6 +587,9 @@ eventi.delete('/allegati/:id', async (c) => {
   const ces = await nelCestino(c, { personaId: acc.personaId, tabella: 'allegati', id: a.id, titolo: a.etichetta || a.nome_file || 'documento' });
   await c.env.DB.batch([
     ces.istruzione,
+    /* 0041: se era la versione nuova di un documento, quella di prima torna in uso dove stava questa (il resto lo fa ON DELETE SET NULL) */
+    c.env.DB.prepare(`UPDATE allegati SET evento_id = (SELECT evento_id FROM allegati WHERE id = ?1), scadenza_id = (SELECT scadenza_id FROM allegati WHERE id = ?1)
+                      WHERE sostituito_da = ?1`).bind(a.id),
     c.env.DB.prepare('DELETE FROM allegati WHERE id = ?').bind(a.id),
     voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'eliminazione', risorsa: 'allegati/' + a.id, dettaglio: { cestino: ces.id } }),
   ]);

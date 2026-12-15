@@ -44,6 +44,7 @@ con «(sostituisce …)».
 | 12/2026 | Mai dati sanitari reali fuori da produzione; sviluppo con il profilo inventato | — | regola 1 |
 | 15/12/2026 | **Valori in tre viste**: ultimo esame (accanto a quello di prima), tutti i valori per area con la loro linea, «da seguire». Il grafico di un valore ha il tempo in mesi fino a oggi, i numeri sui punti, la fascia «scritta sul referto» e sotto, sulla stessa scala, medicine e visite dello stesso periodo. Niente rosso/verde | si legge da sé senza giudicare (regola 5) | mockup Val0-Val5, `Valori.tsx` |
 | 15/12/2026 | «Da seguire» lo sceglie la persona (stella sul valore), l'app non propone | proporre sarebbe già un giudizio clinico | 0040 |
+| 15/12/2026 | **Versioni dei documenti**: la nuova prende il posto della vecchia (elenco, collegamento, avviso di scadenza); la vecchia resta dentro con il suo file e la sua «valida fino al». Togliendo la nuova torna in uso quella di prima. Niente si sovrascrive | rinnovi di esenzioni e piani terapeutici senza doppioni, senza perdere la storia | mockup Ver0-Ver4, 0041 |
 | 15/12/2026 | Tema chiaro o scuro a scelta in «Il tuo account», predefinito chiaro, salvato sul dispositivo | il chiaro è più immediato per chi non è abituato; è una preferenza di vista, non un dato | `tema.ts` |
 
 ## Accesso e famiglie

@@ -410,6 +410,9 @@ export const Allegato = z.object({
   caricato: z.string().nullable(),
   /** false per gli allegati importati con solo il vecchio link Drive, senza file */
   disponibile: z.boolean(),
+  /** 0041: numero della versione (1 = la prima); sostituito_da = la versione che ne ha preso il posto */
+  versione: z.number().int().positive(),
+  sostituito_da: z.string().nullable(),
 });
 export type Allegato = z.infer<typeof Allegato>;
 
