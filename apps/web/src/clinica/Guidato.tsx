@@ -498,6 +498,8 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
       } else {
         const corpo = {
           tipo: s.tipo, data: dataFatto, ora: s.oraF, tit: s.tit.trim(), dove: s.dove.trim(), medico_id: s.medico || null,
+          /* 0042: si chiedevano anche per una cosa già fatta, ma non si salvavano */
+          accompagna: s.accompagna.trim(), canale: s.canale, indirizzo: s.indirizzo.trim(), telefono: s.telefono.trim(), codice: s.codice.trim(),
           testo: [genere === 'nota' && s.durata ? `Durata: ${s.durata.toLowerCase()}.` : '', s.testo.trim(), genere === 'imaging' && s.link.trim() ? `Immagini: ${s.link.trim()}` : ''].filter(Boolean).join('\n'),
           modalita: genere === 'visita' ? 'presenza' : genere === 'sentito' ? s.modalita || modoDalTitolo(s.tit) : '', aree: aree.length ? aree : passoDopo?.aree.length ? passoDopo.aree : s.diagnosi[0] && genere === 'nota' ? [attive.find((p) => p.id === s.diagnosi[0])?.area ?? ''].filter(Boolean) : [],
           origine_id: prog[0]?.origine_id ?? (s.origine || null) ?? dopoPasso,

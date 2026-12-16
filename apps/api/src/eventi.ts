@@ -12,9 +12,10 @@
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import {
-  DatiDocumento, MAX_BYTE_ALLEGATO, ModificaEvento, NuovoEvento, TIPI_DOCUMENTO,
+  DatiDocumento, MAX_BYTE_ALLEGATO, ModificaEvento, NuovoEvento, TIPI_DOCUMENTO, leggiDaCompletare,
   type Allegato, type Evento, type TipoDocumento,
 } from '@quadro/shared';
+import type { z } from 'zod';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { nuovoId } from './cripto';
@@ -44,20 +45,22 @@ async function areeValide(db: D1Database, personaId: string, aree: string[]): Pr
     .bind(personaId, ...aree).first<{ n: number }>();
   return r?.n === new Set(aree).size;
 }
+type NuovoEventoLetto = z.output<typeof NuovoEvento>;
 const stessaPersona = (db: D1Database, personaId: string, eventoId: string) => dellaPersona(db, 'eventi', eventoId, personaId);
 
 /* ------------------------------------------------------------ lettura */
 
-type RigaEvento = Omit<Evento, 'aree' | 'collegati' | 'allegati' | 'anche_da'>;
+type RigaEvento = Omit<Evento, 'aree' | 'collegati' | 'allegati' | 'anche_da' | 'altri_medici' | 'da_completare' | 'percorso_suo'> & { da_completare: string; percorso_suo: number };
 type RigaAllegato = Omit<Allegato, 'disponibile'> & { evento_id: string; chiave: string | null };
 
-async function caricaEventi(db: D1Database, personaId: string, soloId?: string): Promise<Evento[]> {
+export async function caricaEventi(db: D1Database, personaId: string, soloId?: string): Promise<Evento[]> {
   const filtro = soloId ? ' AND e.id = ?' : '';
   const legami = soloId ? [personaId, soloId] : [personaId];
-  const [ev, aree, coll, all] = await db.batch([
+  const [ev, aree, coll, all, med] = await db.batch([
     db.prepare(
       `SELECT e.id, e.persona_id, e.data, e.ora, e.tipo, e.tit, e.dove, e.chi, e.testo, e.disciplina, e.categoria,
-              e.tipo_prestazione, e.origine_id, e.medico_id, e.modalita, e.scopo, e.scopo_motivo, e.scopo_disturbo, e.risposta, e.da_scrivere
+              e.tipo_prestazione, e.origine_id, e.medico_id, e.modalita, e.scopo, e.scopo_motivo, e.scopo_disturbo, e.risposta, e.da_scrivere,
+              e.data_precisa, e.data_fine, e.momento, e.genere, e.accompagna, e.canale, e.indirizzo, e.telefono, e.codice, e.da_completare, e.percorso_id, e.percorso_suo
        FROM eventi e WHERE e.persona_id = ?${filtro} ORDER BY e.data DESC, e.ora DESC, e.id`,
     ).bind(...legami),
     db.prepare(`SELECT ea.evento_id, ea.area_id FROM eventi_aree ea JOIN eventi e ON e.id = ea.evento_id WHERE e.persona_id = ?${filtro} ORDER BY ea.ordine`).bind(...legami),
@@ -68,6 +71,7 @@ async function caricaEventi(db: D1Database, personaId: string, soloId?: string):
       `SELECT a.evento_id, ${COLONNE_ALLEGATO}
        FROM allegati a JOIN eventi e ON e.id = a.evento_id WHERE e.persona_id = ?${filtro} ORDER BY a.ordine, a.caricato`,
     ).bind(...legami),
+    db.prepare(`SELECT x.evento_id, x.medico_id FROM eventi_medici x JOIN eventi e ON e.id = x.evento_id WHERE e.persona_id = ?${filtro} ORDER BY x.ordine, x.medico_id`).bind(...legami),
   ]);
   const areeDi = new Map<string, string[]>();
   for (const r of (aree!.results as { evento_id: string; area_id: string }[])) areeDi.set(r.evento_id, [...(areeDi.get(r.evento_id) ?? []), r.area_id]);
@@ -81,9 +85,12 @@ async function caricaEventi(db: D1Database, personaId: string, soloId?: string):
     const { evento_id, chiave, ...resto } = r;
     allDi.set(evento_id, [...(allDi.get(evento_id) ?? []), { ...resto, disponibile: chiave !== null }]);
   }
+  const medDi = new Map<string, string[]>();
+  for (const r of (med!.results as { evento_id: string; medico_id: string }[])) medDi.set(r.evento_id, [...(medDi.get(r.evento_id) ?? []), r.medico_id]);
   const prov = (await caricaProvenienze(db, personaId)).eventi;
   return (ev!.results as RigaEvento[]).map((e) => ({
     ...e,
+    percorso_suo: Boolean(e.percorso_suo), da_completare: leggiDaCompletare(e.da_completare), altri_medici: medDi.get(e.id) ?? [],
     anche_da: (prov.get(e.id) ?? []).filter((x) => x !== e.origine_id),
     aree: areeDi.get(e.id) ?? [],
     collegati: (collDi.get(e.id) ?? []).sort(),
@@ -117,34 +124,82 @@ eventi.get('/eventi/:id', async (c) => {
 const SOLO_CAPIRE = 'Motivo, disturbo e risposta valgono solo per un esame fatto «per capire cosa c’è»';
 const FUTURO = 'Un evento è una cosa già successa: la data non può essere nel futuro. Se è ancora da fare, va in agenda';
 
+/** Di un mese soltanto si sa che è finito, o è oggi: per l'ordine dei passi vale il suo ultimo giorno. */
+export function giornoPerOrdine(e: { data: string; data_precisa?: string | undefined }): string {
+  if (e.data_precisa !== 'mese') return e.data;
+  const [a, m] = e.data.split('-').map(Number) as [number, number];
+  const ultimo = `${e.data.slice(0, 8)}${String(new Date(Date.UTC(a, m, 0)).getUTCDate()).padStart(2, '0')}`;
+  const oggi = oggiRoma();
+  return ultimo > oggi ? oggi : ultimo;
+}
+const FORMA_DATE = 'Controlla la data: un mese senza giorno non ha una fine, la fine non viene prima dell’inizio, e si scrive o l’ora o il momento della giornata';
+const erroreForma = (e: unknown) => e instanceof Error && /CHECK constraint failed/i.test(e.message);
+/** Un mese e un periodo hanno una forma sola; il database la esige, qui si spiega. */
+const formaDate = (e: { data: string; data_precisa: string; data_fine: string | null; momento: string; ora: string }) =>
+  (e.data_precisa === 'mese' && (!e.data.endsWith('-01') || e.data_fine)) || (e.data_fine && e.data_fine < e.data) || (e.momento && e.ora) ? FORMA_DATE : null;
+async function mediciValidi(db: D1Database, personaId: string, ids: string[]): Promise<boolean> {
+  const u = [...new Set(ids)];
+  if (!u.length) return true;
+  const r = await db.prepare(`SELECT COUNT(*) AS n FROM medici WHERE persona_id = ? AND id IN (${u.map(() => '?').join(',')})`).bind(personaId, ...u).first<{ n: number }>();
+  return r?.n === u.length;
+}
+
+/**
+ * Un evento nuovo è valido per questa persona? Il messaggio, o null. `mediciNuovi`: medici che nascono nella stessa
+ * scrittura (NuovaVisita) e quindi non sono ancora nel database.
+ */
+export async function verificaEvento(db: D1Database, personaId: string, e: NuovoEventoLetto, mediciNuovi: ReadonlySet<string> = new Set()): Promise<string | null> {
+  if (e.data > oggiRoma()) return FUTURO;
+  if (e.data_fine && e.data_fine > oggiRoma()) return FUTURO;
+  const forma = formaDate(e);
+  if (forma) return forma;
+  if (!(await areeValide(db, personaId, [...new Set(e.aree)]))) return 'Area non valida';
+  if (e.origine_id && !(await stessaPersona(db, personaId, e.origine_id))) return "Evento d'origine non valido";
+  const origini = await controllaOrigini(db, personaId, [...(e.origine_id ? [e.origine_id] : []), ...e.anche_da], undefined, { data: giornoPerOrdine(e), gia: [] });
+  if (origini) return origini;
+  if (!(await mediciValidi(db, personaId, [...(e.medico_id ? [e.medico_id] : []), ...e.altri_medici].filter((m) => !mediciNuovi.has(m))))) return 'Medico non valido';
+  if (e.scopo_disturbo && !(await stessaPersona(db, personaId, e.scopo_disturbo))) return 'Disturbo non valido';
+  if (e.scopo !== 'capire' && (e.scopo_motivo || e.scopo_disturbo || e.risposta)) return SOLO_CAPIRE;
+  if (e.percorso_id && !(await stessaPersona(db, personaId, e.percorso_id))) return 'Percorso non valido';
+  if (e.percorso_id && e.percorso_suo) return 'O sta in un percorso che c’è già o ne apre uno suo';
+  return null;
+}
+
+/** Gli altri medici presenti: senza ripetere il primo. */
+const righeMedici = (db: D1Database, personaId: string, eventoId: string, altri: string[], primo: string | null) => [
+  db.prepare('DELETE FROM eventi_medici WHERE evento_id = ?').bind(eventoId),
+  ...[...new Set(altri)].filter((m) => m !== primo).map((m, i) => db.prepare('INSERT INTO eventi_medici (persona_id, evento_id, medico_id, ordine) VALUES (?, ?, ?, ?)').bind(personaId, eventoId, m, i)),
+];
+
+/** Le istruzioni che creano un evento: le usano la rotta semplice e il racconto di una visita (visite.ts). */
+export function inserisciEvento(db: D1Database, personaId: string, id: string, e: NuovoEventoLetto): D1PreparedStatement[] {
+  /* senza origine principale, la prima delle origini in più fa da principale (è il ramo del percorso) */
+  const principale = e.origine_id ?? e.anche_da[0] ?? null;
+  return [
+    db.prepare(
+      `INSERT INTO eventi (id, persona_id, data, ora, tipo, tit, dove, chi, testo, disciplina, categoria, tipo_prestazione, origine_id, medico_id, modalita,
+         scopo, scopo_motivo, scopo_disturbo, risposta, da_scrivere,
+         data_precisa, data_fine, momento, genere, accompagna, canale, indirizzo, telefono, codice, da_completare, percorso_id, percorso_suo)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(id, personaId, e.data, e.ora, e.tipo, e.tit, e.dove, e.chi, e.testo, e.disciplina, e.categoria, e.tipo_prestazione, principale, e.medico_id, e.modalita,
+      e.scopo, e.scopo_motivo, e.scopo_disturbo, e.risposta, e.da_scrivere,
+      e.data_precisa, e.data_fine, e.momento, e.genere, e.accompagna, e.canale, e.indirizzo, e.telefono, e.codice, e.da_completare.join(' '), e.percorso_id, e.percorso_suo ? 1 : 0),
+    ...istruzioniProvenienze(db, personaId, { evento_id: id }, e.anche_da, principale),
+    ...[...new Set(e.aree)].map((a, i) => db.prepare('INSERT INTO eventi_aree (evento_id, persona_id, area_id, ordine) VALUES (?, ?, ?, ?)').bind(id, personaId, a, i)),
+    ...righeMedici(db, personaId, id, e.altri_medici, e.medico_id),
+  ];
+}
+
 eventi.post('/persone/:id/eventi', limiteJson, async (c) => {
   const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
   if (acc instanceof Response) return acc;
   const d = NuovoEvento.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
-  const e = d.data;
-  if (e.data > oggiRoma()) return c.json({ errore: FUTURO }, 400);
-  const aree = [...new Set(e.aree)];
-  if (!(await areeValide(c.env.DB, acc.personaId, aree))) return c.json({ errore: 'Area non valida' }, 400);
-  if (e.origine_id && !(await stessaPersona(c.env.DB, acc.personaId, e.origine_id))) return c.json({ errore: "Evento d'origine non valido" }, 400);
-  const origini = await controllaOrigini(c.env.DB, acc.personaId, [...(e.origine_id ? [e.origine_id] : []), ...e.anche_da], undefined, { data: e.data, gia: [] });
-  if (origini) return c.json({ errore: origini }, 400);
-  if (e.medico_id && !(await dellaPersona(c.env.DB, 'medici', e.medico_id, acc.personaId))) return c.json({ errore: 'Medico non valido' }, 400);
-  if (e.scopo_disturbo && !(await stessaPersona(c.env.DB, acc.personaId, e.scopo_disturbo))) return c.json({ errore: 'Disturbo non valido' }, 400);
-  if (e.scopo !== 'capire' && (e.scopo_motivo || e.scopo_disturbo || e.risposta)) return c.json({ errore: SOLO_CAPIRE }, 400);
-
+  const err = await verificaEvento(c.env.DB, acc.personaId, d.data);
+  if (err) return c.json({ errore: err }, 400);
   const id = nuovoId('ev');
-  /* senza origine principale, la prima delle origini in più fa da principale (è il ramo del percorso) */
-  const principale = e.origine_id ?? e.anche_da[0] ?? null;
   await c.env.DB.batch([
-    c.env.DB.prepare(
-      `INSERT INTO eventi (id, persona_id, data, ora, tipo, tit, dove, chi, testo, disciplina, categoria, tipo_prestazione, origine_id, medico_id, modalita,
-         scopo, scopo_motivo, scopo_disturbo, risposta, da_scrivere)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).bind(id, acc.personaId, e.data, e.ora, e.tipo, e.tit, e.dove, e.chi, e.testo, e.disciplina, e.categoria, e.tipo_prestazione, principale, e.medico_id, e.modalita,
-      e.scopo, e.scopo_motivo, e.scopo_disturbo, e.risposta, e.da_scrivere),
-    ...istruzioniProvenienze(c.env.DB, acc.personaId, { evento_id: id }, e.anche_da, principale),
-    ...aree.map((a, i) => c.env.DB.prepare('INSERT INTO eventi_aree (evento_id, persona_id, area_id, ordine) VALUES (?, ?, ?, ?)').bind(id, acc.personaId, a, i)),
+    ...inserisciEvento(c.env.DB, acc.personaId, id, d.data),
     voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: 'eventi/' + id }),
   ]);
   const [creato] = await caricaEventi(c.env.DB, acc.personaId, id);
@@ -153,7 +208,9 @@ eventi.post('/persone/:id/eventi', limiteJson, async (c) => {
 
 /* colonne modificabili: elenco chiuso, niente nomi di colonna presi dalla richiesta */
 const COLONNE = ['data', 'ora', 'tipo', 'tit', 'dove', 'chi', 'testo', 'disciplina', 'categoria', 'tipo_prestazione', 'origine_id', 'medico_id', 'modalita',
-  'scopo', 'scopo_motivo', 'scopo_disturbo', 'risposta', 'da_scrivere'] as const;
+  'scopo', 'scopo_motivo', 'scopo_disturbo', 'risposta', 'da_scrivere',
+  'data_precisa', 'data_fine', 'momento', 'genere', 'accompagna', 'canale', 'indirizzo', 'telefono', 'codice', 'da_completare', 'percorso_id', 'percorso_suo'] as const;
+const perColonna = (v: unknown) => (Array.isArray(v) ? v.join(' ') : typeof v === 'boolean' ? (v ? 1 : 0) : v ?? null);
 
 eventi.patch('/eventi/:id', limiteJson, async (c) => {
   const id = c.req.param('id');
@@ -163,6 +220,16 @@ eventi.patch('/eventi/:id', limiteJson, async (c) => {
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const m = d.data;
   if (m.data && m.data > oggiRoma()) return c.json({ errore: FUTURO }, 400);
+  if (m.data_fine && m.data_fine > oggiRoma()) return c.json({ errore: FUTURO }, 400);
+  /* 0042: chi manda un giorno lo sa (non è più «solo il mese»); chi manda l'ora toglie il momento, e viceversa */
+  if (m.data && m.data_precisa === undefined) m.data_precisa = 'giorno';
+  if (m.ora && m.momento === undefined) m.momento = '';
+  if (m.momento && m.ora === undefined) m.ora = '';
+  if (m.percorso_id === id) return c.json({ errore: 'Un passo non sta nel percorso di se stesso: ne apre uno suo' }, 400);
+  if (m.percorso_id && !(await stessaPersona(c.env.DB, acc.personaId, m.percorso_id))) return c.json({ errore: 'Percorso non valido' }, 400);
+  if (m.percorso_id && m.percorso_suo === undefined) m.percorso_suo = false;
+  if (m.percorso_suo && m.percorso_id === undefined) m.percorso_id = null;
+  if (m.altri_medici && !(await mediciValidi(c.env.DB, acc.personaId, m.altri_medici))) return c.json({ errore: 'Medico non valido' }, 400);
   if (m.data) {
     /* la data nuova sta fra cio' da cui nasce e cio' che ne è nato (l'ordine del percorso non si rovescia) */
     const lim = await c.env.DB.prepare(`SELECT
@@ -174,18 +241,18 @@ eventi.patch('/eventi/:id', limiteJson, async (c) => {
         (SELECT MIN(data) FROM eventi WHERE origine_id = ?1 OR id IN (SELECT evento_id FROM provenienze WHERE da_id = ?1)) AS dopo`)
       .bind(id, m.origine_id ?? null, m.origine_id !== undefined ? 1 : 0).first<{ prima: string | null; dopo: string | null }>();
     const it = (x: string) => x.split('-').reverse().join('/');
-    if (lim?.prima && m.data < lim.prima) return c.json({ errore: `Non può essere prima del ${it(lim.prima)}: è il giorno di cio' da cui nasce` }, 400);
+    if (lim?.prima && giornoPerOrdine({ data: m.data, data_precisa: m.data_precisa }) < lim.prima) return c.json({ errore: `Non può essere prima del ${it(lim.prima)}: è il giorno di cio' da cui nasce` }, 400);
     if (lim?.dopo && m.data > lim.dopo) return c.json({ errore: `Non può essere dopo il ${it(lim.dopo)}: è il giorno di un passo che nasce da qui` }, 400);
   }
   if (m.aree && !(await areeValide(c.env.DB, acc.personaId, [...new Set(m.aree)]))) return c.json({ errore: 'Area non valida' }, 400);
   if (m.origine_id === id) return c.json({ errore: "Un evento non può essere l'origine di se stesso" }, 400);
   if (m.origine_id && !(await stessaPersona(c.env.DB, acc.personaId, m.origine_id))) return c.json({ errore: "Evento d'origine non valido" }, 400);
   if (m.origine_id || m.anche_da) {
-    const ora = await c.env.DB.prepare('SELECT data, origine_id FROM eventi WHERE id = ?').bind(id).first<{ data: string; origine_id: string | null }>();
+    const ora = await c.env.DB.prepare('SELECT data, data_precisa, origine_id FROM eventi WHERE id = ?').bind(id).first<{ data: string; data_precisa: string; origine_id: string | null }>();
     const gia = [...(ora?.origine_id ? [ora.origine_id] : []),
       ...(await c.env.DB.prepare('SELECT da_id FROM provenienze WHERE evento_id = ?').bind(id).all<{ da_id: string }>()).results.map((x) => x.da_id)];
     const errore = await controllaOrigini(c.env.DB, acc.personaId, [...(m.origine_id ? [m.origine_id] : []), ...(m.anche_da ?? [])], id,
-      { data: m.data ?? ora?.data ?? '9999-12-31', gia });
+      { data: giornoPerOrdine({ data: m.data ?? ora?.data ?? '9999-12-31', data_precisa: m.data_precisa ?? ora?.data_precisa }), gia });
     if (errore) return c.json({ errore }, 400);
   }
   if (m.medico_id && !(await dellaPersona(c.env.DB, 'medici', m.medico_id, acc.personaId))) return c.json({ errore: 'Medico non valido' }, 400);
@@ -206,8 +273,12 @@ eventi.patch('/eventi/:id', limiteJson, async (c) => {
     istruzioni.push(...istruzioniProvenienze(c.env.DB, acc.personaId, { evento_id: id }, m.anche_da, principale));
   }
   if (campi.length) {
-    istruzioni.push(c.env.DB.prepare(`UPDATE eventi SET ${campi.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).bind(...campi.map((k) => m[k] ?? null), id));
+    istruzioni.push(c.env.DB.prepare(`UPDATE eventi SET ${campi.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).bind(...campi.map((k) => perColonna(m[k])), id));
   }
+  if (m.altri_medici) {
+    const primo = m.medico_id !== undefined ? m.medico_id : (await c.env.DB.prepare('SELECT medico_id FROM eventi WHERE id = ?').bind(id).first<{ medico_id: string | null }>())?.medico_id ?? null;
+    istruzioni.push(...righeMedici(c.env.DB, acc.personaId, id, m.altri_medici, primo));
+  } else if (m.medico_id) istruzioni.push(c.env.DB.prepare('DELETE FROM eventi_medici WHERE evento_id = ? AND medico_id = ?').bind(id, m.medico_id));
   if (m.data) {
     // il giorno corretto vale anche per l'impegno che questo evento chiude: il giorno del fatto e i passi
     // chiusi insieme al fatto. Il giorno prenotato («data») resta: se poi si torna indietro, è ancora lì
@@ -240,7 +311,7 @@ eventi.patch('/eventi/:id', limiteJson, async (c) => {
       AND da_id NOT IN (SELECT da_id FROM provenienze WHERE evento_id = ?)`).bind(id, id, id));
   }
   istruzioni.push(voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'eventi/' + id, dettaglio: { campi: [...campi, ...(m.aree ? ['aree'] : []), ...(m.anche_da ? ['anche_da'] : [])].join(',') } }));
-  await c.env.DB.batch(istruzioni);
+  try { await c.env.DB.batch(istruzioni); } catch (e) { if (erroreForma(e)) return c.json({ errore: FORMA_DATE }, 400); throw e; }
   const [ev] = await caricaEventi(c.env.DB, acc.personaId, id);
   return c.json(ev);
 });
@@ -382,8 +453,26 @@ eventi.post('/eventi/:id/fondi', limiteJson, async (c) => {
         dove = CASE WHEN dove = '' THEN (SELECT dove FROM eventi WHERE id = ?2) ELSE dove END,
         chi = CASE WHEN chi = '' THEN (SELECT chi FROM eventi WHERE id = ?2) ELSE chi END,
         medico_id = COALESCE(medico_id, (SELECT medico_id FROM eventi WHERE id = ?2)),
+        -- 0042: ciò che chi resta non ha, lo prende dall'altro (l'ora vince sul momento)
+        momento = CASE WHEN momento <> '' OR ora <> '' OR (SELECT ora FROM eventi WHERE id = ?2) <> '' THEN momento ELSE (SELECT momento FROM eventi WHERE id = ?2) END,
+        data_fine = CASE WHEN data_fine IS NULL AND data_precisa = 'giorno' AND (SELECT data_fine FROM eventi WHERE id = ?2) >= data THEN (SELECT data_fine FROM eventi WHERE id = ?2) ELSE data_fine END,
+        genere = CASE WHEN genere = '' THEN (SELECT genere FROM eventi WHERE id = ?2) ELSE genere END,
+        accompagna = CASE WHEN accompagna = '' THEN (SELECT accompagna FROM eventi WHERE id = ?2) ELSE accompagna END,
+        canale = CASE WHEN canale = '' THEN (SELECT canale FROM eventi WHERE id = ?2) ELSE canale END,
+        indirizzo = CASE WHEN indirizzo = '' THEN (SELECT indirizzo FROM eventi WHERE id = ?2) ELSE indirizzo END,
+        telefono = CASE WHEN telefono = '' THEN (SELECT telefono FROM eventi WHERE id = ?2) ELSE telefono END,
+        codice = CASE WHEN codice = '' THEN (SELECT codice FROM eventi WHERE id = ?2) ELSE codice END,
+        percorso_id = CASE WHEN percorso_id = ?2 THEN NULL ELSE percorso_id END,
         origine_id = ?3
       WHERE id = ?1`).bind(id, da, nuova),
+    // 0042: i medici di tutte e due le visite, le domande e i percorsi che puntavano a quella tolta
+    db.prepare(`INSERT INTO eventi_medici (persona_id, evento_id, medico_id, ordine)
+      SELECT persona_id, ?1, medico_id, 100 FROM (SELECT persona_id, medico_id FROM eventi_medici WHERE evento_id = ?2
+        UNION SELECT persona_id, medico_id FROM eventi WHERE id = ?2 AND medico_id IS NOT NULL)
+      WHERE medico_id <> COALESCE((SELECT medico_id FROM eventi WHERE id = ?1), '') ON CONFLICT DO NOTHING`).bind(id, da),
+    db.prepare('UPDATE domande SET risposta_in = ?1 WHERE risposta_in = ?2').bind(id, da),
+    db.prepare('UPDATE eventi SET percorso_id = ?1 WHERE percorso_id = ?2 AND id <> ?1').bind(id, da),
+    db.prepare('UPDATE scadenze SET percorso_id = ?1 WHERE percorso_id = ?2').bind(id, da),
     db.prepare('UPDATE misure SET evento_id = ?1 WHERE evento_id = ?2').bind(id, da),
     db.prepare('UPDATE allegati SET evento_id = ?1 WHERE evento_id = ?2').bind(id, da),
     db.prepare(`INSERT INTO eventi_aree (evento_id, persona_id, area_id, ordine)

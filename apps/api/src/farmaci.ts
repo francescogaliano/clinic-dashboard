@@ -6,9 +6,10 @@
  */
 import { Hono, type Context } from 'hono';
 import {
-  ModificaFarmaco, ModificaFase, NuovaDose, NuovaFase, ProgrammaDose, NuovoFarmaco, Sospensione,
+  leggiDaCompletare, ModificaFarmaco, ModificaFase, NuovaDose, NuovaFase, ProgrammaDose, NuovoFarmaco, Sospensione,
   type Dose, type Farmaco, type Fase,
 } from '@quadro/shared';
+import type { z } from 'zod';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { nuovoId } from './cripto';
@@ -20,7 +21,7 @@ import { forseAvvisa, nelCestino } from './cestino';
 export const farmaci = new Hono<Contesto>();
 for (const p of ['/persone/:id/farmaci', '/persone/:id/dosi', '/farmaci/*', '/fasi/*']) farmaci.use(p, richiediUtente);
 
-const erroreUnico = (e: unknown) => e instanceof Error && /UNIQUE constraint failed|PRIMARY KEY/i.test(e.message);
+export const erroreUnico = (e: unknown) => e instanceof Error && /UNIQUE constraint failed|PRIMARY KEY/i.test(e.message);
 
 async function areeValide(db: D1Database, personaId: string, aree: string[]): Promise<boolean> {
   const u = [...new Set(aree)];
@@ -36,11 +37,11 @@ type RigaFarmaco = {
   nota: string; dal: string; fine: string; trattamento: string; unita: string; font_id: string | null;
   conteggio_q: number | null; conteggio_data: string | null; problema_id: string | null; problema_da_chiedere: number; sospeso_data: string | null; sospeso_motivo: string;
   modo: Farmaco['modo']; giorni: string; giorno_mese: number | null; ogni: number | null; ciclo_si: number | null; ciclo_no: number | null; dopo_id: string | null; dopo_giorni: number;
-  bisogno_se: string; bisogno_max: number | null; bisogno_per: Farmaco['bisogno_per']; bisogno_ore: number | null; quantita: string;
+  bisogno_se: string; bisogno_max: number | null; bisogno_per: Farmaco['bisogno_per']; bisogno_ore: number | null; quantita: string; da_completare: string; deciso_da: string | null;
 };
-type RigaFase = { id: string; farmaco_id: string; dal: string; dose: string; freq: string; nota: string; font_id: string | null; sospesa: number; causa: string; come: string };
+type RigaFase = { id: string; farmaco_id: string; dal: string; dose: string; freq: string; nota: string; font_id: string | null; sospesa: number; causa: string; come: string; deciso_da: string | null };
 
-async function caricaFarmaci(db: D1Database, personaId: string, soloId?: string): Promise<Farmaco[]> {
+export async function caricaFarmaci(db: D1Database, personaId: string, soloId?: string): Promise<Farmaco[]> {
   const f = soloId ? ' AND f.id = ?' : '';
   const v = soloId ? [personaId, soloId] : [personaId];
   const [base, aree, fasi] = await db.batch([
@@ -53,7 +54,7 @@ async function caricaFarmaci(db: D1Database, personaId: string, soloId?: string)
   const fasiDi = new Map<string, Fase[]>();
   for (const r of (fasi?.results ?? []) as RigaFase[]) {
     fasiDi.set(r.farmaco_id, [...(fasiDi.get(r.farmaco_id) ?? []), {
-      id: r.id, dal: r.dal, dose: r.dose, freq: r.freq, nota: r.nota, origine_id: r.font_id, sospesa: Boolean(r.sospesa), causa: r.causa,
+      id: r.id, dal: r.dal, dose: r.dose, freq: r.freq, nota: r.nota, origine_id: r.font_id, sospesa: Boolean(r.sospesa), causa: r.causa, deciso_da: r.deciso_da,
       come: r.come ? ({ quantita: {}, ...JSON.parse(r.come) } as Fase['come']) : null,
     }]);
   }
@@ -68,6 +69,7 @@ async function caricaFarmaci(db: D1Database, personaId: string, soloId?: string)
     modo: r.modo, giorni: r.giorni ? r.giorni.split(',') : [], giorno_mese: r.giorno_mese, ogni: r.ogni, ciclo_si: r.ciclo_si, ciclo_no: r.ciclo_no,
     dopo_id: r.dopo_id, dopo_giorni: r.dopo_giorni, bisogno_se: r.bisogno_se, bisogno_max: r.bisogno_max, bisogno_per: r.bisogno_per, bisogno_ore: r.bisogno_ore,
     quantita: JSON.parse(r.quantita || '{}') as Record<string, number>,
+    da_completare: leggiDaCompletare(r.da_completare), deciso_da: r.deciso_da,
   }));
 }
 
@@ -96,11 +98,12 @@ const COLONNE = {
   condizione_id: 'problema_id', condizione_da_chiedere: 'problema_da_chiedere',
   modo: 'modo', giorni: 'giorni', giorno_mese: 'giorno_mese', ogni: 'ogni', ciclo_si: 'ciclo_si', ciclo_no: 'ciclo_no', dopo_id: 'dopo_id', dopo_giorni: 'dopo_giorni',
   bisogno_se: 'bisogno_se', bisogno_max: 'bisogno_max', bisogno_per: 'bisogno_per', bisogno_ore: 'bisogno_ore', quantita: 'quantita',
+  da_completare: 'da_completare', deciso_da: 'deciso_da',
 } as const;
 
 /** Le regole di come si prende rifiutate dal database (0027): un messaggio comprensibile. */
-const erroreModo = (e: unknown) => e instanceof Error && /CHECK constraint failed/i.test(e.message);
-const ERRORE_MODO = { errore: 'Manca qualcosa su come si prende: i giorni, il giorno del mese, ogni quanti giorni, i giorni del ciclo, o il giorno per «una volta sola»' };
+export const erroreModo = (e: unknown) => e instanceof Error && /CHECK constraint failed/i.test(e.message);
+export const ERRORE_MODO = { errore: 'Manca qualcosa su come si prende: i giorni, il giorno del mese, ogni quanti giorni, i giorni del ciclo, o il giorno per «una volta sola»' };
 
 /** «Il giorno dopo un'altra medicina»: della STESSA persona, e non se stessa. */
 async function verificaDopo(db: D1Database, personaId: string, dopo: string | null | undefined, id?: string): Promise<string | null> {
@@ -113,6 +116,7 @@ function valoreColonna(k: keyof typeof COLONNE, v: unknown): unknown {
   if (k === 'scorta_data') return v === '' ? null : v;
   if (k === 'condizione_da_chiedere') return v ? 1 : 0;
   if (k === 'giorni') return (v as string[]).join(',');
+  if (k === 'da_completare') return (v as string[]).join(' ');
   if (k === 'quantita') return JSON.stringify(v ?? {});
   return v ?? null;
 }
@@ -122,6 +126,28 @@ function righeAree(db: D1Database, farmacoId: string, personaId: string, aree: s
     db.prepare('DELETE FROM farmaci_aree WHERE farmaco_id = ?').bind(farmacoId),
     ...[...new Set(aree)].map((a, i) => db.prepare('INSERT INTO farmaci_aree (farmaco_id, persona_id, area_id, ordine) VALUES (?, ?, ?, ?)').bind(farmacoId, personaId, a, i)),
   ];
+}
+
+/** Chi l'ha deciso, con più medici in visita: un medico della STESSA persona. */
+const decisoValido = async (db: D1Database, personaId: string, medico: string | null | undefined) => !medico || dellaPersona(db, 'medici', medico, personaId);
+
+/** Le istruzioni che creano una medicina: le usano la rotta semplice e il racconto di una visita (visite.ts). */
+export function inserisciFarmaco(db: D1Database, personaId: string, id: string, f: z.output<typeof NuovoFarmaco>): D1PreparedStatement[] {
+  return [
+    db.prepare(
+      `INSERT INTO farmaci (id, persona_id, nome, principio, perche, dose, freq, orari_json, sett, nota, dal, fine, trattamento, unita, font_id, conteggio_q, conteggio_data, problema_id, problema_da_chiedere,
+         giorni, giorno_mese, ogni, ciclo_si, ciclo_no, dopo_id, dopo_giorni, bisogno_se, bisogno_max, bisogno_per, bisogno_ore, modo, quantita, da_completare, deciso_da)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(id, personaId, f.nome, f.principio, f.perche, f.dose, f.freq, JSON.stringify(f.orari), f.sett, f.nota, f.dal, f.fine,
+      f.trattamento, f.unita, f.origine_id, f.scorta_quantita, f.scorta_data || null, f.condizione_id, f.condizione_da_chiedere ? 1 : 0,
+      f.giorni.join(','), f.giorno_mese, f.ogni, f.ciclo_si, f.ciclo_no, f.dopo_id, f.dopo_giorni, f.bisogno_se, f.bisogno_max, f.bisogno_per, f.bisogno_ore, f.modo, JSON.stringify(f.quantita),
+      f.da_completare.join(' '), f.deciso_da),
+    ...righeAree(db, id, personaId, f.aree),
+  ];
+}
+export function inserisciFase(db: D1Database, farmacoId: string, id: string, f: z.output<typeof NuovaFase>): D1PreparedStatement {
+  return db.prepare('INSERT INTO farmaci_fasi (id, farmaco_id, dal, dose, freq, nota, font_id, sospesa, causa, come, deciso_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(id, farmacoId, f.dal, f.dose, f.freq, f.nota, f.origine_id, f.sospesa ? 1 : 0, f.causa, f.come ? JSON.stringify(f.come) : '', f.deciso_da);
 }
 
 farmaci.post('/persone/:id/farmaci', limiteJson, async (c) => {
@@ -136,17 +162,11 @@ farmaci.post('/persone/:id/farmaci', limiteJson, async (c) => {
   if (errC) return c.json({ errore: errC }, 400);
   const errD = await verificaDopo(c.env.DB, acc.personaId, f.dopo_id);
   if (errD) return c.json({ errore: errD }, 400);
+  if (!(await decisoValido(c.env.DB, acc.personaId, f.deciso_da))) return c.json({ errore: 'Medico non valido' }, 400);
   const id = nuovoId('fa');
   try {
     await c.env.DB.batch([
-      c.env.DB.prepare(
-        `INSERT INTO farmaci (id, persona_id, nome, principio, perche, dose, freq, orari_json, sett, nota, dal, fine, trattamento, unita, font_id, conteggio_q, conteggio_data, problema_id, problema_da_chiedere,
-           giorni, giorno_mese, ogni, ciclo_si, ciclo_no, dopo_id, dopo_giorni, bisogno_se, bisogno_max, bisogno_per, bisogno_ore, modo, quantita)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      ).bind(id, acc.personaId, f.nome, f.principio, f.perche, f.dose, f.freq, JSON.stringify(f.orari), f.sett, f.nota, f.dal, f.fine,
-        f.trattamento, f.unita, f.origine_id, f.scorta_quantita, f.scorta_data || null, f.condizione_id, f.condizione_da_chiedere ? 1 : 0,
-        f.giorni.join(','), f.giorno_mese, f.ogni, f.ciclo_si, f.ciclo_no, f.dopo_id, f.dopo_giorni, f.bisogno_se, f.bisogno_max, f.bisogno_per, f.bisogno_ore, f.modo, JSON.stringify(f.quantita)),
-      ...righeAree(c.env.DB, id, acc.personaId, f.aree),
+      ...inserisciFarmaco(c.env.DB, acc.personaId, id, f),
       voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: 'farmaci/' + id }),
     ]);
   } catch (e) { if (erroreModo(e)) return c.json(ERRORE_MODO, 400); throw e; }
@@ -167,6 +187,7 @@ farmaci.patch('/farmaci/:id', limiteJson, async (c) => {
   if (errC) return c.json({ errore: errC }, 400);
   const errD = await verificaDopo(c.env.DB, acc.personaId, m.dopo_id, id);
   if (errD) return c.json({ errore: errD }, 400);
+  if (!(await decisoValido(c.env.DB, acc.personaId, m.deciso_da))) return c.json({ errore: 'Medico non valido' }, 400);
   // scegliere la condizione chiude la domanda; «non lo so» toglie la scelta
   if (m.condizione_id && m.condizione_da_chiedere === undefined) m.condizione_da_chiedere = false;
   if (m.condizione_da_chiedere && m.condizione_id === undefined) m.condizione_id = null;
@@ -229,7 +250,7 @@ farmaci.delete('/farmaci/:id', async (c) => {
 
 /* --------------------------------------------------------------- fasi */
 
-const DOPPIA_FASE = { errore: 'Esiste già una fase con questa data: modifica quella invece di aggiungerne un\'altra' };
+export const DOPPIA_FASE = { errore: 'Esiste già una fase con questa data: modifica quella invece di aggiungerne un\'altra' };
 
 async function accessoFase(c: Context<Contesto>, faseId: string, serve: Capacita): Promise<Accesso & ({ farmacoId?: string })> {
   const r = await c.env.DB.prepare('SELECT f.persona_id, f.id AS farmaco_id FROM farmaci_fasi x JOIN farmaci f ON f.id = x.farmaco_id WHERE x.id = ?')
@@ -248,11 +269,11 @@ farmaci.post('/farmaci/:id/fasi', limiteJson, async (c) => {
   const f = d.data;
   if (f.origine_id && !(await dellaPersona(c.env.DB, 'eventi', f.origine_id, acc.personaId))) return c.json({ errore: 'Visita non valida' }, 400);
   if (f.come?.dopo_id && (f.come.dopo_id === farmacoId || !(await dellaPersona(c.env.DB, 'farmaci', f.come.dopo_id, acc.personaId)))) return c.json({ errore: 'Medicina collegata non valida' }, 400);
+  if (!(await decisoValido(c.env.DB, acc.personaId, f.deciso_da))) return c.json({ errore: 'Medico non valido' }, 400);
   const id = nuovoId('fs');
   try {
     await c.env.DB.batch([
-      c.env.DB.prepare('INSERT INTO farmaci_fasi (id, farmaco_id, dal, dose, freq, nota, font_id, sospesa, causa, come) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .bind(id, farmacoId, f.dal, f.dose, f.freq, f.nota, f.origine_id, f.sospesa ? 1 : 0, f.causa, f.come ? JSON.stringify(f.come) : ''),
+      inserisciFase(c.env.DB, farmacoId, id, f),
       voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: 'fasi/' + id }),
     ]);
   } catch (e) {
@@ -288,7 +309,7 @@ farmaci.post('/farmaci/:id/programma', limiteJson, async (c) => {
   return c.json(agg, 201);
 });
 
-const COLONNE_FASE = { dal: 'dal', dose: 'dose', freq: 'freq', nota: 'nota', origine_id: 'font_id', sospesa: 'sospesa', causa: 'causa', come: 'come' } as const;
+const COLONNE_FASE = { dal: 'dal', dose: 'dose', freq: 'freq', nota: 'nota', origine_id: 'font_id', sospesa: 'sospesa', causa: 'causa', come: 'come', deciso_da: 'deciso_da' } as const;
 
 farmaci.patch('/fasi/:id', limiteJson, async (c) => {
   const id = c.req.param('id');
@@ -299,6 +320,7 @@ farmaci.patch('/fasi/:id', limiteJson, async (c) => {
   const m = d.data;
   if (m.origine_id && !(await dellaPersona(c.env.DB, 'eventi', m.origine_id, acc.personaId))) return c.json({ errore: 'Visita non valida' }, 400);
   if (m.come?.dopo_id && (m.come.dopo_id === acc.farmacoId || !(await dellaPersona(c.env.DB, 'farmaci', m.come.dopo_id, acc.personaId)))) return c.json({ errore: 'Medicina collegata non valida' }, 400);
+  if (!(await decisoValido(c.env.DB, acc.personaId, m.deciso_da))) return c.json({ errore: 'Medico non valido' }, 400);
   const campi = (Object.keys(COLONNE_FASE) as (keyof typeof COLONNE_FASE)[]).filter((k) => m[k] !== undefined);
   try {
     await c.env.DB.batch([

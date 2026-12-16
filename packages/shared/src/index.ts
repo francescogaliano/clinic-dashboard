@@ -327,6 +327,17 @@ const Testo = (max: number) => z.string().trim().max(max);
 export const SCOPI = ['', 'segue', 'nuovo', 'capire', 'non_so'] as const;
 export const RISPOSTE = ['', 'trovato', 'segue', 'niente'] as const;
 export const DA_SCRIVERE = ['', 'cure', 'diagnosi', 'cure diagnosi'] as const;
+/** 0042: che genere di passo è, quando non è una visita in ambulatorio o un esame. Stesso elenco del database. */
+export const GENERI = ['', 'pronto_soccorso', 'ricovero', 'intervento', 'fisioterapia', 'vaccino', 'certificato', 'altro'] as const;
+export const MOMENTI_GIORNO = ['', 'mattina', 'pomeriggio', 'sera'] as const;
+/**
+ * 0042: le domande del percorso guidato lasciate per dopo. Le decide chi scrive («Non lo so», «Basta così: salvo quello che
+ * c'è»): l'app non le deduce mai. Nel database una riga di chiavi separate da spazi.
+ */
+export const DA_COMPLETARE = ['cosa', 'quando', 'chi', 'dove', 'percorso', 'detto', 'domande', 'referto', 'deciso', 'ricetta', 'serve', 'come', 'dose'] as const;
+export const DaCompletare = z.array(z.enum(DA_COMPLETARE)).max(DA_COMPLETARE.length).refine((x) => new Set(x).size === x.length, 'Voci ripetute');
+/** Dalla riga del database all'elenco; una chiave che non si conosce più si ignora. */
+export const leggiDaCompletare = (x: string) => x.split(' ').filter((k): k is (typeof DA_COMPLETARE)[number] => (DA_COMPLETARE as readonly string[]).includes(k));
 const CampiEvento = z.object({
   data: DataIso,
   ora: z.string().regex(/^(\d{2}:\d{2})?$/, 'Ora nel formato HH:MM'),
@@ -351,6 +362,21 @@ const CampiEvento = z.object({
   risposta: z.enum(RISPOSTE),
   /** 0030: cure e/o diagnosi decise in visita e non ancora scritte («cure diagnosi» = tutte e due) */
   da_scrivere: z.enum(DA_SCRIVERE),
+  /* 0042: il percorso guidato della visita */
+  data_precisa: z.enum(['giorno', 'mese']),   // «mese»: il giorno non si ricorda, `data` è il primo del mese
+  data_fine: DataIso.nullable(),              // un ricovero: fino al…
+  momento: z.enum(MOMENTI_GIORNO),            // o l'ora o il momento, mai tutti e due
+  genere: z.enum(GENERI),
+  accompagna: Testo(200),
+  canale: z.enum(['', 'pubblico', 'privato']),
+  indirizzo: Testo(200), telefono: Testo(40), codice: Testo(60),
+  da_completare: DaCompletare,
+  /** gli altri medici presenti, oltre a medico_id */
+  altri_medici: z.array(z.string().max(60)).max(10),
+  /** sta nel percorso che parte da questo passo, anche se nasce altrove */
+  percorso_id: z.string().max(60).nullable(),
+  /** nasce da un passo, ma apre un percorso suo */
+  percorso_suo: z.boolean(),
 });
 
 export const NuovoEvento = CampiEvento.extend({
@@ -372,6 +398,19 @@ export const NuovoEvento = CampiEvento.extend({
   da_scrivere: CampiEvento.shape.da_scrivere.default(''),
   risposta: CampiEvento.shape.risposta.default(''),
   anche_da: CampiEvento.shape.anche_da.default([]),
+  data_precisa: CampiEvento.shape.data_precisa.default('giorno'),
+  data_fine: CampiEvento.shape.data_fine.default(null),
+  momento: CampiEvento.shape.momento.default(''),
+  genere: CampiEvento.shape.genere.default(''),
+  accompagna: CampiEvento.shape.accompagna.default(''),
+  canale: CampiEvento.shape.canale.default(''),
+  indirizzo: CampiEvento.shape.indirizzo.default(''),
+  telefono: CampiEvento.shape.telefono.default(''),
+  codice: CampiEvento.shape.codice.default(''),
+  da_completare: CampiEvento.shape.da_completare.default([]),
+  altri_medici: CampiEvento.shape.altri_medici.default([]),
+  percorso_id: CampiEvento.shape.percorso_id.default(null),
+  percorso_suo: CampiEvento.shape.percorso_suo.default(false),
 });
 export type NuovoEvento = z.input<typeof NuovoEvento>;
 
@@ -435,6 +474,9 @@ export const Evento = z.object({
   modalita: z.enum(MODALITA),
   scopo: z.enum(SCOPI), scopo_motivo: z.string(), scopo_disturbo: z.string().nullable(), risposta: z.enum(RISPOSTE),
   da_scrivere: z.enum(DA_SCRIVERE),
+  data_precisa: z.enum(['giorno', 'mese']), data_fine: z.string().nullable(), momento: z.enum(MOMENTI_GIORNO), genere: z.enum(GENERI),
+  accompagna: z.string(), canale: z.enum(['', 'pubblico', 'privato']), indirizzo: z.string(), telefono: z.string(), codice: z.string(),
+  da_completare: z.array(z.string()), altri_medici: z.array(z.string()), percorso_id: z.string().nullable(), percorso_suo: z.boolean(),
   anche_da: z.array(z.string()),
   aree: z.array(z.string()),
   collegati: z.array(z.string()),
@@ -695,8 +737,13 @@ const CampiFarmaco = z.object({
   dopo_giorni: z.number().int().min(0).max(7),
   bisogno_se: Testo(300), bisogno_max: Intero(1, 24), bisogno_per: z.enum(['', 'giorno', 'settimana']), bisogno_ore: Intero(1, 72),
   quantita: Quantita,
+  /* 0042: cosa manca per decisione di chi scrive; con più medici, chi l'ha decisa */
+  da_completare: DaCompletare,
+  deciso_da: z.string().max(60).nullable(),
 });
 export const NuovoFarmaco = CampiFarmaco.extend({
+  da_completare: CampiFarmaco.shape.da_completare.default([]),
+  deciso_da: CampiFarmaco.shape.deciso_da.default(null),
   principio: CampiFarmaco.shape.principio.default(''),
   perche: CampiFarmaco.shape.perche.default(''),
   dose: CampiFarmaco.shape.dose.default(''),
@@ -748,8 +795,10 @@ const CampiFase = z.object({
   origine_id: z.string().max(60).nullable(),   // la visita che ha cambiato la dose
   sospesa: z.boolean(),                         // pausa temporanea
   causa: Testo(300),
+  deciso_da: z.string().max(60).nullable(),     // 0042
 });
 export const NuovaFase = CampiFase.extend({
+  deciso_da: CampiFase.shape.deciso_da.default(null),
   dose: CampiFase.shape.dose.default(''),
   freq: CampiFase.shape.freq.default(''),
   nota: CampiFase.shape.nota.default(''),
@@ -770,7 +819,7 @@ export const ModificaFase = CampiFase.partial().refine((m) => Object.keys(m).len
 
 export const Fase = z.object({
   id: z.string(), dal: z.string(), dose: z.string(), freq: z.string(), nota: z.string(),
-  origine_id: z.string().nullable(), sospesa: z.boolean(), causa: z.string(),
+  origine_id: z.string().nullable(), sospesa: z.boolean(), causa: z.string(), deciso_da: z.string().nullable(),
   come: z.object({ modo: z.enum(MODI_FARMACO), giorni: z.array(z.string()), giorno_mese: z.number().nullable(), ogni: z.number().nullable(), ciclo_si: z.number().nullable(),
     ciclo_no: z.number().nullable(), dopo_id: z.string().nullable(), dopo_giorni: z.number(), bisogno_se: z.string(), bisogno_max: z.number().nullable(),
     bisogno_per: z.enum(['', 'giorno', 'settimana']), bisogno_ore: z.number().nullable(), orari: z.array(z.string()),
@@ -790,6 +839,7 @@ export const Farmaco = z.object({
   ciclo_si: z.number().nullable(), ciclo_no: z.number().nullable(), dopo_id: z.string().nullable(), dopo_giorni: z.number(),
   bisogno_se: z.string(), bisogno_max: z.number().nullable(), bisogno_per: z.enum(['', 'giorno', 'settimana']), bisogno_ore: z.number().nullable(),
   quantita: z.record(z.string(), z.number()),
+  da_completare: z.array(z.string()), deciso_da: z.string().nullable(),
 });
 export type Farmaco = z.infer<typeof Farmaco>;
 
@@ -906,6 +956,17 @@ const CampiImpegno = z.object({
   nre_scade: DataIso.nullable(),
   accompagna: Testo(200),
   costo_cent: z.number().int().min(0).max(10_000_000).nullable(),
+  /* 0042: il percorso guidato della visita */
+  genere: z.enum(GENERI),
+  da_completare: DaCompletare,
+  /** con più medici nella stessa visita: chi l'ha chiesto (medico_id è il medico DA CUI andare) */
+  deciso_da: z.string().max(60).nullable(),
+  /** il percorso in cui sta, se non è quello del passo da cui nasce (il passo da cui il percorso parte) */
+  percorso_id: z.string().max(60).nullable(),
+  /** il nome del percorso nuovo che apre */
+  percorso_nome: Testo(80),
+  /** esami sulla stessa ricetta: stessa chiave. Restano impegni separati, perché si fanno anche in giorni diversi */
+  ricetta_gruppo: z.string().regex(/^[A-Za-z0-9_-]{0,60}$/, 'Ricetta non valida'),
 });
 const unaSolaData = (m: { data?: string | null | undefined; entro?: string | null | undefined }) => !(m.data && m.entro);
 const MSG_DATE = { message: "Un impegno ha o una data fissata o una scadenza indicativa, non entrambe", path: ['entro'] };
@@ -937,6 +998,12 @@ export const NuovoImpegno = CampiImpegno.extend({
   nre_scade: CampiImpegno.shape.nre_scade.default(null),
   accompagna: CampiImpegno.shape.accompagna.default(''),
   costo_cent: CampiImpegno.shape.costo_cent.default(null),
+  genere: CampiImpegno.shape.genere.default(''),
+  da_completare: CampiImpegno.shape.da_completare.default([]),
+  deciso_da: CampiImpegno.shape.deciso_da.default(null),
+  percorso_id: CampiImpegno.shape.percorso_id.default(null),
+  percorso_nome: CampiImpegno.shape.percorso_nome.default(''),
+  ricetta_gruppo: CampiImpegno.shape.ricetta_gruppo.default(''),
 }).refine(unaSolaData, MSG_DATE);
 export type NuovoImpegno = z.input<typeof NuovoImpegno>;
 
@@ -982,6 +1049,9 @@ export const Impegno = z.object({
   nre: z.string(), nre_scade: z.string().nullable(), accompagna: z.string(), costo_cent: z.number().nullable(),
   /* 0026: chiuso come «non si farà» (il giorno in cui è stato segnato), con il motivo */
   non_si_fa: z.string().nullable(), non_si_fa_motivo: z.enum(['', ...MOTIVI_NON_SI_FA]), non_si_fa_nota: z.string(),
+  /* 0042 */
+  genere: z.enum(GENERI), da_completare: z.array(z.string()), deciso_da: z.string().nullable(),
+  percorso_id: z.string().nullable(), percorso_nome: z.string(), ricetta_gruppo: z.string(),
 });
 export type Impegno = z.infer<typeof Impegno>;
 
@@ -993,6 +1063,8 @@ export type Impegno = z.infer<typeof Impegno>;
  * Valori ammessi = vecchia app; gli stessi elenchi stanno nel database (0006).
  */
 export const STATI_CONDIZIONE = ['attivo', 'cronico', 'esito', 'risolto'] as const;
+/** 0028 e 0042: come l'ha detta il medico. Mai dedotta dall'app (regola 5). */
+export const CERTEZZE = ['', 'certo', 'da_confermare', 'da_escludere'] as const;
 export const TIPI_ESITO = ['sequela', 'deficit funzionale', "danno d'organo", 'cronicizzazione', 'disabilità', 'altro'] as const;
 
 const CampiCondizione = z.object({
@@ -1007,7 +1079,9 @@ const CampiCondizione = z.object({
   /* 0023: il parametro da seguire nel quadro clinico; null = l'ultimo referto dell'area */
   analita_id: z.string().max(60).nullable(),
   /* 0028: come lo dice il referto */
-  certezza: z.enum(['', 'certo', 'da_confermare']),
+  certezza: z.enum(CERTEZZE),
+  /** 0042: con più medici, chi l'ha detta */
+  deciso_da: z.string().max(60).nullable(),
   /** 0029: «Non ancora»: «È passata?» non si chiede prima di questo giorno */
   chiedi_dal: DataIso.nullable(),
 });
@@ -1022,6 +1096,7 @@ export const NuovaCondizione = CampiCondizione.extend({
   origine_id: CampiCondizione.shape.origine_id.default(null),
   analita_id: CampiCondizione.shape.analita_id.default(null),
   certezza: CampiCondizione.shape.certezza.default(''),
+  deciso_da: CampiCondizione.shape.deciso_da.default(null),
   chiedi_dal: CampiCondizione.shape.chiedi_dal.default(null),
 });
 export type NuovaCondizione = z.input<typeof NuovaCondizione>;
@@ -1030,7 +1105,7 @@ export type ModificaCondizione = z.input<typeof ModificaCondizione>;
 export const Condizione = z.object({
   id: z.string(), nome: z.string(), area: z.string(), disciplina: z.string(), dal: z.string(),
   stato: z.enum(STATI_CONDIZIONE), tipo_esito: z.string(), note: z.string(), origine_id: z.string().nullable(),
-  analita_id: z.string().nullable(), certezza: z.enum(['', 'certo', 'da_confermare']),
+  analita_id: z.string().nullable(), certezza: z.enum(CERTEZZE), deciso_da: z.string().nullable(),
   /** 0029: il giorno in cui è passata, il rimando della domanda e le volte prima */
   risolta_il: z.string().nullable(), chiedi_dal: z.string().nullable(), volte: z.array(z.object({ dal: z.string(), al: z.string() })),
   /* 0024: i referti collegati dall'utente e le proposte a cui ha detto «No» (id di cure o referti) */
@@ -1068,6 +1143,82 @@ export const Medico = CampiMedico.extend({
   eventi: z.number().int(), impegni: z.number().int(),
 });
 export type Medico = z.infer<typeof Medico>;
+
+/* ---------------------------------------------------------------- domande per il medico (0042) */
+
+/**
+ * Una domanda per il medico. Prima della visita si scrive sull'impegno (`domande`); raccontando la visita diventa una
+ * riga qui, con la risposta o ancora aperta («non ne avete parlato»).
+ */
+export const STATI_DOMANDA = ['aperta', 'risposta', 'chiusa'] as const;
+const TestoDomanda = z.string().trim().min(1, 'Scrivi la domanda').max(500);
+export const Domanda = z.object({
+  id: z.string(), testo: z.string(), stato: z.enum(STATI_DOMANDA), risposta: z.string(),
+  scadenza_id: z.string().nullable(), risposta_in: z.string().nullable(), creata: z.string(),
+});
+export type Domanda = z.infer<typeof Domanda>;
+const RISPOSTA_SOLO = { message: 'La risposta vale solo per una domanda che ha avuto risposta', path: ['risposta'] };
+export const ModificaDomanda = z.object({ testo: TestoDomanda.optional(), stato: z.enum(STATI_DOMANDA), risposta: Testo(2000).default('') })
+  .refine((m) => m.stato === 'risposta' || !m.risposta, RISPOSTA_SOLO);
+
+/* ---------------------------------------------------------------- raccontare una visita: un salvataggio solo (0042) */
+
+/**
+ * La visita e tutto ciò che ne nasce, in una scrittura sola: o entra tutto o non entra niente.
+ *
+ * `chiave` la sceglie il telefono, una per racconto: se la risposta si perde e si ripreme Salva, non nasce un doppione.
+ * Le cose nuove si richiamano fra loro con «n:<k>» (il medico appena aggiunto, il controllo che un esame prepara).
+ * `origine_id` di ciò che nasce qui non si manda: è questa visita.
+ */
+const K = z.string().regex(/^[A-Za-z0-9_-]{1,40}$/, 'Riferimento non valido');
+const Id60 = z.string().min(1).max(60);
+const SENZA_ORIGINE = { origine_id: true } as const;
+const { origine_id: _origine, ...FormaImpegno } = NuovoImpegno.shape;
+const ImpegnoNuovo = z.object(FormaImpegno).refine(unaSolaData, MSG_DATE);
+export const NuovaVisita = z.object({
+  chiave: z.string().regex(/^[A-Za-z0-9_-]{16,60}$/, 'Chiave del salvataggio non valida'),
+  evento: NuovoEvento,
+  medici: z.array(z.object({ k: K, medico: NuovoMedico })).max(10).default([]),
+  /** gli impegni in agenda che questa visita chiude («prende il posto di») */
+  chiude: z.array(Id60).max(20).default([]),
+  /** il nome del percorso nuovo (solo se la visita ne apre uno: senza origine, o con percorso_suo) */
+  percorso_nome: Testo(80).default(''),
+  /** un percorso chiuso che riprende: il passo da cui parte */
+  riprende: Id60.nullable().default(null),
+  domande: z.array(z.object({
+    /** una domanda che c'è già; senza, nasce qui */
+    id: Id60.nullable().default(null), testo: TestoDomanda, stato: z.enum(STATI_DOMANDA), risposta: Testo(2000).default(''),
+    scadenza_id: Id60.nullable().default(null),
+  }).refine((m) => m.stato === 'risposta' || !m.risposta, RISPOSTA_SOLO)).max(40).default([]),
+  /** «A cosa serve questa medicina?»: la risposta avuta in visita */
+  cure_per: z.array(z.object({ farmaco_id: Id60, condizione_id: Id60 })).max(40).default([]),
+  guardato: z.object({ documenti: z.array(Id60).max(40).default([]), eventi: z.array(Id60).max(40).default([]) }).default({ documenti: [], eventi: [] }),
+  diagnosi: z.object({
+    nuove: z.array(z.object({ k: K, condizione: NuovaCondizione.omit(SENZA_ORIGINE) })).max(20).default([]),
+    /** già note e nominate in visita: la visita entra fra i loro referti */
+    nominate: z.array(Id60).max(40).default([]),
+    /** risolte che sono tornate */
+    tornate: z.array(Id60).max(20).default([]),
+  }).default({ nuove: [], nominate: [], tornate: [] }),
+  medicine: z.object({
+    nuove: z.array(z.object({ k: K, farmaco: NuovoFarmaco.omit(SENZA_ORIGINE) })).max(40).default([]),
+    cambi: z.array(z.object({ farmaco_id: Id60, fase: NuovaFase.omit(SENZA_ORIGINE) })).max(40).default([]),
+    smesse: z.array(z.object({ farmaco_id: Id60, data: DataIso, motivo: Testo(300).default('') })).max(40).default([]),
+  }).default({ nuove: [], cambi: [], smesse: [] }),
+  da_fare: z.array(z.object({ k: K, impegno: ImpegnoNuovo })).max(40).default([]),
+  agenda: z.object({
+    non_si_fa: z.array(z.object({ id: Id60, motivo: z.enum(MOTIVI_NON_SI_FA), nota: Testo(2000).default('') })).max(40).default([]),
+    sposta: z.array(z.object({ id: Id60, data: DataIso.nullable(), entro: DataIso.nullable(), ora: CampiImpegno.shape.ora.default('') })
+      .refine((m) => !(m.data && m.entro), MSG_DATE)).max(40).default([]),
+  }).default({ non_si_fa: [], sposta: [] }),
+});
+export type NuovaVisita = z.input<typeof NuovaVisita>;
+export const VisitaSalvata = z.object({
+  /** c'era già: era stata salvata con questa chiave e la risposta si era persa */
+  gia: z.boolean(),
+  evento: Evento, impegni: z.array(Impegno), farmaci: z.array(Farmaco), condizioni: z.array(Condizione), domande: z.array(Domanda),
+});
+export type VisitaSalvata = z.infer<typeof VisitaSalvata>;
 
 /* ---------------------------------------------------------------- presidi */
 

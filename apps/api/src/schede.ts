@@ -12,6 +12,7 @@ import {
   CondizioneTornata, ModificaCondizione, ModificaMedico, ModificaPresidio, NuovaCondizione, NuovoMedico, NuovoPresidio,
   STATI_CONDIZIONE, type Condizione, type Medico, type Presidio,
 } from '@quadro/shared';
+import type { z } from 'zod';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { nuovoId } from './cripto';
@@ -43,7 +44,7 @@ async function leggiLista(c: Context<Contesto>, acc: Exclude<Accesso, Response>,
 
 /* ============================================================ condizioni */
 
-async function caricaCondizioni(db: D1Database, personaId: string, opz: { soloId?: string; stato?: string } = {}): Promise<Condizione[]> {
+export async function caricaCondizioni(db: D1Database, personaId: string, opz: { soloId?: string; stato?: string } = {}): Promise<Condizione[]> {
   const cond = ['persona_id = ?'];
   const val = [personaId];
   if (opz.soloId) { cond.push('id = ?'); val.push(opz.soloId); }
@@ -51,7 +52,7 @@ async function caricaCondizioni(db: D1Database, personaId: string, opz: { soloId
   // in corso prima, risolte in fondo; dentro ogni stato dalla più recente
   const [base, ref, sca, vol] = await db.batch([
     db.prepare(
-      `SELECT id, nome, area_id AS area, disciplina, dal, stato, tipo_esito, note, font_id AS origine_id, analita_id, certezza, risolta_il, chiedi_dal FROM problemi
+      `SELECT id, nome, area_id AS area, disciplina, dal, stato, tipo_esito, note, font_id AS origine_id, analita_id, certezza, deciso_da, risolta_il, chiedi_dal FROM problemi
        WHERE ${cond.join(' AND ')}
        ORDER BY CASE stato WHEN 'attivo' THEN 0 WHEN 'cronico' THEN 1 WHEN 'esito' THEN 2 ELSE 3 END, dal DESC, nome, id`,
     ).bind(...val),
@@ -73,10 +74,11 @@ async function caricaCondizioni(db: D1Database, personaId: string, opz: { soloId
   return ((base?.results ?? []) as Omit<Condizione, 'referti' | 'scartati' | 'volte'>[]).map((p) => ({ ...p, referti: referti.get(p.id) ?? [], scartati: scartati.get(p.id) ?? [], volte: volte.get(p.id) ?? [] }));
 }
 
-async function verificaCondizione(db: D1Database, personaId: string, m: { area?: string | undefined; origine_id?: string | null | undefined; analita_id?: string | null | undefined }): Promise<string | null> {
+async function verificaCondizione(db: D1Database, personaId: string, m: { area?: string | undefined; origine_id?: string | null | undefined; analita_id?: string | null | undefined; deciso_da?: string | null | undefined }): Promise<string | null> {
   if (m.area !== undefined && !(await areaDellaPersona(db, personaId, m.area))) return 'Area non valida';
   if (m.origine_id && !(await dellaPersona(db, 'eventi', m.origine_id, personaId))) return 'Referto di origine non valido';
   if (m.analita_id && !(await dellaPersona(db, 'analiti', m.analita_id, personaId))) return 'Parametro non valido';
+  if (m.deciso_da && !(await dellaPersona(db, 'medici', m.deciso_da, personaId))) return 'Medico non valido';
   return null;
 }
 
@@ -90,6 +92,27 @@ schede.get('/persone/:id/condizioni', async (c) => {
   await leggiLista(c, acc, 'condizioni', lista.length);
   return c.json(lista);
 });
+
+/** Le istruzioni che creano una diagnosi: le usano la rotta semplice e il racconto di una visita (visite.ts). */
+export function inserisciCondizione(db: D1Database, personaId: string, id: string, m: z.output<typeof NuovaCondizione>): D1PreparedStatement[] {
+  return [
+    db.prepare('INSERT INTO problemi (id, persona_id, nome, area_id, disciplina, dal, stato, tipo_esito, note, font_id, analita_id, certezza, chiedi_dal, risolta_il, deciso_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(id, personaId, m.nome, m.area, m.disciplina, m.dal, m.stato, m.tipo_esito, m.note, m.origine_id, m.analita_id, m.certezza, m.chiedi_dal, m.stato === 'risolto' ? oggiRoma() : null, m.deciso_da),
+    // la visita in cui è stata indicata è il suo primo referto (0024)
+    ...(m.origine_id ? [db.prepare('INSERT INTO problemi_eventi (persona_id, problema_id, evento_id) VALUES (?, ?, ?)').bind(personaId, id, m.origine_id)] : []),
+  ];
+}
+/** «È tornata»: la volta passata resta fra le volte, la diagnosi riapre. Il messaggio d'errore, o le istruzioni. */
+export async function istruzioniTornata(db: D1Database, personaId: string, id: string, dal: string): Promise<{ errore: string; stato: 400 | 409 } | D1PreparedStatement[]> {
+  const p = await db.prepare('SELECT stato, dal, risolta_il FROM problemi WHERE id = ?').bind(id).first<{ stato: string; dal: string; risolta_il: string | null }>();
+  if (p?.stato !== 'risolto') return { errore: 'Può tornare solo una diagnosi risolta', stato: 409 };
+  const al = p.risolta_il ?? oggiRoma();
+  if (dal < al) return { errore: 'È tornata prima di essere passata: controlla le date', stato: 400 };
+  return [
+    db.prepare('INSERT INTO problemi_volte (id, problema_id, persona_id, dal, al) VALUES (?, ?, ?, ?, ?)').bind(nuovoId('pv'), id, personaId, p.dal && p.dal <= al ? p.dal : '', al),
+    db.prepare("UPDATE problemi SET stato = 'attivo', dal = ?, risolta_il = NULL, chiedi_dal = NULL WHERE id = ?").bind(dal, id),
+  ];
+}
 
 schede.post('/persone/:id/condizioni', limiteJson, async (c) => {
   const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
@@ -107,17 +130,14 @@ schede.post('/persone/:id/condizioni', limiteJson, async (c) => {
   }
   const id = nuovoId('cond');
   await c.env.DB.batch([
-    c.env.DB.prepare('INSERT INTO problemi (id, persona_id, nome, area_id, disciplina, dal, stato, tipo_esito, note, font_id, analita_id, certezza, chiedi_dal, risolta_il) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(id, acc.personaId, m.nome, m.area, m.disciplina, m.dal, m.stato, m.tipo_esito, m.note, m.origine_id, m.analita_id, m.certezza, m.chiedi_dal, m.stato === 'risolto' ? oggiRoma() : null),
-    // la visita in cui è stata indicata è il suo primo referto (0024)
-    ...(m.origine_id ? [c.env.DB.prepare('INSERT INTO problemi_eventi (persona_id, problema_id, evento_id) VALUES (?, ?, ?)').bind(acc.personaId, id, m.origine_id)] : []),
+    ...inserisciCondizione(c.env.DB, acc.personaId, id, m),
     voce(c, acc, 'creazione', 'condizioni/' + id),
   ]);
   const [creata] = await caricaCondizioni(c.env.DB, acc.personaId, { soloId: id });
   return c.json(creata, 201);
 });
 
-const COLONNE_CONDIZIONE = { nome: 'nome', area: 'area_id', disciplina: 'disciplina', dal: 'dal', stato: 'stato', tipo_esito: 'tipo_esito', note: 'note', origine_id: 'font_id', analita_id: 'analita_id', certezza: 'certezza', chiedi_dal: 'chiedi_dal' };
+const COLONNE_CONDIZIONE = { nome: 'nome', area: 'area_id', disciplina: 'disciplina', dal: 'dal', stato: 'stato', tipo_esito: 'tipo_esito', note: 'note', origine_id: 'font_id', analita_id: 'analita_id', certezza: 'certezza', chiedi_dal: 'chiedi_dal', deciso_da: 'deciso_da' };
 
 schede.patch('/condizioni/:id', limiteJson, async (c) => {
   const id = c.req.param('id');
@@ -151,14 +171,10 @@ schede.post('/condizioni/:id/tornata', limiteJson, async (c) => {
   if (acc instanceof Response) return acc;
   const d = CondizioneTornata.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
-  const p = await c.env.DB.prepare('SELECT stato, dal, risolta_il FROM problemi WHERE id = ?').bind(id).first<{ stato: string; dal: string; risolta_il: string | null }>();
-  if (p?.stato !== 'risolto') return c.json({ errore: 'Può tornare solo una diagnosi risolta' }, 409);
-  const al = p.risolta_il ?? oggiRoma();
-  const dal = d.data.dal ?? oggiRoma();
-  if (dal < al) return c.json({ errore: 'È tornata prima di essere passata: controlla le date' }, 400);
+  const ist = await istruzioniTornata(c.env.DB, acc.personaId, id, d.data.dal ?? oggiRoma());
+  if (!Array.isArray(ist)) return c.json({ errore: ist.errore }, ist.stato);
   await c.env.DB.batch([
-    c.env.DB.prepare('INSERT INTO problemi_volte (id, problema_id, persona_id, dal, al) VALUES (?, ?, ?, ?, ?)').bind(nuovoId('pv'), id, acc.personaId, p.dal && p.dal <= al ? p.dal : '', al),
-    c.env.DB.prepare("UPDATE problemi SET stato = 'attivo', dal = ?, risolta_il = NULL, chiedi_dal = NULL WHERE id = ?").bind(dal, id),
+    ...ist,
     voce(c, acc, 'modifica', `condizioni/${id}/tornata`),
   ]);
   const [agg] = await caricaCondizioni(c.env.DB, acc.personaId, { soloId: id });
@@ -234,7 +250,7 @@ const COLONNE_MEDICO = Object.fromEntries(CAMPI_MEDICO.map((k) => [k, k]));
 async function caricaMedici(db: D1Database, personaId: string, soloId?: string): Promise<Medico[]> {
   const r = await db.prepare(
     `SELECT m.id, ${CAMPI_MEDICO.map((k) => 'm.' + k).join(', ')},
-            (SELECT COUNT(*) FROM eventi e WHERE e.medico_id = m.id) AS eventi,
+            (SELECT COUNT(*) FROM eventi e WHERE e.medico_id = m.id OR EXISTS (SELECT 1 FROM eventi_medici x WHERE x.evento_id = e.id AND x.medico_id = m.id)) AS eventi,
             (SELECT COUNT(*) FROM scadenze s WHERE s.medico_id = m.id) AS impegni
      FROM medici m WHERE m.persona_id = ?${soloId ? ' AND m.id = ?' : ''} ORDER BY m.nome, m.id`,
   ).bind(...(soloId ? [personaId, soloId] : [personaId])).all<Medico>();
@@ -249,6 +265,10 @@ schede.get('/persone/:id/medici', async (c) => {
   return c.json(lista);
 });
 
+export const inserisciMedico = (db: D1Database, personaId: string, id: string, m: z.output<typeof NuovoMedico>) =>
+  db.prepare(`INSERT INTO medici (id, persona_id, ${CAMPI_MEDICO.join(', ')}) VALUES (?, ?, ${CAMPI_MEDICO.map(() => '?').join(', ')})`)
+    .bind(id, personaId, ...CAMPI_MEDICO.map((k) => m[k]));
+
 schede.post('/persone/:id/medici', limiteJson, async (c) => {
   const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
   if (acc instanceof Response) return acc;
@@ -256,8 +276,7 @@ schede.post('/persone/:id/medici', limiteJson, async (c) => {
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const id = nuovoId('med');
   await c.env.DB.batch([
-    c.env.DB.prepare(`INSERT INTO medici (id, persona_id, ${CAMPI_MEDICO.join(', ')}) VALUES (?, ?, ${CAMPI_MEDICO.map(() => '?').join(', ')})`)
-      .bind(id, acc.personaId, ...CAMPI_MEDICO.map((k) => d.data[k])),
+    inserisciMedico(c.env.DB, acc.personaId, id, d.data),
     voce(c, acc, 'creazione', 'medici/' + id),
   ]);
   const [creato] = await caricaMedici(c.env.DB, acc.personaId, id);

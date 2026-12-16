@@ -215,10 +215,13 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
       <DoveSta e={e} c={c} nasceDa={nasceDa} nati={[...n.figli, ...n.prescritti]} perc={perc ? { id: perc.radice.id, nome: nomeDi(perc, d) } : null}
         cambia={puoScrivere ? () => setFoglio('nasce') : null} />
       <CosaManca voci={manca} />
-      {visita && (e.dove || chi) && (
+      {((visita && (e.dove || chi)) || e.accompagna || e.canale || e.indirizzo || e.telefono || e.codice || e.altri_medici.length > 0) && (
         <section className="im-sez"><h3>Chi e dove{puoScrivere && <button type="button" className="im-mod-t" onClick={() => setFoglio('quando')}>cambia</button>}</h3>
           {chi && <Riga ico="🩺" tit={chi} sotto={medico?.specialita || undefined} />}
-          {e.dove && <Riga ico="🏥" tit={e.dove} />}
+          {e.altri_medici.map((id) => d.medici.find((m) => m.id === id)).map((m) => m && <Riga key={m.id} ico="🩺" tit={m.nome} sotto={m.specialita || undefined} />)}
+          {(e.dove || e.canale || e.indirizzo) && <Riga ico="🏥" tit={e.dove || e.indirizzo || 'Dove'} sotto={[e.canale === 'privato' ? 'privato' : e.canale === 'pubblico' ? 'servizio sanitario' : '', e.dove ? e.indirizzo : ''].filter(Boolean).join(' · ') || undefined} />}
+          {(e.telefono || e.codice) && <Riga ico="📞" tit={e.telefono || 'Prenotazione'} sotto={e.codice ? `codice ${e.codice}` : undefined} />}
+          {e.accompagna && <Riga ico="🙋" tit={e.accompagna} sotto="chi ha accompagnato" />}
         </section>)}
 
       {adesso && <div className={`im-adesso ${adesso.cl}`}>
