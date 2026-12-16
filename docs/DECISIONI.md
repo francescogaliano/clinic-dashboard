@@ -62,6 +62,8 @@ con «(sostituisce …)».
 | 16/12/2026 | I percorsi guidati e il ＋ nuovo valgono **in tutti gli ambienti**; i moduli e l'elenco di prima sono tolti | via di Francesco: «si porta tutto in produzione» | tenere due strade (una per dev, una per prod) | `Modulo.tsx`, `cose.ts` |
 | 16/12/2026 | **Cosa portare si sceglie dall'archivio** (referti, esami, visite di altri medici, documenti, andamenti, elenco delle medicine), non si scrive; l'app propone e dice il perché, non sceglie. «Da sapere» con sei caselle diventa «Prepararsi», con le sole domande che servono a quel tipo di impegno | Francesco: «le cose da portare oltre ad una lista possono essere esami, risultati di altre visite, referti, documenti… mettendoci nei panni di chi utilizza lo strumento»; il giorno della visita tutto si apre dal telefono | tenere il testo libero; collegare da soli le righe scritte a mano (si propone «è questa?») | `0043_cartellina.sql`, `cartellina.ts`, `Prepararsi.tsx` |
 | 16/12/2026 | **Un impegno si chiude da una domanda sola, «Com'è andata?»**: fatta (quel giorno o un altro), già scritta, rimandata, non si farà più; poi si racconta subito, precompilata, o si segna e basta | prima «fatto», «sposta la data» e «non si farà» erano in posti diversi, e dopo «fatto» si riscriveva tutto | fogli separati; «Segna fatto oggi» con un tocco (metteva il giorno sbagliato) | `Andata.tsx` |
+| 16/12/2026 | «Apri e cambia» usa le stesse schermate dell'inserimento, già compilate; documento, valore, diagnosi, medico, apparecchio e profilo sono percorsi a una domanda per volta | chi inserisce e chi corregge fa lo stesso gesto: due interfacce per la stessa cosa confondono e si disallineano (scartato: tenere anche i moduli con tutti i campi) | `APassi.tsx`, `CambiaPassi.tsx` |
+| 16/12/2026 | Cambiando una risposta si salva solo quella: il nome del medico com'è sul referto resta finché non si cambia il medico | una correzione dell'ora non deve riscrivere altro | `CambiaPassi.tsx` |
 
 ## Accesso e famiglie
 
@@ -111,6 +113,7 @@ con «(sostituisce …)».
 | Tema | Stato |
 |---|---|
 | Email: passare da Resend a Cloudflare Email Sending | 15/12: **per ora si resta su Resend** (Francesco: non è urgente). Si riprende prima di aprire a molti utenti; nelle email restano solo codici e avvisi senza nomi |
+| Doppioni se si perde la risposta del server (rete che cade dopo il salvataggio) | 16/12: il messaggio avvisa di controllare prima di riprovare; la protezione piena (una chiave per ogni invio) chiede una migrazione, da decidere |
 | Decesso della persona assistita (12 mesi ai familiari) | al legale; non implementato |
 | Testi legali | pubblicati il 15/12 (`beta-2026-12`), app allineata il 15/12 (doc 25) |
 | Revisione legale, DPO | ultima cosa, prima di aprire a molti |

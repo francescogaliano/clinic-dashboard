@@ -3122,3 +3122,14 @@ button.dc-r{cursor:pointer}
 .pr-t small{display:block; font-size:13px; color:var(--ink-3); line-height:1.35}
 .pr-r em{flex:none; font-style:normal; font-size:13.5px; font-weight:600; color:var(--visita)}
 .pr-r.si .pr-t b{color:var(--ink-3)}
+.im.sn > .im-adesso.chiuso{border-left-color:var(--ink-3)}
+/* un numero da scrivere grande, con la sua unità accanto */
+.pr-num .pr-num-c{display:flex; align-items:center; gap:12px}
+.pr-num input{flex:1; min-width:0; font-size:26px; font-weight:600; font-variant-numeric:tabular-nums; min-height:60px}
+.pr-num em{flex:none; min-width:54px; font-style:normal; color:var(--ink-3)}
+.pr-file{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; width:100%; min-height:190px; border:2px dashed var(--visita); border-radius:18px; background:color-mix(in srgb, var(--visita) 7%, var(--panel)); color:var(--ink); cursor:pointer}
+.pr-file span{font-size:40px}
+.pr-file b{font-size:17px}
+.pr-file small{color:var(--ink-3); font-size:13.5px}
+/* dentro un foglio le righe non toccano i bordi */
+.im.sn .ap-foglio-c .im-r{padding-left:18px; padding-right:18px}

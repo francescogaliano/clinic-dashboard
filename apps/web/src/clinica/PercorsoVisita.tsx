@@ -68,7 +68,7 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
   const [cosa, idDa] = [richiesta.cosa.split(':')[0]!, richiesta.cosa.split(':')[1]];
   const daEvento = idDa ? d.eventi.find((e) => e.id === idDa) ?? null : null;
   const imp = richiesta.impegno ? d.agenda.find((a) => a.id === richiesta.impegno) ?? null : null;
-  const partenza = useMemo<Bozza>(() => ({ ...bozzaVuota(), ...(imp ? { tit: imp.tit, chiude: [imp.id], medici: imp.medico_id ? [imp.medico_id] : [], dove: imp.dove, canale: imp.canale, indirizzo: imp.indirizzo, telefono: imp.telefono, codice: imp.codice,
+  const partenza = useMemo<Bozza>(() => ({ ...bozzaVuota(), ...(daEvento && richiesta.anche?.length ? { nasce: [daEvento.id, ...richiesta.anche] } : {}), ...(imp ? { tit: imp.tit, chiude: [imp.id], medici: imp.medico_id ? [imp.medico_id] : [], dove: imp.dove, canale: imp.canale, indirizzo: imp.indirizzo, telefono: imp.telefono, codice: imp.codice,
       ora: imp.data === richiesta.giorno ? imp.ora : '', ...(imp.accompagna ? (nomeIo && imp.accompagna === nomeIo ? { conChi: 'me' as const } : { conChi: 'altro' as const, accompagna: imp.accompagna }) : {}) } : {}), genere: cosa.startsWith('fatta-') ? cosa.slice(6) as Genere : cosa === 'visita' ? 'visita' : cosa === 'sentito' ? 'sentito' : '',
     ...(richiesta.giorno && richiesta.giorno <= oggi ? (richiesta.giorno === oggi ? { quandoK: 'oggi' as const } : { quandoK: 'altro' as const, data: richiesta.giorno }) : {}) }), [cosa, richiesta.giorno, richiesta.impegno, oggi]); // eslint-disable-line react-hooks/exhaustive-deps
   const [b, setB] = useState<Bozza>(partenza);
@@ -76,7 +76,7 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
   /** dalla linea si comincia da qui: è già successo, o c'è da fare? */
   const [tempo, setTempo] = useState<'' | 'fatto' | 'dafare'>(richiesta.tempo === 'fatto' || richiesta.tempo === 'dafare' ? richiesta.tempo : (cosa === 'racconta' ? '' : 'fatto'));
   /** a un altro modulo, sapendo tornare a questa stessa scelta */
-  const cambia = (r: Parameters<typeof senzaRitorno>[0]) => (passaA ? passaA(r, { ...richiesta, ...(cosa === 'racconta' && tempo ? { tempo } : {}) }) : senzaRitorno(r));
+  const cambia = (r0: Parameters<typeof senzaRitorno>[0]) => { const r = richiesta.anche && !r0.anche ? { ...r0, anche: richiesta.anche } : r0; return passaA ? passaA(r, { ...richiesta, ...(cosa === 'racconta' && tempo ? { tempo } : {}) }) : senzaRitorno(r); };
   const passoMedicina = useRef<(() => boolean) | null>(null);
   const [passo, setPasso] = useState<PassoK>(!imp ? 'cosa' : imp.medico_id ? 'detto' : 'chi');
   const [visti, setVisti] = useState<ReadonlySet<PassoK>>(new Set());

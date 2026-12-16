@@ -7,27 +7,22 @@ import { chiedi } from './Conferma';
 import { useRef, useState, type ReactNode } from 'react';
 import { azioni } from './dati';
 import { FoglioBasso } from './Telefono';
-import { FoglioPrenotato } from './Impegno';
-import { FoglioQuando } from './Evento';
 import { useTieniPremuto } from './premuto';
 import type { Comuni } from './Quadro';
 
 export type QualeCosa = { tipo: 'evento' | 'impegno'; id: string };
 
 export function MenuCosa({ cosa, c, chiudi }: { cosa: QualeCosa; c: Comuni; chiudi: () => void }) {
-  const [foglio, setFoglio] = useState<'quando' | null>(null);
   const ev = cosa.tipo === 'evento' ? c.d.eventi.find((x) => x.id === cosa.id) : null;
   const s = cosa.tipo === 'impegno' ? c.d.agenda.find((x) => x.id === cosa.id) : null;
   if (!ev && !s) return null;
   const tit = (ev ? ev.tit : s!.tit) || 'Questa cosa';
   const fai = (p: Promise<unknown>) => { chiudi(); void c.esegui(p); };
   const apri = () => { chiudi(); c.vai(ev ? 'storia' : 'agenda', cosa.id); };
-  if (foglio && s) return <FoglioPrenotato s={s} c={c} chiudi={chiudi} />;
-  if (foglio && ev) return <FoglioQuando e={ev} c={c} chiudi={chiudi} />;
   const voci: { ico: string; t: string; s?: string; f: () => void; rosso?: boolean }[] = [
     { ico: '›', t: 'Apri', s: 'tutto quello che c’è', f: apri },
     ...(c.puoScrivere ? [
-      { ico: '✎', t: 'Quando e dove', s: s ? 'prenotato o da prenotare, giorno, posto' : 'giorno, posto, medico', f: () => setFoglio('quando') },
+      { ico: '✎', t: 'Quando e dove', s: s ? 'prenotato o da prenotare, giorno, posto' : 'giorno, posto, medico', f: () => { chiudi(); c.modifica(s ? 'agenda:quando' : 'eventi:quando', cosa.id); } },
       ...(s && !s.fatto ? [{ ico: '✓', t: 'Com’è andata?', s: 'fatta, rimandata, non si farà più', f: () => { chiudi(); c.nuovo(`andata:${s.id}`); } }] : []),
       ...(ev ? [{ ico: '↩', t: ev.tipo === 'visita' ? 'Non è stata fatta' : 'Non è stato fatto', s: 'torna da fare, in agenda',
         f: () => { void chiedi('Torna da fare?', `«${tit}» torna da fare in agenda: la registrazione si toglie dall'archivio.`, { si: 'Sì, torna da fare' }).then((ok) => { if (ok) fai(azioni.daFare(ev.id)); }); } }] : []),

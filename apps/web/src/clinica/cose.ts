@@ -37,17 +37,19 @@ export const percorsoPer = (tempo: 'fatto' | 'dafare', k: string, da?: string | 
   return `dafare-${k}${c}`;
 };
 
-/** Le porte di prima (＋ aggiungi in Agenda, «Cosa viene dopo?», «C'è un controllo») portano agli stessi percorsi guidati. */
-export function portaA(cosa: string): { cosa: string; tempo?: 'dafare' } | null {
+/** Le porte di prima (＋ aggiungi in Agenda, «Cosa viene dopo?», «Riunisci») portano agli stessi percorsi guidati. Con più passi, `anche` sono le altre origini. */
+export function portaA(cosa: string): { cosa: string; tempo?: 'dafare'; anche?: string[] } | null {
   if (cosa === 'agenda') return { cosa: 'scegli', tempo: 'dafare' };
   if (cosa.startsWith('agenda:da:')) return { cosa: `racconta:${cosa.slice(10)}`, tempo: 'dafare' };
-  const n = /^nasce:([a-z-]+):([^,]+)$/.exec(cosa);
+  if (cosa.startsWith('agenda:per:')) return { cosa: `primadopo:${cosa.slice(11)}:prima` };
+  const n = /^nasce:([a-z-]+):(.+)$/.exec(cosa);
   if (!n) return null;
-  const [, che, id] = n as unknown as [string, string, string];
+  const che = n[1]!, [id = '', ...altri] = n[2]!.split(',').filter(Boolean), anche = altri.length ? { anche: altri } : {};
+  /* una medicina nasce da un passo solo (il primo scelto) */
   if (che === 'farmaco') return { cosa: `farmaci:da:${id}` };
   const dafare = /^agenda-(visita|esame|imaging|sentire|promemoria)$/.exec(che)?.[1];
-  if (dafare) return { cosa: percorsoPer('dafare', dafare === 'sentire' ? 'sentito' : dafare, id) };
-  if (che.startsWith('sentito')) return { cosa: percorsoPer('fatto', 'sentito', id) };
-  if (che === 'evento') return { cosa: percorsoPer('fatto', 'visita', id) };
-  return ['visita', 'esame', 'imaging', 'nota'].includes(che) ? { cosa: percorsoPer('fatto', che, id) } : null;
+  if (dafare) return { cosa: percorsoPer('dafare', dafare === 'sentire' ? 'sentito' : dafare, id), ...anche };
+  if (che.startsWith('sentito')) return { cosa: percorsoPer('fatto', 'sentito', id), ...anche };
+  if (che === 'evento') return { cosa: percorsoPer('fatto', 'visita', id), ...anche };
+  return ['visita', 'esame', 'imaging', 'nota'].includes(che) ? { cosa: percorsoPer('fatto', che, id), ...anche } : null;
 }

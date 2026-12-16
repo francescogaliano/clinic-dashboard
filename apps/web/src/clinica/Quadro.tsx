@@ -17,18 +17,17 @@ import { Scambia } from './Scambia';
 import { api, messaggio } from '../api';
 import { mappaAree, cortoEv } from './comuni';
 import { ritornoAperto } from './ritorno';
-import { azioni, caricaTutto, type Dati } from './dati';
+import { caricaTutto, type Dati } from './dati';
 import { caricaDemo, demoDisponibile } from './demo';
 import { Oggi } from './Oggi';
 import { CondizionePagina, QuadroPagina, RiepilogoPagina, bandaCondizione } from './QuadroClinico';
-import { DettaglioEvento, Storia } from './Storia';
+import { Storia } from './Storia';
 import { Valori } from './Valori';
 import { Cure } from './Cure';
-import { DettaglioImpegno } from './Agenda';
 import { Ricerca } from './Ricerca';
 import { Modulo, type Richiesta } from './Modulo';
 import { Pannello, chiaveVoce, type Banda, type Voce } from './Pannello';
-import { SchedaImpegno, TIPI_SCHEDA, bandaImpegno } from './Impegno';
+import { SchedaImpegno, bandaImpegno } from './Impegno';
 import { SchedaEvento, bandaEvento } from './Evento';
 import { DiarioPagina } from './Diario';
 import { FarmacoPagina, bandaFarmaco } from './Cure';
@@ -342,7 +341,7 @@ function testaVoce(v: Voce | null, c: Comuni): { titolo: string; sotto?: string;
   const d = c.d;
   if (!v) return { titolo: '' };
   if (v.cosa === 'impegno') { const s = trovaImpegno(d, v.id); if (s) return bandaImpegno(s, c); }
-  if (v.cosa === 'evento') { const e = d.eventi.find((x) => x.id === v.id); if (e && TIPI_SCHEDA.includes(e.tipo)) return bandaEvento(e, c); return { titolo: e ? `${TIPI_EVENTO[e.tipo]?.eti ?? 'Evento'} · ${cortoEv(e)}` : 'Evento' }; }
+  if (v.cosa === 'evento') { const e = d.eventi.find((x) => x.id === v.id); return e ? bandaEvento(e, c) : { titolo: 'Non c’è più' }; }
   if (v.cosa === 'impegno') { const s = trovaImpegno(d, v.id); return { titolo: s ? `${TIPI_EVENTO[s.tipo]?.eti ?? 'Impegno'} · ${s.non_si_fa ? 'non si farà' : s.fatto ? 'fatto' : s.data ? cortoEv(s) : 'da prenotare'}` : 'Impegno' }; }
   const nomeP = d.nomiPercorso.get(v.id) ?? d.eventi.find((x) => x.id === v.id)?.tit ?? '';
   if (v.cosa === 'percorso') {
@@ -375,7 +374,7 @@ function ViaChiude({ chiudi }: { chiudi: () => void }) {
 
 function ContenutoVoce({ v, c, chiudi }: { v: Voce; c: Comuni; chiudi: () => void }) {
   const via = <ViaChiude chiudi={chiudi} />;
-  if (v.cosa === 'evento') { const e = c.d.eventi.find((x) => x.id === v.id); if (e && TIPI_SCHEDA.includes(e.tipo)) return <SchedaEvento e={e} c={c} />; return e ? <DettaglioEvento e={e} c={c} chiudi={chiudi} /> : via; }
+  if (v.cosa === 'evento') { const e = c.d.eventi.find((x) => x.id === v.id); return e ? <SchedaEvento e={e} c={c} /> : via; }
   if (v.cosa === 'impegno') { const s = trovaImpegno(c.d, v.id); return s ? <SchedaImpegno s={s} c={c} chiudiFoglio={chiudi} /> : via; }
   if (v.cosa === 'percorso') return <PercorsoPagina c={c} radice={v.id} chiudi={chiudi} nelPannello />;
   if (v.cosa === 'collega') return <CollegaPercorso c={c} radice={v.id} chiudi={chiudi} />;

@@ -4,39 +4,32 @@
  * referto che non arriverà, anche l'esame lo segna, e c'è UNA domanda sola su cosa fare adesso
  * (chiederne una copia, rifare l'esame, niente): crea solo cose che l'app sa già gestire.
  */
-import { useState, type CSSProperties } from 'react';
+import { type CSSProperties } from 'react';
 import type { Impegno } from '@quadro/shared';
-import { TIPI_EVENTO, corto, oggiIso, cortoEv, delEv, ilEv } from './comuni';
+import { TIPI_EVENTO, corto, ilEv } from './comuni';
 import { azioni } from './dati';
-import { messaggio } from '../api';
 import type { Comuni } from './Quadro';
-import { FoglioBasso } from './Telefono';
+import { chiedi } from './Conferma';
+import { nomeDi, percorsi, percorsoDi } from './Percorsi';
+import { daFare, DoveSta, Fondo, nodoEvento } from './Scheda';
 
 export const MOTIVO_ETI: Record<string, string> = {
   referto_perso: 'Il referto non arriverà', non_serve: 'Il medico ha detto che non serve più', deciso: 'Abbiamo deciso di non farlo', altro: 'Altro',
 };
-const piu = (n: number) => { const t = new Date(`${oggiIso()}T12:00:00`); t.setDate(t.getDate() + n); return t.toISOString().slice(0, 10); };
-
-/** L'esame da cui nasce il ritiro del referto (se c'è): l'origine, se è un esame o un'immagine. */
-const esameDi = (s: Impegno, c: Comuni) => {
-  const e = s.origine_id ? c.d.eventi.find((x) => x.id === s.origine_id) : undefined;
-  return e && (e.tipo === 'esame' || e.tipo === 'imaging') ? e : undefined;
-};
 
 /** Il pannello di un impegno chiuso come «non si farà»: il motivo, chi e quando, e la strada per tornare indietro. */
 export function SchedaNonSiFa({ s, c }: { s: Impegno; c: Comuni }) {
+  const { d, vai, puoScrivere } = c;
   const t = TIPI_EVENTO[s.tipo] ?? TIPI_EVENTO.altro!;
-  const origine = s.origine_id ? c.d.eventi.find((e) => e.id === s.origine_id) : undefined;
+  const origine = s.origine_id ? d.eventi.find((e) => e.id === s.origine_id) : undefined;
+  const p = origine ? percorsoDi(percorsi(d)).get(origine.id) : undefined;
   return (
-    <div className="im" style={{ ['--t' as string]: t.colore } as CSSProperties}>
-      <section className="ns-card">
-        <div className="ns-testa"><span aria-hidden="true">⊘</span><b>Non si farà</b><small>segnato il {corto(s.non_si_fa!)}</small></div>
-        <p className="ns-motivo">{MOTIVO_ETI[s.non_si_fa_motivo] ?? 'Non si farà'}{s.non_si_fa_nota && <> · «{s.non_si_fa_nota}»</>}</p>
-        <p className="ns-nota">Non compare più in Oggi né fra le cose da fare. Prima era {s.data ? `prenotato ${ilEv(s)}` : s.entro ? `da prenotare entro il ${corto(s.entro)}` : 'da fare'}.</p>
-        {c.puoScrivere && <button type="button" className="ns-salva" onClick={() => void c.esegui(azioni.siFa(s.id))}>↩ Rimettilo da fare</button>}
-      </section>
-      {origine && <button type="button" className="ns-orig" onClick={() => c.vai('storia', origine.id)}>Nasce da «{origine.tit || TIPI_EVENTO[origine.tipo]?.eti}», {cortoEv(origine)} ›</button>}
-      {c.puoScrivere && <button type="button" className="tf-link im-tutto" onClick={() => c.modifica('agenda', s.id)}>Inserito per errore? Apri il modulo completo per eliminarlo</button>}
+    <div className="im sn" style={{ ['--t' as string]: t.colore } as CSSProperties}>
+      <div className="im-adesso chiuso"><small>Adesso</small><b>{MOTIVO_ETI[s.non_si_fa_motivo] ?? 'Non si farà'}</b><span>segnato il {corto(s.non_si_fa!)} · prima era {s.data ? `prenotato ${ilEv(s)}` : daFare(s)}</span>
+        {puoScrivere && <button type="button" className="im-btn" onClick={() => void c.esegui(azioni.siFa(s.id))}>↩ Rimettilo da fare</button>}</div>
+      <DoveSta perc={p ? { nome: nomeDi(p, d), apri: () => vai('percorso', p.radice.id) } : null} prima={origine ? [nodoEvento(origine, c)] : []} qui={{ t: s.tit, s: 'non si farà', ico: '⊘', col: 'var(--nota)', futuro: true }} dopo={[]} cambia={null} vuoto="non nasceva da nessun passo" />
+      {s.non_si_fa_nota && <section className="im-sez"><h3>Perché</h3><p className="ev-testo">{s.non_si_fa_nota}</p></section>}
+      {puoScrivere && <Fondo><button type="button" className="sn-sec" onClick={() => { void chiedi(`Eliminare «${s.tit}»?`, 'Solo se è stata inserita per errore. La trovi per 30 giorni nel cestino.', { si: 'Elimina', rosso: true }).then((ok) => { if (ok) void c.esegui(azioni.elimina('agenda', s.id)); }); }}>Inserito per errore? Eliminalo</button></Fondo>}
     </div>
   );
 }

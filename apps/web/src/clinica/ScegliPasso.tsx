@@ -63,22 +63,6 @@ function percorsoDi(k: string, d: Dati, tutti: Percorso[]) {
   return ev ? tutti.find((p) => p.membri.some((m) => m.ev.id === ev)) : undefined;
 }
 
-/** La riga del modulo: dice cosa è (visita, medico, percorso), con «cambia». */
-export function RigaPasso({ val, d, aree, ctx, cambia, titolo }: { val: string | null; d: Dati; aree: Aree; ctx: Contesto; cambia: (k: string | null) => void; titolo: string }) {
-  const [apri, setApri] = useState(false);
-  const v = voceDi(val, d);
-  const p = val ? percorsoDi(val, d, percorsi(d)) : undefined;
-  return <>
-    <button type="button" className={`sp-riga${v ? '' : ' vuota'}`} onClick={() => setApri(true)} aria-label={`${titolo}: ${v ? v.tit : 'nessuna'}`}>
-      {v ? <><Tile v={v} />
-        <span className="sp-t"><b>{v.tit}</b><small>{v.sotto}{p && p.membri.length > 1 ? <> · percorso <em style={{ color: aree.colore(p.radice.aree[0]) }}>{nomeDi(p, d)}</em></> : null}</small></span>
-        <span className="sp-az">cambia</span></>
-        : <><span className="sp-t"><b>{ctx.nessuna ?? 'Nessuna'}</b><small>tocca per sceglierla dai percorsi</small></span><span className="sp-az">scegli</span></>}
-    </button>
-    {apri && <FoglioPasso d={d} aree={aree} ctx={ctx} val={val} titolo={titolo} chiudi={() => setApri(false)} scegli={(k) => { cambia(k); setApri(false); }} />}
-  </>;
-}
-
 export function FoglioPasso({ d, aree, ctx, val, titolo, chiudi, scegli, conferma }: {
   d: Dati; aree: Aree; ctx: Contesto; val: string | null; titolo: string; chiudi: () => void; scegli: (k: string | null) => void;
   /** il testo del pulsante finale (per «Unisci con»: «Unisci») */

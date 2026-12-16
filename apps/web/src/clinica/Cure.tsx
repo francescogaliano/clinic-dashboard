@@ -221,7 +221,7 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
   const manca: Voce[] = puoScrivere && !f.sospeso ? [
     { ico: '🏷️', t: 'Per quale diagnosi', s: 'o «non lo so»: lo chiedi al medico', ok: Boolean(f.condizione_id || f.condizione_da_chiedere), az: ['Scegli', () => vaiAParte(`perq-${f.id}`)], col: 'var(--diagnosi)' },
     { ico: '📦', t: 'Quante ce ne sono', s: 'conta le confezioni: ti avvisa quando finiscono', ok: f.scorta_quantita !== null, az: ['＋ Conta', () => setConta(true)], col: 'var(--terapia)' },
-    { ico: '🩺', t: 'Chi l’ha prescritta', s: 'la visita da cui nasce', ok: Boolean(origine), az: ['＋ Visita', () => modifica('farmaci', f.id)], col: 'var(--visita)' },
+    { ico: '🩺', t: 'Chi l’ha prescritta', s: 'la visita da cui nasce', ok: Boolean(origine), az: ['＋ Visita', () => modifica('farmaci:chi', f.id)], col: 'var(--visita)' },
   ] : [];
   return (
     <div className="im md sn" style={{ ['--t' as string]: 'var(--terapia)' }}>
@@ -266,7 +266,7 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
 
       {bassa && <div className="im-adesso"><small>Prossima mossa</small><b>Restano {aut} {aut === 1 ? 'giorno' : 'giorni'}: serve una nuova confezione</b>
         <span>se serve la ricetta, chiedila al medico per tempo</span>
-        {puoScrivere && <button type="button" className="im-btn" onClick={() => modifica('farmaci', f.id)}>Ho ricomprato: aggiorna la scorta</button>}</div>}
+        {puoScrivere && <button type="button" className="im-btn" onClick={() => modifica('farmaci:scorta', f.id)}>Ho ricomprato: aggiorna la scorta</button>}</div>}
 
       {/* le due azioni che servono davvero, in vista (prova del 13/12: «ha smesso» era un link in fondo) */}
       {puoScrivere && !f.sospeso && <div className="md-azioni">

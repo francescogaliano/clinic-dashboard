@@ -88,7 +88,9 @@ const prove = dietro.filter((e) => e.tipo === x.tipo);
   if (medicoOVisita(x.tipo)) {
     const sei = new Date(`${oggi}T12:00:00Z`); sei.setUTCDate(sei.getUTCDate() - 180); const da = sei.toISOString().slice(0, 10);
     const casa = new Map<string, number>();
-    for (const m of d.misure) if (!m.evento_id && m.data >= da && m.data <= oggi) casa.set(m.analita_id, (casa.get(m.analita_id) ?? 0) + 1);
+    /* «Un valore» salva la misura con la sua nota («Misura: …»): è fatta a casa anche quella */
+    const note = new Set(d.eventi.filter((e) => e.tipo === 'nota').map((e) => e.id));
+    for (const m of d.misure) if ((!m.evento_id || note.has(m.evento_id)) && m.data >= da && m.data <= oggi) casa.set(m.analita_id, (casa.get(m.analita_id) ?? 0) + 1);
     metti('valori', 'Come vanno i valori', d.analiti.filter((a) => a.seguito || (casa.get(a.id) ?? 0) >= 2).map((a) => ({ genere: 'parametro' as const, rif: a.id })));
   }
   if (x.tipo !== 'altro' && x.tipo !== 'certificato') metti('sempre', 'Preparati dall’app', [{ genere: 'medicine', rif: null }, ...(medicoOVisita(x.tipo) ? [{ genere: 'riepilogo' as const, rif: null }] : [])]);

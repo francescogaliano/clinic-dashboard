@@ -29,7 +29,9 @@ describe('un elenco solo di cose da aggiungere', () => {
     expect(portaA('agenda:da:ev_1')).toEqual({ cosa: 'racconta:ev_1', tempo: 'dafare' });
     expect(portaA('nasce:agenda-esame:ev_1')).toEqual({ cosa: 'esame-da:ev_1' });
     expect(portaA('nasce:visita:ev_1')).toEqual({ cosa: 'fatta-visita:ev_1' });
-    expect(portaA('nasce:visita:ev_1,ev_2')).toBeNull();
+    expect(portaA('nasce:visita:ev_1,ev_2')).toEqual({ cosa: 'fatta-visita:ev_1', anche: ['ev_2'] });
+    expect(portaA('nasce:farmaco:ev_1,ev_2')).toEqual({ cosa: 'farmaci:da:ev_1' });
+    expect(portaA('agenda:per:ag_1')).toEqual({ cosa: 'primadopo:ag_1:prima' });
     expect(portaA('agenda:per:s_1')).toBeNull();
   });
 });

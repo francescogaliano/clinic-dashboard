@@ -3,8 +3,6 @@
  * da fissare, fatti. Un impegno che ne prepara un altro nello stesso blocco
  * compare annidato sotto di lui (un solo livello, mai catene).
  */
-import { nomeFatto } from './Impegno';
-import { Modifichi } from './Apri';
 import { CollegatoA } from './Legami';
 import { LinkDoc } from './Documenti';
 import { useEffect, useState } from 'react';
@@ -16,7 +14,7 @@ import { azioni } from './dati';
 import { inBreve } from './cartellina';
 import { impegniAperti } from './Panoramica';
 import { Passaggi, prossimaMossa } from './Passaggi';
-import { Data, FoglioBasso, useTelefono } from './Telefono';
+import { useTelefono } from './Telefono';
 import { coloreDi, nomeDi, percorsi, percorsoDi } from './Percorsi';
 
 export function ics(s: Impegno, d: Comuni['d']) {
@@ -208,10 +206,6 @@ export function Carta({ s, cl, c, figlio = false }: { s: Impegno; cl: string; c:
   const q1 = noData ? <b>da prenotare</b> : <>{cortoEv(s)}{s.ora && ` · ore ${s.ora}`}</>;
   const q2 = noData ? (s.entro ? `entro ${mese(s.entro)} · ${fraQuanto(s.entro)}` : 'quando non indicato') : g < 0 ? `in ritardo di ${-g} gg` : fraQuanto(s.data);
   const parti = [s.dove, medico, s.note].filter(Boolean) as string[];
-  const gruppo = (t: string) => (t === 'esame' || t === 'imaging' ? 'e' : t);
-  // anche le registrazioni che chiudono già un altro impegno (un doppione, o due cose fatte in una volta)
-  const candidati = d.eventi.filter((e) => gg(e.data) >= -60 && gg(e.data) <= 0 && (!['visita', 'esame', 'imaging'].includes(s.tipo) || gruppo(e.tipo) === gruppo(s.tipo)))
-    .sort((a, b) => (a.data < b.data ? 1 : -1)).slice(0, 12);
   return (
     <div id={`imp-${s.id}`} className={`evbox scbox${noData ? ' dafissare' : cl ? ` ${cl}` : ''}`} style={figlio ? { marginLeft: 22 } : undefined}>
       <span className="evbox-band" style={{ background: area ? aree.colore(area) : t.colore }} title={aree.nome(area) || t.eti} />
@@ -271,7 +265,6 @@ export function DettaglioImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni
   const prepara = s.per_id ? d.agenda.find((x) => x.id === s.per_id) : null;
   const preparatoDa = d.agenda.filter((x) => x.per_id === s.id);
   const chiusoCon = s.evento_id ? d.eventi.find((e) => e.id === s.evento_id) : null;
-  const candidati = d.eventi.filter((e) => gg(e.data) >= -60).sort((a, b) => (a.data < b.data ? 1 : -1)).slice(0, 12);
   const Rimando = ({ ico, col, tit, sotto, onClick }: { ico: string; col?: string; tit: string; sotto?: string; onClick: () => void }) => (
     <button className="dt-rim" onClick={onClick} style={{ ['--r' as string]: col ?? 'var(--ink-3)' }}>
       <span className="dt-rim-ico">{ico}</span><span className="dt-rim-t"><b>{tit}</b>{sotto && <small>{sotto}</small>}</span><span className="dt-vai">›</span>

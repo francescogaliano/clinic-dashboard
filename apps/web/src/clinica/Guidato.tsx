@@ -557,7 +557,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
           medico_id: s.medico || null, accompagna: s.accompagna.trim(),
           cartellina: s.cartellina, porta: scriviOggetti(s.portaOgg),
           preparazione: [...s.prep, s.prepAltro.trim()].filter(Boolean).join('\n'),
-          domande: domandeVal.join('\n'), note: s.note.trim(), origine_id: s.origine || null, aree,
+          domande: domandeVal.join('\n'), note: s.note.trim(), origine_id: s.origine || null, ...(s.origine && s.origine === daEvento?.id && richiesta.anche ? { anche_da: richiesta.anche } : {}), aree,
         };
         id = (await una('cosa', () => chiama(Id, `/api/persone/${personaId}/agenda`, post(corpo)))).id;
         if (file) await una('file', () => carica(`/api/agenda/${id}/allegati`, file));
@@ -569,7 +569,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
           accompagna: s.accompagna.trim(), canale: s.canale, indirizzo: s.indirizzo.trim(), telefono: s.telefono.trim(), codice: s.codice.trim(),
           testo: [genere === 'nota' && s.durata ? `Durata: ${s.durata.toLowerCase()}.` : '', s.testo.trim(), genere === 'imaging' && s.link.trim() ? `Immagini: ${s.link.trim()}` : ''].filter(Boolean).join('\n'),
           modalita: genere === 'visita' ? 'presenza' : genere === 'sentito' ? s.modalita || modoDalTitolo(s.tit) : '', aree: aree.length ? aree : passoDopo?.aree.length ? passoDopo.aree : s.diagnosi[0] && genere === 'nota' ? [attive.find((p) => p.id === s.diagnosi[0])?.area ?? ''].filter(Boolean) : [],
-          origine_id: prog[0]?.origine_id ?? (s.origine || null) ?? dopoPasso,
+          origine_id: prog[0]?.origine_id ?? (s.origine || null) ?? dopoPasso, ...(s.origine && s.origine === daEvento?.id && richiesta.anche ? { anche_da: richiesta.anche } : {}),
           ...(ordine.includes('scopo') ? campiScopo(s.sc) : {}),
           /* 0030: cure e diagnosi spuntate restano salvate sulla visita finché non si scrivono (prova caregiver 14/12) */
           da_scrivere: [s.decisioni.includes('cure') && 'cure', s.decisioni.includes('diagnosi') && 'diagnosi'].filter(Boolean).join(' '),

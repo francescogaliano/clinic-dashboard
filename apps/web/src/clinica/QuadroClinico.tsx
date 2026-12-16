@@ -219,7 +219,7 @@ export function CondizionePagina({ p, c }: { p: Condizione; c: Comuni }) {
   const nomeP = x.perc ? d.nomiPercorso.get(x.perc.radice.id) ?? x.perc.radice.tit : '';
   const segui = (analita: string | null) => void esegui(azioni.modifica('condizioni', p.id, { analita_id: analita }));
   const manca: Voce[] = puoScrivere && p.stato !== 'risolto' ? [
-    { ico: '🩺', t: 'Da quale visita', s: 'dove il medico l’ha detta', ok: Boolean(origine), az: ['＋ Visita', () => modifica('condizioni', p.id)], col: 'var(--visita)' },
+    { ico: '🩺', t: 'Da quale visita', s: 'dove il medico l’ha detta', ok: Boolean(origine), az: ['＋ Visita', () => modifica('condizioni:chi', p.id)], col: 'var(--visita)' },
     { ico: '💊', t: 'Le cure', s: x.propCure.length ? `${x.propCure.length} da confermare qui sotto` : 'le medicine che prende per questa diagnosi', ok: x.cure.length > 0, az: null, col: 'var(--terapia)' },
     { ico: '📄', t: 'I referti', s: x.propRef.length ? `${x.propRef.length} da confermare qui sotto` : 'visite ed esami che la riguardano', ok: x.referti.length > 0, az: null, col: 'var(--esame)' },
   ] : [];

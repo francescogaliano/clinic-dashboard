@@ -3,18 +3,15 @@
  * cartaScadenza, _catenaEvento) con le terapie come barre sotto l'asse.
  */
 import { inBreve } from './cartellina';
-import { PassoEsito, esitoAtteso } from './Esito';
 import { useEffect, useState } from 'react';
-import { ICONE_MODALITA, NOMI_MODALITA, type Evento, type Impegno } from '@quadro/shared';
-import { TIPI_EVENTO, corto, gg, giorno, mappaAree, type Aree, oggiIso, cortoEv, delEv, ilEv } from './comuni';
+import { type Evento, type Impegno } from '@quadro/shared';
+import { TIPI_EVENTO, corto, gg, giorno, mappaAree, type Aree, oggiIso, cortoEv, delEv } from './comuni';
 import { FoglioPasso } from './ScegliPasso';
 import { chiedi as chiediConferma } from './Conferma';
 import type { Comuni } from './Quadro';
 import { azioni, type Dati } from './dati';
-import { nomeDi, percorsi, percorsoDi } from './Percorsi';
-import { CollegaPercorso, PercorsiElenco, PercorsoPagina, passiDi } from './Cammino';
+import { CollegaPercorso, PercorsiElenco, PercorsoPagina } from './Cammino';
 import { AgendaRighe } from './Agenda';
-import { CollegatoA, RichiestoDa, ValoriRichiesti } from './Legami';
 import { Esami } from './Esami';
 import { Documenti, LinkDoc } from './Documenti';
 import { Corsie, FiloTelefono } from './Timeline';
@@ -241,90 +238,6 @@ export function CartaEvento({ e, aperta, apri, aree, d, vai, modifica, esegui, p
         {puoScrivere && esegui && <Legami e={e} d={d} esegui={esegui} />}
       </div>
     </article>
-  );
-}
-
-/* ------------------------------------------------------------------ dettaglio
-   La scheda di un evento nel foglio sopra la pagina: testata con tipo, data e titolo; poi sezioni
-   con un'etichetta ciascuna (cosa è successo, documenti, valori, da dove viene, cosa ne è nato);
-   le azioni in fondo. Ogni rimando apre un altro dettaglio nello stesso foglio. */
-export function DettaglioEvento({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi: () => void }) {
-  const { d, aree, vai, modifica, esegui, puoScrivere } = c;
-  const t = TIPI_EVENTO[e.tipo] ?? TIPI_EVENTO.nota!;
-  const medico = e.medico_id ? d.medici.find((m) => m.id === e.medico_id) : null;
-  const valori = d.misure.filter((m) => m.evento_id === e.id);
-  const padre = e.origine_id ? d.eventi.find((x) => x.id === e.origine_id) : null;
-  const figli = d.eventi.filter((x) => x.origine_id === e.id || x.anche_da.includes(e.id)).sort((a, b) => (a.data < b.data ? -1 : 1));
-  const prescritti = d.agenda.filter((x) => (x.origine_id === e.id || x.anche_da.includes(e.id)) && !x.evento_id);
-  const terapie = d.farmaci.filter((f) => f.origine_id === e.id);
-  const condizioni = d.condizioni.filter((x) => x.origine_id === e.id);
-  const ancheDa = e.anche_da.map((id) => d.eventi.find((x) => x.id === id)).filter((x): x is Evento => Boolean(x));
-  const chiuso = d.agenda.find((x) => x.evento_id === e.id);
-  const perc = percorsoDi(percorsi(d)).get(e.id);
-  const attesa = esitoAtteso(e, d);
-  /* un esame (o un'immagine) con origini: «Richiesto da», con cosa chiedeva ogni medico */
-  const richiesto = (e.tipo === 'esame' || e.tipo === 'imaging') && (padre || ancheDa.length > 0);
-  const conRichieste = d.richieste.some((r) => r.evento_id === e.id);
-  const nelPercorso = perc && (perc.membri.length > 1 || perc.attesa.length > 0) ? perc : null;
-  const passiTot = nelPercorso ? (({ eventi, aperti }) => eventi.length + aperti.length)(passiDi(nelPercorso, d)) : 0;
-  const Rimando = ({ ico, col, tit, sotto, onClick, tratteggio }: { ico: string; col?: string; tit: string; sotto?: string; onClick: () => void; tratteggio?: boolean }) => (
-    <button className={`dt-rim${tratteggio ? ' fut' : ''}`} onClick={onClick} style={{ ['--r' as string]: col ?? 'var(--ink-3)' }}>
-      <span className="dt-rim-ico">{ico}</span><span className="dt-rim-t"><b>{tit}</b>{sotto && <small>{sotto}</small>}</span><span className="dt-vai">›</span>
-    </button>
-  );
-  return (
-    <div className="dt" style={{ ['--t' as string]: t.colore }}>
-      <div className="dt-testa">
-        <span className="dt-ico" aria-hidden="true">{t.icona}</span>
-        <div className="dt-tt">
-          <span className="dt-q"><b>{t.eti}</b>{ICONE_MODALITA[e.modalita] && ` ${ICONE_MODALITA[e.modalita]} ${NOMI_MODALITA[e.modalita]}`} · {cortoEv(e)}{e.ora && ` · ore ${e.ora}`}</span>
-          <h2>{e.tit || t.eti}</h2>
-          {(e.dove || medico || e.chi || e.disciplina) && <span className="dt-sotto">{[e.dove, medico?.nome ?? e.chi, e.disciplina].filter(Boolean).join(' · ')}</span>}
-        </div>
-        <div className="dt-az">
-          {puoScrivere && <button className="mini" onClick={() => modifica('eventi', e.id)}>✎ modifica</button>}
-          <button className="icon" onClick={chiudi} aria-label="chiudi">✕</button>
-        </div>
-      </div>
-      {e.aree.length > 0 && <div className="dt-aree">{e.aree.map((a) => <span key={a} className="fchip a" style={{ ['--c' as string]: aree.colore(a) }}>{aree.icona(a)} {aree.nome(a)}</span>)}</div>}
-
-      {attesa && <div className="dt-esito"><PassoEsito a={attesa} c={c} /></div>}
-      {nelPercorso && <button type="button" className="dt-perc" onClick={() => vai('percorso', nelPercorso.radice.id)}>
-        <span aria-hidden="true">🧭</span><span className="dt-perc-t">Nel percorso <b>«{nomeDi(nelPercorso, d)}»</b> · {passiTot} {passiTot === 1 ? 'passo' : 'passi'}</span><span className="dt-vai" aria-hidden="true">›</span>
-      </button>}
-
-      {e.testo && <section className="dt-sez"><h3>Cosa è successo</h3><p className="dt-testo">{e.testo}</p></section>}
-
-      {(e.allegati.length > 0 || (valori.length > 0 && !conRichieste)) && <section className="dt-sez"><h3>{conRichieste ? 'Documenti' : 'Documenti e valori'}</h3>
-        <div className="dt-lista">
-          {e.allegati.map((a) => <LinkDoc key={a.id} a={a} className="dt-doc" />)}
-          {valori.length > 0 && !conRichieste && <Rimando ico="📊" col="var(--esame)" tit={`${valori.length} ${valori.length === 1 ? 'valore' : 'valori'} di questo referto`} sotto={valori.slice(0, 3).map((m) => d.analiti.find((a) => a.id === m.analita_id)?.nome).filter(Boolean).join(', ') + (valori.length > 3 ? '…' : '')} onClick={() => { chiudi(); vai('valori', `evento:${e.id}`); }} />}
-        </div></section>}
-
-      {richiesto && <RichiestoDa e={e} c={c} />}
-      <ValoriRichiesti e={e} c={c} />
-
-      {((padre && !richiesto) || chiuso) && <section className="dt-sez"><h3>Da dove viene</h3><div className="dt-lista">
-        {padre && !richiesto && <Rimando ico={TIPI_EVENTO[padre.tipo]?.icona ?? '•'} col={TIPI_EVENTO[padre.tipo]?.colore} tit={padre.tit} sotto={`nasce da · ${cortoEv(padre)}`} onClick={() => vai('storia', padre.id)} />}
-        {!richiesto && ancheDa.map((x) => <Rimando key={'da' + x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '•'} col={TIPI_EVENTO[x.tipo]?.colore} tit={x.tit} sotto={`nasce anche da · ${cortoEv(x)}`} onClick={() => vai('storia', x.id)} />)}
-        {chiuso && <Rimando ico="📅" tit={chiuso.tit} sotto="l'impegno in agenda che questo evento ha chiuso" onClick={() => vai('agenda', chiuso.id)} />}
-      </div></section>}
-
-      {(figli.length > 0 || prescritti.length > 0 || terapie.length > 0 || condizioni.length > 0) && <section className="dt-sez"><h3>Prossimi passi</h3><div className="dt-lista">
-        {figli.map((x) => <Rimando key={x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '•'} col={TIPI_EVENTO[x.tipo]?.colore} tit={x.tit} sotto={`${TIPI_EVENTO[x.tipo]?.eti ?? ''} · ${cortoEv(x)}`} onClick={() => vai('storia', x.id)} />)}
-        {prescritti.map((x) => <Rimando key={x.id} ico="⏳" col="var(--terapia)" tratteggio tit={x.tit} sotto={x.data ? `fissato ${ilEv(x)}` : `da prenotare${x.entro ? ` · entro ${corto(x.entro)}` : ''}`} onClick={() => vai('agenda', x.id)} />)}
-        {terapie.map((f) => <Rimando key={f.id} ico="💊" col="var(--terapia)" tit={f.nome} sotto={['terapia avviata', f.dose, f.freq].filter(Boolean).join(' · ')} onClick={() => vai('farmaco', f.id)} />)}
-        {condizioni.map((x) => <Rimando key={x.id} ico="⚕" col="var(--male)" tit={x.nome} sotto="diagnosi indicata qui" onClick={() => modifica('condizioni', x.id)} />)}
-      </div></section>}
-
-      <CollegatoA x={{ tipo: 'evento', id: e.id }} c={c} propri={e.allegati.map((a) => `documento:${a.id}`)} />
-
-      {puoScrivere && <section className="dt-sez dt-piede">
-        {e.tipo === 'visita' && <button className="mini" onClick={() => modifica('prescrizioni', e.id)}>＋ cosa ha detto il medico</button>}
-        <button className="mini" onClick={() => modifica('riunisci:', e.id)}>＋ Prossimo passo</button>
-        <Legami e={e} d={d} esegui={esegui} />
-      </section>}
-    </div>
   );
 }
 

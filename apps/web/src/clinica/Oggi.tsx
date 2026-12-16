@@ -10,7 +10,6 @@
 import { CartePassata } from './Passata';
 import { CarteDaScrivere, nomeDiagnosi } from './DaScrivere';
 import { DomandeMedico } from './QuadroClinico';
-import { FoglioPrenotato } from './Impegno';
 import { inBreve } from './cartellina';
 import { useMenuCosa } from './MenuCosa';
 import { TondoMedico, areaMedico } from './Medico';
@@ -210,14 +209,13 @@ function Linea({ cose, scelta, scegli, c }: { cose: Cosa[]; scelta?: string; sce
 
 /* ---- la scheda: una cosa alla volta, con le 5 W */
 function Scheda({ cosa, pos, n, c, fatto, prima, dopo }: { cosa: Cosa; pos: number; n: number; c: Props; fatto: (id: string) => void; prima: () => void; dopo: () => void }) {
-  const [foglio, setFoglio] = useState<'quando' | 'prenota' | null>(null);
   const col = COL_STATO[cosa.stato];
   const quanti = cosa.stato === 'ritardo' ? -gg(cosa.quando) : gg(cosa.quando);
   const stato = cosa.stato === 'ritardo' ? `In ritardo di ${quanti} ${quanti === 1 ? 'giorno' : 'giorni'}`
     : cosa.stato === 'oggi' ? (cosa.tipo === 'dose' ? `Oggi alle ${cosa.ora}` : 'Oggi') : quanti === 1 ? 'Domani' : `Fra ${quanti} giorni`;
   const contenuto = cosa.tipo === 'dose'
     ? <Dose5W cosa={cosa} c={c} />
-    : (() => { const s = c.d.agenda.find((x) => x.id === cosa.id); return s ? <Impegno5W s={s} c={c} cosa={cosa} apri={setFoglio} /> : null; })();
+    : (() => { const s = c.d.agenda.find((x) => x.id === cosa.id); return s ? <Impegno5W s={s} c={c} cosa={cosa} /> : null; })();
   const s = cosa.tipo === 'impegno' ? c.d.agenda.find((x) => x.id === cosa.id) : null;
   const f = cosa.tipo === 'dose' ? c.d.farmaci.find((x) => x.id === cosa.farmaco) : null;
   const daPrenotare = s && !s.data && FUORI.has(s.tipo);
@@ -233,13 +231,12 @@ function Scheda({ cosa, pos, n, c, fatto, prima, dopo }: { cosa: Cosa; pos: numb
       {contenuto}
       <div className="og-sc-az">
         {s && c.puoScrivere && (daPrenotare
-          ? <button type="button" className="og-prim" onClick={() => setFoglio('prenota')}>📌 Ho prenotato</button>
+          ? <button type="button" className="og-prim" onClick={() => c.modifica('agenda:quando:giorno', s.id)}>📌 Ho prenotato</button>
           : <button type="button" className="og-prim" onClick={() => fatto(s.id)}>Segna fatto</button>)}
         {f && c.puoScrivere && cosa.tipo === 'dose' && <button type="button" className="og-prim" onClick={() => void c.esegui(azioni.presa(f.id, oggiIso(), cosa.ora))}>Segna presa</button>}
         <button type="button" className="og-sec" onClick={() => (s ? c.vai('agenda', s.id) : f ? c.vai('farmaco', f.id) : undefined)}>Apri ›</button>
       </div>
       {s && daPrenotare && c.puoScrivere && <button type="button" className="tf-link og-gia" onClick={() => fatto(s.id)}>✓ È già stato fatto</button>}
-      {s && (foglio === 'quando' || foglio === 'prenota') && <FoglioPrenotato s={s} c={c} prenota={foglio === 'prenota'} chiudi={() => setFoglio(null)} />}
     </section>
   );
 }
@@ -262,7 +259,7 @@ export const I = {
   perche: <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><circle cx="10" cy="10" r="7.2" /><path d="M10 9v4.5M10 6.4v.1" /></svg>,
 };
 
-function Impegno5W({ s, c, cosa, apri }: { s: Impegno; c: Props; cosa: Cosa; apri: (f: 'quando') => void }) {
+function Impegno5W({ s, c, cosa }: { s: Impegno; c: Props; cosa: Cosa }) {
   const fuori = FUORI.has(s.tipo);
   const medico = s.medico_id ? c.d.medici.find((m) => m.id === s.medico_id) : null;
   const origine = s.origine_id ? c.d.eventi.find((e) => e.id === s.origine_id) : null;
@@ -270,7 +267,7 @@ function Impegno5W({ s, c, cosa, apri }: { s: Impegno; c: Props; cosa: Cosa; apr
   const serve = [inBreve(s, c.d), s.preparazione, s.nre && `ricetta NRE ${s.nre}`, s.codice && `codice ${s.codice}`].filter(Boolean).join(' · ');
   const dove = [s.dove, s.indirizzo].filter(Boolean).join(', ');
   const con = medico?.nome || s.chi;
-  const quandoF = () => apri('quando');
+  const quandoF = () => c.modifica('agenda:quando', s.id), doveF = () => c.modifica('agenda:dove', s.id);
   const prepara = (k: string) => () => c.nuovo(`prepararsi:${s.id}${k}`);
   const quando = s.data
     ? <>{cosa.stato === 'ritardo' ? 'Era ' : ''}{lungo(s.data)}{s.ora && ` alle ${s.ora}`}</>
@@ -280,7 +277,7 @@ function Impegno5W({ s, c, cosa, apri }: { s: Impegno; c: Props; cosa: Cosa; apr
   return (
     <div className="og-5w">
       <Riga5W w="Quando" ico={I.quando} azione={c.puoScrivere ? { t: s.data ? 'Cambia' : 'Fissa', f: quandoF } : undefined}>{quando}</Riga5W>
-      {(dove || fuori) && <Riga5W w="Dove" ico={I.dove} manca={!dove} azione={c.puoScrivere ? { t: dove ? 'Cambia' : 'Aggiungi', f: quandoF } : undefined}>
+      {(dove || fuori) && <Riga5W w="Dove" ico={I.dove} manca={!dove} azione={c.puoScrivere ? { t: dove ? 'Cambia' : 'Aggiungi', f: doveF } : undefined}>
         {dove || 'Non è scritto dove'}{s.telefono && <> · <a href={`tel:${s.telefono.replace(/\s/g, '')}`} onClick={(e) => e.stopPropagation()}>📞 {s.telefono}</a></>}</Riga5W>}
       {(s.accompagna || con || fuori) && (
         <Riga5W w="Chi" ico={medico ? <TondoMedico nome={medico.nome} area={areaMedico(medico.id, medico.specialita, c.d)} aree={c.aree} /> : I.chi} manca={fuori && !s.accompagna} azione={fuori && !s.accompagna && c.puoScrivere ? { t: 'Decidi', f: prepara(':chi') } : undefined}>
