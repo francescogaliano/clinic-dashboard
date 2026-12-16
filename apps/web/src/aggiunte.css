@@ -2874,9 +2874,10 @@ button.dc-r{cursor:pointer}
 /* ---- 16/12/2026 · Linee (canvas NP1): il ramo che scende dal suo passo e i ＋ in fondo */
 .ml-linea{position:relative}
 .ml-piu{flex:none; margin-left:8px; width:26px; height:26px; border-radius:50%; border:1.5px solid var(--visita); background:var(--paper); color:var(--visita); font:700 15px/1 inherit; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0}
-.ml-ramo{position:relative; display:flex; align-items:center; margin:-2px 2px 12px; min-height:30px; padding-top:10px; box-sizing:border-box}
-.ml-gomito{position:absolute; top:-12px; width:22px; height:28px; margin-left:-1px; border-left:3px dotted var(--c); border-bottom:3px dotted var(--c); border-bottom-left-radius:10px; transform:translateX(-1.5px)}
-.ml-ramo > .ml-tr:first-of-type{margin-left:24px; flex:0 0 auto}
+.ml-ramo{position:relative; display:flex; align-items:center; margin:-2px 16px 12px; min-height:30px; padding-top:10px; box-sizing:border-box}
+.ml-gomito{position:absolute; top:-17px; width:22px; height:40px; box-sizing:border-box; margin-left:-1px; border-left:3px dotted var(--c); border-bottom:3px dotted var(--c); border-bottom-left-radius:10px; transform:translateX(-1.5px)}
+/* stesso margine della linea: il gomito parte da sotto la sua fermata (prima era 14px più a sinistra e copriva il ramo) */
+.ml-gomito + .ml-tr{margin-left:20px}
 .ml-ramo .ml-tr{flex:0 0 auto}
 .ml-ramo u{width:24px; height:3px; display:block; background:repeating-linear-gradient(90deg, var(--c) 0 6px, transparent 6px 11px)}
 .ml-ramo i{width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-style:normal; font-size:12px; background:var(--paper); border:2px dashed var(--s, var(--c)); box-sizing:border-box; box-shadow:0 0 0 3px var(--paper)}
