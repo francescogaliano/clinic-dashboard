@@ -10,10 +10,10 @@ import { anni } from './comuni';
 
 type Props = {
   io: Io; seguite: PersonaSeguita[]; persona: PersonaSeguita;
-  chiudi: () => void; scegli: (id: string) => void; gestisci: (sezione: string) => void; scheda: () => void; esci: () => void;
+  chiudi: () => void; scegli: (id: string) => void; gestisci: (sezione: string) => void; scheda: () => void; emergenza: () => void; esci: () => void;
 };
 
-export function Scambia({ io, seguite, persona, chiudi, scegli, gestisci, scheda, esci }: Props) {
+export function Scambia({ io, seguite, persona, chiudi, scegli, gestisci, scheda, emergenza, esci }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const tasto = (e: KeyboardEvent) => { if (e.key === 'Escape') chiudi(); };
@@ -50,6 +50,7 @@ export function Scambia({ io, seguite, persona, chiudi, scegli, gestisci, scheda
         ))}
         <div className="scambia-piede">
           <button type="button" role="menuitem" onClick={scheda}>🪪 Scheda di {persona.nome}</button>
+          {!persona.sospesa && <button type="button" role="menuitem" onClick={emergenza}>🚨 Foglio d’emergenza</button>}
           {persona.ruolo !== 'lettore' && <button type="button" role="menuitem" onClick={() => gestisci(`nuova-persona:${persona.spazio_id}`)}>＋ Aggiungi una persona</button>}
           <button type="button" role="menuitem" onClick={() => gestisci('famiglie')}>👥 Famiglie, persone e inviti</button>
           <button type="button" role="menuitem" onClick={esci} title={`Sei entrato come ${io.email}`}>↺ Cambia account <small>{io.email}</small></button>

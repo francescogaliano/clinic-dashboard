@@ -51,10 +51,14 @@ export function FoglioVisita({ s, d }: { s: Impegno; d: Dati }) {
   );
 }
 
+/** Un numero che si tocca per chiamare; stampato resta un numero. */
+const Tel = ({ n }: { n: string }) => <a href={`tel:${n.replace(/[^\d+]/g, '')}`}>{n}</a>;
+
 export function FoglioEmergenza({ d }: { d: Dati }) {
   const p = d.profilo;
   const condizioni = d.condizioni.filter((c) => c.stato === 'attivo' || c.stato === 'cronico');
   const contatti = p.emergenza.filter((c) => c.nome || c.tel);
+  const base = d.medici.find((m) => m.di_base), altri = d.medici.filter((m) => m.preferito && !m.di_base);
   return (
     <div className="sheet">
       <div className="hd">
@@ -63,12 +67,13 @@ export function FoglioEmergenza({ d }: { d: Dati }) {
         {p.indirizzo && <p style={{ color: 'var(--ink-3)', fontSize: 13, marginTop: 4 }}>📍 {p.indirizzo}</p>}
         {p.telefono && <p style={{ color: 'var(--ink-3)', fontSize: 13 }}>📞 {p.telefono}</p>}
       </div>
+      <h3>Chi chiamare</h3><ul>{contatti.length ? contatti.map((c, i) => <li key={i}><b>{c.nome || 'Contatto'}</b>{c.legame && `, ${c.legame}`}{[c.tel, c.tel2].filter(Boolean).map((t) => <span key={t}> · <Tel n={t} /></span>)}</li>) : <li>nessuno indicato</li>}</ul>
       <h3>Allergie</h3><ul><li>{p.allergie || 'non indicate'}</li></ul>
       <h3>Diagnosi in corso</h3><ul>{condizioni.length ? condizioni.map((c) => <li key={c.id}>{nomeDiagnosi(c)}{c.note && <small> ({c.note})</small>}</li>) : <li>nessuna registrata</li>}</ul>
       <h3>Terapia in corso</h3><ul>{d.farmaci.filter((f) => !f.sospeso).map((f) => <li key={f.id}>{f.nome}{f.dose && ` ${f.dose}`}{f.freq && ` — ${f.freq}`}{f.perche && <small> ({f.perche})</small>}</li>)}</ul>
       {d.presidi.length > 0 && <><h3>Apparecchi / presidi</h3><ul>{d.presidi.map((x) => <li key={x.id}>{x.nome}</li>)}</ul></>}
-      <h3>Medico curante</h3><ul><li><b>{p.mdb_nome || '—'}</b>{p.mdb_indirizzo && ` · ${p.mdb_indirizzo}`}{p.mdb_telefono && ` · ☎ ${p.mdb_telefono}`}{p.mdb_cellulare && ` · 📱 ${p.mdb_cellulare}`}</li></ul>
-      {contatti.length > 0 && <><h3>Contatti di emergenza</h3><ul>{contatti.map((c, i) => <li key={i}><b>{c.nome}</b>{c.tel && ` — ${c.tel}`}</li>)}</ul></>}
+      <h3>Medico curante</h3><ul><li><b>{p.mdb_nome || '—'}</b>{p.mdb_indirizzo && ` · ${p.mdb_indirizzo}`}{[p.mdb_cellulare, p.mdb_telefono].filter(Boolean).map((t) => <span key={t}> · <Tel n={t} /></span>)}{base?.orari && <> · riceve {base.orari.split('\n').filter(Boolean).join(', ')}</>}</li></ul>
+      {altri.length > 0 && <><h3>Altri medici di riferimento</h3><ul>{altri.map((m) => <li key={m.id}><b>{m.nome}</b>{m.specialita && `, ${m.specialita}`}{(m.cell || m.tel || m.struttura_tel) && <> · <Tel n={m.cell || m.tel || m.struttura_tel} /></>}</li>)}</ul></>}
       {p.contatti && <><h3>Note</h3><p style={{ fontSize: 13, whiteSpace: 'pre-line' }}>{p.contatti}</p></>}
     </div>
   );

@@ -38,6 +38,9 @@ type Categoria = keyof typeof CATEGORIE;
 /** Tutte le parole ammesse (il database ha lo stesso elenco in un CHECK). */
 export const RELAZIONI = [...new Set(Object.values(CATEGORIE).flatMap((c) => [c.m, c.f]))] as readonly string[];
 
+/** Chi è un contatto d'emergenza per la persona (0044): le stesse parole, viste dalla parte della persona, più i vicini. Stesso elenco nel CHECK del database. */
+export const LEGAMI = [...RELAZIONI.filter((r) => !['io', 'assistito', 'assistita'].includes(r)), 'vicino', 'vicina'] as readonly string[];
+
 const FEMMINILI = new Set(['madre', 'figlia', 'moglie', 'compagna', 'sorella', 'nonna', 'zia', 'cugina', 'suocera', 'nuora', 'cognata', 'amica', 'assistita', 'infermiera', 'medica', 'tutrice']);
 
 export type Sesso = '' | 'M' | 'F';

@@ -3133,3 +3133,6 @@ button.dc-r{cursor:pointer}
 .pr-file small{color:var(--ink-3); font-size:13.5px}
 /* dentro un foglio le righe non toccano i bordi */
 .im.sn .ap-foglio-c .im-r{padding-left:18px; padding-right:18px}
+/* più persone in una risposta: una per riga */
+.pv-r.piana .pv-t b{white-space:pre-line}
+.sheet a[href^="tel:"]{color:var(--visita); font-weight:600; white-space:nowrap; display:inline-block; padding:6px 0}

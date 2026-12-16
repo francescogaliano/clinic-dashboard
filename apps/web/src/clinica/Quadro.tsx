@@ -272,7 +272,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
           {scambia && <Scambia io={io} seguite={seguite} persona={persona} chiudi={() => setScambia(false)}
             scegli={(id) => { setScambia(false); if (id !== persona.id) scegliPersona(id); }}
             gestisci={(sez) => { setScambia(false); apri({ cosa: `gestione:${sez}`, id: null }); }}
-            scheda={() => { setScambia(false); apri({ cosa: 'scheda', id: null }); }} esci={esci} />}
+            scheda={() => { setScambia(false); apri({ cosa: 'scheda', id: null }); }} emergenza={() => { setScambia(false); apri({ cosa: 'emergenza', id: null }); }} esci={esci} />}
         </div>
         {!persona.sospesa && <><div className="hrow hrow2">
           <span className="cerca"><input value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder="🔍 Cerca: colesterolo, visita, farmaci…" aria-label="Cerca" /></span>
@@ -330,7 +330,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
           {voce && <ContenutoVoce v={voce} c={comuni} chiudi={pila.length > 1 ? passoIndietro : chiudiPannello} />}
         </Pannello>); })()}
       {modulo && d && !foglioChi && <Modulo richiesta={modulo} d={d} aree={aree} personaId={persona.id} chiudi={chiudiModulo}
-        nomeIo={io.nome} cambia={setModulo} salvato={async () => { chiudiModulo(); await ricarica(); }} ricarica={ricarica}
+        nomeIo={io.nome} inBozza={inBozza} soloLettura={spazio.ruolo === 'lettore'} cambia={setModulo} salvato={async () => { chiudiModulo(); await ricarica(); }} ricarica={ricarica}
         apriDopo={(tab, id) => setDaAprire({ t: tab, id })} />}
     </>
   );

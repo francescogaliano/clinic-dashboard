@@ -51,6 +51,14 @@ export async function caricaDemo(personaId: string, avanzamento: (s: string) => 
     mappa.med.set(m.id, r.id);
   }
 
+  /* 0044: chi la segue e chi chiamare (tutto inventato) */
+  await chiama(Id, `${P}/medici`, post({ nome: 'Dott. Carlo Mauri', specialita: 'Medico di base', di_base: true, tel: '06 0000000', cell: '333 0000001', email: 'studio@esempio.it',
+    indirizzo: 'Via di Prova 3, Milano', orari: 'lunedì, mercoledì e venerdì 9–12\nmartedì e giovedì 16–19, su appuntamento', note: 'Le ricette si chiedono per email.' }));
+  const cuore = (db.medici ?? []).find((m: Leg) => m.specialita === 'Cardiologia');
+  if (cuore) await chiama(z.unknown(), `/api/medici/${mappa.med.get(cuore.id)}`, { method: 'PATCH', body: JSON.stringify({ preferito: true }) });
+  await chiama(z.unknown(), `${P}/profilo`, { method: 'PATCH', body: JSON.stringify({ emergenza: [
+    { nome: 'Luisa', legame: 'figlia', tel: '333 0000002', tel2: '02 0000009' }, { nome: 'Giorgio', legame: 'vicino', tel: '333 0000003' }] }) });
+
   avanzamento('parametri');
   await aGruppi<Leg>(db.analiti ?? [], 8, async (a) => {
     const r = await chiama(Id, `${P}/analiti`, post({ nome: a.n, comune: vuota(a.comune), spiega: vuota(a.spiega), aree: [a.area || 'generale'],

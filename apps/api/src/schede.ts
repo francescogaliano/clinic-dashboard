@@ -18,6 +18,7 @@ import { richiediUtente } from './accesso';
 import { nuovoId } from './cripto';
 import { accessoPersona, accessoRiga, dellaPersona, leggiJson, limiteJson, oggiRoma, primoErrore, type Accesso } from './comuni';
 import { registra, voceRegistro } from './registro';
+import { svuotaTestoBase } from './medicobase';
 import { forseAvvisa, nelCestino } from './cestino';
 
 export const schede = new Hono<Contesto>();
@@ -245,16 +246,18 @@ schede.put('/condizioni/:id/scartati/:cosa', async (c) => {
 /* ================================================================ medici */
 
 const CAMPI_MEDICO = ['nome', 'specialita', 'tel', 'cell', 'email', 'sito', 'indirizzo', 'struttura', 'struttura_indirizzo', 'struttura_tel', 'orari', 'note'] as const;
-const COLONNE_MEDICO = Object.fromEntries(CAMPI_MEDICO.map((k) => [k, k]));
+const COLONNE_MEDICO = Object.fromEntries([...CAMPI_MEDICO, 'di_base', 'preferito'].map((k) => [k, k]));
+/** Il medico di base è uno solo: segnarne uno toglie il segno all'altro, che resta fra quelli di riferimento (e non si chiama più «Medico di base»). */
+const togliBase = (db: D1Database, personaId: string, tranne = '') => db.prepare(`UPDATE medici SET di_base = 0, preferito = 1, specialita = CASE WHEN specialita = 'Medico di base' THEN 'Medicina generale' ELSE specialita END WHERE persona_id = ? AND di_base = 1 AND id <> ?`).bind(personaId, tranne);
 
 async function caricaMedici(db: D1Database, personaId: string, soloId?: string): Promise<Medico[]> {
   const r = await db.prepare(
-    `SELECT m.id, ${CAMPI_MEDICO.map((k) => 'm.' + k).join(', ')},
+    `SELECT m.id, ${CAMPI_MEDICO.map((k) => 'm.' + k).join(', ')}, m.di_base, m.preferito,
             (SELECT COUNT(*) FROM eventi e WHERE e.medico_id = m.id OR EXISTS (SELECT 1 FROM eventi_medici x WHERE x.evento_id = e.id AND x.medico_id = m.id)) AS eventi,
             (SELECT COUNT(*) FROM scadenze s WHERE s.medico_id = m.id) AS impegni
-     FROM medici m WHERE m.persona_id = ?${soloId ? ' AND m.id = ?' : ''} ORDER BY m.nome, m.id`,
+     FROM medici m WHERE m.persona_id = ?${soloId ? ' AND m.id = ?' : ''} ORDER BY m.di_base DESC, m.preferito DESC, m.nome, m.id`,
   ).bind(...(soloId ? [personaId, soloId] : [personaId])).all<Medico>();
-  return r.results;
+  return r.results.map((m) => ({ ...m, di_base: Boolean(m.di_base), preferito: Boolean(m.preferito) }));
 }
 
 schede.get('/persone/:id/medici', async (c) => {
@@ -266,8 +269,8 @@ schede.get('/persone/:id/medici', async (c) => {
 });
 
 export const inserisciMedico = (db: D1Database, personaId: string, id: string, m: z.output<typeof NuovoMedico>) =>
-  db.prepare(`INSERT INTO medici (id, persona_id, ${CAMPI_MEDICO.join(', ')}) VALUES (?, ?, ${CAMPI_MEDICO.map(() => '?').join(', ')})`)
-    .bind(id, personaId, ...CAMPI_MEDICO.map((k) => m[k]));
+  db.prepare(`INSERT INTO medici (id, persona_id, ${CAMPI_MEDICO.join(', ')}, di_base, preferito) VALUES (?, ?, ${CAMPI_MEDICO.map(() => '?').join(', ')}, ?, ?)`)
+    .bind(id, personaId, ...CAMPI_MEDICO.map((k) => m[k]), m.di_base ? 1 : 0, m.preferito ? 1 : 0);
 
 schede.post('/persone/:id/medici', limiteJson, async (c) => {
   const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
@@ -276,7 +279,9 @@ schede.post('/persone/:id/medici', limiteJson, async (c) => {
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const id = nuovoId('med');
   await c.env.DB.batch([
+    ...(d.data.di_base ? [togliBase(c.env.DB, acc.personaId)] : []),
     inserisciMedico(c.env.DB, acc.personaId, id, d.data),
+    ...(d.data.di_base ? [svuotaTestoBase(c.env.DB, acc.personaId)] : []),
     voce(c, acc, 'creazione', 'medici/' + id),
   ]);
   const [creato] = await caricaMedici(c.env.DB, acc.personaId, id);
@@ -289,7 +294,8 @@ schede.patch('/medici/:id', limiteJson, async (c) => {
   if (acc instanceof Response) return acc;
   const d = ModificaMedico.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
-  await c.env.DB.batch([...aggiorna(c.env.DB, 'medici', id, COLONNE_MEDICO, d.data), voce(c, acc, 'modifica', 'medici/' + id)]);
+  const segni = { ...d.data, ...(d.data.di_base !== undefined ? { di_base: d.data.di_base ? 1 : 0 } : {}), ...(d.data.preferito !== undefined ? { preferito: d.data.preferito ? 1 : 0 } : {}) };
+  await c.env.DB.batch([...(d.data.di_base ? [togliBase(c.env.DB, acc.personaId, id)] : []), ...aggiorna(c.env.DB, 'medici', id, COLONNE_MEDICO, segni), ...(d.data.di_base ? [svuotaTestoBase(c.env.DB, acc.personaId)] : []), voce(c, acc, 'modifica', 'medici/' + id)]);
   const [agg] = await caricaMedici(c.env.DB, acc.personaId, id);
   return c.json(agg);
 });

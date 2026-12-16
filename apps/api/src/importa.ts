@@ -22,6 +22,7 @@ import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { NON_TROVATO, accessoPersona, oggiRoma } from './comuni';
 import { nuovoId } from './cripto';
+import { medicoDiBaseInRubrica } from './medicobase';
 import { voceRegistro, registra } from './registro';
 import { TIPI_AMMESSI, sha256Byte, tipoDaiByte } from './eventi';
 
@@ -322,6 +323,7 @@ importa.post('/persone/:id/importa', limiteImport, async (c) => {
       ist.push(db.prepare(`INSERT INTO ${t} (${k.join(', ')}) VALUES (${k.map(() => '?').join(', ')})`).bind(...k.map((x) => r[x] ?? null)));
     }
   }
+  ist.push(...medicoDiBaseInRubrica(db, personaId, nuovoId('med')));
   for (const d of p.differiti) ist.push(db.prepare(`UPDATE ${d.tabella} SET ${d.col} = ? WHERE id = ?`).bind(d.valore, d.id));
   const conteggi = Object.fromEntries(ORDINE.map((t) => [t, R[t]?.length ?? 0]).filter(([, n]) => (n as number) > 0)) as Record<string, number>;
   ist.push(voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId, azione: 'creazione', risorsa: `persone/${personaId}/importa`,

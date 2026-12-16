@@ -9,6 +9,7 @@ import { richiediUtente } from './accesso';
 import { nuovoId } from './cripto';
 import { accessoPersona, IN_BOZZA, leggiJson, limiteJson, primoErrore } from './comuni';
 import { registra, voceRegistro } from './registro';
+import { svuotaTestoBase } from './medicobase';
 
 export const profilo = new Hono<Contesto>();
 for (const p of ['/persone/:id/profilo', '/persone/:id/aree', '/persone/:id/aree/*', '/persone/:id/discipline', '/persone/:id/discipline/*']) profilo.use(p, richiediUtente);
@@ -16,15 +17,19 @@ for (const p of ['/persone/:id/profilo', '/persone/:id/aree', '/persone/:id/aree
 const CAMPI = ['nome', 'cognome', 'nato', 'luogo_nascita', 'codice_fiscale', 'gruppo_sanguigno', 'allergie', 'indirizzo', 'domicilio', 'telefono', 'contatti',
   'riassunto', 'riassunto_paziente', 'mdb_nome', 'mdb_indirizzo', 'mdb_telefono', 'mdb_cellulare'] as const;
 
+const IN_RUBRICA: Partial<Record<(typeof CAMPI)[number], string>> = { mdb_nome: 'nome', mdb_telefono: 'tel', mdb_cellulare: 'cell', mdb_indirizzo: 'indirizzo' };
 const SANITARI: readonly string[] = ['gruppo_sanguigno', 'allergie', 'riassunto', 'riassunto_paziente'];
 
 async function carica(db: D1Database, personaId: string): Promise<Profilo> {
-  const [p, e] = await db.batch([
+  const [p, e, b] = await db.batch([
     db.prepare(`SELECT id, spazio_id, modificato, ${CAMPI.join(', ')} FROM persone WHERE id = ?`).bind(personaId),
-    db.prepare('SELECT nome, tel FROM contatti_emergenza WHERE persona_id = ? ORDER BY ordine').bind(personaId),
+    db.prepare('SELECT nome, tel, tel2, legame FROM contatti_emergenza WHERE persona_id = ? ORDER BY ordine').bind(personaId),
+    db.prepare(`SELECT nome AS mdb_nome, CASE WHEN tel = '' THEN struttura_tel ELSE tel END AS mdb_telefono, cell AS mdb_cellulare,
+      CASE WHEN indirizzo = '' THEN struttura_indirizzo ELSE indirizzo END AS mdb_indirizzo FROM medici WHERE persona_id = ? AND di_base = 1`).bind(personaId),
   ]);
   const base = (p?.results?.[0] ?? {}) as Omit<Profilo, 'emergenza'>;
-  return { ...base, emergenza: (e?.results ?? []) as Profilo['emergenza'] };
+  /* 0044: il medico di base è quello segnato in rubrica; il testo nel profilo vale solo finché la rubrica non c'è (bozza) */
+  return { ...base, ...((b?.results?.[0] ?? {}) as Partial<Profilo>), emergenza: (e?.results ?? []) as Profilo['emergenza'] };
 }
 
 profilo.get('/persone/:id/profilo', async (c) => {
@@ -51,8 +56,15 @@ profilo.patch('/persone/:id/profilo', limiteJson, async (c) => {
   ];
   if (m.emergenza) {
     istr.push(db.prepare('DELETE FROM contatti_emergenza WHERE persona_id = ?').bind(acc.personaId));
-    m.emergenza.forEach((x, i) => istr.push(db.prepare('INSERT INTO contatti_emergenza (id, persona_id, ordine, nome, tel) VALUES (?, ?, ?, ?, ?)')
-      .bind(nuovoId('em'), acc.personaId, i, x.nome, x.tel)));
+    m.emergenza.forEach((x, i) => istr.push(db.prepare('INSERT INTO contatti_emergenza (id, persona_id, ordine, nome, tel, tel2, legame) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .bind(nuovoId('em'), acc.personaId, i, x.nome, x.tel, x.tel2, x.legame)));
+  }
+  /* se il medico di base è già in rubrica si scrive lì, e il testo non resta in due posti */
+  const base = campi.filter((k) => k in IN_RUBRICA);
+  if (base.length) {
+    /* nome vuoto = non ha più un medico di base: in rubrica il medico resta, senza il segno */
+    istr.push(m.mdb_nome === '' ? db.prepare('UPDATE medici SET di_base = 0 WHERE persona_id = ? AND di_base = 1').bind(acc.personaId)
+      : db.prepare(`UPDATE medici SET ${base.map((k) => `${IN_RUBRICA[k]} = ?`).join(', ')} WHERE persona_id = ? AND di_base = 1`).bind(...base.map((k) => m[k] ?? ''), acc.personaId), svuotaTestoBase(db, acc.personaId));
   }
   istr.push(voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: `persone/${acc.personaId}/profilo`, dettaglio: { campi: [...campi, ...(m.emergenza ? ['emergenza'] : [])].join(',') } }));
   await db.batch(istr);

@@ -48,6 +48,8 @@ export function Esami(c: Comuni) {
   const { d, aree, nuovo, modifica, fuoco, puoScrivere } = c;
   const [aperto, setAperto] = useState<string | null>(fuoco ?? null);
   useEffect(() => { if (fuoco) setAperto(fuoco); }, [fuoco]);
+  /* 0044: il medico di base sta in rubrica; il testo nel profilo resta solo per una scheda in bozza */
+  const soloTesto = d.profilo.mdb_nome && !d.medici.some((m) => m.di_base) ? 1 : 0;
   return (
     <>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
@@ -68,10 +70,10 @@ export function Esami(c: Comuni) {
 
       {/* medici: una scheda ciascuno, come il resto (13/12/2026); contatti come pulsanti che non si spezzano */}
       <p className="lista-sez" style={{ ['--c' as string]: 'var(--visita)' }}><span aria-hidden="true">👨‍⚕️</span>Medici
-        {(d.medici.length + (d.profilo.mdb_nome ? 1 : 0)) > 0 && <em>{d.medici.length + (d.profilo.mdb_nome ? 1 : 0)}</em>}
+        {d.medici.length + soloTesto > 0 && <em>{d.medici.length + soloTesto}</em>}
         {puoScrivere && <button type="button" className="tf-link md-agg" onClick={() => nuovo('medici')}>＋ aggiungi</button>}</p>
       {!d.medici.length && !d.profilo.mdb_nome ? <p className="empty">Nessun medico in rubrica. Aggiungi chi segue la persona: specialità, struttura, telefono e orari.</p> : <>
-        {d.profilo.mdb_nome && (
+        {soloTesto > 0 && (
           <div className="dr" style={{ ['--c' as string]: aree.colore('generale') }}>
             <div className="dr-testa"><TondoMedico nome={d.profilo.mdb_nome} area="generale" aree={aree} grande /><span className="dr-chi"><span className="dr-spec">Medico di base</span>
             <b className="dr-nome">{d.profilo.mdb_nome}</b></span></div>
@@ -82,7 +84,7 @@ export function Esami(c: Comuni) {
           <div key={m.id} className="dr" style={{ ['--c' as string]: aree.colore(area) }}>
             <div className="dr-testa">
               <TondoMedico nome={m.nome} area={area} aree={aree} grande />
-              <span className="dr-chi">{m.specialita && <span className="dr-spec">{m.specialita}</span>}<b className="dr-nome">{m.nome}</b></span>
+              <span className="dr-chi">{(m.di_base || m.preferito || m.specialita) && <span className="dr-spec">{m.di_base ? '🩺 Medico di base' : [m.preferito && '⭐', m.specialita || 'di riferimento'].filter(Boolean).join(' ')}</span>}<b className="dr-nome">{m.nome}</b></span>
               {puoScrivere && <button type="button" className="dr-mod" onClick={() => modifica('medici', m.id)} aria-label={`Modifica ${m.nome}`}>✎</button>}
             </div>
             {m.eventi + m.impegni > 0 && <small className="dr-conta">{[m.eventi && `${m.eventi} ${m.eventi === 1 ? 'visita o esame' : 'visite ed esami'}`, m.impegni && `${m.impegni} da fare`].filter(Boolean).join(' · ')}</small>}
@@ -90,7 +92,7 @@ export function Esami(c: Comuni) {
             {(m.tel || m.cell || m.struttura_tel || m.email) && <div className="dr-contatti">
               {[m.tel, m.cell, m.struttura_tel].filter(Boolean).map((t) => <a key={t} href={`tel:${t!.replace(/\s/g, '')}`}>📞 {t}</a>)}
               {m.email && <a href={`mailto:${m.email}`}>✉ Email</a>}</div>}
-            {m.orari && <small className="dr-dove">🕒 {m.orari}</small>}
+            {m.orari && <small className="dr-dove" style={{ whiteSpace: 'pre-line' }}>🕒 {m.orari}</small>}
           </div>
         ); })}
       </>}

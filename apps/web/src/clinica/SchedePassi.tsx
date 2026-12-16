@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { z } from 'zod';
 import { STATI_CONDIZIONE, TIPI_ESITO, type Condizione, type Medico } from '@quadro/shared';
 import { chiama, post } from '../api';
-import { APassi, diviso, ieriIso, nomiAree, ScegliAree, ScegliPosto, useUna, type PassoA } from './APassi';
+import { APassi, ieriIso, nomiAree, ScegliAree, ScegliPosto, useUna, type PassoA } from './APassi';
 import { chiedi } from './Conferma';
 import { corto, cortoEv, delEv, oggiIso } from './comuni';
 import { azioni } from './dati';
@@ -17,10 +17,10 @@ import { Cerca, Lista, Riga, Sezione, type Opz } from './PezziVisita';
 
 const Id = z.object({ id: z.string() }).passthrough();
 export const norm = (x: string) => x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
-const diverso = (a: unknown, b: unknown) => JSON.stringify(a) !== JSON.stringify(b);
+export const diverso = (a: unknown, b: unknown) => JSON.stringify(a) !== JSON.stringify(b);
 /** solo i campi cambiati */
-const cambiati = <T extends Record<string, unknown>>(prima: T, dopo: T): Partial<T> => Object.fromEntries(Object.entries(dopo).filter(([k, x]) => diverso(prima[k], x))) as Partial<T>;
-const unisci = (...x: (string | false | null | undefined)[]) => x.filter(Boolean).join(' · ');
+export const cambiati = <T extends Record<string, unknown>>(prima: T, dopo: T): Partial<T> => Object.fromEntries(Object.entries(dopo).filter(([k, x]) => diverso(prima[k], x))) as Partial<T>;
+export const unisci = (...x: (string | false | null | undefined)[]) => x.filter(Boolean).join(' · ');
 /** «Elimina»: in fondo al riassunto, con la conferma. */
 const Togli = ({ t, s, fai }: { t: string; s: string; fai: () => void }) => <Sezione eti="Se è sbagliato"><Riga ico="🗑️" t={t} s={s} apri={fai} /></Sezione>;
 
@@ -29,23 +29,29 @@ const SPECIALITA: [string, string][] = [['Medico di base', '🩺'], ['Cardiologi
   ['Oculistica', '👁️'], ['Otorinolaringoiatria', '👂'], ['Dermatologia', '🖐️'], ['Ginecologia', '🌷'], ['Oncologia', '🎗️'], ['Ematologia', '🩸'], ['Reumatologia', '🦴'], ['Geriatria', '🧓'], ['Psichiatria', '💭'], ['Psicologia', '💬'], ['Fisioterapia', '🦶'], ['Radiologia', '📡'], ['Chirurgia', '🔧'], ['Odontoiatria', '🦷'], ['Farmacia', '💊']];
 const VUOTO_MEDICO = { nome: '', specialita: '', tel: '', cell: '', email: '', sito: '', indirizzo: '', struttura: '', struttura_indirizzo: '', struttura_tel: '', orari: '', note: '' };
 
+/** Di cosa si occupa un medico: prima le specialità già in rubrica, poi le altre; o scritta a mano. */
+export function ScegliSpecialita({ d, val, metti, senzaBase }: { d: Props['d']; val: string; metti: (x: string) => void; senzaBase?: boolean }) {
+  const usate = [...new Set([...d.medici.map((x) => x.specialita).filter(Boolean)])];
+  const spec = [...new Map([...usate.map((s) => [s, SPECIALITA.find(([x]) => norm(x) === norm(s))?.[1] ?? '🩺'] as [string, string]), ...SPECIALITA].map((x) => [norm(x[0]), x])).values()];
+  return <Cerca ph="Cerca una specialità" eti="Di cosa si occupa">{(q) => <Lista nome="Di cosa si occupa" chiude val={val} scegli={(k) => metti(k)} opz={[...spec.filter(([s]) => !senzaBase || s !== 'Medico di base').filter(([s]) => s === val || !q || norm(s).includes(norm(q))).slice(0, q ? 8 : 5).map(([s, ico]) => ({ k: s, t: s, ico })),
+        ...(val && !spec.some(([s]) => s === val) ? [{ k: val, t: val, ico: '🩺' }] : []), ...(q && !spec.some(([s]) => norm(s) === norm(q)) ? [{ k: q.replace(/^./, (l) => l.toUpperCase()), t: q.replace(/^./, (l) => l.toUpperCase()), s: 'la scrivo così', ico: '✎' }] : [])]} />}</Cerca>;
+}
+
 export function PassiMedico({ richiesta, d, personaId, chiudi, salvato, uscita }: Props) {
   const m = richiesta.id ? d.medici.find((x) => x.id === richiesta.id) ?? null : null;
   const prima = useMemo(() => (m ? (Object.fromEntries(Object.keys(VUOTO_MEDICO).map((k) => [k, m[k as keyof Medico]])) as typeof VUOTO_MEDICO) : VUOTO_MEDICO), [m]);
-  const [v, setV] = useState(prima), [base, setBase] = useState('');
+  const [v, setV] = useState(prima), [scelto, setScelto] = useState('');
   const metti = (x: Partial<typeof v>) => setV((y) => ({ ...y, ...x }));
   const una = useUna();
   const doppio = d.medici.find((x) => x.id !== m?.id && norm(x.nome) === norm(v.nome) && norm(v.nome));
-  const usate = [...new Set([...d.medici.map((x) => x.specialita).filter(Boolean)])];
-  const spec = [...new Map([...usate.map((s) => [s, SPECIALITA.find(([x]) => norm(x) === norm(s))?.[1] ?? '🩺'] as [string, string]), ...SPECIALITA].map((x) => [norm(x[0]), x])).values()];
-  const diBase = /medic\w* (di base|curante|di famiglia)|mmg/i.test(v.specialita), gia = diBase && norm(d.profilo.mdb_nome) === norm(v.nome) && Boolean(v.nome.trim());
+  /* che posto ha fra i suoi medici: il medico di base è uno solo, gli altri di riferimento quanti servono */
+  const base0 = d.medici.find((x) => x.di_base && x.id !== m?.id), ruolo0 = m ? (m.di_base ? 'base' : m.preferito ? 'pref' : 'no') : '';
+  const ruolo = scelto || ruolo0;
   const passi: PassoA[] = [
     { k: 'chi', nome: 'Chi è', tit: 'Chi è?', ico: '👨‍⚕️', val: unisci(v.nome.trim(), v.specialita), manca: !v.nome.trim() && 'Scrivi come si chiama.', corpo: <>
       <Testo eti="Come si chiama" val={v.nome} metti={(x) => metti({ nome: x })} ph="per esempio: Dott.ssa Anna Ferri" />
       {doppio && <p className="pv-nota">In rubrica c’è già «{doppio.nome}»{doppio.specialita && `, ${doppio.specialita}`}: se è la stessa persona, non serve aggiungerla.</p>}
-      <Cerca ph="Cerca una specialità" eti="Di cosa si occupa">{(q) => <Lista nome="Di cosa si occupa" chiude val={v.specialita} scegli={(k) => metti({ specialita: k })} opz={[...spec.filter(([s]) => s === v.specialita || !q || norm(s).includes(norm(q))).slice(0, q ? 8 : 5).map(([s, ico]) => ({ k: s, t: s, ico })),
-        ...(v.specialita && !spec.some(([s]) => s === v.specialita) ? [{ k: v.specialita, t: v.specialita, ico: '🩺' }] : []), ...(q && !spec.some(([s]) => norm(s) === norm(q)) ? [{ k: q.replace(/^./, (l) => l.toUpperCase()), t: q.replace(/^./, (l) => l.toUpperCase()), s: 'la scrivo così', ico: '✎' }] : [])]} />}</Cerca>
-      {diBase && !gia && <Lista nome="Medico di base" eti="È il medico di base adesso?" val={base} scegli={setBase} opz={[{ k: 'si', t: 'Sì', s: d.profilo.mdb_nome ? `prende il posto di «${d.profilo.mdb_nome}» nel profilo e nel foglio d’emergenza` : 'lo scrivo anche nel profilo e nel foglio d’emergenza', ico: '✅' }, { k: 'no', t: 'No, o non più', ico: '➖' }]} />}</> },
+      <ScegliSpecialita d={d} val={v.specialita} metti={(k) => metti({ specialita: k })} /></> },
     { k: 'contatti', nome: 'Come si contatta', tit: 'Come si contatta?', ico: '📞', val: unisci(v.cell, v.tel, v.email, v.sito), errore: v.email.trim() !== '' && !/^\S+@\S+\.\S+$/.test(v.email.trim()) && 'L’email non sembra giusta: controllala, o lasciala vuota.', corpo: <>
       <Testo eti="Cellulare" tipo="tel" val={v.cell} metti={(x) => metti({ cell: x })} ph="per messaggi e urgenze" /><Testo eti="Telefono dello studio" tipo="tel" val={v.tel} metti={(x) => metti({ tel: x })} />
       <Testo eti="Email" tipo="email" val={v.email} metti={(x) => metti({ email: x })} ph="per mandare referti e domande" /><Testo eti="Sito, o dove si prenota" val={v.sito} metti={(x) => metti({ sito: x })} /></> },
@@ -53,15 +59,18 @@ export function PassiMedico({ richiesta, d, personaId, chiudi, salvato, uscita }
       <ScegliPosto d={d} eti="In quale posto" val={v.struttura} metti={(x) => { const altro = d.medici.find((y) => y.id !== m?.id && y.struttura === x); metti({ struttura: x, ...(altro && !v.struttura_indirizzo && !v.struttura_tel ? { struttura_indirizzo: altro.struttura_indirizzo, struttura_tel: altro.struttura_tel } : {}) }); }} />
       {v.struttura && <><Testo eti={`Indirizzo di ${v.struttura}`} val={v.struttura_indirizzo} metti={(x) => metti({ struttura_indirizzo: x })} ph="via e città, per la mappa" /><Testo eti={`Telefono di ${v.struttura}`} tipo="tel" val={v.struttura_tel} metti={(x) => metti({ struttura_tel: x })} ph="centralino o prenotazioni" /></>}
       <Testo eti={v.struttura ? 'Se riceve anche altrove, l’indirizzo' : 'Indirizzo dello studio'} val={v.indirizzo} metti={(x) => metti({ indirizzo: x })} ph="via e città" /><Testo eti="Quando riceve" val={v.orari} metti={(x) => metti({ orari: x })} ph="per esempio: martedì 15–18, su appuntamento" /></> },
+    { k: 'ruolo', nome: 'Medico di riferimento', tit: 'È uno dei suoi medici di riferimento?', ico: '⭐', val: ruolo === 'base' ? 'medico di base' : ruolo === 'pref' ? 'sì' : ruolo === 'no' ? 'no' : '', corpo: <>
+      <Lista nome="Medico di riferimento" val={ruolo} scegli={setScelto} opz={[{ k: 'base', t: 'È il medico di base', s: base0 ? `prende il posto di «${base0.nome}», che resta fra quelli di riferimento` : 'quello che fa le ricette', ico: '🩺' }, { k: 'pref', t: 'Sì, lo segue nel tempo', s: 'per esempio il cardiologo di fiducia', ico: '⭐' }, { k: 'no', t: 'No, visto per una cosa sola', s: 'resta in rubrica', ico: '➖' }]} />
+      <p className="pv-nota">Quelli di riferimento vengono per primi quando si sceglie un medico, e compaiono nel profilo e nel foglio d’emergenza.</p></> },
     { k: 'note', nome: 'Da ricordare', tit: 'Qualcosa da ricordare?', ico: '✎', val: v.note.trim(), corpo: <Testo lungo eti="Con parole tue" val={v.note} metti={(x) => metti({ note: x })} ph="per esempio: risponde ai messaggi la sera; per le ricette scrivere alla segretaria" /> },
   ];
   async function salva() {
     const corpo = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, x.trim()])) as typeof v;
-    if (m) { const c = cambiati(prima, corpo); if (Object.keys(c).length) await azioni.modifica('medici', m.id, c); } else await una('medico', () => chiama(Id, `/api/persone/${personaId}/medici`, post(corpo)));
-    if (base === 'si') await chiama(z.unknown(), `/api/persone/${personaId}/profilo`, { method: 'PATCH', body: JSON.stringify({ mdb_nome: corpo.nome, mdb_telefono: corpo.tel || corpo.struttura_tel, mdb_cellulare: corpo.cell, mdb_indirizzo: corpo.indirizzo || corpo.struttura_indirizzo }) });
+    const segni = scelto && scelto !== ruolo0 ? { di_base: scelto === 'base', preferito: scelto === 'pref' } : {};
+    if (m) { const c = { ...cambiati(prima, corpo), ...segni }; if (Object.keys(c).length) await azioni.modifica('medici', m.id, c); } else await una('medico', () => chiama(Id, `/api/persone/${personaId}/medici`, post({ ...corpo, ...segni })));
     await salvato();
   }
-  return <APassi ico="👨‍⚕️" tit={m ? m.nome : 'Un medico'} sub={m ? m.specialita || 'in rubrica' : 'nella rubrica'} passi={passi} cambia={Boolean(m)} da={richiesta.cosa.split(':')[1]} sporco={diverso(v, prima) || base === 'si'} salva={salva} chiudi={chiudi} uscita={uscita}
+  return <APassi ico="👨‍⚕️" tit={m ? m.nome : 'Un medico'} sub={m ? m.specialita || 'in rubrica' : 'nella rubrica'} passi={passi} cambia={Boolean(m)} da={richiesta.cosa.split(':')[1]} sporco={diverso(v, prima) || (scelto !== '' && scelto !== ruolo0)} salva={salva} chiudi={chiudi} uscita={uscita}
     fondo={m && <Togli t="Togli dalla rubrica" s={m.eventi + m.impegni ? `${m.eventi + m.impegni} visite, esami o impegni restano, senza il suo nome collegato` : 'non è collegato a niente'} fai={() => void chiedi(`Togliere «${m.nome}» dalla rubrica?`, 'Le visite e gli esami restano dove sono, senza il collegamento al medico.', { si: 'Togli', rosso: true }).then(async (ok) => { if (ok) { await azioni.elimina('medici', m.id); await salvato(); } })} />} />;
 }
 
@@ -222,40 +231,4 @@ export function PassiDiagnosi({ richiesta, d, personaId, chiudi, salvato, uscita
   return <APassi ico="🏷️" col="var(--diagnosi)" tit={p ? p.nome : 'Una diagnosi'} sub={p ? nomiAree(d, [p.area]) : undefined} passi={passi} cambia={Boolean(p)} da={p ? richiesta.cosa.split(':')[1] : undefined} frase={unisci(v.nome.trim(), giorno && `dal ${corto(giorno)}`, v.area && nomiAree(d, [v.area]))}
     sporco={p ? diverso(corpo, prima) || diverso(cure, curePrima) : diverso(v, prima) || cure.length > 0} salva={salva} chiudi={chiudi} uscita={uscita}
     fondo={p && <Togli t="Eliminala" s="solo se è stata inserita per errore; se è passata, cambia «Com’è adesso»" fai={() => void chiedi(`Eliminare «${p.nome}»?`, 'Le visite, i referti e le medicine restano, senza il collegamento. La trovi per 30 giorni nel cestino.', { si: 'Elimina', rosso: true }).then(async (ok) => { if (ok) { await azioni.elimina('condizioni', p.id); await salvato(); } })} />} />;
-}
-
-/* ---------------------------------------------------------------- profilo */
-const GRUPPI = ['0+', '0-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
-const CAMPI_PROFILO = ['nome', 'cognome', 'nato', 'luogo_nascita', 'codice_fiscale', 'allergie', 'gruppo_sanguigno', 'telefono', 'indirizzo', 'domicilio', 'contatti', 'mdb_nome', 'mdb_telefono', 'mdb_cellulare', 'mdb_indirizzo', 'riassunto'] as const;
-export function PassiProfilo({ richiesta, d, personaId, chiudi, salvato, uscita }: Props) {
-  const prima = useMemo(() => ({ ...(Object.fromEntries(CAMPI_PROFILO.map((k) => [k, d.profilo[k] ?? ''])) as Record<(typeof CAMPI_PROFILO)[number], string>), emergenza: d.profilo.emergenza }), [d.profilo]);
-  const [v, setV] = useState(prima);
-  const metti = (x: Partial<typeof v>) => setV((y) => ({ ...y, ...x }));
-  const em = [...v.emergenza, ...(v.emergenza.at(-1)?.nome || !v.emergenza.length ? [{ nome: '', tel: '' }] : [])];
-  const pulita = v.emergenza.filter((x) => x.nome.trim() || x.tel.trim());
-  const nessuna = /^nessuna/i.test(v.allergie.trim());
-  const passi: PassoA[] = [
-    { k: 'chi', nome: 'Chi è', tit: 'Nome e data di nascita', ico: '👤', val: unisci(`${v.nome} ${v.cognome}`.trim(), v.nato && `nascita ${corto(v.nato)}`), manca: !v.nome.trim() && 'Serve il nome.', errore: v.codice_fiscale.trim() !== '' && !/^[A-Za-z0-9]{16}$/.test(v.codice_fiscale.trim()) && 'Il codice fiscale ha 16 caratteri: controllalo, o lascialo vuoto.', corpo: <>
-      <div className="gd-due"><Testo eti="Nome" val={v.nome} metti={(x) => metti({ nome: x })} /><Testo eti="Cognome" val={v.cognome} metti={(x) => metti({ cognome: x })} /></div><div className="gd-due"><Testo eti="Data di nascita" tipo="date" val={v.nato} metti={(x) => metti({ nato: x })} /><Testo eti="Dove" val={v.luogo_nascita} metti={(x) => metti({ luogo_nascita: x })} /></div>
-      <Testo eti="Codice fiscale" val={v.codice_fiscale} metti={(x) => metti({ codice_fiscale: x.toUpperCase() })} ph="per prenotare e per le ricette" /></> },
-    { k: 'allergie', nome: 'Allergie e gruppo sanguigno', tit: 'Ci sono allergie?', ico: '⚠️', val: unisci(v.allergie.trim(), v.gruppo_sanguigno && `gruppo ${v.gruppo_sanguigno}`), corpo: <>
-      <Lista nome="Allergie" val={nessuna ? 'no' : v.allergie.trim() ? 'si' : ''} scegli={(k) => metti({ allergie: k === 'no' ? 'Nessuna nota' : nessuna ? ' ' : v.allergie || ' ' })} opz={[{ k: 'si', t: 'Sì', s: 'medicine, cibi, lattice, contrasto…', ico: '⚠️' }, { k: 'no', t: 'Nessuna che si sappia', s: 'compare così nel foglio d’emergenza', ico: '✅' }]} />
-      {!nessuna && v.allergie !== '' && <Testo lungo eti="Quali, e cosa succede" val={v.allergie.trimStart()} metti={(x) => metti({ allergie: x || ' ' })} ph="per esempio: penicillina, sfogo sulla pelle" />}
-      <label className="gd-campo"><span>Gruppo sanguigno · se è scritto da qualche parte</span><select value={v.gruppo_sanguigno} onChange={(e) => metti({ gruppo_sanguigno: e.target.value })}><option value="">non lo so</option>{[...new Set([...GRUPPI, v.gruppo_sanguigno].filter(Boolean))].map((x) => <option key={x}>{x}</option>)}</select></label></> },
-    { k: 'base', nome: 'Medico di base', tit: 'Chi è il medico di base?', ico: '🩺', val: unisci(v.mdb_nome, v.mdb_cellulare || v.mdb_telefono), corpo: <>
-      {d.medici.length > 0 && <Cerca ph="Cerca in rubrica" eti="Dalla rubrica" mostra={d.medici.length > 4}>{(q) => <Lista nome="Dalla rubrica" val={d.medici.find((m) => m.nome === v.mdb_nome)?.id ?? ''} scegli={(k) => { const m = d.medici.find((x) => x.id === k)!; metti({ mdb_nome: m.nome, mdb_telefono: m.tel || m.struttura_tel, mdb_cellulare: m.cell, mdb_indirizzo: m.indirizzo || m.struttura_indirizzo }); }}
-        opz={[...d.medici].sort((a, b) => Number(/base|famiglia/i.test(b.specialita)) - Number(/base|famiglia/i.test(a.specialita))).filter((m) => !q || `${m.nome} ${m.specialita}`.toLowerCase().includes(q)).slice(0, 4).map((m) => ({ k: m.id, t: m.nome, s: m.specialita || undefined, ico: '👨‍⚕️' }))} />}</Cerca>}
-      <Testo eti="Nome" val={v.mdb_nome} metti={(x) => metti({ mdb_nome: x })} /><div className="gd-due"><Testo eti="Telefono" tipo="tel" val={v.mdb_telefono} metti={(x) => metti({ mdb_telefono: x })} /><Testo eti="Cellulare" tipo="tel" val={v.mdb_cellulare} metti={(x) => metti({ mdb_cellulare: x })} /></div><Testo eti="Indirizzo dello studio" val={v.mdb_indirizzo} metti={(x) => metti({ mdb_indirizzo: x })} /></> },
-    { k: 'emergenza', nome: 'Chi chiamare', tit: 'Chi chiamare in emergenza?', ico: '🚨', val: pulita.map((x) => unisci(x.nome, x.tel)).join(', '), corpo: <div className="pv-sez" style={{ gap: 12 }}>
-      {em.map((x, i) => <div key={i} className="gd-due"><Testo eti={i ? 'Un’altra persona' : 'Nome'} val={x.nome} metti={(t) => metti({ emergenza: em.map((y, j) => (j === i ? { ...y, nome: t } : y)) })} /><Testo eti="Telefono" tipo="tel" val={x.tel} metti={(t) => metti({ emergenza: em.map((y, j) => (j === i ? { ...y, tel: t } : y)) })} /></div>)}<p className="pv-nota">Compaiono nel foglio d’emergenza, in quest’ordine.</p></div> },
-    { k: 'recapiti', nome: 'Casa e telefono', tit: 'Dove abita?', ico: '🏠', val: unisci(v.indirizzo, v.telefono), corpo: <><Testo eti="Indirizzo di residenza" val={v.indirizzo} metti={(x) => metti({ indirizzo: x })} /><Testo eti="Dove vive, se è un altro posto" val={v.domicilio} metti={(x) => metti({ domicilio: x })} /><Testo eti="Telefono" tipo="tel" val={v.telefono} metti={(x) => metti({ telefono: x })} /><Testo lungo eti="Altri contatti o indicazioni" val={v.contatti} metti={(x) => metti({ contatti: x })} ph="per esempio: citofono, vicina che ha le chiavi" /></> },
-    { k: 'sintesi', nome: 'La sintesi', tit: 'La situazione in breve', ico: '📝', val: diviso(v.riassunto)[0] ?? '', corpo: <Testo lungo eti="Come la racconteresti a un medico nuovo, in poche righe" val={v.riassunto} metti={(x) => metti({ riassunto: x })} /> },
-  ];
-  async function salva() {
-    const c = cambiati(prima, { ...v, allergie: v.allergie.trim(), codice_fiscale: v.codice_fiscale.trim(), emergenza: pulita }) as Record<string, unknown>;
-    if ('nato' in c) c.nato = c.nato || null;
-    if (Object.keys(c).length) await chiama(z.unknown(), `/api/persone/${personaId}/profilo`, { method: 'PATCH', body: JSON.stringify(c) });
-    await salvato();
-  }
-  return <APassi ico="👤" tit="Profilo e sintesi" sub={`${d.profilo.nome} ${d.profilo.cognome}`.trim()} passi={passi} cambia da={richiesta.cosa.split(':')[1]} sporco={diverso({ ...v, emergenza: pulita }, { ...prima, emergenza: prima.emergenza })} salva={salva} chiudi={chiudi} uscita={uscita} />;
 }

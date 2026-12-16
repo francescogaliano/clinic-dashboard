@@ -64,6 +64,8 @@ con «(sostituisce …)».
 | 16/12/2026 | **Un impegno si chiude da una domanda sola, «Com'è andata?»**: fatta (quel giorno o un altro), già scritta, rimandata, non si farà più; poi si racconta subito, precompilata, o si segna e basta | prima «fatto», «sposta la data» e «non si farà» erano in posti diversi, e dopo «fatto» si riscriveva tutto | fogli separati; «Segna fatto oggi» con un tocco (metteva il giorno sbagliato) | `Andata.tsx` |
 | 16/12/2026 | «Apri e cambia» usa le stesse schermate dell'inserimento, già compilate; documento, valore, diagnosi, medico, apparecchio e profilo sono percorsi a una domanda per volta | chi inserisce e chi corregge fa lo stesso gesto: due interfacce per la stessa cosa confondono e si disallineano (scartato: tenere anche i moduli con tutti i campi) | `APassi.tsx`, `CambiaPassi.tsx` |
 | 16/12/2026 | Cambiando una risposta si salva solo quella: il nome del medico com'è sul referto resta finché non si cambia il medico | una correzione dell'ora non deve riscrivere altro | `CambiaPassi.tsx` |
+| 16/12/2026 | Il medico di base è un medico della rubrica segnato «di base», non un testo nel profilo; accanto, gli altri medici di riferimento | servivano orari, email e note, e due posti per la stessa persona si contraddicono; niente si perde: un numero diverso va nelle note | 0044, `medicobase.ts`, `ProfiloPassi.tsx` |
+| 16/12/2026 | Chi chiamare in emergenza: più persone in ordine, con parentela scelta da un elenco e due numeri | chi legge il foglio deve sapere chi sta chiamando, e avere un'alternativa | 0044, `relazioni.ts` |
 
 ## Accesso e famiglie
 

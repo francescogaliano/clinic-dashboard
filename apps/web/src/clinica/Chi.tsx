@@ -58,8 +58,9 @@ function Scheda({ seguita, io, d, apriModulo, ricaricaSeguite, ricaricaQuadro, c
     ['Nato il', [p.nato ? corto(p.nato) : '', p.luogo_nascita].filter(Boolean).join(' · ')],
     ['Codice fiscale', p.codice_fiscale], ['Residenza', p.indirizzo], ['Domicilio', p.domicilio, 'uguale alla residenza'],
     ['Telefono', p.telefono], ['Gruppo sanguigno · allergie', [p.gruppo_sanguigno, p.allergie].filter(Boolean).join(' · ')],
-    ['Medico di base', [p.mdb_nome, p.mdb_telefono].filter(Boolean).join(' · ')],
-    ["Contatti d'emergenza", p.emergenza.map((e) => [e.nome, e.tel].filter(Boolean).join(' ')).join(' · ')],
+    ['Medico di base', [p.mdb_nome, p.mdb_cellulare || p.mdb_telefono, d.medici.find((m) => m.di_base)?.orari].filter(Boolean).join('\n')],
+    ['Altri medici di riferimento', d.medici.filter((m) => m.preferito && !m.di_base).map((m) => [m.nome, m.specialita].filter(Boolean).join(', ')).join('\n')],
+    ['Chi chiamare in emergenza', p.emergenza.map((e) => [[e.nome, e.legame].filter(Boolean).join(', '), e.tel, e.tel2].filter(Boolean).join(' · ')).join('\n')],
   ];
   /* 19 · blocco 2 bis: eliminare è una richiesta (conferma chi sei, un altro responsabile, 7 giorni): Del2–Del4 */
   return (
@@ -68,8 +69,12 @@ function Scheda({ seguita, io, d, apriModulo, ricaricaSeguite, ricaricaQuadro, c
         {seguita.ruolo !== 'lettore' && <button type="button" className="mini" style={{ marginLeft: 10 }} onClick={() => apriModulo('profilo')}>Modifica</button>}</p>
       <div className="chi-lista">
         {campi.map(([l, v, vuoto]) => (
-          <div key={l} className="chi-campo"><span>{l}</span><b className={v ? '' : 'vuoto'}>{v || vuoto || 'non indicato'}</b></div>
+          <div key={l} className="chi-campo"><span>{l}</span><b className={v ? '' : 'vuoto'} style={{ whiteSpace: 'pre-line' }}>{v || vuoto || 'non indicato'}</b></div>
         ))}
+      </div>
+      <p className="chi-sez">Da avere pronto</p>
+      <div className="chi-lista">
+        <Riga sinistra={<span className="chi-ico">🚨</span>} tit="Foglio d’emergenza" sotto="allergie, medicine, diagnosi, medici e chi chiamare: da mostrare o da stampare" onClick={() => apriModulo('emergenza')} />
       </div>
       <p className="chi-sez">Dati e consenso</p>
       <div className="chi-lista">

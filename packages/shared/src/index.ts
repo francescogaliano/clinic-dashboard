@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { VOCI } from './catalogo';
 import { GRANDEZZE, type Grandezza } from './unita';
 import { leggiCodiceFiscale } from './codiceFiscale';
-import { RELAZIONI } from './relazioni';
+import { LEGAMI, RELAZIONI } from './relazioni';
 
 export * from './unita';
 export * from './catalogo';
@@ -1140,14 +1140,17 @@ const CampiMedico = z.object({
   orari: Testo(500),
   note: Testo(2000),
 });
+/** 0044: il medico di base (uno solo: segnarne uno toglie il segno all'altro) e gli altri medici di riferimento */
+const SegniMedico = { di_base: z.boolean(), preferito: z.boolean() };
 const VUOTI_MEDICO = Object.fromEntries(
   (Object.keys(CampiMedico.shape) as (keyof typeof CampiMedico.shape)[]).filter((k) => k !== 'nome').map((k) => [k, CampiMedico.shape[k].default('')]),
 ) as { [K in Exclude<keyof typeof CampiMedico.shape, 'nome'>]: z.ZodDefault<(typeof CampiMedico.shape)[K]> };
-export const NuovoMedico = CampiMedico.extend(VUOTI_MEDICO);
+export const NuovoMedico = CampiMedico.extend({ ...VUOTI_MEDICO, di_base: z.boolean().default(false), preferito: z.boolean().default(false) });
 export type NuovoMedico = z.input<typeof NuovoMedico>;
-export const ModificaMedico = CampiMedico.partial().refine((m) => Object.keys(m).length > 0, 'Nessun campo da modificare');
+export const ModificaMedico = CampiMedico.extend(SegniMedico).partial().refine((m) => Object.keys(m).length > 0, 'Nessun campo da modificare');
 export type ModificaMedico = z.input<typeof ModificaMedico>;
 export const Medico = CampiMedico.extend({
+  ...SegniMedico,
   id: z.string(),
   /** quanti eventi e impegni lo indicano (eliminandolo restano, senza il collegamento) */
   eventi: z.number().int(), impegni: z.number().int(),
@@ -1265,6 +1268,10 @@ export type Presidio = z.infer<typeof Presidio>;
 
 /* ---------------------------------------------------------------- profilo */
 
+/** Chi chiamare: il primo dell'elenco è il primo da chiamare. `legame` = chi è per la persona («figlia»). */
+export const ContattoEmergenza = z.object({ nome: Testo(100), tel: Testo(50), tel2: Testo(50).default(''), legame: z.string().default('').refine((r) => r === '' || LEGAMI.includes(r), 'Parentela non valida') });
+export type ContattoEmergenza = z.infer<typeof ContattoEmergenza>;
+
 /**
  * Anagrafica e scheda della persona seguita. `riassunto` = la sintesi scritta
  * da chi la segue (Panoramica): testo dell'utente, mai generato.
@@ -1284,11 +1291,12 @@ const CampiProfilo = z.object({
   contatti: Testo(1000),
   riassunto: Testo(4000),
   riassunto_paziente: Testo(4000),
+  /* il medico di base: da 0044 sta in rubrica (`Medico.di_base`); qui si legge com'è lì. Scritto qui vale per le schede in bozza */
   mdb_nome: Testo(200),
   mdb_indirizzo: Testo(300),
   mdb_telefono: Testo(50),
   mdb_cellulare: Testo(50),
-  emergenza: z.array(z.object({ nome: Testo(100), tel: Testo(50) })).max(10),
+  emergenza: z.array(ContattoEmergenza).max(10),
 });
 export const ModificaProfilo = CampiProfilo.partial().refine((m) => Object.keys(m).length > 0, 'Nessun campo da modificare');
 export type ModificaProfilo = z.input<typeof ModificaProfilo>;

@@ -12,7 +12,8 @@ import { Aggiungi } from './Aggiungi';
 import { Andata } from './Andata';
 import { CambiaEvento, CambiaImpegno, CambiaMedicina, CambiaParametro, PassiPrescrizioni, PrimaDopo } from './CambiaPassi';
 import { PassiDocumento } from './DocumentoPassi';
-import { PassiApparecchio, PassiDiagnosi, PassiMedico, PassiProfilo, PassiValore } from './SchedePassi';
+import { PassiApparecchio, PassiDiagnosi, PassiMedico, PassiValore } from './SchedePassi';
+import { PassiProfilo } from './ProfiloPassi';
 import { Riunisci } from './Riunisci';
 import { Prepararsi } from './Prepararsi';
 import { portaA } from './cose';
@@ -41,6 +42,9 @@ export type Props = { richiesta: Richiesta; d: Dati; aree: Aree; personaId: stri
   apriDopo?: (tab: string, id: string) => void;
   /** il nome di chi scrive: «con me» si salva con il nome, non con «me» */
   nomeIo?: string;
+  /** la scheda aspetta ancora il permesso della persona: solo anagrafica */
+  inBozza?: boolean;
+  soloLettura?: boolean;
   /** passa a un altro modulo sapendo tornare a questo (o a `da`) con «indietro» */
   passaA?: (r: Richiesta, da?: Richiesta) => void };
 
@@ -217,7 +221,7 @@ export async function salvaValori(d: Dati, personaId: string, eventoId: string, 
   if (misure.length) await chiama(z.unknown(), `/api/persone/${personaId}/misure`, post({ misure }));
 }
 
-function Foglio({ richiesta, d, chiudi, cambia }: Props) {
+function Foglio({ richiesta, d, chiudi, cambia, soloLettura }: Props) {
   const s = richiesta.cosa.startsWith('foglio:') ? d.agenda.find((x) => x.id === richiesta.cosa.slice(7)) : null;
   return (
     <>
@@ -225,8 +229,8 @@ function Foglio({ richiesta, d, chiudi, cambia }: Props) {
       <div className="mbody">{s ? <FoglioVisita s={s} d={d} /> : <FoglioEmergenza d={d} />}</div>
       <div className="mfoot">
         <button className="primary" onClick={() => window.print()}>Stampa</button>
-        {s ? <button className="ghost" onClick={() => cambia({ cosa: 'agenda', id: s.id })}>aggiungi domande</button>
-          : <button className="ghost" onClick={() => cambia({ cosa: 'profilo', id: null })}>modifica profilo</button>}
+        {!soloLettura && (s ? <button className="ghost" onClick={() => cambia({ cosa: `prepararsi:${s.id}`, id: null })}>aggiungi domande</button>
+          : <button className="ghost" onClick={() => cambia({ cosa: 'profilo', id: null })}>completa il profilo</button>)}
       </div>
     </>
   );

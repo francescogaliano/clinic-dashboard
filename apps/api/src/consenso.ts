@@ -18,6 +18,7 @@ import { copiaFile } from './copie';
 import type { Contesto } from './env';
 import { CODICE_MINUTI, MAX_CODICI_IP_ORA, MAX_TENTATIVI, richiediUtente } from './accesso';
 import { codiceSeiCifre, impronta, nuovoId, sha256 } from './cripto';
+import { medicoDiBaseInRubrica } from './medicobase';
 import { accessoPersona, leggiJson, primoErrore } from './comuni';
 import { inviaEmail } from './email';
 import { registra, voceRegistro } from './registro';
@@ -109,6 +110,8 @@ async function registraConsenso(c: Context<Contesto>, acc: { personaId: string; 
       .bind(id, io.id, acc.spazioId, acc.personaId, rapp ? 'rappresentanza' : 'dati_salute', INFORMATIVA_ASSISTITO.versione, ora, p.note ?? '', p.prova, p.firmatario,
         testoSha, dest, JSON.stringify(p.allegati), JSON.stringify(p.autorizzati), p.documento_sha256 ?? '', JSON.stringify(p.controlli ?? {}).slice(0, 4000)),
     db.prepare("UPDATE persone SET stato = 'attiva', consenso_id = ?, modificato = ? WHERE id = ?").bind(id, ora, acc.personaId),
+    /* 0044: il medico di base scritto quando la scheda era in bozza entra in rubrica, adesso che c'è */
+    ...medicoDiBaseInRubrica(db, acc.personaId, nuovoId('med')),
     voceRegistro(db, { utenteId: io.id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: 'consensi/' + id, dettaglio: { prova: p.prova, firmatario: p.firmatario } }),
   ]);
   return id;

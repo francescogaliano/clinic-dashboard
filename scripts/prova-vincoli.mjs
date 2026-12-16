@@ -177,6 +177,8 @@ const casi = [
   ['passo da portare senza dire quale (0043)', "INSERT INTO scadenze(id,persona_id,tit) VALUES('sk2','p','x'); INSERT INTO cartellina(id,persona_id,scadenza_id,genere) VALUES('k2','p','sk2','passo')"],
   ['elenco delle medicine legato a un passo (0043)', "INSERT INTO scadenze(id,persona_id,tit) VALUES('sk3','p','x'); INSERT INTO cartellina(id,persona_id,scadenza_id,genere,evento_id) VALUES('k3','p','sk3','medicine','e1')"],
   ['la stessa cosa da portare due volte (0043)', "INSERT INTO scadenze(id,persona_id,tit) VALUES('sk4','p','x'); INSERT INTO cartellina(id,persona_id,scadenza_id,genere) VALUES('k4','p','sk4','medicine'); INSERT INTO cartellina(id,persona_id,scadenza_id,genere) VALUES('k5','p','sk4','medicine')"],
+  ['due medici di base (0044)', "INSERT INTO medici(id,persona_id,nome,di_base) VALUES('mb1','p','Uno',1); INSERT INTO medici(id,persona_id,nome,di_base) VALUES('mb2','p','Due',1)"],
+  ['parentela inventata di un contatto (0044)', "INSERT INTO contatti_emergenza(id,persona_id,nome,legame) VALUES('ce1','p','X','capo')"],
   ['data del documento scritta male', "INSERT INTO allegati(id,persona_id,data_doc) VALUES('al7','p','16/11/2026')"],
 ];
 let ko = 0;

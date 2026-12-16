@@ -23,8 +23,10 @@ export type PassoA = {
   errore?: string | false | undefined;
 };
 
-export function APassi({ ico, tit, sub, passi, frase, cambia, da, sporco, salva, chiudi, uscita, fondo, etiSalva = 'Salva', col }: {
+export function APassi({ ico, tit, sub, passi, frase, cambia, da, sporco, salva, chiudi, uscita, fondo, etiSalva = 'Salva', col, dentro }: {
   ico: string; tit: string; sub?: string | undefined; passi: PassoA[]; frase?: string | undefined; cambia: boolean; da?: string | undefined; sporco: boolean;
+  /** una cosa aperta dentro la domanda (un contatto dell'elenco): «Fatto» e «indietro» chiudono prima lei */
+  dentro?: { tit: string; ico: string; errore?: string | false; chiudi: () => void } | null;
   salva: () => Promise<void>; chiudi: () => void; uscita?: Props['uscita'] | undefined; fondo?: ReactNode; etiSalva?: string; col?: string;
 }) {
   const diretta = da ? passi.findIndex((p) => p.k === da) : -1;
@@ -37,6 +39,7 @@ export function APassi({ ico, tit, sub, passi, frase, cambia, da, sporco, salva,
   useEffect(() => { if (uscita) uscita.current = esci; return () => { if (uscita) uscita.current = null; }; });
   usePasso(() => {
     if (chiedi) { setChiedi(false); return true; }
+    if (dentro) { dentro.chiudi(); return true; }
     if (diretta >= 0 && !daRiep) return false;
     if (daRiep) { setDaRiep(false); vaiA(passi.length); return true; }
     if (!cambia && fase > 0) { vaiA(fase - 1); return true; }
@@ -49,6 +52,7 @@ export function APassi({ ico, tit, sub, passi, frase, cambia, da, sporco, salva,
     try { await salva(); } catch (e) { setErrore(e instanceof TypeError ? 'La rete è caduta mentre salvavo. Quello che hai scritto è ancora qui: prima di riprovare, se puoi, controlla che non sia già entrato.' : e instanceof Error && !('stato' in e) ? e.message : messaggio(e)); } finally { setInvio(false); }
   };
   const avanti = () => {
+    if (dentro) { if (dentro.errore) setErrore(dentro.errore); else { setErrore(''); dentro.chiudi(); } return; }
     if (riep || diretta >= 0) { if (cambia && !sporco) chiudi(); else void prova(); return; }
     const m = p.errore || p.manca;
     if (m) { setErrore(m); return; }
@@ -58,11 +62,11 @@ export function APassi({ ico, tit, sub, passi, frase, cambia, da, sporco, salva,
   const avviso = useRef('');
   const adesso = p.errore || p.manca || '';
   useEffect(() => { if (avviso.current && avviso.current !== adesso) setErrore((x) => (x === avviso.current ? '' : x)); avviso.current = adesso; }, [adesso]);
-  const oltre = riep || diretta >= 0 ? (cambia && !sporco ? 'Chiudi' : etiSalva) : daRiep ? 'Fatto' : p.val || p.manca ? 'Avanti' : 'Salta, lo scrivo dopo';
+  const oltre = dentro ? 'Fatto' : riep || diretta >= 0 ? (cambia && !sporco ? 'Chiudi' : etiSalva) : daRiep ? 'Fatto' : p.val || p.manca ? 'Avanti' : 'Salta, lo scrivo dopo';
   return <NelPercorso.Provider value>
     <div className="pv">
-      <Testata ico={chiedi ? '⏸' : riep ? ico : p.ico} tit={chiedi ? 'Vuoi finire dopo?' : riep ? tit : p.tit} sub={chiedi ? (cambia ? 'ci sono modifiche non salvate' : 'stai uscendo a metà') : riep ? sub : cambia ? sub ?? tit : tit} {...(col ? { col } : {})}
-        indietro={chiedi || daRiep || (!cambia && fase > 0)} chiudi={esci} cima={`${fase}${chiedi}`} />
+      <Testata ico={chiedi ? '⏸' : dentro ? dentro.ico : riep ? ico : p.ico} tit={chiedi ? 'Vuoi finire dopo?' : dentro ? dentro.tit : riep ? tit : p.tit} sub={chiedi ? (cambia ? 'ci sono modifiche non salvate' : 'stai uscendo a metà') : riep ? sub : cambia ? sub ?? tit : tit} {...(col ? { col } : {})}
+        indietro={chiedi || Boolean(dentro) || daRiep || (!cambia && fase > 0)} chiudi={esci} cima={`${fase}${chiedi}${Boolean(dentro)}`} />
       {chiedi ? <div className="mbody pv-corpo"><div className="pv-uscita"><Lista nome="Uscire" val="" scegli={(k) => { if (k === 'butta') chiudi(); else { setChiedi(false); if (k === 'salva') void prova(); } }} opz={[
         { k: 'salva', t: 'Salva quello che c’è', s: passi.find((x) => x.manca)?.manca ? 'prima ti chiedo solo quello che serve' : cambia ? undefined : 'il resto lo aggiungi quando vuoi', ico: '💾' }, { k: 'continua', t: 'Continua adesso', s: 'torni dove eri', ico: '▶️' },
         { k: 'butta', t: cambia ? 'Butta le modifiche' : 'Butta tutto', s: cambia ? 'resta com’era prima' : 'non resta niente', ico: '🗑️' }]} /></div></div>
@@ -73,7 +77,7 @@ export function APassi({ ico, tit, sub, passi, frase, cambia, da, sporco, salva,
       </div>}
       {!chiedi && <div className="mfoot pv-piede">{errore && <p className="pv-err" role="alert">{errore}</p>}
         <button type="button" className={`pv-avanti${oltre.startsWith('Salta') ? ' salta' : ''}`} disabled={invio} onClick={avanti}>{invio ? 'Salvo…' : oltre}</button>
-        {!cambia && !riep && !daRiep && diretta < 0 && <div className="pv-sotto">{fase > 0 ? <button type="button" onClick={() => vaiA(fase - 1)}>‹ indietro</button> : <span />}
+        {!cambia && !dentro && !riep && !daRiep && diretta < 0 && <div className="pv-sotto">{fase > 0 ? <button type="button" onClick={() => vaiA(fase - 1)}>‹ indietro</button> : <span />}
           {fase > 0 && !passi.some((x) => x.manca) && <button type="button" disabled={invio} onClick={() => void prova()}>Basta così: salvo quello che c’è</button>}</div>}</div>}
     </div>
   </NelPercorso.Provider>;
@@ -100,11 +104,11 @@ export function ScegliGiorno({ val, metti, conMese }: { val: Giorno; metti: (g: 
     {k === 'mese' && <ScegliMese val={val.data.slice(0, 7)} oggi={oggi} metti={(m) => metti({ data: m ? `${m}-01` : '', mese: true })} />}</>;
 }
 
-/** Un medico della rubrica, i più visti prima; o uno nuovo, che entra in rubrica salvando. */
+/** Un medico della rubrica, prima quelli di riferimento, poi i più visti; o uno nuovo, che entra in rubrica salvando. */
 export function ScegliMedico({ d, val, metti, eti = 'Dalla rubrica' }: { d: Dati; val: string; metti: (id: string) => void; eti?: string }) {
   const [altri, setAltri] = useState(Boolean(nomeNuovo(val)));
-  const tutti = [...d.medici].sort((a, b) => Number(b.id === val) - Number(a.id === val) || b.eventi + b.impegni - a.eventi - a.impegni);
-  const opz = (l: typeof tutti): Opz[] => l.map((m) => ({ k: m.id, t: m.nome, s: [m.specialita, m.struttura].filter(Boolean).join(' · ') || undefined, ico: '👨‍⚕️' }));
+  const tutti = [...d.medici].sort((a, b) => Number(b.id === val) - Number(a.id === val) || Number(b.di_base || b.preferito) - Number(a.di_base || a.preferito) || b.eventi + b.impegni - a.eventi - a.impegni);
+  const opz = (l: typeof tutti): Opz[] => l.map((m) => ({ k: m.id, t: m.nome, s: [m.specialita, m.struttura].filter(Boolean).join(' · ') || undefined, ico: m.di_base || m.preferito ? '⭐' : '👨‍⚕️' }));
   return <>
     {tutti.length > 0 && <Cerca ph="Cerca un medico" eti={eti} mostra={tutti.length > 5}>{(q) => <Lista nome="Medico" val={val} scegli={(k) => { setAltri(false); metti(val === k ? '' : k); }}
       opz={opz(tutti.filter((m) => !q || `${m.nome} ${m.specialita} ${m.struttura}`.toLowerCase().includes(q)).slice(0, q ? 10 : 5))} />}</Cerca>}
