@@ -18,6 +18,8 @@ import { percorsi, percorsoDi } from './Percorsi';
 import { Cerca, Lista, Riga, Sezione, type Opz } from './PezziVisita';
 import { piuMesi } from './racconto';
 import { comeSiPrende, doseIl } from './scorte';
+import { servePer } from './rami';
+const tog = (a: string[], k: string) => (a.includes(k) ? a.filter((x) => x !== k) : [...a, k]);
 
 const Id = z.object({ id: z.string() }).passthrough();
 const diverso = (a: unknown, b: unknown) => JSON.stringify(a) !== JSON.stringify(b);
@@ -111,7 +113,7 @@ export function CambiaImpegno({ richiesta, d, personaId, chiudi, salvato, uscita
   const s = [...d.agenda, ...d.nonSiFa].find((x) => x.id === richiesta.id) as Impegno;
   const imp = s.passaggi.find((x) => x.chiave === 'impegnativa');
   const prima = useMemo(() => ({ tit: s.tit, tipo: s.tipo, modo: s.data ? 'giorno' : 'senza', data: s.data ?? '', ora: s.ora, entro: s.entro ?? '', dove: s.dove, indirizzo: s.indirizzo, telefono: s.telefono, codice: s.codice, medico: s.medico_id ?? '', chi: s.medico_id ? '' : s.chi,
-    ricetta: s.nre ? 'nre' : imp?.stato === 'saltato' ? 'no' : imp?.stato === 'fatto' ? 'carta' : imp ? 'manca' : '', nre: s.nre, nre_scade: s.nre_scade ?? '', priorita: s.priorita as string, aree: s.aree, per: s.per_id ?? '', origini: [...new Set([s.origine_id, ...s.anche_da].filter((x): x is string => Boolean(x)))] }), [s, imp]);
+    ricetta: s.nre ? 'nre' : imp?.stato === 'saltato' ? 'no' : imp?.stato === 'fatto' ? 'carta' : imp ? 'manca' : '', nre: s.nre, nre_scade: s.nre_scade ?? '', priorita: s.priorita as string, aree: s.aree, per: servePer(s), origini: [...new Set([s.origine_id, ...s.anche_da].filter((x): x is string => Boolean(x)))] }), [s, imp]);
   /* «ho prenotato»: si arriva già sul giorno */
   const [, passoK, gia] = richiesta.cosa.split(':');
   const [v, setV] = useState({ ...prima, ...(gia === 'giorno' && !s.data ? { modo: 'giorno' } : {}) });
@@ -119,7 +121,10 @@ export function CambiaImpegno({ richiesta, d, personaId, chiudi, salvato, uscita
   const una = useUna();
   const oggi = oggiIso(), posto = ['visita', 'esame', 'imaging', 'vaccino'].includes(v.tipo) || Boolean(s.genere), pratica = !posto && v.tipo !== 'sentire';
   const quandoT = v.modo === 'giorno' ? (v.data ? unisci(corto(v.data), v.ora && `ore ${v.ora}`) : '') : v.entro ? `${posto ? 'da prenotare' : 'da fare'} entro il ${corto(v.entro)}` : posto ? 'da prenotare' : 'senza un giorno';
-  const serve = d.agenda.filter((x) => x.id !== s.id && !x.fatto && x.per_id !== s.id);
+  /* prima ciò che è già scelto, poi lo stesso percorso, poi visite, esami e il resto */
+  const di = percorsoDi(percorsi(d)), perc = (x: Impegno) => (x.origine_id ? di.get(x.origine_id)?.radice.id : undefined), mio = perc(s), giaPer = servePer(s);
+  const peso = (x: Impegno) => (giaPer.includes(x.id) ? 0 : 10) + (mio && perc(x) === mio ? 0 : 4) + (x.tipo === 'visita' ? 0 : x.tipo === 'esame' || x.tipo === 'imaging' ? 1 : 2);
+  const serve = d.agenda.filter((x) => x.id !== s.id && !x.fatto && !servePer(x).includes(s.id)).sort((x, y) => peso(x) - peso(y));
   const R: Record<string, string> = { nre: 'ricetta elettronica', carta: 'su carta o in foto', no: 'non serve', manca: 'ancora da avere' };
   const passi: PassoA[] = [
     { k: 'cosa', nome: 'Cosa', tit: 'Che cosa è?', ico: TIPI_EVENTO[v.tipo]?.icona ?? '🏷️', val: unisci(v.tit.trim(), v.tit.trim() !== TIPI_EVENTO[v.tipo]?.eti && TIPI_EVENTO[v.tipo]?.eti), manca: !v.tit.trim() && 'Serve un nome, per esempio «Ecocardiogramma».', corpo: <><Testo eti="Come si chiama" val={v.tit} metti={(x) => metti({ tit: x })} />
@@ -135,12 +140,12 @@ export function CambiaImpegno({ richiesta, d, personaId, chiudi, salvato, uscita
       {v.ricetta === 'nre' && <div className="gd-due"><Testo eti="Numero (NRE) · se l’hai" val={v.nre} metti={(x) => metti({ nre: x })} ph="0801A4 12345" /><Testo eti="Vale fino al" tipo="date" val={v.nre_scade} metti={(x) => metti({ nre_scade: x })} /></div>}
       {(v.ricetta === 'nre' || v.ricetta === 'carta') && <Lista nome="Priorità" eti="La lettera della priorità · se c’è" chiude val={v.priorita} scegli={(k) => metti({ priorita: v.priorita === k ? '' : k })} opz={[{ k: 'U', t: 'U · urgente', s: 'entro 72 ore', ico: '🔴' }, { k: 'B', t: 'B · breve', s: 'entro 10 giorni', ico: '🟠' }, { k: 'D', t: 'D · differibile', s: 'entro 30 giorni le visite, 60 gli esami', ico: '🟡' }, { k: 'P', t: 'P · programmata', s: 'entro 120 giorni', ico: '🟢' }]} />}</> }] : []),
     { k: 'nasce', nome: 'Da dove nasce', tit: 'Da dove nasce?', ico: '🚇', val: nasceT(d, v.origini) || 'è l’inizio', corpo: <NasceDa d={d} nome={v.tit || 'questa cosa'} ico={TIPI_EVENTO[v.tipo]?.icona ?? '📌'} val={v.origini} metti={(x) => metti({ origini: x })} escludi={null} data={null} /> },
-    ...(serve.length ? [{ k: 'per', nome: 'Serve per', tit: 'Prepara un’altra cosa?', ico: '⬅️', val: d.agenda.find((x) => x.id === v.per)?.tit ?? '', corpo: <Cerca ph="Cerca in agenda" eti="Va fatta prima di" mostra={serve.length > 5}>{(q) => <Lista nome="Va fatta prima di" val={v.per || 'no'} scegli={(k) => metti({ per: k === 'no' ? '' : k })} opz={[...serve.filter((x) => x.id === v.per || !q || x.tit.toLowerCase().includes(q)).slice(0, 6).map((x) => ({ k: x.id, t: x.tit, s: x.data ? corto(x.data) : 'da prenotare', ico: TIPI_EVENTO[x.tipo]?.icona ?? '📌' })), { k: 'no', t: 'Di niente', ico: '➖' }]} />}</Cerca> }] : []),
+    ...(serve.length ? [{ k: 'per', nome: 'Serve per', tit: 'Prepara un’altra cosa?', ico: '⬅️', val: d.agenda.filter((x) => v.per.includes(x.id)).map((x) => x.tit).join(', '), corpo: <Cerca ph="Cerca in agenda" eti="Va fatta prima di" mostra={serve.length > 5}>{(q) => <Lista nome="Va fatta prima di" multi val={v.per.length ? v.per : ['no']} scegli={(k) => metti({ per: k === 'no' ? [] : tog(v.per, k) })} opz={[...serve.filter((x) => v.per.includes(x.id) || !q || x.tit.toLowerCase().includes(q)).slice(0, 6).map((x) => ({ k: x.id, t: x.tit, s: x.data ? corto(x.data) : 'da prenotare', ico: TIPI_EVENTO[x.tipo]?.icona ?? '📌' })), { k: 'no', t: 'Di niente', ico: '➖' }]} />}</Cerca> }] : []),
     { k: 'aree', nome: 'Parti del corpo', tit: 'Che parte del corpo?', ico: '🫀', val: nomiAree(d, v.aree), corpo: <ScegliAree d={d} val={v.aree} metti={(x) => metti({ aree: x })} /> },
   ];
   async function salva() {
     const medico_id = v.medico !== prima.medico ? await medicoVero(personaId, v.medico, una) : s.medico_id;
-    const dopo: Record<string, unknown> = { tit: v.tit.trim(), ...(s.fatto ? {} : { tipo: v.tipo }), dove: v.dove.trim(), indirizzo: v.indirizzo.trim(), telefono: v.telefono.trim(), codice: v.codice.trim(), medico_id, chi: medico_id === s.medico_id && medico_id ? s.chi : medico_id ? nomeMedicoDi(d, v.medico) || s.chi : v.chi.trim(), aree: v.aree, per_id: v.per || null,
+    const dopo: Record<string, unknown> = { tit: v.tit.trim(), ...(s.fatto ? {} : { tipo: v.tipo }), dove: v.dove.trim(), indirizzo: v.indirizzo.trim(), telefono: v.telefono.trim(), codice: v.codice.trim(), medico_id, chi: medico_id === s.medico_id && medico_id ? s.chi : medico_id ? nomeMedicoDi(d, v.medico) || s.chi : v.chi.trim(), aree: v.aree, per_id: v.per[0] ?? null, anche_per: v.per.slice(1),
       nre: v.ricetta === 'nre' ? v.nre.replace(/\s+/g, ' ').trim() : v.ricetta ? '' : s.nre, nre_scade: v.ricetta === 'nre' ? v.nre_scade || null : v.ricetta ? null : s.nre_scade, priorita: v.priorita };
     const ora = s as unknown as Record<string, unknown>;
     const m: Record<string, unknown> = Object.fromEntries(Object.entries(dopo).filter(([k, x]) => diverso(x, ora[k])));

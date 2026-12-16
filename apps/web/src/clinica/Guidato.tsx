@@ -38,7 +38,7 @@ type S = {
   dove: string; indirizzo: string; telefono: string; canale: string; codice: string;
   medico: string; accompagna: string;
   cartellina: VoceCartellina[]; portaOgg: { t: string; preso: boolean }[]; prep: string[]; prepAltro: string;
-  domande: string; aperte: string[]; origine: string; note: string; modalita: string;
+  domande: string; aperte: string[]; origine: string; anche: string[]; aspetta: string[]; note: string; modalita: string;
   programmati: string[]; giorno: string; dataF: string; oraF: string; testo: string; nonAncora: boolean;
   decisioni: string[]; mesi: string; appunti: string; diagnosi: string[];
   /* esami: «A cosa serve?» (13/12/2026) */
@@ -55,7 +55,7 @@ type S = {
 const VUOTO: S = {
   tit: '', tipo: 'visita', ricetta: '', nre: '', priorita: '', nre_scade: '', quando: '', data: '', ora: '', entroK: '', entro: '',
   dove: '', indirizzo: '', telefono: '', canale: '', codice: '', medico: '', accompagna: '',
-  cartellina: [], portaOgg: [], prep: [], prepAltro: '', domande: '', aperte: [], origine: '', note: '', modalita: '',
+  cartellina: [], portaOgg: [], prep: [], prepAltro: '', domande: '', aperte: [], origine: '', anche: [], aspetta: [], note: '', modalita: '',
   programmati: [], giorno: '', dataF: '', oraF: '', testo: '', nonAncora: false, decisioni: [], mesi: '', appunti: '', diagnosi: [], sc: { scopo: '', segue: [], nome: '', certezza: '', area: '', motivo: '', disturbo: '' }, esameTit: '', esameEntro: '', visitaTit: '', visitaEntro: '', percorso: '', sostituisce: '',
   ricorda: '', farmaco: '', documento: '', durata: '', fatto: [], farmacoPreso: '', link: '', risposte: {}, poi: {},
 };
@@ -150,7 +150,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
   const partenza = useMemo<S>(() => ({
     ...VUOTO,
     tipo: variante ? ({ fisioterapia: 'terapia', vaccino: 'vaccino', certificato: 'certificato' } as Record<string, string>)[variante] ?? 'altro' : genere === 'sentire' ? 'sentire' : genere === 'promemoria' ? 'altro' : genere === 'imaging' || cosa.startsWith('imaging-da:') ? 'imaging' : genere === 'nota' ? 'nota' : genere.endsWith('esame') ? 'esame' : 'visita',
-    origine: daEvento?.id ?? '',
+    origine: daEvento?.id ?? '', anche: richiesta.anche ?? [],
     medico: ((genere === 'da-visita' && !variante) || genere === 'sentire') && daEvento?.medico_id ? daEvento.medico_id : '',
     modalita: genere === 'sentire' ? 'telefono' : '', /* «ho sentito il medico»: si chiede come, niente «per email» già scelto (A2) */
     tit: genere === 'sentito' ? '' : genere === 'da-visita' && daEvento && !variante ? titoloControllo(daEvento.tit) : '',
@@ -315,7 +315,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
       <Scelte multi nome="Domande aperte" val={s.aperte} scegli={(k) => metti({ aperte: tog(s.aperte, k) })} opz={aperte.map((f) => ({ k: f.id, t: `A cosa serve ${f.nome}?` }))} /></>}
       <Testo lungo eti={aperte.length ? 'Altro…' : 'Con parole tue'} val={s.domande} metti={(x) => metti({ domande: x })} /></> };
   P.perche = { k: 'perche', w: fatto ? 'Chi l’aveva chiesto' : 'Perché', ico: 'perche', domanda: fatto ? 'Chi l’aveva chiesto?' : 'Da dove nasce?', vuoto: 'Se nasce da una visita o un esame', se: true,
-    val: s.origine ? (() => { const e = d.eventi.find((x) => x.id === s.origine); return e ? `Chiesto da «${e.tit || TIPI_EVENTO[e.tipo]?.eti}», ${cortoEv(e)}` : null; })() : s.note || null,
+    val: s.anche.length + s.aspetta.length + (s.origine ? 1 : 0) > 1 ? `Dopo ${s.anche.length + s.aspetta.length + (s.origine ? 1 : 0)} passi insieme` : s.aspetta.length ? `Dopo «${d.agenda.find((x) => x.id === s.aspetta[0])?.tit ?? ''}», ancora da fare` : s.origine ? (() => { const e = d.eventi.find((x) => x.id === s.origine); return e ? `Chiesto da «${e.tit || TIPI_EVENTO[e.tipo]?.eti}», ${cortoEv(e)}` : null; })() : s.note || null,
     corpo: <><Scelte nome="Nasce da" val={s.origine} scegli={(k) => metti({ origine: s.origine === k ? '' : k })}
       opz={[...(daEvento && !recenti.includes(daEvento) ? [daEvento] : []), ...recenti].map((e) => ({ k: e.id, t: e.tit || TIPI_EVENTO[e.tipo]?.eti || 'Passo', s: `${TIPI_EVENTO[e.tipo]?.eti ?? ''} · ${cortoEv(e)}` }))} />
       {/* 16/12: per una cosa già fatta si chiedeva ma non si salvava da nessuna parte */}
@@ -543,7 +543,9 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
         risolto.diagnosi = ids;
       }
       const s = { ...st, ...risolto };
-      const origineEv = s.origine ? d.eventi.find((e) => e.id === s.origine) : null;
+      /* aspetta solo cose ancora da fare: nasce da chi le ha chieste */
+      const daAspetta = d.agenda.find((a) => s.aspetta.includes(a.id) && a.origine_id)?.origine_id ?? null;
+      const daEv = s.origine || daAspetta, origineEv = daEv ? d.eventi.find((e) => e.id === daEv) : null;
       const prog = s.programmati.map((id) => d.agenda.find((a) => a.id === id)).filter((a): a is NonNullable<typeof a> => Boolean(a));
       const aree = origineEv?.aree ?? prog[0]?.aree ?? [];
       let id: string;
@@ -557,7 +559,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
           medico_id: s.medico || null, accompagna: s.accompagna.trim(),
           cartellina: s.cartellina, porta: scriviOggetti(s.portaOgg),
           preparazione: [...s.prep, s.prepAltro.trim()].filter(Boolean).join('\n'),
-          domande: domandeVal.join('\n'), note: s.note.trim(), origine_id: s.origine || null, ...(s.origine && s.origine === daEvento?.id && richiesta.anche ? { anche_da: richiesta.anche } : {}), aree,
+          domande: domandeVal.join('\n'), note: s.note.trim(), origine_id: s.origine || daAspetta, anche_da: s.anche, aspetta: s.aspetta, aree,
         };
         id = (await una('cosa', () => chiama(Id, `/api/persone/${personaId}/agenda`, post(corpo)))).id;
         if (file) await una('file', () => carica(`/api/agenda/${id}/allegati`, file));
@@ -569,7 +571,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
           accompagna: s.accompagna.trim(), canale: s.canale, indirizzo: s.indirizzo.trim(), telefono: s.telefono.trim(), codice: s.codice.trim(),
           testo: [genere === 'nota' && s.durata ? `Durata: ${s.durata.toLowerCase()}.` : '', s.testo.trim(), genere === 'imaging' && s.link.trim() ? `Immagini: ${s.link.trim()}` : ''].filter(Boolean).join('\n'),
           modalita: genere === 'visita' ? 'presenza' : genere === 'sentito' ? s.modalita || modoDalTitolo(s.tit) : '', aree: aree.length ? aree : passoDopo?.aree.length ? passoDopo.aree : s.diagnosi[0] && genere === 'nota' ? [attive.find((p) => p.id === s.diagnosi[0])?.area ?? ''].filter(Boolean) : [],
-          origine_id: prog[0]?.origine_id ?? (s.origine || null) ?? dopoPasso, ...(s.origine && s.origine === daEvento?.id && richiesta.anche ? { anche_da: richiesta.anche } : {}),
+          origine_id: prog[0]?.origine_id ?? (s.origine || null) ?? dopoPasso, ...(s.origine && s.anche.length ? { anche_da: s.anche } : {}),
           ...(ordine.includes('scopo') ? campiScopo(s.sc) : {}),
           /* 0030: cure e diagnosi spuntate restano salvate sulla visita finché non si scrivono (prova caregiver 14/12) */
           da_scrivere: [s.decisioni.includes('cure') && 'cure', s.decisioni.includes('diagnosi') && 'diagnosi'].filter(Boolean).join(' '),
@@ -621,15 +623,22 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
     /* da dove nasce: le fermate del percorso scelto si toccano, le altre si cercano */
     const fino = fatto ? dataFatto || oggi : oggi;
     const di = percorsoDi(percorsi(d));
-    const perE = s.origine ? di.get(s.origine) : undefined;
+    const perE = s.origine ? di.get(s.origine) : daEvento ? di.get(daEvento.id) : undefined;
+    const accese = new Set([s.origine, ...s.anche, ...s.aspetta].filter(Boolean)), piu = accese.size > 1;
+    /* accendere un esame spegne la visita che l'ha chiesto: ci si arriva da lì */
+    const toccaF = (k: string) => { const a = d.agenda.find((x) => x.id === k), padre = (a ?? d.eventi.find((x) => x.id === k))?.origine_id, e0 = [s.origine, ...s.anche].filter((x) => x && (accese.has(k) || x !== padre)), e = a ? e0 : tog(e0, k); metti({ origine: e[0] ?? '', anche: e.slice(1), aspetta: a ? tog(s.aspetta, k) : s.aspetta, poi: {} }); };
     const passiPrima = d.eventi.filter((e) => e.data <= fino && e.tipo !== 'nota').sort((a, b) => b.data.localeCompare(a.data));
-    const linea: Fermata[] = (perE ? [...new Map(perE.membri.map((m) => [m.ev.id, m.ev])).values()].filter((e) => e.data <= fino || e.id === s.origine).sort((a, b) => a.data.localeCompare(b.data)).slice(-6) : [])
-      .flatMap((e) => [{ k: e.id, t: e.tit, s: cortoEv(e), liv: 0 as const, stato: 'fatto' as const, ico: TIPI_EVENTO[e.tipo]?.icona, col: TIPI_EVENTO[e.tipo]?.colore, accesa: e.id === s.origine }, ...(e.id === s.origine ? [{ k: 'questa', t: s.tit.trim() || nomeCosa, s: fatto ? P[genere === 'nota' ? 'quandoN' : 'giorno']!.val ?? '' : 'da fare', liv: 1 as const, stato: 'questa' as const, ico: icona }] : [])]);
+    const ids = new Set(perE?.membri.map((m) => m.ev.id) ?? []), questa: Fermata = { k: 'questa', t: s.tit.trim() || nomeCosa, s: fatto ? P[genere === 'nota' ? 'quandoN' : 'giorno']!.val ?? '' : 'da fare', liv: piu ? 0 : 1, stato: 'questa', ico: icona, nota: piu ? `viene dopo ${accese.size} passi insieme` : undefined };
+    const visti = (perE ? [...new Map(perE.membri.map((m) => [m.ev.id, m.ev])).values()].filter((e) => e.data <= fino || accese.has(e.id)).sort((a, b) => a.data.localeCompare(b.data)).slice(-6) : []);
+    const ultimaA = [...visti].reverse().find((e) => accese.has(e.id))?.id;
+    const linea: Fermata[] = visti.flatMap((e) => [{ k: e.id, t: e.tit, s: cortoEv(e), liv: e.tipo !== 'visita' && e.origine_id && ids.has(e.origine_id) ? 1 : 0, stato: 'fatto' as const, ico: TIPI_EVENTO[e.tipo]?.icona, col: TIPI_EVENTO[e.tipo]?.colore, accesa: accese.has(e.id) }, ...(!piu && e.id === ultimaA ? [questa] : [])]);
+    if (!fatto) for (const a of d.agenda.filter((a) => !a.fatto && a.origine_id && ids.has(a.origine_id) && a.tipo !== 'visita')) linea.push({ k: a.id, t: a.tit, s: `da fare${a.entro ? ` entro il ${corto(a.entro)}` : ''}`, liv: 1, stato: 'fatto', futuro: true, ico: TIPI_EVENTO[a.tipo]?.icona, col: TIPI_EVENTO[a.tipo]?.colore, accesa: accese.has(a.id) });
+    if (piu) linea.push(questa);
     const nasce = <>
-      {perE && <Linea eti={`${nomeDi(perE, d)} · tocca la fermata`} fermate={linea} tocca={(k) => metti({ origine: s.origine === k ? '' : k, poi: {} })} />}
-      <Cerca ph="Cerca fra i passi" eti={perE ? 'Da un altro passo' : 'Da quale passo nasce'} mostra={passiPrima.length > 4}>{(q) => <Lista nome="Nasce da" val={s.origine} scegli={(k) => metti({ origine: s.origine === k ? '' : k, poi: {} })}
+      {perE && <Linea eti={`${nomeDi(perE, d)} · tocca le fermate, anche più di una`} filoOn={piu} fermate={linea} tocca={toccaF} />}
+      <Cerca ph="Cerca fra i passi" eti={perE ? 'Da un altro passo' : 'Da quale passo nasce'} mostra={passiPrima.length > 4}>{(q) => <Lista nome="Nasce da" multi val={[s.origine, ...s.anche].filter(Boolean)} scegli={toccaF}
         opz={passiPrima.filter((e) => !linea.some((f) => f.k === e.id) && (!q || `${e.tit} ${e.dove}`.toLowerCase().includes(q))).slice(0, q ? 12 : 4).map((e) => ({ k: e.id, t: e.tit || TIPI_EVENTO[e.tipo]?.eti || 'Passo', s: [cortoEv(e), (() => { const p = di.get(e.id); return p && nomeDi(p, d) !== e.tit ? nomeDi(p, d) : ''; })()].filter(Boolean).join(' · '), ico: TIPI_EVENTO[e.tipo]?.icona ?? '•' }))} />}</Cerca>
-      <Lista nome="Oppure" eti="Oppure" val={s.origine ? '' : 'inizio'} scegli={() => metti({ origine: '', poi: {} })} opz={[{ k: 'inizio', t: 'Da niente', s: 'è l’inizio, o non si sa: si collega quando vuoi', ico: '▶️' }]} />
+      <Lista nome="Oppure" eti="Oppure" val={accese.size ? '' : 'inizio'} scegli={() => metti({ origine: '', anche: [], aspetta: [], poi: {} })} opz={[{ k: 'inizio', t: 'Da niente', s: 'è l’inizio, o non si sa: si collega quando vuoi', ico: '▶️' }]} />
       {!fatto && <Testo lungo eti="Perché, con parole tue · se vuoi" val={s.note} metti={(x) => metti({ note: x })} />}</>;
     const corpoDi = (k: string) => k === 'perche' ? (chiudeImpegno ? <p className="pv-nota">Era già in agenda: nasce da dove nasceva l’impegno che chiude.</p> : nasce) : P[k]!.corpo;
     const righeRiep = gruppi.slice(1, -1).flatMap((x) => x.ps.map((k) => ({ k, g: x })));
@@ -647,7 +656,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
             {sugg.length > 0 && <Lista nome="Suggeriti" val="" scegli={(k) => { const p = sugg.find((x) => x.nome === k); metti({ tit: k, ...(genere.endsWith('esame') && p ? { tipo: p.tipo } : {}) }); }} opz={sugg.map((p) => ({ k: p.nome, t: p.nome, s: gia.some((x) => x.nome === p.nome) ? 'già fatto altre volte' : undefined, ico: p.tipo === 'visita' ? '🩺' : p.tipo === 'imaging' ? '📡' : '🧪' }))} />}</>}
           {g.k !== 'cosa' && !ultimo && g.ps.map((k) => <div key={k} className="pv-blocco">{g.ps.length > 1 && k !== 'perche' && k !== 'poi' && <p className="pv-domanda"><b>{P[k]!.domanda}</b></p>}{corpoDi(k)}</div>)}
           {ultimo && <>
-            {perE && <Linea eti={`${nomeDi(perE, d)} · come diventa`} fermate={linea.map(({ accesa: _a, ...f }) => f)} />}
+            {perE && <Linea eti={`${nomeDi(perE, d)} · come diventa`} filoOn={piu} fermate={linea} />}
             <Sezione eti="Quello che hai scritto"><Riga ico={icona} sopra="Cosa" t={s.tit.trim() || '—'} az="cambia" apri={() => { setDaRiepilogo(true); vaiFase(0); }} />
               {righeRiep.map(({ k, g: x }) => <Riga key={k} ico={x.ico} sopra={P[k]!.w} t={P[k]!.val ?? 'non scritto'} az={P[k]!.val ? 'cambia' : 'aggiungi'} apri={() => { setDaRiepilogo(true); vaiFase(gruppi.indexOf(x)); }} />)}</Sezione>
             <p className="pv-nota">{fatto ? 'Quello che manca si aggiunge quando vuoi, aprendolo.' : 'Compare in agenda e in Oggi. Quello che manca si aggiunge quando vuoi.'}</p></>}

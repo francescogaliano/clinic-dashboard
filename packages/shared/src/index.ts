@@ -954,6 +954,8 @@ const CampiImpegno = z.object({
   aree: z.array(z.string().max(40)).max(14),
   origine_id: z.string().max(60).nullable(),
   per_id: z.string().max(60).nullable(),
+  /** 0046: le altre cose che prepara, oltre a per_id */
+  anche_per: z.array(z.string().max(60)).max(12),
   medico_id: z.string().max(60).nullable(),
   anche_da: AncheDa,
   /* 0020: cio' che serve sapere per andarci (tutti facoltativi) */
@@ -998,6 +1000,9 @@ export const NuovoImpegno = CampiImpegno.extend({
   aree: CampiImpegno.shape.aree.default([]),
   origine_id: CampiImpegno.shape.origine_id.default(null),
   per_id: CampiImpegno.shape.per_id.default(null),
+  anche_per: CampiImpegno.shape.anche_per.default([]),
+  /** le cose ancora da fare che devono venire prima di questa: si scrivono insieme a lei */
+  aspetta: z.array(z.string().max(60)).max(12).default([]),
   medico_id: CampiImpegno.shape.medico_id.default(null),
   anche_da: CampiImpegno.shape.anche_da.default([]),
   preparazione: CampiImpegno.shape.preparazione.default(''),
@@ -1049,7 +1054,7 @@ export const Impegno = z.object({
   id: z.string(), tit: z.string(), tipo: z.string(), disciplina: z.string(),
   data: z.string().nullable(), entro: z.string().nullable(), ora: z.string(), dove: z.string(), chi: z.string(),
   note: z.string(), porta: z.string(), cartellina: z.array(VoceCartellina), domande: z.string(), aree: z.array(z.string()),
-  origine_id: z.string().nullable(), per_id: z.string().nullable(), medico_id: z.string().nullable(),
+  origine_id: z.string().nullable(), per_id: z.string().nullable(), anche_per: z.array(z.string()), medico_id: z.string().nullable(),
   anche_da: z.array(z.string()),
   fatto: z.boolean(), evento_id: z.string().nullable(),
   fatto_il: z.string().nullable(), // il giorno in cui è stato fatto (data resta il giorno prenotato)

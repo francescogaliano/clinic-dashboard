@@ -46,6 +46,8 @@ const casi = [
   ['provenienza senza figlio', "INSERT INTO provenienze(persona_id,da_id) VALUES('p','e1')"],
   ['provenienza con due figli', "INSERT INTO scadenze(id,persona_id,tit) VALUES('s11','p','x'); INSERT INTO eventi(id,persona_id,data,tipo) VALUES('e11','p','2026-09-04','esame'); INSERT INTO provenienze(persona_id,da_id,evento_id,scadenza_id) VALUES('p','e1','e11','s11')"],
   ['evento che nasce da se stesso', "INSERT INTO provenienze(persona_id,da_id,evento_id) VALUES('p','e1','e1')"],
+  ['impegno che prepara se stesso', "INSERT INTO scadenze(id,persona_id,tit) VALUES('s20','p','x'); INSERT INTO preparativi(persona_id,scadenza_id,per_id) VALUES('p','s20','s20')"],
+  ['stesso preparativo due volte', "INSERT INTO scadenze(id,persona_id,tit) VALUES('s20','p','x'); INSERT INTO scadenze(id,persona_id,tit) VALUES('s21','p','y'); INSERT INTO preparativi(persona_id,scadenza_id,per_id) VALUES('p','s20','s21'); INSERT INTO preparativi(persona_id,scadenza_id,per_id) VALUES('p','s20','s21')"],
   ['stessa provenienza due volte', "INSERT INTO scadenze(id,persona_id,tit) VALUES('s10','p','x'); INSERT INTO provenienze(persona_id,da_id,scadenza_id) VALUES('p','e1','s10'); INSERT INTO provenienze(persona_id,da_id,scadenza_id) VALUES('p','e1','s10')"],
   ['modalita inventata', "UPDATE eventi SET modalita='piccione' WHERE id='e1'"],
   ['richiesta di accesso con data scritta male', "INSERT INTO utenti(id,email,creato) VALUES('u9','x@y.it','2026-12-10T10:00:00Z'); INSERT INTO richieste_accesso(id,persona_id,utente_id,creato) VALUES('r1','p','u9','10/12/2026')"],

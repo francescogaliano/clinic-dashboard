@@ -65,7 +65,7 @@ export type Fermata = { k: string; t: string; s?: string | undefined; nota?: str
 /** Passo fra un livello e l'altro, e centro della palla: li usano palla, rotaia e gomito. */
 const CENTRO = 15;
 /** Le fermate in fila dall'alto, ognuna con la sua icona; con `tocca` si accendono e si spengono, con `apri` si aprono. */
-export function Linea({ eti, fermate, tocca, apri, azione, piede, passo: PASSO = 34 }: { /** quanto rientra ogni livello: meno, se i livelli sono tanti */ passo?: number; eti: string; fermate: Fermata[]; tocca?: (k: string) => void; apri?: (k: string) => void; azione?: [string, () => void]; piede?: ReactNode }) {
+export function Linea({ filoOn, eti, fermate, tocca, apri, azione, piede, passo: PASSO = 34 }: { /** più origini insieme: un filo le raccoglie in «questa» */ filoOn?: boolean; /** quanto rientra ogni livello: meno, se i livelli sono tanti */ passo?: number; eti: string; fermate: Fermata[]; tocca?: (k: string) => void; apri?: (k: string) => void; azione?: [string, () => void]; piede?: ReactNode }) {
   const continua = (i: number, liv: number) => { for (let j = i + 1; j < fermate.length; j++) { const l = fermate[j]!.liv; if (l < liv) return false; if (l === liv) return true; } return false; };
   const x = (l: number) => l * PASSO + CENTRO - 1;
   return (
@@ -79,7 +79,9 @@ export function Linea({ eti, fermate, tocca, apri, azione, piede, passo: PASSO =
           <span className="pv-t" style={{ paddingLeft: f.liv * PASSO + 42 }}>
             <b>{f.t}{f.stato === 'questa' ? <u>questa</u> : f.stato === 'nasce' ? <u>nasce qui</u> : null}</b>{f.s && <small>{f.s}</small>}{f.nota && <small className="oro">↳ {f.nota}</small>}{tocca && f.spenta?.trim() && <small className="sp-no">{f.spenta}</small>}</span>
         </>;
-        return <li key={f.k} className={`${f.stato}${f.accesa ? ' on' : ''}${f.spenta?.trim() ? ' spenta' : ''}`}>{tocca && f.stato === 'fatto' && !f.spenta
+        const primo = fermate.findIndex((q) => q.accesa), qui = fermate.findIndex((q) => q.stato === 'questa');
+        const filo = filoOn && primo >= 0 && i >= primo && i <= qui ? (i === primo ? ' filo inizio' : i === qui ? ' filo fine' : ' filo') : '';
+        return <li key={f.k} className={`${f.stato}${filo}${f.accesa ? ' on' : ''}${f.spenta?.trim() ? ' spenta' : ''}`}>{tocca && f.stato === 'fatto' && !f.spenta
           ? <button type="button" role="checkbox" aria-checked={Boolean(f.accesa)} onClick={() => tocca(f.k)}>{dentro}<i className="sp" aria-hidden="true">{f.accesa ? '✓' : ''}</i></button>
           : apri && f.stato !== 'questa' ? <button type="button" onClick={() => apri(f.k)}>{dentro}<em aria-hidden="true">›</em></button> : <div>{dentro}</div>}</li>;
       })}</ol>

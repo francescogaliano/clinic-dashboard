@@ -30,6 +30,7 @@ import { Parte } from './Parti';
 import { LinkDoc } from './Documenti';
 import { nomeDi, percorsi, percorsoDi } from './Percorsi';
 import { statoEsito, statoEvento } from './Evento';
+import { servePer } from './rami';
 const conEsitoTipo = (t: string) => t === 'esame' || t === 'imaging';
 
 export const TIPI_SCHEDA = ['visita', 'esame', 'imaging'];
@@ -105,8 +106,8 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
   const origine = s.origine_id ? d.eventi.find((e) => e.id === s.origine_id) : undefined;
   const chiDiOrigine = origine?.medico_id ? d.medici.find((m) => m.id === origine.medico_id)?.nome : origine?.chi;
   const p = s.origine_id ? percorsoDi(percorsi(d)).get(s.origine_id) : undefined;
-  const serve = s.per_id ? d.agenda.find((x) => x.id === s.per_id) : undefined;
-  const prima = d.agenda.filter((x) => x.per_id === s.id);
+  const serve = d.agenda.filter((x) => servePer(s).includes(x.id));
+  const prima = d.agenda.filter((x) => servePer(x).includes(s.id));
   const nLegati = collegatiA(d, { tipo: 'impegno', id: s.id }).length, legati = nLegati > 0;
   const att = ev ? esitoAtteso(ev, d) : null;
   const esitoSt = ev && conEsitoTipo(ev.tipo) ? statoEsito(ev, d) : null;
@@ -205,7 +206,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
 
       <DoveSta perc={p ? { nome: nomeDi(p, d), apri: () => vai('percorso', p.radice.id) } : null} prima={nasceDa.map((x) => nodoEvento(x, c))}
         qui={{ t: s.tit, s: s.data ? cortoEv(s) : s.fatto ? 'fatto' : daFare(s), ico: t.icona, col: t.colore, futuro: !s.fatto }} vuoto="non nasce da nessun passo"
-        dopo={[...(ev ? [{ ...nodoEvento(ev, c), nato: false, s: `${maiusc(parole(s.tipo).reg)} · ${cortoEv(ev)}` }] : []), ...prima.map((x) => ({ ...nodoImpegno(x, c), nato: false, s: `da fare prima · ${nodoImpegno(x, c).s}` })), ...(serve ? [{ ...nodoImpegno(serve, c), nato: false, s: `questo serve per lei · ${nodoImpegno(serve, c).s}` }] : [])]}
+        dopo={[...(ev ? [{ ...nodoEvento(ev, c), nato: false, s: `${maiusc(parole(s.tipo).reg)} · ${cortoEv(ev)}` }] : []), ...prima.map((x) => ({ ...nodoImpegno(x, c), nato: false, s: `da fare prima · ${nodoImpegno(x, c).s}` })), ...serve.map((x) => ({ ...nodoImpegno(x, c), nato: false, s: `questo serve per lei · ${nodoImpegno(x, c).s}` }))]}
         cambia={puoScrivere ? () => modifica(s.fatto ? 'agenda:nasce' : 'sposta', s.fatto ? s.id : `s:${s.id}`) : null} />
       {legati && <Parte ico="🔗" tit="Collegato a" col="var(--nota)"><CollegatoA x={{ tipo: 'impegno', id: s.id }} c={c} soloElenco /></Parte>}
 
@@ -244,6 +245,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
           {!s.fatto && <Riga ico="📅" tit="Quando" sotto={s.data ? [cortoEv(s), s.ora && `ore ${s.ora}`].filter(Boolean).join(' · ') : s.entro ? `entro il ${corto(s.entro)}` : 'non ancora prenotato'} onClick={() => prenota()} />}
           <Riga ico="📍" tit="Chi e dove" sotto={[medico?.nome || s.chi, s.dove, telefono].filter(Boolean).join(' · ') || 'non scritto'} onClick={() => modifica('agenda:dove', s.id)} />
           <Riga ico="↪" tit="Da dove nasce" sotto={nasceDa.length ? nasceDa.map((x) => `${x.tit || TIPI_EVENTO[x.tipo]?.eti}, ${cortoEv(x)}`).join(' + ') : 'da nessun passo'} onClick={() => modifica(s.fatto ? 'agenda:nasce' : 'sposta', s.fatto ? s.id : `s:${s.id}`)} />
+          {!s.fatto && <Riga ico="⇥" tit="Va fatta prima di" sotto={serve.length ? serve.map((x) => x.tit).join(' + ') : 'nessun’altra cosa in agenda'} onClick={() => modifica('agenda:per', s.id)} />}
           <Riga ico="🏷" tit="Nome e tipo" sotto={`${s.tit} · ${t.eti}`} onClick={() => modifica('agenda:cosa', s.id)} />
           <Riga ico="🎒" tit="Prepararsi" sotto="cosa portare, domande, preparazione, chi accompagna, perché e costo" onClick={() => preparati()} />
           {haRicetta && <Riga ico="🧾" tit="La ricetta" sotto={s.nre ? `NRE ${s.nre}` : s.passaggi.some((x) => x.chiave === 'impegnativa' && x.stato === 'saltato') ? 'non serve' : fase === 'ricetta' ? 'non ancora avuta' : 'avuta'} onClick={() => modifica('agenda:ricetta', s.id)} />}

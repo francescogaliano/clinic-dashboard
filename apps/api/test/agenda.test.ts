@@ -271,6 +271,40 @@ describe('agenda: ordine, stato e collegamenti', () => {
     expect(b.sqlite.prepare('SELECT COUNT(*) AS n FROM allegati').get()).toEqual({ n: 0 });
   });
 
+  it('lo stesso esame serve a due visite (0046): la seconda non lo toglie alla prima, e niente giri', async () => {
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const a = await prepara(anna, 'Famiglia 1'), z = await prepara(anna, 'Famiglia 2');
+    const nefro = await a.nuovo({ tit: 'Controllo nefrologo' }), urine = await a.nuovo({ tit: 'Urine', tipo: 'esame', per_id: nefro.id }), eco = await a.nuovo({ tit: 'Eco', tipo: 'imaging' });
+    const diab = await a.nuovo({ tit: 'Diabetologo', aspetta: [urine.id, eco.id] });
+    const rileggi = async (id: string) => Impegno.array().parse(await (await a.c.get(`/api/persone/${a.persona.id}/agenda?stato=tutti`)).json()).find((x) => x.id === id)!;
+    expect(await rileggi(urine.id)).toMatchObject({ per_id: nefro.id, anche_per: [diab.id] });
+    expect(await rileggi(eco.id)).toMatchObject({ per_id: diab.id, anche_per: [] });
+    // giri: il diabetologo aspetta le urine, quindi non può venire prima di loro, per nessuna strada
+    for (const m of [{ per_id: urine.id }, { anche_per: [urine.id] }, { anche_per: [diab.id] }]) expect((await a.c.patch(`/api/agenda/${diab.id}`, m)).status).toBe(400);
+    expect((await a.c.post(`/api/persone/${a.persona.id}/agenda`, { tit: 'X', per_id: urine.id, aspetta: [diab.id] })).status).toBe(400);
+    // di un'altra persona, o già fatto: no
+    const altrui = await z.nuovo({ tit: 'Altrui' });
+    for (const m of [{ aspetta: [altrui.id] }, { anche_per: [altrui.id] }]) expect((await a.c.post(`/api/persone/${a.persona.id}/agenda`, { tit: 'X', ...m })).status).toBe(400);
+    // si cambia e si toglie
+    expect(Impegno.parse(await (await a.c.patch(`/api/agenda/${urine.id}`, { per_id: diab.id, anche_per: [] })).json())).toMatchObject({ per_id: diab.id, anche_per: [] });
+    expect(Impegno.parse(await (await a.c.patch(`/api/agenda/${urine.id}`, { anche_per: [nefro.id] })).json())).toMatchObject({ per_id: diab.id, anche_per: [nefro.id] });
+    // tolta la visita, l'esame resta per l'altra
+    expect((await a.c.del(`/api/agenda/${nefro.id}`)).status).toBe(200);
+    expect(await rileggi(urine.id)).toMatchObject({ per_id: diab.id, anche_per: [] });
+  });
+
+  it('segnata fatta senza raccontarla, la visita nasce anche dagli esami già fatti che la preparavano', async () => {
+    const a = await prepara(await entraConConsensi(b, 'anna@esempio.it'));
+    const ctrl = await a.nuovo({ tit: 'Controllo', tipo: 'visita', origine_id: a.visita.id });
+    const e1 = await a.nuovo({ tit: 'Urine', tipo: 'esame', origine_id: a.visita.id, per_id: ctrl.id }), e2 = await a.nuovo({ tit: 'Eco', tipo: 'imaging', origine_id: a.visita.id, per_id: ctrl.id });
+    await a.nuovo({ tit: 'Mai fatto', tipo: 'esame', origine_id: a.visita.id, per_id: ctrl.id });
+    const fatti: string[] = [];
+    for (const [x, data] of [[e1, '2026-10-01'], [e2, '2026-10-05'], [ctrl, '2026-12-01']] as const) fatti.push(Impegno.parse(await (await a.c.post(`/api/agenda/${x.id}/fatto`, { crea: { data } })).json()).evento_id!);
+    const ev = Evento.array().parse(await (await a.c.get(`/api/persone/${a.persona.id}/eventi`)).json()).find((e) => e.id === fatti[2])!;
+    expect(ev.origine_id).toBe(a.visita.id);
+    expect([...ev.anche_da].sort()).toEqual([fatti[0], fatti[1]].sort());
+  });
+
   it("eliminare un impegno non elimina quello che preparava: perde solo il collegamento", async () => {
     const anna = await entraConConsensi(b, 'anna@esempio.it');
     const { c, persona, nuovo } = await prepara(anna);

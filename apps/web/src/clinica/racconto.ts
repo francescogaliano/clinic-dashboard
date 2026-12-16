@@ -9,6 +9,7 @@
  */
 import type { Evento, Farmaco, Impegno, NuovaVisita } from '@quadro/shared';
 import { giorniPriorita, type Priorita } from '@quadro/shared';
+import { servePer } from './rami';
 
 export type Genere = '' | 'visita' | 'sentito' | 'pronto_soccorso' | 'ricovero' | 'intervento' | 'fisioterapia' | 'vaccino' | 'certificato' | 'altro';
 export const NOME_GENERE: Record<Exclude<Genere, ''>, string> = {
@@ -129,7 +130,10 @@ export function aggancio(b: Bozza, x: Contesto): Aggancio {
   let nasce = b.nasce ?? [], percheNasce = '';
   if (b.nasce === null && !b.nonSoNasce && scelto) {
     const buoni = scelto.passi.filter((e) => e.data <= giorno).sort(ORDINE);
-    if (x.daEvento && buoni.some((e) => e.id === x.daEvento)) { nasce = [x.daEvento]; percheNasce = 'la fermata toccata'; }
+    const servivano = new Set(x.agenda.filter((a) => a.evento_id && servePer(a).some((k) => chiude.includes(k))).map((a) => a.evento_id!));
+    const pronti = buoni.filter((e) => servivano.has(e.id)).map((e) => e.id);
+    if (pronti.length) { nasce = pronti; percheNasce = 'servivano per questa visita'; }
+    else if (x.daEvento && buoni.some((e) => e.id === x.daEvento)) { nasce = [x.daEvento]; percheNasce = 'la fermata toccata'; }
     else if (buoni.length) { nasce = [buoni.at(-1)!.id]; percheNasce = 'l’ultimo passo prima'; }
   }
   return { parte: parte || 'se', perche, nasce, percheNasce, chiude, percheChiude };

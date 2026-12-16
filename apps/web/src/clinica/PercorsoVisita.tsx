@@ -126,7 +126,7 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
   const nasceT = elenco(g.nasce.flatMap((id) => { const e = perEvento.get(id); return e ? [`«${e.tit || TIPI_EVENTO[e.tipo]?.eti}» ${e.data_precisa === 'mese' ? 'di' : 'del'} ${quandoEv(e)}`] : []; }));
   const chiudeT = elenco(g.chiude.flatMap((id) => { const a = d.agenda.find((x) => x.id === id); return a ? [`«${a.tit}»`] : []; }));
   const parteT = g.parte === 'se' ? 'una cosa a sé' : g.parte === 'nonso' ? 'percorso da decidere' : g.parte === 'nuovo' ? `un percorso nuovo${b.percorsoNome.trim() ? `, «${b.percorsoNome.trim()}»` : ''}` : g.parte.startsWith('c:') ? d.condizioni.find((c) => c.id === g.parte.slice(2))?.nome ?? '' : scelto?.nome ?? '';
-  const frase = passo === 'percorso' ? `${titolo}: ${[g.parte.startsWith('p:') ? `nel percorso «${parteT}»` : parteT, nasceT && !b.nonSoNasce && `dopo ${nasceT}`, chiudeT && `al posto di ${chiudeT}`].filter(Boolean).join(', ')}`
+  const frase = passo === 'percorso' ? `${titolo}: ${[g.parte.startsWith('p:') ? `nel percorso «${parteT}»` : parteT, nasceT && !b.nonSoNasce && `dopo ${g.nasce.length > 1 ? `${g.nasce.length} passi insieme` : nasceT}`, chiudeT && `al posto di ${chiudeT}`].filter(Boolean).join(', ')}`
     : [[titolo, b.medici.length ? `con ${elenco(b.medici.map(nomeMedico))}` : ''].filter(Boolean).join(' '), quandoT, b.dove.trim()].filter(Boolean).join(', ');
 
   /* -------------------------------------------------- i passi */
@@ -234,17 +234,28 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
   /** la linea com'è, con «questa» al suo posto; i rami sono ciò che ne nasce */
   function linea(figli: Fermata[] = []): Fermata[] {
     const ultimaAccesa = [...primaDi].reverse().find((e) => accese.has(e.id));
-    const ramo = Boolean(ultimaAccesa && primaDi.at(-1)?.id !== ultimaAccesa.id) || (Boolean(ultimaAccesa) && dopo.some((q) => q.tipo === 'evento' && b.poi[q.id] !== 'questa'));
+    const piu = accese.size > 1;
+    const ramo = !piu && Boolean(ultimaAccesa && primaDi.at(-1)?.id !== ultimaAccesa.id) || (!piu && Boolean(ultimaAccesa) && dopo.some((q) => q.tipo === 'evento' && b.poi[q.id] !== 'questa'));
     const questa: Fermata = { k: 'questa', t: titolo || 'Questa visita', s: quandoT, ico: ICO_GENERE[b.genere] ?? '🩺', liv: ramo ? 1 : 0, stato: 'questa', nota: chiudeT ? `al posto di ${chiudeT}` : undefined };
     const rami = figli.map((f) => ({ ...f, liv: (ramo ? 2 : 1) as 1 | 2 }));
     const spostati = new Set(dopo.filter((q) => b.poi[q.id] === 'questa').map((q) => q.id));
     const daFuori = [...accese].flatMap((id) => { const e = perEvento.get(id); return e && !scelto?.passi.some((y) => y.id === id) ? [fermata(e, { nota: 'da un altro percorso' })] : []; });
     const vis = primaDi.slice(-5), tagliati = primaDi.length - vis.length;
     const f: Fermata[] = [...(tagliati > 0 ? [{ k: 'prima', t: `${tagliati} ${tagliati === 1 ? 'passo' : 'passi'} prima`, liv: 0 as const, stato: 'fatto' as const }] : []), ...daFuori];
-    for (const e of vis) { f.push(fermata(e)); if (ramo && e.id === ultimaAccesa?.id) f.push(questa, ...rami); }
+    for (const e of vis) { f.push(fermata(e, piu && accese.has(e.id) ? { accesa: true, liv: 1 } : {})); if (ramo && e.id === ultimaAccesa?.id) f.push(questa, ...rami); }
     if (!ramo || !vis.some((e) => e.id === ultimaAccesa?.id)) f.push(questa, ...rami);
     for (const e of dopoDi.slice(0, 4)) f.push(fermata(e, spostati.has(e.id) ? { nota: 'ora nasce da questa visita' } : {}));
     return f;
+  }
+
+  function daDoveLinea() {
+    const tocca = (id: string) => metti({ nasce: tog([...accese], id), nonSoNasce: false, poi: {} });
+    const fer: Fermata[] = [];
+    const ultima = [...primaDi].reverse().find((e) => accese.has(e.id));
+    const piu = accese.size > 1;
+    for (const e of primaDi) { fer.push(fermata(e, { accesa: accese.has(e.id), liv: e.origine_id && primaDi.some((q) => q.id === e.origine_id) && e.tipo !== 'visita' ? 1 : 0 })); if (!piu && e.id === ultima?.id) fer.push({ k: 'questa', t: titolo, s: quandoT, ico: ICO_GENERE[b.genere] ?? '🩺', liv: 1, stato: 'questa' }); }
+    if (piu) fer.push({ k: 'questa', t: titolo, s: quandoT, ico: ICO_GENERE[b.genere] ?? '🩺', liv: 0, stato: 'questa', nota: `nasce da ${accese.size} passi insieme` });
+    return { fer, tocca, piu };
   }
 
   /* ================================================== le schermate di dettaglio */
@@ -265,13 +276,10 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
     </>, piede: fatto() });
   }
   if (sotto?.k === 'nasce') {
-    const tocca = (id: string) => metti({ nasce: tog([...accese], id), nonSoNasce: false, poi: {} });
-    const fer: Fermata[] = [];
-    const ultima = [...primaDi].reverse().find((e) => accese.has(e.id));
-    for (const e of primaDi) { fer.push(fermata(e, { accesa: accese.has(e.id) })); if (e.id === ultima?.id) fer.push({ k: 'questa', t: titolo, s: quandoT, ico: ICO_GENERE[b.genere] ?? '🩺', liv: 1, stato: 'questa' }); }
+    const { fer, tocca, piu } = daDoveLinea();
     const altriP = ctx.percorsi.filter((p) => p.id !== scelto?.id).flatMap((p) => p.passi.filter((e) => e.data <= giornoOrd).map((e) => ({ e, p }))).sort((x, y) => Number(accese.has(y.e.id)) - Number(accese.has(x.e.id)) || y.e.data.localeCompare(x.e.data));
     return cornice({ ico: '↳', tit: 'Da dove nasce?', sub: 'tocca una fermata, anche più di una', corpo: <>
-      {fer.length > 0 && <Linea eti={`${scelto!.nome} · tocca la fermata`} fermate={fer} tocca={tocca} />}
+      {fer.length > 0 && <Linea eti={`${scelto!.nome} · tocca le fermate`} filoOn={piu} fermate={fer} tocca={tocca} />}
       <Cerca ph="Cerca fra gli altri passi" eti={scelto ? 'Da un passo di un altro percorso' : 'Da un passo che c’è già'}>{(q) => <Lista nome="Altri passi" multi val={[...accese]} scegli={tocca}
         opz={altriP.filter(({ e, p }) => !q || `${e.tit} ${p.nome}`.toLowerCase().includes(q)).slice(0, q ? 12 : 4).map(({ e, p }) => ({ k: e.id, t: e.tit, s: `${quandoEv(e)}${p.nome !== e.tit ? ` · ${p.nome}` : ''}`, ico: TIPI_EVENTO[e.tipo]?.icona ?? '•' }))} />}</Cerca>
       <Lista nome="Oppure" eti="Oppure" val={b.nonSoNasce ? 'nonso' : b.nasce !== null && !b.nasce.length ? 'inizio' : ''} scegli={(k) => metti({ nasce: [], nonSoNasce: k === 'nonso', poi: {} })} opz={[{ k: 'inizio', t: 'Da niente: è l’inizio', s: 'non l’ha chiesta nessuno prima', ico: '▶️' }, { k: 'nonso', t: 'Non lo so', s: 'la mette per data, e resta «da completare»', ico: '🤷' }]} />
@@ -440,11 +448,10 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
     { k: 'questa', t: 'Questa visita', s: 'la visita si mette in mezzo', ico: '🩺' }, { k: 'prima', t: `«${padre?.tit ?? ''}»${padre ? ` ${padre.data_precisa === 'mese' ? 'di' : 'del'} ${quandoEv(padre)}` : ''}`, s: 'resta dov’è adesso', ico: '↳' }, { k: 'nonso', t: 'Non lo so', s: 'resta dov’è adesso', ico: '🤷' }]} /></div>; });
   const agganci = <Sezione eti="Come si aggancia">
     <Riga ico="🚇" sopra={`Percorso${g.perche ? ` · ${b.parte === null && g.parte !== 'se' ? 'proposto: ' : ''}${g.perche}` : ''}`} t={parteT.replace(/^./, (c) => c.toUpperCase())} s={scelto?.chiuso ? 'era concluso: riprende da qui' : undefined} az="cambia" apri={() => setSotto({ k: 'parte' })} />
-    {g.parte !== 'se' && <Riga ico="↳" sopra={`Nasce da${g.percheNasce ? ` · proposto: ${g.percheNasce}` : ''}`} t={b.nonSoNasce ? 'Non lo so' : nasceT || 'Da niente: è l’inizio'} az="cambia" apri={() => setSotto({ k: 'nasce' })} />}
+    {g.parte !== 'se' && <Riga ico="↳" sopra={`Nasce da${g.percheNasce ? ` · proposto: ${g.percheNasce}` : ''}`} t={b.nonSoNasce ? 'Non lo so' : g.nasce.length > 1 ? `${g.nasce.length} passi insieme` : nasceT || 'Da niente: è l’inizio'} az="cambia" apri={() => setSotto({ k: 'nasce' })} />}
     <Riga ico="🔁" sopra={`Prende il posto di${g.percheChiude ? ` · in agenda: ${g.percheChiude}` : ''}`} t={chiudeT || 'Niente: è una visita in più'} az="cambia" apri={() => setSotto({ k: 'chiude' })} /></Sezione>;
   if (passo === 'percorso') return schermo('🚇', 'Dove va nella storia?', [titolo, ...b.medici.map(nomeMedico)].join(' · '), <>
-    <Frase t={frase} />{agganci}{domandaPoi}
-    {(scelto || accese.size > 0) && <Linea eti={`${scelto?.nome ?? 'Un percorso nuovo'} · la linea`} fermate={linea()} />}
+    <Frase t={frase} />{(() => { const { fer, tocca, piu } = daDoveLinea(); return scelto && <Linea eti={`${scelto.nome} · tocca da dove nasce`} filoOn={piu} fermate={fer} tocca={tocca} />; })()}{agganci}{domandaPoi}
     <p className="pv-nota">Le proposte vengono solo da ciò che è già scritto. Se vanno bene, vai avanti; ogni riga si cambia con un tocco.</p></>);
 
   if (passo === 'detto') {

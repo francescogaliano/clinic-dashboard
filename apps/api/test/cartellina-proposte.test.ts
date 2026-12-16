@@ -4,7 +4,7 @@ import { ancoraDaFare, dettaglio, forse, inBreve, oggetti, proposte, righeOggett
 
 const OGGI = '2026-12-16';
 const ev = (id: string, data: string, x: Partial<Evento> = {}) => ({ id, tit: id, tipo: 'esame', data, data_precisa: 'giorno', medico_id: null, origine_id: null, anche_da: [], testo: '', ...x }) as unknown as Evento;
-const imp = (id: string, x: Partial<Impegno> = {}) => ({ id, tit: id, tipo: 'visita', fatto: false, non_si_fa: null, per_id: null, origine_id: null, medico_id: null, porta: '', cartellina: [], ...x }) as unknown as Impegno;
+const imp = (id: string, x: Partial<Impegno> = {}) => ({ id, tit: id, tipo: 'visita', fatto: false, non_si_fa: null, per_id: null, anche_per: [], origine_id: null, medico_id: null, porta: '', cartellina: [], ...x }) as unknown as Impegno;
 const doc = (id: string, x: Partial<Documento> = {}) => ({ id, tipo_doc: 'referto', etichetta: '', data_doc: null, valido_fino: null, nome_file: 'x.pdf', disponibile: true, evento_id: null, scadenza_id: null, ...x }) as unknown as Documento;
 const mis = (analita_id: string, data: string, evento_id: string | null = null) => ({ id: `${analita_id}${data}`, analita_id, data, evento_id }) as unknown as Misura;
 const par = (id: string, seguito = false) => ({ id, nome: id, comune: '', seguito }) as unknown as Analita;

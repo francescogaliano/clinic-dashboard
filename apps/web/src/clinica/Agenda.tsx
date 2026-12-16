@@ -16,6 +16,7 @@ import { impegniAperti } from './Panoramica';
 import { Passaggi, prossimaMossa } from './Passaggi';
 import { useTelefono } from './Telefono';
 import { coloreDi, nomeDi, percorsi, percorsoDi } from './Percorsi';
+import { servePer } from './rami';
 
 export function ics(s: Impegno, d: Comuni['d']) {
   const giorno = s.data!.replace(/-/g, '');
@@ -142,10 +143,10 @@ export function AgendaRighe({ c, area, conFatti = false }: { c: Comuni; area: st
     const area = s.aree[0];
     const g = gg(s.data);
     const passo = passoBreve(s);
-    const per = s.per_id ? d.agenda.find((x) => x.id === s.per_id) : null;
+    const per = d.agenda.filter((x) => servePer(s).includes(x.id));
     const quando = !s.data ? (s.entro ? `entro ${mese(s.entro)} · ${fraQuanto(s.entro)}` : 'senza data')
       : [s.ora, s.dove].filter(Boolean).join(' · ') || fraQuanto(s.data);
-    const sotto = [inBreve(s, d) && `Da portare: ${inBreve(s, d)}`, s.allegati.length > 0 && `📎 ${s.allegati.length === 1 ? '1 documento' : `${s.allegati.length} documenti`}`, per && `serve per ${per.tit}`].filter(Boolean).join(' · ');
+    const sotto = [inBreve(s, d) && `Da portare: ${inBreve(s, d)}`, s.allegati.length > 0 && `📎 ${s.allegati.length === 1 ? '1 documento' : `${s.allegati.length} documenti`}`, per.length > 0 && `serve per ${per.map((x) => x.tit).join(' e ')}`].filter(Boolean).join(' · ');
     /* stessa veste dell'archivio (13/12/2026): banda e riquadro del tipo, l'area come etichetta, la data a parte */
     const ritardo = Boolean(s.data && g < 0);
     return (
@@ -263,7 +264,7 @@ export function DettaglioImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni
     : `${cortoEv(s)}${s.ora ? ` · ore ${s.ora}` : ''} · ${g < 0 ? `in ritardo di ${-g} gg` : fraQuanto(s.data)}`;
   const origine = s.origine_id ? d.eventi.find((e) => e.id === s.origine_id) : null;
   const prepara = s.per_id ? d.agenda.find((x) => x.id === s.per_id) : null;
-  const preparatoDa = d.agenda.filter((x) => x.per_id === s.id);
+  const preparatoDa = d.agenda.filter((x) => servePer(x).includes(s.id));
   const chiusoCon = s.evento_id ? d.eventi.find((e) => e.id === s.evento_id) : null;
   const Rimando = ({ ico, col, tit, sotto, onClick }: { ico: string; col?: string; tit: string; sotto?: string; onClick: () => void }) => (
     <button className="dt-rim" onClick={onClick} style={{ ['--r' as string]: col ?? 'var(--ink-3)' }}>

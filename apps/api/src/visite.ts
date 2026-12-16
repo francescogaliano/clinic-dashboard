@@ -22,7 +22,7 @@ import { nuovoId, sha256 } from './cripto';
 import { NON_TROVATO, accessoPersona, leggiJson, limiteJson, oggiRoma, primoErrore, type Accesso } from './comuni';
 import { registra, voceRegistro } from './registro';
 import { caricaEventi, giornoPerOrdine, inserisciEvento, verificaEvento } from './eventi';
-import { caricaImpegni, inserisciImpegno, istruzioniFatto, nomeDelPercorso, riferimenti, verificaChiusura } from './agenda';
+import { caricaImpegni, inserisciImpegno, istruzioniAspetta, istruzioniFatto, nomeDelPercorso, riferimenti, verificaChiusura } from './agenda';
 import { DOPPIA_FASE, ERRORE_MODO, caricaFarmaci, erroreModo, inserisciFarmaco, inserisciFase } from './farmaci';
 import { caricaCondizioni, inserisciCondizione, inserisciMedico, istruzioniTornata } from './schede';
 import { istruzioneSpunta } from './passaggi';
@@ -304,7 +304,7 @@ async function prepara(db: D1Database, P: string, v: ReturnType<typeof NuovaVisi
   await tuttiSuoi(db, P, 'scadenze', v.agenda.prepara.map((x) => x.id), 'Impegno non valido');
   for (const x of v.agenda.prepara) {
     if (!x.per_id.startsWith('n:')) throw new Rifiuto('Da qui si prepara solo una cosa nuova');
-    lista.push(db.prepare('UPDATE scadenze SET per_id = ? WHERE id = ?').bind(rif('impegno', x.per_id), x.id));
+    lista.push(...istruzioniAspetta(db, P, [x.id], rif('impegno', x.per_id)!));
     registro.push({ azione: 'modifica', risorsa: 'agenda/' + x.id });
   }
 

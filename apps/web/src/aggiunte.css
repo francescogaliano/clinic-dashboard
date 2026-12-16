@@ -3171,3 +3171,19 @@ button.dc-r{cursor:pointer}
 .ml-ramo > i.ora.rit{border-color:var(--male)}
 /* la classe f dei campi dava un margine: il tratteggio stava sopra le fermate */
 .ml-linea u{margin:0}
+/* Più origini (canvas CF): un filo d'oro raccoglie le fermate accese e le porta in «questa» */
+.pv-linea .filo > *{overflow:visible}
+.pv-linea .filo > *::after{content:''; position:absolute; right:20px; top:0; bottom:0; width:0; border-right:2.5px solid var(--terapia); z-index:0}
+.pv-linea .filo.inizio > *::after{top:50%}
+.pv-linea .filo.fine > *::after{bottom:50%; width:26px; border-bottom:2.5px solid var(--terapia); border-bottom-right-radius:12px}
+.pv-linea .filo.fine > *::before{content:'◂'; position:absolute; right:42px; top:50%; transform:translateY(-46%); color:var(--terapia); font-size:15px; line-height:1}
+.pv-linea .filo button > i{position:relative; z-index:1; background:var(--panel)}
+.pv-linea .filo.on button > i{background:var(--terapia); border-color:var(--terapia); color:var(--paper)}
+.pv-linea .filo.fine .pv-t{padding-right:48px}
+.pv-linea .filo.on > div::before{content:''; position:absolute; z-index:1; right:15px; top:50%; width:12px; height:12px; margin-top:-6px; border-radius:50%; background:var(--terapia)}
+/* «oggi» sta a metà finché ci si sta; se i passi fatti sono tanti si sposta, non finisce mai sopra una fermata */
+.ml-passato, .ml-futuro{min-width:min-content}
+/* il posto per il binario che passa sotto (chiesti insieme) o sopra (confluiscono in una visita) */
+.ml-ramo.sopra{padding-top:12px}
+.ml-ramo.sotto{padding-bottom:16px}
+.ml-ramo.sopra.sotto{margin-bottom:12px}

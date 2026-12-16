@@ -5,6 +5,7 @@
  */
 import type { Analita, Documento, Evento, Impegno, Misura, Presidio, VoceCartellina } from '@quadro/shared';
 import { corto, cortoEv, delEv, TIPI_EVENTO } from './comuni';
+import { servePer } from './rami';
 
 export type DatiCartellina = { eventi: Evento[]; agenda: Impegno[]; documenti: Documento[]; misure: Misura[]; analiti: Analita[]; presidi: Presidio[]; farmaci: { sospeso: unknown }[]; medici: { id: string; nome: string }[] };
 /** L'impegno per cui ci si prepara: basta questo, così serve anche mentre lo si sta ancora scrivendo. */
@@ -100,7 +101,7 @@ const prove = dietro.filter((e) => e.tipo === x.tipo);
 /** Cose chieste e non ancora fatte: non si portano, ma chi si prepara deve saperlo. */
 export const ancoraDaFare = (x: PerCosa, d: DatiCartellina, oggi: string): Impegno[] => {
   const u = medicoOVisita(x.tipo) ? ultimaVolta(x, d, oggi) : null;
-  return d.agenda.filter((s) => !s.fatto && !s.non_si_fa && s.id !== x.id && ((x.id !== null && s.per_id === x.id) || (u !== null && s.origine_id === u.id && CON_ESITO.has(s.tipo))));
+  return d.agenda.filter((s) => !s.fatto && !s.non_si_fa && s.id !== x.id && ((x.id !== null && servePer(s).includes(x.id)) || (u !== null && s.origine_id === u.id && CON_ESITO.has(s.tipo))));
 };
 
 /** Gli oggetti, per tipo di impegno: dal più comune al più raro. Si aggiungono gli apparecchi della persona e ciò che si è già scritto altre volte. */
