@@ -26,6 +26,9 @@ export function FoglioBasso({ titolo, chiudi, children }: { titolo: string; chiu
   /* se dentro è stato scritto o scelto qualcosa, chiudere (✕, Esc, fuori, indietro) prima chiede */
   const [sporco, setSporco] = useState(false);
   const [chiedi, setChiedi] = useState(false);
+  /* fuori si chiude solo con un tocco cominciato fuori: il menu della pressione lunga si apre sotto il
+     dito ancora giù, e il clic che arriva alzandolo lo richiudeva subito */
+  const daFuori = useRef(false);
   const prova = useCallback(() => { if (sporco) setChiedi(true); else chiudi(); }, [sporco, chiudi]);
   useEffect(() => {
     const tasto = (e: KeyboardEvent) => { if (e.key === 'Escape') prova(); };
@@ -37,7 +40,8 @@ export function FoglioBasso({ titolo, chiudi, children }: { titolo: string; chiu
      i tocchi non arrivano al pannello sotto, che altrimenti scorrerebbe o si chiuderebbe lui */
   const { ref: foglio, tocco } = useTrascinaGiu(prova, '.tf-maniglia, .tf-foglio-testa');
   return (
-    <div className="tf-ov" onClick={(e) => { if (e.target === e.currentTarget) prova(); }} role="dialog" aria-modal="true" aria-label={titolo} {...tocco}>
+    <div className="tf-ov" onPointerDown={(e) => { daFuori.current = e.target === e.currentTarget; }}
+      onClick={(e) => { if (e.target === e.currentTarget && daFuori.current) prova(); daFuori.current = false; }} role="dialog" aria-modal="true" aria-label={titolo} {...tocco}>
       <div className="tf-foglio" ref={foglio} data-sporco={sporco ? '1' : undefined}
         onInput={(e) => { const t = e.target as HTMLElement; if (t.matches('input:not([type=file]), textarea, select')) setSporco(true); }}
         onClick={(e) => { if ((e.target as HTMLElement).closest('[role=radio], [role=checkbox]')) setSporco(true); }}>

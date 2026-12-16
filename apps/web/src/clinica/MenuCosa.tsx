@@ -23,6 +23,7 @@ export function MenuCosa({ cosa, c, chiudi }: { cosa: QualeCosa; c: Comuni; chiu
     { ico: '›', t: 'Apri', s: 'tutto quello che c’è', f: apri },
     ...(c.puoScrivere ? [
       { ico: '✎', t: 'Quando e dove', s: s ? 'prenotato o da prenotare, giorno, posto' : 'giorno, posto, medico', f: () => { chiudi(); c.modifica(s ? 'agenda:quando' : 'eventi:quando', cosa.id); } },
+      ...(!s?.fatto ? [{ ico: '↪', t: 'Sposta o stacca', s: 'un’altra fermata, un altro percorso, o da solo', f: () => { chiudi(); c.modifica('sposta', `${s ? 's' : 'e'}:${cosa.id}`); } }] : []),
       ...(s && !s.fatto ? [{ ico: '✓', t: 'Com’è andata?', s: 'fatta, rimandata, non si farà più', f: () => { chiudi(); c.nuovo(`andata:${s.id}`); } }] : []),
       ...(ev ? [{ ico: '↩', t: ev.tipo === 'visita' ? 'Non è stata fatta' : 'Non è stato fatto', s: 'torna da fare, in agenda',
         f: () => { void chiedi('Torna da fare?', `«${tit}» torna da fare in agenda: la registrazione si toglie dall'archivio.`, { si: 'Sì, torna da fare' }).then((ok) => { if (ok) fai(azioni.daFare(ev.id)); }); } }] : []),

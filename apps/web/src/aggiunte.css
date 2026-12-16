@@ -2873,13 +2873,19 @@ button.dc-r{cursor:pointer}
 /* ---- 16/12/2026 · Linee (canvas NP1): il ramo che scende dal suo passo e i ＋ in fondo */
 .ml-linea{position:relative}
 .ml-piu{flex:none; margin-left:8px; width:26px; height:26px; border-radius:50%; border:1.5px solid var(--visita); background:var(--paper); color:var(--visita); font:700 15px/1 inherit; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0}
-.ml-ramo{position:relative; display:flex; align-items:center; margin:-2px 16px 12px; min-height:30px; padding-top:10px; box-sizing:border-box}
-.ml-gomito{position:absolute; top:-17px; width:22px; height:40px; box-sizing:border-box; margin-left:-1px; border-left:3px dotted var(--c); border-bottom:3px dotted var(--c); border-bottom-left-radius:10px; transform:translateX(-1.5px)}
-/* stesso margine della linea: il gomito parte da sotto la sua fermata (prima era 14px più a sinistra e copriva il ramo) */
-.ml-gomito + .ml-tr{margin-left:20px}
-.ml-ramo .ml-tr{flex:0 0 auto}
-.ml-ramo u{width:24px; height:3px; display:block; background:repeating-linear-gradient(90deg, var(--c) 0 6px, transparent 6px 11px)}
-.ml-ramo i{width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-style:normal; font-size:12px; background:var(--paper); border:2px dashed var(--s, var(--c)); box-sizing:border-box; box-shadow:0 0 0 3px var(--paper)}
+/* la rete: i binari dei rami stanno sotto le fermate, disegnati sulle loro posizioni vere */
+.ml-rete{position:relative; display:block}
+.ml-binari{position:absolute; inset:0; pointer-events:none; overflow:visible}
+.ml-binari path{fill:none; stroke:var(--c); stroke-width:3}
+.ml-binari path.f{stroke-dasharray:6 5; stroke-linecap:butt}
+.ml-ramo{position:relative; display:flex; align-items:center; gap:14px; margin:-10px 16px 16px 0; min-height:30px; box-sizing:border-box}
+.ml-ramo > i{flex:none; width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-style:normal; font-size:12px; line-height:1; background:color-mix(in srgb, var(--s, var(--c)) 30%, var(--paper)); border:2px solid var(--s, var(--c)); box-sizing:border-box; cursor:pointer; box-shadow:0 0 0 3px var(--paper); position:relative}
+.ml-ramo > i.v{background:var(--paper); border-style:dashed}
+.ml-ramo > i.su{box-shadow:0 0 0 3px var(--paper), 0 0 0 5px var(--visita)}
+/* il dito prende 44px anche se la fermata è piccola */
+.ml-ramo > i::after{content:""; position:absolute; inset:-11px -8px}
+.ml-ramo .ml-piu{margin-left:0}
+.ml-altri{display:block; width:calc(100% - 28px); margin:0 14px; min-height:44px; border:0; border-top:1px solid var(--line-soft, var(--line)); background:none; color:var(--visita); font:inherit; font-size:14px; font-weight:600; text-align:left; cursor:pointer}
 .ml-ramo em{font-style:normal; color:var(--ink-3); font-size:11px; padding:0 4px}
 
 /* ---- 16/12/2026 · pannello di una visita (canvas NE1): data a foglio di calendario, percorso a vista, sezioni piatte */
@@ -3136,3 +3142,32 @@ button.dc-r{cursor:pointer}
 /* più persone in una risposta: una per riga */
 .pv-r.piana .pv-t b{white-space:pre-line}
 .sheet a[href^="tel:"]{color:var(--visita); font-weight:600; white-space:nowrap; display:inline-block; padding:6px 0}
+
+/* ---- 16/12/2026 · «Dove va questo passo?»: si sceglie toccando la linea */
+.sp{gap:12px}
+.sp-p{border:1px solid color-mix(in srgb, var(--c, var(--line)) 45%, var(--line)); border-radius:16px; overflow:hidden; background:var(--panel)}
+.sp-p.solo{border:1.5px dashed var(--line)}
+.sp-p.qui{border-color:var(--terapia); box-shadow:0 0 0 1px var(--terapia)}
+.sp-testa{display:flex; flex-wrap:wrap; align-items:center; gap:10px; width:100%; min-height:56px; padding:10px 12px; border:0; background:color-mix(in srgb, var(--c, transparent) 13%, var(--paper)); color:var(--ink); font:inherit; text-align:left; cursor:pointer}
+.sp-p.solo .sp-testa{background:none}
+.sp-p.solo .ml-area{border:2px dashed var(--ink-3); background:none; font-size:15px}
+.sp-t{flex:1; min-width:0; display:flex; flex-direction:column}
+.sp-t b{font-size:15.5px; font-weight:650; line-height:1.25}
+.sp-t small{font-size:13px; color:var(--ink-2)}
+.sp-v{font-style:normal; color:var(--ink-3)}
+.sp-mini{flex:1 0 100%; display:flex; align-items:center; padding:2px 0 4px 46px}
+.sp-mini > span{display:flex; align-items:center}
+.sp-mini i{width:22px; height:22px; border-radius:50%; border:2px solid var(--s); background:color-mix(in srgb, var(--s) 25%, var(--paper)); display:flex; align-items:center; justify-content:center; font-style:normal; font-size:11px; line-height:1; box-sizing:border-box}
+.sp-mini u{width:14px; height:3px; background:var(--c)}
+.sp-mini em{font-style:normal; font-size:12px; color:var(--ink-3); padding-left:6px}
+.sp-p .pv-linea{border:0; border-radius:0; background:none; padding:10px 12px 8px}
+.sp-p .pv-linea .questa{animation:sp-arriva .28s ease-out}
+@keyframes sp-arriva{from{opacity:0; transform:translateY(-10px)} to{opacity:1; transform:none}}
+@media (prefers-reduced-motion:reduce){.sp-p .pv-linea .questa{animation:none}}
+.pv-linea .spenta{opacity:.5}
+.pv-linea .sp-no{color:var(--ink-2)}
+.sp-altri{min-height:44px; text-align:left}
+.ml-ramo > i.ora{width:28px; height:28px; background:var(--paper); border:3px solid #E9B949}
+.ml-ramo > i.ora.rit{border-color:var(--male)}
+/* la classe f dei campi dava un margine: il tratteggio stava sopra le fermate */
+.ml-linea u{margin:0}

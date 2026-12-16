@@ -25,7 +25,6 @@ import type { Comuni } from './Quadro';
 import type { Banda } from './Pannello';
 import { FoglioBasso } from './Telefono';
 import { esitoAtteso, testoAttesa, fonteAttesa } from './Esito';
-import { FoglioNasceDa } from './Origini';
 import { CollegaA, CollegatoA, RichiestoDa, ValoriRichiesti, collegatiA } from './Legami';
 import { LinkDoc } from './Documenti';
 import { ApriFoglio, Modifichi } from './Apri';
@@ -95,7 +94,7 @@ function Riga({ ico, tit, sotto, dopo, onClick, cl, role }: { ico: string; tit: 
   return onClick ? <button type="button" role={role} className={`im-r${cl ? ` ${cl}` : ''}`} onClick={onClick}>{dentro}</button> : <div className={`im-r${cl ? ` ${cl}` : ''}`}>{dentro}</div>;
 }
 
-type Foglio = 'esito' | 'fatto' | 'doppione' | 'nasce' | null;
+type Foglio = 'esito' | 'fatto' | 'doppione' | null;
 
 /** Come si chiama il «fatto» di un evento: una visita al telefono o per messaggio è «sentito il medico». */
 const DISTANZA = ['telefono', 'email', 'messaggio', 'video'];
@@ -189,7 +188,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
     ]),
     /* 0042: i pezzi saltati raccontando la visita («detto» e «deciso» sono già le prime due righe) */
     ...(restaDaCompletare(e, d).includes('chi') ? [{ ico: '👨‍⚕️', t: 'Chi l’ha vista', s: 'lasciato per dopo', ok: false, az: ['＋ Medico', () => modifica('eventi:chi', e.id)] as [string, () => void], col: 'var(--visita)', piu: ['non serve più', () => void esegui(nonMancaPiu(e, 'chi'))] as [string, () => void] }] : []),
-    ...(restaDaCompletare(e, d).includes('percorso') ? [{ ico: '🚇', t: 'Dove va nella storia', s: 'da quale passo nasce', ok: false, az: ['Collega', () => setFoglio('nasce')] as [string, () => void], col: 'var(--visita)', piu: ['non serve più', () => void esegui(nonMancaPiu(e, 'percorso'))] as [string, () => void] }] : []),
+    ...(restaDaCompletare(e, d).includes('percorso') ? [{ ico: '🚇', t: 'Dove va nella storia', s: 'da quale passo nasce', ok: false, az: ['Collega', () => modifica('sposta', `e:${e.id}`)] as [string, () => void], col: 'var(--visita)', piu: ['non serve più', () => void esegui(nonMancaPiu(e, 'percorso'))] as [string, () => void] }] : []),
     /* «A cosa serve»: un esame «da capire» chiede la sua risposta, non una diagnosi (13/12/2026) */
     ...(TIPI_REFERTO.has(e.tipo) && e.scopo === 'capire' ? [{ ico: '❔', t: 'La risposta', s: e.risposta ? 'scritta' : `serviva a capire${e.scopo_motivo ? `: ${e.scopo_motivo}` : ''}`, ok: Boolean(e.risposta), az: ['Rispondi', () => vaiAParte(`scopo-${e.id}`)] as [string, () => void], col: 'var(--imaging)' }]
       : TIPI_REFERTO.has(e.tipo) && e.scopo === 'non_so' ? [{ ico: '❔', t: 'A cosa serve', s: 'da chiedere al medico', ok: false, az: ['Scrivilo', () => vaiAParte(`scopo-${e.id}`)] as [string, () => void], col: 'var(--imaging)' }] : []),
@@ -220,7 +219,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
       {/* 16/12/2026 (canvas NE1): il percorso a vista, sopra; poi cosa manca, compatto */}
       <DoveSta perc={perc ? { nome: nomeDi(perc, d), apri: () => vai('percorso', perc.radice.id) } : null} prima={nasceDa.map((x) => nodoEvento(x, c))}
         qui={{ t: e.tit || t.eti, s: cortoEv(e), ico: misura(e) ? '📊' : t.icona, col: t.colore }} vuoto={semplice ? 'non è legata a nessun altro passo' : 'è l’inizio del percorso'}
-        dopo={[...n.prescritti.map((x) => nodoImpegno(x, c)), ...n.figli.map((x) => nodoEvento(x, c)), ...n.terapie.map((f) => nodoCura(f, c))]} cambia={puoScrivere ? () => setFoglio('nasce') : null} />
+        dopo={[...n.prescritti.map((x) => nodoImpegno(x, c)), ...n.figli.map((x) => nodoEvento(x, c)), ...n.terapie.map((f) => nodoCura(f, c))]} cambia={puoScrivere ? () => modifica('sposta', `e:${e.id}`) : null} />
       <CosaManca voci={manca} />
       {((visita && (e.dove || chi)) || e.accompagna || e.canale || e.indirizzo || e.telefono || e.codice || e.altri_medici.length > 0) && (
         <section className="im-sez"><h3>Chi e dove{puoScrivere && <button type="button" className="im-mod-t" onClick={() => modifica('eventi:chi', e.id)}>cambia</button>}</h3>
@@ -311,7 +310,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
           <Riga ico="📅" tit="Quando" sotto={[cortoEv(e), e.ora && `ore ${e.ora}`].filter(Boolean).join(' · ')} onClick={() => modifica('eventi:quando', e.id)} />
           {e.tipo !== 'nota' && <Riga ico="🩺" tit="Chi e dove" sotto={[chi, e.dove].filter(Boolean).join(' · ') || 'non scritto'} onClick={() => modifica('eventi:chi', e.id)} />}
           <Riga ico="✍" tit={visita ? 'Cosa ha detto il medico' : imaging ? 'Il testo del referto' : TIPI_REFERTO.has(e.tipo) ? 'La conclusione del referto' : 'Note'} sotto={e.testo.trim() ? `${e.testo.trim().slice(0, 70)}${e.testo.trim().length > 70 ? '…' : ''}` : 'non ancora scritto'} onClick={() => modifica('eventi:detto', e.id)} />
-          <Riga ico="↪" tit="Da dove nasce" sotto={nasceDa.length ? nasceDa.map((x) => `${x.tit || TIPI_EVENTO[x.tipo]?.eti}, ${cortoEv(x)}`).join(' + ') : 'da nessun passo: apre un percorso suo'} onClick={() => setFoglio('nasce')} />
+          <Riga ico="↪" tit="Da dove nasce" sotto={nasceDa.length ? nasceDa.map((x) => `${x.tit || TIPI_EVENTO[x.tipo]?.eti}, ${cortoEv(x)}`).join(' + ') : 'da nessun passo: apre un percorso suo'} onClick={() => modifica('sposta', `e:${e.id}`)} />
           <Riga ico="🏷" tit="Nome e tipo" sotto={`${e.tit || '—'} · ${t.eti}`} onClick={() => modifica('eventi:cosa', e.id)} />
           <Riga ico="🗂" tit="Aree del corpo" sotto={e.aree.length ? e.aree.map((a) => c.aree.nome(a)).join(', ') : 'nessuna: sceglila, serve per i percorsi'} onClick={() => modifica('eventi:aree', e.id)} />
           {!visita && !semplice && <Riga ico="📄" tit="L'esito" sotto={st.esito ? 'arrivato' : 'da ricevere'} onClick={() => setFoglio('esito')} />}
@@ -335,8 +334,6 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
       {foglio === 'doppione' && <FoglioDoppione e={e} c={c} chiudi={() => setFoglio(null)} />}
 
       {foglio === 'fatto' && <FoglioFatto e={e} c={c} cambia={() => modifica('eventi:quando', e.id)} chiudi={() => setFoglio(null)} />}
-      {foglio === 'nasce' && <FoglioNasceDa d={d} titolo={`Da dove nasce «${e.tit || t.eti}»?`} ico={t.icona} ora={nasceDa.map((x) => x.id)} escludi={e.id} data={e.data}
-        primo={perc?.radice.id ?? null} chiudi={() => setFoglio(null)} salva={(o) => void esegui(azioni.modifica('eventi', e.id, { origine_id: o[0] ?? null, anche_da: o.slice(1) }))} />}
       {foglio === 'esito' && <FoglioEsitoFatto e={e} c={c} segnato={segnato?.stato ?? null} carica={carica} chiudi={() => setFoglio(null)} />}
     </div>
   );

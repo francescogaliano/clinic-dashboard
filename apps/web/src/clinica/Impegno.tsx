@@ -19,7 +19,6 @@ import type { Banda } from './Pannello';
 import { SchedaNonSiFa } from './NonSiFa';
 import { chiedi } from './Conferma';
 import { FoglioBasso } from './Telefono';
-import { FoglioNasceDa } from './Origini';
 import { daFare, DoveSta, Fondo, nodoEvento, nodoImpegno } from './Scheda';
 import { esitoAtteso, testoAttesa } from './Esito';
 import { Passaggi, limitePriorita } from './Passaggi';
@@ -97,7 +96,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
   const andata = () => c.nuovo(`andata:${s.id}`);
   /* un foglio per volta: ricetta, quando e dove, nome, «fatto» già segnato */
   const nasceDa = [s.origine_id, ...s.anche_da].filter((x, i, a): x is string => Boolean(x) && a.indexOf(x) === i).map((id) => c.d.eventi.find((x) => x.id === id)).filter((x): x is NonNullable<typeof x> => Boolean(x));
-  const [foglio, setFoglio] = useState<'fattoGia' | 'nasce' | null>(null);
+  const [foglio, setFoglio] = useState<'fattoGia' | null>(null);
   const t = TIPI_EVENTO[s.tipo] ?? TIPI_EVENTO.altro!;
   const { fase, ev } = faseImpegno(s, d);
   const medico = s.medico_id ? d.medici.find((m) => m.id === s.medico_id) : undefined;
@@ -207,7 +206,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
       <DoveSta perc={p ? { nome: nomeDi(p, d), apri: () => vai('percorso', p.radice.id) } : null} prima={nasceDa.map((x) => nodoEvento(x, c))}
         qui={{ t: s.tit, s: s.data ? cortoEv(s) : s.fatto ? 'fatto' : daFare(s), ico: t.icona, col: t.colore, futuro: !s.fatto }} vuoto="non nasce da nessun passo"
         dopo={[...(ev ? [{ ...nodoEvento(ev, c), nato: false, s: `${maiusc(parole(s.tipo).reg)} · ${cortoEv(ev)}` }] : []), ...prima.map((x) => ({ ...nodoImpegno(x, c), nato: false, s: `da fare prima · ${nodoImpegno(x, c).s}` })), ...(serve ? [{ ...nodoImpegno(serve, c), nato: false, s: `questo serve per lei · ${nodoImpegno(serve, c).s}` }] : [])]}
-        cambia={puoScrivere ? () => setFoglio('nasce') : null} />
+        cambia={puoScrivere ? () => modifica(s.fatto ? 'agenda:nasce' : 'sposta', s.fatto ? s.id : `s:${s.id}`) : null} />
       {legati && <Parte ico="🔗" tit="Collegato a" col="var(--nota)"><CollegatoA x={{ tipo: 'impegno', id: s.id }} c={c} soloElenco /></Parte>}
 
       {!s.fatto && <LaCartellina s={s} c={c} />}
@@ -244,7 +243,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
         <section className="im-sez"><h3>Correggi</h3>
           {!s.fatto && <Riga ico="📅" tit="Quando" sotto={s.data ? [cortoEv(s), s.ora && `ore ${s.ora}`].filter(Boolean).join(' · ') : s.entro ? `entro il ${corto(s.entro)}` : 'non ancora prenotato'} onClick={() => prenota()} />}
           <Riga ico="📍" tit="Chi e dove" sotto={[medico?.nome || s.chi, s.dove, telefono].filter(Boolean).join(' · ') || 'non scritto'} onClick={() => modifica('agenda:dove', s.id)} />
-          <Riga ico="↪" tit="Da dove nasce" sotto={nasceDa.length ? nasceDa.map((x) => `${x.tit || TIPI_EVENTO[x.tipo]?.eti}, ${cortoEv(x)}`).join(' + ') : 'da nessun passo'} onClick={() => setFoglio('nasce')} />
+          <Riga ico="↪" tit="Da dove nasce" sotto={nasceDa.length ? nasceDa.map((x) => `${x.tit || TIPI_EVENTO[x.tipo]?.eti}, ${cortoEv(x)}`).join(' + ') : 'da nessun passo'} onClick={() => modifica(s.fatto ? 'agenda:nasce' : 'sposta', s.fatto ? s.id : `s:${s.id}`)} />
           <Riga ico="🏷" tit="Nome e tipo" sotto={`${s.tit} · ${t.eti}`} onClick={() => modifica('agenda:cosa', s.id)} />
           <Riga ico="🎒" tit="Prepararsi" sotto="cosa portare, domande, preparazione, chi accompagna, perché e costo" onClick={() => preparati()} />
           {haRicetta && <Riga ico="🧾" tit="La ricetta" sotto={s.nre ? `NRE ${s.nre}` : s.passaggi.some((x) => x.chiave === 'impegnativa' && x.stato === 'saltato') ? 'non serve' : fase === 'ricetta' ? 'non ancora avuta' : 'avuta'} onClick={() => modifica('agenda:ricetta', s.id)} />}
@@ -270,8 +269,6 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
       </ApriFoglio></Fondo>}
       {collega && <CollegaA x={{ tipo: 'impegno', id: s.id }} c={c} propri={s.allegati.map((a) => `documento:${a.id}`)} chiudi={() => setCollega(false)} />}
 
-      {foglio === 'nasce' && <FoglioNasceDa d={c.d} titolo={`Da dove nasce «${s.tit}»?`} ico={TIPI_EVENTO[s.tipo]?.icona ?? '📌'} ora={nasceDa.map((x) => x.id)} escludi={null} data={null} primo={p?.radice.id ?? null}
-        chiudi={() => setFoglio(null)} salva={(o) => void esegui(azioni.modifica('agenda', s.id, { origine_id: o[0] ?? null, anche_da: o.slice(1) }))} />}
       {foglio === 'fattoGia' && <FoglioGiaFatto s={s} ev={ev} c={c} chiudi={() => setFoglio(null)} />}
     </div>
   );

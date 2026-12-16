@@ -15,6 +15,7 @@ import { CambiaEvento, CambiaImpegno, CambiaMedicina, CambiaParametro, PassiPres
 import { PassiDocumento } from './DocumentoPassi';
 import { PassiApparecchio, PassiDiagnosi, PassiMedico, PassiValore } from './SchedePassi';
 import { PassiProfilo } from './ProfiloPassi';
+import { Sposta } from './Sposta';
 import { Riunisci } from './Riunisci';
 import { Prepararsi } from './Prepararsi';
 import { portaA } from './cose';
@@ -50,7 +51,7 @@ export type Props = { richiesta: Richiesta; d: Dati; aree: Aree; personaId: stri
   passaA?: (r: Richiesta, da?: Richiesta) => void };
 
 /** Cambiare: la stessa forma per ogni cosa; `cosa:domanda` apre quella domanda sola. */
-const CAMBIA: Record<string, ComponentType<Props>> = { eventi: CambiaEvento, agenda: CambiaImpegno, farmaci: CambiaMedicina, condizioni: PassiDiagnosi, medici: PassiMedico, presidi: PassiApparecchio, documento: PassiDocumento, analiti: CambiaParametro, pannelli: CambiaParametro, prescrizioni: PassiPrescrizioni };
+const CAMBIA: Record<string, ComponentType<Props>> = { sposta: Sposta, eventi: CambiaEvento, agenda: CambiaImpegno, farmaci: CambiaMedicina, condizioni: PassiDiagnosi, medici: PassiMedico, presidi: PassiApparecchio, documento: PassiDocumento, analiti: CambiaParametro, pannelli: CambiaParametro, prescrizioni: PassiPrescrizioni };
 /** Inserire: le visite, gli esami e le cose da fare hanno le loro porte in `cose.ts`. */
 const NUOVE: Record<string, ComponentType<Props>> = { condizioni: PassiDiagnosi, medici: PassiMedico, presidi: PassiApparecchio, documento: PassiDocumento, valore: PassiValore, profilo: PassiProfilo, scegli: Aggiungi, andata: Andata, prepararsi: Prepararsi, primadopo: PrimaDopo };
 

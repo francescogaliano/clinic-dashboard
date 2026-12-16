@@ -6,7 +6,7 @@
  */
 import { chiedi } from './Conferma';
 import { esitoAtteso } from './Esito';
-import { DiarioElenco, diarioDi, diarioSciolto, riassunto } from './Diario';
+import { DiarioElenco, diarioDi, riassunto } from './Diario';
 
 /** «8 ottobre», «7 febbraio 2027» se non è quest'anno */
 /** «il 7 febbraio», «l'8 ottobre», «l'11 marzo» */
@@ -21,6 +21,8 @@ import { Premibile, useMenuCosa } from './MenuCosa';
 import { azioni, type Dati } from './dati';
 import { Percorsi, albero, nomeDi, percorsi, percorsoDi, tutti, coloreDi, type Percorso } from './Percorsi';
 import { passoBreve } from './Agenda';
+import { dividi, type Ramo } from './rami';
+import { staSotto } from './racconto';
 import { etichetta, prossimaMossa } from './Passaggi';
 import { Binario } from './Binario';
 import { Data, FoglioBasso } from './Telefono';
@@ -111,27 +113,26 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
   const prossimo = aperti[0];
   const tardi = prossimo?.data ? gg(prossimo.data) < 0 : false;
   const giusti = eventi.filter((e) => e.data <= oggi);
-  const fatti = giusti.length > 6 ? giusti.slice(-5) : giusti;
-  /* 16/12/2026 (canvas NP1): la linea diventa una metropolitana. Le cose da fare che nascono da un passo
-     diverso da quello del prossimo passo vanno su un ramo, che scende dal pallino del passo che le ha chieste */
-  const sulRamo = aperti.filter((x, i) => i > 0 && !!x.origine_id && x.origine_id !== prossimo?.origine_id && fatti.some((e) => e.id === x.origine_id));
-  const ramoDa = sulRamo[0]?.origine_id ?? null;
-  const ramo = sulRamo.filter((x) => x.origine_id === ramoDa);
-  const principali = aperti.filter((x) => !ramo.includes(x));
-  const lineaRef = useRef<HTMLSpanElement | null>(null);
-  const [gomito, setGomito] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    if (!ramoDa || !lineaRef.current) { setGomito(null); return; }
-    const el = lineaRef.current.querySelector<HTMLElement>(`[data-k="${ramoDa}"]`);
-    if (!el) { setGomito(null); return; }
-    const a = lineaRef.current.getBoundingClientRect(), b = el.getBoundingClientRect();
-    setGomito(b.left - a.left + b.width / 2);
-  }, [ramoDa, fatti.length, principali.length]);
+  /* 16/12/2026 (canvas NP1, BR2, BR8): una metropolitana. Sulla linea la strada fino al prossimo passo; il resto scende su un ramo
+     dalla fermata che l'ha chiesto, e rientra se una visita ha guardato anche quei risultati (rami.ts) */
+  const perEv = new Map(d.eventi.map((e) => [e.id, e])), passo = new Map<string, Evento | Impegno>([...giusti, ...aperti].map((x) => [x.id, x]));
+  const { linea, rami } = dividi([...giusti.map((e) => ({ id: e.id, su: staSotto(e, perEv), anche: e.anche_da, data: e.data, futuro: false, visita: e.tipo === 'visita' })),
+    ...aperti.map((x) => ({ id: x.id, su: staSotto(x, perEv), anche: x.anche_da, data: x.data ?? x.entro ?? '9999', futuro: true, visita: x.tipo === 'visita' }))]);
+  const futuri = new Set(aperti.map((x) => x.id));
+  const suLinea = linea.filter((id) => !futuri.has(id)).map((id) => passo.get(id) as Evento);
+  const fatti = suLinea.length > 6 ? suLinea.slice(-5) : suLinea;
+  const principali = linea.filter((id) => futuri.has(id)).map((id) => passo.get(id) as Impegno);
+  const inVista = new Set(fatti.map((e) => e.id));
+  const ramiVeri = rami.filter((x) => inVista.has(x.da)), lontani = rami.length - ramiVeri.length;
+  const [tuttiRami, setTuttiRami] = useState(false);
+  const ramiVisti = tuttiRami ? ramiVeri : ramiVeri.slice(0, 2), altriRami = rami.length - ramiVisti.length;
+  const rete = useRef<HTMLSpanElement | null>(null);
+  const misure = useRete(rete, ramiVisti.map((x) => `${x.da}>${x.passi.join(',')}>${x.rientra ?? ''}`).join('|') + `#${linea.join(',')}`);
   /* il ＋ in fondo alla linea e in fondo al ramo: aggiunge un passo dopo l'ultimo (cosa già successa o da fare) */
   /* 16/12/2026: su dev e staging il ＋ apre subito il percorso guidato, agganciato alla fermata; in produzione ancora la scelta nel fumetto */
   const puoAggiungere = c.puoScrivere && !spento && scelto === undefined;
   const ultimoFatto = fatti.at(-1)?.id ?? p.radice.id;
-  const prima = giusti.length - fatti.length;
+  const prima = suLinea.length - fatti.length;
   const di = percorsoDi(percorsi(d));
   /* gli incroci: passi in comune con altri percorsi (nasce anche da, o fa nascere anche lì) */
   const incroci = new Set<string>();
@@ -179,7 +180,9 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
           : <span className={`ml-chip ${statoChip.cl}`}>{statoChip.t}</span>}
       </span>
       {/* «oggi» sempre a metà: il passato a sinistra, il futuro a destra; il prossimo passo lampeggia */}
-      <span className="ml-linea" ref={lineaRef}>
+      <span className="ml-rete" ref={rete}>
+      <Binari m={misure} rami={ramiVisti} futuri={futuri} />
+      <span className="ml-linea">
         <span className="ml-passato">
           {prima > 0 && <><em>…{prima}</em><u /></>}
           {fatti.map((e, i) => <span key={e.id} className="ml-tr">{i > 0 && <u />}{fermata(e.id, e, '', false)}{esitoAtteso(e, d) && <b className="ml-esito" title="Esito da ricevere" aria-label="esito da ricevere">📄</b>}</span>)}
@@ -196,14 +199,14 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
         {puoAggiungere && <button type="button" className="ml-piu" aria-label="Aggiungi un passo in fondo alla linea"
           onClick={(e) => { e.stopPropagation(); c.nuovo(`racconta:${ultimoFatto}`); }}>＋</button>}
       </span>
-      {ramo.length > 0 && gomito !== null && (
-        <span className="ml-ramo" style={{ paddingLeft: gomito }}>
-          <span className="ml-gomito" aria-hidden="true" />
-          {ramo.slice(0, 3).map((x, i) => <span key={x.id} className="ml-tr">{i > 0 && <u className="f" />}{fermata(x.id, x, 'v', true)}</span>)}
-          {ramo.length > 3 && <em>+{ramo.length - 3}</em>}
-          {puoAggiungere && <button type="button" className="ml-piu" aria-label="Aggiungi un passo in fondo al ramo"
-            onClick={(e) => { e.stopPropagation(); c.nuovo(`racconta:${ramoDa!}`); }}>＋</button>}
-        </span>)}
+      {ramiVisti.map((x) => { const pad = (misure?.x[x.da] ?? 0) + 20, ci = misure ? Math.max(1, Math.floor((misure.w - pad - 40) / 38)) : x.passi.length, vis = x.passi.length > ci ? x.passi.slice(0, Math.max(1, ci - 1)) : x.passi, coda = [...x.passi].reverse().find((id) => !futuri.has(id)) ?? x.da;
+        return <span key={x.da + x.passi[0]} className="ml-ramo" style={{ paddingLeft: pad }}>
+          {vis.map((id) => fermata(id, passo.get(id)!, !futuri.has(id) ? '' : id === prossimo?.id ? (tardi ? 'ora rit' : 'ora') : 'v', futuri.has(id)))}
+          {x.passi.length > vis.length && <em>+{x.passi.length - vis.length}</em>}
+          {puoAggiungere && !x.rientra && <button type="button" className="ml-piu" aria-label="Aggiungi un passo in fondo al ramo" onClick={(e) => { e.stopPropagation(); c.nuovo(`racconta:${coda}`); }}>＋</button>}
+        </span>; })}
+      </span>
+      {altriRami > 0 && <button type="button" className="ml-altri" onClick={(e) => { e.stopPropagation(); if (altriRami > lontani) setTuttiRami(true); else apri(p.radice.id); }}>{altriRami === 1 ? 'un altro ramo' : `altri ${altriRami} rami`} ›</button>}
       {fumetto && (() => {
         const x = fumetto.x, t = TIPI_EVENTO[x.tipo] ?? TIPI_EVENTO.altro!;
         const quandoF = fumetto.futuro ? quando(x as Impegno) : corto((x as Evento).data);
@@ -214,6 +217,8 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
             <button type="button" className="tf-link" onClick={(e) => { e.stopPropagation(); setFumetto(null); c.vai(fumetto.futuro ? 'agenda' : 'storia', x.id); }}>apri ›</button>
             {/* PI1: da una fermata già fatta si aggiunge un passo, anche in mezzo alla linea */}
             {puoAggiungere && !fumetto.futuro && <button type="button" className="ml-f-dopo" onClick={(e) => { e.stopPropagation(); setFumetto(null); c.nuovo(`racconta:${x.id}`); }}>＋ un passo dopo questo ›</button>}
+            {/* BR3: spostare si comincia da qui, guardando la linea */}
+            {puoAggiungere && <button type="button" className="ml-f-dopo" onClick={(e) => { e.stopPropagation(); setFumetto(null); c.modifica('sposta', `${fumetto.futuro ? 's' : 'e'}:${x.id}`); }}>↪ sposta o stacca ›</button>}
           </span>
         );
       })()}
@@ -244,6 +249,38 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
     </div>
     {premuto.menu}</>
   );
+}
+
+/** Dove stanno le fermate sullo schermo: i binari dei rami si disegnano da lì, e si rifanno se la larghezza cambia. */
+type Rete = { w: number; h: number; x: Record<string, number>; y: Record<string, number> };
+function useRete(ref: { current: HTMLElement | null }, chiave: string): Rete | null {
+  const [m, setM] = useState<Rete | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current; if (!el) return;
+    const misura = () => {
+      const a = el.getBoundingClientRect(), x: Rete['x'] = {}, y: Rete['y'] = {};
+      el.querySelectorAll<HTMLElement>('[data-k]').forEach((f) => { const q = f.getBoundingClientRect(); x[f.dataset.k!] = q.left - a.left + q.width / 2; y[f.dataset.k!] = q.top - a.top + q.height / 2; });
+      setM((v) => { const n = { w: a.width, h: a.height, x, y }; return v && JSON.stringify(v) === JSON.stringify(n) ? v : n; });
+    };
+    misura();
+    const o = new ResizeObserver(misura); o.observe(el); return () => o.disconnect();
+  }, [chiave]); // eslint-disable-line react-hooks/exhaustive-deps
+  return m;
+}
+/** I binari dei rami: scendono dalla loro fermata, uniscono i passi, rientrano dove una visita li ha guardati. Tratteggiato = da fare. */
+function Binari({ m, rami, futuri }: { m: Rete | null; rami: Ramo[]; futuri: Set<string> }) {
+  if (!m || !rami.length) return null;
+  const R = 9;
+  return <svg className="ml-binari" width={m.w} height={m.h} viewBox={`0 0 ${m.w} ${m.h}`} aria-hidden="true">{rami.flatMap((x) => {
+    const vis = x.passi.filter((id) => id in m.x), x0 = m.x[x.da], y0 = m.y[x.da], y = m.y[vis[0] ?? ''];
+    if (x0 === undefined || y0 === undefined || y === undefined) return [];
+    const ultimo = vis.at(-1)!, xu = m.x[ultimo]!, fut = (id: string) => (futuri.has(id) ? 'f' : undefined);
+    const xr = x.rientra ? m.x[x.rientra] : undefined;
+    return [<path key={x.da + vis[0]} className={fut(vis[0]!)} d={`M${x0} ${y0} V${y - R} Q${x0} ${y} ${x0 + R} ${y} H${m.x[vis[0]!]!}`} />,
+      ...vis.slice(1).map((id, i) => <path key={id} className={fut(id)} d={`M${m.x[vis[i]!]!} ${y} H${m.x[id]!}`} />),
+      ...(xr !== undefined && x.rientra ? [xr > xu + 22 ? <path key={'r' + ultimo} className={fut(x.rientra)} d={`M${xu} ${y} H${xr - R} Q${xr} ${y} ${xr} ${y - R} V${m.y[x.rientra]!}`} />
+        : <path key={'r' + ultimo} className={fut(x.rientra)} d={`M${xu} ${y} V${(y + m.y[x.rientra]!) / 2 + R} Q${xu} ${(y + m.y[x.rientra]!) / 2} ${xu + (xr < xu ? -R : R)} ${(y + m.y[x.rientra]!) / 2} H${xr + (xr < xu ? R : -R)} Q${xr} ${(y + m.y[x.rientra]!) / 2} ${xr} ${(y + m.y[x.rientra]!) / 2 - R} V${m.y[x.rientra]!}`} />] : [])];
+  })}</svg>;
 }
 
 /** «2 anni e 9 mesi», «4 mesi»: quanto è durata una pausa. */
