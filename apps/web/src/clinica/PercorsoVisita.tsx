@@ -13,16 +13,17 @@ import { Testo } from './Guidato';
 import type { Props } from './Modulo';
 import { PercorsoMedicina } from './PercorsoMedicina';
 import { chiedi } from './Conferma';
-import { Indietro, usePasso } from './ritorno';
+import { usePasso } from './ritorno';
 import { nomeDi, percorsi } from './Percorsi';
-import { Barra, Frase, Lista, Linea, Riga, Sezione, type Fermata, type Opz } from './PezziVisita';
+import { Barra, Cerca, Frase, Lista, Linea, Riga, ScegliMese, Sezione, Testata, type Fermata, type Opz } from './PezziVisita';
+import { percorsoPer, vociCose } from './cose';
 import { cerca, type Prestazione } from './prestazioni';
 import { comeSiPrende } from './scorte';
 import { aggancio, bozzaVuota, candidatiAgenda, controlloIncompleto, corpoVisita, dataDi, dataOrdine, domandeDi, nomeControllo, NOME_GENERE, NOMI_PASSI, passiDi, passiDopo, piuMesi, quanteNascono, risposto, titoloDi, voceIncompleta,
   type Bozza, type Contesto, type Controllo, type Decisione, type Genere, type Gruppo, type PassoK, type Voce } from './racconto';
 
 /** Le richieste che apre questo percorso. «racconta:ID» = un passo dopo quella fermata, fatto o da fare. */
-export const RACCONTO = /^(visita|sentito|visita-fatta-da:.+|racconta(:.+)?)$/;
+export const RACCONTO = /^(visita|sentito|visita-fatta-da:.+|racconta(:.+)?|fatta-[a-z_]+(:.+)?)$/;
 
 type Sotto = null | { k: 'parte' | 'nasce' | 'chiude' | 'contatti' | 'controllo' | 'smesse' | 'agenda' | 'diagnosi' | 'mednuova' | 'cambio' | 'uscita' } | { k: 'medicina'; id: string | null } | { k: 'cambia'; id: string } | { k: 'gruppo'; g: Gruppo };
 type FileDi = { k: string; f: File; tipo: TipoDocumento };
@@ -36,13 +37,6 @@ const quandoEv = (e: Pick<Evento, 'data' | 'data_precisa'>) => (e.data_precisa =
 const elenco = (v: string[]) => (v.length < 2 ? v.join('') : `${v.slice(0, -1).join(', ')} e ${v.at(-1)}`);
 
 const ICO_GENERE: Record<string, string> = { visita: '🩺', sentito: '📞', pronto_soccorso: '🚑', ricovero: '🏥', intervento: '🔧', fisioterapia: '🦶', vaccino: '💉', certificato: '📑', altro: '✎' };
-const COSE: Opz[] = [
-  { k: 'visita', t: 'Una visita', s: 'in ambulatorio, a casa, in ospedale', ico: '🩺', gruppo: 'Dal medico' }, { k: 'sentito', t: 'Ho sentito il medico', s: 'telefono, messaggio, email, video', ico: '📞', gruppo: 'Dal medico' },
-  { k: 'esame', t: 'Analisi', s: 'sangue, urine…', ico: '🩸', gruppo: 'Esami' }, { k: 'imaging', t: 'Un esame strumentale', s: 'ecografia, radiografia, risonanza, TAC…', ico: '🧪', gruppo: 'Esami' },
-  { k: 'pronto_soccorso', t: 'Pronto soccorso', ico: '🚑', gruppo: 'In ospedale' }, { k: 'ricovero', t: 'Ricovero o day hospital', ico: '🏥', gruppo: 'In ospedale' }, { k: 'intervento', t: 'Un intervento o una procedura', ico: '🔧', gruppo: 'In ospedale' },
-  { k: 'fisioterapia', t: 'Fisioterapia o riabilitazione', ico: '🦶', gruppo: 'Altro' }, { k: 'vaccino', t: 'Un vaccino', ico: '💉', gruppo: 'Altro' }, { k: 'certificato', t: 'Un certificato', s: 'invalidità, esenzione, patente…', ico: '📑', gruppo: 'Altro' },
-  { k: 'altro', t: 'Altro…', s: 'lo scrivi tu', ico: '✎', gruppo: 'Altro' },
-];
 const DECISIONI_OPZ: Opz[] = [
   { k: 'medicine', t: 'Medicine nuove', s: 'una o più', ico: '💊', gruppo: 'Medicine' }, { k: 'cambi', t: 'Cambi a medicine che prende', s: 'dose, orari', ico: '🔁', gruppo: 'Medicine' }, { k: 'smesse', t: 'Medicine da smettere', ico: '⏸', gruppo: 'Medicine' },
   { k: 'esami', t: 'Esami', s: 'uno o più', ico: '🧪', gruppo: 'Da fare' }, { k: 'visite', t: 'Altre visite', s: 'una o più, anche da altri specialisti', ico: '🩺', gruppo: 'Da fare' }, { k: 'controllo', t: 'Un controllo', s: 'tornare da lui', ico: '🔁', gruppo: 'Da fare' },
@@ -73,12 +67,12 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
   const oggi = oggiIso();
   const [cosa, idDa] = [richiesta.cosa.split(':')[0]!, richiesta.cosa.split(':')[1]];
   const daEvento = idDa ? d.eventi.find((e) => e.id === idDa) ?? null : null;
-  const partenza = useMemo<Bozza>(() => ({ ...bozzaVuota(), genere: cosa === 'visita' ? 'visita' : cosa === 'sentito' ? 'sentito' : '',
+  const partenza = useMemo<Bozza>(() => ({ ...bozzaVuota(), genere: cosa.startsWith('fatta-') ? cosa.slice(6) as Genere : cosa === 'visita' ? 'visita' : cosa === 'sentito' ? 'sentito' : '',
     ...(richiesta.giorno && richiesta.giorno <= oggi ? (richiesta.giorno === oggi ? { quandoK: 'oggi' as const } : { quandoK: 'altro' as const, data: richiesta.giorno }) : {}) }), [cosa, richiesta.giorno, oggi]);
   const [b, setB] = useState<Bozza>(partenza);
   const metti = (x: Partial<Bozza>) => { setErrore(''); setB((v) => ({ ...v, ...x })); };
   /** dalla linea si comincia da qui: è già successo, o c'è da fare? */
-  const [tempo, setTempo] = useState<'' | 'fatto' | 'dafare'>(richiesta.tempo ?? (cosa === 'racconta' ? '' : 'fatto'));
+  const [tempo, setTempo] = useState<'' | 'fatto' | 'dafare'>(richiesta.tempo === 'fatto' || richiesta.tempo === 'dafare' ? richiesta.tempo : (cosa === 'racconta' ? '' : 'fatto'));
   /** a un altro modulo, sapendo tornare a questa stessa scelta */
   const cambia = (r: Parameters<typeof senzaRitorno>[0]) => (passaA ? passaA(r, { ...richiesta, ...(cosa === 'racconta' && tempo ? { tempo } : {}) }) : senzaRitorno(r));
   const passoMedicina = useRef<(() => boolean) | null>(null);
@@ -91,9 +85,7 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
   /** la visita è salvata ma qualche file no: si riprovano solo i file */
   const [rimasti, setRimasti] = useState<{ evento: string; file: FileDi[]; perche: string } | null>(null);
   const chiave = useRef(`racconto-${crypto.randomUUID()}`);
-  const testata = useRef<HTMLHeadingElement>(null);
   const cima = JSON.stringify([tempo, passo, sotto]);
-  useEffect(() => { const t = testata.current; t?.closest('.modal')?.scrollTo(0, 0); t?.focus({ preventScroll: true }); }, [cima]);
 
   /* -------------------------------------------------- dai dati della persona */
   const tutti = useMemo(() => percorsi(d), [d]);
@@ -205,9 +197,7 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
   /* -------------------------------------------------- la cornice */
   const cornice = (x: { ico: string; tit: string; sub?: string | undefined; corpo: ReactNode; piede?: ReactNode }) => (
     <div className="pv">
-      <div className="mhead pv-testa">{!rimasti && <Indietro se={haPasso} />}<span className="pv-pal" aria-hidden="true">{x.ico}</span>
-        <div className="pv-tt"><h2 ref={testata} tabIndex={-1}>{x.tit}</h2>{x.sub && <small>{x.sub}</small>}</div>
-        <button type="button" className="icon" onClick={esci} aria-label="chiudi">✕</button></div>
+      <Testata ico={x.ico} tit={x.tit} sub={x.sub} indietro={haPasso} senzaIndietro={Boolean(rimasti)} chiudi={esci} cima={cima} />
       <div className="mbody pv-corpo">{x.corpo}</div>
       {x.piede && <div className="mfoot pv-piede">{errore && <p className="pv-err" role="alert">{errore}</p>}{x.piede}</div>}
     </div>);
@@ -228,11 +218,10 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
 
   /* -------------------------------------------------- dalla linea: prima il tempo, poi la cosa */
   if (cosa === 'racconta' && tempo !== 'fatto') {
-    const id = daEvento?.id;
-    const daFare = (k: string) => cambia({ id: null, cosa: k === 'visita' ? (id ? `visita-da:${id}` : 'da-visita') : k === 'sentito' ? (id ? `sentire-da:${id}` : 'sentire') : k === 'esame' ? (id ? `esame-da:${id}` : 'da-esame') : k === 'imaging' ? (id ? `imaging-da:${id}` : 'da-esame') : id ? `agenda:da:${id}` : 'agenda' });
+    const daFare = (k: string) => cambia({ id: null, cosa: percorsoPer('dafare', k, daEvento?.id) });
     return cornice({ ico: '🚇', tit: tempo ? 'Cosa c’è da fare?' : 'Un passo dopo questo', sub: daEvento ? `dopo «${daEvento.tit}» ${daEvento.data_precisa === 'mese' ? 'di' : 'del'} ${quandoEv(daEvento)}` : undefined, corpo: <>
       <Lista nome="Quando" chiude val={tempo} scegli={(k) => setTempo(k as 'fatto')} opz={[{ k: 'fatto', t: 'È già successo', s: 'e lo racconti adesso', ico: '✅' }, { k: 'dafare', t: 'C’è da fare', s: 'prenotato, o ancora da prenotare', ico: '📅' }]} />
-      {tempo === 'dafare' && <Lista nome="Cosa c’è da fare" val="" scegli={daFare} opz={COSE.map((o) => (o.k === 'sentito' ? { ...o, t: 'Sentire il medico' } : o))} />}
+      {tempo === 'dafare' && <Lista nome="Cosa c’è da fare" val="" scegli={daFare} opz={vociCose('dafare')} />}
     </> });
   }
 
@@ -402,8 +391,8 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
     const prest = b.genere === 'visita' ? cerca(b.tit, gia, ['visita'], 6).filter((p) => p.nome !== b.tit) : [];
     return schermo(ICO_GENERE[b.genere] ?? '🩺', 'Racconta cosa è successo', daEvento ? `dopo «${daEvento.tit}» ${daEvento.data_precisa === 'mese' ? 'di' : 'del'} ${quandoEv(daEvento)}` : 'già fatto', <>
       {titolo && <Frase t={titolo} />}
-      <Lista nome="Che cosa è stato" chiude val={b.genere} opz={COSE} scegli={(k) => {
-        if (k === 'esame' || k === 'imaging') { void (async () => { if (visti.size && !(await chiedi('Cambio in un esame?', 'Quello che hai scritto della visita si perde.', { si: 'Sì, è un esame' }))) return; cambia({ cosa: daEvento ? `${k}-fatto-da:${daEvento.id}` : k, id: null, ...(richiesta.giorno ? { giorno: richiesta.giorno } : {}) }); })(); return; }
+      <Lista nome="Che cosa è stato" chiude val={b.genere} opz={vociCose('fatto')} scegli={(k) => {
+        if (k === 'esame' || k === 'imaging' || k === 'nota') { void (async () => { if (visti.size && !(await chiedi('Cambio tipo di cosa?', 'Quello che hai scritto della visita si perde.', { si: 'Sì, cambia' }))) return; cambia({ cosa: percorsoPer('fatto', k, daEvento?.id), id: null, ...(richiesta.giorno ? { giorno: richiesta.giorno } : {}) }); })(); return; }
         metti({ genere: k as Genere, tit: k === b.genere ? b.tit : '' }); setErrore(''); }} />
       {b.genere === 'sentito' && <Lista nome="Come" eti="Come l’hai sentito" chiude val={b.modalita} scegli={(k) => metti({ modalita: k as 'telefono' })} opz={[{ k: 'telefono', t: 'Al telefono', ico: '📞' }, { k: 'messaggio', t: 'Con un messaggio', ico: '💬' }, { k: 'email', t: 'Per email', ico: '✉️' }, { k: 'video', t: 'In video', ico: '🎥' }]} />}
       {b.genere && <><Testo eti={b.genere === 'visita' ? 'Che visita · scrivi o scegli' : b.genere === 'altro' ? 'Che cosa è stato' : b.genere === 'sentito' ? 'Per cosa · se vuoi' : 'Quale, o per cosa · se vuoi'} val={b.tit} metti={(x) => metti({ tit: x })}
@@ -522,11 +511,6 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
 }
 
 /* ---------------------------------------------------------------- pezzi con un po' di memoria loro */
-/** Un campo di ricerca sopra una lista; con pochi elementi non si mostra. */
-function Cerca({ ph, eti, mostra = true, children }: { ph: string; eti?: string; mostra?: boolean; children: (q: string) => ReactNode }) {
-  const [q, setQ] = useState('');
-  return <div className="pv-sez" style={{ gap: 8 }}>{eti && <p className="pv-eti" style={{ marginBottom: 0 }}>{eti}</p>}{mostra && <input className="pv-cerca" type="search" value={q} placeholder={`🔎 ${ph}`} aria-label={ph} onChange={(e) => setQ(e.target.value)} />}{children(q.trim().toLowerCase())}</div>;
-}
 /** Scrivi o scegli, anche più volte: il campo si svuota e resta pronto. */
 function Aggiungi({ g, ph, gia, presi, aggiungi }: { g: Gruppo; ph: string; gia: Prestazione[]; presi: string[]; aggiungi: (tit: string, tipo?: Voce['tipo']) => void }) {
   const [q, setQ] = useState('');
@@ -543,19 +527,6 @@ function Aggiungi({ g, ph, gia, presi, aggiungi }: { g: Gruppo; ph: string; gia:
 function Righe({ eti, val, metti, ph }: { eti: string; val: string[]; metti: (v: string[]) => void; ph: string }) {
   const v = [...val, ''];
   return <div className="pv-sez" style={{ gap: 8 }}><p className="pv-eti" style={{ marginBottom: 0 }}>{eti}</p>{v.map((t, i) => <input key={i} className="pv-cerca" value={t} placeholder={i ? 'un’altra' : ph} aria-label={`${eti} ${i + 1}`} onChange={(e) => metti(v.map((x, j) => (j === i ? e.target.value : x)).filter((x, j) => x || j < v.length - 1 && j !== i))} />)}</div>;
-}
-/** Solo il mese: gli ultimi dodici in fila, o uno più vecchio. */
-function ScegliMese({ val, oggi, metti }: { val: string; oggi: string; metti: (m: string) => void }) {
-  const ultimi = Array.from({ length: 6 }, (_, i) => piuMesi(-i, `${oggi.slice(0, 7)}-01`).slice(0, 7));
-  const [altro, setAltro] = useState(Boolean(val) && !ultimi.includes(val));
-  return <><Lista nome="Che mese" eti="Che mese" chiude val={altro ? 'altro' : val} scegli={(k) => { setAltro(k === 'altro'); metti(k === 'altro' ? '' : k); }} opz={[...ultimi.map((m) => ({ k: m, t: nomeMese(`${m}-01`), ico: '🗓️' })), { k: 'altro', t: 'Più indietro', s: 'scegli mese e anno', ico: '⏪' }]} />
-    {altro && <MeseAnno val={val} oggi={oggi} metti={metti} />}</>;
-}
-function MeseAnno({ val, oggi, metti }: { val: string; oggi: string; metti: (m: string) => void }) {
-  const [m, setM] = useState(val.slice(5, 7)), [a, setA] = useState(val.slice(0, 4));
-  const metti2 = (mm: string, aa: string) => { setM(mm); setA(aa); const v = `${aa}-${mm}`; metti(mm && /^(19|20)\d\d$/.test(aa) && v <= oggi.slice(0, 7) ? v : ''); };
-  return <div className="gd-due"><label className="gd-campo"><span>Mese</span><select value={m} onChange={(e) => metti2(e.target.value, a)}><option value="">scegli</option>{Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0')).map((x) => <option key={x} value={x}>{new Date(`2026-${x}-15T12:00:00`).toLocaleDateString('it-IT', { month: 'long' })}</option>)}</select></label>
-    <Testo eti="Anno" tipo="number" val={a} metti={(x) => metti2(m, x)} ph={oggi.slice(0, 4)} /></div>;
 }
 /** I documenti della visita, ognuno con il suo tipo (PV16). Si caricano dopo aver salvato. */
 function Documenti({ file, setFile, referto, metti }: { file: FileDi[]; setFile: (f: FileDi[]) => void; referto: Bozza['referto']; metti: (r: Bozza['referto']) => void }) {

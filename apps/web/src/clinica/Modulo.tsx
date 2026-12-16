@@ -11,6 +11,8 @@ import { SceltaOrigini } from './Origini';
 import { Guidato, GUIDATI } from './Guidato';
 import { PercorsoVisita, RACCONTO } from './PercorsoVisita';
 import { demoDisponibile } from './demo';
+import { Aggiungi } from './Aggiungi';
+import { portaA } from './cose';
 import { ContestoRitorno, Indietro, ritornoAperto, type Passo } from './ritorno';
 import { DiagnosiGuidata, DIAGNOSI_GUIDATA } from './Diagnosi';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type MutableRefObject, type ReactNode } from 'react';
@@ -29,7 +31,7 @@ import { percorsi } from './Percorsi';
 /** `dopo`: i moduli da aprire in fila dopo questo (le decisioni di una visita: diagnosi, cure, esami). */
 /** `giorno`: aggiunto dal calendario per quel giorno (la data va già scritta dove ha senso) */
 /** `tempo`: tornando alla scelta dalla linea, «È già successo» o «C'è da fare» è quello di prima */
-export type Richiesta = { cosa: string; id: string | null; dopo?: Richiesta[]; giorno?: string; tempo?: 'fatto' | 'dafare' };
+export type Richiesta = { cosa: string; id: string | null; dopo?: Richiesta[]; giorno?: string; tempo?: 'fatto' | 'dafare' | 'scheda' };
 type Valori = Record<string, unknown>;
 type Campo = {
   /** passato: una data che non può essere nel futuro (un evento è già successo) */
@@ -136,7 +138,8 @@ export type Props = { richiesta: Richiesta; d: Dati; aree: Aree; personaId: stri
   passaA?: (r: Richiesta, da?: Richiesta) => void };
 
 export function Modulo(p0: Props) {
-  const { richiesta } = p0;
+  /* su dev e staging anche le porte di prima aprono i percorsi guidati, con le stesse voci del ＋ */
+  const richiesta = useMemo<Richiesta>(() => { const r = p0.richiesta, v = r.id === null && demoDisponibile() ? portaA(r.cosa) : null; return v ? { ...r, ...v } : r; }, [p0.richiesta]);
   const uscita = useRef<(() => void) | null>(null);
   /* in fila: salvato questo, si apre il prossimo (le decisioni di una visita), senza riaprire pannelli */
   const coda = richiesta.dopo ?? [];
@@ -148,12 +151,12 @@ export function Modulo(p0: Props) {
   const passo = useRef<Passo | null>(null);
   const versoPrima = useRef(false);
   const ultima = pila.current.at(-1);
-  const haPrima = ultima?.a === richiesta;
+  const haPrima = ultima?.a === p0.richiesta;
   const passaA = (r: Richiesta, da: Richiesta = richiesta) => { pila.current = [...(haPrima ? pila.current : []), { da, a: r }]; p0.cambia(r); };
   const torna = () => { versoPrima.current = false; pila.current = pila.current.slice(0, -1); const sotto = pila.current.at(-1); if (sotto) sotto.a = ultima!.da; p0.cambia(ultima!.da); };
   /* chi esce andando «indietro» torna alla scelta; chi esce con ✕ chiude */
   const chiudi = () => { if (versoPrima.current && haPrima) torna(); else p0.chiudi(); };
-  const p = { ...p0, chiudi, passaA, uscita, salvato, ...(coda.length ? { apriDopo: undefined } : {}) };
+  const p = { ...p0, richiesta, chiudi, passaA, uscita, salvato, ...(coda.length ? { apriDopo: undefined } : {}) };
   const lascia = () => (uscita.current ?? chiudi)();
   const esci = () => { versoPrima.current = false; lascia(); };
   const indietro = () => { if (passo.current?.()) return; versoPrima.current = haPrima; lascia(); };
@@ -174,6 +177,7 @@ export function Modulo(p0: Props) {
     <PercorsoMedicina modo={{ k: 'nuova', origine: richiesta.cosa.startsWith('farmaci:da:') ? richiesta.cosa.slice(11) || null : null, dal: richiesta.giorno }}
       c={{ d: p.d, esegui: async (x) => { await x; } }} personaId={p.personaId} chiudi={p.chiudi} fatto={async () => { await salvato(); }} />
   </>;
+  else if (richiesta.cosa === 'scegli' && demoDisponibile()) corpo = <Aggiungi {...p} />;
   else if (richiesta.cosa === 'scegli') corpo = <Scegli {...p} />;
   else if (richiesta.cosa.startsWith('riunisci:')) corpo = <Riunisci {...p} />;
   else if (richiesta.cosa === 'profilo') corpo = <ModuloProfilo {...p} />;

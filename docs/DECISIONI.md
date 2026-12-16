@@ -57,6 +57,7 @@ con «(sostituisce …)».
 | 16/12/2026 | Una visita fatta si racconta un passo per volta e **si salva una volta sola**; un pezzo manca solo se chi scrive lo salta o dice «Basta così», e resta segnato finché non lo si scrive | nessuna informazione persa e nessuna visita a metà | moduli in fila dopo la visita (si interrompevano); dedurre da soli cosa manca | `PercorsoVisita.tsx`, `racconto.ts`, `visite.ts` |
 | 16/12/2026 | Da una fermata della linea si aggiunge un passo dopo di lei; di ciò che veniva dopo **si chiede chi l'ha chiesto**, e senza risposta resta dov'è | l'app non può sapere da dove nasce una cosa | spostare da soli i passi successivi; una scelta dentro il fumetto | `Cammino.tsx`, `passiDopo`, `poi` in `NuovaVisita` |
 | 16/12/2026 | Un sospetto o una diagnosi da escludere si leggono sempre così, anche nei fogli per il medico | scritti come diagnosi sarebbero falsi | — | `nomeDiagnosi` in `DaScrivere.tsx` |
+| 16/12/2026 | **Ogni inserimento è un percorso guidato**, con la stessa forma; il ＋, le Linee e i bottoni «aggiungi» usano un elenco solo di voci | chi scrive impara una forma sola; niente voci diverse da schermo a schermo | moduli diversi per ogni cosa | `cose.ts`, `Aggiungi.tsx`, `Guidato.tsx` |
 
 ## Accesso e famiglie
 

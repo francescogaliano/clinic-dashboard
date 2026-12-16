@@ -2,9 +2,13 @@
  * I pezzi del percorso della visita (16/12/2026, canvas PV1–PV17): testata, barra dei passi, frase, liste di scelte con
  * l'icona, righe «cambia», la linea con «questa». Stanno da soli perché li useranno anche la visita da fare e «Com'è andata?».
  */
-import { useState, type ReactNode } from 'react';
+import { createContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { piuMesi } from './racconto';
+import type { Opz } from './cose';
+import { Testo } from './Guidato';
+import { Indietro } from './ritorno';
 
-export type Opz = { k: string; t: string; s?: string | undefined; ico: string; gruppo?: string };
+export type { Opz } from './cose';
 
 /**
  * Una lista in cui si sceglie. Con `chiude`, fatta la scelta resta solo quella, con «cambia»: così compare subito la domanda
@@ -75,4 +79,36 @@ export function Linea({ eti, fermate, tocca }: { eti: string; fermate: Fermata[]
           ? <button type="button" role="checkbox" aria-checked={Boolean(f.accesa)} onClick={() => tocca(f.k)}>{dentro}<i aria-hidden="true">{f.accesa ? '✓' : ''}</i></button> : <div>{dentro}</div>}</li>;
       })}</ol>
     </div>);
+}
+
+/* ---------------------------------------------------------------- la cornice */
+/** Dentro un percorso guidato anche le scelte dei moduli di prima si disegnano come le liste nuove. */
+export const NelPercorso = createContext(false);
+/** Testata: indietro, icona, titolo, ✕. A ogni passo (`cima`) si torna in alto e il titolo prende il fuoco. */
+export function Testata({ ico, tit, sub, indietro, senzaIndietro, chiudi, cima, col }: { ico: string; tit: string; sub?: string | undefined; indietro?: boolean; senzaIndietro?: boolean; chiudi: () => void; cima: string; col?: string }) {
+  const h = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { h.current?.closest('.modal')?.scrollTo(0, 0); h.current?.focus({ preventScroll: true }); }, [cima]);
+  return (
+    <div className="mhead pv-testa">{!senzaIndietro && <Indietro se={Boolean(indietro)} />}<span className="pv-pal" style={col ? { borderColor: col } : undefined} aria-hidden="true">{ico}</span>
+      <div className="pv-tt"><h2 ref={h} tabIndex={-1}>{tit}</h2>{sub && <small>{sub}</small>}</div>
+      <button type="button" className="icon" onClick={chiudi} aria-label="chiudi">✕</button></div>);
+}
+const nomeMese = (iso: string) => new Date(`${iso.slice(0, 7)}-15T12:00:00`).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+/** Un campo di ricerca sopra una lista; con pochi elementi non si mostra. */
+export function Cerca({ ph, eti, mostra = true, children }: { ph: string; eti?: string; mostra?: boolean; children: (q: string) => ReactNode }) {
+  const [q, setQ] = useState('');
+  return <div className="pv-sez" style={{ gap: 8 }}>{eti && <p className="pv-eti" style={{ marginBottom: 0 }}>{eti}</p>}{mostra && <input className="pv-cerca" type="search" value={q} placeholder={`🔎 ${ph}`} aria-label={ph} onChange={(e) => setQ(e.target.value)} />}{children(q.trim().toLowerCase())}</div>;
+}
+/** Solo il mese: gli ultimi dodici in fila, o uno più vecchio. */
+export function ScegliMese({ val, oggi, metti }: { val: string; oggi: string; metti: (m: string) => void }) {
+  const ultimi = Array.from({ length: 6 }, (_, i) => piuMesi(-i, `${oggi.slice(0, 7)}-01`).slice(0, 7));
+  const [altro, setAltro] = useState(Boolean(val) && !ultimi.includes(val));
+  return <><Lista nome="Che mese" eti="Che mese" chiude val={altro ? 'altro' : val} scegli={(k) => { setAltro(k === 'altro'); metti(k === 'altro' ? '' : k); }} opz={[...ultimi.map((m) => ({ k: m, t: nomeMese(`${m}-01`), ico: '🗓️' })), { k: 'altro', t: 'Più indietro', s: 'scegli mese e anno', ico: '⏪' }]} />
+    {altro && <MeseAnno val={val} oggi={oggi} metti={metti} />}</>;
+}
+function MeseAnno({ val, oggi, metti }: { val: string; oggi: string; metti: (m: string) => void }) {
+  const [m, setM] = useState(val.slice(5, 7)), [a, setA] = useState(val.slice(0, 4));
+  const metti2 = (mm: string, aa: string) => { setM(mm); setA(aa); const v = `${aa}-${mm}`; metti(mm && /^(19|20)\d\d$/.test(aa) && v <= oggi.slice(0, 7) ? v : ''); };
+  return <div className="gd-due"><label className="gd-campo"><span>Mese</span><select value={m} onChange={(e) => metti2(e.target.value, a)}><option value="">scegli</option>{Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0')).map((x) => <option key={x} value={x}>{new Date(`2026-${x}-15T12:00:00`).toLocaleDateString('it-IT', { month: 'long' })}</option>)}</select></label>
+    <Testo eti="Anno" tipo="number" val={a} metti={(x) => metti2(m, x)} ph={oggi.slice(0, 4)} /></div>;
 }

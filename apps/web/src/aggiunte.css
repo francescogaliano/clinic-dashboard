@@ -2990,3 +2990,7 @@ button.dc-r{cursor:pointer}
 .qc-detta{font-style:normal; font-weight:700; color:var(--terapia)}
 .ov .mhead .m-indietro, .gd-f-testa .m-indietro{flex:none; min-width:40px; min-height:44px; margin:0 -6px 0 -10px; font-size:28px; line-height:1; color:var(--visita)}
 .gd-f-testa{align-items:center}
+.pv-blocco{display:flex; flex-direction:column; gap:10px}
+.pv-blocco + .pv-blocco{margin-top:8px}
+.pv-blocco .pv-domanda{margin-bottom:0}
+.pv .gd-nuovo{border-top:1px solid var(--line-soft, var(--line))}
