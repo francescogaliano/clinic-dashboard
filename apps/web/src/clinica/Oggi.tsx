@@ -1,7 +1,7 @@
 /*
  * Oggi: a colpo d'occhio cosa succede, cosa fare e cosa serve (mockup approvato il 12/12/2026,
  * canvas «Quadro: il foglio del passo sul binario», quinta proposta).
- * Dall'alto: la frase e tre numeri; la linea del tempo a fermate, con il calendario del mese che si
+ * Dall'alto: tre numeri grandi (16/12: la frase lunga non c'è più); la linea del tempo a fermate, con il calendario del mese che si
  * apre; la scheda di una cosa alla volta con le 5 W (cosa, quando, dove, chi, perché) e cosa serve;
  * le medicine della giornata; il riepilogo per il medico e il quadro clinico.
  * Colori come sul binario: rosso = in ritardo, giallo = oggi, tratteggiato nel colore del tipo = in
@@ -20,7 +20,7 @@ import { TIPI_EVENTO, corto, gg, oggiIso } from './comuni';
 import { azioni } from './dati';
 import { autonomia, comeIl, comeSiPrende, doseAllOra, doseIl, previsteIl, residuo } from './scorte';
 import { titoloDoc } from './Documenti';
-import { ORIZZONTE, frase, inFila, type Cosa, type Stato } from './oggi';
+import { ORIZZONTE, inFila, type Cosa, type Stato } from './oggi';
 import type { Comuni } from './Quadro';
 
 type Props = Comuni & { fatto: (id: string) => void };
@@ -44,6 +44,8 @@ export function Oggi(props: Props) {
     dosi.map((x) => ({ farmaco: x.f.id, ora: x.ora, presa: x.presa })), oggi), [d, dosi, oggi]);
   const [scelta, setScelta] = useState<string | null>(null);
   const [cal, setCal] = useState(false);
+  /* 16/12/2026: le medicine di oggi stanno chiuse in una riga; toccando si apre il riquadro di sempre */
+  const [med, setMed] = useState(false);
   /* la cosa scelta sparisce (fatta, presa): si passa alla prima */
   const i = Math.max(0, cose.findIndex((x) => x.k === scelta));
   const cosa = cose[i];
@@ -72,7 +74,7 @@ export function Oggi(props: Props) {
   const primaDi = (st: Stato, filtro?: (x: Cosa) => boolean) => cose.find((x) => x.stato === st && (!filtro || filtro(x)));
   const tocca = (quale: 'ritardo' | 'oggi' | 'poi') => {
     const x = quale === 'oggi' ? primaDi('oggi', (y) => y.tipo === 'impegno') ?? primaDi('oggi') : quale === 'poi' ? primaDi('poi') : primaDi('ritardo');
-    if (quale === 'oggi' && !impOggi && dosiDaPrendere) { vaiAScheda('og-medicine'); return; }
+    if (quale === 'oggi' && !impOggi && dosiDaPrendere) { setMed(true); vaiAScheda('og-medicine'); return; }
     if (quale === 'poi') setCal(true);
     if (x) scegli(x.k);
   };
@@ -80,11 +82,11 @@ export function Oggi(props: Props) {
     <div className="og">
       <div className="og-testa">
         <div className="og-eti">{lungo(oggi)} · {d.profilo.nome || ''}</div>
-        <h1>{frase({ ritardo: nRitardo, impegniOggi: impOggi, dosiDaPrendere })}</h1>
-        <div className="og-num">
-          <button type="button" disabled={!nRitardo} onClick={() => tocca('ritardo')}><b style={{ color: 'var(--male)' }}>{nRitardo}</b> in ritardo</button>
-          <button type="button" disabled={!(impOggi + dosiDaPrendere)} onClick={() => tocca('oggi')}><b style={{ color: 'var(--terapia)' }}>{impOggi + dosiDaPrendere}</b> oggi</button>
-          <button type="button" disabled={!fra30} onClick={() => tocca('poi')}><b>{fra30}</b> nei prossimi 30 giorni</button>
+        {/* 16/12/2026 (canvas NO1): al posto della frase lunga, tre numeri grandi da toccare */}
+        <div className="og-num og-num-tre">
+          <button type="button" className={nRitardo ? 'rit' : ''} disabled={!nRitardo} onClick={() => tocca('ritardo')}><b style={{ color: 'var(--male)' }}>{nRitardo}</b><span>in ritardo</span></button>
+          <button type="button" disabled={!(impOggi + dosiDaPrendere)} onClick={() => tocca('oggi')}><b style={{ color: 'var(--terapia)' }}>{impOggi + dosiDaPrendere}</b><span>oggi</span></button>
+          <button type="button" disabled={!fra30} onClick={() => tocca('poi')}><b>{fra30}</b><span>nei prossimi 30 giorni</span></button>
         </div>
       </div>
 
@@ -109,7 +111,8 @@ export function Oggi(props: Props) {
       {cose.length === 0 ? (
         <section className="og-box"><p className="empty">Niente in programma nei prossimi {ORIZZONTE} giorni. Aggiungi visite, esami o promemoria dal ＋.</p></section>
       ) : <>
-        <section className="og-box og-quando" aria-label="Quando">
+        <section className="og-box og-quando" aria-label="Le cose da fare">
+          <div className="og-q-tit"><b>Le cose da fare</b><small>{cose.length} · tocca un giorno</small></div>
           <Linea cose={cose.slice(0, 6)} scelta={cosa?.k} scegli={scegli} c={props} />
           <div className="og-leg">
             <span><i className="og-pal-mini" style={{ borderColor: 'var(--male)', background: 'var(--male-bg)' }} />in ritardo</span>
@@ -122,12 +125,21 @@ export function Oggi(props: Props) {
           </button>
           {cal && <CalendarioMese c={props} compatto />}
         </section>
+        {/* la freccia lega il giorno scelto alla scheda sotto (canvas NO1) */}
+        {cosa && i < 6 && <div className="og-freccia" aria-hidden="true"><i style={{ borderBottomColor: cosa.stato === 'poi' ? TIPI_EVENTO[aspetto(cosa, props).tipo]?.colore ?? 'var(--ink-2)' : COL_STATO[cosa.stato], left: `calc(13px + (100% - 26px) * ${(Math.min(6, cose.length) === 1 ? 50 : 8 + (i * 84) / (Math.min(6, cose.length) - 1)) / 100} - 11px)` }} /></div>}
 
         {cosa && <Scheda key={cosa.k} cosa={cosa} pos={i} n={cose.length} c={props} fatto={fatto}
           prima={() => setScelta(cose[(i + cose.length - 1) % cose.length]!.k)} dopo={() => setScelta(cose[(i + 1) % cose.length]!.k)} />}
       </>}
 
-      <Medicine {...props} dosi={dosi} />
+      {med ? <Medicine {...props} dosi={dosi} chiudi={() => setMed(false)} />
+        : (dosi.length > 0 || d.farmaci.some((f) => !f.sospeso)) && (
+          <button type="button" id="og-medicine" className="og-box og-med-riga" onClick={() => setMed(true)} aria-expanded={false}>
+            <span className="og-med-ico" aria-hidden="true">💊</span>
+            <span className="og-med-rt"><b>Medicine di oggi</b>
+              <small>{dosi.length ? `${dosi.filter((x) => x.presa).length} ${dosi.filter((x) => x.presa).length === 1 ? 'presa' : 'prese'} su ${dosi.length} · ` : ''}tocca per aprire</small></span>
+            <span aria-hidden="true" className="og-q-vai">›</span>
+          </button>)}
 
     </div>
   );
@@ -138,7 +150,7 @@ function QuadroInCima({ d, aree, vai }: Props) {
   const inCorso = d.condizioni.filter((p) => p.stato !== 'risolto');
   const areeQui = aree.tutte.filter((a) => inCorso.some((p) => p.area === a.id)).slice(0, 4);
   return (
-    <button type="button" className="og-quadro" onClick={() => vai('quadro')} aria-label="Apri il quadro clinico">
+    <button type="button" className="og-quadro og-quadro-sfuma" onClick={() => vai('quadro')} aria-label="Apri il quadro clinico">
       {areeQui.length > 0 && <span className="og-q-pal" aria-hidden="true">{areeQui.map((a) => <i key={a.id} style={{ boxShadow: `inset 0 0 0 2px ${a.colore}, 0 0 0 2px var(--panel)` }}>{aree.icona(a.id)}</i>)}</span>}
       <span className="og-q-t"><b>Quadro clinico</b>
         <small>{inCorso.length ? inCorso.map((p) => p.nome.charAt(0).toLowerCase() + p.nome.slice(1)).join(' · ') : 'nessuna diagnosi registrata · riepilogo per il medico'}</small></span>
@@ -308,7 +320,7 @@ export function MedicineDiOggi(c: Comuni) {
   return <Medicine {...c} fatto={() => undefined} dosi={dosi} inCure />;
 }
 
-function Medicine({ d, esegui, puoScrivere, vai, dosi, inCure }: Props & { dosi: { f: Farmaco; ora: string; presa: boolean }[]; inCure?: boolean }) {
+function Medicine({ d, esegui, puoScrivere, vai, dosi, inCure, chiudi }: Props & { dosi: { f: Farmaco; ora: string; presa: boolean }[]; inCure?: boolean; chiudi?: () => void }) {
   /* 14/12/2026: «al bisogno» solo se è scritto così. Una medicina «ogni giorno» senza l'ora scritta non è al bisogno:
      va fra quelle senza orario, con la sua cadenza (prima finivano tutte in «al bisogno», in produzione) */
   const attive = d.farmaci.filter((f) => !f.sospeso && (!f.fine || f.fine >= oggiIso())).map((f) => comeIl(f));
@@ -324,7 +336,8 @@ function Medicine({ d, esegui, puoScrivere, vai, dosi, inCure }: Props & { dosi:
   return (
     <section id="og-medicine" className="og-box og-med" aria-label="Medicine di oggi">
       <div className="og-med-t"><b>Medicine di oggi</b>{dosi.length > 0 && <small>{prese} {prese === 1 ? 'presa' : 'prese'} su {dosi.length}</small>}
-        {!inCure && <button type="button" className="tf-link" onClick={() => vai('cure')}>tutte le cure</button>}</div>
+        {!inCure && <button type="button" className="tf-link" onClick={() => vai('cure')}>tutte le cure</button>}
+        {chiudi && <button type="button" className="tf-link" onClick={chiudi} aria-label="Chiudi le medicine di oggi">chiudi ▴</button>}</div>
       {dosi.length > 0 && <>
         <div className="og-giorno" aria-hidden="true">
           <i className="og-g-base" /><i className="og-g-fin" style={{ width: `${oraPos}%` }} />

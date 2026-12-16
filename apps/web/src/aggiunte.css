@@ -2852,3 +2852,64 @@ button.dc-r{cursor:pointer}
   .pn-dentro{max-width:none}
   .pn-dentro .im{max-width:none; margin:0}
 }
+
+/* ---- 16/12/2026 · Oggi (canvas NO1): tre numeri, quadro sfumato, titolo della striscia, freccia, medicine chiuse */
+.og-num.og-num-tre{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:8px}
+.og-num.og-num-tre button{display:flex; flex-direction:column; align-items:flex-start; gap:4px; margin:0; padding:10px 12px; border-radius:12px; border:1px solid var(--line); background:var(--panel); min-height:44px}
+.og-num.og-num-tre button.rit{border:2px solid var(--male); background:var(--male-bg)}
+.og-num.og-num-tre button b{font:600 26px/1 Newsreader, Georgia, serif}
+.og-num.og-num-tre button span{font-size:12.5px; line-height:1.3; color:var(--ink-2)}
+.og-quadro.og-quadro-sfuma{background:linear-gradient(135deg, color-mix(in srgb, var(--visita) 24%, var(--panel)), var(--panel) 70%)}
+.og-q-tit{display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin:0 2px 8px}
+.og-q-tit b{font-size:15px}
+.og-q-tit small{font-size:12px; color:var(--ink-2)}
+.og-freccia{position:relative; height:12px; margin:0 0 -4px}
+.og-freccia i{position:absolute; top:0; width:0; height:0; border-left:11px solid transparent; border-right:11px solid transparent; border-bottom:12px solid var(--male)}
+.og-med-riga{display:flex; align-items:center; gap:12px; width:100%; text-align:left; cursor:pointer; color:var(--ink); font:inherit}
+.og-med-ico{flex:none; width:36px; height:36px; border-radius:50%; border:2px solid var(--visita); display:flex; align-items:center; justify-content:center; font-size:16px}
+.og-med-rt{flex:1; min-width:0; display:flex; flex-direction:column}
+.og-med-rt b{font-size:15px}
+.og-med-rt small{font-size:12.5px; color:var(--ink-2)}
+
+/* ---- 16/12/2026 · Linee (canvas NP1): il ramo che scende dal suo passo e i ＋ in fondo */
+.ml-linea{position:relative}
+.ml-piu{flex:none; margin-left:8px; width:26px; height:26px; border-radius:50%; border:1.5px solid var(--visita); background:var(--paper); color:var(--visita); font:700 15px/1 inherit; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0}
+.ml-ramo{position:relative; display:flex; align-items:center; margin:-2px 2px 12px; min-height:30px; padding-top:10px; box-sizing:border-box}
+.ml-gomito{position:absolute; top:-12px; width:22px; height:28px; margin-left:-1px; border-left:3px dotted var(--c); border-bottom:3px dotted var(--c); border-bottom-left-radius:10px; transform:translateX(-1.5px)}
+.ml-ramo > .ml-tr:first-of-type{margin-left:24px; flex:0 0 auto}
+.ml-ramo .ml-tr{flex:0 0 auto}
+.ml-ramo u{width:24px; height:3px; display:block; background:repeating-linear-gradient(90deg, var(--c) 0 6px, transparent 6px 11px)}
+.ml-ramo i{width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-style:normal; font-size:12px; background:var(--paper); border:2px dashed var(--s, var(--c)); box-sizing:border-box; box-shadow:0 0 0 3px var(--paper)}
+.ml-ramo em{font-style:normal; color:var(--ink-3); font-size:11px; padding:0 4px}
+.ml-piu-scelta{flex-wrap:wrap}
+
+/* ---- 16/12/2026 · pannello di una visita (canvas NE1): data a foglio di calendario, percorso a vista, sezioni piatte */
+.im-cal{width:60px !important; background:#EAEBE6 !important; border:1px solid var(--line); box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.im-cal small{background:var(--t); color:#fff; letter-spacing:.12em; padding:3px 0}
+.im-cal b{color:#141817; font:600 28px/1.1 Newsreader, Georgia, serif !important; padding-top:2px}
+.im-cal span{color:#4A524F !important; font-weight:600}
+.ds{margin:12px 14px 4px; padding:12px 12px 8px; border-radius:14px; background:var(--panel); border:1px solid var(--line)}
+.ds-lab{font:600 11px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--visita); margin:0 0 8px}
+.ds-f{position:relative; display:flex; gap:10px; align-items:center; width:100%; min-height:44px; padding:2px 0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer}
+.ds-f > i{flex:none; width:12px; height:12px; border-radius:50%; margin-left:4px; background:var(--visita)}
+.ds-f > span{display:flex; flex-direction:column; min-width:0}
+.ds-f b{font-size:14px; font-weight:600}
+.ds-f small{font-size:12px; color:var(--ink-3)}
+.ds-f em{font-style:normal; margin-left:6px; padding:1px 6px; border-radius:6px; border:1px solid #E9B949; color:#E9B949; font-size:10px; font-weight:700; letter-spacing:.04em; text-transform:uppercase}
+.ds-f.qui{cursor:default}
+.ds-f.qui > i{width:16px; height:16px; background:var(--paper); border:4px solid #E9B949; box-sizing:border-box}
+.ds-f.nato > i{background:var(--paper); border:2px dashed #E9B949; box-sizing:border-box}
+.ds-f.vuoto > i{background:transparent; border:2px dashed var(--ink-3); box-sizing:border-box}
+.ds-f.l1{padding-left:26px}
+.ds-f.l2{padding-left:52px}
+.ds-f.l1::before, .ds-f.l2::before{content:""; position:absolute; top:-8px; height:30px; width:18px; border-left:2px dashed #E9B949; border-bottom:2px dashed #E9B949; border-bottom-left-radius:8px}
+.ds-f.l1::before{left:9px}
+.ds-f.l2::before{left:35px}
+.ds-piu{font-size:12px; color:var(--ink-3); padding-left:52px}
+.ds-sotto{display:flex; flex-wrap:wrap; gap:4px 14px; align-items:baseline; margin-top:6px; font-size:12.5px; color:var(--ink-3)}
+.ds-sotto span{flex:1 1 auto}
+/* le parti del pannello: righe piatte con un divisore, niente scatole (canvas NE1) */
+.im .pt{background:none !important; border:0 !important; border-top:1px solid var(--line) !important; border-radius:0 !important; box-shadow:none !important; margin:12px 14px 0 !important; padding:12px 0 0 !important}
+.im .pt-testa{background:none !important; padding:0 0 6px !important}
+.im .pt-testa h3{font:600 11.5px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-3)}
+.im .pt-i{display:none}

@@ -18,7 +18,7 @@ import { mancaDaScrivere, nonServe } from './DaScrivere';
 import { MOTIVO_ETI } from './NonSiFa';
 import { chiedi } from './Conferma';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import type { Evento } from '@quadro/shared';
+import type { Evento, Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto, gg, numero, oggiIso, giornoDi } from './comuni';
 import { azioni } from './dati';
 import { messaggio } from '../api';
@@ -195,7 +195,6 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
 
   return (
     <div className="im" style={{ ['--t' as string]: t.colore }}>
-      <CosaManca voci={manca} />
 
       <div className="im-quando">
         <span className="im-cal" aria-hidden="true"><small>{new Date(`${e.data}T12:00:00`).toLocaleDateString('it-IT', { month: 'short' })}</small><b>{Number(e.data.slice(8, 10))}</b>
@@ -203,13 +202,24 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
         <button type="button" className="im-q" disabled={!puoScrivere} onClick={() => setFoglio('quando')} aria-label="Cambia giorno, posto o medico">
           <small className="im-q-eti">{nomeFattoEvento(e)}</small>
           <b>{gg(e.data) === 0 ? 'Oggi' : gg(e.data) === -1 ? 'Ieri' : giorno(e.data)}{e.ora ? ` alle ${e.ora}` : ''}</b>
-          {(e.dove || chi) && <span>{[e.dove, chi].filter(Boolean).join(' · ')}</span>}
+          {!visita && (e.dove || chi) && <span>{[e.dove, chi].filter(Boolean).join(' · ')}</span>}
+          {visita && <span>{e.data > oggiIso() ? 'segnata fatta' : `visita fatta · ${fa(e.data)}`}</span>}
           {!visita && arrivo && <span className="im-q-esito">esito arrivato il {corto(arrivo)}</span>}
         </button>
         {puoScrivere && <button type="button" className="im-mod" onClick={() => setFoglio('quando')} aria-label="Cambia giorno, posto o medico">✎</button>}
       </div>
       {puoScrivere && !visita && segnato && <button type="button" className="tf-link im-nonfatta" onClick={() => setFoglio('esito')}>📄 Esito segnato «{segnato.stato === 'non_arriva' ? 'non arriverà' : 'arrivato, niente da caricare'}» · cambia</button>}
       {puoScrivere && (visita || e.tipo === 'esame' || imaging) && <button type="button" className="tf-link im-nonfatta" onClick={() => setFoglio('fatto')}>↩ {visita ? 'Non è stata fatta? Rimettila da fare' : 'Non è stato fatto? Rimettilo da fare'}</button>}
+
+      {/* 16/12/2026 (canvas NE1): il percorso a vista, sopra; poi cosa manca, compatto */}
+      <DoveSta e={e} c={c} nasceDa={nasceDa} nati={[...n.figli, ...n.prescritti]} perc={perc ? { id: perc.radice.id, nome: nomeDi(perc, d) } : null}
+        cambia={puoScrivere ? () => setFoglio('nasce') : null} />
+      <CosaManca voci={manca} />
+      {visita && (e.dove || chi) && (
+        <section className="im-sez"><h3>Chi e dove{puoScrivere && <button type="button" className="im-mod-t" onClick={() => setFoglio('quando')}>cambia</button>}</h3>
+          {chi && <Riga ico="🩺" tit={chi} sotto={medico?.specialita || undefined} />}
+          {e.dove && <Riga ico="🏥" tit={e.dove} />}
+        </section>)}
 
       {adesso && <div className={`im-adesso ${adesso.cl}`}>
         <small>Adesso</small><b>{adesso.tit}</b>{adesso.nota && <span>{adesso.nota}</span>}
@@ -240,22 +250,9 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
       {(padre || ancheDa.length > 0) && !visita && <RichiestoDa e={e} c={c} />}
       {!conRichieste ? null : <ValoriRichiesti e={e} c={c} />}
 
-      {/* da dove nasce e dove porta: la catena, e da qui si cambia */}
-      <Parte ico="🧭" tit="Da dove nasce, dove porta" col="var(--imaging)" azione={puoScrivere ? ['Cambia', () => setFoglio('nasce')] : null}>
-        <div className="nd-catena">
-          {nasceDa.length ? nasceDa.slice(0, 2).map((x) => <button key={x.id} type="button" onClick={() => vai('storia', x.id)}>{TIPI_EVENTO[x.tipo]?.icona} {x.tit || TIPI_EVENTO[x.tipo]?.eti}</button>)
-            : <span className="vuoto">inizio percorso</span>}
-          {nasceDa.length > 2 && <span className="piu">+{nasceDa.length - 2}</span>}
-          <i aria-hidden="true">→</i><span className="qui">{visita ? 'questa visita' : 'questo'}</span>
-          {(n.figli.length + n.prescritti.length) > 0 && <><i aria-hidden="true">→</i>
-            {[...n.figli, ...n.prescritti].slice(0, 2).map((x) => <button key={x.id} type="button" onClick={() => ('fatto' in x ? vai('agenda', x.id) : vai('storia', x.id))}>{TIPI_EVENTO[x.tipo]?.icona} {x.tit || TIPI_EVENTO[x.tipo]?.eti}</button>)}
-            {n.figli.length + n.prescritti.length > 2 && <span className="piu">+{n.figli.length + n.prescritti.length - 2}</span>}</>}
-        </div>
-        {perc && <button type="button" className="pt-tutti sx" onClick={() => vai('percorso', perc.radice.id)}>Percorso «{nomeDi(perc, d)}» ›</button>}
-      </Parte>
 
       {(n.tanti > 0 || puoScrivere) && (
-        <Parte ico="📋" tit={visita ? 'Prossimi passi decisi qui' : 'Il seguito'} col="var(--terapia)" n={n.tanti} id={`nato-${e.id}`}
+        <Parte ico="📋" tit={visita ? 'Cosa ha deciso' : 'Il seguito'} col="var(--terapia)" n={n.tanti} id={`nato-${e.id}`}
           azione={puoScrivere ? ['＋ Aggiungi', () => setFoglio('passo')] : null} vuoto="Nessuno ancora: aggiungi cosa è stato deciso."
           voci={[
             ...n.prescritti.map((x) => <Riga key={x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '⏳'} tit={x.tit} sotto={statoImpegno(x)}
@@ -334,6 +331,40 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
       {foglio === 'aree' && <FoglioAree e={e} c={c} chiudi={() => setFoglio(null)} />}
       {foglio === 'esito' && <FoglioEsitoFatto e={e} c={c} segnato={segnato?.stato ?? null} carica={carica} chiudi={() => setFoglio(null)} />}
     </div>
+  );
+}
+
+/** «2 mesi fa», «3 giorni fa»: quanto tempo è passato. */
+function fa(iso: string) {
+  const g = -gg(iso);
+  if (g <= 0) return 'oggi';
+  if (g === 1) return 'ieri';
+  if (g < 31) return `${g} giorni fa`;
+  const m = Math.round(g / 30.4);
+  if (m < 12) return `${m} ${m === 1 ? 'mese' : 'mesi'} fa`;
+  const a = Math.round(m / 12);
+  return `${a} ${a === 1 ? 'anno' : 'anni'} fa`;
+}
+
+/** 16/12/2026 (canvas NE1): dove sta questo passo nel suo percorso, a vista: da dove nasce, lui, cosa ne è nato. */
+function DoveSta({ e, c, nasceDa, nati: figli, perc, cambia }: { e: Evento; c: Comuni; nasceDa: Evento[]; nati: (Evento | Impegno)[]; perc: { id: string; nome: string } | null; cambia: (() => void) | null }) {
+  const { vai } = c;
+  const nome = (x: Evento | Impegno) => x.tit || TIPI_EVENTO[x.tipo]?.eti || '';
+  const quando = (x: Evento | Impegno) => ('fatto' in x ? (x.data ? corto(x.data) : x.entro ? `entro ${corto(x.entro)}` : 'da prenotare') : corto(x.data));
+  return (
+    <section className="ds" aria-label="Dove sta nel percorso">
+      <div className="ds-lab">{perc ? perc.nome : 'Dove sta'} · dove sta</div>
+      {nasceDa.slice(0, 2).map((x) => <button key={x.id} type="button" className="ds-f fatto" onClick={() => vai('storia', x.id)}><i /><span><b>{nome(x)}</b><small>{corto(x.data)}</small></span></button>)}
+      {!nasceDa.length && <div className="ds-f vuoto"><i /><span><small>è l’inizio del percorso</small></span></div>}
+      <div className={`ds-f qui${nasceDa.length ? ' l1' : ''}`}><i /><span><b>{nome(e)} <em>questa</em></b><small>{corto(e.data)}</small></span></div>
+      {figli.slice(0, 3).map((x) => <button key={x.id} type="button" className={`ds-f nato${nasceDa.length ? ' l2' : ' l1'}`} onClick={() => vai('fatto' in x ? 'agenda' : 'storia', x.id)}><i /><span><b>{nome(x)} <em>nasce qui</em></b><small>{quando(x)}</small></span></button>)}
+      {figli.length > 3 && <div className="ds-piu">+{figli.length - 3} nate qui</div>}
+      <div className="ds-sotto">
+        <span>{nasceDa.length ? `nasce da ${nasceDa.map((x) => nome(x).toLowerCase()).join(' e ')}` : 'apre un percorso suo'}</span>
+        {cambia && <button type="button" className="tf-link" onClick={cambia}>cambia aggancio</button>}
+        {perc && <button type="button" className="tf-link" onClick={() => vai('percorso', perc.id)}>percorso ›</button>}
+      </div>
+    </section>
   );
 }
 

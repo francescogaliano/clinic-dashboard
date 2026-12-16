@@ -22,7 +22,7 @@ import { FoglioFaParte, applicaParte, opzioniParte, testoParte } from './FaParte
 import { CorpoScopo, campiScopo, dopoScopo, scopoValido, scopoVuoto, testoScopo, type StatoScopo } from './Scopo';
 import { nomeDi, percorsi, percorsoDi } from './Percorsi';
 
-export const GUIDATI = /^(da-visita|da-esame|sentire|promemoria|visita|sentito|esame|imaging|nota|visita-da:.+|esame-da:.+)$/;
+export const GUIDATI = /^(da-visita|da-esame|sentire|promemoria|visita|sentito|esame|imaging|nota|visita-da:.+|esame-da:.+|visita-fatta-da:.+)$/;
 const Id = z.object({ id: z.string() }).passthrough();
 
 type Genere = 'da-visita' | 'da-esame' | 'sentire' | 'promemoria' | 'visita' | 'sentito' | 'esame' | 'imaging' | 'nota';
@@ -115,7 +115,8 @@ type Passo = { k: string; w: string; ico: keyof typeof I; domanda: string; vuoto
 export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato, uscita, cambia, ricarica, apriDopo }: Props) {
   /* -------------------------------------------------- da dove si parte */
   const cosa = richiesta.cosa;
-  const genere: Genere = cosa.startsWith('visita-da:') ? 'da-visita' : cosa.startsWith('esame-da:') ? 'da-esame' : (cosa as Genere);
+  /* 16/12/2026: «visita-fatta-da:ID» = una visita già fatta che nasce da quel passo (il ＋ in fondo alle Linee) */
+  const genere: Genere = cosa.startsWith('visita-fatta-da:') ? 'visita' : cosa.startsWith('visita-da:') ? 'da-visita' : cosa.startsWith('esame-da:') ? 'da-esame' : (cosa as Genere);
   const daEvento = cosa.includes('-da:') ? d.eventi.find((e) => e.id === cosa.split(':')[1]) ?? null : null;
   const fatto = ['visita', 'sentito', 'esame', 'imaging', 'nota'].includes(genere);
   const partenza = useMemo<S>(() => ({

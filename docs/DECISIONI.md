@@ -37,6 +37,9 @@ con «(sostituisce …)».
 | Data | Decisione | Perché | Dove |
 |---|---|---|---|
 | 12/2026 | **Niente interpretazione clinica**: nessuna soglia, giudizio, diagnosi o allarme; il catalogo non ha intervalli | resta fuori dal regolamento sui dispositivi medici (MDR) | `CLAUDE.md` regola 5 |
+| 16/12/2026 | **Percorsi: una vista sola**. Le schede delle Linee tengono tutti i loro pezzi; la linea dentro diventa una metropolitana con il ramo che scende dal passo che l'ha chiesto e un ＋ solo in fondo alla linea e al ramo (canvas NP1). Il link alla Mappa non c'è più | due viste dello stesso percorso confondevano («troppo complicato», prima prova di un amico) | `Cammino.tsx` |
+| 16/12/2026 | Come aggiungere un passo **intermedio** sulla linea è ancora da decidere: i ＋ fra ogni fermata erano troppo fitti | — | doc 27 |
+| 16/12/2026 | Oggi: tre numeri grandi al posto della frase, titolo «Le cose da fare» e freccia verso la scheda, medicine di oggi chiuse in una riga (canvas NO1). Pannello di una visita: data a foglio di calendario, percorso a vista in cima, parti piatte (canvas NE1) | leggibilità; meno testo, legami visibili | `Oggi.tsx`, `Evento.tsx` |
 | 12/2026 | Conversione delle unità solo aritmetica, in lettura, con il valore originale sempre visibile | la misura stampata è la fonte | `packages/shared/src/unita.ts` |
 | 12/2026 | Riconoscimento dei parametri deterministico (LOINC, nome, sinonimo, catalogo); con più candidati non si sceglie; fondere e separare li decide l'utente | nessun errore silenzioso sui valori | `risolvi.ts`, coda «Da sistemare» |
 | 13/12/2026 | **Il referto è un documento**: da un esame non nasce mai una diagnosi; la diagnosi nasce da una visita se il medico la dice. Anche l'API lo rifiuta | evitare che l'app «diagnostichi» | doc 00 |

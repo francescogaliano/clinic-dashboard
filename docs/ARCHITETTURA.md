@@ -138,3 +138,9 @@ Le copie si cancellano dopo 30 giorni. RPO, RTO, procedura e prove di ripristino
 | `docs/17-LETTURA-DOCUMENTI.md` | lettura dei referti nel telefono |
 | `infra/README.md` | risorse Cloudflare, dominio, pubblicazione |
 | progetto, `00-LAVORO-IN-PARALLELO` | stato dei rami e decisioni comuni fra le chat |
+
+
+### 16/12/2026 · Linee, Oggi, pannello della visita
+- `Cammino.tsx` `LineaMetro`: le cose da fare che nascono da un passo diverso da quello del prossimo passo vanno su un ramo (posizione misurata sul pallino d'origine con `useLayoutEffect`); ＋ in fondo alla linea e al ramo aprono `visita-fatta-da:ID` (Guidato, visita già fatta con «nasce da») o `agenda:da:ID`.
+- `Oggi.tsx`: numeri a tre caselle, `og-freccia` sotto il giorno scelto, `Medicine` chiusa finché non si tocca.
+- `Evento.tsx`: `DoveSta` (nasce da → questo → nati) al posto della catena «Da dove nasce, dove porta»; le `Parte` dentro `.im` sono piatte.
