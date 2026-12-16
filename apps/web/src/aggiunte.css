@@ -882,19 +882,6 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 .ml-testa{display:flex; justify-content:space-between; align-items:baseline; gap:10px}
 .ml-testa b{font-size:16px; font-weight:600; line-height:1.3}
 .ml-testa small{color:var(--ink-3); font-size:12.5px; white-space:nowrap}
-.ml-linea{display:flex; align-items:center; margin:16px 2px 10px; min-height:20px}
-.ml-tr{display:flex; align-items:center; flex:1}
-.ml-tr:first-child, .ml-linea > .ml-tr:first-of-type{flex:0 0 auto}
-.ml-linea i{width:14px; height:14px; border-radius:50%; background:var(--s, var(--c)); flex:none; box-shadow:0 0 0 3px var(--paper)}
-.ml-linea i.v{background:var(--paper); border:3px solid var(--s, var(--c)); box-sizing:border-box; width:12px; height:12px}
-.ml-linea i.ora{width:18px; height:18px; background:var(--paper); border:3px solid #E9B949; box-sizing:border-box}
-.ml-linea i.ora.rit{border-color:var(--male)}
-.ml-linea u{flex:1; height:3px; background:var(--c); display:block; min-width:10px}
-.ml-linea u.f{background:repeating-linear-gradient(90deg, var(--c) 0 6px, transparent 6px 11px)}
-.ml-linea em{font-style:normal; color:var(--ink-3); font-size:11px; padding:0 3px; white-space:nowrap}
-.ml-oggi{width:0; align-self:stretch; position:relative}
-.ml-oggi:before{content:""; position:absolute; left:-1px; top:-6px; bottom:-6px; border-left:2px dashed var(--visita)}
-.ml-oggi:after{content:"oggi"; position:absolute; top:-20px; left:-12px; font:500 9.5px 'JetBrains Mono', ui-monospace, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--visita)}
 .ml-cap{display:flex; justify-content:space-between; gap:14px; font-size:12px; color:var(--ink-3); line-height:1.35}
 .ml-cap > span{max-width:50%}
 .ml-cap > span:last-child{text-align:right}
@@ -1006,14 +993,6 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 /* fermate con l'icona, e il fumetto di dettaglio (tocco sul telefono, mouse sul computer) */
 .ml{cursor:pointer}
 .ml:focus-visible{outline:2px solid var(--visita); outline-offset:-2px}
-.ml-linea{margin:14px 0 8px; min-height:26px}
-.ml-linea i{width:24px !important; height:24px !important; display:flex; align-items:center; justify-content:center; font-style:normal; font-size:12px; line-height:1;
-  background:color-mix(in srgb, var(--s, var(--c)) 30%, var(--paper)) !important; border:2px solid var(--s, var(--c)); box-sizing:border-box; cursor:pointer;
-  box-shadow:0 0 0 3px var(--paper)}
-.ml-linea i.v{background:var(--paper) !important; border:2px dashed var(--s, var(--c)); opacity:.85}
-.ml-linea i.ora{width:28px !important; height:28px !important; background:var(--paper) !important; border:3px solid #E9B949}
-.ml-linea i.ora.rit{border-color:var(--male)}
-.ml-linea i.su{box-shadow:0 0 0 3px var(--paper), 0 0 0 5px var(--visita)}
 .ml-fumetto{display:flex; align-items:center; gap:10px; margin:2px 0 8px; padding:9px 12px; border-radius:12px; background:var(--panel); border:1px solid var(--line);
   box-shadow:0 6px 18px rgba(0,0,0,.22); cursor:default}
 .ml-f-ico{font-size:18px}
@@ -1030,7 +1009,7 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 
 /* toccare una fermata non accende tutta la riga del percorso (solo la fermata) */
 .ml{-webkit-tap-highlight-color:transparent}
-.ml:active:has(.ml-linea i:active, .ml-fumetto:active){background:none}
+.ml:active:has(.ml-rete i:active, .ml-fumetto:active){background:none}
 
 /* ===== pannello dei dettagli: uno solo per tutta l'app (Pannello.tsx)
    telefono: sale dal basso, 88% dell'altezza; computer: entra da destra. Scorre solo il corpo. */
@@ -1094,8 +1073,6 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 .esito-sotto .esito-passo{border-top-left-radius:0; border-top-right-radius:0; padding:12px 10px 8px; gap:8px}
 .dt-esito{margin:4px 0 12px}
 .esito-scelte{padding:4px 0 8px}
-.ml-esito{display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; margin-left:-6px; margin-top:-16px; border-radius:50%;
-  border:1.5px dashed #E9B949; background:var(--paper); font-size:10px; font-weight:400; position:relative; z-index:1}
 
 /* legenda: un link piccolo sulla riga «Aperti» (nella Mappa, sotto l'interruttore); il foglio spiega
    colori, stati, righe, linea e aree con campioni veri degli stessi elementi */
@@ -1161,8 +1138,6 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 .ml-chip.tardi{background:color-mix(in srgb, var(--male) 14%, var(--paper)); color:var(--male); border-color:color-mix(in srgb, var(--male) 45%, transparent)}
 .ml-chip.attesa, .ml-chip.esito{background:#FBF1DC; color:#8A5A0B; border-color:#E9B949}
 .ml-chip.chiuso{color:var(--ink-3)}
-.ml-linea{margin:20px 16px 26px}
-.ml-oggi:after{top:auto; bottom:-20px; font-size:10px}
 .ml-righe{display:flex; flex-direction:column; border-top:1px solid var(--line-soft)}
 .ml-r{display:grid; grid-template-columns:30px 1fr auto; align-items:center; gap:10px; padding:9px 14px; border-top:1px solid var(--line-soft)}
 .ml-r:first-child{border-top:0}
@@ -1188,22 +1163,8 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 .tf.cammino{padding-bottom:88px}
 .leg-r .leg-ico-r{display:block; padding:0; border:0; background:none !important}
 .leg-r .leg-ico-r > i{width:28px; height:28px; border-radius:50%; display:grid; place-items:center; font-style:normal; font-weight:700; font-size:14px}
-
-/* Linee: «oggi» sempre a meta' del riquadro (passato a sinistra, futuro a destra); il prossimo passo lampeggia */
-.ml-linea{display:flex; align-items:center}
-.ml-passato, .ml-futuro{flex:1 1 0; min-width:0; display:flex; align-items:center}
-.ml-passato > u:last-child{flex:1}
-.ml-futuro > u.f:first-child{flex:0 0 14px}
-.ml-futuro > u.coda{flex:1; opacity:.35}
-.ml-futuro:not(:has(i)) > u{flex:1; opacity:.35}
-.ml-passato .ml-tr, .ml-futuro .ml-tr{flex:1 1 auto}
-.ml-passato .ml-tr:first-of-type, .ml-futuro .ml-tr:first-of-type{flex:0 0 auto}
-.ml-oggi{flex:none}
 @keyframes ml-pulsa{0%,100%{box-shadow:0 0 0 3px var(--paper), 0 0 0 3px rgba(233,185,73,.0)} 50%{box-shadow:0 0 0 3px var(--paper), 0 0 0 9px rgba(233,185,73,.45)}}
 @keyframes ml-pulsa-r{0%,100%{box-shadow:0 0 0 3px var(--paper), 0 0 0 3px rgba(200,60,40,0)} 50%{box-shadow:0 0 0 3px var(--paper), 0 0 0 9px rgba(200,60,40,.4)}}
-.ml-linea i.ora{animation:ml-pulsa 1.6s ease-in-out infinite}
-.ml-linea i.ora.rit{animation-name:ml-pulsa-r}
-@media (prefers-reduced-motion: reduce){ .ml-linea i.ora{animation:none} }
 /* Mappa: la riga «oggi» e il prossimo passo che lampeggia */
 .metro-oggi line{stroke:var(--visita); stroke-width:2; stroke-dasharray:5 5}
 .metro-oggi text{fill:var(--visita); font:500 10.5px 'JetBrains Mono', ui-monospace, monospace; letter-spacing:.06em}
@@ -1235,9 +1196,6 @@ button.ml-r{width:100%; text-align:left; font:inherit; color:inherit; background
 .metro-dia-s text{font-size:11px}
 .metro-dia-s{cursor:pointer}
 .ml-dia{margin:-4px 16px 12px}
-/* «oggi» scritto sopra la linea: sotto c'e' il binario del diario */
-.ml-oggi:after{top:-22px; bottom:auto}
-.ml-linea{margin-top:30px; margin-bottom:18px}
 /* diario leggero: una riga nell'elenco, il binario solo dentro il percorso o nel pannello */
 .dia-riga{margin-top:4px}
 .dia-sez .dia-asse{padding:18px 22px 6px}
@@ -2869,24 +2827,9 @@ button.dc-r{cursor:pointer}
 .og-med-rt{flex:1; min-width:0; display:flex; flex-direction:column}
 .og-med-rt b{font-size:15px}
 .og-med-rt small{font-size:12.5px; color:var(--ink-2)}
-
 /* ---- 16/12/2026 · Linee (canvas NP1): il ramo che scende dal suo passo e i ＋ in fondo */
-.ml-linea{position:relative}
-.ml-piu{flex:none; margin-left:8px; width:26px; height:26px; border-radius:50%; border:1.5px solid var(--visita); background:var(--paper); color:var(--visita); font:700 15px/1 inherit; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0}
-/* la rete: i binari dei rami stanno sotto le fermate, disegnati sulle loro posizioni vere */
-.ml-rete{position:relative; display:block}
-.ml-binari{position:absolute; inset:0; pointer-events:none; overflow:visible}
-.ml-binari path{fill:none; stroke:var(--c); stroke-width:3}
-.ml-binari path.f{stroke-dasharray:6 5; stroke-linecap:butt}
-.ml-ramo{position:relative; display:flex; align-items:center; gap:14px; margin:-10px 16px 16px 0; min-height:30px; box-sizing:border-box}
-.ml-ramo > i{flex:none; width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-style:normal; font-size:12px; line-height:1; background:color-mix(in srgb, var(--s, var(--c)) 30%, var(--paper)); border:2px solid var(--s, var(--c)); box-sizing:border-box; cursor:pointer; box-shadow:0 0 0 3px var(--paper); position:relative}
-.ml-ramo > i.v{background:var(--paper); border-style:dashed}
-.ml-ramo > i.su{box-shadow:0 0 0 3px var(--paper), 0 0 0 5px var(--visita)}
-/* il dito prende 44px anche se la fermata è piccola */
-.ml-ramo > i::after{content:""; position:absolute; inset:-11px -8px}
-.ml-ramo .ml-piu{margin-left:0}
+
 .ml-altri{display:block; width:calc(100% - 28px); margin:0 14px; min-height:44px; border:0; border-top:1px solid var(--line-soft, var(--line)); background:none; color:var(--visita); font:inherit; font-size:14px; font-weight:600; text-align:left; cursor:pointer}
-.ml-ramo em{font-style:normal; color:var(--ink-3); font-size:11px; padding:0 4px}
 
 /* ---- 16/12/2026 · pannello di una visita (canvas NE1): data a foglio di calendario, percorso a vista, sezioni piatte */
 .im-cal{width:60px !important; background:#EAEBE6 !important; border:1px solid var(--line); box-shadow:0 4px 12px rgba(0,0,0,.25)}
@@ -3167,10 +3110,6 @@ button.dc-r{cursor:pointer}
 .pv-linea .spenta{opacity:.5}
 .pv-linea .sp-no{color:var(--ink-2)}
 .sp-altri{min-height:44px; text-align:left}
-.ml-ramo > i.ora{width:28px; height:28px; background:var(--paper); border:3px solid #E9B949}
-.ml-ramo > i.ora.rit{border-color:var(--male)}
-/* la classe f dei campi dava un margine: il tratteggio stava sopra le fermate */
-.ml-linea u{margin:0}
 /* Più origini (canvas CF): un filo d'oro raccoglie le fermate accese e le porta in «questa» */
 .pv-linea .filo > *{overflow:visible}
 .pv-linea .filo > *::after{content:''; position:absolute; right:20px; top:0; bottom:0; width:0; border-right:2.5px solid var(--terapia); z-index:0}
@@ -3181,9 +3120,28 @@ button.dc-r{cursor:pointer}
 .pv-linea .filo.on button > i{background:var(--terapia); border-color:var(--terapia); color:var(--paper)}
 .pv-linea .filo.fine .pv-t{padding-right:48px}
 .pv-linea .filo.on > div::before{content:''; position:absolute; z-index:1; right:15px; top:50%; width:12px; height:12px; margin-top:-6px; border-radius:50%; background:var(--terapia)}
-/* «oggi» sta a metà finché ci si sta; se i passi fatti sono tanti si sposta, non finisce mai sopra una fermata */
-.ml-passato, .ml-futuro{min-width:min-content}
-/* il posto per il binario che passa sotto (chiesti insieme) o sopra (confluiscono in una visita) */
-.ml-ramo.sopra{padding-top:12px}
-.ml-ramo.sotto{padding-bottom:16px}
-.ml-ramo.sopra.sotto{margin-bottom:12px}
+
+/* ---- 16/12/2026 · il disegno di un percorso (canvas SC1–SC12): posizioni e binari li calcola rami.ts */
+.ml-rete{position:relative; display:block; overflow:hidden}
+.ml-binari{position:absolute; inset:0; pointer-events:none}
+.ml-binari path{fill:none; stroke:var(--c); stroke-width:3}
+.ml-binari path.f{stroke-dasharray:6 5}
+.ml-binari path.tenue{opacity:.35}
+.ml-rete > i, .ml-piu, .ml-gr, .ml-rete .ml-n{position:absolute; transform:translate(-50%, -50%)}
+.ml-rete > i{width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-style:normal; font-size:12px; line-height:1; box-sizing:border-box; cursor:pointer;
+  background:color-mix(in srgb, var(--s, var(--c)) 30%, var(--paper)); border:2px solid var(--s, var(--c)); box-shadow:0 0 0 3px var(--paper)}
+.ml-rete > i.v{background:var(--paper); border-style:dashed}
+.ml-rete > i.rit{border-color:var(--male)}
+.ml-rete > i.ora{width:28px; height:28px; background:var(--paper); border:3px solid #E9B949; animation:ml-pulsa 1.6s ease-in-out infinite}
+.ml-rete > i.ora.rit{border-color:var(--male); animation-name:ml-pulsa-r}
+.ml-rete > i.su{box-shadow:0 0 0 3px var(--paper), 0 0 0 5px var(--visita)}
+/* il dito prende tutto lo spazio fino alla fermata vicina */
+.ml-rete > i::after, .ml-gr::after{content:""; position:absolute; inset:-6px -7px}
+.ml-piu{width:26px; height:26px; border-radius:50%; border:1.5px solid var(--visita); background:var(--paper); color:var(--visita); font:700 15px/1 inherit; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0}
+.ml-piu::after{content:""; position:absolute; inset:-10px}
+.ml-gr{height:24px; min-width:32px; padding:0 6px; border-radius:12px; border:1.5px solid var(--c); background:var(--paper); color:var(--ink); font:600 12px/1 inherit; cursor:pointer; box-shadow:0 0 0 3px var(--paper)}
+.ml-rete .ml-n{font-style:normal; font-size:11px; color:var(--ink-3); background:var(--paper); padding:0 2px; white-space:nowrap}
+.ml-oggi{position:absolute; top:22px; bottom:12px; width:0; border-left:1.5px dashed var(--visita); opacity:.8}
+.ml-oggi::after{content:"oggi"; position:absolute; top:-16px; left:0; transform:translateX(-50%); font:500 10px 'JetBrains Mono', ui-monospace, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--visita)}
+.ml-esito{position:absolute; z-index:1; transform:translate(1px, -19px); width:18px; height:18px; display:flex; align-items:center; justify-content:center; border-radius:50%; border:1.5px dashed #E9B949; background:var(--paper); font-size:9px; font-weight:400; pointer-events:none}
+@media (prefers-reduced-motion: reduce){ .ml-rete > i.ora{animation:none} }
