@@ -291,6 +291,53 @@ describe('dopo', () => {
   });
 });
 
+describe('un passo in mezzo alla linea', () => {
+  const nuova = (k: string, x: object, ev: object) => ({ chiave: `in-mezzo-di-prova-${k}`, evento: { tipo: 'visita', data: '2026-06-20', tit: 'Visita in mezzo', ...ev }, ...x });
+
+  it('ciò che veniva dopo nasce dalla visita nuova, anche l’impegno; il resto non si tocca', async () => {
+    const s = await storia();
+    const v = VisitaSalvata.parse(await json(s.c.post(`${s.P}/visite`, nuova('01', { poi: { eventi: [s.eco.id], impegni: [s.controllo.id] } }, { origine_id: s.prima.id }))));
+    expect(await json<Evento>(s.c.get(`/api/eventi/${s.eco.id}`))).toMatchObject({ origine_id: v.evento.id, data: '2026-07-03', tit: 'Ecocardiogramma' });
+    const ag = await json<Impegno[]>(s.c.get(`${s.P}/agenda`));
+    expect(ag.find((a) => a.id === s.controllo.id)!.origine_id).toBe(v.evento.id);
+    expect(ag.find((a) => a.id === s.ecoMarzo.id)!.origine_id).toBe(s.prima.id);
+  });
+
+  it('non sposta una cosa più vecchia, né una che nasce da un altro passo, né una di un’altra persona: e non resta niente', async () => {
+    const s = await storia();
+    const altro = await json<Evento>(s.c.post(`${s.P}/eventi`, { tipo: 'visita', data: '2026-08-01', tit: 'Altro', origine_id: s.eco.id }));
+    const prima = fotografia();
+    for (const [k, poi, ev, testo] of [
+      ['02', { eventi: [s.eco.id] }, { origine_id: s.prima.id, data: '2026-07-10' }, 'è di prima'],
+      ['03', { eventi: [altro.id] }, { origine_id: s.prima.id }, 'non viene dallo stesso passo'],
+      ['04', { eventi: [s.eco.id] }, {}, 'non viene dallo stesso passo'],
+      ['05', { eventi: ['ev_inventato'] }, { origine_id: s.prima.id }, 'Passo non valido'],
+    ] as const) {
+      const r = await s.c.post(`${s.P}/visite`, nuova(k, { poi }, ev));
+      expect(r.status).toBe(400);
+      expect((await json<{ errore: string }>(r)).errore).toContain(testo);
+    }
+    expect(fotografia()).toEqual(prima);
+  });
+
+  it('una cosa già in agenda può preparare il controllo nuovo; il cambio di medicina può scrivere l’unità', async () => {
+    const s = await storia();
+    const v = VisitaSalvata.parse(await json(s.c.post(`${s.P}/visite`, nuova('06', { da_fare: [{ k: 'controllo', impegno: { tit: 'Controllo' } }], agenda: { prepara: [{ id: s.ecoMarzo.id, per_id: 'n:controllo' }] },
+      medicine: { cambi: [{ farmaco_id: s.vecchia.id, unita: 'compresse', fase: { dal: '2026-06-21', dose: '2 compresse' } }] } }, {}))));
+    expect((await json<Impegno[]>(s.c.get(`${s.P}/agenda`))).find((a) => a.id === s.ecoMarzo.id)!.per_id).toBe(v.impegni[0]!.id);
+    expect((await json<Farmaco[]>(s.c.get(`${s.P}/farmaci`))).find((f) => f.id === s.vecchia.id)!.unita).toBe('compresse');
+    const r = await s.c.post(`${s.P}/visite`, nuova('07', { agenda: { prepara: [{ id: s.ecoMarzo.id, per_id: s.controllo.id }] } }, {}));
+    expect(r.status).toBe(400);
+  });
+
+  it('un percorso suo, anche se nasce da un altro passo, si conclude e si riapre', async () => {
+    const s = await storia();
+    const v = VisitaSalvata.parse(await json(s.c.post(`${s.P}/visite`, nuova('08', { percorso_nome: 'Reni' }, { origine_id: s.prima.id, percorso_suo: true }))));
+    expect((await s.c.put(`${s.P}/percorsi/${v.evento.id}/concluso`, { concluso: true })).status).toBe(200);
+    expect((await s.c.put(`${s.P}/percorsi/${s.eco.id}/concluso`, { concluso: true })).status).toBe(400);
+  });
+});
+
 describe('la migrazione 0042 sui dati che ci sono già', () => {
   it('le diagnosi tengono certezza, referti collegati e volte', () => {
     const dir = new URL('../../../db/migrations/', import.meta.url);

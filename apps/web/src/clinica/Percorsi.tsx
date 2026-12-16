@@ -4,13 +4,14 @@
  * «nasce da», più gli impegni prescritti, le condizioni emerse e le terapie
  * avviate. Protetto dai giri (A nasce da B che nasce da A) e dalla profondita'.
  */
+import { staSotto } from './racconto';
 import { PassoEsito, esitoAtteso } from './Esito';
 import { statoDi } from './Cammino';
 import { Punti } from './Passaggi';
 import { useEffect, useRef, useState } from 'react';
 import { prossimaMossa } from './Passaggi';
 import { ICONE_MODALITA, NOMI_MODALITA, type Condizione, type Evento, type Farmaco, type Impegno } from '@quadro/shared';
-import { TIPI_EVENTO, corto, oggiIso } from './comuni';
+import { TIPI_EVENTO, corto, oggiIso, cortoEv } from './comuni';
 import type { Comuni } from './Quadro';
 import type { Dati } from './dati';
 
@@ -26,9 +27,12 @@ export type Nodo =
       cure?: { f: Farmaco; come: 'avvio' | 'variazione'; testo: string }[] }
   | { k: string; tipo: 'condizione'; c: Condizione; figli: Nodo[] };
 
+const perId = (d: Dati) => new Map(d.eventi.map((e) => [e.id, e]));
+
 export function albero(d: Dati, radice: Evento): Nodo {
   const figliEv = new Map<string, Evento[]>();
-  d.eventi.forEach((e) => { if (e.origine_id) figliEv.set(e.origine_id, [...(figliEv.get(e.origine_id) ?? []), e]); });
+  const per = perId(d);
+  d.eventi.forEach((e) => { const su = staSotto(e, per); if (su) figliEv.set(su, [...(figliEv.get(su) ?? []), e]); });
   const visti = new Set<string>();
   const nodo = (ev: Evento, liv: number): Nodo => {
     visti.add(ev.id);
@@ -36,7 +40,7 @@ export function albero(d: Dati, radice: Evento): Nodo {
     if (liv < 12) {
       for (const f of [...(figliEv.get(ev.id) ?? [])].sort((a, b) => (a.data < b.data ? -1 : 1))) if (!visti.has(f.id)) figli.push(nodo(f, liv + 1));
     }
-    d.agenda.filter((s) => s.origine_id === ev.id && !s.evento_id && !s.fatto).forEach((s) => figli.push({ k: 's' + s.id, tipo: 'impegno', s, figli: [] }));
+    d.agenda.filter((s) => !s.evento_id && !s.fatto && staSotto(s, per) === ev.id).forEach((s) => figli.push({ k: 's' + s.id, tipo: 'impegno', s, figli: [] }));
     const cure: { f: Farmaco; come: 'avvio' | 'variazione'; testo: string }[] = [];
     d.farmaci.forEach((f) => {
       if (f.origine_id === ev.id) cure.push({ f, come: 'avvio', testo: [f.dose, f.freq].filter(Boolean).join(' ') });
@@ -66,9 +70,10 @@ export function albero(d: Dati, radice: Evento): Nodo {
 export function percorsi(d: Dati): Percorso[] {
   const per = new Map(d.eventi.map((e) => [e.id, e]));
   const figli = new Map<string, Evento[]>();
-  d.eventi.forEach((e) => { if (e.origine_id && per.has(e.origine_id)) figli.set(e.origine_id, [...(figli.get(e.origine_id) ?? []), e]); });
+  const suDi = new Map(d.eventi.map((e) => [e.id, staSotto(e, per)]));
+  d.eventi.forEach((e) => { const su = suDi.get(e.id); if (su && per.has(su)) figli.set(su, [...(figli.get(su) ?? []), e]); });
   // radici: senza origine; in un giro senza ingresso si parte dal più vecchio, così nessun evento si perde
-  const radici = d.eventi.filter((e) => !e.origine_id || !per.has(e.origine_id));
+  const radici = d.eventi.filter((e) => { const su = suDi.get(e.id); return !su || !per.has(su); });
   const visti = new Set<string>();
   const costruisci = (r: Evento): Percorso => {
     const membri: Percorso['membri'] = [];
@@ -88,7 +93,7 @@ export function percorsi(d: Dati): Percorso[] {
     const date = membri.map((m) => m.ev.data).sort();
     return {
       radice: r, membri, ter, dal: date[0] ?? '', al: date.at(-1) ?? '',
-      attesa: d.agenda.filter((s) => s.origine_id && ids.has(s.origine_id) && !s.evento_id && !s.fatto),
+      attesa: d.agenda.filter((s) => { const su = staSotto(s, per); return su !== null && ids.has(su) && !s.evento_id && !s.fatto; }),
       cond: d.condizioni.filter((p) => p.origine_id && ids.has(p.origine_id)),
     };
   };
@@ -152,7 +157,7 @@ export function Percorsi(c: Comuni & { modo?: VistaP }) {
           {soli.map((p) => (
             <div key={p.radice.id} className="r" style={{ padding: '9px 14px' }}>
               <span style={{ width: 8, height: 8, borderRadius: '50%', background: TIPI_EVENTO[p.radice.tipo]?.colore, flex: 'none' }} />
-              <span className="w" style={{ fontSize: 12, minWidth: 74 }}>{corto(p.radice.data)}</span>
+              <span className="w" style={{ fontSize: 12, minWidth: 74 }}>{cortoEv(p.radice)}</span>
               <span className="m">{p.radice.tit}</span>
               {puoScrivere && <button className="mini" onClick={() => modifica('eventi', p.radice.id)}>collega</button>}
             </div>
@@ -274,7 +279,7 @@ function Passo({ n, c, primo = false }: { n: Nodo; c: Comuni; primo?: boolean })
     return (<>
       <button className={`casc-st${primo ? ' primo' : ''}`} style={{ ['--t' as string]: t?.colore }} onClick={() => vai('storia', ev.id)}>
         <span className="casc-pin" aria-hidden="true">{iconaNodo(n, c)}</span>
-        <span className="q"><b>{t?.eti}</b>{ICONE_MODALITA[ev.modalita] && ` ${NOMI_MODALITA[ev.modalita]}`} · {corto(ev.data)}{ev.dove && ` · ${ev.dove}`}</span>
+        <span className="q"><b>{t?.eti}</b>{ICONE_MODALITA[ev.modalita] && ` ${NOMI_MODALITA[ev.modalita]}`} · {cortoEv(ev)}{ev.dove && ` · ${ev.dove}`}</span>
         <span className="tt">{ICONE_MODALITA[ev.modalita] && `${ICONE_MODALITA[ev.modalita]} `}{ev.tit}</span>
         {n.ospite ? <span className="casc-anche comune">⇄ in comune con «{inComune(ev.id, ev.origine_id, c)}»</span>
           : anchePercorsi(ev.anche_da, mioDi(ev.id, c), c).length > 0 ? <span className="casc-anche comune">⇄ in comune con {anchePercorsi(ev.anche_da, mioDi(ev.id, c), c).map((x) => `«${x}»`).join(', ')}</span>
@@ -289,7 +294,7 @@ function Passo({ n, c, primo = false }: { n: Nodo; c: Comuni; primo?: boolean })
     return (
       <button className="casc-st fut" style={{ ['--t' as string]: t?.colore ?? 'var(--terapia)' }} onClick={() => vai('agenda', s.id)}>
         <span className="casc-pin" aria-hidden="true">{iconaNodo(n, c)}</span>
-        <span className="q"><b>{t?.eti ?? 'Impegno'}</b> · {s.data ? corto(s.data) : s.entro ? `entro ${corto(s.entro)}` : 'da prenotare'}{s.priorita && ` · priorità ${s.priorita}`}</span>
+        <span className="q"><b>{t?.eti ?? 'Impegno'}</b> · {s.data ? cortoEv(s) : s.entro ? `entro ${corto(s.entro)}` : 'da prenotare'}{s.priorita && ` · priorità ${s.priorita}`}</span>
         <span className="tt">{s.tit}</span>
         {n.ospite ? <span className="casc-anche comune">⇄ in comune con «{inComune(s.id, s.origine_id, c)}»</span>
           : s.anche_da.length > 0 && <span className="casc-anche">⤚ nasce anche da {s.anche_da.map((id) => d.eventi.find((x) => x.id === id)?.tit).filter(Boolean).join(', ')}</span>}
@@ -410,7 +415,7 @@ function Metro({ p, c }: { p: Percorso; c: Comuni }) {
           {f.map((x) => {
             const n = x.n;
             const tit = n.tipo === 'evento' ? n.ev.tit : n.tipo === 'impegno' ? n.s.tit : '';
-            const dt = n.tipo === 'evento' ? corto(n.ev.data) : n.tipo === 'impegno' ? (n.s.data ? corto(n.s.data) : 'da prenotare') : '';
+            const dt = n.tipo === 'evento' ? cortoEv(n.ev) : n.tipo === 'impegno' ? (n.s.data ? cortoEv(n.s) : 'da prenotare') : '';
             const et = n.figli.filter((y) => y.tipo === 'terapia' || y.tipo === 'condizione');
             const apri = () => (n.tipo === 'evento' ? c.vai('storia', n.ev.id) : n.tipo === 'impegno' ? c.vai('agenda', n.s.id) : undefined);
             return (

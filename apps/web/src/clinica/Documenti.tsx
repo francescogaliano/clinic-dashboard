@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import { Documento as DocumentoS } from '@quadro/shared';
 import { chiama } from '../api';
 import { TIPI_DOCUMENTO, type Documento, type TipoDocumento, sembraNomeFile, formatoFile } from '@quadro/shared';
-import { TIPI_EVENTO, corto, gg, giornoDi } from './comuni';
+import { TIPI_EVENTO, corto, gg, giornoDi, delEv } from './comuni';
 import type { Comuni } from './Quadro';
 import { FoglioBasso, Tendina, useTelefono } from './Telefono';
 
@@ -74,7 +74,7 @@ export function RigaDocumento({ doc, c }: { doc: Documento; c: Comuni }) {
         <small>{[TIPI_DOCUMENTO[doc.tipo_doc], doc.emesso_da, medico].filter(Boolean).join(' · ')}</small>
         {sc && <small style={{ color: sc.colore, fontWeight: 600 }}>{sc.testo}</small>}
         {(ev || imp) && <small><button className="link-int" title={ev ? 'apre la visita nella Storia' : "apre l'impegno nell'Agenda"}
-          onClick={() => (ev ? vai('storia', ev.id) : vai('agenda', imp!.id))}><span aria-hidden="true">↪</span> {ev ? `${TIPI_EVENTO[ev.tipo]?.eti ?? 'Evento'} «${ev.tit}» del ${corto(ev.data)}` : `Impegno «${imp!.tit}»`}</button></small>}
+          onClick={() => (ev ? vai('storia', ev.id) : vai('agenda', imp!.id))}><span aria-hidden="true">↪</span> {ev ? `${TIPI_EVENTO[ev.tipo]?.eti ?? 'Evento'} «${ev.tit}» ${delEv(ev)}` : `Impegno «${imp!.tit}»`}</button></small>}
         {doc.note && <small>{doc.note}</small>}
         {doc.byte !== null && <small style={{ color: 'var(--ink-3)' }}>{peso(doc.byte)}</small>}
       </span>
@@ -131,7 +131,7 @@ function FoglioDoc({ doc, c, chiudi }: { doc: Documento; c: Comuni; chiudi: () =
         <a className="tf-az" href={`/api/allegati/${doc.id}`}><span aria-hidden="true">⬇️</span>Scarica</a>
       </> : <p className="tf-foglio-sotto">Il file non è ancora stato caricato: c'è solo il nome.</p>}
       {(ev || imp) && <button type="button" className="tf-az" onClick={() => { chiudi(); ev ? vai('storia', ev.id) : vai('agenda', imp!.id); }}>
-        <span aria-hidden="true">↪</span>{ev ? `${TIPI_EVENTO[ev.tipo]?.eti ?? 'Evento'} «${ev.tit}» del ${corto(ev.data)}` : `Impegno «${imp!.tit}»`}</button>}
+        <span aria-hidden="true">↪</span>{ev ? `${TIPI_EVENTO[ev.tipo]?.eti ?? 'Evento'} «${ev.tit}» ${delEv(ev)}` : `Impegno «${imp!.tit}»`}</button>}
       {puoScrivere && <button type="button" className="tf-az" onClick={() => { chiudi(); modifica('documento', doc.id); }}><span aria-hidden="true">✎</span>Rinomina, cambia tipo o collegamento</button>}
       <Versioni doc={doc} c={c} chiudi={chiudi} />
     </FoglioBasso>

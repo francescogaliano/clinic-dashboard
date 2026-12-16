@@ -11,7 +11,7 @@ import { useState } from 'react';
 import { z } from 'zod';
 import type { Condizione, Evento } from '@quadro/shared';
 import { chiama, messaggio, post } from '../api';
-import { corto } from './comuni';
+import { cortoEv, delEv } from './comuni';
 import type { Aree } from './comuni';
 import { azioni, type Dati } from './dati';
 import { NUOVO, Scelte, Testo, nomeNuovo } from './Guidato';
@@ -35,7 +35,7 @@ export function ordinaDiagnosi(d: Dati, aree: Aree, x: Riferimento) {
     const perche = [
       x.aree.includes(p.area) ? `stessa parte del corpo (${aree.nome(p.area).split(',')[0]!.toLowerCase()})` : '',
       x.medico_id && nata?.medico_id === x.medico_id ? `stesso medico: ${d.medici.find((m) => m.id === x.medico_id)?.nome ?? ''}` : '',
-      mia && nata && radice(nata.id) === mia ? `stesso percorso: nasce da «${nata.tit}» del ${corto(nata.data)}` : '',
+      mia && nata && radice(nata.id) === mia ? `stesso percorso: nasce da «${nata.tit}» ${delEv(nata)}` : '',
       x.id && p.analita_id && d.misure.some((m) => m.evento_id === x.id && m.analita_id === p.analita_id) ? 'contiene il valore che segui' : '',
     ].filter(Boolean).join(' · ');
     return { p, perche, peso: perche ? 1 : 2 };
@@ -95,7 +95,7 @@ export function CorpoScopo({ d, aree, st, metti, x, soloRisposta }: {
       <Testo eti="Il motivo, con le parole del medico o della richiesta" val={st.motivo} metti={(v) => metti({ motivo: v })} ph="per esempio capire il nodulo visto alla TAC" />
       {disturbi.length > 0 && <><p className="gd-sotto">Per un disturbo già scritto?</p>
         <Scelte nome="Disturbo" val={st.disturbo} scegli={(k) => metti({ disturbo: st.disturbo === k ? '' : k })}
-          opz={disturbi.map((e) => ({ k: e.id, t: e.tit || 'Sintomo', s: `sintomo · ${corto(e.data)}` }))} /></>}
+          opz={disturbi.map((e) => ({ k: e.id, t: e.tit || 'Sintomo', s: `sintomo · ${cortoEv(e)}` }))} /></>}
       <p className="gd-sotto">Non si inventa una diagnosi: l’esame resta «da capire». Quando arriva la risposta, dalla sua scheda dici cosa è venuto fuori.</p>
     </>}
     {st.scopo === 'non_so' && <p className="gd-sotto">Resta fra le domande da portare al medico; la risposta si scrive dopo, dalla scheda dell’esame.</p>}
@@ -148,7 +148,7 @@ export function ACosaServe({ e, d, aree, personaId, puoScrivere, esegui, vai, sc
       <div className="sc-testa"><small>A cosa serve</small>{puoScrivere && <button type="button" className="tf-link" onClick={() => setFoglio('scopo')}>{e.scopo ? 'Cambia' : 'Dillo'}</button>}</div>
       {!e.scopo ? <p className="sc-vuoto">Non è detto. {sue.length ? `Collegato a: ${sue.map((p) => p.nome).join(', ')}.` : ''}</p>
         : <b className="sc-tit">{e.scopo === 'capire' ? '🔍' : e.scopo === 'nuovo' ? '✳️' : e.scopo === 'segue' ? '⚕' : '❓'} {ETI[e.scopo]}{e.scopo === 'capire' && e.scopo_motivo ? `: ${e.scopo_motivo}` : ''}</b>}
-      {disturbo && <button type="button" className="sc-dist" onClick={() => vai('storia', disturbo.id)}>per «{disturbo.tit}» · sintomo del {corto(disturbo.data)}</button>}
+      {disturbo && <button type="button" className="sc-dist" onClick={() => vai('storia', disturbo.id)}>per «{disturbo.tit}» · sintomo {delEv(disturbo)}</button>}
       {(e.scopo === 'segue' || e.scopo === 'nuovo' || e.risposta === 'trovato' || e.risposta === 'segue') && (nate.length + sue.length > 0) &&
         <div className="sc-diagnosi">{[...new Map([...nate, ...sue].map((p) => [p.id, p])).values()].map(diag)}</div>}
       {e.scopo === 'capire' && e.risposta && <p className="sc-risp">{e.risposta === 'trovato' ? 'Il referto è arrivato: la conclusione sta nell’esame.' : e.risposta === 'segue' ? 'Risposta: segue una diagnosi che c’è già.' : 'Risposta: non ha trovato niente.'}
@@ -197,7 +197,7 @@ function FoglioScopo({ e, d, aree, personaId, modo, esegui, chiudi }: {
   return (
     <FoglioBasso titolo={tit} chiudi={chiudi}>
       <div className="ds-corpo">
-        <p className="ds-ora">{e.tit} · {corto(e.data)}</p>
+        <p className="ds-ora">{e.tit} · {cortoEv(e)}</p>
         <CorpoScopo d={d} aree={aree} st={st} metti={metti} x={x} soloRisposta={modo !== 'scopo'} />
         {errore && <p className="im-err" role="alert">{errore}</p>}
         <button type="button" className="ds-salva sc-salva" disabled={invio} onClick={() => void salva()}>{invio ? 'Salvo…' : 'Salva'}</button>

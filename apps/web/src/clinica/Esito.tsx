@@ -7,7 +7,7 @@
  */
 import { useState } from 'react';
 import type { Evento } from '@quadro/shared';
-import { corto, gg } from './comuni';
+import { gg, delEv } from './comuni';
 import { azioni, type Dati } from './dati';
 import type { Comuni } from './Quadro';
 import { FoglioBasso } from './Telefono';
@@ -109,7 +109,7 @@ export function PassoEsito({ a, c }: { a: Attesa; c: Comuni }) {
 export function FoglioEsito({ a, c, chiudi }: { a: Attesa; c: Comuni; chiudi: () => void }) {
   return (
     <FoglioBasso titolo="Esito da ricevere" chiudi={chiudi}>
-      <p className="tf-foglio-sotto"><b>{a.e.tit}</b> del {corto(a.e.data)}{a.e.dove ? `, ${a.e.dove}` : ''}<br />{testoAttesa(a).replace(/^f/, 'F')}.<br /><small className="esito-fonte">{fonteAttesa(a)}</small></p>
+      <p className="tf-foglio-sotto"><b>{a.e.tit}</b> {delEv(a.e)}{a.e.dove ? `, ${a.e.dove}` : ''}<br />{testoAttesa(a).replace(/^f/, 'F')}.<br /><small className="esito-fonte">{fonteAttesa(a)}</small></p>
       <div className="esito-scelte">
         <button type="button" className="tf-riga" onClick={() => { chiudi(); c.modifica('eventi', a.e.id); }}>
           <span className="tf-ico" aria-hidden="true">📄</span><span className="tf-t"><b>È arrivato: carico il referto</b><small>valori e documento finiscono sotto questo esame</small></span><span className="tf-vai" aria-hidden="true">›</span>

@@ -5,7 +5,7 @@
 import { PassoEsito, esitoAtteso } from './Esito';
 import { useEffect, useState } from 'react';
 import { ICONE_MODALITA, NOMI_MODALITA, type Evento, type Impegno } from '@quadro/shared';
-import { TIPI_EVENTO, corto, gg, giorno, mappaAree, type Aree, oggiIso } from './comuni';
+import { TIPI_EVENTO, corto, gg, giorno, mappaAree, type Aree, oggiIso, cortoEv, delEv, ilEv } from './comuni';
 import { FoglioPasso } from './ScegliPasso';
 import { chiedi as chiediConferma } from './Conferma';
 import type { Comuni } from './Quadro';
@@ -173,7 +173,7 @@ function Asse({ lista, d, sel, scegli }: { lista: Voce[]; d: Dati; sel: string |
             <span key={x.id} className={`ev${x.fut ? ' fut' : ''}`} aria-pressed={sel === x.id} style={{ left: `${px}%`, top }}>
               <span className="stem" style={{ top: 13, height: 113 - top }} />
               <span className="cap">{x.tit.length > 34 ? `${x.tit.slice(0, 32)}…` : x.tit}</span>
-              <button className="dot" style={{ background: c, borderColor: c, color: c }} aria-label={`${x.tit}, ${corto(x.data)}`} onClick={() => scegli(x.id)} />
+              <button className="dot" style={{ background: c, borderColor: c, color: c }} aria-label={`${x.tit}, ${cortoEv(x)}`} onClick={() => scegli(x.id)} />
             </span>
           );
         })}
@@ -187,7 +187,7 @@ function Asse({ lista, d, sel, scegli }: { lista: Voce[]; d: Dati; sel: string |
             if (right - left < 0.15) right = left + 0.15;
             const attiva = !f.sospeso;
             return (
-              <span key={f.id} className="fbar" title={`${f.nome}${f.dose ? ` — ${f.dose}` : ''}${attiva ? ' (in corso)' : ` (sospesa ${corto(f.sospeso!.data)})`}`}
+              <span key={f.id} className="fbar" title={`${f.nome}${f.dose ? ` — ${f.dose}` : ''}${attiva ? ' (in corso)' : ` (sospesa ${cortoEv(f.sospeso!)})`}`}
                 style={{ left: `${left.toFixed(1)}%`, width: `${(right - left).toFixed(1)}%`, top: TOP + i * (H + GAP), background: attiva ? 'var(--terapia)' : 'var(--ink-3)', opacity: attiva ? 0.82 : 0.38, borderRadius: 4 }}>
                 {f.nome.length > 24 ? `${f.nome.slice(0, 22)}…` : f.nome}{f.dose && <span style={{ opacity: 0.7, marginLeft: 4 }}>{f.dose}</span>}
               </span>
@@ -215,7 +215,7 @@ export function CartaEvento({ e, aperta, apri, aree, d, vai, modifica, esegui, p
           {e.aree.slice(0, 2).map((a) => <span key={a} className="tag" style={{ fontSize: 11 }}>{aree.icona(a)} {aree.nome(a)}</span>)}
           {mis.length > 0 && <span className="tag" style={{ fontSize: 11 }}>📊 {mis.length} val.</span>}
           {e.allegati.length > 0 && <span style={{ fontSize: 12 }}>📎</span>}
-          <span className="cdt">{corto(e.data)}</span>
+          <span className="cdt">{cortoEv(e)}</span>
         </div>
       </article>
     );
@@ -227,7 +227,7 @@ export function CartaEvento({ e, aperta, apri, aree, d, vai, modifica, esegui, p
         <div className="top"><h3>{e.tit || tipo.eti}</h3><span className="kind">{tipo.eti}</span>
           <button className="icon" onClick={() => modifica('eventi', e.id)}>modifica</button>
           <button className="icon" onClick={apri} aria-label="chiudi">▲</button></div>
-        <p className="meta">{corto(e.data)}{e.ora && ` — ore ${e.ora}`}{e.dove && ` · ${e.dove}`}{(medico?.nome ?? e.chi) && ` · ${medico?.nome ?? e.chi}`}{e.disciplina && <> · <b>{e.disciplina}</b></>}</p>
+        <p className="meta">{cortoEv(e)}{e.ora && ` — ore ${e.ora}`}{e.dove && ` · ${e.dove}`}{(medico?.nome ?? e.chi) && ` · ${medico?.nome ?? e.chi}`}{e.disciplina && <> · <b>{e.disciplina}</b></>}</p>
         {e.testo && <p className="txt" style={{ whiteSpace: 'pre-line' }}>{e.testo}</p>}
         <div className="bot">
           {e.aree.map((a) => <span key={a} className="tag">{aree.icona(a)} {aree.nome(a)}</span>)}
@@ -276,7 +276,7 @@ export function DettaglioEvento({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi
       <div className="dt-testa">
         <span className="dt-ico" aria-hidden="true">{t.icona}</span>
         <div className="dt-tt">
-          <span className="dt-q"><b>{t.eti}</b>{ICONE_MODALITA[e.modalita] && ` ${ICONE_MODALITA[e.modalita]} ${NOMI_MODALITA[e.modalita]}`} · {corto(e.data)}{e.ora && ` · ore ${e.ora}`}</span>
+          <span className="dt-q"><b>{t.eti}</b>{ICONE_MODALITA[e.modalita] && ` ${ICONE_MODALITA[e.modalita]} ${NOMI_MODALITA[e.modalita]}`} · {cortoEv(e)}{e.ora && ` · ore ${e.ora}`}</span>
           <h2>{e.tit || t.eti}</h2>
           {(e.dove || medico || e.chi || e.disciplina) && <span className="dt-sotto">{[e.dove, medico?.nome ?? e.chi, e.disciplina].filter(Boolean).join(' · ')}</span>}
         </div>
@@ -304,14 +304,14 @@ export function DettaglioEvento({ e, c, chiudi }: { e: Evento; c: Comuni; chiudi
       <ValoriRichiesti e={e} c={c} />
 
       {((padre && !richiesto) || chiuso) && <section className="dt-sez"><h3>Da dove viene</h3><div className="dt-lista">
-        {padre && !richiesto && <Rimando ico={TIPI_EVENTO[padre.tipo]?.icona ?? '•'} col={TIPI_EVENTO[padre.tipo]?.colore} tit={padre.tit} sotto={`nasce da · ${corto(padre.data)}`} onClick={() => vai('storia', padre.id)} />}
-        {!richiesto && ancheDa.map((x) => <Rimando key={'da' + x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '•'} col={TIPI_EVENTO[x.tipo]?.colore} tit={x.tit} sotto={`nasce anche da · ${corto(x.data)}`} onClick={() => vai('storia', x.id)} />)}
+        {padre && !richiesto && <Rimando ico={TIPI_EVENTO[padre.tipo]?.icona ?? '•'} col={TIPI_EVENTO[padre.tipo]?.colore} tit={padre.tit} sotto={`nasce da · ${cortoEv(padre)}`} onClick={() => vai('storia', padre.id)} />}
+        {!richiesto && ancheDa.map((x) => <Rimando key={'da' + x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '•'} col={TIPI_EVENTO[x.tipo]?.colore} tit={x.tit} sotto={`nasce anche da · ${cortoEv(x)}`} onClick={() => vai('storia', x.id)} />)}
         {chiuso && <Rimando ico="📅" tit={chiuso.tit} sotto="l'impegno in agenda che questo evento ha chiuso" onClick={() => vai('agenda', chiuso.id)} />}
       </div></section>}
 
       {(figli.length > 0 || prescritti.length > 0 || terapie.length > 0 || condizioni.length > 0) && <section className="dt-sez"><h3>Prossimi passi</h3><div className="dt-lista">
-        {figli.map((x) => <Rimando key={x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '•'} col={TIPI_EVENTO[x.tipo]?.colore} tit={x.tit} sotto={`${TIPI_EVENTO[x.tipo]?.eti ?? ''} · ${corto(x.data)}`} onClick={() => vai('storia', x.id)} />)}
-        {prescritti.map((x) => <Rimando key={x.id} ico="⏳" col="var(--terapia)" tratteggio tit={x.tit} sotto={x.data ? `fissato il ${corto(x.data)}` : `da prenotare${x.entro ? ` · entro ${corto(x.entro)}` : ''}`} onClick={() => vai('agenda', x.id)} />)}
+        {figli.map((x) => <Rimando key={x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '•'} col={TIPI_EVENTO[x.tipo]?.colore} tit={x.tit} sotto={`${TIPI_EVENTO[x.tipo]?.eti ?? ''} · ${cortoEv(x)}`} onClick={() => vai('storia', x.id)} />)}
+        {prescritti.map((x) => <Rimando key={x.id} ico="⏳" col="var(--terapia)" tratteggio tit={x.tit} sotto={x.data ? `fissato ${ilEv(x)}` : `da prenotare${x.entro ? ` · entro ${corto(x.entro)}` : ''}`} onClick={() => vai('agenda', x.id)} />)}
         {terapie.map((f) => <Rimando key={f.id} ico="💊" col="var(--terapia)" tit={f.nome} sotto={['terapia avviata', f.dose, f.freq].filter(Boolean).join(' · ')} onClick={() => vai('farmaco', f.id)} />)}
         {condizioni.map((x) => <Rimando key={x.id} ico="⚕" col="var(--male)" tit={x.nome} sotto="diagnosi indicata qui" onClick={() => modifica('condizioni', x.id)} />)}
       </div></section>}
@@ -337,7 +337,7 @@ function Catena({ e, d, vai, modifica }: { e: Evento; d: Dati } & Pick<Comuni, '
   const eti = (t: string) => <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-3)', textTransform: 'uppercase', letterSpacing: '.05em' }}>{t}</span>;
   const pill = (x: Evento) => (
     <button key={x.id} className="icon" onClick={() => vai('storia', x.id)} style={{ fontSize: 12, color: TIPI_EVENTO[x.tipo]?.colore, background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 20, padding: '2px 9px' }}>
-      {x.tit} <span style={{ color: 'var(--ink-3)', fontWeight: 400 }}>{corto(x.data)}</span></button>
+      {x.tit} <span style={{ color: 'var(--ink-3)', fontWeight: 400 }}>{cortoEv(x)}</span></button>
   );
   const fila = { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' } as const;
   return (
@@ -346,7 +346,7 @@ function Catena({ e, d, vai, modifica }: { e: Evento; d: Dati } & Pick<Comuni, '
       {figli.length > 0 && <div style={fila}>{eti('↓ ha portato a')}{figli.map(pill)}</div>}
       {prescritti.length > 0 && <div style={fila}>{eti('⏳ prescritti')}{prescritti.map((s) => (
         <button key={s.id} className="icon" onClick={() => modifica('agenda', s.id)} style={{ fontSize: 12, color: 'var(--ink-2)', background: 'var(--panel)', border: '1px dashed var(--line)', borderRadius: 20, padding: '2px 9px' }}>
-          {s.tit} <span style={{ color: 'var(--ink-3)' }}>{s.data ? corto(s.data) : `da prenotare${s.entro ? `, entro ${corto(s.entro)}` : ''}`}</span></button>))}</div>}
+          {s.tit} <span style={{ color: 'var(--ink-3)' }}>{s.data ? cortoEv(s) : `da prenotare${s.entro ? `, entro ${corto(s.entro)}` : ''}`}</span></button>))}</div>}
       {terapie.length > 0 && <div style={fila}>{eti('💊 terapia')}{terapie.map((f) => (
         <button key={f.id} className="icon" onClick={() => vai('cure', f.id)} style={{ fontSize: 12, color: 'var(--terapia)', background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 20, padding: '2px 9px' }}>
           {f.nome} <span style={{ color: 'var(--ink-3)', fontWeight: 400 }}>{[f.dose, f.freq].filter(Boolean).join(' ')}</span></button>))}</div>}
@@ -365,7 +365,7 @@ function CartaImpegno({ s, aperta, apri, aree, modifica }: PropsCarta & { s: Imp
         <div className="crow">
           <span className="kind" style={{ background: 'var(--ink-3)', color: '#fff', fontSize: 10, padding: '2px 7px', borderRadius: 4, flexShrink: 0 }}>Previsto</span>
           <h3>{s.tit}</h3>
-          <span className="cdt" style={g < 0 ? { color: 'var(--male)' } : g <= 3 ? { color: 'var(--terapia)' } : undefined}>{corto(s.data)}</span>
+          <span className="cdt" style={g < 0 ? { color: 'var(--male)' } : g <= 3 ? { color: 'var(--terapia)' } : undefined}>{cortoEv(s)}</span>
         </div>
       </article>
     );
@@ -377,7 +377,7 @@ function CartaImpegno({ s, aperta, apri, aree, modifica }: PropsCarta & { s: Imp
         <div className="top"><h3>{s.tit}</h3><span className="kind">in programma</span>
           <button className="icon" onClick={() => modifica('agenda', s.id)}>modifica</button>
           <button className="icon" onClick={apri} aria-label="chiudi">▲</button></div>
-        <p className="meta">{corto(s.data)}{s.ora && ` — ore ${s.ora}`} · {g < 0 ? `in ritardo di ${-g} giorni` : g === 0 ? 'oggi' : `fra ${g} giorni`}{s.dove && ` · ${s.dove}`}{s.chi && ` · ${s.chi}`}</p>
+        <p className="meta">{cortoEv(s)}{s.ora && ` — ore ${s.ora}`} · {g < 0 ? `in ritardo di ${-g} giorni` : g === 0 ? 'oggi' : `fra ${g} giorni`}{s.dove && ` · ${s.dove}`}{s.chi && ` · ${s.chi}`}</p>
         {s.note && <p className="txt">{s.note}</p>}
         <div className="bot">
           {s.aree.map((a) => <span key={a} className="tag">{aree.icona(a)} {aree.nome(a)}</span>)}
@@ -398,7 +398,7 @@ export function Legami({ e, d, esegui, aree }: { e: Evento; d: Dati; esegui: Com
     scegli={(id) => {
       if (!id) { setUnisci(false); return; }
       const altro = d.eventi.find((x) => x.id === id)!;
-      void chiediConferma(`Unire «${altro.tit}» del ${corto(altro.data)} in «${e.tit}»?`, 'L’altro foglio sparisce: i suoi valori e documenti passano qui. Non si può annullare.', { si: 'Unisci', rosso: true })
+      void chiediConferma(`Unire «${altro.tit}» ${delEv(altro)} in «${e.tit}»?`, 'L’altro foglio sparisce: i suoi valori e documenti passano qui. Non si può annullare.', { si: 'Unisci', rosso: true })
         .then((ok) => { if (ok) void esegui(azioni.fondi(e.id, id)).then(() => setUnisci(false)); });
     }} />;
 }

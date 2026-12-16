@@ -9,7 +9,7 @@
  */
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Condizione, Evento, Farmaco } from '@quadro/shared';
-import { TIPI_EVENTO, corto, oggiIso } from './comuni';
+import { TIPI_EVENTO, corto, oggiIso, cortoEv } from './comuni';
 import { z } from 'zod';
 import { chiama, post } from '../api';
 import { azioni } from './dati';
@@ -18,6 +18,7 @@ import { serie, type Serie } from './Valori';
 import { cureDi, daChiedere, proposteCure, proposteReferti, refertiDi, TIPI_REFERTO } from './legamiCondizione';
 import { comeStaAndando } from './Panoramica';
 import type { Comuni } from './Quadro';
+import { comeDetta } from './DaScrivere';
 import type { Banda } from './Pannello';
 import { CosaManca, Info, Parte, TestoLungo, type Voce } from './Parti';
 import { FoglioBasso } from './Telefono';
@@ -165,7 +166,7 @@ function Scheda({ p, c }: { p: Condizione; c: Comuni }) {
   return (
     <div className="qc-sc" style={{ ['--c' as string]: aree.colore(p.area) } as CSSProperties}>
       <button type="button" className="qc-sc-apri" onClick={() => vai('condizione', p.id)} aria-label={`${p.nome}: apri`}>
-        <span className="qc-sc-t"><b>{p.nome}</b><small>{aree.icona(p.area)} {daQuanto(p.dal)}{p.stato !== 'attivo' ? ` · ${p.stato}` : ''}</small></span>
+        <span className="qc-sc-t"><b>{p.nome}</b><small>{comeDetta(p) && <em className="qc-detta">{comeDetta(p)} · </em>}{aree.icona(p.area)} {daQuanto(p.dal)}{p.stato !== 'attivo' ? ` · ${p.stato}` : ''}</small></span>
         <span className="qc-sc-corpo">
           <span className="qc-sc-sx">
             <small className="qc-lab">Si cura con</small>
@@ -199,7 +200,7 @@ function Scheda({ p, c }: { p: Condizione; c: Comuni }) {
 
 /** Testata del pannello di una condizione: banda nel colore dell'area, come le Linee. */
 export function bandaCondizione(p: Condizione, c: Comuni): { titolo: string; sotto?: string; banda?: Banda } {
-  return { titolo: p.nome, sotto: `Diagnosi${p.dal ? ` · dal ${corto(p.dal)}` : ''}`, banda: { colore: 'var(--diagnosi)', icona: c.aree.icona(p.area), area: `${c.aree.icona(p.area)} ${c.aree.nome(p.area).split(',')[0]!}`, chip: p.stato === 'risolto' ? { t: 'Passata', cl: 'chiuso' } : p.stato === 'cronico' ? { t: 'Nel tempo', cl: 'attesa' } : { t: 'In corso', cl: 'ok' } } };
+  return { titolo: p.nome, sotto: `${comeDetta(p) ? comeDetta(p).replace(/^./, (l) => l.toUpperCase()) : 'Diagnosi'}${p.dal ? ` · dal ${corto(p.dal)}` : ''}`, banda: { colore: 'var(--diagnosi)', icona: c.aree.icona(p.area), area: `${c.aree.icona(p.area)} ${c.aree.nome(p.area).split(',')[0]!}`, chip: p.stato === 'risolto' ? { t: 'Passata', cl: 'chiuso' } : p.stato === 'cronico' ? { t: 'Nel tempo', cl: 'attesa' } : { t: 'In corso', cl: 'ok' } } };
 }
 
 export function CondizionePagina({ p, c }: { p: Condizione; c: Comuni }) {
@@ -245,7 +246,7 @@ export function CondizionePagina({ p, c }: { p: Condizione; c: Comuni }) {
             : <button type="button" className="tf-link" onClick={() => segui(s.a.id)}>Segui {s.a.nome} nel quadro clinico</button>)}
         </> : conValori ? <>
           <small className="qc-lab">Ultimo referto</small>
-          <button type="button" className="qc-ref-t" onClick={() => vai('storia', conValori.id)}><b>{conValori.tit || TIPI_EVENTO[conValori.tipo]?.eti}</b><small>{[conValori.dove, corto(conValori.data)].filter(Boolean).join(' · ')} ›</small></button>
+          <button type="button" className="qc-ref-t" onClick={() => vai('storia', conValori.id)}><b>{conValori.tit || TIPI_EVENTO[conValori.tipo]?.eti}</b><small>{[conValori.dove, cortoEv(conValori)].filter(Boolean).join(' · ')} ›</small></button>
           <div className="qc-valori">
             {valoriRef.map((y) => { const m = y.misure.find((z) => z.evento_id === conValori.id)!; return (
               <button key={y.chiave} type="button" onClick={() => setVista(y.chiave)}>
@@ -281,7 +282,7 @@ export function CondizionePagina({ p, c }: { p: Condizione; c: Comuni }) {
           <div key={e.id} className="qc-riga-c">
             <button type="button" className="qc-riga" onClick={() => vai('storia', e.id)}>
               <i className="qc-pal-m" aria-hidden="true" style={{ borderColor: TIPI_EVENTO[e.tipo]?.colore }}>{TIPI_EVENTO[e.tipo]?.icona ?? aree.icona(p.area)}</i>
-              <span><b>{e.tit || TIPI_EVENTO[e.tipo]?.eti}</b><small>{[e.dove, corto(e.data)].filter(Boolean).join(' · ')}</small></span>
+              <span><b>{e.tit || TIPI_EVENTO[e.tipo]?.eti}</b><small>{[e.dove, cortoEv(e)].filter(Boolean).join(' · ')}</small></span>
               <span aria-hidden="true">›</span>
             </button>
             {puoScrivere && <button type="button" className="qc-togli" aria-label={`Scollega ${e.tit || 'il referto'}`} onClick={() => void esegui(azioni.togliReferto(p.id, e.id))}>✕</button>}
@@ -289,10 +290,10 @@ export function CondizionePagina({ p, c }: { p: Condizione; c: Comuni }) {
         dopo={<>
           <InFila tutteSi={puoScrivere && x.propRef.length > 1 ? ['Sì a tutti', () => esegui(Promise.all(x.propRef.map(({ e }) => azioni.collegaReferto(p.id, e.id))))] : null}
             titolo={`Referti da confermare per «${p.nome}»`} voci={x.propRef.map(({ e, perche }) => (
-            <Proposta key={e.id} ico={TIPI_EVENTO[e.tipo]?.icona ?? '🧪'} col={TIPI_EVENTO[e.tipo]?.colore ?? 'var(--esame)'} tit={`${e.tit || TIPI_EVENTO[e.tipo]?.eti}, ${corto(e.data)}`}
+            <Proposta key={e.id} ico={TIPI_EVENTO[e.tipo]?.icona ?? '🧪'} col={TIPI_EVENTO[e.tipo]?.colore ?? 'var(--esame)'} tit={`${e.tit || TIPI_EVENTO[e.tipo]?.eti}, ${cortoEv(e)}`}
               perche={`${perche} La metto fra i referti di «${p.nome}»?`} puo={puoScrivere} si={() => esegui(azioni.collegaReferto(p.id, e.id))} no={() => esegui(azioni.scarta(p.id, e.id))} />))} />
           {puoScrivere && <Collega etichetta="Collega un referto" voci={d.eventi.filter((e) => TIPI_REFERTO.has(e.tipo) && e.data <= oggiIso() && !p.referti.includes(e.id))
-            .sort((a, b) => b.data.localeCompare(a.data)).slice(0, 30).map((e) => ({ id: e.id, tit: e.tit || TIPI_EVENTO[e.tipo]?.eti || 'Referto', sotto: [corto(e.data), e.dove].filter(Boolean).join(' · ') }))}
+            .sort((a, b) => b.data.localeCompare(a.data)).slice(0, 30).map((e) => ({ id: e.id, tit: e.tit || TIPI_EVENTO[e.tipo]?.eti || 'Referto', sotto: [cortoEv(e), e.dove].filter(Boolean).join(' · ') }))}
             vuoto="Non ci sono altri referti registrati." scegli={(id) => esegui(azioni.collegaReferto(p.id, id))} />}
         </>} />
 
@@ -300,7 +301,7 @@ export function CondizionePagina({ p, c }: { p: Condizione; c: Comuni }) {
 
       <Parte ico="🧭" tit="Da dove nasce" col="var(--imaging)" azione={puoScrivere ? ['Cambia', () => modifica('condizioni', p.id)] : null}>
         {origine ? <button type="button" className="md-orig" onClick={() => vai('storia', origine.id)}>
-          <span>{TIPI_EVENTO[origine.tipo]?.icona}</span><span><b>{origine.tit || TIPI_EVENTO[origine.tipo]?.eti}</b><small>{corto(origine.data)}</small></span><em aria-hidden="true">›</em></button>
+          <span>{TIPI_EVENTO[origine.tipo]?.icona}</span><span><b>{origine.tit || TIPI_EVENTO[origine.tipo]?.eti}</b><small>{cortoEv(origine)}</small></span><em aria-hidden="true">›</em></button>
           : <p className="pt-vuoto">Non è indicata la visita in cui è stata detta.</p>}
         {x.perc && <button type="button" className="pt-tutti sx" onClick={() => vai('percorso', x.perc!.radice.id)}>Si segue nel percorso «{nomeP}» ›</button>}
       </Parte>
@@ -469,7 +470,7 @@ export function DomandeMedico({ c, chiudi }: { c: Comuni; chiudi?: () => void })
       {esami.map((e) => (
         <button key={e.id} type="button" className="qc-dom-r" onClick={() => { chiudi?.(); c.vai('storia', e.id); }}>
           <i className="qc-pal-m tratt" aria-hidden="true" style={{ borderColor: 'var(--imaging)' }}>❓</i>
-          <span><b>A cosa serve «{e.tit}»?</b><small>{corto(e.data)} · quando te lo dice, lo scrivi nella sua scheda</small></span><span aria-hidden="true">›</span>
+          <span><b>A cosa serve «{e.tit}»?</b><small>{cortoEv(e)} · quando te lo dice, lo scrivi nella sua scheda</small></span><span aria-hidden="true">›</span>
         </button>))}
     </div>
   );

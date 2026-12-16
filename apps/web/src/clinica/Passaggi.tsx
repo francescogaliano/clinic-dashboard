@@ -7,7 +7,7 @@ import { useState, type FormEvent } from 'react';
 import { CHIAVI_PASSAGGIO, ICONE_MODALITA, MODALITA, NOMI_MODALITA, NOMI_PRIORITA, PASSAGGI, PRIORITA, giorniPriorita, type ChiavePassaggio, type Impegno, type Passaggio, type Priorita } from '@quadro/shared';
 import { z } from 'zod';
 import { chiama, post } from '../api';
-import { corto, fraQuanto, gg, oggiIso } from './comuni';
+import { corto, fraQuanto, gg, oggiIso, cortoEv, ilEv } from './comuni';
 import { azioni } from './dati';
 import type { Comuni } from './Quadro';
 import { FoglioBasso } from './Telefono';
@@ -46,8 +46,8 @@ export function prossimaMossa(s: Impegno): Mossa | null {
       nota: pr ? `priorità ${pr}: va fatto entro ${g === 3 ? '72 ore' : `${g} giorni`} da quando prenoti` : s.entro ? `da fare entro ${corto(s.entro)}` : 'al CUP, in farmacia o dalla struttura',
       quando: pr === 'U' || pr === 'B' ? oggiIso() : s.entro ?? '9998' };
     case 'fatto': return s.data && gg(s.data) >= 0
-      ? { p, ico: '📅', titolo: `«${s.tit}» ${fraQuanto(s.data)}`, nota: `${corto(s.data)}${s.ora ? ` ore ${s.ora}` : ''}${s.dove ? ` · ${s.dove}` : ''}`, quando: s.data }
-      : { p, ico: '✅', titolo: `«${s.tit}» è stat${s.tipo === 'visita' ? 'a fatta' : 'o fatto'}?`, nota: s.data ? `era fissato il ${corto(s.data)}` : 'segnalo quando è fatto', quando: s.data ?? '9997' };
+      ? { p, ico: '📅', titolo: `«${s.tit}» ${fraQuanto(s.data)}`, nota: `${cortoEv(s)}${s.ora ? ` ore ${s.ora}` : ''}${s.dove ? ` · ${s.dove}` : ''}`, quando: s.data }
+      : { p, ico: '✅', titolo: `«${s.tit}» è stat${s.tipo === 'visita' ? 'a fatta' : 'o fatto'}?`, nota: s.data ? `era fissato ${ilEv(s)}` : 'segnalo quando è fatto', quando: s.data ?? '9997' };
     case 'referto': return { p, ico: '📥', titolo: `Ritira il referto di «${s.tit}»`, nota: 'caricandolo, il passaggio si spunta da solo', quando: s.data ?? oggiIso() };
     default: return { p, ico: '•', titolo: `${etichetta(p, s)} · «${s.tit}»`, nota: PASSAGGI[p.chiave].mossa, quando: s.data ?? s.entro ?? '9999' };
   }
@@ -145,7 +145,7 @@ export function Passaggi({ s, c, prenota, chiudi, soloElenco = false }: { s: Imp
           </div>}
         </div>
       )}
-      {oltre && <p className="pas-avviso">La data fissata ({corto(s.data)}) è oltre i tempi della priorità {s.priorita} (entro il {corto(lim)}). Si può chiedere al CUP una data entro i tempi.</p>}
+      {oltre && <p className="pas-avviso">La data fissata ({cortoEv(s)}) è oltre i tempi della priorità {s.priorita} (entro il {corto(lim)}). Si può chiedere al CUP una data entro i tempi.</p>}
       <div className="pas-testa">
         <span className="tf-lab">Cosa c'è da fare · {fatti} di {s.passaggi.length}</span>
         {puoScrivere && <button type="button" className="tf-link" onClick={() => setFoglio('nuovo')}>＋ un passo</button>}

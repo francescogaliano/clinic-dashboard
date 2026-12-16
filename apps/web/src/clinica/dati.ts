@@ -5,7 +5,7 @@
  */
 import { datiOra, registraAnnulla } from './annulla';
 import {
-  Area, Collegamento, Condizione, Disciplina, RichiestaValore, StatoPercorsi, Documento, Dose, Evento, Farmaco, Impegno, Medico, Misura, NomePercorso, Pannello, Presidio, Profilo, Analita,
+  Area, Collegamento, Condizione, Disciplina, Domanda, RichiestaValore, StatoPercorsi, Documento, Dose, Evento, Farmaco, Impegno, Medico, Misura, NomePercorso, Pannello, Presidio, Profilo, Analita,
 } from '@quadro/shared';
 import { z } from 'zod';
 import { chiama, post } from '../api';
@@ -24,6 +24,8 @@ export type Dati = {
   collegamenti: Collegamento[];
   /** percorsi conclusi a mano e unioni di percorsi (0018) */
   statoPercorsi: StatoPercorsi;
+  /** 0042: le domande per il medico, con la risposta */
+  domande: Domanda[];
 };
 
 export async function caricaTutto(personaId: string): Promise<Dati> {
@@ -32,7 +34,7 @@ export async function caricaTutto(personaId: string): Promise<Dati> {
   const farmaci = await chiama(Farmaco.array(), `${p}/farmaci`);
   // le dosi servono dall'ultimo conteggio della scorta (residuo) o almeno da 30 giorni (aderenza)
   const dal = [isoLocale(new Date(Date.now() - 30 * 86_400_000)), ...farmaci.map((f) => f.scorta_data).filter(Boolean)].sort()[0]!;
-  const [profilo, aree, eventi, agenda, dosi, analiti, misure, pannelli, condizioni, medici, presidi, documenti, discipline, nomi, richieste, collegamenti, statoPercorsi] = await Promise.all([
+  const [profilo, aree, eventi, agenda, dosi, analiti, misure, pannelli, condizioni, medici, presidi, documenti, discipline, nomi, richieste, collegamenti, statoPercorsi, domande] = await Promise.all([
     chiama(Profilo, `${p}/profilo`),
     chiama(Area.array(), `${p}/aree`),
     chiama(Evento.array(), `${p}/eventi`),
@@ -50,9 +52,10 @@ export async function caricaTutto(personaId: string): Promise<Dati> {
     chiama(RichiestaValore.array(), `${p}/richieste`),
     chiama(Collegamento.array(), `${p}/collegamenti`),
     chiama(StatoPercorsi, `${p}/percorsi/stato`),
+    chiama(Domanda.array(), `${p}/domande`),
   ]);
   return { profilo, aree, eventi, agenda: agenda.filter((x) => !x.non_si_fa), nonSiFa: agenda.filter((x) => x.non_si_fa), farmaci, dosi, analiti, misure, pannelli, condizioni, medici, presidi, documenti, discipline,
-    nomiPercorso: new Map(nomi.map((x) => [x.radice_id, x.nome])), richieste, collegamenti, statoPercorsi };
+    nomiPercorso: new Map(nomi.map((x) => [x.radice_id, x.nome])), richieste, collegamenti, statoPercorsi, domande };
 }
 
 const Ok = z.unknown();

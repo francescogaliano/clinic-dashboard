@@ -11,7 +11,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { z } from 'zod';
 import { NOMI_MODALITA, giorniPriorita, type Priorita } from '@quadro/shared';
 import { chiama, messaggio, post } from '../api';
-import { TIPI_EVENTO, corto, oggiIso } from './comuni';
+import { TIPI_EVENTO, corto, oggiIso, cortoEv, delEv, ilEv } from './comuni';
 import { azioni } from './dati';
 import { I } from './Oggi';
 import { carica, rigaVuota, salvaValori, testoAmbigui, valoriAmbigui, ValoriReferto, type Props, type RigaValore } from './Modulo';
@@ -22,7 +22,7 @@ import { FoglioFaParte, applicaParte, opzioniParte, testoParte } from './FaParte
 import { CorpoScopo, campiScopo, dopoScopo, scopoValido, scopoVuoto, testoScopo, type StatoScopo } from './Scopo';
 import { nomeDi, percorsi, percorsoDi } from './Percorsi';
 
-export const GUIDATI = /^(da-visita|da-esame|sentire|promemoria|visita|sentito|esame|imaging|nota|visita-da:.+|esame-da:.+|visita-fatta-da:.+)$/;
+export const GUIDATI = /^(da-visita|da-esame|sentire|promemoria|visita|sentito|esame|imaging|nota|visita-da:.+|esame-da:.+|imaging-da:.+|sentire-da:.+|visita-fatta-da:.+|(esame|imaging)-fatto-da:.+)$/;
 const Id = z.object({ id: z.string() }).passthrough();
 
 type Genere = 'da-visita' | 'da-esame' | 'sentire' | 'promemoria' | 'visita' | 'sentito' | 'esame' | 'imaging' | 'nota';
@@ -44,13 +44,15 @@ type S = {
   percorso: string; sostituisce: string;
   /* secondo blocco: promemoria (cosa, medicina, documento), sintomo (durata, cosa è stato fatto), risposte alle domande aperte */
   ricorda: string; farmaco: string; documento: string; durata: string; fatto: string[]; farmacoPreso: string; link: string; risposte: Record<string, string>;
+  /* 16/12/2026: un passo in mezzo alla linea: chi ha chiesto ciò che veniva dopo */
+  poi: Record<string, string>;
 };
 const VUOTO: S = {
   tit: '', tipo: 'visita', ricetta: '', nre: '', priorita: '', nre_scade: '', quando: '', data: '', ora: '', entroK: '', entro: '',
   dove: '', indirizzo: '', telefono: '', canale: '', codice: '', medico: '', accompagna: '',
   porta: [], portaAltro: '', prep: [], prepAltro: '', domande: '', aperte: [], origine: '', note: '', modalita: '',
   programmati: [], giorno: '', dataF: '', oraF: '', testo: '', nonAncora: false, decisioni: [], mesi: '', appunti: '', diagnosi: [], sc: { scopo: '', segue: [], nome: '', certezza: '', area: '', motivo: '', disturbo: '' }, esameTit: '', esameEntro: '', visitaTit: '', visitaEntro: '', percorso: '', sostituisce: '',
-  ricorda: '', farmaco: '', documento: '', durata: '', fatto: [], farmacoPreso: '', link: '', risposte: {},
+  ricorda: '', farmaco: '', documento: '', durata: '', fatto: [], farmacoPreso: '', link: '', risposte: {}, poi: {},
 };
 
 const piu = (giorni: number, da = oggiIso()) => { const t = new Date(`${da}T12:00:00`); t.setDate(t.getDate() + giorni); return t.toISOString().slice(0, 10); };
@@ -116,14 +118,14 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
   /* -------------------------------------------------- da dove si parte */
   const cosa = richiesta.cosa;
   /* 16/12/2026: «visita-fatta-da:ID» = una visita già fatta che nasce da quel passo (il ＋ in fondo alle Linee) */
-  const genere: Genere = cosa.startsWith('visita-fatta-da:') ? 'visita' : cosa.startsWith('visita-da:') ? 'da-visita' : cosa.startsWith('esame-da:') ? 'da-esame' : (cosa as Genere);
+  const genere: Genere = cosa.startsWith('visita-fatta-da:') ? 'visita' : cosa.startsWith('visita-da:') ? 'da-visita' : /^(esame|imaging)-da:/.test(cosa) ? 'da-esame' : cosa.startsWith('sentire-da:') ? 'sentire' : /^(esame|imaging)-fatto-da:/.test(cosa) ? (cosa.split('-')[0] as Genere) : (cosa as Genere);
   const daEvento = cosa.includes('-da:') ? d.eventi.find((e) => e.id === cosa.split(':')[1]) ?? null : null;
   const fatto = ['visita', 'sentito', 'esame', 'imaging', 'nota'].includes(genere);
   const partenza = useMemo<S>(() => ({
     ...VUOTO,
-    tipo: genere === 'sentire' ? 'sentire' : genere === 'promemoria' ? 'altro' : genere === 'imaging' ? 'imaging' : genere === 'nota' ? 'nota' : genere.endsWith('esame') ? 'esame' : 'visita',
+    tipo: genere === 'sentire' ? 'sentire' : genere === 'promemoria' ? 'altro' : genere === 'imaging' || cosa.startsWith('imaging-da:') ? 'imaging' : genere === 'nota' ? 'nota' : genere.endsWith('esame') ? 'esame' : 'visita',
     origine: daEvento?.id ?? '',
-    medico: genere === 'da-visita' && daEvento?.medico_id ? daEvento.medico_id : '',
+    medico: (genere === 'da-visita' || genere === 'sentire') && daEvento?.medico_id ? daEvento.medico_id : '',
     modalita: genere === 'sentire' ? 'telefono' : '', /* «ho sentito il medico»: si chiede come, niente «per email» già scelto (A2) */
     tit: genere === 'sentito' ? '' : genere === 'da-visita' && daEvento ? titoloControllo(daEvento.tit) : '',
     /* dal calendario: la data del giorno scelto, dove ha senso */
@@ -277,10 +279,16 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
       <Scelte multi nome="Domande aperte" val={s.aperte} scegli={(k) => metti({ aperte: tog(s.aperte, k) })} opz={aperte.map((f) => ({ k: f.id, t: `A cosa serve ${f.nome}?` }))} /></>}
       <Testo lungo eti={aperte.length ? 'Altro…' : 'Con parole tue'} val={s.domande} metti={(x) => metti({ domande: x })} /></> };
   P.perche = { k: 'perche', w: fatto ? 'Chi l’aveva chiesto' : 'Perché', ico: 'perche', domanda: fatto ? 'Chi l’aveva chiesto?' : 'Da dove nasce?', vuoto: 'Se nasce da una visita o un esame', se: true,
-    val: s.origine ? (() => { const e = d.eventi.find((x) => x.id === s.origine); return e ? `Chiesto da «${e.tit || TIPI_EVENTO[e.tipo]?.eti}», ${corto(e.data)}` : null; })() : s.note || null,
+    val: s.origine ? (() => { const e = d.eventi.find((x) => x.id === s.origine); return e ? `Chiesto da «${e.tit || TIPI_EVENTO[e.tipo]?.eti}», ${cortoEv(e)}` : null; })() : s.note || null,
     corpo: <><Scelte nome="Nasce da" val={s.origine} scegli={(k) => metti({ origine: s.origine === k ? '' : k })}
-      opz={[...(daEvento && !recenti.includes(daEvento) ? [daEvento] : []), ...recenti].map((e) => ({ k: e.id, t: e.tit || TIPI_EVENTO[e.tipo]?.eti || 'Passo', s: `${TIPI_EVENTO[e.tipo]?.eti ?? ''} · ${corto(e.data)}` }))} />
+      opz={[...(daEvento && !recenti.includes(daEvento) ? [daEvento] : []), ...recenti].map((e) => ({ k: e.id, t: e.tit || TIPI_EVENTO[e.tipo]?.eti || 'Passo', s: `${TIPI_EVENTO[e.tipo]?.eti ?? ''} · ${cortoEv(e)}` }))} />
       <Testo lungo eti="Altro… (perché, con parole tue)" val={s.note} metti={(x) => metti({ note: x })} /></> };
+  /* aggiunto dopo una fermata: ciò che nasceva da lei e viene dopo potrebbe nascere da questo. Si chiede, non si indovina */
+  const veniva = fatto && daEvento && s.origine === daEvento.id && dataFatto ? d.eventi.filter((e) => e.origine_id === daEvento.id && !e.percorso_suo && e.data >= dataFatto).sort((a, b) => a.data.localeCompare(b.data)) : [];
+  P.poi = { k: 'poi', w: 'Cosa è venuto dopo', ico: 'perche', domanda: 'Chi ha chiesto quello che viene dopo?', vuoto: veniva.map((e) => `«${e.tit}»`).join(', '), se: true,
+    val: veniva.length && veniva.every((e) => s.poi[e.id]) ? veniva.map((e) => `«${e.tit}»: ${s.poi[e.id] === 'questa' ? 'questo esame' : s.poi[e.id] === 'prima' ? 'come prima' : 'non lo so'}`).join(' · ') : null,
+    corpo: <>{veniva.map((e) => <div key={e.id}><p className="gd-sotto">«{e.tit}», {cortoEv(e)}: chi l’ha chiesto?</p>
+      <Scelte nome={e.tit} val={s.poi[e.id] ?? ''} scegli={(k) => metti({ poi: { ...s.poi, [e.id]: k } })} opz={[{ k: 'questa', t: 'Questo esame', s: 'si mette in mezzo' }, { k: 'prima', t: `«${daEvento?.tit}» del ${corto(daEvento?.data)}`, s: 'resta dov’è adesso' }, { k: 'nonso', t: 'Non lo so', s: 'resta dov’è adesso' }]} /></div>)}</> };
   P.come = { k: 'come', w: 'Come', ico: 'dove', domanda: 'Come lo senti?', vuoto: 'Telefono, messaggio, email',
     val: s.modalita ? NOMI_MODALITA[s.modalita as keyof typeof NOMI_MODALITA] : null,
     corpo: <Scelte nome="Come" val={s.modalita} scegli={(k) => metti({ modalita: k })} opz={[{ k: 'telefono', t: 'Al telefono' }, { k: 'messaggio', t: 'Con un messaggio' }, { k: 'email', t: 'Per email' }, { k: 'video', t: 'In video' }]} /> };
@@ -291,10 +299,10 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
       {s.entroK === 'data' && <Testo eti="Entro il" tipo="date" val={s.entro} metti={(x) => metti({ entro: x })} />}</> };
   P.percorso = { k: 'percorso', w: 'Fa parte di', ico: 'perche', domanda: 'Fa parte di…?', vuoto: 'Un percorso, una diagnosi, o una cosa a sé', se: true,
     val: continua ? `Continua «${nomePercorsoMedico}»` : testoParte(parte, d),
-    corpo: <>{ultimoDelMedico && <p className="gd-sotto">{nomeMedico(s.medico)} segue già «{nomePercorsoMedico}»: ultima volta il {corto(ultimoDelMedico.data)}.</p>}
+    corpo: <>{ultimoDelMedico && <p className="gd-sotto">{nomeMedico(s.medico)} segue già «{nomePercorsoMedico}»: ultima volta {ilEv(ultimoDelMedico)}.</p>}
       <Scelte nome="Fa parte di" val={continua ? `p:${ultimoDelMedico!.id}` : parte} scegli={(k) => metti({ percorso: k === parte ? 'se' : k })}
         nuovo={{ eti: 'Una diagnosi nuova', ph: 'con le parole del medico, per esempio «sinusite»', nota: 'diagnosi nuova: nasce salvando' }}
-        opz={[...(ultimoDelMedico ? [{ k: `p:${ultimoDelMedico.id}`, t: `Continua «${nomePercorsoMedico}»`, s: `viene dopo «${ultimoDelMedico.tit || TIPI_EVENTO[ultimoDelMedico.tipo]?.eti}» del ${corto(ultimoDelMedico.data)}` }] : []),
+        opz={[...(ultimoDelMedico ? [{ k: `p:${ultimoDelMedico.id}`, t: `Continua «${nomePercorsoMedico}»`, s: `viene dopo «${ultimoDelMedico.tit || TIPI_EVENTO[ultimoDelMedico.tipo]?.eti}» ${delEv(ultimoDelMedico)}` }] : []),
           ...opzioniParte(d, mAree, { data: dataFatto || oggi, aree: [], medico_id: s.medico && !nomeNuovo(s.medico) ? s.medico : null })
             .filter((o) => !(ultimoDelMedico && percorsoMedico && o.k.startsWith('p:') && percorsoMedico.membri.some((m) => m.ev.id === o.k.slice(2)))),
           ...(parte && !parte.startsWith(NUOVO) && parte !== 'se' && !opzioniParte(d, mAree, { data: dataFatto || oggi, aree: [], medico_id: s.medico || null }).some((o) => o.k === parte) && !(ultimoDelMedico && parte === `p:${ultimoDelMedico.id}`)
@@ -352,7 +360,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
         <Scelte nome="Entro quando la visita" val={s.visitaEntro} scegli={(k) => metti({ visitaEntro: s.visitaEntro === k ? '' : k })} opz={ENTRO_DEC} /></div>}
       {s.decisioni.includes('controllo') && <div className="gd-dec" data-k="controllo"><p className="gd-sotto">Il controllo, tra quanto</p>
         <Scelte nome="Tra quanto" val={s.mesi} scegli={(k) => metti({ mesi: k })} opz={['1', '3', '6', '12'].map((m) => ({ k: m, t: `Tra ${m} ${m === '1' ? 'mese' : 'mesi'}`, s: `entro ${lungo(piuMesi(Number(m)))}` }))} />
-        {controlloGia && <><p className="gd-sotto"><b>C’è già un controllo in agenda:</b> «{controlloGia.tit}» {controlloGia.data ? `fissato il ${corto(controlloGia.data)}` : controlloGia.entro ? `da prenotare entro il ${corto(controlloGia.entro)}` : 'da prenotare'}. Quello nuovo lo sostituisce?</p>
+        {controlloGia && <><p className="gd-sotto"><b>C’è già un controllo in agenda:</b> «{controlloGia.tit}» {controlloGia.data ? `fissato ${ilEv(controlloGia)}` : controlloGia.entro ? `da prenotare entro il ${corto(controlloGia.entro)}` : 'da prenotare'}. Quello nuovo lo sostituisce?</p>
           <Scelte nome="Sostituisce" val={s.sostituisce || (controlloGia.data ? '' : 'si')} scegli={(k) => metti({ sostituisce: k })} opz={[
             { k: 'si', t: 'Sì, sostituiscilo', s: 'il vecchio si chiude come «non serve più» (non si cancella)' }, { k: 'no', t: 'No, sono due controlli diversi', s: 'restano tutti e due' }]} /></>}
         {/* 13/12/2026: appunti tuoi per il controllo, solo se vuoi (mockup Sem4); l'app non genera domande */}
@@ -433,7 +441,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
     : genere === 'visita' ? [...(candidati.length ? ['programmato'] : []), 'giorno', 'chi', ...(!chiudeImpegno ? ['percorso'] : []), 'dove', 'detto', 'deciso']
     : genere === 'sentito' ? [...(candidati.length ? ['programmato'] : []), 'chi', ...(!chiudeImpegno ? ['percorso'] : []), 'come', 'giorno', 'detto', 'deciso']
     : genere === 'nota' ? ['quandoN', 'durata', 'fattoN', 'diagnosiN']
-    : [...(candidati.length ? ['programmato'] : []), 'giorno', 'dove', 'detto', ...(!chiudeImpegno && recenti.length ? ['perche'] : []), 'scopo'];
+    : [...(candidati.length ? ['programmato'] : []), 'giorno', 'dove', 'detto', ...(!chiudeImpegno && recenti.length ? ['perche'] : []), ...(veniva.length && !chiudeImpegno ? ['poi'] : []), 'scopo'];
   const passi = ordine.map((k) => P[k]!);
   const prossimo = (dopo: string | null) => {
     const i = dopo ? ordine.indexOf(dopo) : -1;
@@ -512,6 +520,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
           : s.sc.scopo === 'nuovo' && s.sc.area ? [s.sc.area] : [])];
         id = (await chiama(Id, `/api/persone/${personaId}/eventi`, post(corpo))).id;
         for (const a of prog) await azioni.fatto(a.id, id);
+        if (ordine.includes('poi')) for (const e of veniva) if (s.poi[e.id] === 'questa') await azioni.modifica('eventi', e.id, { origine_id: id });
         if (file) await carica(`/api/eventi/${id}/allegati`, file);
         if (righe.some((r) => r.nome.trim() && r.valore.trim())) await salvaValori(d, personaId, id, dataFatto, aree[0] ?? 'generale', righe);
         for (const p of s.diagnosi) await azioni.collegaReferto(p, id);

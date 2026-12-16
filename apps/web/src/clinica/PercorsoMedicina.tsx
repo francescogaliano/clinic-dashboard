@@ -7,10 +7,10 @@
  */
 import { useMemo, useState, type ReactNode } from 'react';
 import { z } from 'zod';
-import type { Farmaco, Fase } from '@quadro/shared';
+import type { Farmaco, Fase, NuovaFase, NuovoFarmaco } from '@quadro/shared';
 import { chiama, messaggio, post } from '../api';
 import { chiedi } from './Conferma';
-import { corto, oggiIso } from './comuni';
+import { corto, oggiIso, cortoEv, delEv } from './comuni';
 import { azioni, type Dati } from './dati';
 import { CorpoCome, type Come, type Ctx } from './Dose';
 import { Scelte, Testo } from './Guidato';
@@ -142,8 +142,14 @@ function Riassunto({ righe }: { righe: [string, string, string, () => void][] })
 /* ---------------------------------------------------------------- il percorso */
 type Passo = { k: string; nome: string; titolo: string; corpo: ReactNode; ok?: string | null };
 
-export function PercorsoMedicina({ modo, c, personaId, chiudi, fatto, sospendi }: {
+/** Dentro il racconto di una visita (16/12/2026): non si salva qui, si restituisce ciò che si salverà con la visita. */
+export type MedicinaRaccolta =
+  | { k: 'nuova'; corpo: z.input<typeof NuovoFarmaco>; frase: string; incompleta: boolean; bozza: unknown }
+  | { k: 'cambia'; unita?: string; fase: { dal: string; dose: string; freq: string; nota: string; come: NonNullable<z.input<typeof NuovaFase>['come']> }; frase: string };
+
+export function PercorsoMedicina({ modo, c, personaId, chiudi, fatto, sospendi, raccogli, bozza, giornoVisita }: {
   modo: Modo; c: Ctx; personaId?: string; chiudi: () => void; fatto: (id?: string) => void | Promise<void>; sospendi?: () => void;
+  raccogli?: (x: MedicinaRaccolta) => void; bozza?: unknown; giornoVisita?: string;
 }) {
   const d = c.d;
   const f = modo.k === 'nuova' ? null : modo.f;
@@ -152,7 +158,7 @@ export function PercorsoMedicina({ modo, c, personaId, chiudi, fatto, sospendi }
   const programmato = f && modo.k === 'cambia' ? f.fasi.filter((x) => x.dal > oggi).sort((a, b) => (a.dal < b.dal ? -1 : 1)).at(-1) ?? null : null;
   const [m, setM] = useState<Modo>(modo);
   const [base, setBase] = useState<Fase | null>(modo.k === 'correggi' ? modo.fase : null);
-  const iniziale = useMemo<Bozza>(() => f ? statoDi(f, modo.k === 'correggi' ? modo.fase : null)
+  const iniziale = useMemo<Bozza>(() => bozza ? bozza as Bozza : f ? statoDi(f, modo.k === 'correggi' ? modo.fase : null)
     : { ...VUOTO, nome: '', unita: '', quantita: { '08:00': 1 }, doseBisogno: 1, doseScritta: '', dal: modo.k === 'nuova' && modo.dal ? modo.dal : oggi, fine: '', perche: '',
       origine_id: modo.k === 'nuova' ? modo.origine ?? null : null, scorta: null, nota: '' }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [b, setB] = useState<Bozza>(iniziale);
@@ -163,11 +169,13 @@ export function PercorsoMedicina({ modo, c, personaId, chiudi, fatto, sospendi }
   const [errore, setErrore] = useState('');
   const [invio, setInvio] = useState(false);
   const [fineTipo, setFineTipo] = useState<'' | 'giorni' | 'data'>(iniziale.fine ? 'data' : '');
-  const [inizioTipo, setInizioTipo] = useState<'oggi' | 'altro' | 'prima' | 'domani'>(modo.k === 'cambia' ? 'domani' : 'oggi');
+  const [inizioTipo, setInizioTipo] = useState<'oggi' | 'altro' | 'prima' | 'domani' | 'visita'>(bozza ? 'altro' : modo.k === 'cambia' ? 'domani' : giornoVisita && giornoVisita < oggi ? 'visita' : 'oggi');
+  /* raccontando una visita passata, il cambio vale dal giorno della visita finché non si dice altro */
+  const daVisita = raccogli && giornoVisita && giornoVisita < oggi && !programmato ? giornoVisita : null;
   const [piuBisogno, setPiuBisogno] = useState(Boolean(iniziale.bisogno_se) && iniziale.modo !== 'bisogno');
   const unitaProposta = unitaDalNome(b.nome);
   const proposta = f ? iniziale.unita : unitaProposta;
-  const minDal = programmato && base === programmato ? piu(1, programmato.dal) : modo.k === 'cambia' ? oggi : '';
+  const minDal = programmato && base === programmato ? piu(1, programmato.dal) : modo.k === 'cambia' && !raccogli ? oggi : '';
 
   const okCome = () => b.modo === 'giorni' && !b.giorni.length ? 'Scegli i giorni.' : b.modo === 'dopo' && !b.dopo_id ? 'Scegli a quale medicina è legata.'
     : b.modo === 'mese' && !b.giorno_mese ? 'Scegli il giorno del mese.' : b.modo === 'ogni' && !b.ogni ? 'Scrivi ogni quanti giorni.' : b.modo === 'ciclo' && (!b.ciclo_si || !b.ciclo_no) ? 'Scrivi i giorni del ciclo.' : null;
@@ -204,8 +212,9 @@ export function PercorsoMedicina({ modo, c, personaId, chiudi, fatto, sospendi }
       </>}</> },
     daquando: { k: 'daquando', nome: 'Da quando', titolo: modo.k === 'nuova' ? 'Da quando?' : 'Da quando vale?', ok: !b.dal ? 'Scegli da quando.' : minDal && b.dal < minDal ? `Deve essere dal ${corto(minDal)} in poi.` : fineTipo && !b.fine ? 'Scegli quando finisce.' : null, corpo: <>
       <p className="pm-eti">{modo.k === 'nuova' ? 'Comincia' : 'Il cambio vale'}</p>
-      <Scelte nome="Comincia" val={inizioTipo} scegli={(k) => { setInizioTipo(k as typeof inizioTipo); if (k === 'oggi') metti({ dal: oggi }); if (k === 'domani') metti({ dal: minDal > piu(1) ? minDal : piu(1) }); if ((k === 'altro' || k === 'prima') && !b.dal) metti({ dal: oggi }); }}
+      <Scelte nome="Comincia" val={inizioTipo} scegli={(k) => { setInizioTipo(k as typeof inizioTipo); if (k === 'oggi') metti({ dal: oggi }); if (k === 'visita') metti({ dal: giornoVisita! }); if (k === 'domani') metti({ dal: minDal > piu(1) ? minDal : piu(1) }); if ((k === 'altro' || k === 'prima') && !b.dal) metti({ dal: oggi }); }}
         opz={[...(modo.k === 'nuova' ? [] : [{ k: 'domani', t: minDal > piu(1) ? `Dal ${lungo(minDal)}` : 'Da domani', s: minDal > piu(1) ? 'il giorno dopo il cambio programmato' : lungo(piu(1)), ico: '▶️' }]),
+          ...(giornoVisita && giornoVisita < oggi && !(minDal > giornoVisita) ? [{ k: 'visita', t: 'Dal giorno della visita', s: lungo(giornoVisita), ico: '🩺' }] : []),
           ...(minDal > oggi ? [] : [{ k: 'oggi', t: 'Da oggi', s: lungo(oggi), ico: '📍' }]), { k: 'altro', t: 'Da un altro giorno', ico: '📅' },
           ...(modo.k === 'nuova' ? [{ k: 'prima', t: 'La prende già da prima', s: 'scrivi da quando, se lo sai', ico: '⏪' }] : [])]} />
       {(inizioTipo === 'altro' || inizioTipo === 'prima') && <Testo eti="Il giorno" tipo="date" val={b.dal} metti={(x) => metti({ dal: x })} />}
@@ -216,12 +225,12 @@ export function PercorsoMedicina({ modo, c, personaId, chiudi, fatto, sospendi }
         {fineTipo === 'giorni' && <Testo eti="Per quanti giorni, compreso il primo" tipo="number" val={b.fine ? String(fra(b.dal || oggi, b.fine) + 1) : ''} metti={(x) => { const g = Number(x); if (g >= 1) metti({ fine: piu(g - 1, b.dal || oggi) }); }} />}
         {fineTipo === 'data' && <Testo eti="L’ultimo giorno" tipo="date" val={b.fine} metti={(x) => metti({ fine: x })} />}
       </>}
-      {modo.k !== 'nuova' && <Testo eti="Chi l’ha deciso, e perché · se vuoi" val={b.nota} metti={(x) => metti({ nota: x })} ph="per esempio: la dottoressa Bassi, al controllo" />}</> },
+      {modo.k !== 'nuova' && <Testo eti={raccogli ? 'Perché · se l’ha detto' : 'Chi l’ha deciso, e perché · se vuoi'} val={b.nota} metti={(x) => metti({ nota: x })} ph={raccogli ? 'con le parole del medico' : 'per esempio: la dottoressa Bassi, al controllo'} />}</> },
     perche: { k: 'perche', nome: 'Perché', titolo: 'Perché la prende?', corpo: <>
-      <p className="pm-eti">Chi l’ha decisa · se lo sai</p>
-      <Scelte nome="Chi l'ha decisa" val={b.origine_id ?? ''} scegli={(k) => metti({ origine_id: k || null })}
-        opz={[...d.eventi.filter((e) => e.tipo === 'visita' && e.data <= oggi).sort((x, y) => (x.data < y.data ? 1 : -1)).slice(0, 5).map((e) => ({ k: e.id, t: e.tit || 'Visita', s: `visita · ${corto(e.data)}`, ico: '🏥' })),
-          { k: '', t: 'Non lo so, o non c’è', ico: '🤷' }]} />
+      {!raccogli && <p className="pm-eti">Chi l’ha decisa · se lo sai</p>}
+      {!raccogli && <Scelte nome="Chi l'ha decisa" val={b.origine_id ?? ''} scegli={(k) => metti({ origine_id: k || null })}
+        opz={[...d.eventi.filter((e) => e.tipo === 'visita' && e.data <= oggi).sort((x, y) => (x.data < y.data ? 1 : -1)).slice(0, 5).map((e) => ({ k: e.id, t: e.tit || 'Visita', s: `visita · ${cortoEv(e)}`, ico: '🏥' })),
+          { k: '', t: 'Non lo so, o non c’è', ico: '🤷' }]} />}
       <Testo eti="A cosa serve · se vuoi" val={b.perche} metti={(x) => metti({ perche: x })} ph="per esempio: per il dolore" /></> },
     scorta: { k: 'scorta', nome: 'Scorta', titolo: 'Ricontrolla e salva', corpo: <>
       <p className="pm-eti">Quante ce ne sono adesso · se vuoi</p>
@@ -258,6 +267,16 @@ export function PercorsoMedicina({ modo, c, personaId, chiudi, fatto, sospendi }
       quantita: b.modo === 'bisogno' ? {} : Object.fromEntries(b.orari.filter((o) => typeof b.quantita[o] === 'number').map((o) => [o, b.quantita[o]!])) };
     const freq = comeSiPrende({ ...b, ...comeOut, id: '_', fasi: [], sospeso: null, sett: '', freq: '' } as unknown as Farmaco, d.farmaci).slice(0, 100);
     const dose = testoDose(b).slice(0, 100);
+    if (raccogli) {
+      setInvio(false);
+      if (m.k === 'cambia') {
+        if (f!.fasi.some((x) => x.dal === b.dal)) { setErrore(`C’è già un cambio il ${corto(b.dal)}: scegli un altro giorno.`); setN(passi.findIndex((x) => x.k === 'daquando')); return; }
+        raccogli({ k: 'cambia', ...(b.unita && b.unita !== f!.unita ? { unita: b.unita } : {}), fase: { dal: b.dal, dose, freq, nota: b.nota.trim(), come: comeOut as NonNullable<z.input<typeof NuovaFase>['come']> }, frase: `${frase(b, d)}, ${b.dal === oggi ? 'da oggi' : `dal ${corto(b.dal)}`}` });
+      } else raccogli({ k: 'nuova', incompleta: false, bozza: b, frase: `${frase(b, d)}, ${b.dal === oggi ? 'da oggi' : `dal ${corto(b.dal)}`}`, corpo: {
+        nome: b.nome.trim(), unita: b.unita, dose, freq, ...(comeOut as Pick<z.input<typeof NuovoFarmaco>, 'modo'>), dal: b.dal, fine: b.modo === 'una_volta' ? b.dal : b.fine, perche: b.perche.trim(),
+        scorta_quantita: b.scorta, scorta_data: b.scorta !== null ? oggi : '' } });
+      return;
+    }
     try {
       if (m.k === 'nuova') {
         const r = await chiama(z.object({ id: z.string() }).passthrough(), `/api/persone/${personaId}/farmaci`, post({
@@ -303,18 +322,18 @@ export function PercorsoMedicina({ modo, c, personaId, chiudi, fatto, sospendi }
             if (k === 'correggi') { setM({ k: 'correggi', f: f!, fase: programmato }); setBase(programmato); setB(statoDi(f!, programmato)); setCosa('ritmo'); setN(0); }
             if (k === 'dopo') { setBase(programmato); const s = statoDi(f!, programmato); setB({ ...s, dal: piu(1, programmato.dal), nota: '' }); }
             if (k === 'togli') void togliCambio(c, f!, programmato).then((ok) => { if (ok) void fatto(); });
-          }} opz={[{ k: 'correggi', t: `Correggi quello del ${corto(programmato.dal)}`, s: 'era scritto male', ico: '✏️' },
+          }} opz={[...(raccogli ? [] : [{ k: 'correggi', t: `Correggi quello del ${corto(programmato.dal)}`, s: 'era scritto male', ico: '✏️' }]),
             { k: 'dopo', t: `Un altro cambio, dopo il ${corto(programmato.dal)}`, s: 'parte da quello programmato', ico: '➕' },
-            { k: 'togli', t: 'Toglilo', s: 'non si farà più', ico: '🗑️' }]} />
+            ...(raccogli ? [] : [{ k: 'togli', t: 'Toglilo', s: 'non si farà più', ico: '🗑️' }])]} />
           <p className="pm-eti">Oppure, da adesso</p></>}
         {base === programmato && programmato && <div className="pm-programmato">➕ Un altro cambio dopo quello del {corto(programmato.dal)}: si parte da lì.</div>}
         <Scelte nome="Cosa è cambiato" val="" scegli={(k) => {
           if (k === 'ferma') { chiudi(); sospendi?.(); return; }
           if (k === 'male') { setM({ k: 'correggi', f: f!, fase: null }); setBase(null); setB(statoDi(f!, faseIl(f!, oggi) ?? null)); setCosa('ritmo'); setN(0); return; }
           setCosa(k as 'dose' | 'ritmo'); setN(0);
-          if (base !== programmato || !programmato) setB((v) => ({ ...v, dal: piu(1), nota: '' }));
+          if (base !== programmato || !programmato) { setB((v) => ({ ...v, dal: daVisita ?? piu(1), nota: '' })); if (daVisita) setInizioTipo('visita'); }
         }} opz={[{ k: 'dose', t: 'La dose', s: 'quanto ogni volta', ico: '💧' }, { k: 'ritmo', t: 'Il ritmo o gli orari', s: 'come e quando la prende', ico: '🔁' },
-          ...(sospendi ? [{ k: 'ferma', t: 'Ha smesso di prenderla', ico: '⏸' }] : []), { k: 'male', t: 'Era scritto male', s: 'si corregge senza lasciare traccia', ico: '✏️' }]} />
+          ...(sospendi ? [{ k: 'ferma', t: 'Ha smesso di prenderla', ico: '⏸' }] : []), ...(raccogli ? [] : [{ k: 'male', t: 'Era scritto male', s: 'si corregge senza lasciare traccia', ico: '✏️' }])]} />
       </div>
     );
   }
@@ -329,8 +348,12 @@ export function PercorsoMedicina({ modo, c, personaId, chiudi, fatto, sospendi }
       {errore && <p className="im-err" role="alert">{errore}</p>}
       <div className="pm-piede">
         {(n > 0 || m.k !== 'nuova') && <button type="button" className="pm-indietro" onClick={() => { setErrore(''); if (n > 0) setN(n - 1); else { setCosa(''); setM(modo); } }}>Indietro</button>}
-        <button type="button" className="ds-salva" disabled={invio} onClick={avanti}>{invio ? 'Salvo…' : n < passi.length - 1 ? 'Avanti' : m.k === 'nuova' ? 'Salva la medicina' : m.k === 'correggi' ? 'Salva la correzione' : 'Salva il cambio'}</button>
+        <button type="button" className="ds-salva" disabled={invio} onClick={avanti}>{invio ? 'Salvo…' : n < passi.length - 1 ? 'Avanti' : raccogli ? 'Va bene' : m.k === 'nuova' ? 'Salva la medicina' : m.k === 'correggi' ? 'Salva la correzione' : 'Salva il cambio'}</button>
       </div>
+      {/* nel racconto di una visita una medicina può restare «da completare», se lo decide chi scrive */}
+      {raccogli && m.k === 'nuova' && n < passi.length - 1 && b.nome.trim() && (
+        <button type="button" className="tf-link pv-basta" onClick={() => raccogli({ k: 'nuova', incompleta: true, bozza: b, frase: 'manca come si prende',
+          corpo: { nome: b.nome.trim(), unita: b.unita, perche: b.perche.trim(), da_completare: ['come'] } })}>Come si prende lo scrivo dopo</button>)}
     </div>
   );
 }
@@ -343,7 +366,7 @@ export async function togliCambio(c: Ctx, f: Farmaco, fase: Fase): Promise<boole
   const torna = statoDi(f, prima ?? null);
   const testi = [
     fase.dal <= oggi ? `Vale dal ${corto(fase.dal)}: toglilo solo se è stato scritto per sbaglio. Le dosi già segnate restano.` : 'È programmato e non è ancora cominciato.',
-    vis ? `Era stato deciso nella visita «${vis.tit}» del ${corto(vis.data)}: la visita resta.` : '',
+    vis ? `Era stato deciso nella visita «${vis.tit}» ${delEv(vis)}: la visita resta.` : '',
     `Dal ${corto(fase.dal)} torna a valere: ${frase(torna, c.d)}.`,
   ].filter(Boolean);
   const ok = await chiedi(`Togliere il cambio del ${corto(fase.dal)}?`, testi.join('\n\n'), { si: 'Toglilo', rosso: true });

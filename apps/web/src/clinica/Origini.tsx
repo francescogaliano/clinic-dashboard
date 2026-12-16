@@ -7,7 +7,7 @@
  */
 import { useMemo, useState } from 'react';
 import type { Evento } from '@quadro/shared';
-import { TIPI_EVENTO, corto } from './comuni';
+import { TIPI_EVENTO, corto, cortoEv } from './comuni';
 import type { Dati } from './dati';
 import { nomeDi, percorsi, percorsoDi, type Percorso } from './Percorsi';
 import { FoglioBasso } from './Telefono';
@@ -34,7 +34,7 @@ export function SceltaOrigini({ d, scelti, metti, escludi, data }: Props) {
         const e = evento(id); const t = e ? TIPI_EVENTO[e.tipo] : undefined; const p = di.get(id);
         return (
           <span key={id} className="origine" style={{ ['--t' as string]: t?.colore ?? 'var(--ink-3)' }}>
-            <span>{t?.icona} {e?.tit ?? 'passo non trovato'} {e && <small>· {corto(e.data)}{p && p.membri.length > 1 ? ` · ${nomeDi(p, d)}` : ''}{scelti.length > 1 && i === 0 ? ' · principale' : ''}</small>}</span>
+            <span>{t?.icona} {e?.tit ?? 'passo non trovato'} {e && <small>· {cortoEv(e)}{p && p.membri.length > 1 ? ` · ${nomeDi(p, d)}` : ''}{scelti.length > 1 && i === 0 ? ' · principale' : ''}</small>}</span>
             <button type="button" aria-label={`Togli ${e?.tit ?? ''}`} onClick={() => metti(scelti.filter((x) => x !== id))}>✕</button>
           </span>
         );
@@ -50,7 +50,7 @@ function Foglio({ d, scelti, metti, escludi, data, di, chiudi }: Props & { di: M
   const [testo, setTesto] = useState('');
   const giu = useMemo(() => (escludi ? discendenti(d, escludi) : new Set<string>()), [d, escludi]);
   const q = testo.trim().toLowerCase();
-  const trova = (e: Evento) => !q || [e.tit, e.dove, e.chi, TIPI_EVENTO[e.tipo]?.eti, corto(e.data)].some((x) => x?.toLowerCase().includes(q));
+  const trova = (e: Evento) => !q || [e.tit, e.dove, e.chi, TIPI_EVENTO[e.tipo]?.eti, cortoEv(e)].some((x) => x?.toLowerCase().includes(q));
   const perche = (e: Evento): string | null => {
     if (giu.has(e.id)) return "nasce già da questo passo: si chiuderebbe un giro";
     if (data && e.data > data) return `viene dopo questo passo (${corto(data)})`;
@@ -73,7 +73,7 @@ function Foglio({ d, scelti, metti, escludi, data, di, chiudi }: Props & { di: M
     return (
       <button type="button" className={`tf-riga${motivo ? ' tf-spento' : ''}`} disabled={Boolean(motivo)} style={{ ['--c' as string]: t.colore }} onClick={() => aggiungi(e.id)}>
         <span className="tf-ico" aria-hidden="true">{t.icona}</span>
-        <span className="tf-t"><b>{e.tit || t.eti}</b><small>{[corto(e.data), t.eti, e.dove].filter(Boolean).join(' · ')}</small>{motivo && <em>{motivo}</em>}</span>
+        <span className="tf-t"><b>{e.tit || t.eti}</b><small>{[cortoEv(e), t.eti, e.dove].filter(Boolean).join(' · ')}</small>{motivo && <em>{motivo}</em>}</span>
         {!motivo && <span className="tf-vai" aria-hidden="true">＋</span>}
       </button>
     );
@@ -118,7 +118,7 @@ export function FoglioNasceDa({ d, titolo, ora, escludi, data, primo, salva, chi
   const di = useMemo(() => percorsoDi(percorsi(d)), [d]);
   const giu = useMemo(() => (escludi ? discendenti(d, escludi) : new Set<string>()), [d, escludi]);
   const q = testo.trim().toLowerCase();
-  const trova = (e: Evento) => !q || [e.tit, e.dove, e.chi, TIPI_EVENTO[e.tipo]?.eti, corto(e.data)].some((x) => x?.toLowerCase().includes(q));
+  const trova = (e: Evento) => !q || [e.tit, e.dove, e.chi, TIPI_EVENTO[e.tipo]?.eti, cortoEv(e)].some((x) => x?.toLowerCase().includes(q));
   const perche = (e: Evento): string | null => (giu.has(e.id) ? 'nasce già da questo passo' : data && e.data > data ? `viene dopo (${corto(data)})` : null);
   const tog = (id: string) => setScelti((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const candidati = d.eventi.filter((e) => e.id !== escludi && trova(e) && !['nota', 'terapia'].includes(e.tipo)).sort((a, b) => b.data.localeCompare(a.data));
@@ -140,7 +140,7 @@ export function FoglioNasceDa({ d, titolo, ora, escludi, data, primo, salva, chi
         <div className="nd-scelti" aria-label="Nasce da">
           {scelti.length ? scelti.map((id, i) => { const e = ev(id); const p = di.get(id); return (
             <div key={id} className={`nd-chip${i === 0 ? ' princ' : ''}`}>
-              <span><b>{e?.tit || 'passo'}</b><small>{e ? corto(e.data) : ''}{p && p.membri.length > 1 ? (p.radice.id === primo ? ' · in questo percorso' : ` · altro percorso: «${nomeDi(p, d)}»`) : ''}{i === 0 ? ' · viene dopo questo' : ' · compare anche lì'}</small></span>
+              <span><b>{e?.tit || 'passo'}</b><small>{e ? cortoEv(e) : ''}{p && p.membri.length > 1 ? (p.radice.id === primo ? ' · in questo percorso' : ` · altro percorso: «${nomeDi(p, d)}»`) : ''}{i === 0 ? ' · viene dopo questo' : ' · compare anche lì'}</small></span>
               {i > 0 && <button type="button" className="tf-link" onClick={() => setScelti([id, ...scelti.filter((x) => x !== id)])}>metti per primo</button>}
               <button type="button" className="nd-x" aria-label={`Togli ${e?.tit ?? ''}`} onClick={() => tog(id)}>✕</button>
             </div>); })
@@ -168,13 +168,13 @@ export function FoglioNasceDa({ d, titolo, ora, escludi, data, primo, salva, chi
             <div className="gd-lista" role="group">
               {lista.map((e) => { const on = scelti.includes(e.id); const t = TIPI_EVENTO[e.tipo]; return (
                 <button key={e.id} type="button" role="checkbox" aria-checked={on} className={on ? 'on' : undefined} onClick={() => tog(e.id)}>
-                  <span className="gd-l-t"><b>{e.tit || t?.eti}</b><small>{[t?.eti, corto(e.data), e.dove].filter(Boolean).join(' · ')}{ora[0] === e.id ? ' · è qui adesso' : ''}</small></span>
+                  <span className="gd-l-t"><b>{e.tit || t?.eti}</b><small>{[t?.eti, cortoEv(e), e.dove].filter(Boolean).join(' · ')}{ora[0] === e.id ? ' · è qui adesso' : ''}</small></span>
                   <i className="q" aria-hidden="true">{on ? '✓' : ''}</i>
                 </button>); })}
             </div>
           </section>))}
         {no.length > 0 && <details className="nd-no"><summary>Non possono essere l’origine · {no.length}</summary>
-          {no.map((e) => <p key={e.id}><b>{e.tit}</b> <small>{corto(e.data)} · {perche(e)}</small></p>)}</details>}
+          {no.map((e) => <p key={e.id}><b>{e.tit}</b> <small>{cortoEv(e)} · {perche(e)}</small></p>)}</details>}
         <div className="gd-f-az nd-az">
           <button type="button" className="og-sec" onClick={chiudi}>Annulla</button>
           <button type="button" className="og-prim" disabled={!cambiato} onClick={() => { chiudi(); salva(scelti); }}>Salva</button>

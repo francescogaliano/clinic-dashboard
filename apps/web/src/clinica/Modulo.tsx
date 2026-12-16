@@ -9,12 +9,14 @@ import { CosaDopo } from './CosaDopo';
 import { chiedi as chiediConferma } from './Conferma';
 import { SceltaOrigini } from './Origini';
 import { Guidato, GUIDATI } from './Guidato';
+import { PercorsoVisita, RACCONTO } from './PercorsoVisita';
+import { demoDisponibile } from './demo';
 import { DiagnosiGuidata, DIAGNOSI_GUIDATA } from './Diagnosi';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type MutableRefObject, type ReactNode } from 'react';
 import { ICONE_MODALITA, Impegno, MODALITA, NOMI_MODALITA, STATI_CONDIZIONE, TIPI_DOCUMENTO, TIPI_ESITO, TIPI_IMPEGNO, normalizzaNome, risolviValore, CATALOGO, type TipoDocumento, type Evento, type Farmaco, suggerisciTipoDoc, PRIORITA, NOMI_PRIORITA } from '@quadro/shared';
 import { z } from 'zod';
 import { chiama, messaggio, post } from '../api';
-import { TIPI_EVENTO, corto, euro, oggiIso, type Aree } from './comuni';
+import { TIPI_EVENTO, corto, euro, oggiIso, type Aree, cortoEv, ilEv } from './comuni';
 import { SceltaMedico } from './Medico';
 import { FoglioDose } from './Dose';
 import { RigaPasso } from './ScegliPasso';
@@ -125,7 +127,9 @@ export type Props = { richiesta: Richiesta; d: Dati; aree: Aree; personaId: stri
   /** ricarica i dati senza chiudere: per passare a un modulo che segue («Cosa ha prescritto?») */
   ricarica?: () => Promise<void>;
   /** dopo aver creato una cosa nuova, la si apre nel suo pannello (si vede subito dov'è finita) */
-  apriDopo?: (tab: string, id: string) => void };
+  apriDopo?: (tab: string, id: string) => void;
+  /** il nome di chi scrive: «con me» si salva con il nome, non con «me» */
+  nomeIo?: string };
 
 export function Modulo(p0: Props) {
   const { richiesta, chiudi } = p0;
@@ -143,7 +147,9 @@ export function Modulo(p0: Props) {
     return () => window.removeEventListener('keydown', tasto);
   });
   let corpo: ReactNode;
-  if (richiesta.id === null && GUIDATI.test(richiesta.cosa)) corpo = <Guidato {...p} />;
+  /* 16/12/2026: il percorso nuovo della visita si prova su dev e staging; in produzione resta il modulo di prima finché non è approvato */
+  if (richiesta.id === null && demoDisponibile() && RACCONTO.test(richiesta.cosa)) corpo = <PercorsoVisita {...p} />;
+  else if (richiesta.id === null && GUIDATI.test(richiesta.cosa)) corpo = <Guidato {...p} />;
   else if (richiesta.id === null && DIAGNOSI_GUIDATA.test(richiesta.cosa)) corpo = <DiagnosiGuidata {...p} />;
   else if (richiesta.id === null && (richiesta.cosa === 'farmaci' || richiesta.cosa.startsWith('farmaci:da:'))) corpo = <>
     {/* 14/12/2026 (mockup Med0–Med7): una medicina nuova è un percorso a passi, l'unità subito */}
@@ -710,7 +716,7 @@ function AzioniFarmaco({ f, salvato, setErrore }: { f: Dati['farmaci'][number]; 
     <Sez tit={f.sospeso ? 'Sospesa' : 'Ha smesso di prenderla'}>
       {f.sospeso ? (
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 13 }}>Sospesa il {corto(f.sospeso.data)}{f.sospeso.motivo && ` — ${f.sospeso.motivo}`}</span>
+          <span style={{ fontSize: 13 }}>Sospesa {ilEv(f.sospeso)}{f.sospeso.motivo && ` — ${f.sospeso.motivo}`}</span>
           <button type="button" className="mini" onClick={() => void esegui(chiama(z.unknown(), `/api/farmaci/${f.id}/riprendi`, post()))}>riprendi</button>
         </div>
       ) : (
@@ -828,7 +834,7 @@ function ModuloPrescrizioni({ richiesta, d, personaId, chiudi, salvato, cambia, 
     <form onSubmit={salva} noValidate ref={formP}>
       <Testa tit="Cosa ha detto il medico?" chiudi={esciP} />
       <div className="mbody ch">
-        {visita && <p className="tf-lab ch-di">{[chiE || visita.tit, medicoVisita?.specialita, NOMI_MODALITA[visita.modalita], corto(visita.data)].filter(Boolean).join(' · ')}</p>}
+        {visita && <p className="tf-lab ch-di">{[chiE || visita.tit, medicoVisita?.specialita, NOMI_MODALITA[visita.modalita], cortoEv(visita)].filter(Boolean).join(' · ')}</p>}
         <label className="ch-testo"><span className="ch-h">In breve, cosa ha detto</span>
           <textarea rows={3} value={testo} onChange={(e) => setTesto(e.target.value)} placeholder="es. Pressione buona. Continuare la terapia. Rifare gli esami fra 3 mesi." /></label>
         <h3 className="ch-h">Cosa ha chiesto di fare · puoi sceglierne più di una</h3>

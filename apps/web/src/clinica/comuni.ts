@@ -55,6 +55,14 @@ export function corto(s: string | null | undefined): string {
   const d = giorno(s);
   return d ? d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
 }
+/** 0042: il giorno di una cosa, o solo il mese se del giorno non ci si ricorda. Il «primo del mese» salvato serve all'ordine, non si mostra. */
+type ConData = { data: string | null; data_precisa?: string } | null | undefined;
+const soloMese = (e: ConData) => e?.data_precisa === 'mese' && Boolean(e.data);
+export const cortoEv = (e: ConData): string => (soloMese(e) ? mese(e!.data) : corto(e?.data));
+/** «del 05/12/2026», «di giugno 2026» */
+export const delEv = (e: ConData): string => (soloMese(e) ? `di ${mese(e!.data)}` : `del ${corto(e?.data)}`);
+/** «il 05/12/2026», «a giugno 2026» */
+export const ilEv = (e: ConData): string => (soloMese(e) ? `a ${mese(e!.data)}` : `il ${corto(e?.data)}`);
 /** «marzo 2027» */
 export function mese(s: string | null | undefined): string {
   const d = giorno(s);

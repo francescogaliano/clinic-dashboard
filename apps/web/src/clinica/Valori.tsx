@@ -15,7 +15,7 @@
 import { Info, TestoLungo } from './Parti';
 import { useEffect, useRef, useState } from 'react';
 import { VOCI, converti, grandezzaDi, stessaUnita, type Analita, type Misura } from '@quadro/shared';
-import { corto, numero } from './comuni';
+import { corto, numero, cortoEv, delEv, ilEv } from './comuni';
 import { chiama } from '../api';
 import { z } from 'zod';
 import type { Comuni } from './Quadro';
@@ -127,19 +127,19 @@ function UltimoEsame({ c, tutte, esami, i, sposta }: { c: Comuni; tutte: Serie[]
     <section className="vl-esame" aria-label={`Valori di ${e.tit}`}>
       <div className="vl-esame-testa">
         <span className="vl-pall" aria-hidden="true">🧪</span>
-        <span className="vl-esame-t"><b>{e.tit || 'Esame'}</b><small>{[corto(e.data), e.dove, `${righe.length} ${righe.length === 1 ? 'valore' : 'valori'}`].filter(Boolean).join(' · ')}</small></span>
+        <span className="vl-esame-t"><b>{e.tit || 'Esame'}</b><small>{[cortoEv(e), e.dove, `${righe.length} ${righe.length === 1 ? 'valore' : 'valori'}`].filter(Boolean).join(' · ')}</small></span>
         <button type="button" className="tf-link" onClick={() => c.vai('storia', e.id)}>referto ›</button>
       </div>
       <div className="vl-col" aria-hidden="true"><span>Valore</span><span>prima</span><span className="on">{corto(e.data).slice(0, 5)}</span></div>
       {righe.map(({ s, m, prec }) => (
         <button type="button" key={s.chiave} className="vl-riga-e" onClick={() => c.vai('valore', s.chiave)}>
-          <span className="vl-t"><b>{nomeDi(s)}</b><small>{fascia(m) ? `sul referto: ${fascia(m)} ${s.um}` : s.um}{prec ? ` · prima il ${corto(prec.data)}` : ''}</small></span>
+          <span className="vl-t"><b>{nomeDi(s)}</b><small>{fascia(m) ? `sul referto: ${fascia(m)} ${s.um}` : s.um}{prec ? ` · prima ${ilEv(prec)}` : ''}</small></span>
           <span className="vl-prima">{prec ? mostra(prec) : '—'}</span>
           <span className="vl-ora"><b>{mostra(m)}</b>{m.orig && <small>era {numero(m.orig.valore)} {m.orig.um}</small>}</span>
         </button>
       ))}
       <div className="vl-naviga">
-        {prima ? <button type="button" className="tf-link" onClick={() => sposta(i + 1)}>‹ esame prima · {corto(prima.data)}</button> : <span />}
+        {prima ? <button type="button" className="tf-link" onClick={() => sposta(i + 1)}>‹ esame prima · {cortoEv(prima)}</button> : <span />}
         {i > 0 && <button type="button" className="tf-link" onClick={() => sposta(i - 1)}>esame dopo · {corto(esami[i - 1]!.data)} ›</button>}
       </div>
     </section>
@@ -181,7 +181,7 @@ function TuttiValori({ c, tutte }: { c: Comuni; tutte: Serie[] }) {
 
 function RigaLinea({ s, apri }: { s: Serie; apri: () => void }) {
   const u = s.misure.at(-1)!; const p = s.misure.at(-2);
-  const sotto = p ? `${corto(u.data)} · ${differenza(p.valore, u.valore)} dal ${corto(p.data).slice(0, 5)}` : `${corto(u.data)} · una misura`;
+  const sotto = p ? `${cortoEv(u)} · ${differenza(p.valore, u.valore)} dal ${corto(p.data).slice(0, 5)}` : `${cortoEv(u)} · una misura`;
   return (
     <button type="button" className="vl-riga" onClick={apri}>
       <span className="vl-t"><b>{s.a.seguito && <span className="vl-stella" aria-label="da seguire">★</span>}{nomeDi(s)}</b><small>{sotto}</small></span>
@@ -202,7 +202,7 @@ function DaSeguire({ c, tutte }: { c: Comuni; tutte: Serie[] }) {
           <button type="button" key={s.chiave} className="vl-grande" onClick={() => c.vai('valore', s.chiave)}>
             <span className="vl-grande-testa"><b>{nomeDi(s)}</b><span className="vl-ora"><b>{mostra(u)}</b><small>{s.um}</small></span></span>
             <Linea s={s} w={320} h={70} piena />
-            <span className="vl-grande-date"><span>{corto(s.misure[0]!.data)}</span>{p && <span>{differenza(p.valore, u.valore)} dal {corto(p.data).slice(0, 5)}</span>}<span>{corto(u.data)}</span></span>
+            <span className="vl-grande-date"><span>{corto(s.misure[0]!.data)}</span>{p && <span>{differenza(p.valore, u.valore)} dal {corto(p.data).slice(0, 5)}</span>}<span>{cortoEv(u)}</span></span>
           </button>
         );
       })}
@@ -270,7 +270,7 @@ function ValoriTelefono(c: Comuni) {
         <p className="empty">Ancora niente. Inizia inserendo un referto.</p>
         {puoScrivere && <button type="button" className="mini" onClick={() => nuovo('esame')}>＋ referto</button>}
       </> : <>
-        {eventoSel && <div className="tf-flt" style={{ background: 'var(--panel)' }}><span style={{ flex: 1, fontSize: 14 }}>Solo i valori di <b>{eventoSel.tit}</b> del {corto(eventoSel.data)}</span>
+        {eventoSel && <div className="tf-flt" style={{ background: 'var(--panel)' }}><span style={{ flex: 1, fontSize: 14 }}>Solo i valori di <b>{eventoSel.tit}</b> {delEv(eventoSel)}</span>
           <button type="button" className="tf-link" onClick={() => setEvento(null)}>tutti</button></div>}
         <input className="tf-cerca" type="search" value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder="🔍 Cerca un valore: colesterolo, MMSE…" aria-label="Cerca un valore" />
         <div className="tf-flt">
@@ -312,7 +312,7 @@ function RigaValore({ s, apri }: { s: Serie; apri: () => void }) {
   return (
     <button type="button" className="tf-riga tf-valore" onClick={apri}>
       <span className="tf-t"><b>{s.a.comune || s.a.nome}</b>
-        <small>{[sotto, `ultimo ${corto(u.data)}`, s.misure.length === 1 ? '1 misura' : `${s.misure.length} misure`].filter(Boolean).join(' · ')}</small></span>
+        <small>{[sotto, `ultimo ${cortoEv(u)}`, s.misure.length === 1 ? '1 misura' : `${s.misure.length} misure`].filter(Boolean).join(' · ')}</small></span>
       <span className="tf-num"><span><b>{mostra(u)}</b>{s.um && <small> {s.um}</small>}</span>{s.misure.length > 1 && <Mini s={s} />}</span>
     </button>
   );
@@ -357,13 +357,13 @@ export function ValorePagina({ s, c, chiudi, nelPannello }: { s: Serie; c: Comun
       {!nelPannello && <h2 className="tf-titolo">{s.a.comune || s.a.nome}</h2>}
       {s.a.comune && <p className="tf-foglio-sotto" style={{ padding: 0 }}>{s.a.nome}</p>}
       {s.a.spiega && <div className="tf-spiega-c"><TestoLungo testo={s.a.spiega} righe={3} /></div>}
-      <div className="tf-ultimo"><b>{mostra(u)}</b><span>{s.um}</span><small>ultimo, {corto(u.data)}</small></div>
+      <div className="tf-ultimo"><b>{mostra(u)}</b><span>{s.um}</span><small>ultimo, {cortoEv(u)}</small></div>
       <div className="tf-grafico fisso"><GraficoTempo s={s} c={c} sel={sel} scegli={scegli} portati={portati} rifDa={conRif} /></div>
       {puoScrivere && <button type="button" className={`vl-segui${s.a.seguito ? ' on' : ''}`} aria-pressed={s.a.seguito}
         onClick={() => void c.esegui(chiama(z.unknown(), `/api/analiti/${s.a.id}`, { method: 'PATCH', body: JSON.stringify({ seguito: !s.a.seguito }) }))}>
         {s.a.seguito ? '★ Lo segui: è in «Da seguire»' : '☆ Seguo questo valore'}</button>}
       {portati.size > 0 && <p className="tf-nota"><i className="gp-leg-portato" aria-hidden="true" /> cerchio blu: il referto è stato portato a una visita</p>}
-      <p className="tf-nota">{rif ? <>Fascia grigia: {rif} {s.um}, dal referto del {corto(conRif!.data)}</> : 'Nessun intervallo sui referti'} <Info titolo="La fascia grigia">{rif ? <>La fascia grigia è l’intervallo stampato dal laboratorio sull’ultimo referto ({rif} {s.um}). Laboratori diversi possono usare intervalli diversi.</> : 'Il laboratorio non ha indicato un intervallo.'} Quadro non giudica i valori: per capire cosa significano, chiedi al medico.</Info></p>
+      <p className="tf-nota">{rif ? <>Fascia grigia: {rif} {s.um}, dal referto {delEv(conRif!)}</> : 'Nessun intervallo sui referti'} <Info titolo="La fascia grigia">{rif ? <>La fascia grigia è l’intervallo stampato dal laboratorio sull’ultimo referto ({rif} {s.um}). Laboratori diversi possono usare intervalli diversi.</> : 'Il laboratorio non ha indicato un intervallo.'} Quadro non giudica i valori: per capire cosa significano, chiedi al medico.</Info></p>
       {s.misure.some((m) => m.orig) && <p className="nota-conv">Tutte in {s.um}. I punti vuoti erano in {[...new Set(s.misure.filter((m) => m.orig).map((m) => m.orig!.um))].join(', ')} e sono stati convertiti: stessa grandezza, solo una moltiplicazione.</p>}
       {puoScrivere && unioni.map((f) => <SeparaDiNuovo key={f.id} c={c} f={f} />)}
       <div className="tf-sez" style={{ padding: '18px 0 6px' }}><span className="tf-lab">Tutte le misure · {s.misure.length}</span></div>
@@ -372,7 +372,7 @@ export function ValorePagina({ s, c, chiudi, nelPannello }: { s: Serie; c: Comun
         const dettagli = [intervallo(m) && `rif. ${intervallo(m)}`, m.lab || e?.tit || e?.dove].filter(Boolean).join(' · ');
         return (
           <button type="button" key={m.id} data-misura={m.id} className={`tf-riga tf-misura${sel === m.id ? ' scelta' : ''}`} disabled={!e} onClick={() => e && c.vai('storia', e.id)}>
-            <span className="tf-t"><b>{corto(m.data)}</b>{dettagli && <small>{dettagli}</small>}
+            <span className="tf-t"><b>{cortoEv(m)}</b>{dettagli && <small>{dettagli}</small>}
               {m.orig && <em><span className="conv">convertito</span> da {numero(m.orig.valore)} {m.orig.um}</em>}</span>
             <span className="tf-num"><b>{mostra(m)}</b></span>
             {e && <span className="tf-vai" aria-hidden="true">›</span>}
@@ -422,7 +422,7 @@ function ValoriLarga(c: Comuni) {
       {testa}
       {eventoSel && (
         <div className="box" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', marginBottom: 10 }}>
-          <span style={{ flex: 1, fontSize: 13.5 }}>Solo i valori di <b>{eventoSel.tit}</b> del {corto(eventoSel.data)}</span>
+          <span style={{ flex: 1, fontSize: 13.5 }}>Solo i valori di <b>{eventoSel.tit}</b> {delEv(eventoSel)}</span>
           <button className="mini" onClick={() => setEvento(null)}>mostra tutti</button>
         </div>
       )}
@@ -492,7 +492,7 @@ function Scheda({ s, aperta, apri, c }: { s: Serie; aperta: boolean; apri: () =>
         <span className="pst na" />
         <span className="pnm">{nome}{sotto && <small>{sotto}</small>}</span>
         <span className="pval">{mostra(u)}{s.um && ` ${s.um}`}</span>
-        <span className="ptrend">{corto(u.data)}{s.misure.length > 1 ? ` · ${s.misure.length} misure` : ''}{rif && <><br />rif. lab {rif}</>}</span>
+        <span className="ptrend">{cortoEv(u)}{s.misure.length > 1 ? ` · ${s.misure.length} misure` : ''}{rif && <><br />rif. lab {rif}</>}</span>
         <Mini s={s} />
       </button>
       {aperta && <div className="pdet"><Dettaglio s={s} c={c} /></div>}
@@ -547,7 +547,7 @@ function Dettaglio({ s, c }: { s: Serie; c: Comuni }) {
               const e = m.evento_id ? c.d.eventi.find((x) => x.id === m.evento_id) : null;
               return (
                 <tr key={m.id}>
-                  <td>{corto(m.data)}</td>
+                  <td>{cortoEv(m)}</td>
                   <td><b>{mostra(m)}</b>{intervallo(m) && <small style={{ color: 'var(--ink-3)', marginLeft: 6 }}>rif. {intervallo(m)}</small>}
                     {m.orig && <small className="orig" title={intervallo(m.orig) ? `rif. sul referto ${intervallo(m.orig)} ${m.orig.um}` : undefined}><span className="conv">convertito</span> da {numero(m.orig.valore)} {m.orig.um}</small>}</td>
                   <td className="src">{m.lab || e?.dove || ''}</td>
@@ -596,7 +596,7 @@ function GraficoPunti({ s, sel, scegli, portati, rifDa }: { s: Serie; sel: strin
   const iSel = ms.findIndex((m) => m.id === sel);
   return (
     <div ref={box} className="gp">
-      {W > 0 && <svg width={W} height={H} role="img" aria-label={`Andamento: ${ms.map((m) => `${corto(m.data)} ${numero(m.valore)}`).join(', ')}`}>
+      {W > 0 && <svg width={W} height={H} role="img" aria-label={`Andamento: ${ms.map((m) => `${cortoEv(m)} ${numero(m.valore)}`).join(', ')}`}>
         {banda && <rect x={0} y={Math.max(0, banda.y1)} width={W} height={Math.max(1, banda.y2 - banda.y1)} fill="var(--ink-3)" opacity=".12" />}
         {tacche.map((v, k) => <g key={k}><line x1={pl - 4} x2={W - pr} y1={Y(v)} y2={Y(v)} stroke="var(--line)" strokeDasharray="3 4" />
           <text x={pl - 8} y={Y(v) + 4} fontSize="11" fill="var(--ink-3)" textAnchor="end">{numero(Math.round(v * 10) / 10)}</text></g>)}
@@ -606,7 +606,7 @@ function GraficoPunti({ s, sel, scegli, portati, rifDa }: { s: Serie; sel: strin
         {ms.map((m, i) => {
           const scelto = i === iSel;
           return (
-            <g key={m.id} className="gp-p" role="button" tabIndex={0} aria-label={`${corto(m.data)}: ${mostra(m)} ${s.um}`} aria-pressed={scelto}
+            <g key={m.id} className="gp-p" role="button" tabIndex={0} aria-label={`${cortoEv(m)}: ${mostra(m)} ${s.um}`} aria-pressed={scelto}
               onClick={() => scegli(m.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); scegli(m.id); } }}>
               <circle cx={X(i)} cy={Y(m.valore!)} r={16} fill="transparent" />
               {portati?.has(m.id) && <circle cx={X(i)} cy={Y(m.valore!)} r={7.5} fill="none" stroke="var(--visita)" strokeWidth="1.8" />}
@@ -640,7 +640,7 @@ function Grafico({ s }: { s: Serie }) {
   const mostraEtichetta = (i: number) => ms.length <= 8 || i === 0 || i === ms.length - 1 || i % Math.ceil(ms.length / 6) === 0;
   return (
     <>
-      <svg className="banda" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Andamento: ${ms.map((m) => `${corto(m.data)} ${numero(m.valore)}`).join(', ')}`}>
+      <svg className="banda" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Andamento: ${ms.map((m) => `${cortoEv(m)} ${numero(m.valore)}`).join(', ')}`}>
         {banda && <rect x="0" y={banda.y1.toFixed(1)} width={W} height={Math.max(1, banda.y2 - banda.y1).toFixed(1)} fill="var(--ink-3)" opacity=".12" />}
         <polyline points={vs.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')} fill="none" stroke="var(--ink)" strokeWidth="1.6" vectorEffect="non-scaling-stroke" opacity=".75" />
         {vs.map((v, i) => ms[i]!.orig
@@ -698,7 +698,7 @@ function GraficoTempo({ s, c, sel, scegli, portati, rifDa }: { s: Serie; c: Comu
   const visite = c.d.eventi.filter((e) => e.tipo === 'visita').map((e) => ({ e, t: new Date(e.data + 'T12:00:00').getTime() })).filter((x) => x.t >= t0 && x.t <= t1);
   return (
     <div ref={box} className="gt">
-      {W > 0 && <svg width={W} height={H} role="img" aria-label={`Andamento: ${ms.map((m) => `${corto(m.data)} ${numero(m.valore)}`).join(', ')}`}>
+      {W > 0 && <svg width={W} height={H} role="img" aria-label={`Andamento: ${ms.map((m) => `${cortoEv(m)} ${numero(m.valore)}`).join(', ')}`}>
         {tacche.map((v, k) => <g key={k}><line x1={pl} x2={W - pr + 4} y1={Y(v)} y2={Y(v)} className="gt-griglia" />
           <text x={W - 2} y={Y(v) + 3.5} className="gt-asse" textAnchor="end">{numero(v)}</text></g>)}
         {rifDa && rifDa.min !== null && rifDa.max !== null && <rect x={pl} width={W - pl - pr} y={Math.max(0, Y(rifDa.max))} height={Math.max(0, Math.min(H - pb, Y(rifDa.min)) - Math.max(0, Y(rifDa.max)))} className="gt-fascia" />}
@@ -709,7 +709,7 @@ function GraficoTempo({ s, c, sel, scegli, portati, rifDa }: { s: Serie; c: Comu
         {ms.map((m, i) => {
           const x = X(tm[i]!), y = Y(m.valore!), scelto = i === iSel, ult = i === ms.length - 1;
           return (
-            <g key={m.id} className="gp-p" role="button" tabIndex={0} aria-label={`${corto(m.data)}: ${mostra(m)} ${s.um}`} aria-pressed={scelto}
+            <g key={m.id} className="gp-p" role="button" tabIndex={0} aria-label={`${cortoEv(m)}: ${mostra(m)} ${s.um}`} aria-pressed={scelto}
               onClick={() => scegli(m.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); scegli(m.id); } }}>
               <circle cx={x} cy={y} r={16} fill="transparent" />
               {portati?.has(m.id) && <circle cx={x} cy={y} r={8} fill="none" stroke="var(--visita)" strokeWidth="1.8" />}
@@ -728,12 +728,12 @@ function GraficoTempo({ s, c, sel, scegli, portati, rifDa }: { s: Serie; c: Comu
           return (
             <button type="button" key={f.id} className="gt-corsia" onClick={() => c.vai('cure', f.id)}>
               <i style={{ left: x1, width: Math.max(6, x2 - x1) }} aria-hidden="true" />
-              <span><b>{f.nome}</b> {da < t0 ? 'da prima' : `dal ${corto(f.dal)}`}{f.sospeso ? ` · sospesa il ${corto(f.sospeso.data)}` : f.fine ? ` · fino al ${corto(f.fine)}` : ''}</span>
+              <span><b>{f.nome}</b> {da < t0 ? 'da prima' : `dal ${corto(f.dal)}`}{f.sospeso ? ` · sospesa ${ilEv(f.sospeso)}` : f.fine ? ` · fino al ${corto(f.fine)}` : ''}</span>
             </button>
           );
         })}
         {visite.length > 0 && <div className="gt-visite"><span className="gt-visite-t">visite</span>{visite.map(({ e, t }) =>
-          <button type="button" key={e.id} style={{ left: X(t) }} onClick={() => c.vai('storia', e.id)} title={`${e.tit} · ${corto(e.data)}`} aria-label={`Visita: ${e.tit}, ${corto(e.data)}`}><span aria-hidden="true">🩺</span></button>)}</div>}
+          <button type="button" key={e.id} style={{ left: X(t) }} onClick={() => c.vai('storia', e.id)} title={`${e.tit} · ${cortoEv(e)}`} aria-label={`Visita: ${e.tit}, ${cortoEv(e)}`}><span aria-hidden="true">🩺</span></button>)}</div>}
       </div>}
     </div>
   );

@@ -84,7 +84,7 @@ percorsi.put('/persone/:id/percorsi/:radice/concluso', limiteJson, async (c) => 
   const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
   if (acc instanceof Response) return acc;
   const radice = c.req.param('radice');
-  const ev = await c.env.DB.prepare('SELECT origine_id FROM eventi WHERE id = ? AND persona_id = ?').bind(radice, acc.personaId).first<{ origine_id: string | null }>();
+  const ev = await c.env.DB.prepare('SELECT CASE WHEN percorso_suo = 1 THEN NULL ELSE origine_id END AS origine_id FROM eventi WHERE id = ? AND persona_id = ?').bind(radice, acc.personaId).first<{ origine_id: string | null }>();
   if (!ev) return c.json(NON_TROVATO, 404);
   if (ev.origine_id) return c.json({ errore: "Questo passo non è l'inizio di un percorso" }, 400);
   const d = PercorsoConcluso.safeParse(await leggiJson(c.req.raw));
@@ -109,7 +109,7 @@ percorsi.put('/persone/:id/percorsi/:radice/continuo', limiteJson, async (c) => 
   const acc = await accessoPersona(c, c.req.param('id'), 'scrivere');
   if (acc instanceof Response) return acc;
   const radice = c.req.param('radice');
-  const ev = await c.env.DB.prepare('SELECT origine_id FROM eventi WHERE id = ? AND persona_id = ?').bind(radice, acc.personaId).first<{ origine_id: string | null }>();
+  const ev = await c.env.DB.prepare('SELECT CASE WHEN percorso_suo = 1 THEN NULL ELSE origine_id END AS origine_id FROM eventi WHERE id = ? AND persona_id = ?').bind(radice, acc.personaId).first<{ origine_id: string | null }>();
   if (!ev) return c.json(NON_TROVATO, 404);
   if (ev.origine_id) return c.json({ errore: "Questo passo non è l'inizio di un percorso" }, 400);
   const d = PercorsoContinuo.safeParse(await leggiJson(c.req.raw));

@@ -10,7 +10,7 @@ import { useState, type CSSProperties } from 'react';
 import type { Condizione, Evento } from '@quadro/shared';
 import { z } from 'zod';
 import { chiama, post } from '../api';
-import { corto, type Aree } from './comuni';
+import { corto, type Aree, ilEv } from './comuni';
 import { azioni, type Dati } from './dati';
 import { NUOVO, nomeNuovo } from './Guidato';
 import { nomeDi, type Percorso } from './Percorsi';
@@ -33,7 +33,7 @@ export function proposte(d: Dati, aree: Aree, x: Contesto): Proposta[] {
     const area = x.aree.find((a) => p.radice.aree.includes(a));
     const perche = [medico ? `stesso medico: ${nomeChi(d, x.medico_id)}` : '', area ? `stessa parte del corpo (${aree.nome(area).split(',')[0]!.toLowerCase()})` : ''].filter(Boolean);
     if (!perche.length) continue;
-    out.push({ k: `p:${ult.id}`, t: nomeDi(p, d), s: g === 'chiuso' ? `percorso · chiuso · l’ultimo passo il ${corto(ult.data)}` : `percorso · l’ultimo passo il ${corto(ult.data)}`,
+    out.push({ k: `p:${ult.id}`, t: nomeDi(p, d), s: g === 'chiuso' ? `percorso · chiuso · l’ultimo passo ${ilEv(ult)}` : `percorso · l’ultimo passo ${ilEv(ult)}`,
       perche: g === 'chiuso' ? `${perche.join(', ')}: «riprende»` : perche.join(', '), ico: aree.icona(p.radice.aree[0]), col: aree.colore(p.radice.aree[0]), peso: (medico ? 2 : 0) + (area ? 1 : 0) });
   }
   for (const c of d.condizioni) {
@@ -117,7 +117,7 @@ export function FoglioFaParte({ d, aree, ctx, val, titolo, chiudi, scegli, senza
         {!q && prop.length > 0 && <><p className="sp-lab">Probabilmente</p>{prop.map((x) => riga(x.k, x.ico, x.col, x.t, x.s, x.perche))}</>}
         {ps.length > 0 && <p className="sp-lab">Percorsi</p>}
         {ps.map(({ p, g }) => { const u = ultimoDi(p); return riga(`p:${u.id}`, aree.icona(p.radice.aree[0]), aree.colore(p.radice.aree[0]), nomeDi(p, d),
-          `${g === 'chiuso' ? 'chiuso · riprende' : g === 'continuo' ? 'sempre aperto' : g === 'fermo' ? 'fermo' : 'in corso'} · l’ultimo passo il ${corto(u.data)}`); })}
+          `${g === 'chiuso' ? 'chiuso · riprende' : g === 'continuo' ? 'sempre aperto' : g === 'fermo' ? 'fermo' : 'in corso'} · l’ultimo passo ${ilEv(u)}`); })}
         {cs.length > 0 && <p className="sp-lab">Diagnosi</p>}
         {cs.map((c: Condizione) => riga(`c:${c.id}`, '⚕', 'var(--diagnosi, #E58FA8)', c.nome,
           c.stato === 'risolto' ? `risolta${c.risolta_il ? ` il ${corto(c.risolta_il)}` : ''} · «è tornata»` : `in corso${c.dal ? ` dal ${corto(c.dal)}` : ''}`))}

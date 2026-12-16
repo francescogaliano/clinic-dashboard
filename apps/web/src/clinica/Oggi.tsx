@@ -8,7 +8,7 @@
  * programma, verde = fatto. Niente giudizi sui valori (regola 5).
  */
 import { CartePassata } from './Passata';
-import { CarteDaScrivere } from './DaScrivere';
+import { CarteDaScrivere, nomeDiagnosi } from './DaScrivere';
 import { DomandeMedico } from './QuadroClinico';
 import { FoglioPrenotato, FoglioSapere } from './Impegno';
 import { useMenuCosa } from './MenuCosa';
@@ -16,7 +16,7 @@ import { TondoMedico, areaMedico } from './Medico';
 import { CalendarioMese } from './Mese';
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Farmaco, Impegno } from '@quadro/shared';
-import { TIPI_EVENTO, corto, gg, oggiIso } from './comuni';
+import { TIPI_EVENTO, corto, gg, oggiIso, delEv, ilEv } from './comuni';
 import { azioni } from './dati';
 import { autonomia, comeIl, comeSiPrende, doseAllOra, doseIl, previsteIl, residuo } from './scorte';
 import { titoloDoc } from './Documenti';
@@ -103,7 +103,7 @@ export function Oggi(props: Props) {
       {futuri.map((e) => (
         <button key={e.id} type="button" className="coda-avviso futuro" onClick={() => vai('storia', e.id)}>
           <span aria-hidden="true">⚠</span>
-          <span className="t"><b>{e.tit || TIPI_EVENTO[e.tipo]?.eti} · segnato fatto, ma la data è il {corto(e.data)}</b>
+          <span className="t"><b>{e.tit || TIPI_EVENTO[e.tipo]?.eti} · segnato fatto, ma la data è {ilEv(e)}</b>
             <small>aprilo: se è ancora da fare, spostalo in agenda; se è già fatto, correggi la data</small></span>
           <span className="vai" aria-hidden="true">›</span>
         </button>))}
@@ -153,7 +153,7 @@ function QuadroInCima({ d, aree, vai }: Props) {
     <button type="button" className="og-quadro og-quadro-sfuma" onClick={() => vai('quadro')} aria-label="Apri il quadro clinico">
       {areeQui.length > 0 && <span className="og-q-pal" aria-hidden="true">{areeQui.map((a) => <i key={a.id} style={{ boxShadow: `inset 0 0 0 2px ${a.colore}, 0 0 0 2px var(--panel)` }}>{aree.icona(a.id)}</i>)}</span>}
       <span className="og-q-t"><b>Quadro clinico</b>
-        <small>{inCorso.length ? inCorso.map((p) => p.nome.charAt(0).toLowerCase() + p.nome.slice(1)).join(' · ') : 'nessuna diagnosi registrata · riepilogo per il medico'}</small></span>
+        <small>{inCorso.length ? inCorso.map(nomeDiagnosi).map((x) => x.charAt(0).toLowerCase() + x.slice(1)).join(' · ') : 'nessuna diagnosi registrata · riepilogo per il medico'}</small></span>
       <span aria-hidden="true" className="og-q-vai">›</span>
     </button>
   );
@@ -275,7 +275,7 @@ function Impegno5W({ s, c, cosa, apri }: { s: Impegno; c: Props; cosa: Cosa; apr
   const quando = s.data
     ? <>{cosa.stato === 'ritardo' ? 'Era ' : ''}{lungo(s.data)}{s.ora && ` alle ${s.ora}`}</>
     : s.entro ? <>Da prenotare, entro {lungo(s.entro)}</> : <>Da prenotare</>;
-  const perche = origine ? <>Chiesto da «{origine.tit || TIPI_EVENTO[origine.tipo]?.eti}» del {corto(origine.data)}</>
+  const perche = origine ? <>Chiesto da «{origine.tit || TIPI_EVENTO[origine.tipo]?.eti}» {delEv(origine)}</>
     : per ? <>Serve per «{per.tit}»</> : s.note ? <>{s.note}</> : null;
   return (
     <div className="og-5w">

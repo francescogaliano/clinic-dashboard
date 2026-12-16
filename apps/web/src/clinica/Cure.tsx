@@ -8,10 +8,11 @@ import { useState } from 'react';
 import { PerQualeDiagnosi } from './QuadroClinico';
 import type { Farmaco } from '@quadro/shared';
 import { FoglioBasso } from './Telefono';
-import { TIPI_EVENTO, corto, oggiIso } from './comuni';
+import { TIPI_EVENTO, corto, oggiIso, cortoEv, delEv, ilEv } from './comuni';
 import type { Banda } from './Pannello';
 import { CosaManca, Parte, vaiAParte, type Voce } from './Parti';
 import type { Comuni } from './Quadro';
+import { senzaCome } from './DaScrivere';
 import { azioni } from './dati';
 import { FoglioScalare, StoriaDose } from './Dose';
 import { PercorsoMedicina, togliCambio } from './PercorsoMedicina';
@@ -65,7 +66,7 @@ export function Cure(c: Comuni) {
   const attivi = d.farmaci.filter((f) => !f.sospeso && !(f.fine && f.fine < oggi));
   const sospese = d.farmaci.filter((f) => f.sospeso || (f.fine && f.fine < oggi));
   /* come in Oggi: al bisogno solo se è scritto così */
-  const alBisogno = (f: Farmaco) => { const g = comeIl(f); return g.modo === 'bisogno' || (!g.modo && /bisogno|se serve|all.occorrenza/i.test(g.freq)); };
+  const alBisogno = (f: Farmaco) => { const g = comeIl(f); return !senzaCome(f) && (g.modo === 'bisogno' || (!g.modo && /bisogno|se serve|all.occorrenza/i.test(g.freq))); };
   /* 14/12/2026 (mockup Cu1): le schede di sempre, divise per la diagnosi scelta, con la barra nel tempo */
   const gruppi = new Map<string, Farmaco[]>();
   for (const f of attivi.filter((x) => !alBisogno(x))) {
@@ -174,7 +175,7 @@ function DosiSegnate({ c }: { c: Comuni }) {
 export function bandaFarmaco(f: Farmaco, c: Comuni): { titolo: string; sotto: string; banda: Banda } {
   const aut = autonomia(f, c.d.dosi);
   const chip: NonNullable<Banda['chip']> = f.sospeso ? { t: 'Sospesa', cl: 'chiuso' } : aut !== null && aut <= 7 ? { t: 'Scorta bassa', cl: 'tardi' } : { t: 'In corso', cl: 'ok' };
-  return { titolo: f.nome, sotto: f.sospeso ? `Medicina · sospesa il ${corto(f.sospeso.data)}` : f.dal ? `Medicina · dal ${corto(f.dal)}` : 'Medicina',
+  return { titolo: f.nome, sotto: f.sospeso ? `Medicina · sospesa ${ilEv(f.sospeso)}` : f.dal ? `Medicina · dal ${corto(f.dal)}` : 'Medicina',
     banda: { colore: 'var(--terapia)', icona: '💊', chip, ...(f.aree[0] ? { area: `${c.aree.icona(f.aree[0])} ${c.aree.nome(f.aree[0]).split(',')[0]!}` } : {}) } };
 }
 
@@ -223,14 +224,14 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
       <CosaManca voci={manca} />
 
       {f.sospeso ? (
-        <div className="im-adesso"><small>Sospesa</small><b>Dal {corto(f.sospeso.data)}</b>{f.sospeso.motivo && <span>Motivo: {f.sospeso.motivo}</span>}
+        <div className="im-adesso"><small>Sospesa</small><b>Dal {cortoEv(f.sospeso)}</b>{f.sospeso.motivo && <span>Motivo: {f.sospeso.motivo}</span>}
           {puoScrivere && <button type="button" className="im-btn" onClick={() => void esegui(azioni.riprendi(f.id))}>▶ L’ha ripresa</button>}</div>
       ) : (
         <div className="md-top">
           <section className="md-come">
             <small>Come si prende</small>
             {cur.interrotta ? <b className="md-dose">Interrotta</b> : <b className="md-dose">{cur.dose || '—'}</b>}
-            <span className="md-freq">{cur.interrotta ? cur.testo : f.modo ? comeSiPrende(f, d.farmaci) : cur.freq || (fisso ? '' : 'al bisogno')}</span>
+            <span className="md-freq">{cur.interrotta ? cur.testo : senzaCome(f) ? 'come si prende è da scrivere' : f.modo ? comeSiPrende(f, d.farmaci) : cur.freq || (fisso ? '' : 'al bisogno')}</span>
             {prossima && <span className="md-poi">dal {corto(prossima.dal)}: {prossima.sospesa ? 'pausa' : prossima.dose || prossima.freq}</span>}
             {f.fine && f.fine >= oggiIso() && <span className="md-poi">fine programmata: {corto(f.fine)}</span>}
             <Scalini f={f} />
@@ -297,7 +298,7 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
 
       <Parte ico="🧭" tit="Da dove nasce" col="var(--imaging)" azione={puoScrivere ? ['Cambia', () => modifica('farmaci', f.id)] : null}>
         {origine ? <button type="button" className="md-orig" onClick={() => vai('storia', origine.id)}>
-          <span>{TIPI_EVENTO[origine.tipo]?.icona}</span><span><b>{origine.tit || TIPI_EVENTO[origine.tipo]?.eti}</b><small>{corto(origine.data)}</small></span><em aria-hidden="true">›</em></button>
+          <span>{TIPI_EVENTO[origine.tipo]?.icona}</span><span><b>{origine.tit || TIPI_EVENTO[origine.tipo]?.eti}</b><small>{cortoEv(origine)}</small></span><em aria-hidden="true">›</em></button>
           : <p className="pt-vuoto">Non è indicata la visita in cui è stata prescritta.</p>}
       </Parte>
 
@@ -313,7 +314,7 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
         return <FoglioBasso titolo={x ? `Il cambio del ${corto(x.dal)}` : `${f.nome}: com’era all’inizio`} chiudi={() => setRiga(null)}>
           <div className="ds-corpo">
             <div className="pm-adesso"><small>{x ? (x.dal > oggi ? `programmato dal ${corto(x.dal)}` : x.id === faseIl(f, oggi)?.id ? `vale da ${giorni} giorni: è la cura di adesso` : `è valso dal ${corto(x.dal)}`) : `dal ${f.dal ? corto(f.dal) : 'l’inizio'}`}</small>
-              <b>{[x ? x.dose : f.dose, x ? x.freq : f.freq].filter(Boolean).join(' · ') || '—'}</b>{vis && <span>deciso nella visita «{vis.tit}» del {corto(vis.data)}</span>}</div>
+              <b>{[x ? x.dose : f.dose, x ? x.freq : f.freq].filter(Boolean).join(' · ') || '—'}</b>{vis && <span>deciso nella visita «{vis.tit}» {delEv(vis)}</span>}</div>
             <div className="gd-lista">
               <button type="button" onClick={() => { setRiga(null); setCorreggi({ fase: x }); }}><span className="gd-l-ico" aria-hidden="true">✏️</span><span className="gd-l-t"><b>Correggi</b><small>era scritto male: dose, come si prende{x ? ' o la data' : ''}</small></span><span className="tf-vai" aria-hidden="true">›</span></button>
               {x && <button type="button" onClick={() => { setRiga(null); void togliCambio(c, f, x); }}><span className="gd-l-ico" aria-hidden="true">🗑️</span><span className="gd-l-t"><b>Toglilo</b><small>è stato scritto per sbaglio</small></span><span className="tf-vai" aria-hidden="true">›</span></button>}
@@ -362,7 +363,7 @@ function Scheda({ f, c, aperta, apri, nelPannello, w }: { f: Farmaco; c: Comuni;
   if (f.principio) dl.push(['Principio attivo', f.principio]);
   if (f.dal) dl.push(['Dal', corto(f.dal)]);
   if (fisso) dl.push(['Orari fissi', `${f.orari.join(', ')}${f.sett ? ` · ${f.sett}` : ''}`]);
-  if (origine) dl.push(['Visita di origine', `${corto(origine.data)} — ${origine.tit}`]);
+  if (origine) dl.push(['Visita di origine', `${cortoEv(origine)} — ${origine.tit}`]);
   if (f.trattamento) dl.push(['Gruppo di cura', f.trattamento]);
   if (f.fine) dl.push(['Fine programmata', corto(f.fine)]);
   const pct = aut === null ? 100 : Math.max(4, Math.min(100, Math.round((aut / 30) * 100)));
@@ -390,7 +391,7 @@ function Scheda({ f, c, aperta, apri, nelPannello, w }: { f: Farmaco; c: Comuni;
               ))}
             </div>
           )}
-          {f.sospeso ? <p style={{ fontSize: 13, color: 'var(--ink-3)', marginBottom: 10 }}>Sospesa il {corto(f.sospeso.data)}{f.sospeso.motivo && ` · Motivo: ${f.sospeso.motivo}`}</p>
+          {f.sospeso ? <p style={{ fontSize: 13, color: 'var(--ink-3)', marginBottom: 10 }}>Sospesa {ilEv(f.sospeso)}{f.sospeso.motivo && ` · Motivo: ${f.sospeso.motivo}`}</p>
             : r !== null && (
               <div style={{ marginBottom: 12 }}>
                 <div className="bar"><i className={bassa ? 'bad' : aut !== null && aut <= 14 ? 'warn' : ''} style={{ width: `${pct}%` }} /></div>

@@ -7,7 +7,7 @@ import { azioni } from './dati';
 import { useMemo, useState } from 'react';
 import { z } from 'zod';
 import { chiama, messaggio, post } from '../api';
-import { TIPI_EVENTO, corto, mappaAree, oggiIso } from './comuni';
+import { TIPI_EVENTO, mappaAree, oggiIso, cortoEv } from './comuni';
 import { Scelte, Testo } from './Guidato';
 import type { Props } from './Modulo';
 import { Info } from './Parti';
@@ -77,13 +77,13 @@ export function DiagnosiGuidata({ richiesta, d, personaId, chiudi, salvato, apri
 
         <section className="dg-sez"><h3><i>2</i>Chi l’ha detta?</h3>
           <Scelte nome="Dove è emersa" val={origine} scegli={(k) => { setOrigine(origine === k ? '' : k); if (quando === 'visita' && origine === k) setQuando(''); }}
-            opz={[...(daEv ? [daEv] : []), ...visite.filter((e) => e.id !== daEv?.id)].slice(0, 5).map((e) => ({ k: e.id, t: e.tit || TIPI_EVENTO[e.tipo]?.eti || '', s: `${TIPI_EVENTO[e.tipo]?.eti} · ${corto(e.data)}${e.id === daEv?.id ? ' · da qui' : ''}` }))} />
+            opz={[...(daEv ? [daEv] : []), ...visite.filter((e) => e.id !== daEv?.id)].slice(0, 5).map((e) => ({ k: e.id, t: e.tit || TIPI_EVENTO[e.tipo]?.eti || '', s: `${TIPI_EVENTO[e.tipo]?.eti} · ${cortoEv(e)}${e.id === daEv?.id ? ' · da qui' : ''}` }))} />
           <p className="gd-sotto">Si collega a quella visita o a quel referto. Se era già nota da prima, lascia vuoto.</p>
         </section>
 
         <section className="dg-sez"><h3><i>3</i>Da quando?</h3>
           <Scelte nome="Da quando" val={quando} scegli={(k) => setQuando(quando === k ? '' : k)}
-            opz={[...(evOrigine ? [{ k: 'visita', t: `Da quella visita`, s: corto(evOrigine.data) }] : []), { k: 'data', t: 'Da prima: so la data' }, { k: '', t: 'Non lo so' }]} />
+            opz={[...(evOrigine ? [{ k: 'visita', t: `Da quella visita`, s: cortoEv(evOrigine) }] : []), { k: 'data', t: 'Da prima: so la data' }, { k: '', t: 'Non lo so' }]} />
           {quando === 'data' && <Testo eti="Da quando" tipo="date" val={dal} metti={setDal} />}
         </section>
 

@@ -21,7 +21,7 @@ import { richiediUtente } from './accesso';
 import { nuovoId, sha256 } from './cripto';
 import { NON_TROVATO, accessoPersona, leggiJson, limiteJson, oggiRoma, primoErrore, type Accesso } from './comuni';
 import { registra, voceRegistro } from './registro';
-import { caricaEventi, inserisciEvento, verificaEvento } from './eventi';
+import { caricaEventi, giornoPerOrdine, inserisciEvento, verificaEvento } from './eventi';
 import { caricaImpegni, inserisciImpegno, istruzioniFatto, nomeDelPercorso, riferimenti, verificaChiusura } from './agenda';
 import { DOPPIA_FASE, ERRORE_MODO, caricaFarmaci, erroreModo, inserisciFarmaco, inserisciFase } from './farmaci';
 import { caricaCondizioni, inserisciCondizione, inserisciMedico, istruzioniTornata } from './schede';
@@ -245,6 +245,7 @@ async function prepara(db: D1Database, P: string, v: ReturnType<typeof NuovaVisi
     if (fase.come?.dopo_id === x.farmaco_id) throw new Rifiuto('Medicina collegata non valida');
     await tuttiSuoi(db, P, 'medici', esistenti([fase.deciso_da]), 'Medico non valido');
     await tuttiSuoi(db, P, 'farmaci', esistenti([fase.come?.dopo_id ?? null]), 'Medicina collegata non valida');
+    if (x.unita) lista.push(db.prepare('UPDATE farmaci SET unita = ? WHERE id = ?').bind(x.unita, x.farmaco_id));
     const id = nuovoId('fs');
     lista.push(inserisciFase(db, x.farmaco_id, id, fase));
     registro.push({ azione: 'creazione', risorsa: 'fasi/' + id });
@@ -298,6 +299,29 @@ async function prepara(db: D1Database, P: string, v: ReturnType<typeof NuovaVisi
     if (x.data) lista.push(...(['prenotazione', 'impegnativa', 'ticket'] as const).map((k) => istruzioneSpunta(db, { scadenzaId: x.id }, k, null)));
     else lista.push(db.prepare("UPDATE passaggi SET stato = 'da_fare', fatto_il = NULL WHERE scadenza_id = ? AND chiave = 'prenotazione'").bind(x.id));
     registro.push({ azione: 'modifica', risorsa: 'agenda/' + x.id, dettaglio: { spostato: true } });
+  }
+
+  await tuttiSuoi(db, P, 'scadenze', v.agenda.prepara.map((x) => x.id), 'Impegno non valido');
+  for (const x of v.agenda.prepara) {
+    if (!x.per_id.startsWith('n:')) throw new Rifiuto('Da qui si prepara solo una cosa nuova');
+    lista.push(db.prepare('UPDATE scadenze SET per_id = ? WHERE id = ?').bind(rif('impegno', x.per_id), x.id));
+    registro.push({ azione: 'modifica', risorsa: 'agenda/' + x.id });
+  }
+
+  /* ---- il passo in mezzo: ciò che veniva dopo ora nasce da questa visita. Solo cose che nascevano da dove nasce lei,
+     e mai più vecchie di lei: così non si chiude nessun giro */
+  const daDove = new Set([ev.origine_id, ...ev.anche_da].filter(Boolean));
+  const giornoVisita = giornoPerOrdine(ev);
+  for (const [tabella, ids] of [['eventi', v.poi.eventi], ['scadenze', v.poi.impegni]] as const) {
+    await tuttiSuoi(db, P, tabella, ids, 'Passo non valido');
+    for (const id of new Set(ids)) {
+      const r = await db.prepare(`SELECT origine_id, data, tit FROM ${tabella} WHERE id = ?`).bind(id).first<{ origine_id: string | null; data: string | null; tit: string }>();
+      if (!r?.origine_id || !daDove.has(r.origine_id)) throw new Rifiuto(`«${r?.tit ?? ''}» non viene dallo stesso passo: da qui non si può spostare`);
+      if (tabella === 'eventi' && (r.data ?? '') < (ev.data_precisa === 'mese' ? ev.data : giornoVisita)) throw new Rifiuto(`«${r.tit}» è di prima: non può nascere da questa visita`);
+      if (v.chiude.includes(id)) throw new Rifiuto('La stessa cosa non si può chiudere e far nascere da qui');
+      lista.push(db.prepare(`UPDATE ${tabella} SET origine_id = ? WHERE id = ?`).bind(eventoId, id));
+      registro.push({ azione: 'modifica', risorsa: `${tabella === 'eventi' ? 'eventi' : 'agenda'}/${id}`, dettaglio: { nasce_da: eventoId } });
+    }
   }
 
   /* ---- domande: con la risposta, o ancora aperte */

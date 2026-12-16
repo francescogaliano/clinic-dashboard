@@ -1202,7 +1202,8 @@ export const NuovaVisita = z.object({
   }).default({ nuove: [], nominate: [], tornate: [] }),
   medicine: z.object({
     nuove: z.array(z.object({ k: K, farmaco: NuovoFarmaco.omit(SENZA_ORIGINE) })).max(40).default([]),
-    cambi: z.array(z.object({ farmaco_id: Id60, fase: NuovaFase.omit(SENZA_ORIGINE) })).max(40).default([]),
+    /** `unita`: in cosa si conta, se con il cambio si è scritta o corretta */
+    cambi: z.array(z.object({ farmaco_id: Id60, unita: Testo(40).optional(), fase: NuovaFase.omit(SENZA_ORIGINE) })).max(40).default([]),
     smesse: z.array(z.object({ farmaco_id: Id60, data: DataIso, motivo: Testo(300).default('') })).max(40).default([]),
   }).default({ nuove: [], cambi: [], smesse: [] }),
   da_fare: z.array(z.object({ k: K, impegno: ImpegnoNuovo })).max(40).default([]),
@@ -1210,7 +1211,11 @@ export const NuovaVisita = z.object({
     non_si_fa: z.array(z.object({ id: Id60, motivo: z.enum(MOTIVI_NON_SI_FA), nota: Testo(2000).default('') })).max(40).default([]),
     sposta: z.array(z.object({ id: Id60, data: DataIso.nullable(), entro: DataIso.nullable(), ora: CampiImpegno.shape.ora.default('') })
       .refine((m) => !(m.data && m.entro), MSG_DATE)).max(40).default([]),
-  }).default({ non_si_fa: [], sposta: [] }),
+    /** una cosa già in agenda che ne prepara una nuova («il controllo, dopo l'holter») */
+    prepara: z.array(z.object({ id: Id60, per_id: Id60 })).max(40).default([]),
+  }).default({ non_si_fa: [], sposta: [], prepara: [] }),
+  /** un passo in mezzo: ciò che veniva dopo e che, lo dice chi scrive, nasce da questa visita e non da quella di prima */
+  poi: z.object({ eventi: z.array(Id60).max(40).default([]), impegni: z.array(Id60).max(40).default([]) }).default({ eventi: [], impegni: [] }),
 });
 export type NuovaVisita = z.input<typeof NuovaVisita>;
 export const VisitaSalvata = z.object({

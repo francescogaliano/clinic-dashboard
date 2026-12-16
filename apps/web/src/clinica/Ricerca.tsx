@@ -4,7 +4,7 @@
  */
 import { titoloDoc } from './Documenti';
 import { normalizzaNome } from '@quadro/shared';
-import { corto, oggiIso } from './comuni';
+import { corto, oggiIso, cortoEv } from './comuni';
 import { doseIl } from './scorte';
 import type { Comuni } from './Quadro';
 
@@ -12,8 +12,8 @@ export function Ricerca({ d, vai, testo }: Comuni & { testo: string }) {
   const q = normalizzaNome(testo);
   const c = (...t: (string | null | undefined)[]) => normalizzaNome(t.filter(Boolean).join(' ')).includes(q);
   const gruppi: [string, { id: string; tit: string; sotto: string; dove: string }[]][] = [
-    ['Eventi e referti', d.eventi.filter((e) => c(e.tit, e.testo, e.dove, e.chi, e.disciplina)).map((e) => ({ id: e.id, tit: e.tit, sotto: `${corto(e.data)}${e.dove ? ` · ${e.dove}` : ''}`, dove: 'storia' }))],
-    ['Agenda', d.agenda.filter((s) => c(s.tit, s.note, s.dove, s.chi, s.porta)).map((s) => ({ id: s.id, tit: s.tit, sotto: s.data ? corto(s.data) : 'da prenotare', dove: 'agenda' }))],
+    ['Eventi e referti', d.eventi.filter((e) => c(e.tit, e.testo, e.dove, e.chi, e.disciplina)).map((e) => ({ id: e.id, tit: e.tit, sotto: `${cortoEv(e)}${e.dove ? ` · ${e.dove}` : ''}`, dove: 'storia' }))],
+    ['Agenda', d.agenda.filter((s) => c(s.tit, s.note, s.dove, s.chi, s.porta)).map((s) => ({ id: s.id, tit: s.tit, sotto: s.data ? cortoEv(s) : 'da prenotare', dove: 'agenda' }))],
     ['Medicine', d.farmaci.filter((f) => c(f.nome, f.principio, f.perche)).map((f) => ({ id: f.id, tit: f.nome, sotto: (() => { const x = doseIl(f, oggiIso()); return [x.dose, x.freq].filter(Boolean).join(' · '); })() /* la dose di oggi, non quella di partenza (B29) */, dove: 'cure' }))],
     ['Valori', d.analiti.filter((a) => a.misure > 0 && c(a.nome, a.comune, ...a.alias)).map((a) => ({ id: a.aree[0] ?? '', tit: a.comune || a.nome, sotto: `${a.misure} misure`, dove: 'valori' }))],
     ['Diagnosi', d.condizioni.filter((p) => c(p.nome, p.note)).map((p) => ({ id: p.id, tit: p.nome, sotto: p.stato, dove: 'oggi' }))],

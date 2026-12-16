@@ -2914,3 +2914,77 @@ button.dc-r{cursor:pointer}
 .im .pt-testa{background:none !important; padding:0 0 6px !important}
 .im .pt-testa h3{font:600 11.5px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-3)}
 .im .pt-i{display:none}
+
+/* ---------- 16/12/2026: raccontare una visita (canvas PV0–PV17) ---------- */
+.pv{display:flex; flex-direction:column; flex:1 0 auto}
+.ov .mhead.pv-testa{display:flex; align-items:center; gap:12px}
+.pv-pal{flex:none; width:40px; height:40px; box-sizing:border-box; border-radius:50%; border:2px solid var(--visita); display:flex; align-items:center; justify-content:center; font-size:18px}
+.pv-testa .pv-tt{flex:1; min-width:0}
+.ov .mhead.pv-testa h2{margin:0; font:500 22px/1.2 Newsreader, Georgia, serif; outline:none}
+.pv-testa small{display:block; font-size:13px; color:var(--ink-2)}
+.ov .pv .pv-corpo{display:flex; flex-direction:column; gap:12px; padding:12px 14px 14px; flex:1 0 auto}
+.pv-barra > div{display:flex; gap:3px}
+.pv-barra i{flex:1; height:5px; border-radius:3px; background:var(--line)}
+.pv-barra i.fatto{background:var(--visita)}
+.pv-barra i.oro{background:none; box-shadow:inset 0 0 0 1px var(--terapia)}
+.pv-barra i.oro.fatto{background:var(--terapia)}
+.pv-barra p{display:flex; justify-content:space-between; gap:8px; margin:7px 0 0; font-size:12.5px}
+.pv-barra p span{color:var(--ink-3); white-space:nowrap}
+.pv-frase{padding:12px 14px; border-radius:14px; font-size:15px; line-height:1.4; background:color-mix(in srgb, var(--visita) 13%, var(--paper)); border:1px solid color-mix(in srgb, var(--visita) 50%, transparent)}
+.pv-frase small{display:block; margin-bottom:4px; font-size:11px; letter-spacing:.06em; text-transform:uppercase; font-weight:600; color:var(--visita)}
+.pv-eti{margin:2px 4px 7px; font-size:11px; letter-spacing:.06em; text-transform:uppercase; font-weight:600; color:var(--ink-3)}
+.pv-sez{display:flex; flex-direction:column}
+.pv-sez > div + div{margin-top:12px}
+.pv-l{border-radius:16px; border:1px solid var(--line); background:var(--panel); padding:4px; display:flex; flex-direction:column}
+.pv-r{position:relative; display:flex; align-items:center; gap:12px; width:100%; min-height:58px; padding:7px 12px; text-align:left; border-radius:12px; border:2px solid transparent; color:var(--ink); background:none}
+.pv-r + .pv-r:not(.on)::before{content:''; position:absolute; left:10px; right:10px; top:-2px; height:1px; background:var(--line-soft, var(--line))}
+.pv-r.on + .pv-r::before{display:none}
+.pv-r.on{border-color:var(--visita); background:color-mix(in srgb, var(--visita) 13%, var(--panel))}
+.pv-ico{flex:none; width:34px; height:34px; box-sizing:border-box; border-radius:50%; border:2px solid var(--visita); background:var(--paper); display:flex; align-items:center; justify-content:center; font-size:15px}
+.pv-ico.nuda{border:0; background:none; width:24px; font-size:18px}
+.pv-t{flex:1; min-width:0; display:flex; flex-direction:column}
+.pv-t b{font-size:15px; font-weight:600; line-height:1.35; overflow-wrap:anywhere}
+.pv-t small{font-size:12.5px; line-height:1.4; color:var(--ink-2); overflow-wrap:anywhere}
+.pv-r > i{flex:none; min-width:22px; height:22px; display:flex; align-items:center; justify-content:center; font-style:normal; font-size:17px; color:var(--ink-3)}
+.pv-l.multi .pv-r > i, .pv-r.on > i{box-sizing:border-box; width:22px; border-radius:50%; font-size:12px; font-weight:700}
+.pv-l.multi .pv-r:not(.on) > i{border:2px solid var(--line)}
+.pv-r.on > i{background:var(--visita); color:var(--paper)}
+.pv-r em{flex:none; font-style:normal; font-size:13px; color:var(--visita)}
+.pv-r em.ok{color:var(--esame); font-weight:600}
+.pv-r em.manca{color:var(--terapia); font-weight:600}
+.pv-agg{color:var(--visita)}
+.pv-agg .pv-t b{font-weight:600}
+.pv-nota{margin:0 4px; font-size:13px; line-height:1.45; color:var(--ink-2)}
+.pv-dentro{padding:8px 10px 10px; display:flex; flex-direction:column; gap:10px}
+.pv-l .gd-campo, .pv-corpo .gd-campo{margin:0}
+.pv-cerca{width:100%; box-sizing:border-box; min-height:48px; padding:0 14px; border-radius:14px; border:1px solid var(--line); background:var(--paper); color:var(--ink); font:inherit; font-size:16px}
+.ov .mfoot.pv-piede{display:flex; flex-direction:column; align-items:stretch; gap:4px}
+.pv-avanti{min-height:52px; border-radius:14px; border:0; background:var(--ink); color:var(--paper); font:inherit; font-size:16px; font-weight:700}
+.pv-avanti.salta{background:none; border:1px solid var(--line); color:var(--ink)}
+.pv-avanti:disabled{opacity:.5}
+.pv-sotto{display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:13px; color:var(--ink-3)}
+.pv-sotto button, .pv-basta{min-height:44px; background:none; border:0; padding:0 2px; font:inherit; font-size:13.5px; color:var(--visita); text-align:left}
+.pv-linea{border-radius:16px; border:1px solid var(--line); background:var(--panel); padding:12px 10px 8px}
+.pv-linea .pv-eti{color:var(--visita)}
+.pv-linea ol{list-style:none; margin:0; padding:0}
+.pv-linea li > *{position:relative; display:flex; align-items:center; width:100%; box-sizing:border-box; min-height:52px; padding:6px 8px 6px 0; text-align:left; background:none; border:0; color:var(--ink); border-radius:12px}
+.pv-linea li.on > *{background:color-mix(in srgb, var(--visita) 14%, transparent)}
+.pv-linea .pv-t b{font-size:14.5px; font-weight:500}
+.pv-linea .questa .pv-t b{font-weight:700}
+.pv-linea u{display:inline-block; text-decoration:none; margin-left:6px; padding:1px 6px; border-radius:6px; border:1px solid var(--terapia); color:var(--terapia); font-size:10px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; vertical-align:1px; white-space:nowrap}
+.pv-linea small.oro{color:var(--terapia)}
+.pv-linea .palla{position:absolute; z-index:1; top:50%; width:14px; height:14px; margin-top:-7px; box-sizing:border-box; border-radius:50%; background:var(--visita)}
+.pv-linea .palla.questa{background:var(--panel); border:4px solid var(--terapia); width:18px; height:18px; margin:-9px 0 0 -2px}
+.pv-linea .palla.nasce{background:var(--panel); border:2px dashed var(--terapia)}
+.pv-linea .pv-bin{position:absolute; top:50%; bottom:0; width:2px; background:var(--visita)}
+.pv-linea .pv-bin.su{top:0; bottom:50%}
+.pv-linea .pv-bin.tratt{top:0; width:0; background:none; border-left:2px dashed var(--terapia)}
+.pv-linea .gomito{position:absolute; top:0; height:50%; width:20px; box-sizing:border-box; border-left:2px dashed var(--terapia); border-bottom:2px dashed var(--terapia); border-bottom-left-radius:10px}
+.pv-linea button > i{flex:none; width:26px; height:26px; box-sizing:border-box; border-radius:50%; border:2px solid var(--line); display:flex; align-items:center; justify-content:center; font-style:normal; font-size:13px; font-weight:700}
+.pv-linea .on button > i{background:var(--visita); border-color:var(--visita); color:var(--paper)}
+.pv-err{margin:0 0 6px; padding:10px 12px; border-radius:12px; border:1px solid var(--male); color:var(--ink); font-size:14px}
+.ml-fumetto:has(.ml-f-dopo){flex-wrap:wrap}
+.ml-f-dopo{flex:1 0 100%; min-height:44px; margin:2px 0 -6px; border:0; border-top:1px solid var(--line-soft, var(--line)); background:none; color:var(--visita); font:inherit; font-size:14px; font-weight:600; text-align:left}
+.pv-domanda{margin:2px 4px 9px; font-size:15px; line-height:1.4}
+.pv-domanda b{font-weight:700; white-space:nowrap}
+.qc-detta{font-style:normal; font-weight:700; color:var(--terapia)}

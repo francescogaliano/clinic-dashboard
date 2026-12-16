@@ -8,7 +8,7 @@
 import type { Comuni } from './Quadro';
 import type { Dati } from './dati';
 import { percorsi, percorsoDi, type Percorso } from './Percorsi';
-import { TIPI_EVENTO, corto, gg, oggiIso, isoLocale } from './comuni';
+import { TIPI_EVENTO, corto, gg, oggiIso, isoLocale, cortoEv } from './comuni';
 import { useState, type CSSProperties } from 'react';
 import type { Evento } from '@quadro/shared';
 import { coseASe } from './Cammino';
@@ -58,8 +58,8 @@ export function Binario({ voci, dal, fino }: { voci: Voce[]; dal: string; fino?:
   return (
     <span className="dia-bin" aria-label={`Diario: ${voci.length} voci`}>
       {voci.map((v) => (
-        <button key={v.k} type="button" className={`dia-s ${v.tipo}`} style={{ left: `${pos(v.data)}%` }} title={`${corto(v.data)} · ${v.tit}`}
-          aria-label={`${corto(v.data)}: ${v.tit}`} onClick={(e) => { e.stopPropagation(); v.vai(); }}>{v.ico}</button>
+        <button key={v.k} type="button" className={`dia-s ${v.tipo}`} style={{ left: `${pos(v.data)}%` }} title={`${cortoEv(v)} · ${v.tit}`}
+          aria-label={`${cortoEv(v)}: ${v.tit}`} onClick={(e) => { e.stopPropagation(); v.vai(); }}>{v.ico}</button>
       ))}
     </span>
   );
@@ -76,7 +76,7 @@ export function DiarioElenco({ voci, dal, titolo = 'Diario' }: { voci: Voce[]; d
       {[...voci].reverse().map((v) => (
         <button type="button" key={v.k} className="tf-riga dia-v" onClick={v.vai}>
           <span className={`tf-ico dia-i ${v.tipo}`} aria-hidden="true">{v.ico}</span>
-          <span className="tf-t"><b>{v.tit}</b><small>{v.tipo === 'episodio' ? 'episodio' : 'terapia'} · {corto(v.data)}</small></span><span className="tf-vai" aria-hidden="true">›</span>
+          <span className="tf-t"><b>{v.tit}</b><small>{v.tipo === 'episodio' ? 'episodio' : 'terapia'} · {cortoEv(v)}</small></span><span className="tf-vai" aria-hidden="true">›</span>
         </button>
       ))}
     </section>
@@ -105,7 +105,7 @@ export function DiarioPagina({ c }: { c: Comuni }) {
         <div key={e.id} className="tf-riga dia-voce" style={{ ['--c' as string]: TIPI_EVENTO[e.tipo]?.colore } as CSSProperties}>
           <button type="button" className="dia-apri" onClick={() => c.vai('storia', e.id)}>
             <span className="tf-ico" aria-hidden="true">{TIPI_EVENTO[e.tipo]?.icona}</span>
-            <span className="tf-t"><b>{e.tit || TIPI_EVENTO[e.tipo]?.eti}</b><small>{[TIPI_EVENTO[e.tipo]?.eti.toLowerCase(), corto(e.data), e.aree[0] ? `${c.aree.icona(e.aree[0])} ${c.aree.nome(e.aree[0]).split(',')[0]!.toLowerCase()}` : null].filter(Boolean).join(' · ')}</small></span></button>
+            <span className="tf-t"><b>{e.tit || TIPI_EVENTO[e.tipo]?.eti}</b><small>{[TIPI_EVENTO[e.tipo]?.eti.toLowerCase(), cortoEv(e), e.aree[0] ? `${c.aree.icona(e.aree[0])} ${c.aree.nome(e.aree[0]).split(',')[0]!.toLowerCase()}` : null].filter(Boolean).join(' · ')}</small></span></button>
           {c.puoScrivere && <button type="button" className="tf-link dia-collega" onClick={() => setCollega(e)}>collega</button>}
         </div>))}
     </section>)}

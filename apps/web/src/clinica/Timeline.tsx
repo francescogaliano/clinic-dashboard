@@ -7,7 +7,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import type { Evento, Impegno } from '@quadro/shared';
-import { TIPI_EVENTO, corto, fraQuanto, gg, giorno, oggiIso, isoLocale } from './comuni';
+import { TIPI_EVENTO, fraQuanto, gg, giorno, oggiIso, isoLocale, cortoEv } from './comuni';
 import type { Comuni } from './Quadro';
 import { prossimaMossa } from './Passaggi';
 import { Data } from './Telefono';
@@ -36,7 +36,7 @@ export function Filo({ c, area }: { c: Comuni; area: string }) {
         {altri.length > 0 && <div className="fpila">
           {altri.slice(0, 4).map((s) => (
             <button key={s.id} className="fmini" onClick={() => vai('agenda', s.id)}>
-              <span className="q">{corto(s.data)} · {TIPI_EVENTO[s.tipo]?.eti.toLowerCase() ?? 'impegno'}</span><b>{s.tit}</b>
+              <span className="q">{cortoEv(s)} · {TIPI_EVENTO[s.tipo]?.eti.toLowerCase() ?? 'impegno'}</span><b>{s.tit}</b>
             </button>
           ))}
           {altri.length > 4 && <button className="fmini piu" onClick={() => vai('agenda')}>+{altri.length - 4} in agenda</button>}
@@ -116,7 +116,7 @@ function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
   return (
     <button className="fev" onClick={() => vai('storia', e.id)}>
       <span className="fnodo" style={{ background: t.colore }} aria-hidden="true">{t.icona}</span>
-      <span className="q"><span className="tp" style={{ color: t.colore }}>{t.eti}</span>{corto(e.data)}{e.dove && ` · ${e.dove}`}</span>
+      <span className="q"><span className="tp" style={{ color: t.colore }}>{t.eti}</span>{cortoEv(e)}{e.dove && ` · ${e.dove}`}</span>
       <b>{e.tit || t.eti}</b>
       {(e.aree.length > 0 || valori > 0 || docs > 0) && <span className="fchips">
         {e.aree.slice(0, 2).map((a) => <span key={a} className="fchip a" style={{ ['--c' as string]: aree.colore(a) }}>{aree.icona(a)} {aree.nome(a)}</span>)}
@@ -134,7 +134,7 @@ function SchedaImpegno({ s, c }: { s: Impegno; c: Comuni }) {
   return (
     <button className="fev fut" onClick={() => vai('agenda', s.id)} style={{ ['--t' as string]: t.colore }}>
       <span className="fnodo" aria-hidden="true">{t.icona}</span>
-      <span className="q"><span className="tp" style={{ color: t.colore }}>{t.eti}</span>{corto(s.data)}{s.ora && ` · ore ${s.ora}`} · {fraQuanto(s.data)}</span>
+      <span className="q"><span className="tp" style={{ color: t.colore }}>{t.eti}</span>{cortoEv(s)}{s.ora && ` · ore ${s.ora}`} · {fraQuanto(s.data)}</span>
       <b>{s.tit}</b>
       {(s.dove || s.porta) && <span className="s">{[s.dove, s.porta && `porta: ${s.porta}`].filter(Boolean).join(' · ')}</span>}
       <span className="fchips">
@@ -237,7 +237,7 @@ export function Corsie({ c, area, anno }: { c: Comuni; area: string; anno: boole
             <div key={cs.k || 'senza'} className="corsia" style={{ height: h, ['--c' as string]: col }}>
               <div className="corsia-testa"><div className="corsia-nome"><span>{cs.k ? aree.icona(cs.k) : '•'}</span><b>{cs.k ? aree.nome(cs.k).split(',')[0] : 'Senza area'}</b><small>{conta(cs.k)}</small></div></div>
               {cs.pill.map((p) => (
-                <button key={p.id} className={`pill${p.fut ? ' fut' : ''}`} title={`${corto(p.data)} · ${p.tit}`}
+                <button key={p.id} className={`pill${p.fut ? ' fut' : ''}`} title={`${cortoEv(p)} · ${p.tit}`}
                   style={{ left: p.x, top: SU + p.riga * 30, ['--p' as string]: p.col }} onClick={() => vai(p.dove, p.id)}>
                   <i />{p.tit}
                 </button>
@@ -251,7 +251,7 @@ export function Corsie({ c, area, anno }: { c: Comuni; area: string; anno: boole
                   <div className="ce-testa"><b>{giorno(`${g.m}-01`)!.toLocaleDateString('it-IT', { month: 'long', year: 'numeric' })}</b><button className="icon" onClick={() => setElenco(null)}>✕</button></div>
                   {g.tutti.map((p) => (
                     <button key={p.id} className="ce-voce" onClick={() => { setElenco(null); vai(p.dove, p.id); }}>
-                      <i style={{ background: p.fut ? 'transparent' : p.col, borderColor: p.col }} /><span>{corto(p.data)}</span><b>{p.tit}</b>
+                      <i style={{ background: p.fut ? 'transparent' : p.col, borderColor: p.col }} /><span>{cortoEv(p)}</span><b>{p.tit}</b>
                     </button>
                   ))}
                 </div>

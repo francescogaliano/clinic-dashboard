@@ -6,7 +6,7 @@
  */
 import { useState, type CSSProperties } from 'react';
 import type { Impegno } from '@quadro/shared';
-import { TIPI_EVENTO, corto, oggiIso } from './comuni';
+import { TIPI_EVENTO, corto, oggiIso, cortoEv, delEv, ilEv } from './comuni';
 import { azioni } from './dati';
 import { messaggio } from '../api';
 import type { Comuni } from './Quadro';
@@ -73,7 +73,7 @@ export function FoglioNonSiFa({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi:
         </div>
         <label className="ns-campo"><span>Con parole tue (se vuoi)</span>
           <textarea rows={2} value={nota} onChange={(e) => setNota(e.target.value)} placeholder="per esempio: chiesto due volte, l’hanno perso" /></label>
-        <p className="ns-nota">{motivo === 'referto_perso' && esame ? `Anche «${nomeEsame}» del ${corto(esame.data)} diventa «referto che non arriverà». ` : ''}Resta nello storico, barrato, e si può rimettere da fare.</p>
+        <p className="ns-nota">{motivo === 'referto_perso' && esame ? `Anche «${nomeEsame}» ${delEv(esame)} diventa «referto che non arriverà». ` : ''}Resta nello storico, barrato, e si può rimettere da fare.</p>
         {errore && <p className="im-err" role="alert">{errore}</p>}
         <button type="button" className="ns-salva" disabled={invio || !motivo} onClick={() => void salva()}>{invio ? 'Salvo…' : 'Segna «non si farà»'}</button>
       </div>
@@ -90,10 +90,10 @@ export function SchedaNonSiFa({ s, c }: { s: Impegno; c: Comuni }) {
       <section className="ns-card">
         <div className="ns-testa"><span aria-hidden="true">⊘</span><b>Non si farà</b><small>segnato il {corto(s.non_si_fa!)}</small></div>
         <p className="ns-motivo">{MOTIVO_ETI[s.non_si_fa_motivo] ?? 'Non si farà'}{s.non_si_fa_nota && <> · «{s.non_si_fa_nota}»</>}</p>
-        <p className="ns-nota">Non compare più in Oggi né fra le cose da fare. Prima era {s.data ? `prenotato il ${corto(s.data)}` : s.entro ? `da prenotare entro il ${corto(s.entro)}` : 'da fare'}.</p>
+        <p className="ns-nota">Non compare più in Oggi né fra le cose da fare. Prima era {s.data ? `prenotato ${ilEv(s)}` : s.entro ? `da prenotare entro il ${corto(s.entro)}` : 'da fare'}.</p>
         {c.puoScrivere && <button type="button" className="ns-salva" onClick={() => void c.esegui(azioni.siFa(s.id))}>↩ Rimettilo da fare</button>}
       </section>
-      {origine && <button type="button" className="ns-orig" onClick={() => c.vai('storia', origine.id)}>Nasce da «{origine.tit || TIPI_EVENTO[origine.tipo]?.eti}», {corto(origine.data)} ›</button>}
+      {origine && <button type="button" className="ns-orig" onClick={() => c.vai('storia', origine.id)}>Nasce da «{origine.tit || TIPI_EVENTO[origine.tipo]?.eti}», {cortoEv(origine)} ›</button>}
       {c.puoScrivere && <button type="button" className="tf-link im-tutto" onClick={() => c.modifica('agenda', s.id)}>Inserito per errore? Apri il modulo completo per eliminarlo</button>}
     </div>
   );

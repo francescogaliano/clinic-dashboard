@@ -9,7 +9,7 @@ import { useMemo, useState, type CSSProperties } from 'react';
 import type { Evento, Impegno } from '@quadro/shared';
 import { z } from 'zod';
 import { chiama, messaggio, post } from '../api';
-import { TIPI_EVENTO, corto, type Aree } from './comuni';
+import { TIPI_EVENTO, corto, type Aree, cortoEv, ilEv } from './comuni';
 import type { Dati } from './dati';
 import { SceltaMedico } from './Medico';
 import { nomeDi, percorsi, type Percorso } from './Percorsi';
@@ -43,10 +43,10 @@ const chiDi = (e: { medico_id?: string | null; chi?: string }, d: Dati) => (e.me
 /** Un passo che si può mostrare: un evento o un impegno. */
 export type Voce = { k: string; tit: string; data: string; tipo: string; sotto: string; ev?: Evento; s?: Impegno };
 function voceEv(e: Evento, d: Dati): Voce {
-  return { k: e.id, tit: e.tit, data: e.data, tipo: e.tipo, ev: e, sotto: [TIPI_EVENTO[e.tipo]?.eti.toLowerCase(), corto(e.data), chiDi(e, d)].filter(Boolean).join(' · ') };
+  return { k: e.id, tit: e.tit, data: e.data, tipo: e.tipo, ev: e, sotto: [TIPI_EVENTO[e.tipo]?.eti.toLowerCase(), cortoEv(e), chiDi(e, d)].filter(Boolean).join(' · ') };
 }
 function voceIm(s: Impegno, d: Dati): Voce {
-  const q = s.data ? `il ${corto(s.data)}` : s.entro ? `entro il ${corto(s.entro)}` : 'da prenotare';
+  const q = s.data ? `${ilEv(s)}` : s.entro ? `entro il ${corto(s.entro)}` : 'da prenotare';
   return { k: `s:${s.id}`, tit: s.tit, data: s.data || s.entro || '9999-12-31', tipo: s.tipo, s,
     sotto: [`in agenda · ${TIPI_EVENTO[s.tipo]?.eti.toLowerCase() ?? ''}`, q, s.fatto ? 'fatto' : '', chiDi({ medico_id: s.medico_id ?? null }, d)].filter(Boolean).join(' · ') };
 }
@@ -176,7 +176,7 @@ export function FoglioPasso({ d, aree, ctx, val, titolo, chiudi, scegli, conferm
           <button type="button" className={`sp-voce nessuna${scelto === null ? ' on' : ''}`} onClick={() => setScelto(null)}>
             <span className="sp-t"><b>{ctx.nessuna ?? 'Non lo so / nessuna'}</b><small>resta senza: si può dire dopo</small></span><i aria-hidden="true">{scelto === null ? '✓' : ''}</i></button>
         </>}
-        <button type="button" className="ds-salva" onClick={() => scegli(scelto)}>{conferma ? conferma(sc) : sc ? `Va bene: ${sc.tit}${sc.ev ? `, ${corto(sc.data)}` : ''}` : 'Va bene: nessuna'}</button>
+        <button type="button" className="ds-salva" onClick={() => scegli(scelto)}>{conferma ? conferma(sc) : sc ? `Va bene: ${sc.tit}${sc.ev ? `, ${cortoEv(sc)}` : ''}` : 'Va bene: nessuna'}</button>
       </div>
     </FoglioBasso>
   );

@@ -54,6 +54,9 @@ con «(sostituisce …)».
 | 15/12/2026 | «Da seguire» lo sceglie la persona (stella sul valore), l'app non propone | proporre sarebbe già un giudizio clinico | 0040 |
 | 15/12/2026 | **Versioni dei documenti**: la nuova prende il posto della vecchia (elenco, collegamento, avviso di scadenza); la vecchia resta dentro con il suo file e la sua «valida fino al». Togliendo la nuova torna in uso quella di prima. Niente si sovrascrive | rinnovi di esenzioni e piani terapeutici senza doppioni, senza perdere la storia | mockup Ver0-Ver4, 0041 |
 | 15/12/2026 | Tema chiaro o scuro a scelta in «Il tuo account», predefinito chiaro, salvato sul dispositivo | il chiaro è più immediato per chi non è abituato; è una preferenza di vista, non un dato | `tema.ts` |
+| 16/12/2026 | Una visita fatta si racconta un passo per volta e **si salva una volta sola**; un pezzo manca solo se chi scrive lo salta o dice «Basta così», e resta segnato finché non lo si scrive | nessuna informazione persa e nessuna visita a metà | moduli in fila dopo la visita (si interrompevano); dedurre da soli cosa manca | `PercorsoVisita.tsx`, `racconto.ts`, `visite.ts` |
+| 16/12/2026 | Da una fermata della linea si aggiunge un passo dopo di lei; di ciò che veniva dopo **si chiede chi l'ha chiesto**, e senza risposta resta dov'è | l'app non può sapere da dove nasce una cosa | spostare da soli i passi successivi; una scelta dentro il fumetto | `Cammino.tsx`, `passiDopo`, `poi` in `NuovaVisita` |
+| 16/12/2026 | Un sospetto o una diagnosi da escludere si leggono sempre così, anche nei fogli per il medico | scritti come diagnosi sarebbero falsi | — | `nomeDiagnosi` in `DaScrivere.tsx` |
 
 ## Accesso e famiglie
 

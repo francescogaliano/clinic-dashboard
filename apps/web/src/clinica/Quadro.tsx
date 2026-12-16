@@ -15,7 +15,7 @@ import { Avatar, Chi, COSE_CHI } from './Chi';
 import { Gestione } from './Gestione';
 import { Scambia } from './Scambia';
 import { api, messaggio } from '../api';
-import { mappaAree } from './comuni';
+import { mappaAree, cortoEv } from './comuni';
 import { azioni, caricaTutto, type Dati } from './dati';
 import { caricaDemo, demoDisponibile } from './demo';
 import { Oggi } from './Oggi';
@@ -329,7 +329,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
           {voce && <ContenutoVoce v={voce} c={comuni} chiudi={pila.length > 1 ? passoIndietro : chiudiPannello} />}
         </Pannello>); })()}
       {modulo && d && !foglioChi && <Modulo richiesta={modulo} d={d} aree={aree} personaId={persona.id} chiudi={chiudiModulo}
-        cambia={setModulo} salvato={async () => { chiudiModulo(); await ricarica(); }} ricarica={ricarica}
+        nomeIo={io.nome} cambia={setModulo} salvato={async () => { chiudiModulo(); await ricarica(); }} ricarica={ricarica}
         apriDopo={(tab, id) => setDaAprire({ t: tab, id })} />}
     </>
   );
@@ -340,8 +340,8 @@ function testaVoce(v: Voce | null, c: Comuni): { titolo: string; sotto?: string;
   const d = c.d;
   if (!v) return { titolo: '' };
   if (v.cosa === 'impegno') { const s = trovaImpegno(d, v.id); if (s) return bandaImpegno(s, c); }
-  if (v.cosa === 'evento') { const e = d.eventi.find((x) => x.id === v.id); if (e && TIPI_SCHEDA.includes(e.tipo)) return bandaEvento(e, c); return { titolo: e ? `${TIPI_EVENTO[e.tipo]?.eti ?? 'Evento'} · ${corto(e.data)}` : 'Evento' }; }
-  if (v.cosa === 'impegno') { const s = trovaImpegno(d, v.id); return { titolo: s ? `${TIPI_EVENTO[s.tipo]?.eti ?? 'Impegno'} · ${s.non_si_fa ? 'non si farà' : s.fatto ? 'fatto' : s.data ? corto(s.data) : 'da prenotare'}` : 'Impegno' }; }
+  if (v.cosa === 'evento') { const e = d.eventi.find((x) => x.id === v.id); if (e && TIPI_SCHEDA.includes(e.tipo)) return bandaEvento(e, c); return { titolo: e ? `${TIPI_EVENTO[e.tipo]?.eti ?? 'Evento'} · ${cortoEv(e)}` : 'Evento' }; }
+  if (v.cosa === 'impegno') { const s = trovaImpegno(d, v.id); return { titolo: s ? `${TIPI_EVENTO[s.tipo]?.eti ?? 'Impegno'} · ${s.non_si_fa ? 'non si farà' : s.fatto ? 'fatto' : s.data ? cortoEv(s) : 'da prenotare'}` : 'Impegno' }; }
   const nomeP = d.nomiPercorso.get(v.id) ?? d.eventi.find((x) => x.id === v.id)?.tit ?? '';
   if (v.cosa === 'percorso') {
     const p = percorsi(d).find((x) => x.radice.id === v.id);

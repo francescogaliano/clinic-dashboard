@@ -8,7 +8,7 @@
 import { Modifichi } from './Apri';
 import { useMemo, useState } from 'react';
 import { TIPI_DOCUMENTO, type Evento, type TipoDocumento } from '@quadro/shared';
-import { TIPI_EVENTO, corto, numero } from './comuni';
+import { TIPI_EVENTO, corto, numero, cortoEv, delEv, ilEv } from './comuni';
 import { azioni, type Cosa, type Dati } from './dati';
 import { ICONA_DOC, quandoDoc } from './Documenti';
 import { nomeDi, percorsi, percorsoDi } from './Percorsi';
@@ -53,7 +53,7 @@ export function RichiestoDa({ e, c }: { e: Evento; c: Comuni }) {
             <span className="ri-ico" aria-hidden="true">{TIPI_EVENTO[o.tipo]?.icona ?? '🩺'}</span>
             <div className="ri-t">
               <button type="button" className="ri-chi" onClick={() => vai('storia', o.id)}><b>{chiDi(d, o)}</b>
-                <small>{TIPI_EVENTO[o.tipo]?.eti ?? 'Passo'} del {corto(o.data)}{p && p.membri.length > 1 ? ` · percorso «${nomeDi(p, d)}»` : ''}</small></button>
+                <small>{TIPI_EVENTO[o.tipo]?.eti ?? 'Passo'} {delEv(o)}{p && p.membri.length > 1 ? ` · percorso «${nomeDi(p, d)}»` : ''}</small></button>
               <div className="ri-valori">
                 {a.map((x) => <span key={x} className={`ri-v${orig.length > 1 && quanti(x) === orig.length ? ' comune' : ''}`}>{nome(x)}</span>)}
                 {puoScrivere && <button type="button" className="tf-link" onClick={() => setScegli(o.id)}>{a.length ? '✎ cosa chiedeva' : '＋ cosa chiedeva'}</button>}
@@ -159,12 +159,12 @@ function voci(d: Dati): Voce[] {
     ...[...d.eventi].sort((a, b) => (a.data < b.data ? 1 : -1)).map((e): Voce => {
       const t = TIPI_EVENTO[e.tipo] ?? TIPI_EVENTO.nota!; const p = di.get(e.id);
       return { k: `evento:${e.id}`, cosa: { tipo: 'evento', id: e.id }, tit: e.tit || t.eti, ico: t.icona, col: t.colore, gruppo: 'esami',
-        sotto: [corto(e.data), t.eti, p && p.membri.length > 1 ? `già in «${nomeDi(p, d)}»` : ''].filter(Boolean).join(' · ') };
+        sotto: [cortoEv(e), t.eti, p && p.membri.length > 1 ? `già in «${nomeDi(p, d)}»` : ''].filter(Boolean).join(' · ') };
     }),
     ...[...d.agenda].sort((a, b) => ((a.data ?? a.entro ?? '') < (b.data ?? b.entro ?? '') ? 1 : -1)).map((s): Voce => {
       const t = TIPI_EVENTO[s.tipo] ?? TIPI_EVENTO.altro!;
       return { k: `impegno:${s.id}`, cosa: { tipo: 'impegno', id: s.id }, tit: s.tit, ico: t.icona, col: t.colore, gruppo: 'impegni',
-        sotto: [s.fatto ? `fatto${s.data ? ` il ${corto(s.data)}` : ''}` : s.data ? corto(s.data) : 'da prenotare', t.eti].join(' · ') };
+        sotto: [s.fatto ? `fatto${s.data ? ` ${ilEv(s)}` : ''}` : s.data ? cortoEv(s) : 'da prenotare', t.eti].join(' · ') };
     }),
     ...[...d.documenti].sort((a, b) => (quandoDoc(a) < quandoDoc(b) ? 1 : -1)).map((x): Voce => ({
       k: `documento:${x.id}`, cosa: { tipo: 'documento', id: x.id }, tit: x.etichetta || TIPI_DOCUMENTO[x.tipo_doc as TipoDocumento], ico: ICONA_DOC[x.tipo_doc as TipoDocumento] ?? '📄',
@@ -172,7 +172,7 @@ function voci(d: Dati): Voce[] {
     ...[...d.farmaci].sort((a, b) => a.nome.localeCompare(b.nome, 'it')).map((f): Voce => {
       const m = f.origine_id ? d.eventi.find((e) => e.id === f.origine_id) : null;
       return { k: `medicina:${f.id}`, cosa: { tipo: 'medicina', id: f.id }, tit: [f.nome, f.dose].filter(Boolean).join(' '), ico: '💊', col: 'var(--terapia)', gruppo: 'medicine',
-        sotto: [f.sospeso ? `sospesa dal ${corto(f.sospeso.data)}` : f.dal ? `in corso dal ${corto(f.dal)}` : 'in corso', m ? breve(d, m) : ''].filter(Boolean).join(' · ') };
+        sotto: [f.sospeso ? `sospesa dal ${cortoEv(f.sospeso)}` : f.dal ? `in corso dal ${corto(f.dal)}` : 'in corso', m ? breve(d, m) : ''].filter(Boolean).join(' · ') };
     }),
   ];
 }

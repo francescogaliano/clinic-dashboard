@@ -9,7 +9,7 @@ import { CollegatoA } from './Legami';
 import { LinkDoc } from './Documenti';
 import { useEffect, useState } from 'react';
 import type { Impegno } from '@quadro/shared';
-import { TIPI_EVENTO, corto, fraQuanto, gg, mese, oggiIso } from './comuni';
+import { TIPI_EVENTO, corto, fraQuanto, gg, mese, oggiIso, cortoEv, delEv } from './comuni';
 import type { Comuni } from './Quadro';
 import { Premibile } from './MenuCosa';
 import { azioni } from './dati';
@@ -80,7 +80,7 @@ function AgendaLarga(c: Comuni) {
               return (
                 <div key={s.id} className="r" style={{ padding: '8px 14px', opacity: 0.75 }}>
                   <span className="w">{s.fatto_il && s.fatto_il <= oggiIso() ? corto(s.fatto_il) : '✓'}</span>
-                  <span className="m">{s.tit}{ev && <small>✓ {ev.tit} del {corto(ev.data)}</small>}</span>
+                  <span className="m">{s.tit}{ev && <small>✓ {ev.tit} {delEv(ev)}</small>}</span>
                   {c.puoScrivere && <button className="mini" onClick={() => void c.esegui(azioni.nonFatto(s))}>↩ non è stato fatto</button>}
                 </div>
               );
@@ -205,7 +205,7 @@ export function Carta({ s, cl, c, figlio = false }: { s: Impegno; cl: string; c:
   const medico = s.medico_id ? d.medici.find((m) => m.id === s.medico_id)?.nome : s.chi;
   const noData = !s.data;
   const g = gg(s.data);
-  const q1 = noData ? <b>da prenotare</b> : <>{corto(s.data)}{s.ora && ` · ore ${s.ora}`}</>;
+  const q1 = noData ? <b>da prenotare</b> : <>{cortoEv(s)}{s.ora && ` · ore ${s.ora}`}</>;
   const q2 = noData ? (s.entro ? `entro ${mese(s.entro)} · ${fraQuanto(s.entro)}` : 'quando non indicato') : g < 0 ? `in ritardo di ${-g} gg` : fraQuanto(s.data);
   const parti = [s.dove, medico, s.note].filter(Boolean) as string[];
   const gruppo = (t: string) => (t === 'esame' || t === 'imaging' ? 'e' : t);
@@ -241,7 +241,7 @@ export function Carta({ s, cl, c, figlio = false }: { s: Impegno; cl: string; c:
           <div className="sc-az" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
             <span style={{ fontSize: 12.5, color: 'var(--ink-2)' }}>Fatto. Collegalo alla visita o all'esame registrato, se c'è:</span>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {candidati.map((e) => <button key={e.id} className="mini" onClick={() => void esegui(azioni.fatto(s.id, e.id))}>{corto(e.data)} · {e.tit}</button>)}
+              {candidati.map((e) => <button key={e.id} className="mini" onClick={() => void esegui(azioni.fatto(s.id, e.id))}>{cortoEv(e)} · {e.tit}</button>)}
               <button className="mini" onClick={() => void esegui(azioni.fatto(s.id))}>senza collegamento</button>
               <button className="icon" onClick={() => setChiudi(false)}>annulla</button>
             </div>
@@ -275,9 +275,9 @@ export function DettaglioImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni
   const t = TIPI_EVENTO[s.tipo] ?? TIPI_EVENTO.altro!;
   const medico = s.medico_id ? d.medici.find((m) => m.id === s.medico_id)?.nome : s.chi;
   const g = gg(s.data);
-  const quando = s.fatto ? `fatto${s.data ? ` · ${corto(s.data)}` : ''}`
+  const quando = s.fatto ? `fatto${s.data ? ` · ${cortoEv(s)}` : ''}`
     : !s.data ? (s.entro ? `da prenotare · entro ${mese(s.entro)} · ${fraQuanto(s.entro)}` : 'da prenotare')
-    : `${corto(s.data)}${s.ora ? ` · ore ${s.ora}` : ''} · ${g < 0 ? `in ritardo di ${-g} gg` : fraQuanto(s.data)}`;
+    : `${cortoEv(s)}${s.ora ? ` · ore ${s.ora}` : ''} · ${g < 0 ? `in ritardo di ${-g} gg` : fraQuanto(s.data)}`;
   const origine = s.origine_id ? d.eventi.find((e) => e.id === s.origine_id) : null;
   const prepara = s.per_id ? d.agenda.find((x) => x.id === s.per_id) : null;
   const preparatoDa = d.agenda.filter((x) => x.per_id === s.id);
@@ -318,10 +318,10 @@ export function DettaglioImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni
       </div></section>}
 
       {(origine || prepara || preparatoDa.length > 0 || chiusoCon) && <section className="dt-sez"><h3>Collegamenti</h3><div className="dt-lista">
-        {origine && <Rimando ico={TIPI_EVENTO[origine.tipo]?.icona ?? '•'} col={TIPI_EVENTO[origine.tipo]?.colore} tit={origine.tit} sotto={`l'ha prescritto · ${corto(origine.data)}`} onClick={() => vai('storia', origine.id)} />}
-        {chiusoCon && <Rimando ico="✅" col="var(--esame)" tit={chiusoCon.tit} sotto={`fatto · ${corto(chiusoCon.data)}`} onClick={() => vai('storia', chiusoCon.id)} />}
+        {origine && <Rimando ico={TIPI_EVENTO[origine.tipo]?.icona ?? '•'} col={TIPI_EVENTO[origine.tipo]?.colore} tit={origine.tit} sotto={`l'ha prescritto · ${cortoEv(origine)}`} onClick={() => vai('storia', origine.id)} />}
+        {chiusoCon && <Rimando ico="✅" col="var(--esame)" tit={chiusoCon.tit} sotto={`fatto · ${cortoEv(chiusoCon)}`} onClick={() => vai('storia', chiusoCon.id)} />}
         {prepara && <Rimando ico="➡️" tit={prepara.tit} sotto="questo impegno serve per" onClick={() => vai('agenda', prepara.id)} />}
-        {preparatoDa.map((x) => <Rimando key={x.id} ico="⬅️" tit={x.tit} sotto={`da fare prima${x.data ? ` · ${corto(x.data)}` : ''}`} onClick={() => vai('agenda', x.id)} />)}
+        {preparatoDa.map((x) => <Rimando key={x.id} ico="⬅️" tit={x.tit} sotto={`da fare prima${x.data ? ` · ${cortoEv(x)}` : ''}`} onClick={() => vai('agenda', x.id)} />)}
       </div></section>}
 
       <CollegatoA x={{ tipo: 'impegno', id: s.id }} c={c} propri={s.allegati.map((a) => `documento:${a.id}`)} />
@@ -399,7 +399,7 @@ export function FoglioFatto({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: (
       {giaFatti.length > 0 && <div className="ff-gia">
         <span className="tf-lab">È già nell'archivio? Se è una di queste, collegala (così non nasce un doppione)</span>
         {giaFatti.map((e) => <button key={e.id} type="button" className="tf-riga" onClick={() => fai(e.id)}>
-          <span className="tf-ico" aria-hidden="true">{t?.icona ?? '•'}</span><span className="tf-t"><b>{e.tit}</b><small>{corto(e.data)}{e.dove ? ` · ${e.dove}` : ''}{chiudeGia(e.id) ? ` · chiude già «${chiudeGia(e.id)!.tit}»: collegalo se è la stessa cosa` : ' · collega questo'}</small></span>
+          <span className="tf-ico" aria-hidden="true">{t?.icona ?? '•'}</span><span className="tf-t"><b>{e.tit}</b><small>{cortoEv(e)}{e.dove ? ` · ${e.dove}` : ''}{chiudeGia(e.id) ? ` · chiude già «${chiudeGia(e.id)!.tit}»: collegalo se è la stessa cosa` : ' · collega questo'}</small></span>
         </button>)}
       </div>}
       <button type="button" className="ff-ok" onClick={() => fai()}>✓ Segna fatto {data ? `il ${corto(data)}` : ''}{giaFatti.length > 0 ? ' (una registrazione nuova)' : ''}

@@ -21,7 +21,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { createPortal } from 'react-dom';
 import { catenaDi, daPortare } from './catena';
 import { DomandeMedico } from './QuadroClinico';
-import { TIPI_EVENTO, corto, gg, oggiIso } from './comuni';
+import { TIPI_EVENTO, corto, gg, oggiIso, cortoEv, delEv, ilEv } from './comuni';
 import type { Farmaco } from '@quadro/shared';
 import { comeSiPrende, faseIl } from './scorte';
 import type { Comuni } from './Quadro';
@@ -134,16 +134,16 @@ function sotto(r: Riga, c: Comuni): { testo: string; da?: string; stato?: string
   const n = r.n!;
   const pn = r.corsia > 0 ? r.padre?.n : undefined;
   const da = !pn ? undefined
-    : pn.tipo === 'evento' ? (pn.ev.tipo === 'visita' ? `dalla visita del ${corto(pn.ev.data)}` : `da «${pn.ev.tit}» del ${corto(pn.ev.data)}`)
+    : pn.tipo === 'evento' ? (pn.ev.tipo === 'visita' ? `dalla visita ${delEv(pn.ev)}` : `da «${pn.ev.tit}» ${delEv(pn.ev)}`)
     : pn.tipo === 'impegno' ? `da «${pn.s.tit}»` : undefined;
   if (n.tipo === 'evento') {
     const t = TIPI_EVENTO[n.ev.tipo]?.eti.toLowerCase() ?? '';
     const att = esitoAtteso(n.ev, c.d);
-    return { testo: `${t} · ${corto(n.ev.data)}`, da, stato: n.ev.data > oggiIso() ? 'data nel futuro' : att ? 'esito da ricevere' : undefined };
+    return { testo: `${t} · ${cortoEv(n.ev)}`, da, stato: n.ev.data > oggiIso() ? 'data nel futuro' : att ? 'esito da ricevere' : undefined };
   }
   if (n.tipo === 'impegno') {
     const s = n.s, t = TIPI_EVENTO[s.tipo]?.eti.toLowerCase() ?? '';
-    const q = s.data ? `${gg(s.data) < 0 ? 'era il' : 'il'} ${corto(s.data)}` : s.entro ? `entro il ${corto(s.entro)}` : 'da prenotare';
+    const q = s.data ? `${gg(s.data) < 0 ? 'era il' : 'il'} ${cortoEv(s)}` : s.entro ? `entro il ${corto(s.entro)}` : 'da prenotare';
     return { testo: `${t} · ${q}`, da, stato: s.data && gg(s.data) < 0 ? 'in ritardo' : undefined };
   }
   if (n.tipo === 'terapia') return { testo: 'cura', da };
@@ -157,7 +157,7 @@ const colNodo = (n: Nodo) => (n.tipo === 'terapia' ? 'var(--terapia)' : colTipo(
 
 /** L'esito di un passo chiesto, così com'è registrato: mai un giudizio (regola 5). */
 function esitoDi(n: Nodo, c: Comuni): { testo?: string; nota: string; aperto?: boolean } {
-  if (n.tipo === 'impegno') return { nota: n.s.data ? `ancora da fare · il ${corto(n.s.data)}` : n.s.entro ? `ancora da fare · entro il ${corto(n.s.entro)}` : 'ancora da fare · da prenotare', aperto: true };
+  if (n.tipo === 'impegno') return { nota: n.s.data ? `ancora da fare · ${ilEv(n.s)}` : n.s.entro ? `ancora da fare · entro il ${corto(n.s.entro)}` : 'ancora da fare · da prenotare', aperto: true };
   if (n.tipo !== 'evento') return { nota: '' };
   const e = n.ev, d = c.d;
   if (e.data > oggiIso()) return { nota: 'data nel futuro', aperto: true };
@@ -241,7 +241,7 @@ function FoglioPasso({ r, catena, visita, chiesti, c, scegli, apri, chiudi, azio
       {portare && (
         <section className="bin-f-sez">
           <span className="tf-lab">{daFare ? 'Cosa portare al medico' : 'Cosa c\'era da portare'}</span>
-          {pn && <p className="bin-f-nota">Gli esiti dei passi chiesti {pn.tipo === 'visita' ? 'alla visita' : `da «${pn.tit}»`} del {corto(pn.data)}</p>}
+          {pn && <p className="bin-f-nota">Gli esiti dei passi chiesti {pn.tipo === 'visita' ? 'alla visita' : `da «${pn.tit}»`} {delEv(pn)}</p>}
           {chiesti.map((x) => { const e = esitoDi(x.n!, c); return (
             <button type="button" key={x.k} className="bin-port" onClick={() => apri(x.n!)}>
               <span className="bin-port-t"><b>{titolo(x.n!)}</b>

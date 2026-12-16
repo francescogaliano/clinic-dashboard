@@ -15,7 +15,7 @@ const lungo = (x: string | null | undefined) => { if (!x) return ''; const d = n
 import { inCima } from './Pannello';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ICONE_MODALITA, type Condizione, type Evento, type Impegno } from '@quadro/shared';
-import { TIPI_EVENTO, corto, fraQuanto, gg, mese, oggiIso } from './comuni';
+import { TIPI_EVENTO, corto, fraQuanto, gg, mese, oggiIso, cortoEv, delEv, ilEv } from './comuni';
 import type { Comuni } from './Quadro';
 import { Premibile, useMenuCosa } from './MenuCosa';
 import { azioni, type Dati } from './dati';
@@ -24,6 +24,7 @@ import { passoBreve } from './Agenda';
 import { etichetta, prossimaMossa } from './Passaggi';
 import { Binario } from './Binario';
 import { Data, FoglioBasso } from './Telefono';
+import { demoDisponibile } from './demo';
 
 
 /**
@@ -129,6 +130,8 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
   }, [ramoDa, fatti.length, principali.length]);
   /* il ＋ in fondo alla linea e in fondo al ramo: aggiunge un passo dopo l'ultimo (cosa già successa o da fare) */
   const [piu, setPiu] = useState<{ da: string; dove: 'linea' | 'ramo' } | null>(null);
+  /* 16/12/2026: su dev e staging il ＋ apre subito il percorso guidato, agganciato alla fermata; in produzione ancora la scelta nel fumetto */
+  const guidata = demoDisponibile();
   const puoAggiungere = c.puoScrivere && !spento && scelto === undefined;
   const ultimoFatto = fatti.at(-1)?.id ?? p.radice.id;
   const prima = giusti.length - fatti.length;
@@ -139,7 +142,7 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
   const altro = (q?: Percorso): q is Percorso => Boolean(q && q.radice.id !== p.radice.id && q.membri.length > 1);
   for (const e of eventi) for (const o of [e.origine_id, ...e.anche_da]) { const q = o ? di.get(o) : undefined; if (altro(q)) incroci.add(nomeDi(q, d)); }
   for (const x of d.eventi) if (eventi.some((e) => x.anche_da.includes(e.id))) { const q = di.get(x.id); if (altro(q)) incroci.add(nomeDi(q, d)); }
-  const quando = (x: Impegno) => (x.data ? `${corto(x.data)} · ${gg(x.data) < 0 ? `in ritardo di ${-gg(x.data)} ${-gg(x.data) === 1 ? 'giorno' : 'giorni'}` : fraQuanto(x.data)}`
+  const quando = (x: Impegno) => (x.data ? `${cortoEv(x)} · ${gg(x.data) < 0 ? `in ritardo di ${-gg(x.data)} ${-gg(x.data) === 1 ? 'giorno' : 'giorni'}` : fraQuanto(x.data)}`
     : x.entro ? `entro ${corto(x.entro)} · da prenotare` : 'da prenotare');
   const colTipo = (t: string) => TIPI_EVENTO[t]?.colore ?? 'var(--ink-3)';
   const diario = diarioDi(p, c);
@@ -194,7 +197,7 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
           {principali.length > 0 && <u className="f coda" />}
         </span>
         {puoAggiungere && <button type="button" className="ml-piu" aria-label="Aggiungi un passo in fondo alla linea"
-          onClick={(e) => { e.stopPropagation(); setPiu(piu?.dove === 'linea' ? null : { da: ultimoFatto, dove: 'linea' }); }}>＋</button>}
+          onClick={(e) => { e.stopPropagation(); if (guidata) c.nuovo(`racconta:${ultimoFatto}`); else setPiu(piu?.dove === 'linea' ? null : { da: ultimoFatto, dove: 'linea' }); }}>＋</button>}
       </span>
       {ramo.length > 0 && gomito !== null && (
         <span className="ml-ramo" style={{ paddingLeft: gomito }}>
@@ -202,9 +205,9 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
           {ramo.slice(0, 3).map((x, i) => <span key={x.id} className="ml-tr">{i > 0 && <u className="f" />}{fermata(x.id, x, 'v', true)}</span>)}
           {ramo.length > 3 && <em>+{ramo.length - 3}</em>}
           {puoAggiungere && <button type="button" className="ml-piu" aria-label="Aggiungi un passo in fondo al ramo"
-            onClick={(e) => { e.stopPropagation(); setPiu(piu?.dove === 'ramo' ? null : { da: ramoDa!, dove: 'ramo' }); }}>＋</button>}
+            onClick={(e) => { e.stopPropagation(); if (guidata) c.nuovo(`racconta:${ramoDa!}`); else setPiu(piu?.dove === 'ramo' ? null : { da: ramoDa!, dove: 'ramo' }); }}>＋</button>}
         </span>)}
-      {piu && (
+      {piu && !guidata && (
         <span className="ml-fumetto ml-piu-scelta" role="group" aria-label="Cosa aggiungi" onClick={(e) => e.stopPropagation()}>
           <span className="ml-f-t"><b>Cosa aggiungi?</b><small>{piu.dove === 'ramo' ? 'in fondo al ramo' : 'in fondo alla linea'}</small></span>
           <button type="button" className="tf-link" onClick={(e) => { e.stopPropagation(); setPiu(null); c.nuovo(`visita-fatta-da:${piu.da}`); }}>già successa ›</button>
@@ -218,6 +221,8 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
             <span className="ml-f-ico" aria-hidden="true">{ico(x as Evento)}</span>
             <span className="ml-f-t"><b>{x.tit || t.eti}</b><small>{t.eti} · {quandoF}{(x as Evento).dove ? ` · ${(x as Evento).dove}` : ''}</small></span>
             <button type="button" className="tf-link" onClick={(e) => { e.stopPropagation(); setFumetto(null); c.vai(fumetto.futuro ? 'agenda' : 'storia', x.id); }}>apri ›</button>
+            {/* PI1: da una fermata già fatta si aggiunge un passo, anche in mezzo alla linea */}
+            {guidata && puoAggiungere && !fumetto.futuro && <button type="button" className="ml-f-dopo" onClick={(e) => { e.stopPropagation(); setFumetto(null); c.nuovo(`racconta:${x.id}`); }}>＋ un passo dopo questo ›</button>}
           </span>
         );
       })()}
@@ -225,7 +230,7 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
       <span className="ml-righe">
         {ultimo && (() => { const att = attese.find((x) => x.e.id === ultimo.id); return (
           <span className="ml-r fatto"><i aria-hidden="true">✓</i><span><small>Ultimo</small><b>{ultimo.tit || TIPI_EVENTO[ultimo.tipo]?.eti}</b></span>
-            <em>{lungo(ultimo.data)}{att && <><br /><span className={`ml-esito-t${att.ritardo ? ' tardi' : ''}`}>📄 {att.ritardo ? 'esito in ritardo' : 'aspetta l\'esito'}</span></>}</em></span>); })()}
+            <em>{(ultimo.data_precisa === 'mese' ? mese(ultimo.data) : lungo(ultimo.data))}{att && <><br /><span className={`ml-esito-t${att.ritardo ? ' tardi' : ''}`}>📄 {att.ritardo ? 'esito in ritardo' : 'aspetta l\'esito'}</span></>}</em></span>); })()}
         {/* 13/12/2026: la prima frase della conclusione dell'ultimo passo: si legge, non si gestisce */}
         {ultimo && ultimo.tipo !== 'nota' && primaRiga(ultimo.testo) && <span className="ml-concl">«{primaRiga(ultimo.testo)}»</span>}
         {sbagliati.map((e) => <span key={e.id} className="ml-r tardi"><i aria-hidden="true">⚠</i><span><small>Segnato fatto, ma la data è nel futuro</small><b>{e.tit || TIPI_EVENTO[e.tipo]?.eti}</b></span><em>{lungo(e.data)}<br />aprilo per sistemarlo</em></span>)}
@@ -395,7 +400,7 @@ function CartaDiagnosi({ cond, c }: { cond: Condizione; c: Comuni }) {
         <span className="ml-chip diagnosi">Attiva</span>
       </span>
       <span className="ml-righe">
-        {ultimo && <span className="ml-r fatto"><i aria-hidden="true">{TIPI_EVENTO[ultimo.tipo]?.icona ?? '✓'}</i><span><small>Ultimo</small><b>{ultimo.tit || TIPI_EVENTO[ultimo.tipo]?.eti}</b></span><em>{lungo(ultimo.data)}</em></span>}
+        {ultimo && <span className="ml-r fatto"><i aria-hidden="true">{TIPI_EVENTO[ultimo.tipo]?.icona ?? '✓'}</i><span><small>Ultimo</small><b>{ultimo.tit || TIPI_EVENTO[ultimo.tipo]?.eti}</b></span><em>{(ultimo.data_precisa === 'mese' ? mese(ultimo.data) : lungo(ultimo.data))}</em></span>}
         {cure.length > 0 && <span className="ml-r cura"><i aria-hidden="true">💊</i><span><small>In corso</small><b>{cure.map((f) => f.nome).join(', ')}</b></span>
           <em>{cure.every((f) => f.fine) ? `fino ${ilGiorno(cure.map((f) => f.fine!).sort().at(-1))}` : ''}</em></span>}
         {!ultimo && !cure.length && <span className="ml-r vuoto"><i aria-hidden="true">·</i><span><small>Dentro</small><b>niente ancora</b></span></span>}
@@ -472,7 +477,7 @@ export function PercorsoPagina({ c, radice, chiudi, nelPannello }: { c: Comuni; 
           <button type="button" className="bin-adesso" onClick={() => vai('agenda', s.id)}>
             <span className="tf-lab">Adesso</span>
             <b>{s.tit}</b>
-            <small>{s.data ? `il ${corto(s.data)}` : s.entro ? `entro il ${corto(s.entro)}` : 'da prenotare'}{da ? ` · chiesto ${da.tipo === 'visita' ? 'alla visita' : `da «${da.tit}»`} del ${corto(da.data)}` : ''}</small>
+            <small>{s.data ? `${ilEv(s)}` : s.entro ? `entro il ${corto(s.entro)}` : 'da prenotare'}{da ? ` · chiesto ${da.tipo === 'visita' ? 'alla visita' : `da «${da.tit}»`} ${delEv(da)}` : ''}</small>
             {m && !m.titolo.startsWith('«') && <small className="bin-adesso-m">{m.titolo}</small>}
             <span className="tf-vai" aria-hidden="true">›</span>
           </button>
@@ -570,7 +575,7 @@ export function CollegaPercorso({ c, radice, chiudi }: { c: Comuni; radice: stri
     const dopo = [...passiT, ...passiR].sort((a, b) => (a.data < b.data ? -1 : 1));
     const nomi = [...new Set([d.nomiPercorso.get(tronco.radice.id), d.nomiPercorso.get(ramo.radice.id)].filter((x): x is string => Boolean(x)))];
     const Riga = ({ e, colore, nota }: { e: Evento; colore: string; nota?: string }) => (
-      <div className="cp-p" style={{ ['--c' as string]: colore }}><i /><span><b>{e.tit}</b><small>{corto(e.data)}{nota ? ` · ${nota}` : ''}</small></span></div>
+      <div className="cp-p" style={{ ['--c' as string]: colore }}><i /><span><b>{e.tit}</b><small>{cortoEv(e)}{nota ? ` · ${nota}` : ''}</small></span></div>
     );
     async function unisci() {
       const finale = nome === '\u0000' ? libero.trim() : nome;
@@ -581,7 +586,7 @@ export function CollegaPercorso({ c, radice, chiudi }: { c: Comuni; radice: stri
       <div className="tf tf-pagina cp">
         {testa}
         <h2 className="tf-titolo">Diventano un percorso solo</h2>
-        <p className="tf-nota" style={{ marginTop: 0 }}>Si uniscono in ordine di data: «{titolo(ramo)}» continua da «{attacco.tit}» del {corto(attacco.data)}.</p>
+        <p className="tf-nota" style={{ marginTop: 0 }}>Si uniscono in ordine di data: «{titolo(ramo)}» continua da «{attacco.tit}» {delEv(attacco)}.</p>
         <div className="cp-prima"><span className="tf-lab">Prima</span><span className="tf-lab">Dopo</span></div>
         <div className="cp-col">
           <div>{passiT.map((e) => <Riga key={e.id} e={e} colore={coloreDi(tronco, c)} />)}<hr />{passiR.map((e) => <Riga key={e.id} e={e} colore={coloreDi(ramo, c)} />)}</div>
