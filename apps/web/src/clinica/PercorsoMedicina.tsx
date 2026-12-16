@@ -5,13 +5,14 @@
  * quantità insieme. Quando si cambia, quello che si sa già è già scritto e non si richiede.
  * Regola 5: si ricopia quello che ha detto il medico; nessun calcolo né consiglio di dose.
  */
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import type { Farmaco, Fase, NuovaFase, NuovoFarmaco } from '@quadro/shared';
 import { chiama, messaggio, post } from '../api';
 import { chiedi } from './Conferma';
 import { corto, oggiIso, cortoEv, delEv } from './comuni';
 import { azioni, type Dati } from './dati';
+import { usePasso } from './ritorno';
 import { CorpoCome, type Come, type Ctx } from './Dose';
 import { Scelte, Testo } from './Guidato';
 import { comeIl, comeSiPrende, doseInParole, faseIl, MOMENTI, numero, quanto, UNITA, unitaDalNome, unitaNota } from './scorte';
@@ -147,9 +148,11 @@ export type MedicinaRaccolta =
   | { k: 'nuova'; corpo: z.input<typeof NuovoFarmaco>; frase: string; incompleta: boolean; bozza: unknown }
   | { k: 'cambia'; unita?: string; fase: { dal: string; dose: string; freq: string; nota: string; come: NonNullable<z.input<typeof NuovaFase>['come']> }; frase: string };
 
-export function PercorsoMedicina({ modo, c, personaId, chiudi, fatto, sospendi, raccogli, bozza, giornoVisita }: {
+export function PercorsoMedicina({ modo, c, personaId, chiudi, fatto, sospendi, raccogli, bozza, giornoVisita, passoRif }: {
   modo: Modo; c: Ctx; personaId?: string; chiudi: () => void; fatto: (id?: string) => void | Promise<void>; sospendi?: () => void;
   raccogli?: (x: MedicinaRaccolta) => void; bozza?: unknown; giornoVisita?: string;
+  /** dentro il racconto di una visita: il «indietro» lo riceve il racconto e prova prima qui */
+  passoRif?: { current: (() => boolean) | null };
 }) {
   const d = c.d;
   const f = modo.k === 'nuova' ? null : modo.f;
@@ -301,6 +304,11 @@ export function PercorsoMedicina({ modo, c, personaId, chiudi, fatto, sospendi, 
       await fatto();
     } catch (x) { setErrore(messaggio(x)); } finally { setInvio(false); }
   }
+  const dietro = () => { setErrore(''); if (n > 0) setN(n - 1); else { setCosa(''); setM(modo); } };
+  const puoDietro = n > 0 || (m.k !== 'nuova' && (m.k !== 'cambia' || Boolean(cosa)) && modo.k !== 'correggi');
+  const passoMio = () => { if (!puoDietro) return false; dietro(); return true; };
+  usePasso(passoMio, !passoRif);
+  useEffect(() => { if (!passoRif) return; passoRif.current = passoMio; return () => { passoRif.current = null; }; });
   const avanti = () => {
     if (qui.ok) { setErrore(qui.ok); return; }
     setErrore('');
@@ -347,7 +355,7 @@ export function PercorsoMedicina({ modo, c, personaId, chiudi, fatto, sospendi, 
       <div className="pm-corpo">{qui.corpo}</div>
       {errore && <p className="im-err" role="alert">{errore}</p>}
       <div className="pm-piede">
-        {(n > 0 || m.k !== 'nuova') && <button type="button" className="pm-indietro" onClick={() => { setErrore(''); if (n > 0) setN(n - 1); else { setCosa(''); setM(modo); } }}>Indietro</button>}
+        {(n > 0 || m.k !== 'nuova') && <button type="button" className="pm-indietro" onClick={dietro}>Indietro</button>}
         <button type="button" className="ds-salva" disabled={invio} onClick={avanti}>{invio ? 'Salvo…' : n < passi.length - 1 ? 'Avanti' : raccogli ? 'Va bene' : m.k === 'nuova' ? 'Salva la medicina' : m.k === 'correggi' ? 'Salva la correzione' : 'Salva il cambio'}</button>
       </div>
       {/* nel racconto di una visita una medicina può restare «da completare», se lo decide chi scrive */}

@@ -16,6 +16,7 @@ import { Gestione } from './Gestione';
 import { Scambia } from './Scambia';
 import { api, messaggio } from '../api';
 import { mappaAree, cortoEv } from './comuni';
+import { ritornoAperto } from './ritorno';
 import { azioni, caricaTutto, type Dati } from './dati';
 import { caricaDemo, demoDisponibile } from './demo';
 import { Oggi } from './Oggi';
@@ -64,6 +65,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
   const [fuoco, setFuoco] = useState<string | undefined>();
   const [cerca, setCerca] = useState('');
   const [modulo, setModulo] = useState<Richiesta | null>(null);
+  const chiudeDaSe = useRef(false);
   const [demo, setDemo] = useState<string | null>(null);
   const [scambia, setScambia] = useState(false);
   const [nomi, setNomi] = useState<Map<string, string>>(new Map());
@@ -111,6 +113,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
       const st = (e.state ?? {}) as Stato;
       /* la chiusura del pannello l'abbiamo chiesta noi (con history.back) */
       if (saltaPop.current) { saltaPop.current = false; return; }
+      const daSe = chiudeDaSe.current; chiudeDaSe.current = false;
       /* indirizzo cambiato a mano (#cure, un collegamento): nessuno stato salvato, vale l'indirizzo;
          finestre e pannelli aperti si chiudono */
       if (!e.state) {
@@ -122,6 +125,13 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
       if (document.querySelector('.tf-foglio')) {
         history.pushState(e.state, '', location.hash);
         window.dispatchEvent(new Event('foglio-indietro'));
+        return;
+      }
+      /* un modulo aperto: il «indietro» del telefono torna alla domanda di prima, non butta via ciò che si è scritto.
+         Se invece è il modulo che si chiude (salvato, ✕), si prosegue */
+      if (!daSe && ritornoAperto.current) {
+        history.pushState({ ...(st.tab ? { tab: st.tab } : {}), ...(st.fuoco ? { fuoco: st.fuoco } : {}), modulo: true } satisfies Stato, '', location.hash);
+        ritornoAperto.current();
         return;
       }
       setModulo(null);
@@ -227,7 +237,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
     if (!st?.modulo) history.pushState({ tab, fuoco, modulo: true } satisfies Stato, '', location.hash);
     setModulo(r);
   };
-  const chiudiModulo = () => { if ((history.state as Stato | null)?.modulo) history.back(); else setModulo(null); };
+  const chiudiModulo = () => { if ((history.state as Stato | null)?.modulo) { chiudeDaSe.current = true; history.back(); } else setModulo(null); };
   const nuovo = (cosa: string) => apri({ cosa, id: null });
   const modifica = (cosa: string, id: string) => apri({ cosa, id });
   /* «Segna fatto» da Oggi: dopo, si apre subito la scheda di ciò che è stato fatto (la visita o l'esame

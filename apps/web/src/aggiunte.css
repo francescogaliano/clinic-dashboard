@@ -2988,3 +2988,5 @@ button.dc-r{cursor:pointer}
 .pv-domanda{margin:2px 4px 9px; font-size:15px; line-height:1.4}
 .pv-domanda b{font-weight:700; white-space:nowrap}
 .qc-detta{font-style:normal; font-weight:700; color:var(--terapia)}
+.ov .mhead .m-indietro, .gd-f-testa .m-indietro{flex:none; min-width:40px; min-height:44px; margin:0 -6px 0 -10px; font-size:28px; line-height:1; color:var(--visita)}
+.gd-f-testa{align-items:center}

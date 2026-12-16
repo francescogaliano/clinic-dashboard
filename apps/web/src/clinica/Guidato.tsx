@@ -13,6 +13,7 @@ import { NOMI_MODALITA, giorniPriorita, type Priorita } from '@quadro/shared';
 import { chiama, messaggio, post } from '../api';
 import { TIPI_EVENTO, corto, oggiIso, cortoEv, delEv, ilEv } from './comuni';
 import { azioni } from './dati';
+import { Indietro, usePasso } from './ritorno';
 import { I } from './Oggi';
 import { carica, rigaVuota, salvaValori, testoAmbigui, valoriAmbigui, ValoriReferto, type Props, type RigaValore } from './Modulo';
 import { cerca, type Prestazione } from './prestazioni';
@@ -448,6 +449,9 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
     return ordine.slice(i + 1).find((k) => !P[k]!.val && !visti.includes(k)) ?? null;
   };
   const avanti = (da: string) => { setVisti((v) => [...v, da]); setAperto(prossimo(da)); };
+  /* la domanda di prima; dalla prima si torna alla scheda */
+  const dietro = () => { const i = aperto ? ordine.indexOf(aperto) : 0; setAperto(i > 0 ? ordine[i - 1]! : null); };
+  usePasso(() => { if (chiedi) { setChiedi(false); return true; } if (aperto) { dietro(); return true; } return false; });
   const inizia = () => { if (s.tit.trim()) { setSuggOn(false); setAperto(prossimo(null)); } };
 
   /* -------------------------------------------------- titolo, colore, salvataggio */
@@ -550,6 +554,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
   return (
     <div className="gd">
       <div className="mhead gd-testa">
+        <Indietro />
         <span className={`gd-pal${fatto ? '' : ' tratt'}`} style={{ ['--c' as string]: col } as CSSProperties} aria-hidden="true">{ico}</span>
         <h2>{titolo}</h2>
         <button type="button" className="icon" onClick={esci} aria-label="chiudi">✕</button>
@@ -592,7 +597,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
       {passoAperto && (
         <div className="gd-foglio" role="dialog" aria-label={passoAperto.domanda}>
           <div className="tf-maniglia" aria-hidden="true" />
-          <div className="gd-f-testa"><h3>{passoAperto.domanda}</h3><small>{n} di {ordine.length}{passoAperto.se ? ' · se lo sai' : ''}</small>
+          <div className="gd-f-testa"><button type="button" className="icon m-indietro" onClick={dietro} aria-label="alla domanda di prima" title="indietro">‹</button><h3>{passoAperto.domanda}</h3><small>{n} di {ordine.length}{passoAperto.se ? ' · se lo sai' : ''}</small>
             <button type="button" className="icon" onClick={() => setAperto(null)} aria-label="chiudi la domanda">✕</button></div>
           <div className="gd-f-corpo">{passoAperto.corpo}</div>
           <div className="gd-f-az">

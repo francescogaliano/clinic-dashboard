@@ -11,6 +11,7 @@ import { SceltaOrigini } from './Origini';
 import { Guidato, GUIDATI } from './Guidato';
 import { PercorsoVisita, RACCONTO } from './PercorsoVisita';
 import { demoDisponibile } from './demo';
+import { ContestoRitorno, Indietro, ritornoAperto, type Passo } from './ritorno';
 import { DiagnosiGuidata, DIAGNOSI_GUIDATA } from './Diagnosi';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type MutableRefObject, type ReactNode } from 'react';
 import { ICONE_MODALITA, Impegno, MODALITA, NOMI_MODALITA, STATI_CONDIZIONE, TIPI_DOCUMENTO, TIPI_ESITO, TIPI_IMPEGNO, normalizzaNome, risolviValore, CATALOGO, type TipoDocumento, type Evento, type Farmaco, suggerisciTipoDoc, PRIORITA, NOMI_PRIORITA } from '@quadro/shared';
@@ -27,7 +28,8 @@ import { percorsi } from './Percorsi';
 
 /** `dopo`: i moduli da aprire in fila dopo questo (le decisioni di una visita: diagnosi, cure, esami). */
 /** `giorno`: aggiunto dal calendario per quel giorno (la data va già scritta dove ha senso) */
-export type Richiesta = { cosa: string; id: string | null; dopo?: Richiesta[]; giorno?: string };
+/** `tempo`: tornando alla scelta dalla linea, «È già successo» o «C'è da fare» è quello di prima */
+export type Richiesta = { cosa: string; id: string | null; dopo?: Richiesta[]; giorno?: string; tempo?: 'fatto' | 'dafare' };
 type Valori = Record<string, unknown>;
 type Campo = {
   /** passato: una data che non può essere nel futuro (un evento è già successo) */
@@ -129,18 +131,33 @@ export type Props = { richiesta: Richiesta; d: Dati; aree: Aree; personaId: stri
   /** dopo aver creato una cosa nuova, la si apre nel suo pannello (si vede subito dov'è finita) */
   apriDopo?: (tab: string, id: string) => void;
   /** il nome di chi scrive: «con me» si salva con il nome, non con «me» */
-  nomeIo?: string };
+  nomeIo?: string;
+  /** passa a un altro modulo sapendo tornare a questo (o a `da`) con «indietro» */
+  passaA?: (r: Richiesta, da?: Richiesta) => void };
 
 export function Modulo(p0: Props) {
-  const { richiesta, chiudi } = p0;
+  const { richiesta } = p0;
   const uscita = useRef<(() => void) | null>(null);
   /* in fila: salvato questo, si apre il prossimo (le decisioni di una visita), senza riaprire pannelli */
   const coda = richiesta.dopo ?? [];
   const salvato = coda.length && p0.ricarica
     ? async () => { await p0.ricarica!(); p0.cambia({ ...coda[0]!, dopo: coda.slice(1) }); }
     : p0.salvato;
-  const p = { ...p0, uscita, salvato, ...(coda.length ? { apriDopo: undefined } : {}) };
-  const esci = () => (uscita.current ?? chiudi)();
+  /* da dove si è venuti: vale solo finché è aperto il modulo a cui si era passati (dopo un salvataggio non si torna) */
+  const pila = useRef<{ da: Richiesta; a: Richiesta }[]>([]);
+  const passo = useRef<Passo | null>(null);
+  const versoPrima = useRef(false);
+  const ultima = pila.current.at(-1);
+  const haPrima = ultima?.a === richiesta;
+  const passaA = (r: Richiesta, da: Richiesta = richiesta) => { pila.current = [...(haPrima ? pila.current : []), { da, a: r }]; p0.cambia(r); };
+  const torna = () => { versoPrima.current = false; pila.current = pila.current.slice(0, -1); const sotto = pila.current.at(-1); if (sotto) sotto.a = ultima!.da; p0.cambia(ultima!.da); };
+  /* chi esce andando «indietro» torna alla scelta; chi esce con ✕ chiude */
+  const chiudi = () => { if (versoPrima.current && haPrima) torna(); else p0.chiudi(); };
+  const p = { ...p0, chiudi, passaA, uscita, salvato, ...(coda.length ? { apriDopo: undefined } : {}) };
+  const lascia = () => (uscita.current ?? chiudi)();
+  const esci = () => { versoPrima.current = false; lascia(); };
+  const indietro = () => { if (passo.current?.()) return; versoPrima.current = haPrima; lascia(); };
+  useEffect(() => { ritornoAperto.current = indietro; return () => { if (ritornoAperto.current === indietro) ritornoAperto.current = null; }; });
   useEffect(() => {
     const tasto = (e: KeyboardEvent) => { if (e.key === 'Escape') esci(); };
     window.addEventListener('keydown', tasto);
@@ -167,14 +184,17 @@ export function Modulo(p0: Props) {
   else if (richiesta.cosa.startsWith('foglio:') || richiesta.cosa === 'emergenza') corpo = <Foglio {...p} />;
   else corpo = <ModuloGenerico {...p} />;
   return (
-    <div className="ov" onClick={(e) => { if (e.target === e.currentTarget) esci(); }} role="dialog" aria-modal="true" data-dove={`modulo:${richiesta.cosa.split(':')[0]}`}>
+    <ContestoRitorno.Provider value={{ passo, indietro, haPrima }}>
+    <div className="ov" onClickCapture={(e) => { if (!(e.target as Element).closest('.esci-chiedi, .pv-uscita, [data-indietro]')) versoPrima.current = false; }}
+      onClick={(e) => { if (e.target === e.currentTarget) esci(); }} role="dialog" aria-modal="true" data-dove={`modulo:${richiesta.cosa.split(':')[0]}`}>
       <div className="modal" style={{ maxWidth: 680 }}>{corpo}</div>
     </div>
+    </ContestoRitorno.Provider>
   );
 }
 
 function Testa({ tit, chiudi }: { tit: string; chiudi: () => void }) {
-  return <div className="mhead"><h2>{tit}</h2><button type="button" className="icon" onClick={chiudi} aria-label="chiudi" title="chiudi">✕</button></div>;
+  return <div className="mhead"><Indietro /><h2>{tit}</h2><button type="button" className="icon" onClick={chiudi} aria-label="chiudi" title="chiudi">✕</button></div>;
 }
 
 /** Le voci dell'elenco, a gruppi: [titolo, voci] */
@@ -184,7 +204,8 @@ const GRUPPI: [string, [string, string, string, string][]][] = (() => {
   return out;
 })();
 
-function Scegli({ richiesta, chiudi, cambia }: Props) {
+function Scegli({ richiesta, chiudi, cambia: senzaRitorno, passaA }: Props) {
+  const cambia = passaA ?? senzaRitorno;
   /* dal calendario (un giorno preciso) l'elenco è sempre COMPLETO, come dal ＋: cambia solo l'ordine dei
      gruppi, e la data va dove ha senso (le cose fatte in un giorno passato o oggi, quelle da fare da oggi in poi) */
   const giorno = richiesta.giorno;

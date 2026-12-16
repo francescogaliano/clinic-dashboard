@@ -12,6 +12,8 @@ import { corto, oggiIso, TIPI_EVENTO } from './comuni';
 import { Testo } from './Guidato';
 import type { Props } from './Modulo';
 import { PercorsoMedicina } from './PercorsoMedicina';
+import { chiedi } from './Conferma';
+import { Indietro, usePasso } from './ritorno';
 import { nomeDi, percorsi } from './Percorsi';
 import { Barra, Frase, Lista, Linea, Riga, Sezione, type Fermata, type Opz } from './PezziVisita';
 import { cerca, type Prestazione } from './prestazioni';
@@ -67,7 +69,7 @@ async function caricaFile(evento: string, x: FileDi) {
   if (!r.ok) throw new Error(((await r.json().catch(() => null)) as { errore?: string } | null)?.errore ?? 'Caricamento non riuscito');
 }
 
-export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscita, cambia, apriDopo, nomeIo = '' }: Props) {
+export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscita, cambia: senzaRitorno, passaA, apriDopo, nomeIo = '' }: Props) {
   const oggi = oggiIso();
   const [cosa, idDa] = [richiesta.cosa.split(':')[0]!, richiesta.cosa.split(':')[1]];
   const daEvento = idDa ? d.eventi.find((e) => e.id === idDa) ?? null : null;
@@ -76,7 +78,10 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
   const [b, setB] = useState<Bozza>(partenza);
   const metti = (x: Partial<Bozza>) => { setErrore(''); setB((v) => ({ ...v, ...x })); };
   /** dalla linea si comincia da qui: è già successo, o c'è da fare? */
-  const [tempo, setTempo] = useState<'' | 'fatto' | 'dafare'>(cosa === 'racconta' ? '' : 'fatto');
+  const [tempo, setTempo] = useState<'' | 'fatto' | 'dafare'>(richiesta.tempo ?? (cosa === 'racconta' ? '' : 'fatto'));
+  /** a un altro modulo, sapendo tornare a questa stessa scelta */
+  const cambia = (r: Parameters<typeof senzaRitorno>[0]) => (passaA ? passaA(r, { ...richiesta, ...(cosa === 'racconta' && tempo ? { tempo } : {}) }) : senzaRitorno(r));
+  const passoMedicina = useRef<(() => boolean) | null>(null);
   const [passo, setPasso] = useState<PassoK>('cosa');
   const [visti, setVisti] = useState<ReadonlySet<PassoK>>(new Set());
   const [sotto, setSotto] = useState<Sotto>(null);
@@ -183,10 +188,24 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
   const esci = () => { if (rimasti) { void salvato().then(() => apriDopo?.('storia', rimasti.evento)); return; } if (invio) return; if (sporco) setSotto({ k: 'uscita' }); else chiudi(); };
   useEffect(() => { if (uscita) uscita.current = esci; return () => { if (uscita) uscita.current = null; }; });
 
+  /* -------------------------------------------------- indietro di un passo */
+  const sceglieCosa = passo === 'cosa' && tempo === 'fatto' && Boolean(b.genere) && !partenza.genere;
+  const haPasso = Boolean(sotto) || n > 0 || sceglieCosa || (cosa === 'racconta' && Boolean(tempo));
+  usePasso(() => {
+    if (invio) return true;
+    if (rimasti) return false;
+    setErrore('');
+    if (sotto) { if ((sotto.k === 'medicina' || sotto.k === 'cambia') && passoMedicina.current?.()) return true; setSotto(null); return true; }
+    if (prima) { vai(prima); return true; }
+    if (sceglieCosa) { setB((v) => ({ ...v, genere: '' })); return true; }
+    if (cosa === 'racconta' && tempo) { setTempo(''); return true; }
+    return false;
+  });
+
   /* -------------------------------------------------- la cornice */
   const cornice = (x: { ico: string; tit: string; sub?: string | undefined; corpo: ReactNode; piede?: ReactNode }) => (
     <div className="pv">
-      <div className="mhead pv-testa"><span className="pv-pal" aria-hidden="true">{x.ico}</span>
+      <div className="mhead pv-testa">{!rimasti && <Indietro se={haPasso} />}<span className="pv-pal" aria-hidden="true">{x.ico}</span>
         <div className="pv-tt"><h2 ref={testata} tabIndex={-1}>{x.tit}</h2>{x.sub && <small>{x.sub}</small>}</div>
         <button type="button" className="icon" onClick={esci} aria-label="chiudi">✕</button></div>
       <div className="mbody pv-corpo">{x.corpo}</div>
@@ -203,8 +222,8 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
 
   /* -------------------------------------------------- uscire a metà (PV13) */
   if (sotto?.k === 'uscita') return cornice({ ico: '⏸', tit: 'Vuoi finire dopo?', sub: 'stai uscendo a metà', corpo: <>
-    <Lista nome="Uscire" val="" scegli={(k) => { if (k === 'salva') void salva(); else if (k === 'butta') chiudi(); else setSotto(null); }} opz={[
-      { k: 'salva', t: invio ? 'Salvo…' : 'Salva quello che c’è', s: giorno ? 'quello che manca resta «da completare»' : 'prima ti chiedo solo il giorno', ico: '💾' }, { k: 'continua', t: 'Continua adesso', s: 'torni dove eri', ico: '▶️' }, { k: 'butta', t: 'Butta tutto', s: 'non resta niente', ico: '🗑️' }]} />
+    <div className="pv-uscita"><Lista nome="Uscire" val="" scegli={(k) => { if (k === 'salva') void salva(); else if (k === 'butta') chiudi(); else setSotto(null); }} opz={[
+      { k: 'salva', t: invio ? 'Salvo…' : 'Salva quello che c’è', s: giorno ? 'quello che manca resta «da completare»' : 'prima ti chiedo solo il giorno', ico: '💾' }, { k: 'continua', t: 'Continua adesso', s: 'torni dove eri', ico: '▶️' }, { k: 'butta', t: 'Butta tutto', s: 'non resta niente', ico: '🗑️' }]} /></div>
     {errore && <p className="pv-err" role="alert">{errore}</p>}</> });
 
   /* -------------------------------------------------- dalla linea: prima il tempo, poi la cosa */
@@ -286,7 +305,7 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
     const m = b.medicine.find((x) => x.k === sotto.id);
     return cornice({ ico: '💊', tit: m ? m.corpo.nome : 'Una medicina nuova', sub: 'decisa in questa visita', corpo: <>
       {decisoDa(m?.decisoDa ?? '', (k) => m && metti({ medicine: b.medicine.map((y) => (y === m ? { ...y, decisoDa: k === 'x' ? '' : k } : y)) }))}
-      <PercorsoMedicina key={sotto.id ?? 'nuova'} modo={{ k: 'nuova', dal: giorno > oggi ? oggi : giorno }} c={{ d, esegui: async (x) => { await x; } }} chiudi={() => setSotto(null)} fatto={() => undefined} bozza={m?.bozza} giornoVisita={b.quandoK === 'mese' ? oggi : giorno}
+      <PercorsoMedicina key={sotto.id ?? 'nuova'} modo={{ k: 'nuova', dal: giorno > oggi ? oggi : giorno }} c={{ d, esegui: async (x) => { await x; } }} passoRif={passoMedicina} chiudi={() => setSotto(null)} fatto={() => undefined} bozza={m?.bozza} giornoVisita={b.quandoK === 'mese' ? oggi : giorno}
         raccogli={(x) => { if (x.k !== 'nuova') return; const v = { k: m?.k ?? nuovoK(), corpo: x.corpo, frase: x.frase, incompleta: x.incompleta, bozza: x.bozza, decisoDa: m?.decisoDa ?? '' };
           metti({ medicine: m ? b.medicine.map((y) => (y.k === m.k ? v : y)) : [...b.medicine, v] }); setSotto(null); }} /></>,
     piede: m ? <button type="button" className="pv-basta" onClick={() => { metti({ medicine: b.medicine.filter((y) => y.k !== m.k) }); setSotto(null); }}>Togli questa medicina</button> : <div className="pv-sotto"><button type="button" onClick={() => setSotto(null)}>‹ torna alle cose decise</button></div> });
@@ -297,7 +316,7 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
     const f = d.farmaci.find((x) => x.id === sotto.id)!, gia0 = b.cambi.find((x) => x.farmaco_id === f.id);
     return cornice({ ico: '🔁', tit: f.nome, sub: 'cambia da questa visita', corpo: <>
       {decisoDa(gia0?.decisoDa ?? '', (k) => gia0 && metti({ cambi: b.cambi.map((y) => (y === gia0 ? { ...y, decisoDa: k === 'x' ? '' : k } : y)) }))}
-      <PercorsoMedicina modo={{ k: 'cambia', f }} c={{ d, esegui: async (x) => { await x; } }} chiudi={() => setSotto(null)} fatto={() => undefined} giornoVisita={b.quandoK === 'mese' ? oggi : giorno}
+      <PercorsoMedicina modo={{ k: 'cambia', f }} c={{ d, esegui: async (x) => { await x; } }} passoRif={passoMedicina} chiudi={() => setSotto(null)} fatto={() => undefined} giornoVisita={b.quandoK === 'mese' ? oggi : giorno}
         raccogli={(x) => { if (x.k !== 'cambia') return; metti({ cambi: [...b.cambi.filter((y) => y.farmaco_id !== f.id), { k: gia0?.k ?? nuovoK(), farmaco_id: f.id, nome: f.nome, fase: x.fase, frase: x.frase, decisoDa: gia0?.decisoDa ?? '', ...(x.unita ? { unita: x.unita } : {}) }] }); setSotto(null); }} /></>,
     piede: <div className="pv-sotto"><button type="button" onClick={() => setSotto(null)}>‹ torna alle cose decise</button>{gia0 && <button type="button" onClick={() => { metti({ cambi: b.cambi.filter((y) => y !== gia0) }); setSotto(null); }}>Togli questo cambio</button>}</div> });
   }
@@ -384,7 +403,7 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
     return schermo(ICO_GENERE[b.genere] ?? '🩺', 'Racconta cosa è successo', daEvento ? `dopo «${daEvento.tit}» ${daEvento.data_precisa === 'mese' ? 'di' : 'del'} ${quandoEv(daEvento)}` : 'già fatto', <>
       {titolo && <Frase t={titolo} />}
       <Lista nome="Che cosa è stato" chiude val={b.genere} opz={COSE} scegli={(k) => {
-        if (k === 'esame' || k === 'imaging') { cambia({ cosa: daEvento ? `${k}-fatto-da:${daEvento.id}` : k, id: null, ...(richiesta.giorno ? { giorno: richiesta.giorno } : {}) }); return; }
+        if (k === 'esame' || k === 'imaging') { void (async () => { if (visti.size && !(await chiedi('Cambio in un esame?', 'Quello che hai scritto della visita si perde.', { si: 'Sì, è un esame' }))) return; cambia({ cosa: daEvento ? `${k}-fatto-da:${daEvento.id}` : k, id: null, ...(richiesta.giorno ? { giorno: richiesta.giorno } : {}) }); })(); return; }
         metti({ genere: k as Genere, tit: k === b.genere ? b.tit : '' }); setErrore(''); }} />
       {b.genere === 'sentito' && <Lista nome="Come" eti="Come l’hai sentito" chiude val={b.modalita} scegli={(k) => metti({ modalita: k as 'telefono' })} opz={[{ k: 'telefono', t: 'Al telefono', ico: '📞' }, { k: 'messaggio', t: 'Con un messaggio', ico: '💬' }, { k: 'email', t: 'Per email', ico: '✉️' }, { k: 'video', t: 'In video', ico: '🎥' }]} />}
       {b.genere && <><Testo eti={b.genere === 'visita' ? 'Che visita · scrivi o scegli' : b.genere === 'altro' ? 'Che cosa è stato' : b.genere === 'sentito' ? 'Per cosa · se vuoi' : 'Quale, o per cosa · se vuoi'} val={b.tit} metti={(x) => metti({ tit: x })}
