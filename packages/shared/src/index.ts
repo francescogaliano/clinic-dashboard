@@ -856,7 +856,7 @@ export type Dose = z.infer<typeof Dose>;
  * - `data` = appuntamento GIA' PRESO; `entro` = finestra indicativa («entro marzo»).
  *   Mai entrambe (vincolo nel database). «Ho preso l'appuntamento» e' un'azione
  *   apposta che fissa la data e toglie la finestra insieme.
- * - `note` = il MOTIVO del controllo; `porta` = SOLO i documenti da portare.
+ * - `note` = il MOTIVO del controllo; `cartellina` = le cose dell'archivio da portare; `porta` = gli oggetti, scritti a mano.
  * - `per_id` = l'impegno che questo prepara (l'esame prima della visita), senza cicli.
  * - `evento_id` = l'evento che l'ha soddisfatto; `origine_id` = la visita che l'ha prescritto.
  */
@@ -928,6 +928,14 @@ export const NuovoPassaggio = z.object({
   prima: z.string().max(60).nullable().default(null), // oppure: l'id del passaggio prima di cui inserirlo
 }).refine((p) => p.chiave !== 'altro' || p.etichetta.trim() !== '', 'Scrivi il passaggio');
 
+/* 0043: cosa portare, preso dall'archivio. `rif` è l'id del passo, del documento o del parametro; medicine e riepilogo non ne hanno */
+export const GENERI_CARTELLINA = ['passo', 'documento', 'parametro', 'medicine', 'riepilogo'] as const;
+export const VoceCartellina = z.object({ genere: z.enum(GENERI_CARTELLINA), rif: z.string().min(1).max(60).nullable(), preso: z.boolean() });
+export type VoceCartellina = z.infer<typeof VoceCartellina>;
+const Cartellina = z.array(VoceCartellina).max(40)
+  .refine((v) => v.every((x) => (x.genere === 'medicine' || x.genere === 'riepilogo') === (x.rif === null)), 'Cosa da portare non valida')
+  .refine((v) => new Set(v.map((x) => `${x.genere}:${x.rif ?? ''}`)).size === v.length, 'La stessa cosa è scritta due volte');
+
 const CampiImpegno = z.object({
   tit: z.string().trim().min(1, 'Serve un titolo').max(200),
   canale: z.enum(['', ...CANALI]),
@@ -941,6 +949,7 @@ const CampiImpegno = z.object({
   chi: Testo(200),
   note: Testo(2000),
   porta: Testo(1000),
+  cartellina: Cartellina,
   domande: Testo(2000),
   aree: z.array(z.string().max(40)).max(14),
   origine_id: z.string().max(60).nullable(),
@@ -984,6 +993,7 @@ export const NuovoImpegno = CampiImpegno.extend({
   chi: CampiImpegno.shape.chi.default(''),
   note: CampiImpegno.shape.note.default(''),
   porta: CampiImpegno.shape.porta.default(''),
+  cartellina: CampiImpegno.shape.cartellina.default([]),
   domande: CampiImpegno.shape.domande.default(''),
   aree: CampiImpegno.shape.aree.default([]),
   origine_id: CampiImpegno.shape.origine_id.default(null),
@@ -1038,7 +1048,7 @@ export const ChiudiImpegno = z.object({
 export const Impegno = z.object({
   id: z.string(), tit: z.string(), tipo: z.string(), disciplina: z.string(),
   data: z.string().nullable(), entro: z.string().nullable(), ora: z.string(), dove: z.string(), chi: z.string(),
-  note: z.string(), porta: z.string(), domande: z.string(), aree: z.array(z.string()),
+  note: z.string(), porta: z.string(), cartellina: z.array(VoceCartellina), domande: z.string(), aree: z.array(z.string()),
   origine_id: z.string().nullable(), per_id: z.string().nullable(), medico_id: z.string().nullable(),
   anche_da: z.array(z.string()),
   fatto: z.boolean(), evento_id: z.string().nullable(),

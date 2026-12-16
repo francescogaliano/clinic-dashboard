@@ -20,6 +20,7 @@ import { FoglioQuando } from './Evento';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { catenaDi, daPortare } from './catena';
+import { inBreve } from './cartellina';
 import { DomandeMedico } from './QuadroClinico';
 import { TIPI_EVENTO, corto, gg, oggiIso, cortoEv, delEv, ilEv } from './comuni';
 import type { Farmaco } from '@quadro/shared';
@@ -188,7 +189,7 @@ function FoglioPasso({ r, catena, visita, chiesti, c, scegli, apri, chiudi, azio
   const dove = n.tipo === 'evento' ? n.ev.dove : n.tipo === 'impegno' ? n.s.dove : '';
   /* «Scritto da te»: i documenti da portare segnati sull'impegno (anche su quello che la visita ha chiuso) */
   const imp = n.tipo === 'impegno' ? n.s : n.tipo === 'evento' ? c.d.agenda.find((x) => x.evento_id === n.ev.id) : undefined;
-  const tuoi = (imp?.porta ?? '').split('\n').map((x) => x.trim()).filter(Boolean);
+  const tuoi = imp ? [inBreve(imp, c.d)].filter(Boolean) : [];
   const daFare = n.tipo === 'impegno' || r.futuro;
   const pn = visita?.n?.tipo === 'evento' ? visita.n.ev : null;
   const portare = eVisita(r) && (visita !== null || tuoi.length > 0);

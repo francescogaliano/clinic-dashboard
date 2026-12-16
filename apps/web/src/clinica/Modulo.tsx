@@ -11,6 +11,7 @@ import { SceltaOrigini } from './Origini';
 import { Guidato, GUIDATI } from './Guidato';
 import { PercorsoVisita, RACCONTO } from './PercorsoVisita';
 import { Aggiungi } from './Aggiungi';
+import { Prepararsi } from './Prepararsi';
 import { portaA } from './cose';
 import { ContestoRitorno, Indietro, ritornoAperto, type Passo } from './ritorno';
 import { DiagnosiGuidata, DIAGNOSI_GUIDATA } from './Diagnosi';
@@ -157,6 +158,7 @@ export function Modulo(p0: Props) {
   else if (richiesta.cosa === 'profilo') corpo = <ModuloProfilo {...p} />;
   else if (richiesta.cosa === 'valore') corpo = <ModuloValore {...p} />;
   else if (richiesta.cosa === 'documento' || richiesta.cosa.startsWith('documento:')) corpo = <ModuloDocumento {...p} />;
+  else if (richiesta.cosa.startsWith('prepararsi:')) corpo = <Prepararsi {...p} />;
   else if (richiesta.cosa === 'prescrizioni') corpo = <ModuloPrescrizioni {...p} />;
   else if (richiesta.cosa === 'aree') corpo = <ModuloAree {...p} />;
   else if (richiesta.cosa.startsWith('foglio:') || richiesta.cosa === 'emergenza') corpo = <Foglio {...p} />;

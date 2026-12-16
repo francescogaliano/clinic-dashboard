@@ -4,7 +4,7 @@
  */
 import { Hono } from 'hono';
 import type { z } from 'zod';
-import { leggiDaCompletare, ChiudiImpegno, FissaImpegno, ModificaImpegno, NonSiFa, NuovoImpegno, TIPI_CON_PASSAGGI, type Allegato, type Impegno } from '@quadro/shared';
+import { leggiDaCompletare, ChiudiImpegno, FissaImpegno, ModificaImpegno, NonSiFa, NuovoImpegno, TIPI_CON_PASSAGGI, type Allegato, type Impegno, type VoceCartellina } from '@quadro/shared';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { nuovoId } from './cripto';
@@ -18,7 +18,7 @@ import { caricaProvenienze, controllaOrigini, istruzioniProvenienze } from './pr
 export const agenda = new Hono<Contesto>();
 for (const p of ['/persone/:id/agenda', '/agenda/*', '/eventi/:id/da-fare']) agenda.use(p, richiediUtente);
 
-type Riga = Omit<Impegno, 'aree' | 'allegati' | 'fatto' | 'passaggi' | 'anche_da' | 'da_completare'> & { fatto: number; da_completare: string };
+type Riga = Omit<Impegno, 'aree' | 'allegati' | 'fatto' | 'passaggi' | 'anche_da' | 'da_completare' | 'cartellina'> & { fatto: number; da_completare: string };
 
 export async function caricaImpegni(db: D1Database, personaId: string, opz: { soloId?: string; stato?: 'aperti' | 'fatti' | 'tutti' } = {}): Promise<Impegno[]> {
   const cond = ['s.persona_id = ?'];
@@ -27,7 +27,7 @@ export async function caricaImpegni(db: D1Database, personaId: string, opz: { so
   if (opz.stato === 'aperti') cond.push('s.fatto = 0 AND s.non_si_fa IS NULL');
   if (opz.stato === 'fatti') cond.push('s.fatto = 1');
   const w = cond.join(' AND ');
-  const [base, aree, all] = await db.batch([
+  const [base, aree, all, cart] = await db.batch([
     // aperti: prima i più vicini (data fissata o finestra), senza data in fondo; fatti: dal più recente
     db.prepare(`SELECT s.id, s.tit, s.tipo, s.disciplina, s.data, s.entro, s.ora, s.dove, s.chi, s.note, s.porta, s.domande,
                 s.origine_id, s.per_id, s.medico_id, s.fatto, s.evento_id, s.fatto_il, s.canale, s.priorita,
@@ -40,7 +40,11 @@ export async function caricaImpegni(db: D1Database, personaId: string, opz: { so
     db.prepare(`SELECT x.scadenza_id AS id, x.area_id AS v FROM scadenze_aree x JOIN scadenze s ON s.id = x.scadenza_id WHERE ${w} ORDER BY x.ordine`).bind(...val),
     db.prepare(`SELECT a.scadenza_id AS sid, ${COLONNE_ALLEGATO}
                 FROM allegati a JOIN scadenze s ON s.id = a.scadenza_id WHERE ${w} ORDER BY a.ordine`).bind(...val),
+    db.prepare(`SELECT k.scadenza_id AS id, k.genere, COALESCE(k.evento_id, k.allegato_id, k.analita_id) AS rif, k.preso FROM cartellina k JOIN scadenze s ON s.id = k.scadenza_id WHERE ${w} ORDER BY k.ordine, k.id`).bind(...val),
   ]);
+  const cartDi = new Map<string, VoceCartellina[]>();
+  for (const r of (cart?.results ?? []) as { id: string; genere: VoceCartellina['genere']; rif: string | null; preso: number }[])
+    cartDi.set(r.id, [...(cartDi.get(r.id) ?? []), { genere: r.genere, rif: r.rif, preso: Boolean(r.preso) }]);
   const areeDi = new Map<string, string[]>();
   for (const r of (aree?.results ?? []) as { id: string; v: string }[]) areeDi.set(r.id, [...(areeDi.get(r.id) ?? []), r.v]);
   const allDi = new Map<string, Allegato[]>();
@@ -51,7 +55,7 @@ export async function caricaImpegni(db: D1Database, personaId: string, opz: { so
   const righe = (base?.results ?? []) as Riga[];
   const passi = await caricaPassaggi(db, righe.map((r) => r.id));
   const prov = (await caricaProvenienze(db, personaId)).impegni;
-  return righe.map((r) => ({ ...r, da_completare: leggiDaCompletare(r.da_completare), fatto: Boolean(r.fatto), aree: areeDi.get(r.id) ?? [], allegati: allDi.get(r.id) ?? [], passaggi: passi.get(r.id) ?? [],
+  return righe.map((r) => ({ ...r, da_completare: leggiDaCompletare(r.da_completare), fatto: Boolean(r.fatto), aree: areeDi.get(r.id) ?? [], allegati: allDi.get(r.id) ?? [], cartellina: cartDi.get(r.id) ?? [], passaggi: passi.get(r.id) ?? [],
     anche_da: (prov.get(r.id) ?? []).filter((x) => x !== r.origine_id) }));
 }
 
@@ -75,13 +79,14 @@ async function creaCiclo(db: D1Database, id: string, perId: string): Promise<boo
 
 /** Riferimenti: aree, visita d'origine, impegno preparato. Tutti della stessa persona. */
 export async function riferimenti(db: D1Database, personaId: string, m: { aree?: string[] | undefined; origine_id?: string | null | undefined; anche_da?: string[] | undefined; per_id?: string | null | undefined; medico_id?: string | null | undefined;
-  deciso_da?: string | null | undefined; percorso_id?: string | null | undefined; percorso_nome?: string | undefined }, id?: string): Promise<string | null> {
+  deciso_da?: string | null | undefined; percorso_id?: string | null | undefined; percorso_nome?: string | undefined; cartellina?: VoceCartellina[] | undefined }, id?: string): Promise<string | null> {
   if (m.aree && !(await areeValide(db, personaId, m.aree))) return 'Area non valida';
   if (m.origine_id && !(await dellaPersona(db, 'eventi', m.origine_id, personaId))) return "Visita d'origine non valida";
   if (m.anche_da) { const e = await controllaOrigini(db, personaId, m.anche_da); if (e) return e; }
   if (m.medico_id && !(await dellaPersona(db, 'medici', m.medico_id, personaId))) return 'Medico non valido';
   if (m.deciso_da && !(await dellaPersona(db, 'medici', m.deciso_da, personaId))) return 'Medico non valido';
   if (m.percorso_id && !(await dellaPersona(db, 'eventi', m.percorso_id, personaId))) return 'Percorso non valido';
+  for (const v of m.cartellina ?? []) if (v.rif && !(await dellaPersona(db, TABELLA_VOCE[v.genere as keyof typeof TABELLA_VOCE], v.rif, personaId))) return 'Cosa da portare non valida';
   if (m.percorso_id && m.percorso_nome) return 'O sta in un percorso che c’è già o ne apre uno nuovo';
   if (m.per_id) {
     if (m.per_id === id) return 'Un impegno non può preparare se stesso';
@@ -95,6 +100,15 @@ function righeAree(db: D1Database, id: string, personaId: string, aree: string[]
   return [
     db.prepare('DELETE FROM scadenze_aree WHERE scadenza_id = ?').bind(id),
     ...[...new Set(aree)].map((a, i) => db.prepare('INSERT INTO scadenze_aree (scadenza_id, persona_id, area_id, ordine) VALUES (?, ?, ?, ?)').bind(id, personaId, a, i)),
+  ];
+}
+
+const TABELLA_VOCE = { passo: 'eventi', documento: 'allegati', parametro: 'analiti' } as const;
+function righeCartellina(db: D1Database, id: string, personaId: string, voci: VoceCartellina[]): D1PreparedStatement[] {
+  return [
+    db.prepare('DELETE FROM cartellina WHERE scadenza_id = ?').bind(id),
+    ...voci.map((v, i) => db.prepare('INSERT INTO cartellina (id, persona_id, scadenza_id, genere, evento_id, allegato_id, analita_id, preso, ordine) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(nuovoId('ca'), personaId, id, v.genere, v.genere === 'passo' ? v.rif : null, v.genere === 'documento' ? v.rif : null, v.genere === 'parametro' ? v.rif : null, v.preso ? 1 : 0, i)),
   ];
 }
 
@@ -132,6 +146,7 @@ export async function inserisciImpegno(db: D1Database, personaId: string, id: st
     ...istruzioniProvenienze(db, personaId, { scadenza_id: id }, m.anche_da, principale),
     ...passi,
     ...righeAree(db, id, personaId, m.aree),
+    ...(m.cartellina.length ? righeCartellina(db, id, personaId, m.cartellina) : []),
   ];
 }
 
@@ -217,6 +232,7 @@ agenda.patch('/agenda/:id', limiteJson, async (c) => {
   }
   if (campi.length) istruzioni.push(c.env.DB.prepare(`UPDATE scadenze SET ${campi.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).bind(...campi.map((k) => perColonna(m[k])), id));
   if (m.aree) istruzioni.push(...righeAree(c.env.DB, id, acc.personaId, m.aree));
+  if (m.cartellina) istruzioni.push(...righeCartellina(c.env.DB, id, acc.personaId, m.cartellina));
   if (m.anche_da) {
     const principale = m.origine_id !== undefined ? m.origine_id
       : (await c.env.DB.prepare('SELECT origine_id FROM scadenze WHERE id = ?').bind(id).first<{ origine_id: string | null }>())?.origine_id ?? null;

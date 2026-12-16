@@ -3,6 +3,7 @@
  * Regola 5: gli ultimi valori si riportano con la data e l'intervallo del
  * laboratorio, senza «fuori dai valori attesi».
  */
+import { chiave, dettaglio, righeOggetti } from './cartellina';
 import { nomeDiagnosi } from './DaScrivere';
 import { titoloDoc } from './Documenti';
 import type { Impegno, Misura } from '@quadro/shared';
@@ -43,7 +44,7 @@ export function FoglioVisita({ s, d }: { s: Impegno; d: Dati }) {
         {valori.map(({ m, a }) => <li key={m.id}>{a.nome}{diverso(a.comune, a.nome) && ` (${a.comune})`}{m.spec && ` · ${m.spec}`}: <b>{valore(m)}</b> · {cortoEv(m)}{rif(m) && ` · ${rif(m)}`}</li>)}
       </ul></>}
       {s.domande && <><h3>Domande da fare</h3><ul>{s.domande.split('\n').filter(Boolean).map((x, i) => <li key={i}>{x}</li>)}</ul></>}
-      {s.porta && <><h3>Da portare</h3><ul><li>{s.porta}</li></ul></>}
+      {(s.cartellina.length > 0 || s.porta) && <><h3>Da portare</h3><ul>{s.cartellina.map((v) => ({ v, x: dettaglio(v, d) })).map(({ v, x }) => x && <li key={chiave(v)}>{x.t}{v.genere !== 'medicine' && v.genere !== 'riepilogo' && x.s && ` — ${x.s}`}</li>)}{righeOggetti(s.porta).map((o) => <li key={o.t}>{o.t}</li>)}</ul></>}
       {s.note && <><h3>Motivo</h3><ul><li>{s.note}</li></ul></>}
       {documenti.length > 0 && <><h3>Documenti allegati</h3><ul>{documenti.map((x) => <li key={x.id}>{titoloDoc(x)}{x.valido_fino && ` — valido fino al ${corto(x.valido_fino)}`}</li>)}</ul></>}
     </div>

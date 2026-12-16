@@ -524,7 +524,7 @@ function Aggiungi({ g, ph, gia, presi, aggiungi }: { g: Gruppo; ph: string; gia:
       ...(q.trim() && !uguale ? [{ k: '=', t: `Aggiungi «${q.trim()}»`, s: tipi.length ? 'così come l’hai scritto' : undefined, ico: '✎' }] : [])]} />}</div>;
 }
 /** Testi uno sotto l'altro: scritto uno, si aggiunge il prossimo. */
-function Righe({ eti, val, metti, ph }: { eti: string; val: string[]; metti: (v: string[]) => void; ph: string }) {
+export function Righe({ eti, val, metti, ph }: { eti: string; val: string[]; metti: (v: string[]) => void; ph: string }) {
   const v = [...val, ''];
   return <div className="pv-sez" style={{ gap: 8 }}><p className="pv-eti" style={{ marginBottom: 0 }}>{eti}</p>{v.map((t, i) => <input key={i} className="pv-cerca" value={t} placeholder={i ? 'un’altra' : ph} aria-label={`${eti} ${i + 1}`} onChange={(e) => metti(v.map((x, j) => (j === i ? e.target.value : x)).filter((x, j) => x || j < v.length - 1 && j !== i))} />)}</div>;
 }

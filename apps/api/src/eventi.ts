@@ -474,6 +474,8 @@ eventi.post('/eventi/:id/fondi', limiteJson, async (c) => {
     db.prepare('UPDATE eventi SET percorso_id = ?1 WHERE percorso_id = ?2 AND id <> ?1').bind(id, da),
     db.prepare('UPDATE scadenze SET percorso_id = ?1 WHERE percorso_id = ?2').bind(id, da),
     db.prepare('UPDATE misure SET evento_id = ?1 WHERE evento_id = ?2').bind(id, da),
+    // 0043: chi doveva portare il passo tolto porta quello che resta (se non c'era già: la doppia se ne va con lui)
+    db.prepare('UPDATE cartellina SET evento_id = ?1 WHERE evento_id = ?2 AND NOT EXISTS (SELECT 1 FROM cartellina k WHERE k.scadenza_id = cartellina.scadenza_id AND k.evento_id = ?1)').bind(id, da),
     db.prepare('UPDATE allegati SET evento_id = ?1 WHERE evento_id = ?2').bind(id, da),
     db.prepare(`INSERT INTO eventi_aree (evento_id, persona_id, area_id, ordine)
       SELECT ?1, persona_id, area_id, ordine + 100 FROM eventi_aree WHERE evento_id = ?2 ON CONFLICT DO NOTHING`).bind(id, da),
@@ -592,7 +594,9 @@ export async function salvaAllegato(
       ).bind(id, acc.personaId, ...(padre ? [padre.id, padre.id] : []), tipoDoc, etichetta, dataDoc, emesso, medico, m.valido_fino ?? null, m.note ?? '',
         nome, chiave, tipo.mime, dati.byteLength, impronta, ora, sostituisce ? sostituisce.versione + 1 : 1),
       /* la vecchia resta, staccata da ciò a cui era attaccata (ora c'è la nuova) e segnata come sostituita */
-      ...(sostituisce ? [c.env.DB.prepare('UPDATE allegati SET sostituito_da = ?, evento_id = NULL, scadenza_id = NULL WHERE id = ? AND sostituito_da IS NULL').bind(id, sostituisce.id)] : []),
+      ...(sostituisce ? [c.env.DB.prepare('UPDATE allegati SET sostituito_da = ?, evento_id = NULL, scadenza_id = NULL WHERE id = ? AND sostituito_da IS NULL').bind(id, sostituisce.id),
+        /* 0043: nella cartellina si porta la versione in uso, ancora da prendere */
+        c.env.DB.prepare('UPDATE cartellina SET allegato_id = ?, preso = 0 WHERE allegato_id = ?').bind(id, sostituisce.id)] : []),
       // un'impegnativa, un referto o una fattura fanno avanzare i passaggi dell'impegno (o degli impegni chiusi da questo evento)
       ...(padre && !sostituisce && PASSAGGIO_DEL_DOCUMENTO[tipoDoc] && (padre.colonna === 'scadenza_id' || PASSAGGIO_DEL_DOCUMENTO[tipoDoc] === 'referto')
         ? [istruzioneSpunta(c.env.DB, padre.colonna === 'scadenza_id' ? { scadenzaId: padre.id } : { eventoId: padre.id }, PASSAGGIO_DEL_DOCUMENTO[tipoDoc]!, null, id)] : []),
@@ -679,6 +683,7 @@ eventi.delete('/allegati/:id', async (c) => {
     /* 0041: se era la versione nuova di un documento, quella di prima torna in uso dove stava questa (il resto lo fa ON DELETE SET NULL) */
     c.env.DB.prepare(`UPDATE allegati SET evento_id = (SELECT evento_id FROM allegati WHERE id = ?1), scadenza_id = (SELECT scadenza_id FROM allegati WHERE id = ?1)
                       WHERE sostituito_da = ?1`).bind(a.id),
+    c.env.DB.prepare('UPDATE cartellina SET allegato_id = (SELECT id FROM allegati WHERE sostituito_da = ?1), preso = 0 WHERE allegato_id = ?1 AND EXISTS (SELECT 1 FROM allegati WHERE sostituito_da = ?1)').bind(a.id),
     c.env.DB.prepare('DELETE FROM allegati WHERE id = ?').bind(a.id),
     voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'eliminazione', risorsa: 'allegati/' + a.id, dettaglio: { cestino: ces.id } }),
   ]);

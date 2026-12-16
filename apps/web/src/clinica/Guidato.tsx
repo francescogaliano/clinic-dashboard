@@ -9,10 +9,12 @@
  */
 import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { z } from 'zod';
-import { NOMI_MODALITA, giorniPriorita, type Priorita } from '@quadro/shared';
+import { NOMI_MODALITA, giorniPriorita, type Priorita, type VoceCartellina } from '@quadro/shared';
 import { chiama, messaggio, post } from '../api';
 import { mese, TIPI_EVENTO, corto, oggiIso, cortoEv, delEv, ilEv } from './comuni';
 import { azioni } from './dati';
+import { inBreve, scriviOggetti } from './cartellina';
+import { SceltaCartellina } from './Prepararsi';
 import { Indietro, usePasso } from './ritorno';
 import { Barra, Cerca, Frase, Linea, Lista, NelPercorso, Riga, ScegliMese, Sezione, Testata, type Fermata } from './PezziVisita';
 import { COSE } from './cose';
@@ -35,7 +37,7 @@ type S = {
   quando: string; data: string; ora: string; entroK: string; entro: string;
   dove: string; indirizzo: string; telefono: string; canale: string; codice: string;
   medico: string; accompagna: string;
-  porta: string[]; portaAltro: string; prep: string[]; prepAltro: string;
+  cartellina: VoceCartellina[]; portaOgg: { t: string; preso: boolean }[]; prep: string[]; prepAltro: string;
   domande: string; aperte: string[]; origine: string; note: string; modalita: string;
   programmati: string[]; giorno: string; dataF: string; oraF: string; testo: string; nonAncora: boolean;
   decisioni: string[]; mesi: string; appunti: string; diagnosi: string[];
@@ -53,7 +55,7 @@ type S = {
 const VUOTO: S = {
   tit: '', tipo: 'visita', ricetta: '', nre: '', priorita: '', nre_scade: '', quando: '', data: '', ora: '', entroK: '', entro: '',
   dove: '', indirizzo: '', telefono: '', canale: '', codice: '', medico: '', accompagna: '',
-  porta: [], portaAltro: '', prep: [], prepAltro: '', domande: '', aperte: [], origine: '', note: '', modalita: '',
+  cartellina: [], portaOgg: [], prep: [], prepAltro: '', domande: '', aperte: [], origine: '', note: '', modalita: '',
   programmati: [], giorno: '', dataF: '', oraF: '', testo: '', nonAncora: false, decisioni: [], mesi: '', appunti: '', diagnosi: [], sc: { scopo: '', segue: [], nome: '', certezza: '', area: '', motivo: '', disturbo: '' }, esameTit: '', esameEntro: '', visitaTit: '', visitaEntro: '', percorso: '', sostituisce: '',
   ricorda: '', farmaco: '', documento: '', durata: '', fatto: [], farmacoPreso: '', link: '', risposte: {}, poi: {},
 };
@@ -293,20 +295,17 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
         opz={medici.map((m) => ({ k: m.id, t: m.nome, s: [m.specialita, genere === 'sentire' ? m.tel || m.cell || m.email : ''].filter(Boolean).join(' · ') }))} />
       {genere !== 'sentire' && <Testo eti="Chi accompagna" val={s.accompagna} metti={(x) => metti({ accompagna: x })} ph="per esempio Francesca, passa alle 7:45" />}
     </> };
-  const PORTA: Opz[] = [{ k: 'Impegnativa', t: 'L’impegnativa' }, { k: 'Esami precedenti', t: 'Esami precedenti' }, { k: 'Elenco delle cure', t: 'L’elenco delle cure' },
-    { k: 'Riepilogo per il medico', t: 'Il riepilogo per il medico' }, { k: 'Tessera sanitaria', t: 'La tessera sanitaria' }, { k: 'Ticket da pagare', t: 'Il ticket da pagare' }];
-  P.serve = { k: 'serve', w: 'Cosa serve', ico: 'serve', domanda: 'Cosa serve?', vuoto: 'Cosa portare', se: true,
-    val: [...s.porta, s.portaAltro].filter(Boolean).join(' · ') || null,
-    corpo: <><Scelte multi nome="Cosa portare" val={s.porta} scegli={(k) => metti({ porta: tog(s.porta, k) })} opz={PORTA} />
-      <Testo eti="Altro…" val={s.portaAltro} metti={(x) => metti({ portaAltro: x })} /></> };
+  /* 0043: cosa portare si sceglie dall'archivio, come in «Prepararsi» */
+  const perCosa = { id: null, tipo: genere === 'sentire' ? 'sentire' : s.tipo, tit: s.tit, origine_id: s.origine || null, medico_id: s.medico && !nomeNuovo(s.medico) ? s.medico : null, canale: s.canale as '' | 'pubblico' | 'privato' };
+  const portaVal = inBreve({ cartellina: s.cartellina, porta: scriviOggetti(s.portaOgg) }, d);
+  const portaCorpo = <SceltaCartellina x={perCosa} d={d} voci={s.cartellina} ogg={s.portaOgg} metti={(cartellina, portaOgg) => metti({ cartellina, portaOgg })} />;
+  P.serve = { k: 'serve', w: 'Cosa portare', ico: 'serve', domanda: genere === 'sentire' ? 'Cosa tieni sottomano?' : 'Cosa porti?', vuoto: 'Cosa portare', se: true, val: portaVal || null, corpo: portaCorpo };
   const PREP: Opz[] = [{ k: 'A digiuno', t: 'A digiuno' }, { k: 'Vescica piena', t: 'Vescica piena' }, { k: 'Preparazione intestinale', t: 'Preparazione intestinale' },
-    { k: 'Sospendere una medicina', t: 'Sospendere una medicina', s: 'scrivi quale e da quando, sotto' }, { k: 'Portare la richiesta', t: 'Portare la richiesta del medico' }];
-  P.prep = { k: 'prep', w: 'Cosa serve', ico: 'serve', domanda: 'Che preparazione serve?', vuoto: 'Digiuno, impegnativa…', se: true,
-    val: [...s.prep, s.prepAltro, ...s.porta].filter(Boolean).join(' · ') || null,
+    { k: 'Sospendere una medicina', t: 'Sospendere una medicina', s: 'scrivi quale e da quando, sotto' }, { k: 'Vestiti comodi', t: 'Vestiti comodi, niente metalli' }];
+  P.prep = { k: 'prep', w: 'Preparazione', ico: 'serve', domanda: 'Che preparazione serve?', vuoto: 'Digiuno, acqua…', se: true,
+    val: [...s.prep, s.prepAltro].filter(Boolean).join(' · ') || null,
     corpo: <><Scelte multi nome="Preparazione" val={s.prep} scegli={(k) => metti({ prep: tog(s.prep, k) })} opz={PREP} />
-      <Testo eti="Altro…" val={s.prepAltro} metti={(x) => metti({ prepAltro: x })} ph="come scritto dal medico o dal centro" />
-      <p className="gd-sotto">Da portare</p>
-      <Scelte multi nome="Da portare" val={s.porta} scegli={(k) => metti({ porta: tog(s.porta, k) })} opz={PORTA.slice(0, 2).concat(PORTA[4]!)} /></> };
+      <Testo eti="Altro…" val={s.prepAltro} metti={(x) => metti({ prepAltro: x })} ph="come scritto dal medico o dal centro" /></> };
   const domandeVal = [...s.aperte.map((id) => `A cosa serve ${d.farmaci.find((f) => f.id === id)?.nome ?? ''}?`), s.domande.trim()].filter(Boolean);
   P.domande = { k: 'domande', w: genere === 'sentire' ? 'Cosa chiedere' : 'Domande', ico: 'perche', domanda: genere === 'sentire' ? 'Cosa chiedere?' : 'Domande da fare al medico', vuoto: 'Se ce ne sono', se: genere !== 'sentire',
     val: domandeVal.join(' · ') || null,
@@ -489,8 +488,8 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
   const gruppi: Gruppo[] = [
     G('cosa', 'Cosa', fatto ? 'Racconta cosa è successo' : genere === 'sentire' ? 'Per cosa lo senti?' : 'Cosa c’è da fare?', '', [...(genere === 'promemoria' ? ['ricorda'] : []), ...(fatto && candidati.length ? ['programmato'] : [])]),
     ...(genere === 'da-visita' ? [G('quando', 'Quando', 'Quando?', '📅', ['quando']), G('chi', 'Chi e dove', 'Chi, e dove?', '🩺', ['chi', 'dove']), percorsoG, G('serve', 'Cosa serve', 'Cosa serve?', '🎒', ['ricetta', 'serve', 'domande'])]
-      : genere === 'da-esame' ? [G('quando', 'Quando', 'Quando?', '📅', ['quando']), G('chi', 'Chi e dove', 'Dove, e con chi?', '🏥', ['dove', 'chi']), percorsoG, G('serve', 'Cosa serve', 'Cosa serve?', '🎒', ['ricetta', 'prep'])]
-      : genere === 'sentire' ? [G('chi', 'Chi e come', 'Chi senti, e come?', '📞', ['chi', 'come']), G('quando', 'Quando', 'Entro quando?', '📅', ['entro']), percorsoG, G('domande', 'Cosa chiedere', 'Cosa chiedere?', '❓', ['domande'])]
+      : genere === 'da-esame' ? [G('quando', 'Quando', 'Quando?', '📅', ['quando']), G('chi', 'Chi e dove', 'Dove, e con chi?', '🏥', ['dove', 'chi']), percorsoG, G('serve', 'Cosa serve', 'Cosa serve?', '🎒', ['ricetta', 'prep', 'serve'])]
+      : genere === 'sentire' ? [G('chi', 'Chi e come', 'Chi senti, e come?', '📞', ['chi', 'come']), G('quando', 'Quando', 'Entro quando?', '📅', ['entro']), percorsoG, G('domande', 'Cosa chiedere', 'Cosa chiedere?', '❓', ['domande', 'serve'])]
       : genere === 'promemoria' ? [G('quando', 'Quando', 'Entro quando?', '📅', ['entroR']), G('chi', 'Chi', 'Chi se ne occupa?', '🙋', ['chiR'])]
       : genere === 'nota' ? [G('quando', 'Quando', 'Quando è successo?', '📅', ['quandoN', 'durata']), G('fatto', 'Cosa si è fatto', 'Cosa è stato fatto?', '💊', ['fattoN']), G('diagnosi', 'Diagnosi', 'Di quale diagnosi?', '🏷️', ['diagnosiN'])]
       : [G('quando', 'Quando', 'Quando è stato fatto?', '📅', ['giorno']), G('chi', 'Chi e dove', 'Dove, e con chi?', '🏥', ['dove', 'chi']), percorsoG, G('detto', 'Il referto', genere === 'esame' ? 'Il referto e i valori' : 'Il referto', '📄', ['detto']), G('scopo', 'A cosa serve', 'A cosa serve?', '❔', ['scopo'])]),
@@ -554,7 +553,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
           dove: genere === 'sentire' ? NOMI_MODALITA[s.modalita as keyof typeof NOMI_MODALITA] ?? '' : s.dove.trim(), indirizzo: s.indirizzo.trim(), telefono: s.telefono.trim(), codice: s.codice.trim(),
           canale: s.canale, priorita: s.ricetta === 'si' ? prioVera : '', nre: s.ricetta === 'si' ? s.nre.trim() : '', nre_scade: s.ricetta === 'si' && s.nre_scade ? s.nre_scade : null,
           medico_id: s.medico || null, accompagna: s.accompagna.trim(),
-          porta: [...s.porta, ...s.portaAltro.split('\n')].map((x) => x.trim()).filter(Boolean).join('\n'),
+          cartellina: s.cartellina, porta: scriviOggetti(s.portaOgg),
           preparazione: [...s.prep, s.prepAltro.trim()].filter(Boolean).join('\n'),
           domande: domandeVal.join('\n'), note: s.note.trim(), origine_id: s.origine || null, aree,
         };

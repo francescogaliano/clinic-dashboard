@@ -3100,3 +3100,25 @@ button.dc-r{cursor:pointer}
 .im.sn .dt-doc + .dt-doc{border-top:1px solid var(--line-soft, var(--line))}
 .im.sn .ri-testa h3, .im.sn .ri-testa > :first-child{font-family:inherit; font-size:11.5px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-3); margin:0}
 .im.sn > .dt-sez{padding-left:0; padding-right:0}
+
+/* ---------------------------------------------------------------- prepararsi: la cartellina (0043) */
+.pr-gruppo{position:relative}
+.pr-tutti{position:absolute; right:2px; top:-6px; z-index:1; min-height:32px; font-size:13.5px; font-weight:600}
+.pr-ferma{cursor:default; opacity:.85}
+.pr-altro{display:flex; align-items:flex-end; gap:12px}
+.pr-altro .gd-campo{flex:1}
+.pr-altro .tf-link{min-height:48px; font-weight:600}
+.pr-altro .tf-link:disabled{opacity:.4}
+.im.sn > .pr-cart h3 > span{flex:1}
+.pr-r{display:flex; align-items:center; min-height:56px; gap:4px}
+.pr-r + .pr-r{border-top:1px solid var(--line-soft, var(--line))}
+.pr-sp{flex:none; width:40px; min-height:48px; padding:0; border:0; background:none; cursor:pointer; display:flex; align-items:center}
+.pr-sp i{width:24px; height:24px; box-sizing:border-box; border-radius:50%; border:2px solid var(--ink-3); display:grid; place-items:center; font-style:normal; font-size:13px; font-weight:700; color:var(--paper)}
+.pr-sp.si i{background:var(--esame); border-color:var(--esame)}
+.pr-r > a, .pr-c{flex:1; min-width:0; min-height:52px; display:flex; align-items:center; gap:10px; padding:4px 0; border:0; background:none; color:var(--ink); text-align:left; text-decoration:none; font-family:inherit; font-size:15px}
+.pr-ico{flex:none; width:26px; text-align:center; font-size:18px}
+.pr-t{flex:1; min-width:0}
+.pr-t b{display:block; font-weight:600; font-size:15px; line-height:1.3}
+.pr-t small{display:block; font-size:13px; color:var(--ink-3); line-height:1.35}
+.pr-r em{flex:none; font-style:normal; font-size:13.5px; font-weight:600; color:var(--visita)}
+.pr-r.si .pr-t b{color:var(--ink-3)}

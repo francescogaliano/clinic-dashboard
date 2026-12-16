@@ -2,6 +2,7 @@
  * Storia: cronologia di eventi e impegni (vecchia app: vistaStoria, carta,
  * cartaScadenza, _catenaEvento) con le terapie come barre sotto l'asse.
  */
+import { inBreve } from './cartellina';
 import { PassoEsito, esitoAtteso } from './Esito';
 import { useEffect, useState } from 'react';
 import { ICONE_MODALITA, NOMI_MODALITA, type Evento, type Impegno } from '@quadro/shared';
@@ -355,7 +356,7 @@ function Catena({ e, d, vai, modifica }: { e: Evento; d: Dati } & Pick<Comuni, '
   );
 }
 
-function CartaImpegno({ s, aperta, apri, aree, modifica }: PropsCarta & { s: Impegno }) {
+function CartaImpegno({ s, d, aperta, apri, aree, modifica }: PropsCarta & { s: Impegno; d: Comuni['d'] }) {
   const g = gg(s.data);
   const tipo = TIPI_EVENTO[s.tipo] ?? TIPI_EVENTO.altro!;
   if (!aperta) {
@@ -381,7 +382,7 @@ function CartaImpegno({ s, aperta, apri, aree, modifica }: PropsCarta & { s: Imp
         {s.note && <p className="txt">{s.note}</p>}
         <div className="bot">
           {s.aree.map((a) => <span key={a} className="tag">{aree.icona(a)} {aree.nome(a)}</span>)}
-          {s.porta && <span className="tag">da portare: {s.porta}</span>}
+          {inBreve(s, d) && <span className="tag">da portare: {inBreve(s, d)}</span>}
         </div>
       </div>
     </article>

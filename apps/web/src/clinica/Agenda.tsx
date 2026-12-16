@@ -13,17 +13,18 @@ import { TIPI_EVENTO, corto, fraQuanto, gg, mese, oggiIso, cortoEv, delEv } from
 import type { Comuni } from './Quadro';
 import { Premibile } from './MenuCosa';
 import { azioni } from './dati';
+import { inBreve } from './cartellina';
 import { impegniAperti } from './Panoramica';
 import { Passaggi, prossimaMossa } from './Passaggi';
 import { Data, FoglioBasso, useTelefono } from './Telefono';
 import { coloreDi, nomeDi, percorsi, percorsoDi } from './Percorsi';
 
-export function ics(s: Impegno) {
+export function ics(s: Impegno, d: Comuni['d']) {
   const giorno = s.data!.replace(/-/g, '');
   const esc = (t: string) => t.replace(/[\\;,]/g, '\\$&').replace(/\n/g, '\\n');
   const inizio = s.ora ? `DTSTART:${giorno}T${s.ora.replace(':', '')}00` : `DTSTART;VALUE=DATE:${giorno}`;
   const testo = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Quadro//IT', 'BEGIN:VEVENT', `UID:${s.id}@quadro`, inizio, `SUMMARY:${esc(s.tit)}`,
-    s.dove ? `LOCATION:${esc(s.dove)}` : '', s.porta ? `DESCRIPTION:${esc(`Da portare: ${s.porta}`)}` : '', 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
+    s.dove ? `LOCATION:${esc(s.dove)}` : '', inBreve(s, d) ? `DESCRIPTION:${esc(`Da portare: ${inBreve(s, d)}`)}` : '', 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([testo], { type: 'text/calendar' }));
   a.download = 'appuntamento.ics';
@@ -146,7 +147,7 @@ export function AgendaRighe({ c, area, conFatti = false }: { c: Comuni; area: st
     const per = s.per_id ? d.agenda.find((x) => x.id === s.per_id) : null;
     const quando = !s.data ? (s.entro ? `entro ${mese(s.entro)} · ${fraQuanto(s.entro)}` : 'senza data')
       : [s.ora, s.dove].filter(Boolean).join(' · ') || fraQuanto(s.data);
-    const sotto = [s.porta && `Da portare: ${s.porta}`, s.allegati.length > 0 && `📎 ${s.allegati.length === 1 ? '1 documento' : `${s.allegati.length} documenti`}`, per && `serve per ${per.tit}`].filter(Boolean).join(' · ');
+    const sotto = [inBreve(s, d) && `Da portare: ${inBreve(s, d)}`, s.allegati.length > 0 && `📎 ${s.allegati.length === 1 ? '1 documento' : `${s.allegati.length} documenti`}`, per && `serve per ${per.tit}`].filter(Boolean).join(' · ');
     /* stessa veste dell'archivio (13/12/2026): banda e riquadro del tipo, l'area come etichetta, la data a parte */
     const ritardo = Boolean(s.data && g < 0);
     return (
@@ -220,8 +221,8 @@ export function Carta({ s, cl, c, figlio = false }: { s: Impegno; cl: string; c:
           <span className="sc-ico">{area ? aree.icona(area) : t.icona}</span>
           <div style={{ flex: 1, minWidth: 0 }}>
             <h3>{figlio && <span style={{ color: 'var(--ink-3)', fontWeight: 400 }}>↳ </span>}{s.tit}<span className="sc-tipo" style={{ color: t.colore }}>{t.eti}</span></h3>
-            {(parti.length > 0 || s.porta || (per && !figlio)) && (
-              <p className="s">{parti.join(' · ')}{s.porta && <>{parti.length ? ' · ' : ''}<span style={{ color: 'var(--ink-2)' }}>da portare:</span> {s.porta}</>}
+            {(parti.length > 0 || inBreve(s, d) || (per && !figlio)) && (
+              <p className="s">{parti.join(' · ')}{inBreve(s, d) && <>{parti.length ? ' · ' : ''}<span style={{ color: 'var(--ink-2)' }}>da portare:</span> {inBreve(s, d)}</>}
                 {per && !figlio && <> · <b>serve per:</b> {per.tit}</>}</p>
             )}
             {s.domande && <p className="s" style={{ whiteSpace: 'pre-line' }}>❓ {s.domande}</p>}
@@ -250,7 +251,7 @@ export function Carta({ s, cl, c, figlio = false }: { s: Impegno; cl: string; c:
         {puoScrivere && !fissa && !chiudi && (
           <div className="sc-az">
             {noData ? <button className="mini" onClick={() => setFissa(true)}>📌 ho preso appuntamento</button> : <>
-              <button className="mini" onClick={() => ics(s)}>+ cal</button>
+              <button className="mini" onClick={() => ics(s, d)}>+ cal</button>
               <button className="mini" onClick={() => void esegui(azioni.sfissa(s.id))}>non è ancora fissata</button>
             </>}
             {(s.tipo === 'visita' || s.tipo === 'esame') && <button className="mini" onClick={() => c.nuovo(`foglio:${s.id}`)}>foglio da portare</button>}
@@ -288,7 +289,7 @@ export function DettaglioImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni
       <span className="dt-rim-ico">{ico}</span><span className="dt-rim-t"><b>{tit}</b>{sotto && <small>{sotto}</small>}</span><span className="dt-vai">›</span>
     </button>
   );
-  const cosaServe: [string, string][] = ([['Motivo', s.note], ['Da portare', s.porta], ['Domande per il medico', s.domande]] as [string, string][]).filter(([, v]) => v);
+  const cosaServe: [string, string][] = ([['Motivo', s.note], ['Da portare', inBreve(s, d)], ['Domande per il medico', s.domande]] as [string, string][]).filter(([, v]) => v);
   return (
     <div className="dt" style={{ ['--t' as string]: t.colore }}>
       <div className="dt-testa">
@@ -340,7 +341,7 @@ export function DettaglioImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni
         <section className="dt-sez dt-piede">
           {s.fatto ? <button className="mini" onClick={() => void esegui(azioni.nonFatto(s))}>↩ non è stato fatto</button> : <>
             {!s.data ? <button className="mini" onClick={() => setFissa(true)}>📌 ho preso appuntamento</button> : <>
-              <button className="mini" onClick={() => ics(s)}>📅 aggiungi al calendario</button>
+              <button className="mini" onClick={() => ics(s, d)}>📅 aggiungi al calendario</button>
               <button className="mini" onClick={() => void esegui(azioni.sfissa(s.id))}>l'appuntamento è saltato</button>
             </>}
             {(s.tipo === 'visita' || s.tipo === 'esame' || s.tipo === 'imaging') && <button className="mini" onClick={() => c.nuovo(`foglio:${s.id}`)}>🖨 foglio da portare</button>}

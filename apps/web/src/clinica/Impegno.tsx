@@ -4,7 +4,7 @@
  *   → la linea delle fasi (ricetta → prenotato → fatto → esito)
  *   → «quando e dove» (giorno grande, ora, posto, mappa, telefono)
  *   → «Adesso»: una frase e UN pulsante, secondo la fase
- *   → da sapere (preparazione, da portare da spuntare, perché, chi accompagna, ricetta, costo)
+ *   → prepararsi (la cartellina da spuntare e aprire, preparazione, domande, perché, chi accompagna, ricetta, costo)
  *   → poi, collegato a, documenti
  *   → dettagli chiusi (passaggi per esteso, aree, comandi di modifica).
  * Vedi doc 10 (mappatura dei pannelli), sezione 2a. Regola 5: solo organizzazione.
@@ -25,6 +25,7 @@ import { DoveSta, Fondo, nodoEvento, nodoImpegno } from './Scheda';
 import { esitoAtteso, testoAttesa } from './Esito';
 import { Passaggi, limitePriorita } from './Passaggi';
 import { FoglioFatto, ics } from './Agenda';
+import { LaCartellina } from './Prepararsi';
 import { CollegaA, CollegatoA, collegatiA } from './Legami';
 import { ApriFoglio, Modifichi } from './Apri';
 import { Parte } from './Parti';
@@ -94,9 +95,9 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
   const [prenota, setPrenota] = useState<boolean | 'giorno'>(false);
   const [collega, setCollega] = useState(false);
   const [fatto, setFatto] = useState(false);
-  /* un foglio per volta: ricetta, quando e dove, da sapere, nome, «fatto» già segnato */
+  /* un foglio per volta: ricetta, quando e dove, nome, «fatto» già segnato */
   const nasceDa = [s.origine_id, ...s.anche_da].filter((x, i, a): x is string => Boolean(x) && a.indexOf(x) === i).map((id) => c.d.eventi.find((x) => x.id === id)).filter((x): x is NonNullable<typeof x> => Boolean(x));
-  const [foglio, setFoglio] = useState<'ricetta' | 'sapere' | 'nome' | 'fattoGia' | 'prima' | 'dopo' | 'nasce' | 'nonsifa' | null>(null);
+  const [foglio, setFoglio] = useState<'ricetta' | 'nome' | 'fattoGia' | 'prima' | 'dopo' | 'nasce' | 'nonsifa' | null>(null);
   const t = TIPI_EVENTO[s.tipo] ?? TIPI_EVENTO.altro!;
   const { fase, ev } = faseImpegno(s, d);
   const medico = s.medico_id ? d.medici.find((m) => m.id === s.medico_id) : undefined;
@@ -148,9 +149,9 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
       btn: ['📌 Ho prenotato', () => setPrenota('giorno')], altri: [...(s.telefono ? [[`📞 Chiama ${s.dove || 'il centro'}`, () => { location.href = `tel:${s.telefono.replace(/\s/g, '')}`; }] as [string, () => void]] : []),
         ...(!s.dove && puoScrivere ? [['scrivi dove e il telefono', () => setPrenota(true)] as [string, () => void]] : []), ['cambia quando', () => setPrenota(true)], giaFatto] }
     : fase === 'prenotato' ? { cl: 'verde', tit: `${prenotabile ? 'È prenotato' : 'In programma'}: ${fraQuanto(s.data)}`, nota: `mettilo nel calendario del telefono, così arriva il promemoria${s.codice ? ` · codice ${s.codice}` : ''}`,
-      btn: ['📅 Aggiungi al calendario del telefono', () => ics(s)], altri: [giaFatto, ['cambia giorno o ora', () => setPrenota(true)]] }
+      btn: ['📅 Aggiungi al calendario del telefono', () => ics(s, d)], altri: [giaFatto, ['cambia giorno o ora', () => setPrenota(true)]] }
     : fase === 'domani' ? { cl: 'ambra', tit: `Domani${ora}: prepararsi`, nota: s.preparazione ? 'guarda la preparazione e cosa portare qui sotto' : 'guarda cosa portare qui sotto',
-      btn: ['📅 Aggiungi al calendario del telefono', () => ics(s)], altri: [giaFatto] }
+      btn: ['📅 Aggiungi al calendario del telefono', () => ics(s, d)], altri: [giaFatto] }
     : fase === 'oggi' ? { cl: 'ambra', tit: `Oggi${ora}`, nota: 'quando è fatto, segnalo qui', btn: [giaFattoEti(s.tipo).replace('✓ ', '✓ ').replace(' già', ''), () => setFatto(true)] }
     : fase === 'ritardo' ? { cl: 'rosso', tit: `Era ${giorno(s.data!)}: com'è andata?`, nota: 'se è stato fatto, segnalo; se è saltato, sposta la data',
       btn: ['✓ Sì, è stato fatto', () => setFatto(true)], altri: [['sposta la data', () => setPrenota(true)]] }
@@ -166,12 +167,9 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
       btn: [conEsito ? "📄 Apri l'esame" : visitaLike ? '📄 Apri la visita' : '📄 Apri', () => vai('storia', ev.id)] }
     : { cl: 'verde', tit: s.fatto_il && s.fatto_il <= oggiIso() ? `Fatto ${giorno(s.fatto_il, !quest(s.fatto_il))}` : 'Fatto' };
 
-  /* da portare: una riga per cosa, «✓ » davanti = già preso */
-  const righePorta = s.porta.split(/\n|;|,(?![^(]*\))/).map((x) => x.trim()).filter(Boolean);
-  const spunta = (i: number) => {
-    const nuove = righePorta.map((x, j) => (j !== i ? x : x.startsWith('✓ ') ? x.slice(2) : `✓ ${x}`));
-    void esegui(azioni.modifica('agenda', s.id, { porta: nuove.join('\n') }));
-  };
+  const haCartellina = s.cartellina.length > 0 || Boolean(s.porta.trim());
+  const preparati = (k?: string) => c.nuovo(`prepararsi:${s.id}${k ? `:${k}` : ''}`);
+  const niente = !haCartellina && !s.preparazione && !s.note && !s.domande && !s.accompagna && s.costo_cent === null;
   const nreScaduta = s.nre_scade ? s.nre_scade < oggiIso() : false;
 
   if (s.non_si_fa) return <SchedaNonSiFa s={s} c={c} />;
@@ -212,17 +210,16 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
         cambia={puoScrivere ? () => setFoglio('nasce') : null} />
       {legati && <Parte ico="🔗" tit="Collegato a" col="var(--nota)"><CollegatoA x={{ tipo: 'impegno', id: s.id }} c={c} soloElenco /></Parte>}
 
-      {!s.fatto && (s.preparazione || righePorta.length > 0 || s.note || s.domande || s.accompagna || s.nre || s.codice || s.costo_cent !== null || medico) && (
-        <Parte ico="ℹ️" tit="Da sapere" col="var(--visita)" max={4} azione={puoScrivere ? ['✎ Cambia', () => setFoglio('sapere')] : null}
+      {!s.fatto && <LaCartellina s={s} c={c} />}
+      {!s.fatto && (puoScrivere || !niente || s.nre || s.codice || medico) && (
+        <Parte ico="ℹ️" tit="Prepararsi" col="var(--visita)" max={9} azione={puoScrivere && (s.preparazione || s.domande || s.accompagna || s.note || s.costo_cent !== null) ? ['✎ Cambia', () => preparati()] : null}
           voci={[
-            ...(s.preparazione ? [<Riga key="prep" ico="🍽️" tit="Preparazione" sotto={s.preparazione} cl="forte" />] : []),
-            ...(righePorta.length > 0 ? [<div key="porta" className="im-porta"><span className="im-porta-t">🎒 Da portare</span>
-              {righePorta.map((x, i) => { const si = x.startsWith('✓ '); return (
-                <button key={i} type="button" className={`im-check${si ? ' si' : ''}`} role="checkbox" aria-checked={si} disabled={!puoScrivere} onClick={() => spunta(i)}>
-                  <i aria-hidden="true">{si ? '✓' : ''}</i>{si ? x.slice(2) : x}</button>); })}</div>] : []),
-            ...(s.note ? [<Riga key="note" ico="🩺" tit="Perché" sotto={s.note} />] : []),
-            ...(s.domande ? [<Riga key="dom" ico="❓" tit="Domande da fare" sotto={s.domande} cl="intero" />] : []),
-            ...(s.accompagna ? [<Riga key="acc" ico="🚗" tit="Chi accompagna" sotto={s.accompagna} />] : []),
+            ...(puoScrivere && !haCartellina ? [<Riga key="porta" ico="🎒" tit={s.tipo === 'sentire' ? 'Prepara cosa tenere sottomano' : 'Prepara cosa portare'} sotto={s.tipo === 'visita' || s.tipo === 'sentire' ? 'esami, referti, valori, documenti: li scegli da quelli che ci sono già' : 'documenti, esami di prima, oggetti'} onClick={() => preparati(niente ? undefined : 'cartellina')} />] : []),
+            ...(puoScrivere && haCartellina && !s.preparazione && !s.domande && !s.accompagna && !s.note && s.costo_cent === null ? [<Riga key="resto" ico="✎" tit={s.tipo === 'visita' || s.tipo === 'sentire' ? 'Aggiungi le domande da fare' : ['altro', 'terapia', 'certificato'].includes(s.tipo) ? 'Scrivi chi se ne occupa' : 'Scrivi la preparazione'} sotto={s.tipo === 'visita' ? 'e chi accompagna, il perché, il costo' : 'e il resto che serve sapere'} onClick={() => preparati()} />] : []),
+            ...(s.preparazione ? [<Riga key="prep" ico="🍽️" tit="Preparazione" sotto={s.preparazione} cl="forte" {...(puoScrivere ? { onClick: () => preparati('prep') } : {})} />] : []),
+            ...(s.domande ? [<Riga key="dom" ico="❓" tit="Da chiedere" sotto={s.domande} cl="intero" {...(puoScrivere ? { onClick: () => preparati('domande') } : {})} />] : []),
+            ...(s.accompagna ? [<Riga key="acc" ico="🚗" tit={s.tipo === 'altro' ? 'Chi se ne occupa' : 'Chi accompagna'} sotto={s.accompagna} {...(puoScrivere ? { onClick: () => preparati('chi') } : {})} />] : []),
+            ...(s.note ? [<Riga key="note" ico="🩺" tit="Perché" sotto={s.note} {...(puoScrivere ? { onClick: () => preparati('motivo') } : {})} />] : []),
             ...(medico ? [<Riga key="med" ico="👨‍⚕️" tit={medico.nome} sotto={[medico.specialita, medico.struttura].filter(Boolean).join(' · ') || undefined}
               dopo={medico.cell || medico.tel ? <a className="im-tel" href={`tel:${(medico.cell || medico.tel).replace(/\s/g, '')}`} onClick={(e) => e.stopPropagation()}>☎</a> : undefined} />] : []),
             ...(s.nre ? [<Riga key="nre" ico="🧾" tit={`Ricetta ${s.nre}`} sotto={s.nre_scade ? <span className={nreScaduta ? 'im-rosso' : undefined}>{nreScaduta ? 'scaduta il' : 'vale fino al'} {corto(s.nre_scade)}</span> : undefined} />] : []),
@@ -248,7 +245,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
           {!s.fatto && <Riga ico="📅" tit="Giorno, ora, posto" sotto={s.data ? [cortoEv(s), s.ora && `ore ${s.ora}`, s.dove].filter(Boolean).join(' · ') : 'non ancora prenotato'} onClick={() => setPrenota(true)} />}
           <Riga ico="↪" tit="Da dove nasce" sotto={nasceDa.length ? nasceDa.map((x) => `${x.tit || TIPI_EVENTO[x.tipo]?.eti}, ${cortoEv(x)}`).join(' + ') : 'da nessun passo'} onClick={() => setFoglio('nasce')} />
           <Riga ico="🏷" tit="Nome e tipo" sotto={`${s.tit} · ${t.eti}`} onClick={() => setFoglio('nome')} />
-          <Riga ico="ℹ️" tit="Da sapere" sotto="preparazione, cosa portare, perché, domande, chi accompagna, costo" onClick={() => setFoglio('sapere')} />
+          <Riga ico="🎒" tit="Prepararsi" sotto="cosa portare, domande, preparazione, chi accompagna, perché e costo" onClick={() => preparati()} />
           {haRicetta && <Riga ico="🧾" tit="La ricetta" sotto={s.nre ? `NRE ${s.nre}` : s.passaggi.some((x) => x.chiave === 'impegnativa' && x.stato === 'saltato') ? 'non serve' : fase === 'ricetta' ? 'non ancora avuta' : 'avuta'} onClick={() => setFoglio('ricetta')} />}
         </section>
         <section className="im-sez"><h3>Aggiungi</h3>
@@ -275,7 +272,6 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
       {prenota && <FoglioPrenotato s={s} c={c} prenota={prenota === 'giorno'} chiudi={() => setPrenota(false)} />}
       {fatto && <FoglioFatto s={s} c={c} chiudi={() => setFatto(false)} />}
       {foglio === 'ricetta' && <FoglioRicetta s={s} c={c} chiudi={() => setFoglio(null)} />}
-      {foglio === 'sapere' && <FoglioSapere s={s} c={c} chiudi={() => setFoglio(null)} />}
       {foglio === 'nome' && <FoglioNome s={s} c={c} chiudi={() => setFoglio(null)} />}
       {foglio === 'nasce' && <FoglioNasceDa d={c.d} titolo={`Da dove nasce «${s.tit}»?`} ico={TIPI_EVENTO[s.tipo]?.icona ?? '📌'} ora={nasceDa.map((x) => x.id)} escludi={null} data={null} primo={p?.radice.id ?? null}
         chiudi={() => setFoglio(null)} salva={(o) => void esegui(azioni.modifica('agenda', s.id, { origine_id: o[0] ?? null, anche_da: o.slice(1) }))} />}
@@ -406,42 +402,6 @@ function FoglioRicetta({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: () => 
         {errore && err(errore)}
         <button className="im-btn">{come === 'carta' ? '📎 Carica la foto o il PDF' : 'Salva'}</button>
         {p && p.stato !== 'da_fare' && !s.data && <button type="button" className="tf-link im-indietro" onClick={() => { void c.esegui(Promise.all([azioni.passaggio(p.id, { stato: 'da_fare' }), ...(s.nre || s.nre_scade ? [azioni.modifica('agenda', s.id, { nre: '', nre_scade: null })] : [])])); chiudi(); }}>↩ non ce l'ho ancora (torna indietro)</button>}
-      </form>
-    </FoglioBasso>
-  );
-}
-
-/** Da sapere: preparazione, cosa portare (una per riga), perché, domande, chi accompagna, costo. */
-export function FoglioSapere({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: () => void }) {
-  const [errore, setErrore] = useState<string>();
-  async function salva(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    const v = (k: string) => String(f.get(k) ?? '').trim();
-    // euro all'italiana: 36,15 · 1.000,50 · 1000 (niente notazioni strane come 1e3)
-    const c0 = v('costo').replace(/\s|€/g, '');
-    const euro = /^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(c0) ? c0.replace(/\./g, '').replace(',', '.')
-      : /^\d+([.,]\d{1,2})?$/.test(c0) ? c0.replace(',', '.') : c0 ? 'x' : '';
-    if (euro && !(Number(euro) >= 0)) { setErrore('Il costo va scritto in euro, per esempio 36,15 o 1.000,50.'); return; }
-    // le cose già spuntate restano spuntate (si riconoscono dal testo)
-    const spuntate = new Set(s.porta.split(/\n|;|,(?![^(]*\))/).map((x) => x.trim()).filter((x) => x.startsWith('✓ ')).map((x) => x.slice(2)));
-    const porta = v('porta').split('\n').map((x) => x.trim().replace(/^✓ /, '')).filter(Boolean).map((x) => (spuntate.has(x) ? `✓ ${x}` : x)).join('\n');
-    await c.esegui(azioni.modifica('agenda', s.id, { preparazione: v('preparazione'), porta, note: v('note'), domande: v('domande'), accompagna: v('accompagna'),
-      costo_cent: euro ? Math.round(Number(euro) * 100) : null }));
-    chiudi();
-  }
-  return (
-    <FoglioBasso titolo="Da sapere" chiudi={chiudi}>
-      <form className="im-form" onSubmit={(e) => void salva(e)} noValidate>
-        <Modifichi di={s.tit} cosa="le cose da sapere" solo="preparazione, cosa portare, perché, domande, chi accompagna e costo" />
-        <label>Preparazione<textarea name="preparazione" rows={2} defaultValue={s.preparazione} placeholder="digiuno, farmaci da sospendere… come scritto dal medico o dal centro" /></label>
-        <label>Da portare (una cosa per riga)<textarea name="porta" rows={3} defaultValue={s.porta.split(/\n|;|,(?![^(]*\))/).map((x) => x.trim().replace(/^✓ /, '')).filter(Boolean).join('\n')} placeholder={'Tessera sanitaria\nImpegnativa'} /></label>
-        <label>Perché si fa<textarea name="note" rows={2} defaultValue={s.note} /></label>
-        <label>Domande da fare<textarea name="domande" rows={2} defaultValue={s.domande} /></label>
-        <div className="im-due"><label>Chi accompagna<input name="accompagna" defaultValue={s.accompagna} placeholder="es. Marco, alle 7:45" /></label>
-          <label>Costo in euro<input name="costo" inputMode="decimal" defaultValue={s.costo_cent !== null ? (s.costo_cent / 100).toFixed(2).replace('.', ',') : ''} placeholder="es. 36,15" /></label></div>
-        {errore && err(errore)}
-        <button className="im-btn">Salva</button>
       </form>
     </FoglioBasso>
   );

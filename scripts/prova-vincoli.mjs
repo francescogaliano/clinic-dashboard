@@ -173,6 +173,10 @@ const casi = [
   ['domanda senza testo (0042)', "INSERT INTO domande(id,persona_id,testo,creata) VALUES('do1','p','  '," + T + ")"],
   ['domanda aperta con una risposta (0042)', "INSERT INTO domande(id,persona_id,testo,risposta,creata) VALUES('do2','p','Serve rifare l''eco?','no'," + T + ")"],
   ['lo stesso salvataggio due volte (0042)', "INSERT INTO salvataggi(chiave,persona_id,evento_id,impronta,creato) VALUES('chiave-di-prova-1','p','e1','aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'," + T + "); INSERT INTO salvataggi(chiave,persona_id,evento_id,impronta,creato) VALUES('chiave-di-prova-1','p','e1','aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'," + T + ")"],
+  ['cosa da portare di un genere inventato (0043)', "INSERT INTO scadenze(id,persona_id,tit) VALUES('sk1','p','x'); INSERT INTO cartellina(id,persona_id,scadenza_id,genere) VALUES('k1','p','sk1','panino')"],
+  ['passo da portare senza dire quale (0043)', "INSERT INTO scadenze(id,persona_id,tit) VALUES('sk2','p','x'); INSERT INTO cartellina(id,persona_id,scadenza_id,genere) VALUES('k2','p','sk2','passo')"],
+  ['elenco delle medicine legato a un passo (0043)', "INSERT INTO scadenze(id,persona_id,tit) VALUES('sk3','p','x'); INSERT INTO cartellina(id,persona_id,scadenza_id,genere,evento_id) VALUES('k3','p','sk3','medicine','e1')"],
+  ['la stessa cosa da portare due volte (0043)', "INSERT INTO scadenze(id,persona_id,tit) VALUES('sk4','p','x'); INSERT INTO cartellina(id,persona_id,scadenza_id,genere) VALUES('k4','p','sk4','medicine'); INSERT INTO cartellina(id,persona_id,scadenza_id,genere) VALUES('k5','p','sk4','medicine')"],
   ['data del documento scritta male', "INSERT INTO allegati(id,persona_id,data_doc) VALUES('al7','p','16/11/2026')"],
 ];
 let ko = 0;
