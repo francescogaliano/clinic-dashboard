@@ -28,7 +28,7 @@ export function MenuCosa({ cosa, c, chiudi }: { cosa: QualeCosa; c: Comuni; chiu
     { ico: '›', t: 'Apri', s: 'tutto quello che c’è', f: apri },
     ...(c.puoScrivere ? [
       { ico: '✎', t: 'Quando e dove', s: s ? 'prenotato o da prenotare, giorno, posto' : 'giorno, posto, medico', f: () => setFoglio('quando') },
-      ...(s && !s.fatto ? [{ ico: '✓', t: 'Segna fatto', s: 'oggi', f: () => fai(azioni.fatto(s.id)) }] : []),
+      ...(s && !s.fatto ? [{ ico: '✓', t: 'Com’è andata?', s: 'fatta, rimandata, non si farà più', f: () => { chiudi(); c.nuovo(`andata:${s.id}`); } }] : []),
       ...(ev ? [{ ico: '↩', t: ev.tipo === 'visita' ? 'Non è stata fatta' : 'Non è stato fatto', s: 'torna da fare, in agenda',
         f: () => { void chiedi('Torna da fare?', `«${tit}» torna da fare in agenda: la registrazione si toglie dall'archivio.`, { si: 'Sì, torna da fare' }).then((ok) => { if (ok) fai(azioni.daFare(ev.id)); }); } }] : []),
       { ico: '🗑', t: 'Elimina', s: 'chiede conferma', rosso: true, f: () => { void chiedi(`Eliminare «${tit}»?`, ev ? 'Non si può annullare. Usalo solo per una cosa inserita per errore.' : 'Non si può annullare. Usalo solo per una cosa inserita per errore; se non si farà più, aprila e scegli «Non si farà più»: resta nello storico.', { si: 'Elimina', rosso: true }).then((ok) => { if (ok) fai(azioni.elimina(ev ? 'eventi' : 'agenda', cosa.id)); }); } },

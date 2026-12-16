@@ -242,15 +242,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
   const modifica = (cosa: string, id: string) => apri({ cosa, id });
   /* «Segna fatto» da Oggi: dopo, si apre subito la scheda di ciò che è stato fatto (la visita o l'esame
      registrati), con la barra «Annulla» e la prima cosa che manca: la cosa non sparisce da sotto il dito. */
-  const fatto = (id: string) => void (async () => {
-    try {
-      await azioni.fatto(id);
-      const nuovi = await caricaTutto(persona.id);
-      setD(nuovi); setErrore(undefined);
-      const ev = nuovi.agenda.find((x) => x.id === id)?.evento_id;
-      apriVoce(ev ? { cosa: 'evento', id: ev } : { cosa: 'impegno', id });
-    } catch (x) { setErrore(messaggio(x)); }
-  })();
+  const fatto = (id: string) => nuovo(`andata:${id}`);
   const aggiungiIl = (giorno: string) => apri({ cosa: 'scegli', id: null, giorno });
   const comuni = d ? { d, aree, vai, nuovo, modifica, esegui, fuoco, puoScrivere, nomi, aggiungiIl, personaId: persona.id } : null;
 

@@ -11,6 +11,7 @@ import { SceltaOrigini } from './Origini';
 import { Guidato, GUIDATI } from './Guidato';
 import { PercorsoVisita, RACCONTO } from './PercorsoVisita';
 import { Aggiungi } from './Aggiungi';
+import { Andata } from './Andata';
 import { Prepararsi } from './Prepararsi';
 import { portaA } from './cose';
 import { ContestoRitorno, Indietro, ritornoAperto, type Passo } from './ritorno';
@@ -31,7 +32,7 @@ import { percorsi } from './Percorsi';
 /** `dopo`: i moduli da aprire in fila dopo questo (le decisioni di una visita: diagnosi, cure, esami). */
 /** `giorno`: aggiunto dal calendario per quel giorno (la data va già scritta dove ha senso) */
 /** `tempo`: tornando alla scelta dalla linea, «È già successo» o «C'è da fare» è quello di prima */
-export type Richiesta = { cosa: string; id: string | null; dopo?: Richiesta[]; giorno?: string; tempo?: 'fatto' | 'dafare' | 'scheda' };
+export type Richiesta = { cosa: string; id: string | null; dopo?: Richiesta[]; giorno?: string; /** racconta questo impegno: giorno, medico e posto sono già scritti */ impegno?: string; tempo?: 'fatto' | 'dafare' | 'scheda' };
 type Valori = Record<string, unknown>;
 type Campo = {
   /** passato: una data che non può essere nel futuro (un evento è già successo) */
@@ -158,6 +159,7 @@ export function Modulo(p0: Props) {
   else if (richiesta.cosa === 'profilo') corpo = <ModuloProfilo {...p} />;
   else if (richiesta.cosa === 'valore') corpo = <ModuloValore {...p} />;
   else if (richiesta.cosa === 'documento' || richiesta.cosa.startsWith('documento:')) corpo = <ModuloDocumento {...p} />;
+  else if (richiesta.cosa.startsWith('andata:')) corpo = <Andata {...p} />;
   else if (richiesta.cosa.startsWith('prepararsi:')) corpo = <Prepararsi {...p} />;
   else if (richiesta.cosa === 'prescrizioni') corpo = <ModuloPrescrizioni {...p} />;
   else if (richiesta.cosa === 'aree') corpo = <ModuloAree {...p} />;

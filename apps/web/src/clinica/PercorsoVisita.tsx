@@ -67,8 +67,10 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
   const oggi = oggiIso();
   const [cosa, idDa] = [richiesta.cosa.split(':')[0]!, richiesta.cosa.split(':')[1]];
   const daEvento = idDa ? d.eventi.find((e) => e.id === idDa) ?? null : null;
-  const partenza = useMemo<Bozza>(() => ({ ...bozzaVuota(), genere: cosa.startsWith('fatta-') ? cosa.slice(6) as Genere : cosa === 'visita' ? 'visita' : cosa === 'sentito' ? 'sentito' : '',
-    ...(richiesta.giorno && richiesta.giorno <= oggi ? (richiesta.giorno === oggi ? { quandoK: 'oggi' as const } : { quandoK: 'altro' as const, data: richiesta.giorno }) : {}) }), [cosa, richiesta.giorno, oggi]);
+  const imp = richiesta.impegno ? d.agenda.find((a) => a.id === richiesta.impegno) ?? null : null;
+  const partenza = useMemo<Bozza>(() => ({ ...bozzaVuota(), ...(imp ? { tit: imp.tit, chiude: [imp.id], medici: imp.medico_id ? [imp.medico_id] : [], dove: imp.dove, canale: imp.canale, indirizzo: imp.indirizzo, telefono: imp.telefono, codice: imp.codice,
+      ora: imp.data === richiesta.giorno ? imp.ora : '', ...(imp.accompagna ? (nomeIo && imp.accompagna === nomeIo ? { conChi: 'me' as const } : { conChi: 'altro' as const, accompagna: imp.accompagna }) : {}) } : {}), genere: cosa.startsWith('fatta-') ? cosa.slice(6) as Genere : cosa === 'visita' ? 'visita' : cosa === 'sentito' ? 'sentito' : '',
+    ...(richiesta.giorno && richiesta.giorno <= oggi ? (richiesta.giorno === oggi ? { quandoK: 'oggi' as const } : { quandoK: 'altro' as const, data: richiesta.giorno }) : {}) }), [cosa, richiesta.giorno, richiesta.impegno, oggi]); // eslint-disable-line react-hooks/exhaustive-deps
   const [b, setB] = useState<Bozza>(partenza);
   const metti = (x: Partial<Bozza>) => { setErrore(''); setB((v) => ({ ...v, ...x })); };
   /** dalla linea si comincia da qui: è già successo, o c'è da fare? */
@@ -76,7 +78,7 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
   /** a un altro modulo, sapendo tornare a questa stessa scelta */
   const cambia = (r: Parameters<typeof senzaRitorno>[0]) => (passaA ? passaA(r, { ...richiesta, ...(cosa === 'racconta' && tempo ? { tempo } : {}) }) : senzaRitorno(r));
   const passoMedicina = useRef<(() => boolean) | null>(null);
-  const [passo, setPasso] = useState<PassoK>('cosa');
+  const [passo, setPasso] = useState<PassoK>(!imp ? 'cosa' : imp.medico_id ? 'detto' : 'chi');
   const [visti, setVisti] = useState<ReadonlySet<PassoK>>(new Set());
   const [sotto, setSotto] = useState<Sotto>(null);
   const [file, setFile] = useState<FileDi[]>([]);
@@ -97,6 +99,8 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
   const scelto = g.parte.startsWith('p:') ? ctx.percorsi.find((p) => p.id === g.parte.slice(2)) : undefined;
   const dopo = passiDopo(b, ctx, g);
   const domande = domandeDi(ctx, g.chiude);
+  /* 0043: ciò che era nella cartellina degli impegni che questa visita chiude viene per primo fra le cose guardate */
+  const portati = new Set(d.agenda.filter((x) => g.chiude.includes(x.id)).flatMap((x) => x.cartellina).flatMap((v) => (v.genere === 'passo' ? [`e:${v.rif}`] : v.genere === 'documento' ? [`d:${v.rif}`] : [])));
   const giorno = dataDi(b, oggi), giornoOrd = dataOrdine(b, oggi) || oggi;
   const titolo = titoloDi(b);
   const ha = (k: Decisione) => b.deciso.includes(k);
@@ -456,8 +460,9 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
           : <Testo lungo eti="Cosa ha risposto" val={r.testo} metti={(x) => met({ testo: x })} />)}</div>; })}
       <Righe eti="Domande da fare la prossima volta · se vuoi" val={b.domandeNuove} metti={(v) => metti({ domandeNuove: v })} ph="scrivi una domanda" />
       {(vistiEv.length > 0 || d.documenti.length > 0) && <Cerca ph="Cerca un altro esame o documento" mostra={vistiEv.length + d.documenti.length > 3} eti="Cosa ha guardato · se lo sai">{(q) => <Lista nome="Cosa ha guardato" multi val={b.guardati} scegli={(k) => metti({ guardati: tog(b.guardati, k) })} opz={[
-        ...vistiEv.map((e) => ({ k: `e:${e.id}`, t: e.tit, s: quandoEv(e), ico: TIPI_EVENTO[e.tipo]?.icona ?? '🧪' })), ...d.documenti.filter((x) => !x.sostituito_da).map((x) => ({ k: `d:${x.id}`, t: x.etichetta || x.nome_file, s: ['documento', x.data_doc ? corto(x.data_doc) : ''].filter(Boolean).join(' · '), ico: '📄' }))]
-        .filter((o, i) => b.guardati.includes(o.k) || (q ? o.t.toLowerCase().includes(q) : i < 3)).slice(0, 12)} />}</Cerca>}
+        ...vistiEv.map((e) => ({ k: `e:${e.id}`, t: e.tit, s: portati.has(`e:${e.id}`) ? `${quandoEv(e)} · era nella cartellina` : quandoEv(e), ico: TIPI_EVENTO[e.tipo]?.icona ?? '🧪' })), ...d.documenti.filter((x) => !x.sostituito_da).map((x) => ({ k: `d:${x.id}`, t: x.etichetta || x.nome_file, s: ['documento', x.data_doc ? corto(x.data_doc) : ''].filter(Boolean).join(' · '), ico: '📄' }))]
+        .sort((x, y) => Number(portati.has(y.k)) - Number(portati.has(x.k)))
+        .filter((o, i) => b.guardati.includes(o.k) || (!q && portati.has(o.k)) || (q ? o.t.toLowerCase().includes(q) : i < 3)).slice(0, 12)} />}</Cerca>}
       <Documenti file={file} setFile={setFile} referto={b.referto} metti={(r) => metti({ referto: r })} />
       <p className="pv-nota">Si ricopia quello che ha detto il medico: l’app non giudica.</p></>);
   }

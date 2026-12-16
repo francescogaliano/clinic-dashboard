@@ -146,6 +146,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
   const variante = cosa.startsWith('dafare-') ? cosa.slice(7).split(':')[0]! : '';
   const daEvento = /-da:|^dafare-/.test(cosa) ? d.eventi.find((e) => e.id === cosa.split(':')[1]) ?? null : null;
   const fatto = ['visita', 'sentito', 'esame', 'imaging', 'nota'].includes(genere);
+  const imp = richiesta.impegno ? d.agenda.find((x) => x.id === richiesta.impegno) ?? null : null;
   const partenza = useMemo<S>(() => ({
     ...VUOTO,
     tipo: variante ? ({ fisioterapia: 'terapia', vaccino: 'vaccino', certificato: 'certificato' } as Record<string, string>)[variante] ?? 'altro' : genere === 'sentire' ? 'sentire' : genere === 'promemoria' ? 'altro' : genere === 'imaging' || cosa.startsWith('imaging-da:') ? 'imaging' : genere === 'nota' ? 'nota' : genere.endsWith('esame') ? 'esame' : 'visita',
@@ -153,6 +154,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
     medico: ((genere === 'da-visita' && !variante) || genere === 'sentire') && daEvento?.medico_id ? daEvento.medico_id : '',
     modalita: genere === 'sentire' ? 'telefono' : '', /* «ho sentito il medico»: si chiede come, niente «per email» già scelto (A2) */
     tit: genere === 'sentito' ? '' : genere === 'da-visita' && daEvento && !variante ? titoloControllo(daEvento.tit) : '',
+    ...(imp ? { tit: imp.tit, programmati: [imp.id], dove: imp.dove, medico: imp.medico_id ?? '', accompagna: imp.accompagna, canale: imp.canale, indirizzo: imp.indirizzo, telefono: imp.telefono, codice: imp.codice, oraF: imp.data === richiesta.giorno ? imp.ora : '' } : {}),
     /* dal calendario: la data del giorno scelto, dove ha senso */
     ...(richiesta.giorno ? (fatto
       ? (richiesta.giorno === oggiIso() ? { giorno: 'oggi' } : { giorno: 'altro', dataF: richiesta.giorno })
@@ -172,7 +174,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
   async function una<T>(k: string, fai: () => Promise<T>): Promise<T> { if (entrati.current.has(k)) return entrati.current.get(k) as T; const r = await fai(); entrati.current.set(k, r); return r; }
   /* il percorso a passi: per tutto, salvo «visita» e «sentito» che hanno il loro (PercorsoVisita) */
   const guidata = genere !== 'visita' && genere !== 'sentito';
-  const [fase, setFase] = useState(0);
+  const [fase, setFase] = useState(imp ? 4 : 0); /* da un impegno: cosa, quando, chi e percorso ci sono già, si parte dal referto */
   const [daRiepilogo, setDaRiepilogo] = useState(false);
   const [recapiti, setRecapiti] = useState(false);
   /* le domande già passate (Avanti o Salta): la guida non le ripropone */

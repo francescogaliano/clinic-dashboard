@@ -199,7 +199,6 @@ export function AgendaRighe({ c, area, conFatti = false }: { c: Comuni; area: st
 export function Carta({ s, cl, c, figlio = false }: { s: Impegno; cl: string; c: Comuni; figlio?: boolean }) {
   const { d, aree, esegui, modifica, puoScrivere } = c;
   const [fissa, setFissa] = useState(false);
-  const [chiudi, setChiudi] = useState(false);
   const t = TIPI_EVENTO[s.tipo] ?? TIPI_EVENTO.altro!;
   const area = s.aree[0];
   const per = s.per_id ? d.agenda.find((x) => x.id === s.per_id) : null;
@@ -230,7 +229,7 @@ export function Carta({ s, cl, c, figlio = false }: { s: Impegno; cl: string; c:
           <div className="sc-when"><span className="q1">{q1}</span><span className="q2">{q2}</span></div>
         </div>
         {s.allegati.length > 0 && <div className="sc-doc">{s.allegati.map((a) => <LinkDoc key={a.id} a={a} />)}</div>}
-        <Passaggi s={s} c={c} prenota={() => setFissa(true)} chiudi={() => setChiudi(true)} />
+        <Passaggi s={s} c={c} prenota={() => setFissa(true)} chiudi={() => c.nuovo(`andata:${s.id}`)} />
         {puoScrivere && fissa && (
           <form className="sc-az" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); void esegui(azioni.fissa(s.id, String(f.get('data')), String(f.get('ora') ?? ''))).then(() => setFissa(false)); }}>
             <label style={{ fontSize: 12 }}>Giorno <input type="date" name="data" required min={oggiIso()} style={{ width: 'auto', padding: '4px 8px' }} /></label>
@@ -238,17 +237,7 @@ export function Carta({ s, cl, c, figlio = false }: { s: Impegno; cl: string; c:
             <button className="mini">conferma</button><button type="button" className="icon" onClick={() => setFissa(false)}>annulla</button>
           </form>
         )}
-        {puoScrivere && chiudi && (
-          <div className="sc-az" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-            <span style={{ fontSize: 12.5, color: 'var(--ink-2)' }}>Fatto. Collegalo alla visita o all'esame registrato, se c'è:</span>
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {candidati.map((e) => <button key={e.id} className="mini" onClick={() => void esegui(azioni.fatto(s.id, e.id))}>{cortoEv(e)} · {e.tit}</button>)}
-              <button className="mini" onClick={() => void esegui(azioni.fatto(s.id))}>senza collegamento</button>
-              <button className="icon" onClick={() => setChiudi(false)}>annulla</button>
-            </div>
-          </div>
-        )}
-        {puoScrivere && !fissa && !chiudi && (
+        {puoScrivere && !fissa && (
           <div className="sc-az">
             {noData ? <button className="mini" onClick={() => setFissa(true)}>📌 ho preso appuntamento</button> : <>
               <button className="mini" onClick={() => ics(s, d)}>+ cal</button>
@@ -256,7 +245,7 @@ export function Carta({ s, cl, c, figlio = false }: { s: Impegno; cl: string; c:
             </>}
             {(s.tipo === 'visita' || s.tipo === 'esame') && <button className="mini" onClick={() => c.nuovo(`foglio:${s.id}`)}>foglio da portare</button>}
             <button className="mini" onClick={() => c.nuovo(`agenda:per:${s.id}`)}>+ esame da portare</button>
-            <button className="mini" onClick={() => setChiudi(true)}>fatto</button>
+            <button className="mini" onClick={() => c.nuovo(`andata:${s.id}`)}>fatto</button>
             <button className="icon" onClick={() => modifica('agenda', s.id)}>modifica</button>
           </div>
         )}
@@ -272,7 +261,6 @@ export function Carta({ s, cl, c, figlio = false }: { s: Impegno; cl: string; c:
 export function DettaglioImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; chiudiFoglio: () => void }) {
   const { d, aree, esegui, modifica, puoScrivere, vai } = c;
   const [fissa, setFissa] = useState(false);
-  const [chiudi, setChiudi] = useState(false);
   const t = TIPI_EVENTO[s.tipo] ?? TIPI_EVENTO.altro!;
   const medico = s.medico_id ? d.medici.find((m) => m.id === s.medico_id)?.nome : s.chi;
   const g = gg(s.data);
@@ -307,7 +295,7 @@ export function DettaglioImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni
       {s.aree.length > 0 && <div className="dt-aree">{s.aree.map((a) => <span key={a} className="fchip a" style={{ ['--c' as string]: aree.colore(a) }}>{aree.icona(a)} {aree.nome(a)}</span>)}</div>}
 
       {(s.passaggi.length > 0 || (!s.fatto && ['visita', 'esame', 'imaging'].includes(s.tipo))) && <section className="dt-sez"><h3>Passaggi</h3>
-        <Passaggi s={s} c={c} prenota={() => setFissa(true)} chiudi={() => setChiudi(true)} />
+        <Passaggi s={s} c={c} prenota={() => setFissa(true)} chiudi={() => c.nuovo(`andata:${s.id}`)} />
       </section>}
 
       {cosaServe.length > 0 && <section className="dt-sez"><h3>Cosa serve</h3>
@@ -336,7 +324,6 @@ export function DettaglioImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni
           </form>
         </section>
       )}
-      {puoScrivere && !s.fatto && chiudi && <FoglioFatto s={s} c={c} chiudi={() => setChiudi(false)} />}
       {puoScrivere && (
         <section className="dt-sez dt-piede">
           {s.fatto ? <button className="mini" onClick={() => void esegui(azioni.nonFatto(s))}>↩ non è stato fatto</button> : <>
@@ -346,7 +333,7 @@ export function DettaglioImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni
             </>}
             {(s.tipo === 'visita' || s.tipo === 'esame' || s.tipo === 'imaging') && <button className="mini" onClick={() => c.nuovo(`foglio:${s.id}`)}>🖨 foglio da portare</button>}
             <button className="mini" onClick={() => c.nuovo(`agenda:per:${s.id}`)}>＋ cosa serve prima</button>
-            <button className="mini" onClick={() => setChiudi(true)}>✓ fatto</button>
+            <button className="mini" onClick={() => c.nuovo(`andata:${s.id}`)}>✓ fatto</button>
           </>}
         </section>
       )}
@@ -354,59 +341,3 @@ export function DettaglioImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni
   );
 }
 
-/**
- * «Fatto»: un foglio dal basso, subito in vista. Quando (oggi già scelto), poi un solo pulsante.
- * Se nell'archivio c'è già la visita o l'esame, si può collegare: solo quelli plausibili (stesso
- * tipo, date vicine), non tutto l'archivio.
- */
-export function FoglioFatto({ s, c, chiudi }: { s: Impegno; c: Comuni; chiudi: () => void }) {
-  const oggi = oggiIso();
-  const fissata = s.data && s.data !== oggi && s.data < oggi ? s.data : null;
-  // un appuntamento già passato: di solito è stato fatto quel giorno
-  const [quando, setQuando] = useState<'oggi' | 'fissata' | 'altro'>(fissata ? 'fissata' : 'oggi');
-  const [altro, setAltro] = useState(oggi);
-  const data = quando === 'oggi' ? oggi : quando === 'fissata' ? fissata! : altro;
-  const vicino = (x: string) => Math.abs((Date.parse(x) - Date.parse(data)) / 86400000) <= 14;
-  // una registrazione che chiude già un altro impegno si può collegare lo stesso (un doppione): si dice quale
-  const chiudeGia = (evId: string) => c.d.agenda.find((x) => x.evento_id === evId && x.id !== s.id);
-  const gruppo = (t: string) => (t === 'visita' || t === 'sentire' ? 'v' : t === 'esame' || t === 'imaging' ? 'e' : t);
-  const prescritto = s.origine_id ? c.d.eventi.find((e) => e.id === s.origine_id)?.data ?? '' : '';
-  const giaFatti = c.d.eventi.filter((e) => gruppo(e.tipo) === gruppo(s.tipo) && e.data <= oggi && e.data >= prescritto && vicino(e.data)).sort((a, b) => (a.data < b.data ? 1 : -1)).slice(0, 4);
-  const t = TIPI_EVENTO[s.tipo];
-  const [errore, setErrore] = useState<string>();
-  // avviso (non blocca): la ricetta o la prenotazione risultano segnate dopo il giorno scelto
-  const dopoIl = (() => {
-    if (!data) return null;
-    const p = s.passaggi.filter((x) => (x.chiave === 'prenotazione' || x.chiave === 'impegnativa') && x.stato === 'fatto' && x.fatto_il && x.fatto_il > data)
-      .sort((x, y) => (x.fatto_il! > y.fatto_il! ? -1 : 1))[0];
-    return p ? { cosa: p.chiave === 'prenotazione' ? 'prenotato' : 'chiesta la ricetta', il: p.fatto_il! } : null;
-  })();
-  const fai = (evento?: string) => {
-    if (!evento && (!data || data > oggi)) { setErrore(!data ? 'Scegli il giorno in cui è stato fatto.' : 'Il giorno è nel futuro: se non è ancora fatto, lascialo in agenda.'); return; }
-    chiudi(); void c.esegui(evento ? azioni.fatto(s.id, evento) : azioni.fatto(s.id, null, { data }));
-  };
-  return (
-    <FoglioBasso titolo={nomeFatto(s.tipo)} chiudi={chiudi}>
-      <Modifichi di={s.tit} cosa="che è stato fatto, e in che giorno" />
-      <div className="ff-quando" role="radiogroup" aria-label="Quando">
-        <span className="tf-lab">Quando</span>
-        <button type="button" role="radio" aria-checked={quando === 'oggi'} className={quando === 'oggi' ? 'on' : ''} onClick={() => setQuando('oggi')}>Oggi</button>
-        {fissata && <button type="button" role="radio" aria-checked={quando === 'fissata'} className={quando === 'fissata' ? 'on' : ''} onClick={() => setQuando('fissata')}>Il {corto(fissata)}<small>giorno fissato</small></button>}
-        <button type="button" role="radio" aria-checked={quando === 'altro'} className={quando === 'altro' ? 'on' : ''} onClick={() => setQuando('altro')}>Un altro giorno</button>
-        {quando === 'altro' && <input type="date" value={altro} max={oggi} onChange={(e) => { setAltro(e.target.value); setErrore(undefined); }} aria-label="Giorno" />}
-      </div>
-      {errore && <p className="im-err" role="alert">{errore}</p>}
-      {dopoIl && <p className="im-nota" role="note">⚠ Risulta {dopoIl.cosa} il {corto(dopoIl.il)}, dopo il {corto(data)}. Se il giorno è giusto va bene così; se no, correggilo qui sopra.</p>}
-      {giaFatti.length > 0 && <div className="ff-gia">
-        <span className="tf-lab">È già nell'archivio? Se è una di queste, collegala (così non nasce un doppione)</span>
-        {giaFatti.map((e) => <button key={e.id} type="button" className="tf-riga" onClick={() => fai(e.id)}>
-          <span className="tf-ico" aria-hidden="true">{t?.icona ?? '•'}</span><span className="tf-t"><b>{e.tit}</b><small>{cortoEv(e)}{e.dove ? ` · ${e.dove}` : ''}{chiudeGia(e.id) ? ` · chiude già «${chiudeGia(e.id)!.tit}»: collegalo se è la stessa cosa` : ' · collega questo'}</small></span>
-        </button>)}
-      </div>}
-      <button type="button" className="ff-ok" onClick={() => fai()}>✓ Segna fatto {data ? `il ${corto(data)}` : ''}{giaFatti.length > 0 ? ' (una registrazione nuova)' : ''}
-        <small>{['esame', 'imaging'].includes(s.tipo) ? "va nell'archivio e nel percorso; poi aspetta l'esito"
-          : ['visita', 'sentire'].includes(s.tipo) ? "va nell'archivio e nel percorso"
-          : 'resta fra i fatti dell\'agenda, con il giorno'}</small></button>
-    </FoglioBasso>
-  );
-}
