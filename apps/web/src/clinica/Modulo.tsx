@@ -10,7 +10,6 @@ import { chiedi as chiediConferma } from './Conferma';
 import { SceltaOrigini } from './Origini';
 import { Guidato, GUIDATI } from './Guidato';
 import { PercorsoVisita, RACCONTO } from './PercorsoVisita';
-import { demoDisponibile } from './demo';
 import { Aggiungi } from './Aggiungi';
 import { portaA } from './cose';
 import { ContestoRitorno, Indietro, ritornoAperto, type Passo } from './ritorno';
@@ -102,29 +101,6 @@ const MODULI: Record<string, Spec> = {
     pannelli: { tit: 'gruppo di valori', percorso: 'pannelli', lista: (x) => x.pannelli, sez: [{ campi: [{ k: 'nome', eti: 'Nome', obbl: true }, { k: 'umano', eti: 'Descrizione semplice' }] }] },
 };
 
-const PICKER: [string, string, string, string][] = [
-  ['Da fare', '', '', ''],
-  ['da-visita', '📅 Una visita da fare', 'var(--visita)', 'da prenotare o già prenotata'],
-  ['da-esame', '🔬 Un esame da fare', 'var(--esame)', 'del sangue, un\'ecografia, una risonanza…'],
-  ['sentire', '📞 Sentire il medico', 'var(--visita)', 'una telefonata, un messaggio, una email'],
-  ['promemoria', '📌 Un promemoria', 'var(--nota)', 'una ricetta da rinnovare, un certificato, altro'],
-  ['Già fatto', '', '', ''],
-  ['visita', '🏥 Una visita fatta', 'var(--visita)', 'con cosa ha detto il medico'],
-  ['sentito', '✉️ Ho sentito il medico', 'var(--visita)', 'per email, telefono o messaggio'],
-  ['esame', '🔬 Un esame fatto', 'var(--esame)', 'analisi del sangue, con i valori del referto'],
-  ['imaging', '🩻 Un esame per immagini fatto', 'var(--imaging)', 'ecografia, radiografia, risonanza, TAC'],
-  ['nota', '📝 Un sintomo o un episodio', 'var(--nota)', 'da ricordare: quando, cosa, come'],
-  ['Medicine', '', '', ''],
-  ['farmaci', '💊 Una medicina', 'var(--terapia)', 'dose, orari, da quando, scorta'],
-  ['Scheda', '', '', ''],
-  ['documento', '📄 Un documento', 'var(--ink-3)', 'referto, impegnativa, esenzione, tessera'],
-  ['condizioni', '⚕ Una diagnosi già nota', 'var(--male)', 'quelle nuove si registrano dalla visita'],
-  ['valore', '📊 Un valore', 'var(--esame)', 'pressione, peso, una misura sola'],
-  ['medici', '👨‍⚕️ Un medico', 'var(--visita)', 'nella rubrica'],
-  ['presidi', '🦻 Un apparecchio o ausilio', 'var(--nota)', 'occhiali, apparecchio acustico'],
-  ['profilo', '👤 Profilo e sintesi', 'var(--ink-3)', 'allergie, gruppo sanguigno, medico di base'],
-  ['aree', '🗂 Aree del corpo', 'var(--ink-3)', 'nomi e colori'],
-];
 
 /** `uscita`: un modulo con dati non salvati la riempie, così chiudere da fuori passa da lui e chiede cosa fare. */
 export type Props = { richiesta: Richiesta; d: Dati; aree: Aree; personaId: string; chiudi: () => void; cambia: (r: Richiesta) => void; salvato: () => Promise<void>; uscita?: MutableRefObject<(() => void) | null>;
@@ -138,8 +114,8 @@ export type Props = { richiesta: Richiesta; d: Dati; aree: Aree; personaId: stri
   passaA?: (r: Richiesta, da?: Richiesta) => void };
 
 export function Modulo(p0: Props) {
-  /* su dev e staging anche le porte di prima aprono i percorsi guidati, con le stesse voci del ＋ */
-  const richiesta = useMemo<Richiesta>(() => { const r = p0.richiesta, v = r.id === null && demoDisponibile() ? portaA(r.cosa) : null; return v ? { ...r, ...v } : r; }, [p0.richiesta]);
+  /* anche le porte di prima aprono i percorsi guidati, con le stesse voci del ＋ */
+  const richiesta = useMemo<Richiesta>(() => { const r = p0.richiesta, v = r.id === null ? portaA(r.cosa) : null; return v ? { ...r, ...v } : r; }, [p0.richiesta]);
   const uscita = useRef<(() => void) | null>(null);
   /* in fila: salvato questo, si apre il prossimo (le decisioni di una visita), senza riaprire pannelli */
   const coda = richiesta.dopo ?? [];
@@ -167,8 +143,7 @@ export function Modulo(p0: Props) {
     return () => window.removeEventListener('keydown', tasto);
   });
   let corpo: ReactNode;
-  /* 16/12/2026: il percorso nuovo della visita si prova su dev e staging; in produzione resta il modulo di prima finché non è approvato */
-  if (richiesta.id === null && demoDisponibile() && RACCONTO.test(richiesta.cosa)) corpo = <PercorsoVisita {...p} />;
+  if (richiesta.id === null && RACCONTO.test(richiesta.cosa)) corpo = <PercorsoVisita {...p} />;
   else if (richiesta.id === null && GUIDATI.test(richiesta.cosa)) corpo = <Guidato {...p} />;
   else if (richiesta.id === null && DIAGNOSI_GUIDATA.test(richiesta.cosa)) corpo = <DiagnosiGuidata {...p} />;
   else if (richiesta.id === null && (richiesta.cosa === 'farmaci' || richiesta.cosa.startsWith('farmaci:da:'))) corpo = <>
@@ -177,8 +152,7 @@ export function Modulo(p0: Props) {
     <PercorsoMedicina modo={{ k: 'nuova', origine: richiesta.cosa.startsWith('farmaci:da:') ? richiesta.cosa.slice(11) || null : null, dal: richiesta.giorno }}
       c={{ d: p.d, esegui: async (x) => { await x; } }} personaId={p.personaId} chiudi={p.chiudi} fatto={async () => { await salvato(); }} />
   </>;
-  else if (richiesta.cosa === 'scegli' && demoDisponibile()) corpo = <Aggiungi {...p} />;
-  else if (richiesta.cosa === 'scegli') corpo = <Scegli {...p} />;
+  else if (richiesta.cosa === 'scegli') corpo = <Aggiungi {...p} />;
   else if (richiesta.cosa.startsWith('riunisci:')) corpo = <Riunisci {...p} />;
   else if (richiesta.cosa === 'profilo') corpo = <ModuloProfilo {...p} />;
   else if (richiesta.cosa === 'valore') corpo = <ModuloValore {...p} />;
@@ -199,47 +173,6 @@ export function Modulo(p0: Props) {
 
 function Testa({ tit, chiudi }: { tit: string; chiudi: () => void }) {
   return <div className="mhead"><Indietro /><h2>{tit}</h2><button type="button" className="icon" onClick={chiudi} aria-label="chiudi" title="chiudi">✕</button></div>;
-}
-
-/** Le voci dell'elenco, a gruppi: [titolo, voci] */
-const GRUPPI: [string, [string, string, string, string][]][] = (() => {
-  const out: [string, [string, string, string, string][]][] = [];
-  for (const r of PICKER) { if (!r[1]) out.push([r[0], []]); else out[out.length - 1]![1].push(r); }
-  return out;
-})();
-
-function Scegli({ richiesta, chiudi, cambia: senzaRitorno, passaA }: Props) {
-  const cambia = passaA ?? senzaRitorno;
-  /* dal calendario (un giorno preciso) l'elenco è sempre COMPLETO, come dal ＋: cambia solo l'ordine dei
-     gruppi, e la data va dove ha senso (le cose fatte in un giorno passato o oggi, quelle da fare da oggi in poi) */
-  const giorno = richiesta.giorno;
-  const oggi = oggiIso();
-  const quando = giorno ? new Date(`${giorno}T12:00:00`).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
-  const gruppi: [string, [string, string, string, string][], boolean][] = !giorno ? GRUPPI.map(([t, v]) => [t, v, false])
-    : (() => {
-      const da = (t: string) => GRUPPI.find((x) => x[0] === t)![1];
-      const futuro = giorno > oggi, passato = giorno < oggi;
-      return [
-        ...(futuro ? [] : [[passato ? `Già fatto ${quando}` : 'Già fatto oggi', da('Già fatto'), true]]),
-        ...(passato ? [] : [[futuro ? `Da fare ${quando}` : 'Da fare oggi', da('Da fare'), true]]),
-        [`Medicine · dal ${quando}`, da('Medicine'), true],
-        ...(futuro ? [['Già fatto (oggi o prima, senza questa data)', da('Già fatto'), false]] : []),
-        ...(passato ? [['Da fare (da oggi in poi, senza questa data)', da('Da fare'), false]] : []),
-        ['Scheda · senza data', da('Scheda'), false],
-      ] as [string, [string, string, string, string][], boolean][];
-    })();
-  return (
-    <>
-      <Testa tit={giorno ? `Aggiungi · ${quando}` : 'Cosa vuoi aggiungere?'} chiudi={chiudi} />
-      <div className="mbody"><div className="picker">
-        {gruppi.map(([t, voci, conData]) => [
-          <div key={t} className="picker-hdr">{t}</div>,
-          ...voci.map(([k, eti, col, sub]) => <button key={`${t}${k}`} onClick={() => cambia({ cosa: k, id: null, ...(conData && giorno ? { giorno } : {}) })}><b><i style={{ background: col }} />{eti}</b><small>{sub}</small></button>),
-        ])}
-      </div></div>
-      <div className="mfoot" />
-    </>
-  );
 }
 
 /** Le origini di un passo come elenco: prima la principale, poi le altre. */

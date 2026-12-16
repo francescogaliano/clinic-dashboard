@@ -59,6 +59,7 @@ con «(sostituisce …)».
 | 16/12/2026 | Un sospetto o una diagnosi da escludere si leggono sempre così, anche nei fogli per il medico | scritti come diagnosi sarebbero falsi | — | `nomeDiagnosi` in `DaScrivere.tsx` |
 | 16/12/2026 | **Ogni inserimento è un percorso guidato**, con la stessa forma; il ＋, le Linee e i bottoni «aggiungi» usano un elenco solo di voci | chi scrive impara una forma sola; niente voci diverse da schermo a schermo | moduli diversi per ogni cosa | `cose.ts`, `Aggiungi.tsx`, `Guidato.tsx` |
 | 16/12/2026 | **Una forma sola per tutte le schede** (visita, esame, diagnosi, medicina, cosa da fare): dove sta, cosa manca, il contenuto a righe, due bottoni in fondo; «Da dove nasce» si sceglie toccando la linea | Francesco: più pulizia nella lettura e indizi visivi; la scheda della visita era l'unica rifatta | una scheda diversa per ogni tipo; parti vuote sempre visibili | `Scheda.tsx`, `Origini.tsx` |
+| 16/12/2026 | I percorsi guidati e il ＋ nuovo valgono **in tutti gli ambienti**; i moduli e l'elenco di prima sono tolti | via di Francesco: «si porta tutto in produzione» | tenere due strade (una per dev, una per prod) | `Modulo.tsx`, `cose.ts` |
 
 ## Accesso e famiglie
 

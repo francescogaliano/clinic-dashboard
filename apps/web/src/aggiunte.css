@@ -487,7 +487,6 @@ button.mossa-r .m small{display:block}
 .origine small{color:var(--ink-3)}
 .origine button{min-width:36px; min-height:36px; color:var(--ink-3)}
 .riunisci-lista{max-height:46vh; overflow:auto; border-top:1px solid var(--line-soft)}
-.picker button:disabled{opacity:.45}
 
 /* ---------------------------------------------------- cambio di persona (menu) */
 .hrow1{position:relative}
@@ -2882,7 +2881,6 @@ button.dc-r{cursor:pointer}
 .ml-ramo u{width:24px; height:3px; display:block; background:repeating-linear-gradient(90deg, var(--c) 0 6px, transparent 6px 11px)}
 .ml-ramo i{width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-style:normal; font-size:12px; background:var(--paper); border:2px dashed var(--s, var(--c)); box-sizing:border-box; box-shadow:0 0 0 3px var(--paper)}
 .ml-ramo em{font-style:normal; color:var(--ink-3); font-size:11px; padding:0 4px}
-.ml-piu-scelta{flex-wrap:wrap}
 
 /* ---- 16/12/2026 · pannello di una visita (canvas NE1): data a foglio di calendario, percorso a vista, sezioni piatte */
 .im-cal{width:60px !important; background:#EAEBE6 !important; border:1px solid var(--line); box-shadow:0 4px 12px rgba(0,0,0,.25)}

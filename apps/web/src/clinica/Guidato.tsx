@@ -16,7 +16,6 @@ import { azioni } from './dati';
 import { Indietro, usePasso } from './ritorno';
 import { Barra, Cerca, Frase, Linea, Lista, NelPercorso, Riga, ScegliMese, Sezione, Testata, type Fermata } from './PezziVisita';
 import { COSE } from './cose';
-import { demoDisponibile } from './demo';
 import { I } from './Oggi';
 import { carica, rigaVuota, salvaValori, testoAmbigui, valoriAmbigui, ValoriReferto, type Props, type RigaValore } from './Modulo';
 import { cerca, type Prestazione } from './prestazioni';
@@ -169,8 +168,8 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
   /* riprovando dopo un errore non si rifà ciò che è già entrato: niente doppioni */
   const entrati = useRef(new Map<string, unknown>());
   async function una<T>(k: string, fai: () => Promise<T>): Promise<T> { if (entrati.current.has(k)) return entrati.current.get(k) as T; const r = await fai(); entrati.current.set(k, r); return r; }
-  /* il percorso a passi: solo su dev e staging finché non è approvato */
-  const guidata = demoDisponibile() && genere !== 'visita' && genere !== 'sentito';
+  /* il percorso a passi: per tutto, salvo «visita» e «sentito» che hanno il loro (PercorsoVisita) */
+  const guidata = genere !== 'visita' && genere !== 'sentito';
   const [fase, setFase] = useState(0);
   const [daRiepilogo, setDaRiepilogo] = useState(false);
   const [recapiti, setRecapiti] = useState(false);

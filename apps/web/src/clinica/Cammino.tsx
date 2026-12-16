@@ -24,7 +24,6 @@ import { passoBreve } from './Agenda';
 import { etichetta, prossimaMossa } from './Passaggi';
 import { Binario } from './Binario';
 import { Data, FoglioBasso } from './Telefono';
-import { demoDisponibile } from './demo';
 
 
 /**
@@ -129,9 +128,7 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
     setGomito(b.left - a.left + b.width / 2);
   }, [ramoDa, fatti.length, principali.length]);
   /* il ＋ in fondo alla linea e in fondo al ramo: aggiunge un passo dopo l'ultimo (cosa già successa o da fare) */
-  const [piu, setPiu] = useState<{ da: string; dove: 'linea' | 'ramo' } | null>(null);
   /* 16/12/2026: su dev e staging il ＋ apre subito il percorso guidato, agganciato alla fermata; in produzione ancora la scelta nel fumetto */
-  const guidata = demoDisponibile();
   const puoAggiungere = c.puoScrivere && !spento && scelto === undefined;
   const ultimoFatto = fatti.at(-1)?.id ?? p.radice.id;
   const prima = giusti.length - fatti.length;
@@ -197,7 +194,7 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
           {principali.length > 0 && <u className="f coda" />}
         </span>
         {puoAggiungere && <button type="button" className="ml-piu" aria-label="Aggiungi un passo in fondo alla linea"
-          onClick={(e) => { e.stopPropagation(); if (guidata) c.nuovo(`racconta:${ultimoFatto}`); else setPiu(piu?.dove === 'linea' ? null : { da: ultimoFatto, dove: 'linea' }); }}>＋</button>}
+          onClick={(e) => { e.stopPropagation(); c.nuovo(`racconta:${ultimoFatto}`); }}>＋</button>}
       </span>
       {ramo.length > 0 && gomito !== null && (
         <span className="ml-ramo" style={{ paddingLeft: gomito }}>
@@ -205,13 +202,7 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
           {ramo.slice(0, 3).map((x, i) => <span key={x.id} className="ml-tr">{i > 0 && <u className="f" />}{fermata(x.id, x, 'v', true)}</span>)}
           {ramo.length > 3 && <em>+{ramo.length - 3}</em>}
           {puoAggiungere && <button type="button" className="ml-piu" aria-label="Aggiungi un passo in fondo al ramo"
-            onClick={(e) => { e.stopPropagation(); if (guidata) c.nuovo(`racconta:${ramoDa!}`); else setPiu(piu?.dove === 'ramo' ? null : { da: ramoDa!, dove: 'ramo' }); }}>＋</button>}
-        </span>)}
-      {piu && !guidata && (
-        <span className="ml-fumetto ml-piu-scelta" role="group" aria-label="Cosa aggiungi" onClick={(e) => e.stopPropagation()}>
-          <span className="ml-f-t"><b>Cosa aggiungi?</b><small>{piu.dove === 'ramo' ? 'in fondo al ramo' : 'in fondo alla linea'}</small></span>
-          <button type="button" className="tf-link" onClick={(e) => { e.stopPropagation(); setPiu(null); c.nuovo(`visita-fatta-da:${piu.da}`); }}>già successa ›</button>
-          <button type="button" className="tf-link" onClick={(e) => { e.stopPropagation(); setPiu(null); c.nuovo(`agenda:da:${piu.da}`); }}>da fare ›</button>
+            onClick={(e) => { e.stopPropagation(); c.nuovo(`racconta:${ramoDa!}`); }}>＋</button>}
         </span>)}
       {fumetto && (() => {
         const x = fumetto.x, t = TIPI_EVENTO[x.tipo] ?? TIPI_EVENTO.altro!;
@@ -222,7 +213,7 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
             <span className="ml-f-t"><b>{x.tit || t.eti}</b><small>{t.eti} · {quandoF}{(x as Evento).dove ? ` · ${(x as Evento).dove}` : ''}</small></span>
             <button type="button" className="tf-link" onClick={(e) => { e.stopPropagation(); setFumetto(null); c.vai(fumetto.futuro ? 'agenda' : 'storia', x.id); }}>apri ›</button>
             {/* PI1: da una fermata già fatta si aggiunge un passo, anche in mezzo alla linea */}
-            {guidata && puoAggiungere && !fumetto.futuro && <button type="button" className="ml-f-dopo" onClick={(e) => { e.stopPropagation(); setFumetto(null); c.nuovo(`racconta:${x.id}`); }}>＋ un passo dopo questo ›</button>}
+            {puoAggiungere && !fumetto.futuro && <button type="button" className="ml-f-dopo" onClick={(e) => { e.stopPropagation(); setFumetto(null); c.nuovo(`racconta:${x.id}`); }}>＋ un passo dopo questo ›</button>}
           </span>
         );
       })()}
