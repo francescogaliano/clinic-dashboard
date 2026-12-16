@@ -131,7 +131,8 @@ const numeroOk = (x: string) => /^\d+([.,]\d+)?$/.test(x.trim());
 
 export function PassiValore({ d, personaId, chiudi, salvato, uscita }: Props) {
   const oggi = oggiIso();
-  const adesso = new Date().toTimeString().slice(0, 5);
+  /* fissata all'apertura: se riprovando cambiasse il minuto, sembrerebbe un'altra misura */
+  const [adesso] = useState(() => new Date().toTimeString().slice(0, 5));
   const [cosa, setCosa] = useState(''), [num, setNum] = useState<string[]>([]), [riga, setRiga] = useState<RigaValore>(rigaVuota());
   const [g, setG] = useState(''), [giorno, setGiorno] = useState({ data: '', mese: false }), [ora, setOra] = useState('');
   const [dove, setDove] = useState(''), [note, setNote] = useState('');

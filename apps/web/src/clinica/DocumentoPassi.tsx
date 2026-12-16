@@ -2,6 +2,7 @@
  * Un documento, guidato (16/12/2026): prima il file, poi che cos'è, a che cosa appartiene, i suoi dati. Il tipo e il titolo
  * si propongono (dal nome del file e da dove lo si attacca) e si cambiano con un tocco; mai imposti.
  */
+import { inviaFile } from '../invio';
 import { useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
 import { suggerisciTipoDoc, TIPI_DOCUMENTO, type TipoDocumento } from '@quadro/shared';
@@ -89,11 +90,7 @@ export function PassiDocumento({ richiesta, d, personaId, chiudi, salvato, uscit
       const f = file!;
       const q = { nome: f.name, ...Object.fromEntries(Object.entries(descr).map(([k, y]) => [k, y ?? ''])) };
       const dove = v.collegato.startsWith('e:') ? `/api/eventi/${v.collegato.slice(2)}/allegati` : v.collegato.startsWith('s:') ? `/api/agenda/${v.collegato.slice(2)}/allegati` : `/api/persone/${personaId}/documenti`;
-      const nuovo = await una('file', async () => {
-        const r = await fetch(dove, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/octet-stream', 'X-Descrizione': encodeURIComponent(JSON.stringify(q)) }, body: f });
-        if (!r.ok) throw new Error(((await r.json().catch(() => null)) as { errore?: string } | null)?.errore ?? 'Il file non è partito: riprova.');
-        return (await r.json()) as { id: string };
-      });
+      const nuovo = await una('file', () => inviaFile(dove, q, f));
       for (const y of fratelli.filter((z1) => anche.includes(z1.id))) await una(`anche${y.id}`, () => chiama(z.unknown(), `/api/passaggi/${y.passaggi.find((z1) => z1.chiave === 'impegnativa')!.id}`, { method: 'PATCH', body: JSON.stringify({ stato: 'fatto', allegato_id: nuovo.id }) }));
       /* 14/12/2026 (prova caregiver B27): il referto caricato chiude il promemoria «Ritirare il referto» nato dall'esame */
       if (ev && v.tipo_doc === 'referto') for (const a of d.agenda.filter((y) => y.origine_id === ev.id && !y.fatto && y.tit.startsWith('Ritirare il referto'))) await una(`ritiro${a.id}`, () => azioni.fatto(a.id, ev.id));

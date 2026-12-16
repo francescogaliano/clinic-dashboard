@@ -66,6 +66,7 @@ con «(sostituisce …)».
 | 16/12/2026 | Cambiando una risposta si salva solo quella: il nome del medico com'è sul referto resta finché non si cambia il medico | una correzione dell'ora non deve riscrivere altro | `CambiaPassi.tsx` |
 | 16/12/2026 | Il medico di base è un medico della rubrica segnato «di base», non un testo nel profilo; accanto, gli altri medici di riferimento | servivano orari, email e note, e due posti per la stessa persona si contraddicono; niente si perde: un numero diverso va nelle note | 0044, `medicobase.ts`, `ProfiloPassi.tsx` |
 | 16/12/2026 | Chi chiamare in emergenza: più persone in ordine, con parentela scelta da un elenco e due numeri | chi legge il foglio deve sapere chi sta chiamando, e avere un'alternativa | 0044, `relazioni.ts` |
+| 16/12/2026 | Se la rete cade durante un salvataggio l'app riprova da sola, e il server riconosce ciò che era già entrato | chi è in ospedale ha spesso poca linea: un doppione in un archivio clinico confonde, e controllare a mano non è compito suo (scartato: confrontare i contenuti, due misure uguali possono essere vere) | 0045, `invio.ts`, `invii.ts` |
 
 ## Accesso e famiglie
 
@@ -115,7 +116,6 @@ con «(sostituisce …)».
 | Tema | Stato |
 |---|---|
 | Email: passare da Resend a Cloudflare Email Sending | 15/12: **per ora si resta su Resend** (Francesco: non è urgente). Si riprende prima di aprire a molti utenti; nelle email restano solo codici e avvisi senza nomi |
-| Doppioni se si perde la risposta del server (rete che cade dopo il salvataggio) | 16/12: il messaggio avvisa di controllare prima di riprovare; la protezione piena (una chiave per ogni invio) chiede una migrazione, da decidere |
 | Decesso della persona assistita (12 mesi ai familiari) | al legale; non implementato |
 | Testi legali | pubblicati il 15/12 (`beta-2026-12`), app allineata il 15/12 (doc 25) |
 | Revisione legale, DPO | ultima cosa, prima di aprire a molti |

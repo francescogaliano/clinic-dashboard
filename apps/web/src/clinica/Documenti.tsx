@@ -4,6 +4,7 @@
  * _sezioneDocValidi). Ogni documento rimanda alla visita o all'impegno a cui
  * appartiene. Si aprono e si scaricano solo da /api/allegati/<id>.
  */
+import { inviaFile } from '../invio';
 import { RecuperaDrive } from './Importa';
 import { useEffect, useState } from 'react';
 import { Documento as DocumentoS } from '@quadro/shared';
@@ -142,13 +143,7 @@ function FoglioDoc({ doc, c, chiudi }: { doc: Documento; c: Comuni; chiudi: () =
    Quando arriva il rinnovo, la versione nuova prende il posto di questa: nell'elenco, nel collegamento e nella
    scadenza. Le precedenti restano qui sotto, ognuna con il suo file e la sua «valida fino al». */
 async function caricaVersione(id: string, file: File, validoFino: string | null) {
-  const desc = { nome: file.name, valido_fino: validoFino ?? '' };
-  const r = await fetch(`/api/allegati/${id}/versione`, { method: 'POST', credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/octet-stream', 'X-Descrizione': encodeURIComponent(JSON.stringify(desc)) }, body: file });
-  if (!r.ok) {
-    const e = (await r.json().catch(() => null)) as { errore?: string } | null;
-    throw new Error(e?.errore ?? 'Caricamento non riuscito');
-  }
+  await inviaFile(`/api/allegati/${id}/versione`, { nome: file.name, valido_fino: validoFino ?? '' }, file);
 }
 
 function Versioni({ doc, c, chiudi }: { doc: Documento; c: Comuni; chiudi: () => void }) {

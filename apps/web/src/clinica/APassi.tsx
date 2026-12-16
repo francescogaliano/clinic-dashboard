@@ -49,7 +49,7 @@ export function APassi({ ico, tit, sub, passi, frase, cambia, da, sporco, salva,
     const i = passi.findIndex((x) => x.errore || x.manca);
     if (i >= 0) { setChiedi(false); if (diretta < 0 && i !== fase) setDaRiep(cambia || riep); setFase(i); setErrore(passi[i]!.errore || passi[i]!.manca || ''); return; }
     setInvio(true); setErrore('');
-    try { await salva(); } catch (e) { setErrore(e instanceof TypeError ? 'La rete è caduta mentre salvavo. Quello che hai scritto è ancora qui: prima di riprovare, se puoi, controlla che non sia già entrato.' : e instanceof Error && !('stato' in e) ? e.message : messaggio(e)); } finally { setInvio(false); }
+    try { await salva(); } catch (e) { setErrore(e instanceof TypeError ? 'La rete è caduta mentre salvavo. Quello che hai scritto è ancora qui: riprova così com’è, non si salva due volte.' : e instanceof Error && !('stato' in e) ? e.message : messaggio(e)); } finally { setInvio(false); }
   };
   const avanti = () => {
     if (dentro) { if (dentro.errore) setErrore(dentro.errore); else { setErrore(''); dentro.chiudi(); } return; }

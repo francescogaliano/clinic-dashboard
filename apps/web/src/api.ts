@@ -7,6 +7,7 @@ import {
   type NuovaPersona, type NuovoInvito, type TipoConsenso,
 } from '@quadro/shared';
 import { z } from 'zod';
+import { invia, protetta } from './invio';
 
 export class ErroreRichiesta extends Error {
   constructor(readonly stato: number, messaggio: string) {
@@ -15,16 +16,15 @@ export class ErroreRichiesta extends Error {
 }
 
 export async function chiama<T extends z.ZodType>(schema: T, percorso: string, init: RequestInit = {}): Promise<z.infer<T>> {
-  const r = await fetch(percorso, {
-    ...init,
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json', ...(init.headers ?? {}) },
-  });
+  const tutto: RequestInit = { ...init, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', ...((init.headers ?? {}) as Record<string, string>) } };
+  const r = protetta(percorso, init.method) ? await invia(percorso, tutto, String(init.body ?? '')) : await fetch(percorso, tutto);
   const corpo: unknown = await r.json().catch(() => null);
   if (!r.ok) {
     const e = ErroreApi.safeParse(corpo);
     throw new ErroreRichiesta(r.status, e.success ? e.data.errore : `Errore ${r.status}`);
   }
+  /* era già entrata prima che cadesse la rete: torna solo l'id */
+  if ((corpo as { ripetuta?: boolean } | null)?.ripetuta === true) return corpo as z.infer<T>;
   return schema.parse(corpo);
 }
 export const post = (corpo: unknown = {}): RequestInit => ({ method: 'POST', body: JSON.stringify(corpo) });

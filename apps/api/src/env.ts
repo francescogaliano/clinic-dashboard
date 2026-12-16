@@ -30,6 +30,8 @@ export interface Env {
 
 /** Valori che i middleware mettono a disposizione delle rotte. */
 export interface Variabili {
+  /** la chiave di invio di questa richiesta è già stata guardata (0045) */
+  invio?: boolean;
   utente: Io;
   sessioneId: string;
 }

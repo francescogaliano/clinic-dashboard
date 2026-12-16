@@ -5,6 +5,7 @@
  * La logica sta in racconto.ts; qui ci sono solo le schermate.
  * Regola 5: si ricopia ciò che ha detto il medico, nessun giudizio e nessuna proposta che venga dal contenuto clinico.
  */
+import { inviaFile } from '../invio';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { VisitaSalvata, type Evento, type TipoDocumento } from '@quadro/shared';
 import { chiama, messaggio, post } from '../api';
@@ -19,7 +20,7 @@ import { Barra, Cerca, Frase, Lista, Linea, Riga, ScegliMese, Sezione, Testata, 
 import { percorsoPer, vociCose } from './cose';
 import { cerca, type Prestazione } from './prestazioni';
 import { comeSiPrende } from './scorte';
-import { aggancio, bozzaVuota, candidatiAgenda, controlloIncompleto, corpoVisita, dataDi, dataOrdine, domandeDi, nomeControllo, NOME_GENERE, NOMI_PASSI, passiDi, passiDopo, piuMesi, quanteNascono, risposto, titoloDi, voceIncompleta,
+import { aggancio, bozzaVuota, candidatiAgenda, controlloIncompleto, corpoVisita, dataDi, dataOrdine, domandeDi, nomeControllo, NOMI_PASSI, passiDi, passiDopo, piuMesi, quanteNascono, risposto, titoloDi, voceIncompleta,
   type Bozza, type Contesto, type Controllo, type Decisione, type Genere, type Gruppo, type PassoK, type Voce } from './racconto';
 
 /** Le richieste che apre questo percorso. «racconta:ID» = un passo dopo quella fermata, fatto o da fare. */
@@ -58,10 +59,7 @@ const quandoVoce = (v: Voce) => v.entroK === 'fissata' ? (v.data ? `${giornoMese
   : v.entroK === 'controllo' ? 'prima del controllo' : v.entroK === 'nonso' ? 'non si sa quando' : v.entroK ? `entro ${v.entroK === '1' ? 'un mese' : v.entroK === '12' ? 'un anno' : `${v.entroK} mesi`}` : 'manca entro quando';
 
 /** Carica un file della visita: nome e tipo nell'intestazione, mai nell'indirizzo. */
-async function caricaFile(evento: string, x: FileDi) {
-  const r = await fetch(`/api/eventi/${evento}/allegati`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/octet-stream', 'X-Descrizione': encodeURIComponent(JSON.stringify({ nome: x.f.name, tipo_doc: x.tipo })) }, body: x.f });
-  if (!r.ok) throw new Error(((await r.json().catch(() => null)) as { errore?: string } | null)?.errore ?? 'Caricamento non riuscito');
-}
+async function caricaFile(evento: string, x: FileDi) { await inviaFile(`/api/eventi/${evento}/allegati`, { nome: x.f.name, tipo_doc: x.tipo }, x.f); }
 
 export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscita, cambia: senzaRitorno, passaA, apriDopo, nomeIo = '' }: Props) {
   const oggi = oggiIso();

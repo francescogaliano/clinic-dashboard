@@ -595,7 +595,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
         if (s.decisioni.includes('diagnosi')) coda.push({ cosa: `condizioni:da:${id}`, id: null });
         if (s.decisioni.includes('cure')) coda.push({ cosa: 'prescrizioni', id });
         for (const [f, r] of Object.entries(s.risposte)) if (r && r !== 'no') await azioni.curaPer(f, r);
-        if (genere === 'nota' && s.fatto.includes('medicina') && s.farmacoPreso) await una('presa', () => azioni.presa(s.farmacoPreso, dataFatto, `bisogno${Date.now()}`));
+        if (genere === 'nota' && s.fatto.includes('medicina') && s.farmacoPreso) { const quando = await una('quando', async () => `bisogno${Date.now()}`); await una('presa', () => azioni.presa(s.farmacoPreso, dataFatto, quando)); }
         if (genere === 'nota' && s.fatto.includes('medico')) coda.push({ cosa: 'sentito', id: null });
       }
       if (coda.length && ricarica) { await ricarica(); cambia({ ...coda[0]!, dopo: [...coda.slice(1), ...(richiesta.dopo ?? [])] }); return; }

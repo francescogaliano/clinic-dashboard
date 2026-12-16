@@ -23,6 +23,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { ModificaIo, RichiestaCodice, VerificaCodice, type AnteprimaInvito, type Io } from '@quadro/shared';
 import type { Contesto, Env } from './env';
 import { casuale, codiceSeiCifre, impronta, nuovoId, sha256, uguali } from './cripto';
+import { conInvio } from './invii';
 import { emailCodice, inviaEmail } from './email';
 import { registra, voceRegistro } from './registro';
 
@@ -215,7 +216,7 @@ export const richiediUtente: MiddlewareHandler<Contesto> = async (c, next) => {
   }
   c.set('utente', { id: s.utente_id, email: s.email, nome: s.nome });
   c.set('sessioneId', s.id);
-  return next();
+  return conInvio(c, next);
 };
 
 /* ------------------------------------------------------- 3. chi sono / esci */

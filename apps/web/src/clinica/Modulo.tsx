@@ -4,6 +4,7 @@
  * In modifica si inviano SOLO i campi cambiati (l'API non accetta predefiniti
  * nelle modifiche parziali). La risposta valida è quella del server.
  */
+import { inviaFile } from '../invio';
 import { PercorsoMedicina } from './PercorsoMedicina';
 import { chiedi as chiediConferma } from './Conferma';
 import { Guidato, GUIDATI } from './Guidato';
@@ -112,14 +113,7 @@ function Testa({ tit, chiudi }: { tit: string; chiudi: () => void }) {
   return <div className="mhead"><Indietro /><h2>{tit}</h2><button type="button" className="icon" onClick={chiudi} aria-label="chiudi" title="chiudi">✕</button></div>;
 }
 
-export async function carica(percorso: string, file: File) {
-  /* il nome del file nell'intestazione, mai nell'indirizzo (19 · blocco 2.3) */
-  const r = await fetch(percorso, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/octet-stream', 'X-Descrizione': encodeURIComponent(JSON.stringify({ nome: file.name })) }, body: file });
-  if (!r.ok) {
-    const e = (await r.json().catch(() => null)) as { errore?: string } | null;
-    throw new Error(e?.errore ?? 'Caricamento del file non riuscito');
-  }
-}
+export async function carica(percorso: string, file: File) { await inviaFile(percorso, { nome: file.name }, file); }
 
 /* ------------------------------------------------ valori di un referto */
 
