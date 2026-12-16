@@ -624,7 +624,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
     const perE = s.origine ? di.get(s.origine) : undefined;
     const passiPrima = d.eventi.filter((e) => e.data <= fino && e.tipo !== 'nota').sort((a, b) => b.data.localeCompare(a.data));
     const linea: Fermata[] = (perE ? [...new Map(perE.membri.map((m) => [m.ev.id, m.ev])).values()].filter((e) => e.data <= fino || e.id === s.origine).sort((a, b) => a.data.localeCompare(b.data)).slice(-6) : [])
-      .flatMap((e) => [{ k: e.id, t: e.tit, s: cortoEv(e), liv: 0 as const, stato: 'fatto' as const, accesa: e.id === s.origine }, ...(e.id === s.origine ? [{ k: 'questa', t: s.tit.trim() || nomeCosa, s: fatto ? P[genere === 'nota' ? 'quandoN' : 'giorno']!.val ?? '' : 'da fare', liv: 1 as const, stato: 'questa' as const }] : [])]);
+      .flatMap((e) => [{ k: e.id, t: e.tit, s: cortoEv(e), liv: 0 as const, stato: 'fatto' as const, ico: TIPI_EVENTO[e.tipo]?.icona, col: TIPI_EVENTO[e.tipo]?.colore, accesa: e.id === s.origine }, ...(e.id === s.origine ? [{ k: 'questa', t: s.tit.trim() || nomeCosa, s: fatto ? P[genere === 'nota' ? 'quandoN' : 'giorno']!.val ?? '' : 'da fare', liv: 1 as const, stato: 'questa' as const, ico: icona }] : [])]);
     const nasce = <>
       {perE && <Linea eti={`${nomeDi(perE, d)} · tocca la fermata`} fermate={linea} tocca={(k) => metti({ origine: s.origine === k ? '' : k, poi: {} })} />}
       <Cerca ph="Cerca fra i passi" eti={perE ? 'Da un altro passo' : 'Da quale passo nasce'} mostra={passiPrima.length > 4}>{(q) => <Lista nome="Nasce da" val={s.origine} scegli={(k) => metti({ origine: s.origine === k ? '' : k, poi: {} })}

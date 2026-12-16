@@ -58,6 +58,7 @@ con «(sostituisce …)».
 | 16/12/2026 | Da una fermata della linea si aggiunge un passo dopo di lei; di ciò che veniva dopo **si chiede chi l'ha chiesto**, e senza risposta resta dov'è | l'app non può sapere da dove nasce una cosa | spostare da soli i passi successivi; una scelta dentro il fumetto | `Cammino.tsx`, `passiDopo`, `poi` in `NuovaVisita` |
 | 16/12/2026 | Un sospetto o una diagnosi da escludere si leggono sempre così, anche nei fogli per il medico | scritti come diagnosi sarebbero falsi | — | `nomeDiagnosi` in `DaScrivere.tsx` |
 | 16/12/2026 | **Ogni inserimento è un percorso guidato**, con la stessa forma; il ＋, le Linee e i bottoni «aggiungi» usano un elenco solo di voci | chi scrive impara una forma sola; niente voci diverse da schermo a schermo | moduli diversi per ogni cosa | `cose.ts`, `Aggiungi.tsx`, `Guidato.tsx` |
+| 16/12/2026 | **Una forma sola per tutte le schede** (visita, esame, diagnosi, medicina, cosa da fare): dove sta, cosa manca, il contenuto a righe, due bottoni in fondo; «Da dove nasce» si sceglie toccando la linea | Francesco: più pulizia nella lettura e indizi visivi; la scheda della visita era l'unica rifatta | una scheda diversa per ogni tipo; parti vuote sempre visibili | `Scheda.tsx`, `Origini.tsx` |
 
 ## Accesso e famiglie
 

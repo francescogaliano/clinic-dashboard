@@ -2994,3 +2994,111 @@ button.dc-r{cursor:pointer}
 .pv-blocco + .pv-blocco{margin-top:8px}
 .pv-blocco .pv-domanda{margin-bottom:0}
 .pv .gd-nuovo{border-top:1px solid var(--line-soft, var(--line))}
+
+/* ---------- 16/12/2026: le schede come la visita (canvas NE1): righe piatte, divisori, icone; una linea sola per tutte ---------- */
+.pv-l-testa{display:flex; align-items:center; justify-content:space-between; gap:10px}
+.pv-l-testa .pv-eti{margin-bottom:4px; overflow-wrap:anywhere}
+.pv-l-testa .tf-link{flex:none; min-height:36px}
+.pv-linea li > *{min-height:56px}
+.pv-linea .palla{--pc:var(--visita); width:30px; height:30px; margin-top:-15px; background:var(--paper); border:2.5px solid var(--pc); font-size:14px; line-height:1; display:flex; align-items:center; justify-content:center}
+.pv-linea .palla:empty{width:14px; height:14px; margin:-7px 0 0 8px; background:var(--pc)}
+.pv-linea .palla.nasce{border:2px solid var(--pc); background:var(--paper)}
+.pv-linea .palla.futuro, .pv-linea .palla.nasce.futuro{border-style:dashed}
+.pv-linea .palla.questa{width:34px; height:34px; margin:-17px 0 0 -2px; border:3px solid var(--terapia); background:var(--paper); box-shadow:0 0 0 4px color-mix(in srgb, var(--terapia) 22%, transparent)}
+.pv-linea .pv-bin{background:var(--line)}
+.pv-linea .gomito{width:18px; border-left-color:var(--line); border-bottom-color:var(--line); border-left-style:solid; border-bottom-style:solid}
+.pv-linea .pv-bin.tratt{border-left:2px solid var(--line)}
+.pv-linea .nasce u{border-color:var(--line); color:var(--ink-3)}
+.pv-linea li em{flex:none; font-style:normal; color:var(--ink-3); font-size:18px}
+.pv-linea button{cursor:pointer; font:inherit}
+.pv-l-piede{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 14px; padding:2px 4px 0; font-size:13px; color:var(--ink-3)}
+.pv-l-piede .tf-link{min-height:40px}
+
+.im.sn{display:flex; flex-direction:column; gap:0; padding:8px 16px 28px}
+.im.sn > *{margin:0}
+.im.sn > .im-sez, .im.sn > .im-quando, .im.sn > section, .im.sn > .cm, .im.sn > .pt, .im.sn > .md-top, .im.sn > .og-box{border:0; border-radius:0; background:none; box-shadow:none; overflow:visible}
+.im.sn > .im-sez, .im.sn > .pt, .im.sn > .cm, .im.sn > .sc-box, .im.sn > .og-box, .im.sn > section:not(.pv-linea){border-top:1px solid var(--line); padding:16px 0 12px}
+.im.sn > .pv-linea{border:1px solid var(--line); border-radius:16px; background:var(--panel); padding:10px 12px 6px; margin:6px 0 16px}
+/* quando */
+.im.sn > .im-quando{align-items:center; padding:10px 0 14px; gap:14px}
+.sn .im-cal{width:62px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.sn .im-q-eti{display:none}
+.sn .im-q > b{font-size:17px}
+.sn .im-q > b::first-letter{text-transform:uppercase}
+.sn .im-mod{width:auto; height:auto; min-height:44px; align-self:center; border:0; background:none; border-radius:0; color:var(--visita); font-size:14px; padding:0 2px}
+.im.sn > .im-nonfatta{align-self:flex-start; margin:0 0 8px}
+/* a che punto è: una linea con le icone */
+.im.sn > .im-fasi{width:100%; max-width:none; box-sizing:border-box; padding:8px 0 10px}
+.sn .im-fasi li i{width:34px; height:34px; font-size:15px; border-width:2px; filter:grayscale(1); opacity:.75}
+.sn .im-fasi li:not(:last-child):after{top:20px; height:2px}
+.sn .im-fasi li.ok i{filter:none; opacity:1; background:var(--paper); color:var(--esame); border-color:var(--esame)}
+.sn .im-fasi li.ora i{filter:none; opacity:1; border-color:var(--terapia); box-shadow:0 0 0 4px color-mix(in srgb, var(--terapia) 22%, transparent)}
+.sn .im-fasi li.ora button:not(:disabled){text-decoration:none}
+/* adesso: una riga forte, non un cartello */
+.im.sn > .im-adesso, .im.sn > .im-adesso:has(.im-btn), .im.sn > .im-adesso.rosso:has(.im-btn){background:var(--panel); color:var(--ink); border:1px solid var(--line); border-left:4px solid var(--terapia); border-radius:14px; padding:14px 14px 10px; margin:0 0 14px; box-shadow:none}
+.im.sn > .im-adesso.rosso, .im.sn > .im-adesso.rosso:has(.im-btn){border-left-color:var(--male)}
+.im.sn > .im-adesso.verde, .im.sn > .im-adesso.verde:has(.im-btn){border-left-color:var(--esame)}
+.im.sn > .im-adesso > small, .im.sn > .im-adesso:has(.im-btn) > small{display:none}
+.im.sn > .im-adesso > b{font-size:17px; margin:0 0 2px}
+.im.sn > .im-adesso > span, .im.sn > .im-adesso:has(.im-btn) > span{color:var(--ink-2); opacity:1}
+.im.sn > .im-adesso .im-btn, .im.sn > .im-adesso:has(.im-btn) .im-btn{background:var(--ink); color:var(--paper); border-radius:14px; min-height:50px; margin-top:12px}
+.im.sn > .im-adesso .im-altro, .im.sn > .im-adesso:has(.im-btn) .im-altro{color:var(--visita); text-decoration:none; min-height:40px; margin:4px 16px 0 0}
+/* titoli delle parti: tutti uguali, con l'azione a destra come testo */
+.im.sn > .im-sez > h3, .im.sn > .cm > h3, .im.sn .pt-testa h3, .im.sn .sc-testa small{margin:0; padding:0; font-family:inherit; font-size:11.5px; font-weight:600; line-height:1.5; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-3)}
+.im.sn > .im-sez > h3{display:flex; justify-content:space-between; align-items:center; margin-bottom:4px}
+.im.sn .pt-testa{padding:0 0 4px !important; min-height:36px}
+.im.sn .pt-testa h3 em{background:none; color:var(--ink-3); padding:0; font-weight:600}
+.im.sn .pt-testa h3 em::before{content:'· '}
+.im.sn .pt-az, .im.sn .im-mod-t, .im.sn .sc-testa .tf-link{border:0; background:none; padding:0 2px; min-height:36px; color:var(--visita); font-family:inherit; font-size:14px; font-weight:600; text-transform:none; letter-spacing:0}
+.im.sn .pt-corpo{padding:0}
+.im.sn .pt-vuoto{padding:4px 0}
+.im.sn .ev-testo{margin:0; padding:0; font-size:15.5px; line-height:1.5}
+.im.sn > .im-sez:has(> .ev-testo){border-left:0}
+/* righe: icona cerchiata, titolo, sotto; divisori leggeri */
+.im.sn .im-r, .im.sn .qc-riga, .im.sn .dt-doc{padding:8px 0; min-height:52px; gap:12px; border-top:0; border-bottom:0; background:none; grid-template-columns:34px 1fr auto}
+.im.sn .im-r + .im-r, .im.sn .im-r-due + .im-r-due, .im.sn .qc-riga + .qc-riga, .im.sn .qc-riga-c + .qc-riga-c{border-top:1px solid var(--line-soft, var(--line))}
+.im.sn .im-r > i, .im.sn .qc-pal-m{width:34px; height:34px; box-sizing:border-box; font-size:15px; background:var(--paper); border:2px solid var(--c, var(--t))}
+/* manca */
+.im.sn > .cm{padding:14px 0 8px}
+.sn .cm-voce{min-height:52px; border-bottom:0; gap:12px}
+.sn .cm-voce + .cm-voce{border-top:1px solid var(--line-soft, var(--line))}
+.sn .cm-pal{width:34px; height:34px; box-sizing:border-box; border:2px dashed var(--terapia); display:flex; align-items:center; justify-content:center; font-size:15px}
+.sn .cm-voce > button{background:none; color:var(--visita); border-radius:0; padding:0 2px; min-height:44px; font-size:14px; font-weight:600}
+.sn .cm-t small{white-space:normal}
+/* proposte: una domanda, non un allarme */
+.im.sn .qc-prop{margin:6px 0; padding:12px; border:1px solid var(--line); border-left:4px solid var(--terapia); border-radius:14px; background:var(--panel)}
+/* una sola etichetta di stato, sobria */
+.im.sn .ml-chip{background:none; border:0; padding:0 2px; font-weight:600}
+/* in fondo */
+.sn-fondo{display:flex; gap:10px; border-top:1px solid var(--line); padding-top:16px; margin-top:4px !important}
+.sn-fondo > *{flex:1}
+.sn-fondo .sn-sec, .sn-fondo .sn-prim, .im.sn .sn-fondo .ap-riga{display:flex; align-items:center; justify-content:center; width:100%; min-height:50px; border-radius:14px; border:1px solid var(--line); background:none; color:var(--ink); font:inherit; font-size:15px; font-weight:600; padding:0 10px; text-align:center}
+.sn-fondo .sn-prim, .im.sn .sn-fondo .ap-riga{order:-1; background:var(--ink); color:var(--paper); border-color:var(--ink)}
+.sn-fondo .ap-foglio{order:-1; border:0}
+.sn-fondo .ap-riga > i, .sn-fondo .ap-riga small, .sn-fondo .ap-v{display:none}
+.nd .pv-sez + .pv-sez, .nd .pv-linea{margin-top:2px}
+.im.sn .pt{margin:0 !important; padding:14px 0 12px !important}
+.pv-linea{--rotaia:color-mix(in srgb, var(--ink) 38%, var(--panel))}
+.pv-linea .pv-bin{background:var(--rotaia)}
+.pv-linea .gomito{border-left-color:var(--rotaia); border-bottom-color:var(--rotaia)}
+.pv-linea .pv-bin.tratt{border-left-color:var(--rotaia)}
+.im.sn > .im-adesso .im-altro{display:inline-flex; align-items:center}
+/* medicina: la dose in chiaro, senza fondo colorato */
+.im.sn .md-come{background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--terapia)}
+.im.sn .md-perq .qc-perq{background:none; border:0; border-radius:0; padding:0}
+.im.sn > .md-azioni{margin:0 0 14px}
+.im.sn > .md-perq{border-top:1px solid var(--line); padding:14px 0 10px}
+.im.sn > .sc-box{border-left:0; border-right:0; border-bottom:0; border-radius:0; background:none; margin:0}
+.im.sn .sc-vuoto{margin:0; color:var(--ink-3)}
+.im.sn .qc-riga > span:nth-child(2){flex:1}
+
+.im.sn .pt-testa h3 > span{overflow:visible; white-space:normal}
+.im.sn .ml-chip.attesa, .im.sn .im-collega{color:var(--terapia)}
+.im.sn .ml-chip.ok{color:var(--esame)}
+.im.sn .ml-chip.tardi{color:var(--male)}
+.im.sn .pt-tutti{text-align:left; color:var(--visita); font-weight:600; font-size:14px; min-height:44px; padding:0}
+.im.sn .im-scollega{border:0}
+.im.sn .dt-doc{border:0; border-radius:0; box-shadow:none}
+.im.sn .dt-doc + .dt-doc{border-top:1px solid var(--line-soft, var(--line))}
+.im.sn .ri-testa h3, .im.sn .ri-testa > :first-child{font-family:inherit; font-size:11.5px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-3); margin:0}
+.im.sn > .dt-sez{padding-left:0; padding-right:0}

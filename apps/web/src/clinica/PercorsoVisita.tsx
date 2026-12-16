@@ -226,14 +226,14 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
   }
 
   /* -------------------------------------------------- le fermate da mostrare */
-  const fermata = (e: Evento, x: Partial<Fermata> = {}): Fermata => ({ k: e.id, t: e.tit || TIPI_EVENTO[e.tipo]?.eti || 'Passo', s: [quandoEv(e), e.medico_id ? nomeMedico(e.medico_id) : ''].filter(Boolean).join(' · '), liv: 0, stato: 'fatto', ...x });
+  const fermata = (e: Evento, x: Partial<Fermata> = {}): Fermata => ({ k: e.id, t: e.tit || TIPI_EVENTO[e.tipo]?.eti || 'Passo', s: [quandoEv(e), e.medico_id ? nomeMedico(e.medico_id) : ''].filter(Boolean).join(' · '), liv: 0, stato: 'fatto', ico: TIPI_EVENTO[e.tipo]?.icona, col: TIPI_EVENTO[e.tipo]?.colore, ...x });
   const accese = new Set(b.nonSoNasce ? [] : g.nasce);
   const primaDi = (scelto?.passi ?? []).filter((e) => e.data <= giornoOrd), dopoDi = (scelto?.passi ?? []).filter((e) => e.data > giornoOrd);
   /** la linea com'è, con «questa» al suo posto; i rami sono ciò che ne nasce */
   function linea(figli: Fermata[] = []): Fermata[] {
     const ultimaAccesa = [...primaDi].reverse().find((e) => accese.has(e.id));
     const ramo = Boolean(ultimaAccesa && primaDi.at(-1)?.id !== ultimaAccesa.id) || (Boolean(ultimaAccesa) && dopo.some((q) => q.tipo === 'evento' && b.poi[q.id] !== 'questa'));
-    const questa: Fermata = { k: 'questa', t: titolo || 'Questa visita', s: quandoT, liv: ramo ? 1 : 0, stato: 'questa', nota: chiudeT ? `al posto di ${chiudeT}` : undefined };
+    const questa: Fermata = { k: 'questa', t: titolo || 'Questa visita', s: quandoT, ico: ICO_GENERE[b.genere] ?? '🩺', liv: ramo ? 1 : 0, stato: 'questa', nota: chiudeT ? `al posto di ${chiudeT}` : undefined };
     const rami = figli.map((f) => ({ ...f, liv: (ramo ? 2 : 1) as 1 | 2 }));
     const spostati = new Set(dopo.filter((q) => b.poi[q.id] === 'questa').map((q) => q.id));
     const daFuori = [...accese].flatMap((id) => { const e = perEvento.get(id); return e && !scelto?.passi.some((y) => y.id === id) ? [fermata(e, { nota: 'da un altro percorso' })] : []; });
@@ -266,7 +266,7 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
     const tocca = (id: string) => metti({ nasce: tog([...accese], id), nonSoNasce: false, poi: {} });
     const fer: Fermata[] = [];
     const ultima = [...primaDi].reverse().find((e) => accese.has(e.id));
-    for (const e of primaDi) { fer.push(fermata(e, { accesa: accese.has(e.id) })); if (e.id === ultima?.id) fer.push({ k: 'questa', t: titolo, s: quandoT, liv: 1, stato: 'questa' }); }
+    for (const e of primaDi) { fer.push(fermata(e, { accesa: accese.has(e.id) })); if (e.id === ultima?.id) fer.push({ k: 'questa', t: titolo, s: quandoT, ico: ICO_GENERE[b.genere] ?? '🩺', liv: 1, stato: 'questa' }); }
     const altriP = ctx.percorsi.filter((p) => p.id !== scelto?.id).flatMap((p) => p.passi.filter((e) => e.data <= giornoOrd).map((e) => ({ e, p }))).sort((x, y) => Number(accese.has(y.e.id)) - Number(accese.has(x.e.id)) || y.e.data.localeCompare(x.e.data));
     return cornice({ ico: '↳', tit: 'Da dove nasce?', sub: 'tocca una fermata, anche più di una', corpo: <>
       {fer.length > 0 && <Linea eti={`${scelto!.nome} · tocca la fermata`} fermate={fer} tocca={tocca} />}
@@ -491,11 +491,11 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
 
   /* ---- riepilogo: la linea come diventa */
   const figli: Fermata[] = [
-    ...(ha('medicine') && b.medicine.length ? [{ k: 'f-med', t: elenco(b.medicine.map((m) => m.corpo.nome)), s: b.medicine.length > 1 ? `${b.medicine.length} medicine nuove` : b.medicine[0]!.frase }] : []),
-    ...(ha('cambi') && b.cambi.length ? [{ k: 'f-cam', t: elenco(b.cambi.map((m) => m.nome)), s: b.cambi.length > 1 ? 'cambiano' : `cambia: ${b.cambi[0]!.frase}` }] : []),
-    ...(ha('smesse') && b.smesse.length ? [{ k: 'f-sme', t: elenco(b.smesse.map((m) => d.farmaci.find((f) => f.id === m.farmaco_id)?.nome ?? '')), s: 'da smettere' }] : []),
-    ...b.voci.filter((v) => ha(GRUPPI[v.gruppo].dec)).map((v) => ({ k: v.k, t: v.tit, s: [quandoVoce(v), v.percorsoNome.trim() && `nuovo percorso «${v.percorsoNome.trim()}»`].filter(Boolean).join(' · ') })),
-    ...(ha('controllo') ? [{ k: 'f-con', t: c.tit || nomeControllo(titolo), s: controlloT }] : []), ...(b.referto === 'dopo' ? [{ k: 'f-ref', t: 'Ritirare il referto', s: 'resta un promemoria' }] : []),
+    ...(ha('medicine') && b.medicine.length ? [{ k: 'f-med', ico: '💊', t: elenco(b.medicine.map((m) => m.corpo.nome)), s: b.medicine.length > 1 ? `${b.medicine.length} medicine nuove` : b.medicine[0]!.frase }] : []),
+    ...(ha('cambi') && b.cambi.length ? [{ k: 'f-cam', ico: '🔁', t: elenco(b.cambi.map((m) => m.nome)), s: b.cambi.length > 1 ? 'cambiano' : `cambia: ${b.cambi[0]!.frase}` }] : []),
+    ...(ha('smesse') && b.smesse.length ? [{ k: 'f-sme', ico: '⏸', t: elenco(b.smesse.map((m) => d.farmaci.find((f) => f.id === m.farmaco_id)?.nome ?? '')), s: 'da smettere' }] : []),
+    ...b.voci.filter((v) => ha(GRUPPI[v.gruppo].dec)).map((v) => ({ k: v.k, ico: GRUPPI[v.gruppo].ico, t: v.tit, s: [quandoVoce(v), v.percorsoNome.trim() && `nuovo percorso «${v.percorsoNome.trim()}»`].filter(Boolean).join(' · ') })),
+    ...(ha('controllo') ? [{ k: 'f-con', ico: '🔁', t: c.tit || nomeControllo(titolo), s: controlloT }] : []), ...(b.referto === 'dopo' ? [{ k: 'f-ref', ico: '📄', t: 'Ritirare il referto', s: 'resta un promemoria' }] : []),
   ].map((f) => ({ ...f, liv: 1 as const, stato: 'nasce' as const }));
   const quante = quanteNascono(corpoVisita(chiave.current, b, ctx, g, { aree: [], areaDiagnosi: 'generale', nomeIo, domande, riprende: null, condizioniRisolte: new Set(), controlloGia: null }, new Set(passi), file.length));
   const manca = (['chi', 'detto', 'deciso'] as const).filter((p) => !risposto(p, b, oggi, file.length));

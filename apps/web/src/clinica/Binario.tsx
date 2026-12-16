@@ -442,7 +442,8 @@ function Sposta({ r, p, c, chiudi }: { r: Riga; p: Percorso; c: Comuni; chiudi: 
   const x = percorsoApi(n)!;
   const ora = n.tipo === 'evento' ? [n.ev.origine_id, ...n.ev.anche_da] : n.tipo === 'impegno' ? [n.s.origine_id, ...n.s.anche_da] : n.tipo === 'terapia' ? [n.f.origine_id] : [];
   const tutte = [...new Set(ora.filter((o): o is string => Boolean(o)))];
-  return <FoglioNasceDa d={c.d} titolo={`Da dove nasce «${titolo(n)}»?`} ora={tutte} escludi={n.tipo === 'evento' ? n.ev.id : null}
+  return <FoglioNasceDa d={c.d} titolo={`Da dove nasce «${titolo(n)}»?`}
+    ico={n.tipo === 'terapia' ? '💊' : TIPI_EVENTO[n.tipo === 'evento' ? n.ev.tipo : n.tipo === 'impegno' ? n.s.tipo : '']?.icona ?? '📌'} ora={tutte} escludi={n.tipo === 'evento' ? n.ev.id : null}
     data={n.tipo === 'evento' ? n.ev.data : null} primo={p.radice.id} chiudi={chiudi}
     salva={(o) => void c.esegui(azioni.modifica(x[0]!, x[1]!, n.tipo === 'terapia' ? { origine_id: o[0] ?? null } : { origine_id: o[0] ?? null, anche_da: o.slice(1) }))} />;
 }

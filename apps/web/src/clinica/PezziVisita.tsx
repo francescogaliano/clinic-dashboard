@@ -59,26 +59,31 @@ export function Barra({ nomi, n, aggiunto }: { nomi: string[]; n: number; aggiun
 }
 
 /* ---------------------------------------------------------------- la linea */
-/** liv: 0 sulla linea, 1 e 2 sui rami; stato: già fatta, questa, o nata da qui. */
-export type Fermata = { k: string; t: string; s?: string | undefined; nota?: string | undefined; liv: 0 | 1 | 2; stato: 'fatto' | 'questa' | 'nasce'; accesa?: boolean };
-/** Le fermate in fila dall'alto; con `tocca` si accendono e si spengono («da dove nasce?»). */
-export function Linea({ eti, fermate, tocca }: { eti: string; fermate: Fermata[]; tocca?: (k: string) => void }) {
+/** liv: 0 sulla linea, 1 e 2 sui rami; stato: già fatta, questa, o nata da qui. `futuro`: ancora da fare, tratteggiata. */
+export type Fermata = { k: string; t: string; s?: string | undefined; nota?: string | undefined; liv: 0 | 1 | 2; stato: 'fatto' | 'questa' | 'nasce'; accesa?: boolean; ico?: string | undefined; col?: string | undefined; futuro?: boolean };
+/** Passo fra un livello e l'altro, e centro della palla: li usano palla, rotaia e gomito. */
+const PASSO = 34, CENTRO = 15;
+/** Le fermate in fila dall'alto, ognuna con la sua icona; con `tocca` si accendono e si spengono, con `apri` si aprono. */
+export function Linea({ eti, fermate, tocca, apri, azione, piede }: { eti: string; fermate: Fermata[]; tocca?: (k: string) => void; apri?: (k: string) => void; azione?: [string, () => void]; piede?: ReactNode }) {
   const continua = (i: number, liv: number) => { for (let j = i + 1; j < fermate.length; j++) { const l = fermate[j]!.liv; if (l < liv) return false; if (l === liv) return true; } return false; };
+  const x = (l: number) => l * PASSO + CENTRO - 1;
   return (
-    <div className="pv-linea"><p className="pv-eti">{eti}</p>
+    <section className="pv-linea" aria-label={eti}><div className="pv-l-testa"><p className="pv-eti">{eti}</p>{azione && <button type="button" className="tf-link" onClick={azione[1]}>{azione[0]}</button>}</div>
       <ol>{fermate.map((f, i) => {
         const dentro = <>
-          {f.liv > 0 && <span className="gomito" style={{ left: (f.liv - 1) * 28 + 11 }} aria-hidden="true" />}
-          {[0, 1, 2].map((l) => l <= f.liv && continua(i, l) ? <span key={l} className={`pv-bin${l ? ' tratt' : ''}`} style={{ left: l * 28 + (l ? -17 : 11), ...(l === 0 && f.liv > 0 ? { top: 0 } : {}) }} aria-hidden="true" /> : null)}
-          {f.liv === 0 && i > 0 && <span className="pv-bin su" style={{ left: 11 }} aria-hidden="true" />}
-          <span className={`palla ${f.stato}`} style={{ left: f.liv * 28 + 5 }} aria-hidden="true" />
-          <span className="pv-t" style={{ paddingLeft: f.liv * 28 + 30 }}>
+          {f.liv > 0 && <span className="gomito" style={{ left: x(f.liv - 1) }} aria-hidden="true" />}
+          {[0, 1, 2].map((l) => l <= f.liv && continua(i, l) ? <span key={l} className={`pv-bin${l ? ' tratt' : ''}`} style={{ left: l ? x(l - 1) : x(0), ...(l === 0 && f.liv > 0 ? { top: 0 } : {}) }} aria-hidden="true" /> : null)}
+          {f.liv === 0 && i > 0 && <span className="pv-bin su" style={{ left: x(0) }} aria-hidden="true" />}
+          <span className={`palla ${f.stato}${f.futuro ? ' futuro' : ''}`} style={{ left: f.liv * PASSO, ...(f.col ? { ['--pc' as string]: f.col } : {}) }} aria-hidden="true">{f.ico ?? ''}</span>
+          <span className="pv-t" style={{ paddingLeft: f.liv * PASSO + 42 }}>
             <b>{f.t}{f.stato === 'questa' ? <u>questa</u> : f.stato === 'nasce' ? <u>nasce qui</u> : null}</b>{f.s && <small>{f.s}</small>}{f.nota && <small className="oro">↳ {f.nota}</small>}</span>
         </>;
         return <li key={f.k} className={`${f.stato}${f.accesa ? ' on' : ''}`}>{tocca && f.stato === 'fatto'
-          ? <button type="button" role="checkbox" aria-checked={Boolean(f.accesa)} onClick={() => tocca(f.k)}>{dentro}<i aria-hidden="true">{f.accesa ? '✓' : ''}</i></button> : <div>{dentro}</div>}</li>;
+          ? <button type="button" role="checkbox" aria-checked={Boolean(f.accesa)} onClick={() => tocca(f.k)}>{dentro}<i className="sp" aria-hidden="true">{f.accesa ? '✓' : ''}</i></button>
+          : apri && f.stato !== 'questa' ? <button type="button" onClick={() => apri(f.k)}>{dentro}<em aria-hidden="true">›</em></button> : <div>{dentro}</div>}</li>;
       })}</ol>
-    </div>);
+      {piede && <div className="pv-l-piede">{piede}</div>}
+    </section>);
 }
 
 /* ---------------------------------------------------------------- la cornice */

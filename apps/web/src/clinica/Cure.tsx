@@ -13,6 +13,8 @@ import type { Banda } from './Pannello';
 import { CosaManca, Parte, vaiAParte, type Voce } from './Parti';
 import type { Comuni } from './Quadro';
 import { senzaCome } from './DaScrivere';
+import { DoveSta, Fondo, nodoEvento } from './Scheda';
+import { nomeDi, percorsi, percorsoDi } from './Percorsi';
 import { azioni } from './dati';
 import { FoglioScalare, StoriaDose } from './Dose';
 import { PercorsoMedicina, togliCambio } from './PercorsoMedicina';
@@ -214,15 +216,15 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
   const maxUsi = Math.max(1, ...strisce.map((x) => x.prese));
   const anello = aut === null ? 0 : Math.max(0.03, Math.min(1, aut / 30));
   const C = 2 * Math.PI * 35;
+  const percM = origine ? percorsoDi(percorsi(d)).get(origine.id) : undefined;
+  const condM = f.condizione_id ? d.condizioni.find((p) => p.id === f.condizione_id) : undefined;
   const manca: Voce[] = puoScrivere && !f.sospeso ? [
-    { t: 'Per quale diagnosi', s: 'o «non lo so»: lo chiedi al medico', ok: Boolean(f.condizione_id || f.condizione_da_chiedere), az: ['Scegli', () => vaiAParte(`perq-${f.id}`)], col: 'var(--diagnosi)' },
-    { t: 'Quante ce ne sono', s: 'conta le confezioni: ti avvisa quando finiscono', ok: f.scorta_quantita !== null, az: ['＋ Conta', () => setConta(true)], col: 'var(--terapia)' },
-    { t: 'Chi l’ha prescritta', s: 'la visita da cui nasce', ok: Boolean(origine), az: ['＋ Visita', () => modifica('farmaci', f.id)], col: 'var(--visita)' },
+    { ico: '🏷️', t: 'Per quale diagnosi', s: 'o «non lo so»: lo chiedi al medico', ok: Boolean(f.condizione_id || f.condizione_da_chiedere), az: ['Scegli', () => vaiAParte(`perq-${f.id}`)], col: 'var(--diagnosi)' },
+    { ico: '📦', t: 'Quante ce ne sono', s: 'conta le confezioni: ti avvisa quando finiscono', ok: f.scorta_quantita !== null, az: ['＋ Conta', () => setConta(true)], col: 'var(--terapia)' },
+    { ico: '🩺', t: 'Chi l’ha prescritta', s: 'la visita da cui nasce', ok: Boolean(origine), az: ['＋ Visita', () => modifica('farmaci', f.id)], col: 'var(--visita)' },
   ] : [];
   return (
-    <div className="im md" style={{ ['--t' as string]: 'var(--terapia)' }}>
-      <CosaManca voci={manca} />
-
+    <div className="im md sn" style={{ ['--t' as string]: 'var(--terapia)' }}>
       {f.sospeso ? (
         <div className="im-adesso"><small>Sospesa</small><b>Dal {cortoEv(f.sospeso)}</b>{f.sospeso.motivo && <span>Motivo: {f.sospeso.motivo}</span>}
           {puoScrivere && <button type="button" className="im-btn" onClick={() => void esegui(azioni.riprendi(f.id))}>▶ L’ha ripresa</button>}</div>
@@ -255,6 +257,12 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
           </section>
         </div>
       )}
+
+      {/* da quale visita viene e per quale diagnosi si prende: la stessa linea delle altre schede */}
+      <DoveSta perc={percM ? { nome: nomeDi(percM, d), apri: () => c.vai('percorso', percM.radice.id) } : null} prima={origine ? [nodoEvento(origine, c)] : []}
+        qui={{ t: f.nome, s: f.sospeso ? 'sospesa' : f.dal ? `dal ${corto(f.dal)}` : 'in corso', ico: '💊', col: 'var(--terapia)' }} vuoto="non è scritto chi l’ha prescritta"
+        dopo={condM ? [{ k: condM.id, t: condM.nome, s: 'la diagnosi per cui si prende', ico: c.aree.icona(condM.area), col: 'var(--diagnosi)', nato: false, vai: () => c.vai('condizione', condM.id) }] : []} cambia={puoScrivere ? () => modifica('farmaci', f.id) : null} />
+      <CosaManca voci={manca} />
 
       {bassa && <div className="im-adesso"><small>Prossima mossa</small><b>Restano {aut} {aut === 1 ? 'giorno' : 'giorni'}: serve una nuova confezione</b>
         <span>se serve la ricetta, chiedila al medico per tempo</span>
@@ -296,14 +304,8 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
         <StoriaDose f={f} fasi={fasi} apri={puoScrivere ? (fase) => setRiga({ fase }) : undefined} />
       </Parte>
 
-      <Parte ico="🧭" tit="Da dove nasce" col="var(--imaging)" azione={puoScrivere ? ['Cambia', () => modifica('farmaci', f.id)] : null}>
-        {origine ? <button type="button" className="md-orig" onClick={() => vai('storia', origine.id)}>
-          <span>{TIPI_EVENTO[origine.tipo]?.icona}</span><span><b>{origine.tit || TIPI_EVENTO[origine.tipo]?.eti}</b><small>{cortoEv(origine)}</small></span><em aria-hidden="true">›</em></button>
-          : <p className="pt-vuoto">Non è indicata la visita in cui è stata prescritta.</p>}
-      </Parte>
 
-      {puoScrivere && <div className="md-piede">
-        <button type="button" className="tf-link" onClick={() => modifica('farmaci', f.id)}>✎ Correggi o cambia la dose</button></div>}
+      {puoScrivere && <Fondo><button type="button" className="sn-prim" onClick={() => modifica('farmaci', f.id)}>Apri e cambia</button></Fondo>}
       {dose === 'cambia' && <FoglioBasso titolo={`Cambia ${f.nome}`} chiudi={() => setDose(null)}>
         <PercorsoMedicina modo={{ k: 'cambia', f }} c={c} chiudi={() => setDose(null)} fatto={() => setDose(null)} sospendi={() => setSospendi(true)} />
         <button type="button" className="tf-link pm-scalare" onClick={() => setDose('scalare')}>📉 È un programma a scalare? Scrivi tutti i passi in una volta</button></FoglioBasso>}

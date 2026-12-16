@@ -45,26 +45,23 @@ export function TestoLungo({ testo, righe = 6 }: { testo: string; righe?: number
   );
 }
 
-export type Voce = { t: string; s?: string; ok: boolean; az?: [string, () => void] | null; col?: string; piu?: [string, () => void] };
+export type Voce = { ico?: string; t: string; s?: string; ok: boolean; az?: [string, () => void] | null; col?: string; piu?: [string, () => void] };
 
 /**
- * «Cosa manca da registrare»: quello che manca in chiaro, ognuno col suo pulsante;
- * quello che c'è si riduce a etichette con la spunta, così la parte non si allunga.
+ * «Manca»: solo quello che manca, una riga per cosa con la sua icona. Ciò che c'è si legge già nella scheda (canvas NE1).
  */
 export function CosaManca({ voci }: { voci: Voce[] }) {
-  if (!voci.length) return null;
-  const fatte = voci.filter((v) => v.ok), mancano = voci.filter((v) => !v.ok);
+  const mancano = voci.filter((v) => !v.ok);
+  if (!mancano.length) return null;
   return (
-    <section className={`cm${mancano.length ? '' : ' tutto'}`} aria-label="Cosa manca da registrare">
-      <div className="cm-testa"><small>{mancano.length ? `Cosa manca da registrare · ${fatte.length} di ${voci.length}` : 'Tutto registrato'}</small>
-        <span className="cm-barra" aria-hidden="true"><i style={{ width: `${(fatte.length / voci.length) * 100}%` }} /></span></div>
+    <section className="cm" aria-label="Cosa manca da registrare">
+      <h3>Manca</h3>
       {mancano.map((v) => (
-        <div key={v.t} className="cm-voce" style={{ ['--c' as string]: v.col ?? 'var(--terapia)' } as CSSProperties}>
-          <span className="cm-pal" aria-hidden="true" />
+        <div key={v.t} className="cm-voce">
+          <span className="cm-pal" aria-hidden="true">{v.ico ?? ''}</span>
           <span className="cm-t"><b>{v.t}</b>{v.s && <small>{v.s}</small>}{v.piu && <button type="button" className="cm-piu" onClick={v.piu[1]}>{v.piu[0]}</button>}</span>
-          {v.az && <button type="button" onClick={v.az[1]}>{v.az[0]}</button>}
+          {v.az && <button type="button" onClick={v.az[1]}>{v.az[0].replace(/^[^\p{L}]+/u, '').toLowerCase()} ›</button>}
         </div>))}
-      {fatte.length > 0 && <div className="cm-fatte">{fatte.map((v) => <span key={v.t}>✓ {v.t}</span>)}</div>}
     </section>
   );
 }

@@ -5,9 +5,10 @@
  * (viene dopo, oppure nasce già da questo passo: si chiuderebbe un giro). Le stesse regole le
  * controlla l'API; qui servono a non far scoprire l'errore solo al salvataggio.
  */
+import { Cerca, Frase, Linea, Lista, type Fermata } from './PezziVisita';
 import { useMemo, useState } from 'react';
 import type { Evento } from '@quadro/shared';
-import { TIPI_EVENTO, corto, cortoEv } from './comuni';
+import { TIPI_EVENTO, corto, cortoEv , delEv } from './comuni';
 import type { Dati } from './dati';
 import { nomeDi, percorsi, percorsoDi, type Percorso } from './Percorsi';
 import { FoglioBasso } from './Telefono';
@@ -107,21 +108,20 @@ function Foglio({ d, scelti, metti, escludi, data, di, chiudi }: Props & { di: M
  * I passi sono raggruppati per percorso, quello di adesso per primo; quelli che non possono
  * essere l'origine (vengono dopo, o nascono già da questo passo) stanno in fondo, con il perché.
  */
-export function FoglioNasceDa({ d, titolo, ora, escludi, data, primo, salva, chiudi }: {
-  d: Dati; titolo: string; ora: string[]; escludi: string | null; data: string | null;
+export function FoglioNasceDa({ d, titolo, ico, ora, escludi, data, primo, salva, chiudi }: {
+  d: Dati; titolo: string; /** l'icona del passo di cui si parla */ ico: string; ora: string[]; escludi: string | null; data: string | null;
   /** il percorso da mostrare per primo (quello del binario da cui si arriva) */
   primo?: string | null;
   salva: (origini: string[]) => void; chiudi: () => void;
 }) {
   const [scelti, setScelti] = useState<string[]>(ora);
-  const [testo, setTesto] = useState('');
+  const [altroP, setAltroP] = useState('');
+  const nomeQui = /«(.+)»/.exec(titolo)?.[1] ?? 'Questo passo';
   const di = useMemo(() => percorsoDi(percorsi(d)), [d]);
   const giu = useMemo(() => (escludi ? discendenti(d, escludi) : new Set<string>()), [d, escludi]);
-  const q = testo.trim().toLowerCase();
-  const trova = (e: Evento) => !q || [e.tit, e.dove, e.chi, TIPI_EVENTO[e.tipo]?.eti, cortoEv(e)].some((x) => x?.toLowerCase().includes(q));
   const perche = (e: Evento): string | null => (giu.has(e.id) ? 'nasce già da questo passo' : data && e.data > data ? `viene dopo (${corto(data)})` : null);
   const tog = (id: string) => setScelti((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
-  const candidati = d.eventi.filter((e) => e.id !== escludi && trova(e) && !['nota', 'terapia'].includes(e.tipo)).sort((a, b) => b.data.localeCompare(a.data));
+  const candidati = d.eventi.filter((e) => e.id !== escludi && !['nota', 'terapia'].includes(e.tipo)).sort((a, b) => b.data.localeCompare(a.data));
   const no = candidati.filter((e) => perche(e) && !scelti.includes(e.id));
   const si = candidati.filter((e) => !perche(e) || scelti.includes(e.id));
   const gruppi = new Map<string, { p: Percorso | null; ev: Evento[] }>();
@@ -133,46 +133,35 @@ export function FoglioNasceDa({ d, titolo, ora, escludi, data, primo, salva, chi
   const ordinati = [...gruppi.values()].sort((a, b) => (a.p?.radice.id === primo ? -1 : b.p?.radice.id === primo ? 1 : !a.p ? 1 : !b.p ? -1 : a.p.al < b.p.al ? 1 : -1));
   const ev = (id: string) => d.eventi.find((x) => x.id === id);
   const cambiato = JSON.stringify(scelti) !== JSON.stringify(ora);
+  /* il percorso di cui si vede la linea: quello scelto, altrimenti quello da cui si arriva */
+  const mostrato = (scelti[0] && di.get(scelti[0])) || (primo ? [...di.values()].find((p) => p.radice.id === primo) : undefined) || (altroP ? [...di.values()].find((p) => p.radice.id === altroP) : undefined);
+  const visto = mostrato && mostrato.membri.length > 1 ? mostrato : undefined;
+  const qui: Fermata = { k: 'questa', t: nomeQui, s: data ? corto(data) : 'da fare', liv: 1, stato: 'questa', ico };
+  const nodo = (e: Evento): Fermata => ({ k: e.id, t: e.tit || TIPI_EVENTO[e.tipo]?.eti || 'Passo', s: [cortoEv(e), e.dove].filter(Boolean).join(' · '), ico: TIPI_EVENTO[e.tipo]?.icona, col: TIPI_EVENTO[e.tipo]?.colore, liv: 0, stato: 'fatto', accesa: scelti.includes(e.id) });
+  const passiVisto = visto ? [...new Map(visto.membri.map((m) => [m.ev.id, m.ev])).values()].filter((e) => e.id !== escludi && !perche(e) && !['nota', 'terapia'].includes(e.tipo)).sort((a, b) => a.data.localeCompare(b.data)) : [];
+  const ultimaAccesa = [...passiVisto].reverse().find((e) => scelti.includes(e.id))?.id;
+  const fermate = passiVisto.flatMap((e) => [nodo(e), ...(e.id === ultimaAccesa ? [qui] : [])]);
+  const altri = si.filter((e) => !passiVisto.some((x) => x.id === e.id));
+  const altriPerc = ordinati.filter((g) => g.p && g.p.radice.id !== visto?.radice.id);
+  const perc = [...new Map(scelti.map((id) => di.get(id)).filter((x): x is Percorso => Boolean(x && x.membri.length > 1)).map((x) => [x.radice.id, x])).values()];
+  const insieme = (() => {
+    if (!escludi) return '';
+    const sp = [...giu].filter((id) => id !== escludi).length, im = d.agenda.filter((a) => a.origine_id && (a.origine_id === escludi || giu.has(a.origine_id)) && !a.fatto).length,
+      fa = d.farmaci.filter((f) => f.origine_id && (f.origine_id === escludi || giu.has(f.origine_id))).length;
+    return [sp && `${sp} ${sp === 1 ? 'passo' : 'passi'}`, im && `${im} ${im === 1 ? 'impegno' : 'impegni'}`, fa && `${fa} ${fa === 1 ? 'medicina' : 'medicine'}`].filter(Boolean).join(', ');
+  })();
   return (
-    <FoglioBasso titolo={titolo} chiudi={chiudi}>
+    <FoglioBasso titolo="Da dove nasce?" chiudi={chiudi}>
       <div className="nd">
-        <p className="gd-sotto">Chi l’ha chiesto. Se l’hanno chiesto più medici (un prelievo che mette insieme due richieste), sceglili tutti: il passo compare in tutti i loro percorsi.</p>
-        <div className="nd-scelti" aria-label="Nasce da">
-          {scelti.length ? scelti.map((id, i) => { const e = ev(id); const p = di.get(id); return (
-            <div key={id} className={`nd-chip${i === 0 ? ' princ' : ''}`}>
-              <span><b>{e?.tit || 'passo'}</b><small>{e ? cortoEv(e) : ''}{p && p.membri.length > 1 ? (p.radice.id === primo ? ' · in questo percorso' : ` · altro percorso: «${nomeDi(p, d)}»`) : ''}{i === 0 ? ' · viene dopo questo' : ' · compare anche lì'}</small></span>
-              {i > 0 && <button type="button" className="tf-link" onClick={() => setScelti([id, ...scelti.filter((x) => x !== id)])}>metti per primo</button>}
-              <button type="button" className="nd-x" aria-label={`Togli ${e?.tit ?? ''}`} onClick={() => tog(id)}>✕</button>
-            </div>); })
-            : <p className="nd-vuoto">Non nasce da niente: apre un percorso suo.</p>}
-        </div>
-        {(() => {
-          /* in chiaro: in quali percorsi compare, e dove si attacca */
-          const perc = [...new Map(scelti.map((id) => di.get(id)).filter((x): x is Percorso => Boolean(x && x.membri.length > 1)).map((x) => [x.radice.id, x])).values()];
-          const pr = scelti[0] ? ev(scelti[0]) : null;
-          if (!scelti.length) return null;
-          return <p className={`nd-sintesi${perc.length > 1 ? ' cross' : ''}`}>{perc.length > 1
-            ? <>Nasce da <b>{perc.length} percorsi</b>: compare in {perc.map((x) => `«${nomeDi(x, d)}»`).join(' e ')}. Nel percorso viene dopo «{pr?.tit}»; negli altri compare come passo in comune.</>
-            : <>Nasce {scelti.length > 1 ? `da ${scelti.length} passi ` : ''}nello stesso percorso{perc[0] ? ` «${nomeDi(perc[0], d)}»` : ''}: viene dopo «{pr?.tit}».</>}
-            {/* 14/12/2026 (prova caregiver A10): cosa si sposta insieme, detto prima di salvare */}
-            {escludi && (() => {
-              const sp = [...giu].filter((id) => id !== escludi).length, im = d.agenda.filter((a) => a.origine_id && (a.origine_id === escludi || giu.has(a.origine_id)) && !a.fatto).length,
-                fa = d.farmaci.filter((f) => f.origine_id && (f.origine_id === escludi || giu.has(f.origine_id))).length;
-              return sp || im || fa ? <><br /><b>Si sposta insieme</b> tutto quello che nasce da qui: {[sp && `${sp} ${sp === 1 ? 'passo' : 'passi'}`, im && `${im} ${im === 1 ? 'impegno' : 'impegni'}`, fa && `${fa} ${fa === 1 ? 'medicina' : 'medicine'}`].filter(Boolean).join(', ')}.</> : null;
-            })()}</p>;
-        })()}
-        <div className="origini-cerca"><input value={testo} onChange={(e) => setTesto(e.target.value)} placeholder="🔍 Cerca: titolo, data, luogo…" aria-label="Cerca un passo" /></div>
-        {ordinati.map(({ p, ev: lista }) => (
-          <section key={p?.radice.id ?? 'soli'} className="nd-gruppo">
-            <span className="tf-lab">{p ? `${p.radice.id === primo ? 'Questo percorso' : 'Percorso'} · ${nomeDi(p, d)}` : 'Passi non ancora in un percorso'}</span>
-            <div className="gd-lista" role="group">
-              {lista.map((e) => { const on = scelti.includes(e.id); const t = TIPI_EVENTO[e.tipo]; return (
-                <button key={e.id} type="button" role="checkbox" aria-checked={on} className={on ? 'on' : undefined} onClick={() => tog(e.id)}>
-                  <span className="gd-l-t"><b>{e.tit || t?.eti}</b><small>{[t?.eti, cortoEv(e), e.dove].filter(Boolean).join(' · ')}{ora[0] === e.id ? ' · è qui adesso' : ''}</small></span>
-                  <i className="q" aria-hidden="true">{on ? '✓' : ''}</i>
-                </button>); })}
-            </div>
-          </section>))}
+        <Frase t={scelti.length ? `«${nomeQui}» nasce da ${scelti.map((id) => { const e = ev(id); return e ? `«${e.tit || TIPI_EVENTO[e.tipo]?.eti}» ${delEv(e)}` : ''; }).filter(Boolean).join(' e da ')}${perc.length > 1 ? `, in ${perc.length} percorsi` : ''}` : `«${nomeQui}» non nasce da niente: apre un percorso suo`} />
+        {fermate.length > 0 && <Linea eti={`${nomeDi(visto!, d)} · tocca la fermata`} fermate={fermate} tocca={tog} />}
+        {scelti.length > 1 && <Lista nome="Il primo" eti="Su quale linea si vede" chiude val={scelti[0]!} scegli={(id) => setScelti([id, ...scelti.filter((x) => x !== id)])}
+          opz={scelti.flatMap((id) => { const e = ev(id); return e ? [{ k: id, t: `Dopo «${e.tit}»`, s: di.get(id) ? nomeDi(di.get(id)!, d) : undefined, ico: TIPI_EVENTO[e.tipo]?.icona ?? '•' }] : []; })} />}
+        {!scelti.length && altriPerc.length > 0 && <Lista nome="Un altro percorso" eti={visto ? 'Oppure in un altro percorso' : 'In quale percorso'} val={altroP} scegli={(k) => setAltroP(k)} opz={altriPerc.slice(0, 5).map(({ p, ev: l }) => ({ k: p!.radice.id, t: nomeDi(p!, d), s: `${p!.membri.length} passi · l’ultimo ${delEv(l[0]!)}`, ico: '🚇' }))} />}
+        <Cerca ph="Cerca titolo, data, luogo" eti={visto ? 'Anche, o invece, da un altro passo' : 'Da un passo che c’è già'}>{(t) => { const l = altri.filter((e) => scelti.includes(e.id) || !t || [e.tit, e.dove, e.chi, TIPI_EVENTO[e.tipo]?.eti, cortoEv(e)].some((x) => x?.toLowerCase().includes(t)));
+          return l.length ? <Lista nome="Altri passi" multi val={scelti} scegli={tog} opz={l.sort((a, b) => Number(scelti.includes(b.id)) - Number(scelti.includes(a.id)) || b.data.localeCompare(a.data)).slice(0, t ? 14 : 4).map((e) => { const p = di.get(e.id); return { k: e.id, t: e.tit || TIPI_EVENTO[e.tipo]?.eti || 'Passo', s: [cortoEv(e), e.dove, p && p.membri.length > 1 ? nomeDi(p, d) : ''].filter(Boolean).join(' · '), ico: TIPI_EVENTO[e.tipo]?.icona ?? '•' }; })} /> : <p className="pv-nota">Nessun passo trovato{t ? ` per «${t}»` : ''}.</p>; }}</Cerca>
+        <Lista nome="Oppure" eti="Oppure" val={scelti.length ? '' : 'inizio'} scegli={() => setScelti([])} opz={[{ k: 'inizio', t: 'Da niente: è l’inizio', s: 'apre un percorso suo', ico: '▶️' }]} />
+        {cambiato && insieme && <p className="pv-nota">Si sposta insieme tutto quello che nasce da qui: {insieme}.</p>}
         {no.length > 0 && <details className="nd-no"><summary>Non possono essere l’origine · {no.length}</summary>
           {no.map((e) => <p key={e.id}><b>{e.tit}</b> <small>{cortoEv(e)} · {perche(e)}</small></p>)}</details>}
         <div className="gd-f-az nd-az">

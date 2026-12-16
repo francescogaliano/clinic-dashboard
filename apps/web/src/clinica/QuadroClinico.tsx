@@ -19,6 +19,7 @@ import { cureDi, daChiedere, proposteCure, proposteReferti, refertiDi, TIPI_REFE
 import { comeStaAndando } from './Panoramica';
 import type { Comuni } from './Quadro';
 import { comeDetta } from './DaScrivere';
+import { DoveSta, Fondo, nodoCura, nodoEvento } from './Scheda';
 import type { Banda } from './Pannello';
 import { CosaManca, Info, Parte, TestoLungo, type Voce } from './Parti';
 import { FoglioBasso } from './Telefono';
@@ -218,12 +219,15 @@ export function CondizionePagina({ p, c }: { p: Condizione; c: Comuni }) {
   const nomeP = x.perc ? d.nomiPercorso.get(x.perc.radice.id) ?? x.perc.radice.tit : '';
   const segui = (analita: string | null) => void esegui(azioni.modifica('condizioni', p.id, { analita_id: analita }));
   const manca: Voce[] = puoScrivere && p.stato !== 'risolto' ? [
-    { t: 'Da quale visita', s: 'dove il medico l’ha detta', ok: Boolean(origine), az: ['＋ Visita', () => modifica('condizioni', p.id)], col: 'var(--visita)' },
-    { t: 'Le cure', s: x.propCure.length ? `${x.propCure.length} da confermare qui sotto` : 'le medicine che prende per questa diagnosi', ok: x.cure.length > 0, az: null, col: 'var(--terapia)' },
-    { t: 'I referti', s: x.propRef.length ? `${x.propRef.length} da confermare qui sotto` : 'visite ed esami che la riguardano', ok: x.referti.length > 0, az: null, col: 'var(--esame)' },
+    { ico: '🩺', t: 'Da quale visita', s: 'dove il medico l’ha detta', ok: Boolean(origine), az: ['＋ Visita', () => modifica('condizioni', p.id)], col: 'var(--visita)' },
+    { ico: '💊', t: 'Le cure', s: x.propCure.length ? `${x.propCure.length} da confermare qui sotto` : 'le medicine che prende per questa diagnosi', ok: x.cure.length > 0, az: null, col: 'var(--terapia)' },
+    { ico: '📄', t: 'I referti', s: x.propRef.length ? `${x.propRef.length} da confermare qui sotto` : 'visite ed esami che la riguardano', ok: x.referti.length > 0, az: null, col: 'var(--esame)' },
   ] : [];
   return (
-    <div className="qc qc-cond im">
+    <div className="qc qc-cond im sn" style={{ ['--t' as string]: 'var(--diagnosi)' }}>
+      <DoveSta perc={x.perc ? { nome: nomeP, apri: () => vai('percorso', x.perc!.radice.id) } : null} prima={origine ? [nodoEvento(origine, c)] : []}
+        qui={{ t: p.nome, s: [comeDetta(p), p.dal ? `dal ${corto(p.dal)}` : ''].filter(Boolean).join(' · ') || 'in corso', ico: aree.icona(p.area), col: 'var(--diagnosi)' }} vuoto="non è scritto in quale visita è stata detta"
+        dopo={x.cure.map((f) => { const n = nodoCura(f, c); return { ...n, nato: false, s: `si cura con · ${n.s}` }; })} cambia={puoScrivere ? () => modifica('condizioni', p.id) : null} />
       <CosaManca voci={manca} />
       {(p.volte.length > 0 || p.stato === 'risolto') && <section className="og-box qc-volte" aria-label="Le volte prima">
         {p.stato === 'risolto' && <div className="qc-v-ora"><span><b>Passata{p.risolta_il ? ` dal ${corto(p.risolta_il)}` : ''}</b><small>se ritorna, riapri questa: la storia resta insieme</small></span>
@@ -231,13 +235,14 @@ export function CondizionePagina({ p, c }: { p: Condizione; c: Comuni }) {
         {p.volte.length > 0 && <><div className="tf-lab">{p.volte.length === 1 ? 'La volta prima' : `Le ${p.volte.length} volte prima`}</div>
           {[...p.volte].sort((a, b2) => b2.al.localeCompare(a.al)).map((v) => <div key={`${v.dal}-${v.al}`} className="qc-v-riga">{v.dal ? `dal ${corto(v.dal)} al ${corto(v.al)}` : `fino al ${corto(v.al)}`}</div>)}</>}
       </section>}
-      <section className="og-box" aria-label="Valori registrati">
+      {(s || conValori) && <section className="og-box" aria-label="Valori registrati">
         {s ? <>
           {vista && !x.scelta && <button type="button" className="tf-link" onClick={() => setVista(null)}>‹ ultimo referto</button>}
           {scelte.length > 1 && (
             <div className="qc-schede" role="group" aria-label="Quale valore">
               {scelte.map((y) => <button key={y.chiave} type="button" aria-pressed={y.chiave === s.chiave} className={y.chiave === s.chiave ? 'on' : undefined} onClick={() => setVista(y.chiave)}>{y.a.nome}{y.spec && ` ${y.spec}`}</button>)}
             </div>)}
+          {scelte.length <= 1 && <p className="pv-eti">{s.a.nome}{s.spec && ` ${s.spec}`}</p>}
           <div className="qc-big"><b>{mostra(s)}</b> <small>{s.um} · {corto(ultimo(s).data)}</small></div>
           <Grafico s={s} cure={x.cure} />
           <p className="qc-nota">Come stampato sui referti <Info titolo="I valori">Quadro mostra i valori come sono scritti sui referti. Non mette soglie, non colora in rosso o in verde, non giudica: per capire cosa significano, chiedi al medico.</Info></p>
@@ -254,8 +259,8 @@ export function CondizionePagina({ p, c }: { p: Condizione; c: Comuni }) {
               </button>); })}
           </div>
           <p className="qc-nota">Tocca un valore <Info titolo="Seguire un valore">Toccando un valore vedi come è andato nel tempo. Se vuoi, lo «segui»: diventa il valore mostrato in grande per questa diagnosi.</Info></p>
-        </> : <p className="empty">Nessun valore registrato per {aree.nome(p.area)}.</p>}
-      </section>
+        </> : null}
+      </section>}
 
       <Parte ico="💊" tit="Si cura con" col="var(--terapia)" n={x.cure.length} max={3}
         vuoto={x.propCure.length ? undefined : 'Nessuna cura collegata a questa diagnosi.'}
@@ -299,14 +304,8 @@ export function CondizionePagina({ p, c }: { p: Condizione; c: Comuni }) {
 
       {p.note && <section className="im-sez qc-nota-c"><h3>Nota del medico</h3><TestoLungo testo={p.note} righe={4} /></section>}
 
-      <Parte ico="🧭" tit="Da dove nasce" col="var(--imaging)" azione={puoScrivere ? ['Cambia', () => modifica('condizioni', p.id)] : null}>
-        {origine ? <button type="button" className="md-orig" onClick={() => vai('storia', origine.id)}>
-          <span>{TIPI_EVENTO[origine.tipo]?.icona}</span><span><b>{origine.tit || TIPI_EVENTO[origine.tipo]?.eti}</b><small>{cortoEv(origine)}</small></span><em aria-hidden="true">›</em></button>
-          : <p className="pt-vuoto">Non è indicata la visita in cui è stata detta.</p>}
-        {x.perc && <button type="button" className="pt-tutti sx" onClick={() => vai('percorso', x.perc!.radice.id)}>Si segue nel percorso «{nomeP}» ›</button>}
-      </Parte>
 
-      {puoScrivere && <div className="md-piede"><button type="button" className="tf-link" onClick={() => modifica('condizioni', p.id)}>✎ Correggi la diagnosi: nome, area, stato</button></div>}
+      {puoScrivere && <Fondo><button type="button" className="sn-prim" onClick={() => modifica('condizioni', p.id)}>Apri e cambia</button></Fondo>}
     </div>
   );
 }
