@@ -23,7 +23,7 @@ describe('cosa portare, proposto dall’archivio', () => {
     expect(chiavi(visita)).toEqual({ chiesti: ['luglio', 'eco'], altri: ['neuro'], documenti: ['imp', 'es'], valori: ['pressione', 'hb'], sempre: ['medicine', 'riepilogo'] });
   });
   it('i valori misurati con «Un valore» (ognuno ha la sua nota) contano come misurati a casa, quelli di un referto no', () => {
-    const con = (tipo: string) => chiavi(visita, { ...d, eventi: [...d.eventi, ev('m1', '2026-12-03', { tipo }), ev('m2', '2026-12-04', { tipo })], misure: [mis('peso', '2026-12-03', 'm1'), mis('peso', '2026-12-04', 'm2')] }).valori;
+    const con = (tipo: 'nota' | 'esame') => chiavi(visita, { ...d, eventi: [...d.eventi, ev('m1', '2026-12-03', { tipo }), ev('m2', '2026-12-04', { tipo })], misure: [mis('peso', '2026-12-03', 'm1'), mis('peso', '2026-12-04', 'm2')] }).valori;
     expect(con('nota')).toEqual(['peso', 'hb']);
     expect(con('esame')).toEqual(['hb']);
   });
