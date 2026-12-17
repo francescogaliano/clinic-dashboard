@@ -20,7 +20,7 @@ import { createPortal } from 'react-dom';
 import { antenati, daPortare } from './catena';
 import { inBreve } from './cartellina';
 import { DomandeMedico } from './QuadroClinico';
-import { TIPI_EVENTO, corto, daFissare, gg, oggiIso, cortoEv, delEv, ilEv } from './comuni';
+import { TIPI_EVENTO, corto, daFissare, gg, oggiIso, cortoEv, delEv, ilEv, eReferto } from './comuni';
 import type { Farmaco } from '@quadro/shared';
 import { comeSiPrende, faseIl, icoCura } from './scorte';
 import type { Comuni } from './Quadro';
@@ -182,7 +182,7 @@ function esitoDi(n: Nodo, c: Comuni): { testo?: string; nota: string; aperto?: b
   if (n.tipo !== 'evento') return { nota: '' };
   const e = n.ev, d = c.d;
   if (e.data > oggiIso()) return { nota: 'data nel futuro', aperto: true };
-  const docs = [...e.allegati, ...d.documenti.filter((x) => x.evento_id === e.id && !e.allegati.some((a) => a.id === x.id))];
+  const docs = [...e.allegati, ...d.documenti.filter((x) => x.evento_id === e.id && !e.allegati.some((a) => a.id === x.id))].filter((x) => e.tipo === 'visita' || eReferto(x));
   const valori = d.misure.filter((m) => m.evento_id === e.id).length;
   const parti = [
     docs.length ? (docs.length === 1 ? `documento: ${docs[0]!.etichetta || docs[0]!.nome_file}` : `${docs.length} documenti`) : null,

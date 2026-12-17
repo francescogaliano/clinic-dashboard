@@ -29,6 +29,11 @@ export const siPrenota = (x: { tipo: string; genere?: string }) => ['visita', 'e
 /** Come si dice quando non c'è ancora un giorno. */
 export const daFissare = (x: { tipo: string; genere?: string }) => (siPrenota(x) ? 'da prenotare' : 'da fare');
 
+/** Un documento che porta l'esito: il referto o la lettera di dimissione. Un'impegnativa, una ricetta o una fattura no (stessa regola in agenda.ts e percorsi.ts). */
+export const eReferto = (x: { tipo_doc: string }) => x.tipo_doc === 'referto' || x.tipo_doc === 'lettera_dimissione';
+type ConDoc = { id: string; allegati: { id: string; tipo_doc: string }[] };
+export const haReferto = (e: ConDoc, d: { documenti: { evento_id: string | null; tipo_doc: string }[] }) => e.allegati.some(eReferto) || d.documenti.some((x) => x.evento_id === e.id && eReferto(x));
+
 /** Mezzanotte locale di una data AAAA-MM-GG (o null). */
 export function giorno(s: string | null | undefined): Date | null {
   if (!s || !/^\d{4}-\d{2}-\d{2}/.test(s)) return null;

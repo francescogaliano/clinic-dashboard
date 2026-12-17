@@ -7,7 +7,7 @@
  */
 import { useState } from 'react';
 import type { Evento } from '@quadro/shared';
-import { gg, delEv } from './comuni';
+import { gg, delEv, eReferto, haReferto } from './comuni';
 import { azioni, type Dati } from './dati';
 import type { Comuni } from './Quadro';
 import { FoglioBasso } from './Telefono';
@@ -39,7 +39,7 @@ function tempi(d: Dati) {
   const luogo = new Map<string, number[]>(), tipo = new Map<string, number[]>();
   for (const e of d.eventi) {
     if (!TIPI_CON_ESITO.includes(e.tipo)) continue;
-    const docs = [...e.allegati, ...d.documenti.filter((x) => x.evento_id === e.id)];
+    const docs = [...e.allegati, ...d.documenti.filter((x) => x.evento_id === e.id)].filter(eReferto);
     const date = docs.map((x) => x.data_doc ?? x.caricato).filter((x): x is string => Boolean(x));
     const segnato = d.statoPercorsi.esiti.find((x) => x.evento_id === e.id && x.stato === 'ricevuto')?.segnato;
     if (segnato) date.push(segnato);
@@ -69,7 +69,7 @@ export function esitoAtteso(e: Evento, d: Dati): Attesa | null {
   if (d.misure.some((m) => m.evento_id === e.id)) return null;
   /* un'immagine con il referto già trascritto nel testo ha il suo esito */
   if (e.tipo === 'imaging' && e.testo.trim()) return null;
-  if (e.allegati.length > 0 || d.documenti.some((x) => x.evento_id === e.id)) return null;
+  if (haReferto(e, d)) return null;
   if (d.statoPercorsi.esiti.some((x) => x.evento_id === e.id)) return null;
   const t = giorniTipici(e, d);
   return { e, giorni, ...t, ritardo: giorni > t.tipici };

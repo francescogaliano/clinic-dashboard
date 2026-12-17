@@ -719,3 +719,22 @@ describe("l'esito non sposta mai il giorno dell'esame", () => {
     expect(await giorno()).toBe(quando);
   });
 });
+
+describe("un'impegnativa non è un esito", () => {
+  it('con solo l\'impegnativa il passo «referto» segue ancora ciò che si segna; con un referto vero non si tocca', async () => {
+    const a = await prepara(await entraConConsensi(b, 'anna@esempio.it'));
+    const P = a.persona.id;
+    const i = await a.nuovo({ tit: 'Ecografia', tipo: 'imaging', canale: 'pubblico', data: '2026-12-05', origine_id: a.visita.id });
+    const f = Impegno.parse(await (await a.c.post(`/api/agenda/${i.id}/fatto`, { crea: { data: '2026-12-05' } })).json());
+    const passo = async () => Impegno.array().parse(await (await a.c.get(`/api/persone/${P}/agenda?stato=tutti`)).json()).find((x) => x.id === i.id)!.passaggi.find((p) => p.chiave === 'referto')!.stato;
+    expect(await passo()).toBe('da_fare');
+    expect((await a.c.carica(`/api/eventi/${f.evento_id}/allegati?nome=imp.pdf&tipo_doc=impegnativa`, PDF)).status).toBe(201);
+    await a.c.put(`/api/persone/${P}/esiti/${f.evento_id}`, { stato: 'ricevuto' });
+    expect(await passo()).toBe('fatto');
+    await a.c.put(`/api/persone/${P}/esiti/${f.evento_id}`, { stato: null });
+    expect(await passo()).toBe('da_fare');
+    expect((await a.c.carica(`/api/eventi/${f.evento_id}/allegati?nome=ref.pdf&tipo_doc=referto`, PDF)).status).toBe(201);
+    await a.c.put(`/api/persone/${P}/esiti/${f.evento_id}`, { stato: 'non_arriva' });
+    expect(await passo()).not.toBe('saltato');
+  });
+});

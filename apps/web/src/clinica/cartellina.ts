@@ -4,7 +4,7 @@
  * Regola 5: si mettono in fila cose già registrate, senza dire quali contano di più.
  */
 import type { Analita, Documento, Evento, Impegno, Misura, Presidio, VoceCartellina } from '@quadro/shared';
-import { corto, cortoEv, delEv, TIPI_EVENTO } from './comuni';
+import { eReferto, corto, cortoEv, delEv, TIPI_EVENTO } from './comuni';
 import { servePer } from './rami';
 
 export type DatiCartellina = { eventi: Evento[]; agenda: Impegno[]; documenti: Documento[]; misure: Misura[]; analiti: Analita[]; presidi: Presidio[]; farmaci: { sospeso: unknown }[]; medici: { id: string; nome: string }[] };
@@ -33,7 +33,7 @@ export function dettaglio(v: Voce, d: DatiCartellina): Dettaglio | null {
     return { ico: '📈', t: a.comune || a.nome, s: m.length ? `${m.length === 1 ? 'un valore' : `${m.length} valori`}, l’ultimo del ${corto(m.at(-1)!.data)}` : 'nessun valore ancora', doc: null, originale: false };
   }
   const e = d.eventi.find((y) => y.id === v.rif); if (!e) return null;
-  const docs = d.documenti.filter((x) => x.evento_id === e.id), conFile = docs.filter((x) => x.disponibile);
+  const docs = d.documenti.filter((x) => x.evento_id === e.id && (!CON_ESITO.has(e.tipo) || eReferto(x))), conFile = docs.filter((x) => x.disponibile);
   const val = d.misure.filter((m) => m.evento_id === e.id).length;
   const dentro = [conFile.length === 1 ? 'referto qui' : conFile.length ? `${conFile.length} documenti qui` : '', val ? (val === 1 ? 'un valore' : `${val} valori`) : '', !conFile.length && !val && e.testo.trim() ? 'solo quello che hai scritto' : ''].filter(Boolean).join(', ');
   return { ico: TIPI_EVENTO[e.tipo]?.icona ?? '📄', t: e.tit || TIPI_EVENTO[e.tipo]?.eti || 'Passo', s: [cortoEv(e), dentro || 'porta l’originale'].join(' · '), doc: conFile[0] ?? null, originale: !conFile.length };

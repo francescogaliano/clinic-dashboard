@@ -20,7 +20,7 @@ import { MOTIVO_ETI } from './NonSiFa';
 import { chiedi } from './Conferma';
 import { useState, type ReactNode } from 'react';
 import type { Evento } from '@quadro/shared';
-import { mese, TIPI_EVENTO, corto, gg, numero, oggiIso, giornoDi, cortoEv, delEv, ilEv, daFissare } from './comuni';
+import { mese, TIPI_EVENTO, corto, gg, numero, oggiIso, giornoDi, cortoEv, delEv, ilEv, daFissare, eReferto, haReferto } from './comuni';
 import { azioni } from './dati';
 import { messaggio } from '../api';
 import type { Comuni } from './Quadro';
@@ -56,7 +56,7 @@ type Stato = { chip: NonNullable<Banda['chip']>; scritto: boolean; esito: boolea
 export function statoEsito(e: Evento, d: Comuni['d']): StatoEsito {
   const segnato = d.statoPercorsi.esiti.find((x) => x.evento_id === e.id)?.stato;
   if (segnato === 'non_arriva') return 'non_arriva';
-  if (segnato === 'ricevuto' || d.misure.some((m) => m.evento_id === e.id) || e.allegati.length > 0 || d.documenti.some((x) => x.evento_id === e.id)
+  if (segnato === 'ricevuto' || d.misure.some((m) => m.evento_id === e.id) || haReferto(e, d)
     || (e.tipo === 'imaging' && e.testo.trim())) return 'arrivato';
   return esitoAtteso(e, d) ? 'atteso' : 'sconosciuto';
 }
@@ -138,7 +138,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
   const docs = [...e.allegati];
   const segnato = d.statoPercorsi.esiti.find((x) => x.evento_id === e.id);
   /* quando è arrivato l'esito: la data sul referto, o quando è stato caricato, o quando è stato segnato */
-  const arrivo = [...e.allegati, ...d.documenti.filter((x) => x.evento_id === e.id)].map((x) => x.data_doc ?? (x.caricato ? giornoDi(x.caricato) : undefined)).filter((x): x is string => Boolean(x)).sort()[0]
+  const arrivo = [...e.allegati, ...d.documenti.filter((x) => x.evento_id === e.id)].filter(eReferto).map((x) => x.data_doc ?? (x.caricato ? giornoDi(x.caricato) : undefined)).filter((x): x is string => Boolean(x)).sort()[0]
     ?? (segnato?.stato === 'ricevuto' ? giornoDi(segnato.segnato) : undefined);
   const carica = () => nuovo(e.tipo === 'visita' ? `documento::e:${e.id}` : `documento:referto:e:${e.id}`);
   const prossimo = () => nuovo(`racconta:${e.id}`);
@@ -196,7 +196,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
       : TIPI_REFERTO.has(e.tipo) && e.scopo === 'non_so' ? [{ ico: '❔', t: 'A cosa serve', s: 'da chiedere al medico', ok: false, az: ['Scrivilo', () => vaiAParte(`scopo-${e.id}`)] as [string, () => void], col: 'var(--imaging)' }] : []),
     /* 13/12/2026: solo se c'è una diagnosi vicina da proporre; da un esame non se ne crea una nuova */
     ...(conDiag && diagVicine > 0 && e.scopo !== 'capire' && e.scopo !== 'non_so' ? [{ ico: '🏷️', t: 'Di quale diagnosi è', s: `proposte: ${diagOrdinate.filter((x) => x.peso === 1).slice(0, 2).map((x) => x.p.nome.toLowerCase()).join(', ')}`, ok: sueDiag.length > 0, az: ['Collega', () => vaiAParte(`diag-${e.id}`)] as [string, () => void], col: 'var(--diagnosi)' }] : []),
-    { ico: '📄', t: visita ? 'Foto del referto o della lettera' : 'Il documento', s: 'così lo ritrovi quando serve', ok: semplice || docs.length > 0, az: ['＋ Foto', carica] as [string, () => void], col: 'var(--nota)' },
+    { ico: '📄', t: visita ? 'Foto del referto o della lettera' : 'Il documento', s: 'così lo ritrovi quando serve', ok: semplice || (visita ? docs.length > 0 : haReferto(e, d)), az: ['＋ Foto', carica] as [string, () => void], col: 'var(--nota)' },
   ] : [];
 
   const statoImpegno = (s: (typeof n.prescritti)[number]) => (s.non_si_fa ? `non si farà · ${MOTIVO_ETI[s.non_si_fa_motivo]?.toLowerCase() ?? ''}` : s.data ? (gg(s.data) < 0 ? 'passato: fatto?' : `fissato ${cortoEv(s)}`) : `${daFissare(s)}${s.entro ? ` entro ${corto(s.entro)}` : ''}`);
@@ -425,7 +425,7 @@ function FoglioEsitoFatto({ e, c, segnato, carica, chiudi }: { e: Evento; c: Com
   const nValori = c.d.misure.filter((m) => m.evento_id === e.id).length, haValori = nValori > 0;
   const testo = e.testo.trim(), haTesto = e.tipo === 'imaging' && Boolean(testo);
   const docs = [...e.allegati, ...c.d.documenti.filter((x) => x.evento_id === e.id && !e.allegati.some((a) => a.id === x.id))];
-  const haDoc = docs.length > 0 || haTesto, ce = docs.length > 0 || Boolean(testo) || haValori;
+  const refDoc = docs.some(eReferto), haDoc = refDoc || haTesto, ce = docs.length > 0 || Boolean(testo) || haValori;
   const fai = (stato: 'ricevuto' | 'non_arriva' | null) => { chiudi(); void c.esegui(azioni.esito(c.d.profilo.id, e.id, stato)); };
   const va = (f: () => void) => () => { chiudi(); f(); };
   const aperto = doc ? c.d.documenti.find((x) => x.id === doc) : undefined;
@@ -441,14 +441,14 @@ function FoglioEsitoFatto({ e, c, segnato, carica, chiudi }: { e: Evento; c: Com
           {haValori && <Riga ico="📊" tit={nValori === 1 ? '1 valore' : `${nValori} valori`} sotto="tocca quello da correggere" dopo={<em className="doc-mod">apri</em>} onClick={va(() => c.vai('valori', `evento:${e.id}`))} />}
         </section>}
         {c.puoScrivere && <section className="im-sez"><h3>{ce ? 'Aggiungi' : 'È arrivato?'}</h3>
-          <Riga ico="📄" tit={docs.length ? 'Un altro documento' : ce ? 'Il documento' : 'È arrivato: carico il referto'} sotto="foto o PDF" onClick={va(carica)} />
+          <Riga ico="📄" tit={refDoc ? 'Un altro documento' : haValori || haTesto ? 'Il documento' : 'È arrivato: carico il referto'} sotto="foto o PDF" onClick={va(carica)} />
           {!testo && <Riga ico="💬" tit="La conclusione, a parole" sotto="com’è scritta sul referto" onClick={va(() => c.modifica('eventi:detto', e.id))} />}
           {e.tipo === 'esame' && <Riga ico="📊" tit={haValori ? 'Altri valori' : 'I valori'} sotto="quelli stampati sul referto" onClick={va(() => c.modifica('eventi:valori', e.id))} />}
           {!haValori && !haDoc && segnato !== 'ricevuto' && <Riga ico="✓" tit="Arrivato, niente da caricare" sotto="per esempio letto sul portale" onClick={() => fai('ricevuto')} />}
           {!haValori && !haDoc && segnato !== 'non_arriva' && <Riga ico="✕" tit="Non arriverà" sotto="per esempio un esame annullato" onClick={() => fai('non_arriva')} />}
         </section>}
         {segnato && !haValori && !haDoc && c.puoScrivere && <button type="button" className="tf-link im-indietro" onClick={() => fai(null)}>↩ non è ancora arrivato (torna indietro)</button>}
-        {(haValori || haDoc) && <p className="im-nota">L’esito risulta arrivato perché c’è {nomiE([docs.length > 0 && 'un documento', haTesto && 'il testo del referto', haValori && 'qualche valore'])}. Se non è vero, toglilo da qui sopra.</p>}
+        {(haValori || haDoc) && <p className="im-nota">L’esito risulta arrivato perché c’è {nomiE([refDoc && 'il referto', haTesto && 'il testo del referto', haValori && 'qualche valore'])}. Se non è vero, toglilo da qui sopra.</p>}
       </div>
     </FoglioBasso>
   );

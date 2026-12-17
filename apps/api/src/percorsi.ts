@@ -150,11 +150,11 @@ percorsi.put('/persone/:id/esiti/:evento', limiteJson, async (c) => {
     d.data.stato
       ? db.prepare(`UPDATE passaggi SET stato = ?1, fatto_il = ?2 WHERE chiave = 'referto' AND allegato_id IS NULL
           AND scadenza_id IN (SELECT id FROM scadenze WHERE evento_id = ?3)
-          AND NOT EXISTS (SELECT 1 FROM misure WHERE evento_id = ?3) AND NOT EXISTS (SELECT 1 FROM allegati WHERE evento_id = ?3)`)
+          AND NOT EXISTS (SELECT 1 FROM misure WHERE evento_id = ?3) AND NOT EXISTS (SELECT 1 FROM allegati WHERE evento_id = ?3 AND tipo_doc IN ('referto', 'lettera_dimissione'))`)
         .bind(d.data.stato === 'ricevuto' ? 'fatto' : 'saltato', d.data.stato === 'ricevuto' ? oggiRoma() : null, evento)
       : db.prepare(`UPDATE passaggi SET stato = 'da_fare', fatto_il = NULL WHERE chiave = 'referto' AND allegato_id IS NULL
           AND scadenza_id IN (SELECT id FROM scadenze WHERE evento_id = ?1)
-          AND NOT EXISTS (SELECT 1 FROM misure WHERE evento_id = ?1) AND NOT EXISTS (SELECT 1 FROM allegati WHERE evento_id = ?1)`).bind(evento),
+          AND NOT EXISTS (SELECT 1 FROM misure WHERE evento_id = ?1) AND NOT EXISTS (SELECT 1 FROM allegati WHERE evento_id = ?1 AND tipo_doc IN ('referto', 'lettera_dimissione'))`).bind(evento),
     voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: `eventi/${evento}/esito` }),
   ]);
   return c.json(await stato(db, acc.personaId));
