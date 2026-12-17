@@ -1,5 +1,5 @@
 /*
- * I legami fra visite ed esami (17/12/2026, canvas LG): chi ha chiesto un esame, chi l'ha guardato. Logica pura, prove in test/legami.test.ts.
+ * I legami fra visite ed esami (17/12/2026, canvas LG): chi ha chiesto un esame, chi l'ha guardato. Logica pura, prove in test/prima-dopo.test.ts.
  * Un esame può essere chiesto da due medici, di due percorsi, e guardato da tutti e due: è uno solo, con più fili.
  * Nel database non c'è niente di nuovo: «chiesto da» è «nasce da» dell'esame, «guardato da» è «nasce anche da» della visita,
  * o «va fatto prima di» se l'esame è ancora da fare.
