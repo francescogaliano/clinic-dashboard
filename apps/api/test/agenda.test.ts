@@ -738,3 +738,21 @@ describe("un'impegnativa non è un esito", () => {
     expect(await passo()).not.toBe('saltato');
   });
 });
+
+describe('ricetta chiesta e arrivata (0048)', () => {
+  it('chiesta: resta da fare, con il giorno e il medico; arrivata: fatta, e la richiesta resta scritta', async () => {
+    const a = await prepara(await entraConConsensi(b, 'anna@esempio.it'));
+    const i = await a.nuovo({ tit: 'Ecografia', tipo: 'imaging', canale: 'pubblico', origine_id: a.visita.id });
+    const p = i.passaggi.find((x) => x.chiave === 'impegnativa')!, ref = i.passaggi.find((x) => x.chiave === 'referto')!;
+    const leggi = async () => Impegno.array().parse(await (await a.c.get(`/api/persone/${a.persona.id}/agenda?stato=tutti`)).json()).find((x) => x.id === i.id)!.passaggi.find((x) => x.id === p.id)!;
+    expect(p.chiesto_il).toBeNull();
+    const oggi = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date()), prima = new Date(Date.parse(oggi) - 3 * 864e5).toISOString().slice(0, 10);
+    expect((await a.c.patch(`/api/passaggi/${p.id}`, { stato: 'da_fare', chiesto_il: prima })).status).toBe(200);
+    expect(await leggi()).toMatchObject({ stato: 'da_fare', chiesto_il: prima, fatto_il: null });
+    expect((await a.c.patch(`/api/passaggi/${p.id}`, { stato: 'fatto', fatto_il: oggi })).status).toBe(200);
+    expect(await leggi()).toMatchObject({ stato: 'fatto', chiesto_il: prima, fatto_il: oggi });
+    expect((await a.c.patch(`/api/passaggi/${ref.id}`, { chiesto_il: prima })).status).toBe(400);
+    expect((await a.c.patch(`/api/passaggi/${p.id}`, { chiesto_il: '2099-01-01' })).status).toBe(400);
+    expect((await a.c.patch(`/api/passaggi/${p.id}`, { stato: 'fatto', chiesto_il: oggi, fatto_il: prima })).status).toBe(400);
+  });
+});

@@ -19,6 +19,7 @@ import { Cerca, Lista, Riga, Sezione, type Opz } from './PezziVisita';
 import { piuMesi } from './racconto';
 import { comeSiPrende, doseConUnita, doseIl, icoCura, paroleCura, siConta, UNITA, unitaNota } from './scorte';
 import { servePer } from './rami';
+import { tipoEsame } from './cose';
 const tog = (a: string[], k: string) => (a.includes(k) ? a.filter((x) => x !== k) : [...a, k]);
 
 const Id = z.object({ id: z.string() }).passthrough();
@@ -114,10 +115,12 @@ export function CambiaImpegno({ richiesta, d, personaId, chiudi, salvato, uscita
   const s = [...d.agenda, ...d.nonSiFa].find((x) => x.id === richiesta.id) as Impegno;
   const imp = s.passaggi.find((x) => x.chiave === 'impegnativa');
   const prima = useMemo(() => ({ tit: s.tit, tipo: s.tipo, modo: s.data ? 'giorno' : 'senza', data: s.data ?? '', ora: s.ora, entro: s.entro ?? '', dove: s.dove, indirizzo: s.indirizzo, telefono: s.telefono, codice: s.codice, medico: s.medico_id ?? '', chi: s.medico_id ? '' : s.chi,
-    ricetta: s.nre ? 'nre' : imp?.stato === 'saltato' ? 'no' : imp?.stato === 'fatto' ? 'carta' : imp ? 'manca' : '', nre: s.nre, nre_scade: s.nre_scade ?? '', priorita: s.priorita as string, aree: s.aree, per: servePer(s), origini: [...new Set([s.origine_id, ...s.anche_da].filter((x): x is string => Boolean(x)))] }), [s, imp]);
+    ricetta: s.nre ? 'nre' : imp?.stato === 'saltato' ? 'no' : imp?.stato === 'fatto' ? 'carta' : imp?.chiesto_il ? 'chiesta' : imp ? 'manca' : '', chiesto: imp?.chiesto_il ?? '', ricDa: imp?.medico_id ?? '', arrivata: imp?.stato === 'fatto' ? imp.fatto_il ?? '' : '', nre: s.nre, nre_scade: s.nre_scade ?? '', priorita: s.priorita as string, aree: s.aree, per: servePer(s), origini: [...new Set([s.origine_id, ...s.anche_da].filter((x): x is string => Boolean(x)))] }), [s, imp]);
   /* «ho prenotato»: si arriva già sul giorno */
   const [, passoK, gia] = richiesta.cosa.split(':');
-  const [v, setV] = useState({ ...prima, ...(gia === 'giorno' && !s.data ? { modo: 'giorno' } : {}) });
+  const [v, setV] = useState({ ...prima, ...(gia === 'giorno' && !s.data ? { modo: 'giorno' } : {}),
+    /* «ho la ricetta» e «l'ho chiesta» arrivano già con la risposta giusta davanti: mai «non ancora» */
+    ...(gia === 'ho' && imp?.stato === 'da_fare' ? { ricetta: '', arrivata: oggiIso() } : gia === 'chiesta' && imp?.stato === 'da_fare' ? { ricetta: 'chiesta', chiesto: prima.chiesto || oggiIso(), ricDa: prima.ricDa || (d.medici.find((m) => m.di_base)?.id ?? '') } : {}) });
   const metti = (x: Partial<typeof v>) => setV((y) => ({ ...y, ...x }));
   const una = useUna();
   const oggi = oggiIso(), posto = siPrenota({ tipo: v.tipo, genere: s.genere }), pratica = !posto && v.tipo !== 'sentire';
@@ -126,7 +129,7 @@ export function CambiaImpegno({ richiesta, d, personaId, chiudi, salvato, uscita
   const di = percorsoDi(percorsi(d)), perc = (x: Impegno) => (x.origine_id ? di.get(x.origine_id)?.radice.id : undefined), mio = perc(s), giaPer = servePer(s);
   const peso = (x: Impegno) => (giaPer.includes(x.id) ? 0 : 10) + (mio && perc(x) === mio ? 0 : 4) + (x.tipo === 'visita' ? 0 : x.tipo === 'esame' || x.tipo === 'imaging' ? 1 : 2);
   const serve = d.agenda.filter((x) => x.id !== s.id && !x.fatto && !servePer(x).includes(s.id)).sort((x, y) => peso(x) - peso(y));
-  const R: Record<string, string> = { nre: 'ricetta elettronica', carta: 'su carta o in foto', no: 'non serve', manca: 'ancora da avere' };
+  const R: Record<string, string> = { nre: 'ricetta elettronica', carta: 'su carta o in foto', no: 'non serve', manca: 'ancora da chiedere', chiesta: 'chiesta, la aspetto' };
   const passi: PassoA[] = [
     { k: 'cosa', nome: 'Cosa', tit: 'Che cosa è?', ico: TIPI_EVENTO[v.tipo]?.icona ?? '🏷️', val: unisci(v.tit.trim(), v.tit.trim() !== TIPI_EVENTO[v.tipo]?.eti && TIPI_EVENTO[v.tipo]?.eti), manca: !v.tit.trim() && 'Serve un nome, per esempio «Ecocardiogramma».', corpo: <><Testo eti="Come si chiama" val={v.tit} metti={(x) => metti({ tit: x })} />
       {!s.fatto && <Lista nome="Che cosa è" eti="Che cosa è" chiude val={v.tipo} scegli={(k) => metti({ tipo: k as 'visita' })} opz={tipiOpz(['visita', 'sentire', 'esame', 'imaging', 'vaccino', 'certificato', 'terapia', 'altro'], s.tipo)} />}</> },
@@ -136,8 +139,10 @@ export function CambiaImpegno({ richiesta, d, personaId, chiudi, salvato, uscita
       {posto && v.modo === 'giorno' && <Testo eti="Codice della prenotazione · se ce l’hai" val={v.codice} metti={(x) => metti({ codice: x })} />}</> }] : []),
     { k: 'dove', nome: pratica ? 'Dove' : 'Chi e dove', tit: pratica ? 'Dove?' : 'Chi, e dove?', ico: '📍', val: unisci(nomeMedicoDi(d, v.medico) || v.chi, v.dove, v.telefono), corpo: <><ScegliMedico d={d} eti="Il medico" val={v.medico} metti={(k) => { const m = d.medici.find((x) => x.id === k); metti({ medico: k, ...(k ? { chi: '' } : {}), ...(m && !v.dove ? { dove: m.struttura, indirizzo: v.indirizzo || m.struttura_indirizzo || m.indirizzo, telefono: v.telefono || m.struttura_tel || m.tel } : {}) }); }} />
       {!v.medico && s.chi && <Testo eti="O il nome scritto a mano" val={v.chi} metti={(x) => metti({ chi: x })} />}<ScegliPosto d={d} val={v.dove} prima={[s.dove]} metti={(x) => metti({ dove: x })} /><Testo eti="Indirizzo, per la mappa" val={v.indirizzo} metti={(x) => metti({ indirizzo: x })} ph="via e città" /><Testo eti="Telefono del posto" tipo="tel" val={v.telefono} metti={(x) => metti({ telefono: x })} /></> },
-    ...(imp ? [{ k: 'ricetta', nome: 'La ricetta', tit: 'C’è la ricetta del medico?', ico: '📋', val: unisci(R[v.ricetta], v.ricetta === 'nre' && v.nre, v.priorita && `priorità ${v.priorita}`), errore: v.ricetta === 'nre' && v.nre.trim() !== '' && v.nre.replace(/\s/g, '').length < 6 && 'Il numero della ricetta sembra troppo corto: controllalo, o lascialo vuoto e aggiungilo dopo.', corpo: <>
-      <Lista nome="La ricetta" chiude val={v.ricetta} scegli={(k) => metti({ ricetta: k })} opz={[{ k: 'nre', t: 'Sì, elettronica', s: 'un numero per messaggio, o sul promemoria', ico: '📱' }, { k: 'carta', t: 'Sì, su carta o in foto', s: 'la puoi caricare', ico: '📄' }, { k: 'manca', t: 'Non ancora', s: 'resta da chiedere', ico: '⏳' }, { k: 'no', t: 'Non serve', s: 'privatamente, o senza ricetta', ico: '🚫' }]} />
+    ...(imp ? [{ k: 'ricetta', nome: 'La ricetta', tit: 'C’è la ricetta del medico?', ico: '📋', manca: !v.ricetta && 'Scegli com’è la ricetta.', val: unisci(R[v.ricetta], v.ricetta === 'chiesta' && v.chiesto && `il ${corto(v.chiesto)}`, v.ricetta === 'nre' && v.nre, v.priorita && `priorità ${v.priorita}`), errore: (v.ricetta === 'chiesta' && !v.chiesto && 'Scrivi il giorno in cui l’hai chiesta.') || (v.chiesto > oggi && 'La data della richiesta è nel futuro.') || ((v.ricetta === 'nre' || v.ricetta === 'carta') && (v.arrivata > oggi ? 'La data di arrivo è nel futuro.' : v.arrivata && v.chiesto && v.arrivata < v.chiesto && 'È arrivata prima di essere stata chiesta: controlla i giorni.')) || v.ricetta === 'nre' && v.nre.trim() !== '' && v.nre.replace(/\s/g, '').length < 6 && 'Il numero della ricetta sembra troppo corto: controllalo, o lascialo vuoto e aggiungilo dopo.', corpo: <>
+      <Lista nome="La ricetta" chiude val={v.ricetta} scegli={(k) => metti({ ricetta: k, ...(k === 'chiesta' ? { chiesto: v.chiesto || oggi, ricDa: v.ricDa || (d.medici.find((m) => m.di_base)?.id ?? '') } : {}), ...((k === 'nre' || k === 'carta') && !v.arrivata ? { arrivata: oggi } : {}) })} opz={[{ k: 'nre', t: 'Sì, elettronica', s: 'un numero per messaggio, o sul promemoria', ico: '📱' }, { k: 'carta', t: 'Sì, su carta o in foto', s: 'la puoi caricare', ico: '📄' }, { k: 'chiesta', t: 'L’ho chiesta, la aspetto', s: 'quando, e a chi', ico: '📨' }, { k: 'manca', t: 'Non ancora', s: 'resta da chiedere', ico: '⏳' }, { k: 'no', t: 'Non serve', s: 'privatamente, o senza ricetta', ico: '🚫' }]} />
+      {v.ricetta === 'chiesta' && <><Testo eti="Chiesta il" tipo="date" val={v.chiesto} metti={(x) => metti({ chiesto: x })} /><ScegliMedico d={d} eti="A chi" val={v.ricDa} metti={(x) => metti({ ricDa: x })} /></>}
+      {(v.ricetta === 'nre' || v.ricetta === 'carta') && <Testo eti={v.chiesto ? `Arrivata il · chiesta il ${corto(v.chiesto)}` : 'Arrivata il'} tipo="date" val={v.arrivata} metti={(x) => metti({ arrivata: x })} />}
       {v.ricetta === 'nre' && <div className="gd-due"><Testo eti="Numero (NRE) · se l’hai" val={v.nre} metti={(x) => metti({ nre: x })} ph="0801A4 12345" /><Testo eti="Vale fino al" tipo="date" val={v.nre_scade} metti={(x) => metti({ nre_scade: x })} /></div>}
       {(v.ricetta === 'nre' || v.ricetta === 'carta') && <Lista nome="Priorità" eti="La lettera della priorità · se c’è" chiude val={v.priorita} scegli={(k) => metti({ priorita: v.priorita === k ? '' : k })} opz={[{ k: 'U', t: 'U · urgente', s: 'entro 72 ore', ico: '🔴' }, { k: 'B', t: 'B · breve', s: 'entro 10 giorni', ico: '🟠' }, { k: 'D', t: 'D · differibile', s: 'entro 30 giorni le visite, 60 gli esami', ico: '🟡' }, { k: 'P', t: 'P · programmata', s: 'entro 120 giorni', ico: '🟢' }]} />}</> }] : []),
     { k: 'nasce', nome: 'Da dove nasce', tit: 'Da dove nasce?', ico: '🚇', val: nasceT(d, v.origini) || 'è l’inizio', corpo: <NasceDa d={d} nome={v.tit || 'questa cosa'} ico={TIPI_EVENTO[v.tipo]?.icona ?? '📌'} val={v.origini} metti={(x) => metti({ origini: x })} escludi={null} data={null} /> },
@@ -155,7 +160,11 @@ export function CambiaImpegno({ richiesta, d, personaId, chiudi, salvato, uscita
     if (!s.fatto && v.modo === 'senza' && (v.entro || null) !== s.entro) m.entro = v.entro || null;
     if (Object.keys(m).length) await una('impegno', () => azioni.modifica('agenda', s.id, m));
     if (!s.fatto && v.modo === 'giorno' && (v.data !== s.data || v.ora !== s.ora)) await una('fissa', () => azioni.fissa(s.id, v.data, v.ora));
-    if (imp && v.ricetta !== prima.ricetta) await una('ricetta', () => azioni.passaggio(imp.id, v.ricetta === 'manca' ? { stato: 'da_fare' } : v.ricetta === 'no' ? { stato: 'saltato' } : { stato: 'fatto', fatto_il: oggi }));
+    if (imp && (v.ricetta !== prima.ricetta || v.chiesto !== prima.chiesto || v.ricDa !== prima.ricDa || v.arrivata !== prima.arrivata)) {
+      const ricDa = v.ricDa !== prima.ricDa ? await medicoVero(personaId, v.ricDa, una) : imp.medico_id;
+      await una('ricetta', () => azioni.passaggio(imp.id, v.ricetta === 'manca' ? { stato: 'da_fare', chiesto_il: null } : v.ricetta === 'chiesta' ? { stato: 'da_fare', chiesto_il: v.chiesto, medico_id: ricDa }
+        : v.ricetta === 'no' ? { stato: 'saltato', chiesto_il: null } : { stato: 'fatto', fatto_il: v.arrivata || oggi }));
+    }
     /* la ricetta su carta: subito dopo, la foto */
     if (imp && v.ricetta === 'carta' && prima.ricetta !== 'carta' && ricarica) { await ricarica(); cambia({ cosa: `documento:impegnativa:s:${s.id}`, id: null }); return; }
     await salvato();
@@ -229,11 +238,11 @@ export function CambiaParametro({ richiesta, d, chiudi, salvato, uscita }: Props
 type Scelta = 'esame' | 'visita' | 'controllo' | 'medicina' | 'ricetta' | 'parere';
 const SCELTE: (Opz & { k: Scelta })[] = [{ k: 'esame', t: 'Un esame da fare', ico: '🔬' }, { k: 'visita', t: 'Una visita da un altro medico', ico: '🩺' }, { k: 'controllo', t: 'Rivedersi fra un po’', ico: '📅' }, { k: 'medicina', t: 'Una medicina nuova', s: 'per una che cambia, apri la medicina', ico: '💊' },
   { k: 'ricetta', t: 'La ricetta la fa un altro medico', s: 'di solito quello di base', ico: '📋' }, { k: 'parere', t: 'Niente da fare, solo un parere', ico: '💬' }];
-type VoceP = { tit: string; tipo: 'esame' | 'imaging' | 'visita'; entro: string };
+type VoceP = { tit: string; tipo: 'esame' | 'imaging' | 'visita'; entro: string; /** scelto a mano: il nome non lo cambia più */ mano?: boolean };
 function VociP({ val, metti, tipi, dal }: { val: VoceP[]; metti: (v: VoceP[]) => void; tipi: boolean; dal: string }) {
   const set = (i: number, x: Partial<VoceP>) => metti(val.map((y, j) => (j === i ? { ...y, ...x } : y)));
-  return <>{val.map((y, i) => <div key={i} className="pv-blocco"><Testo eti={val.length > 1 ? `${tipi ? 'Esame' : 'Visita'} ${i + 1}` : tipi ? 'Quale esame' : 'Quale visita'} val={y.tit} metti={(t) => set(i, { tit: t })} ph={tipi ? 'per esempio: risonanza alla spalla' : 'per esempio: visita fisiatrica'} />
-    {tipi && y.tit.trim() && <Lista nome="Che esame è" chiude val={y.tipo} scegli={(k) => set(i, { tipo: k as 'esame' })} opz={[{ k: 'esame', t: 'Analisi', s: 'sangue, urine…', ico: '🔬' }, { k: 'imaging', t: 'Un esame strumentale', s: 'ecografia, radiografia, risonanza…', ico: '📡' }]} />}
+  return <>{val.map((y, i) => <div key={i} className="pv-blocco"><Testo eti={val.length > 1 ? `${tipi ? 'Esame' : 'Visita'} ${i + 1}` : tipi ? 'Quale esame' : 'Quale visita'} val={y.tit} metti={(t) => set(i, { tit: t, ...(tipi && !y.mano ? { tipo: tipoEsame(t) } : {}) })} ph={tipi ? 'per esempio: risonanza alla spalla' : 'per esempio: visita fisiatrica'} />
+    {tipi && y.tit.trim() && <Lista nome="Che esame è" chiude val={y.tipo} scegli={(k) => set(i, { tipo: k as 'esame', mano: true })} opz={[{ k: 'esame', t: 'Analisi', s: 'sangue, urine…', ico: '🔬' }, { k: 'imaging', t: 'Un esame strumentale', s: 'ecografia, radiografia, risonanza…', ico: '📡' }]} />}
     {y.tit.trim() && <><p className="pv-eti">Entro quando</p><ScegliEntro dal={dal} val={y.entro} metti={(t) => set(i, { entro: t })} niente="Non l’ha detto" /></>}</div>)}
     <button type="button" className="tf-link" disabled={!val.at(-1)?.tit.trim()} onClick={() => metti([...val, { tit: '', tipo: tipi ? 'esame' : 'visita', entro: '' }])}>＋ un altr{tipi ? 'o' : 'a'}</button></>;
 }

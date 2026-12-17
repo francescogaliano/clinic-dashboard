@@ -183,6 +183,8 @@ const casi = [
   ['parentela inventata di un contatto (0044)', "INSERT INTO contatti_emergenza(id,persona_id,nome,legame) VALUES('ce1','p','X','capo')"],
   ['invio ancora in corso che ha già un esito (0045)', "INSERT INTO utenti(id,email,creato) VALUES('ui','i@x.it'," + T + "); INSERT INTO invii(chiave,utente_id,esito_id,creato) VALUES('" + 'a'.repeat(64) + "','ui','ev_1'," + T + ")"],
   ['chiave di invio che non è un\'impronta (0045)', "INSERT INTO utenti(id,email,creato) VALUES('ui','i@x.it'," + T + "); INSERT INTO invii(chiave,utente_id,creato) VALUES('corta','ui'," + T + ")"],
+  ['ricetta chiesta su un passo che non è una ricetta (0048)', "INSERT INTO scadenze(id,persona_id,tit) VALUES('s48','p','x'); INSERT INTO passaggi(id,persona_id,scadenza_id,chiave,chiesto_il) VALUES('pa48','p','s48','referto','2026-12-10')"],
+  ['ricetta chiesta con una data scritta male (0048)', "INSERT INTO scadenze(id,persona_id,tit) VALUES('s49','p','x'); INSERT INTO passaggi(id,persona_id,scadenza_id,chiave,chiesto_il) VALUES('pa49','p','s49','impegnativa','10/12/2026')"],
   ['due famiglie inventate per la stessa persona (0047)', "INSERT INTO utenti(id,email,creato) VALUES('uf','f@x.it'," + T + "); INSERT INTO spazi(id,nome,creato,creato_da,prova) VALUES('sf1','Inventata'," + T + ",'uf',1); INSERT INTO spazi(id,nome,creato,creato_da,prova) VALUES('sf2','Inventata'," + T + ",'uf',1)"],
   ['data del documento scritta male', "INSERT INTO allegati(id,persona_id,data_doc) VALUES('al7','p','16/11/2026')"],
 ];

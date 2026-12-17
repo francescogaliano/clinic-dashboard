@@ -909,6 +909,8 @@ export const Passaggio = z.object({
   fatto_il: z.string().nullable(), allegato_id: z.string().nullable(), ordine: z.number(), aggiunto: z.boolean(),
   /** chi lo fa (un medico della rubrica), come (di persona, telefono, email…) e una nota breve */
   medico_id: z.string().nullable(), modalita: z.enum(MODALITA), nota: z.string(),
+  /** solo per la ricetta: il giorno in cui è stata chiesta (0048) */
+  chiesto_il: z.string().nullable().default(null),
 });
 export type Passaggio = z.infer<typeof Passaggio>;
 export const ModificaPassaggio = z.object({
@@ -919,6 +921,7 @@ export const ModificaPassaggio = z.object({
   medico_id: z.string().max(60).nullable(),
   modalita: z.enum(MODALITA),
   nota: Testo(200),
+  chiesto_il: DataIso.nullable(),
 }).partial().refine((m) => Object.keys(m).length > 0, 'Nessun campo da modificare');
 export const NuovoPassaggio = z.object({
   chiave: z.enum(CHIAVI_PASSAGGIO),

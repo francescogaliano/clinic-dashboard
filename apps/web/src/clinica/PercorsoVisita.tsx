@@ -18,7 +18,7 @@ import { chiedi } from './Conferma';
 import { usePasso } from './ritorno';
 import { nomeDi, percorsi } from './Percorsi';
 import { Barra, Cerca, Frase, Lista, Linea, Riga, ScegliMese, Sezione, Testata, type Fermata, type Opz } from './PezziVisita';
-import { percorsoPer, vociCose } from './cose';
+import { percorsoPer, vociCose, tipoEsame } from './cose';
 import { cerca, type Prestazione } from './prestazioni';
 import { comeSiPrende, icoCura } from './scorte';
 import { aggancio, bozzaVuota, candidatiAgenda, controlloIncompleto, corpoVisita, dataDi, dataOrdine, domandeDi, nomeControllo, NOMI_PASSI, passiDi, passiDopo, piuMesi, quanteNascono, risposto, titoloDi, voceIncompleta,
@@ -530,8 +530,8 @@ function Aggiungi({ g, ph, gia, presi, aggiungi }: { g: Gruppo; ph: string; gia:
   const metti = (t: string, tipo?: Voce['tipo']) => { if (!t.trim()) return; aggiungi(t.trim(), tipo); setQ(''); };
   const uguale = sugg.some((p) => p.nome.toLowerCase() === q.trim().toLowerCase());
   return <div className="pv-sez" style={{ gap: 8 }}>
-    <input className="pv-cerca" value={q} placeholder={ph} aria-label={ph} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); metti(q, sugg.find((p) => p.nome.toLowerCase() === q.trim().toLowerCase())?.tipo); } }} />
-    {(sugg.length > 0 || q.trim()) && <Lista nome="Scegli" val="" scegli={(k) => (k === '=' ? metti(q) : metti(k, sugg.find((p) => p.nome === k)?.tipo))} opz={[...sugg.map((p) => ({ k: p.nome, t: p.nome, s: gia.some((x) => x.nome === p.nome) ? 'già fatto altre volte' : undefined, ico: p.tipo === 'visita' ? '🩺' : p.tipo === 'imaging' ? '📡' : '🧪' })),
+    <input className="pv-cerca" value={q} placeholder={ph} aria-label={ph} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); metti(q, sugg.find((p) => p.nome.toLowerCase() === q.trim().toLowerCase())?.tipo ?? (g === 'esami' ? tipoEsame(q) : undefined)); } }} />
+    {(sugg.length > 0 || q.trim()) && <Lista nome="Scegli" val="" scegli={(k) => (k === '=' ? metti(q, g === 'esami' ? tipoEsame(q) : undefined) : metti(k, sugg.find((p) => p.nome === k)?.tipo))} opz={[...sugg.map((p) => ({ k: p.nome, t: p.nome, s: gia.some((x) => x.nome === p.nome) ? 'già fatto altre volte' : undefined, ico: p.tipo === 'visita' ? '🩺' : p.tipo === 'imaging' ? '📡' : '🧪' })),
       ...(q.trim() && !uguale ? [{ k: '=', t: `Aggiungi «${q.trim()}»`, s: tipi.length ? 'così come l’hai scritto' : undefined, ico: '✎' }] : [])]} />}</div>;
 }
 /** Testi uno sotto l'altro: scritto uno, si aggiunge il prossimo. */

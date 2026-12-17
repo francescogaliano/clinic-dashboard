@@ -102,7 +102,7 @@ export async function caricaPassaggi(db: D1Database, ids: string[]): Promise<Map
   for (let i = 0; i < ids.length; i += 90) {
     const parte = ids.slice(i, i + 90);
     const r = await db.prepare(
-      `SELECT id, scadenza_id, chiave, etichetta, stato, fatto_il, allegato_id, ordine, aggiunto, medico_id, modalita, nota FROM passaggi
+      `SELECT id, scadenza_id, chiave, etichetta, stato, fatto_il, allegato_id, ordine, aggiunto, medico_id, modalita, nota, chiesto_il FROM passaggi
        WHERE scadenza_id IN (${parte.map(() => '?').join(', ')}) ORDER BY ordine, id`,
     ).bind(...parte).all<Omit<Passaggio, 'aggiunto'> & { scadenza_id: string; aggiunto: number }>();
     for (const { scadenza_id, aggiunto, ...p } of r.results) out.set(scadenza_id, [...(out.get(scadenza_id) ?? []), { ...p, aggiunto: Boolean(aggiunto) }]);
@@ -111,7 +111,7 @@ export async function caricaPassaggi(db: D1Database, ids: string[]): Promise<Map
 }
 
 async function rileggi(db: D1Database, id: string): Promise<Passaggio | null> {
-  const p = await db.prepare('SELECT id, chiave, etichetta, stato, fatto_il, allegato_id, ordine, aggiunto, medico_id, modalita, nota FROM passaggi WHERE id = ?')
+  const p = await db.prepare('SELECT id, chiave, etichetta, stato, fatto_il, allegato_id, ordine, aggiunto, medico_id, modalita, nota, chiesto_il FROM passaggi WHERE id = ?')
     .bind(id).first<Omit<Passaggio, 'aggiunto'> & { aggiunto: number }>();
   return p ? { ...p, aggiunto: Boolean(p.aggiunto) } : null;
 }
@@ -136,6 +136,12 @@ passaggi.patch('/passaggi/:id', limiteJson, async (c) => {
     }
     if (p?.chiave === 'fatto') return c.json({ errore: "Per dire che è stato fatto (o no) usa «segna fatto» o «non è stato fatto»" }, 400);
   }
+  if (m.chiesto_il) {
+    if (m.chiesto_il > oggiRoma()) return c.json({ errore: 'La ricetta chiesta ha una data di oggi o passata' }, 400);
+    const p = await c.env.DB.prepare('SELECT chiave FROM passaggi WHERE id = ?').bind(id).first<{ chiave: string }>();
+    if (p?.chiave !== 'impegnativa') return c.json({ errore: 'Solo una ricetta si chiede' }, 400);
+    if (m.fatto_il && m.fatto_il < m.chiesto_il) return c.json({ errore: 'La ricetta non può essere arrivata prima di essere stata chiesta' }, 400);
+  }
   if (m.allegato_id && !(await dellaPersona(c.env.DB, 'allegati', m.allegato_id, acc.personaId))) return c.json({ errore: 'Documento non valido' }, 400);
   if (m.medico_id && !(await dellaPersona(c.env.DB, 'medici', m.medico_id, acc.personaId))) return c.json({ errore: 'Medico non valido' }, 400);
   const set: string[] = [], val: (string | null)[] = [];
@@ -148,6 +154,7 @@ passaggi.patch('/passaggi/:id', limiteJson, async (c) => {
   if (m.medico_id !== undefined) { set.push('medico_id = ?'); val.push(m.medico_id); }
   if (m.modalita !== undefined) { set.push('modalita = ?'); val.push(m.modalita); }
   if (m.nota !== undefined) { set.push('nota = ?'); val.push(m.nota); }
+  if (m.chiesto_il !== undefined) { set.push('chiesto_il = ?'); val.push(m.chiesto_il); }
   try {
     await c.env.DB.batch([
       c.env.DB.prepare(`UPDATE passaggi SET ${set.join(', ')} WHERE id = ?`).bind(...val, id),

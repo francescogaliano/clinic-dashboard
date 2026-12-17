@@ -124,6 +124,19 @@ describe('2 · firma col dito e 3 · modulo', () => {
     /* il PDF leggibile si aggiunge una volta sola */
     expect((await c.post(`/api/persone/${p.id}/consenso/${k.id}/documento`, { pdf: PDF(1) })).status).toBe(201);
     expect((await c.post(`/api/persone/${p.id}/consenso/${k.id}/documento`, { pdf: PDF(2) })).status).toBe(409);
+    /* 17/12/2026: le prove (compreso il PDF) non stanno fra i documenti, non si cambiano e non si sostituiscono; si leggono ancora */
+    const tutte = (b.sqlite.prepare("SELECT id FROM allegati WHERE persona_id = ? AND tipo_doc IN ('consenso', 'documento_identita')").all(p.id) as { id: string }[]).map((x) => x.id);
+    expect(tutte).toHaveLength(3);
+    expect(await (await c.get(`/api/persone/${p.id}/documenti`)).json()).toEqual([]);
+    for (const id of tutte) {
+      expect((await c.del(`/api/allegati/${id}`)).status).toBe(409);
+      expect((await c.patch(`/api/allegati/${id}`, { etichetta: 'Altro' })).status).toBe(409);
+      expect((await c.get(`/api/allegati/${id}`)).status).toBe(200);
+    }
+    /* un consenso informato caricato da chi assiste (per un intervento) è un documento come gli altri */
+    const suo = (await (await c.carica(`/api/persone/${p.id}/documenti?nome=informato.pdf&tipo_doc=consenso&etichetta=Consenso+informato`, new TextEncoder().encode('%PDF-1.7\n%%EOF\n'))).json()) as { id: string };
+    expect(((await (await c.get(`/api/persone/${p.id}/documenti`)).json()) as { id: string }[]).map((x) => x.id)).toEqual([suo.id]);
+    expect((await c.del(`/api/allegati/${suo.id}`)).status).toBe(200);
   });
 
   it('modulo B: servono estremi e provvedimento; lo stesso file non vale per un’altra persona', async () => {

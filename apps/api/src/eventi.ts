@@ -641,6 +641,9 @@ export async function allegatoConAccesso(c: Context<Contesto>, id: string, serve
   if (!a) return { risposta: c.json(NON_TROVATO, 404) };
   const acc = await accessoPersona(c, a.persona_id, serve);
   if (acc instanceof Response) return { risposta: acc };
+  /* un file che fa da prova di un consenso (anche revocato) non si toglie, non si cambia e non si sostituisce (doc 19, blocco 1; 17/12/2026) */
+  if (serve !== 'leggere' && await c.env.DB.prepare('SELECT 1 FROM consensi WHERE persona_id = ? AND allegati LIKE ? LIMIT 1').bind(acc.personaId, `%"${a.id}"%`).first())
+    return { risposta: c.json({ errore: 'Questo documento è la prova di un consenso: non si può togliere né cambiare' }, 409) };
   return { a, acc };
 }
 
@@ -676,9 +679,6 @@ eventi.delete('/allegati/:id', async (c) => {
   const r = await allegatoConAccesso(c, c.req.param('id'), 'scrivere');
   if ('risposta' in r) return r.risposta;
   const { a, acc } = r;
-  /* un file che fa da prova di un consenso non si toglie da qui (doc 19, blocco 1) */
-  const prova = await c.env.DB.prepare('SELECT 1 FROM consensi WHERE persona_id = ? AND allegati LIKE ? LIMIT 1').bind(acc.personaId, `%"${a.id}"%`).first();
-  if (prova) return c.json({ errore: 'Questo documento è la prova di un consenso: non si può togliere' }, 409);
   const ces = await nelCestino(c, { personaId: acc.personaId, tabella: 'allegati', id: a.id, titolo: a.etichetta || a.nome_file || 'documento' });
   await c.env.DB.batch([
     ces.istruzione,

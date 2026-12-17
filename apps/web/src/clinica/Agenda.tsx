@@ -101,7 +101,7 @@ export function passoBreve(s: Impegno): string | null {
   const m = prossimaMossa(s);
   if (!m) return s.fatto ? null : !s.data ? (s.tipo === 'sentire' ? 'chiamare o scrivere al medico' : ['visita', 'esame', 'imaging'].includes(s.tipo) ? 'prendere appuntamento' : s.entro ? `entro il ${corto(s.entro)}` : null) : gg(s.data) < 0 ? 'segnare se è stato fatto' : null;
   switch (m.p.chiave) {
-    case 'impegnativa': return "chiedere l'impegnativa";
+    case 'impegnativa': return m.p.chiesto_il ? 'aspettare la ricetta' : "chiedere l'impegnativa";
     case 'prenotazione': return 'prenotare';
     case 'ticket': return 'pagare il ticket';
     case 'fatto': return s.data && gg(s.data) >= 0 ? null : 'segnare se è stato fatto';

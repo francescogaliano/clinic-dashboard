@@ -53,3 +53,7 @@ export function portaA(cosa: string): { cosa: string; tempo?: 'dafare'; anche?: 
   if (che === 'evento') return { cosa: percorsoPer('fatto', 'visita', id), ...anche };
   return ['visita', 'esame', 'imaging', 'nota'].includes(che) ? { cosa: percorsoPer('fatto', che, id), ...anche } : null;
 }
+
+/** Analisi o esame strumentale, dal nome: una proposta, chi scrive la cambia (17/12/2026). */
+export const tipoEsame = (nome: string): 'esame' | 'imaging' =>
+  /\beco|doppler|radiogr|\brx\b|\blastra|risonanz|\brmn?\b|\btac\b|\btc\b|\bpet\b|scintigra|mammogra|\bmoc\b|densitom|holter|elettro(?:card|enc|mio|nistag|fisio)|\be[cem]g\b|spirometr|gastroscop|colonscop|endoscop|broncoscop|angiogra|coronarogra|ortopanoram|\boct\b|audiometr|campo visivo|fondo oculare|polisonn/i.test(nome) ? 'imaging' : 'esame';

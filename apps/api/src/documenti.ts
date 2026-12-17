@@ -18,9 +18,12 @@ for (const p of ['/persone/:id/documenti', '/allegati/*']) documenti.use(p, rich
 type Riga = Omit<Documento, 'disponibile'> & { chiave: string | null };
 const QUANDO = 'COALESCE(a.data_doc, substr(a.caricato, 1, 10))';
 
+/** Il modulo, la firma o il documento d'identità che provano un consenso: si vedono in «Il permesso», non fra i documenti, e non si toccano. */
+export const PROVA_DI_CONSENSO = `EXISTS (SELECT 1 FROM consensi k WHERE k.persona_id = a.persona_id AND k.allegati LIKE '%"' || a.id || '"%')`;
+
 async function carica(db: D1Database, personaId: string, f: { id?: string; tipo?: string; anno?: string; q?: string; scadenza?: boolean } = {}): Promise<Documento[]> {
   const cond = ['a.persona_id = ?'];
-  if (!f.id) cond.push('a.sostituito_da IS NULL'); // negli elenchi solo la versione in uso
+  if (!f.id) cond.push('a.sostituito_da IS NULL', `NOT ${PROVA_DI_CONSENSO}`); // negli elenchi solo la versione in uso, e mai le prove del consenso
   const val: (string | number)[] = [personaId];
   if (f.id) { cond.push('a.id = ?'); val.push(f.id); }
   if (f.tipo) { cond.push('a.tipo_doc = ?'); val.push(f.tipo); }

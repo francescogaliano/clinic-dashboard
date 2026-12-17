@@ -50,7 +50,7 @@ export function faseImpegno(s: Impegno, d: Comuni['d']): { fase: Fase; chip: Non
   }
   if (s.fatto) return { fase: 'fatto', chip: { t: 'Fatto', cl: 'ok' }, ev };
   // già prenotato: la ricetta evidentemente c'era (o non serviva); lo stato è quello dell'appuntamento
-  if (!s.data && s.passaggi.some((p) => p.chiave === 'impegnativa' && p.stato === 'da_fare')) return { fase: 'ricetta', chip: { t: 'Serve la ricetta', cl: 'attesa' }, ev };
+  if (!s.data && s.passaggi.some((p) => p.chiave === 'impegnativa' && p.stato === 'da_fare')) return { fase: 'ricetta', chip: { t: s.passaggi.some((p) => p.chiave === 'impegnativa' && p.chiesto_il) ? 'Aspetta la ricetta' : 'Serve la ricetta', cl: 'attesa' }, ev };
   const da = PRENOTABILI.includes(s.tipo) ? 'Da prenotare' : 'Da fare';
   if (!s.data) return s.entro && s.entro < oggiIso() ? { fase: 'prenotare', chip: { t: `${da}, in ritardo`, cl: 'tardi' }, ev } : { fase: 'prenotare', chip: { t: da, cl: 'attesa' }, ev };
   const g = gg(s.data);
@@ -120,6 +120,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
   const caricaDoc = () => c.nuovo(`documento::s:${s.id}`);
 
   /* la linea delle fasi: TUTTI i passi fino in fondo, e ognuno si tocca per farlo */
+  const impR = s.passaggi.find((x) => x.chiave === 'impegnativa'), medR = d.medici.find((m) => m.id === impR?.medico_id) ?? d.medici.find((m) => m.di_base);
   const haRicetta = s.passaggi.some((x) => x.chiave === 'impegnativa'); // anche «non serve»: si vede e si può cambiare
   const scritto = Boolean(ev && statoEvento(ev, d).scritto);
   type Passo = { n: string; st: 'ok' | 'ora' | ''; fai?: () => void; aiuto: string };
@@ -137,8 +138,12 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
   const ora = s.ora ? ` alle ${s.ora}` : '';
   const giaFatto: [string, () => void] = [giaFattoEti(s.tipo), () => andata()];
   const adesso: { cl: string; tit: string; nota?: string; btn?: [string, () => void]; altri?: [string, () => void][] } | null =
-    fase === 'ricetta' ? { cl: 'ambra', tit: 'Serve la ricetta del medico', nota: "l'impegnativa: di solito la fa il medico di base. Se hai già prenotato, segnalo pure.", btn: ['📝 Ho la ricetta', () => modifica('agenda:ricetta', s.id)],
-      altri: [...(prenotabile ? [['📅 Ho già prenotato', () => prenota(true)] as [string, () => void]] : []), giaFatto] }
+    fase === 'ricetta' ? { cl: 'ambra', tit: impR?.chiesto_il ? `Ricetta chiesta ${gg(impR.chiesto_il) === 0 ? 'oggi' : gg(impR.chiesto_il) === -1 ? 'ieri' : `il ${corto(impR.chiesto_il)}`}` : 'Serve la ricetta del medico',
+      nota: impR?.chiesto_il ? [medR && `a ${medR.nome}`, gg(impR.chiesto_il) < -1 && `la aspetti da ${-gg(impR.chiesto_il)} giorni`].filter(Boolean).join(' · ') || 'quando arriva, segnala qui' : impR?.medico_id && medR ? `la fa ${medR.nome}` : medR ? `di solito la fa il medico di base, ${medR.nome}` : "l'impegnativa: di solito la fa il medico di base",
+      btn: [impR?.chiesto_il ? '📝 È arrivata' : '📝 Ho la ricetta', () => modifica('agenda:ricetta:ho', s.id)],
+      altri: [...(!impR?.chiesto_il ? [['📨 L’ho chiesta, la aspetto', () => modifica('agenda:ricetta:chiesta', s.id)] as [string, () => void]] : []),
+        ...(medR && (medR.tel || medR.cell) ? [[`📞 Chiama ${medR.nome}`, () => { location.href = `tel:${(medR.tel || medR.cell).replace(/\s/g, '')}`; }] as [string, () => void]] : []),
+        ...(prenotabile ? [['📅 Ho già prenotato', () => prenota(true)] as [string, () => void]] : []), giaFatto] }
     : fase === 'prenotare' && !prenotabile ? { cl: s.entro && s.entro < oggiIso() ? 'rosso' : 'ambra',
       tit: s.entro ? `Da fare entro ${giorno(s.entro, !quest(s.entro))}` : 'Da fare',
       nota: s.tipo === 'sentire' ? 'una telefonata, un messaggio o una email al medico' : undefined,
@@ -248,7 +253,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
           {!s.fatto && <Riga ico="⇥" tit="Va fatta prima di" sotto={serve.length ? serve.map((x) => x.tit).join(' + ') : 'nessun’altra cosa in agenda'} onClick={() => modifica('agenda:per', s.id)} />}
           <Riga ico="🏷" tit="Nome e tipo" sotto={`${s.tit} · ${t.eti}`} onClick={() => modifica('agenda:cosa', s.id)} />
           <Riga ico="🎒" tit="Prepararsi" sotto="cosa portare, domande, preparazione, chi accompagna, perché e costo" onClick={() => preparati()} />
-          {haRicetta && <Riga ico="🧾" tit="La ricetta" sotto={s.nre ? `NRE ${s.nre}` : s.passaggi.some((x) => x.chiave === 'impegnativa' && x.stato === 'saltato') ? 'non serve' : fase === 'ricetta' ? 'non ancora avuta' : 'avuta'} onClick={() => modifica('agenda:ricetta', s.id)} />}
+          {haRicetta && <Riga ico="🧾" tit="La ricetta" sotto={s.nre ? `NRE ${s.nre}` : s.passaggi.some((x) => x.chiave === 'impegnativa' && x.stato === 'saltato') ? 'non serve' : fase === 'ricetta' ? (impR?.chiesto_il ? `chiesta il ${corto(impR.chiesto_il)}` : 'non ancora avuta') : impR?.fatto_il ? `arrivata il ${corto(impR.fatto_il)}` : 'avuta'} onClick={() => modifica('agenda:ricetta', s.id)} />}
         </section>
         <section className="im-sez"><h3>Aggiungi</h3>
           <Riga ico="📎" tit="Un documento" sotto="foto o PDF: impegnativa, prenotazione, referto, fattura" onClick={caricaDoc} />
