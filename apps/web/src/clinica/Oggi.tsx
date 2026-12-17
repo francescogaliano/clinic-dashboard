@@ -18,7 +18,7 @@ import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from
 import type { Farmaco, Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto, gg, oggiIso, delEv, ilEv } from './comuni';
 import { azioni } from './dati';
-import { autonomia, comeIl, comeSiPrende, doseAllOra, doseIl, previsteIl, residuo, icoCura } from './scorte';
+import { autonomia, comeIl, comeSiPrende, doseAllOra, doseIl, icoCura, inRitardo, paroleCura, previsteIl, quanteFatte, residuo } from './scorte';
 import { titoloDoc } from './Documenti';
 import { ORIZZONTE, inFila, type Cosa, type Stato } from './oggi';
 import type { Comuni } from './Quadro';
@@ -137,7 +137,7 @@ export function Oggi(props: Props) {
           <button type="button" id="og-medicine" className="og-box og-med-riga" onClick={() => setMed(true)} aria-expanded={false}>
             <span className="og-med-ico" aria-hidden="true">💊</span>
             <span className="og-med-rt"><b>Medicine di oggi</b>
-              <small>{dosi.length ? `${dosi.filter((x) => x.presa).length} ${dosi.filter((x) => x.presa).length === 1 ? 'presa' : 'prese'} su ${dosi.length} · ` : ''}tocca per aprire</small></span>
+              <small>{dosi.length ? `${dosi.filter((x) => x.presa).length} ${quanteFatte(dosi.filter((x) => x.presa).length, dosi.map((x) => x.f))} su ${dosi.length} · ` : ''}tocca per aprire</small></span>
             <span aria-hidden="true" className="og-q-vai">›</span>
           </button>)}
 
@@ -233,7 +233,7 @@ function Scheda({ cosa, pos, n, c, fatto, prima, dopo }: { cosa: Cosa; pos: numb
         {s && c.puoScrivere && (daPrenotare
           ? <button type="button" className="og-prim" onClick={() => c.modifica('agenda:quando:giorno', s.id)}>📌 Ho prenotato</button>
           : <button type="button" className="og-prim" onClick={() => fatto(s.id)}>Segna fatto</button>)}
-        {f && c.puoScrivere && cosa.tipo === 'dose' && <button type="button" className="og-prim" onClick={() => void c.esegui(azioni.presa(f.id, oggiIso(), cosa.ora))}>Segna presa</button>}
+        {f && c.puoScrivere && cosa.tipo === 'dose' && <button type="button" className="og-prim" onClick={() => void c.esegui(azioni.presa(f.id, oggiIso(), cosa.ora))}>Segna {paroleCura(f).fatta}</button>}
         <button type="button" className="og-sec" onClick={() => (s ? c.vai('agenda', s.id) : f ? c.vai('farmaco', f.id) : undefined)}>Apri ›</button>
       </div>
       {s && daPrenotare && c.puoScrivere && <button type="button" className="tf-link og-gia" onClick={() => fatto(s.id)}>✓ È già stato fatto</button>}
@@ -300,7 +300,7 @@ function Dose5W({ cosa, c }: { cosa: Extract<Cosa, { tipo: 'dose' }>; c: Props }
   return (
     <div className="og-5w">
       <Riga5W w="Quando" ico={I.quando}>Oggi alle {cosa.ora}: {doseAllOra(f, oggiIso(), cosa.ora) || 'la dose scritta'}{f.nota && ` · ${f.nota}`}</Riga5W>
-      {f.modo && <Riga5W w="Come si prende" ico={I.quando}>{comeSiPrende(f, c.d.farmaci)}</Riga5W>}
+      {f.modo && <Riga5W w={paroleCura(f).come} ico={I.quando}>{comeSiPrende(f, c.d.farmaci)}</Riga5W>}
       {serve && <Riga5W w="Cosa serve" ico={I.serve} manca={a !== null && a <= 7}>{serve}</Riga5W>}
       {f.perche && <Riga5W w="Perché" ico={I.perche}>{f.perche}</Riga5W>}
     </div>
@@ -332,7 +332,7 @@ function Medicine({ d, esegui, puoScrivere, vai, dosi, inCure, chiudi }: Props &
   const finisce = (f: Farmaco) => { const a = autonomia(f, d.dosi); return a !== null && a <= 7; };
   return (
     <section id="og-medicine" className="og-box og-med" aria-label="Medicine di oggi">
-      <div className="og-med-t"><b>Medicine di oggi</b>{dosi.length > 0 && <small>{prese} {prese === 1 ? 'presa' : 'prese'} su {dosi.length}</small>}
+      <div className="og-med-t"><b>Medicine di oggi</b>{dosi.length > 0 && <small>{prese} {quanteFatte(prese, dosi.map((x) => x.f))} su {dosi.length}</small>}
         {!inCure && <button type="button" className="tf-link" onClick={() => vai('cure')}>tutte le cure</button>}
         {chiudi && <button type="button" className="tf-link" onClick={chiudi} aria-label="Chiudi le medicine di oggi">chiudi ▴</button>}</div>
       {dosi.length > 0 && <>
@@ -349,12 +349,12 @@ function Medicine({ d, esegui, puoScrivere, vai, dosi, inCure, chiudi }: Props &
           if (!qui.length) return null;
           const adessoHM = `${String(adesso.getHours()).padStart(2, '0')}:${String(adesso.getMinutes()).padStart(2, '0')}`;
           return <div key={parte}><span className="og-bis-eti">{parte}</span>
-            <div className="og-dosi-r">{qui.map(({ f, ora, presa }) => { const tardi = !presa && ora < adessoHM; return (
+            <div className="og-dosi-r">{qui.map(({ f, ora, presa }) => { const w = paroleCura(f), tardi = !presa && inRitardo(f, oggi, ora, adessoHM); return (
               <button key={`${f.id}|${ora}`} type="button" className={`og-dr${presa ? ' presa' : ''}${tardi ? ' tardi' : ''}`} aria-pressed={presa} disabled={!puoScrivere}
-                aria-label={`${f.nome} delle ${ora}: ${presa ? 'presa, tocca per annullare' : 'segna come presa'}`}
+                aria-label={`${f.nome} delle ${ora}: ${presa ? `${w.fatta}, tocca per annullare` : `segna come ${w.fatta}`}`}
                 onClick={() => void esegui(presa ? azioni.togliPresa(f.id, oggi, ora) : azioni.presa(f.id, oggi, ora))}>
                 <b className="og-dr-ora">{ora}</b>
-                <span className="og-dr-t"><b>{f.nome}</b><small>{[doseAllOra(f, oggi, ora), presa ? 'presa' : tardi ? 'in ritardo' : ''].filter(Boolean).join(' · ')}</small></span>
+                <span className="og-dr-t"><b>{f.nome}</b><small>{[doseAllOra(f, oggi, ora), presa ? w.fatta : tardi ? 'in ritardo' : ''].filter(Boolean).join(' · ')}</small></span>
                 <span className="og-dr-v" aria-hidden="true">{presa ? '✓' : ''}</span>
               </button>); })}</div></div>;
         })}

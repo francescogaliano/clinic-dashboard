@@ -3241,3 +3241,5 @@ button.cl-l{cursor:pointer}
 .cu-nuova{display:flex; flex-direction:column; gap:12px; padding:14px; border-radius:16px; border:1px solid color-mix(in srgb, var(--visita) 50%, var(--line)); background:var(--panel)}
 .cu-az{display:flex; align-items:center; justify-content:space-between; gap:12px}
 .cu-az .pv-avanti{min-width:150px; min-height:46px}
+/* una pomata non ha la scorta: «come si mette» prende tutta la riga */
+.md-top > .md-come:only-child{grid-column:1 / -1; flex:1 1 100%}

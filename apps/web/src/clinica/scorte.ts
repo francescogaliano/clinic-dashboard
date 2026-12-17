@@ -91,7 +91,7 @@ export function comeSiPrende(f0: Farmaco, tutti: Farmaco[] = [], iso: string = o
     case 'bisogno': return ['al bisogno', f.bisogno_se && (f.bisogno_se.startsWith('se ') ? f.bisogno_se : `se ${f.bisogno_se}`),
       f.bisogno_max && `al massimo ${f.bisogno_max} ${f.bisogno_per === 'settimana' ? 'a settimana' : 'al giorno'}`, f.bisogno_ore && `a ${f.bisogno_ore} ore di distanza`].filter(Boolean).join(', ');
     /* senza modo (dati del vecchio formato o del modulo completo): vale quello che è scritto, mai un «al bisogno» inventato */
-    default: return f.freq.trim() ? `${f.freq.trim()}${ore}` : f.sett ? `solo il ${f.sett}${ore}` : f.orari.length ? `ogni giorno${ore}` : 'come si prende non è scritto';
+    default: return f.freq.trim() ? `${f.freq.trim()}${f.orari.length && f.orari.every((o) => f.freq.includes(o)) ? '' : ore}` : f.sett ? `solo il ${f.sett}${ore}` : f.orari.length ? `ogni giorno${ore}` : 'come si prende non è scritto';
   }
 }
 
@@ -129,6 +129,24 @@ export const icoCura = (f: { nome: string; unita: string; dose?: string }) => un
 /** Da prendere, sulla pelle, iniezioni, da respirare: l'ordine in cui si cercano in un elenco. */
 export const FAMIGLIE = ['Da prendere', 'Sulla pelle', 'Iniezioni', 'Altro'];
 export const famigliaCura = (f: { nome: string; unita: string; dose?: string }) => { const g = unitaDi(f)?.gruppo; return g === 'Sulla pelle' || g === 'Iniezioni' || g === 'Altro' ? g : 'Da prendere'; };
+/**
+ * Le parole di una cura (17/12/2026): una compressa si prende, una pomata si mette, una medicazione si fa. Cambiano solo le parole: domande,
+ * ordine e dati sono gli stessi. Senza un indizio chiaro restano quelle delle medicine.
+ */
+const PAROLE = {
+  prende: { si: 'si prende', come: 'Come si prende', perche: 'Perché la prende?', fatta: 'presa', fatte: 'prese', daFare: 'da prendere', gia: 'La prende già da prima', quando: 'come e quando la prende', smesso: 'Ha smesso di prenderla', ancora: 'La prende ancora?', adesso: 'Segna che l’ha presa adesso' },
+  mette: { si: 'si mette', come: 'Come si mette', perche: 'A cosa serve?', fatta: 'messa', fatte: 'messe', daFare: 'da mettere', gia: 'La mette già da prima', quando: 'come e quando la mette', smesso: 'Ha smesso di metterla', ancora: 'La mette ancora?', adesso: 'Segna che l’ha messa adesso' },
+  fa: { si: 'si fa', come: 'Come si fa', perche: 'A cosa serve?', fatta: 'fatta', fatte: 'fatte', daFare: 'da fare', gia: 'La fa già da prima', quando: 'come e quando la fa', smesso: 'Ha smesso di farla', ancora: 'La fa ancora?', adesso: 'Segna che l’ha fatta adesso' },
+};
+type Cura = { nome: string; unita: string; dose?: string };
+const verbo = (f: Cura) => { const k = unitaDi(f)?.k; return k === 'applicazioni' || k === 'cerotti' ? 'mette' : k === 'medicazioni' ? 'fa' : 'prende'; };
+export const paroleCura = (f: Cura) => PAROLE[verbo(f)];
+/** «2 prese su 7»; se fra quelle di oggi ci sono anche pomate o medicazioni, «2 segnate su 7». */
+export const quanteFatte = (n: number, cure: Cura[]) => { const v = new Set(cure.map(verbo)), p = v.size === 1 ? PAROLE[[...v][0]!] : null; return p ? (n === 1 ? p.fatta : p.fatte) : n === 1 ? 'segnata' : 'segnate'; };
+/** Di una pomata non si contano le applicazioni rimaste nel tubetto: la scorta non si chiede (se è già scritta, resta). */
+export const siConta = (f: Cura) => unitaDi(f)?.k !== 'applicazioni';
+/** Una dose di oggi passata e non segnata è in ritardo, tranne il giorno in cui la cura comincia: chi la inserisce alle 11 non ha saltato quella delle 8. */
+export const inRitardo = (f: { dal: string }, oggi: string, ora: string, adesso: string) => f.dal !== oggi && ora < adesso;
 /** 0,25 → ¼, 1,5 → 1½ (nell'unità della medicina) */
 export const numero = (q: number) => { const i = Math.floor(q), r = Math.round((q - i) * 100) / 100;
   const fr = ({ 0.25: '¼', 0.5: '½', 0.75: '¾' } as Record<number, string>)[r];
@@ -138,6 +156,11 @@ export function quanto(q: number, unita: string): string {
   const u = unitaNota(unita);
   const nome = u ? (q <= 1 ? u.uno : u.k) : unita;
   return `${numero(q)}${nome ? ` ${nome}` : ''}`;
+}
+/** Cambiata l'unità, la dose scritta la segue: «1 compressa» → «1 applicazione», «5 mg, 1 compressa» → «5 mg, 1 applicazione». Il numero non si tocca mai; se la parola vecchia non c'è, la dose resta com'è. */
+export function doseConUnita(dose: string, da: string, a: string): string {
+  const v = unitaNota(da), n = unitaNota(a); if (!v || !n || v.k === n.k) return dose;
+  return dose.replace(new RegExp(`(?<![\\p{L}])(${v.k}|${v.uno})(?![\\p{L}])`, 'giu'), (x: string, _g: string, i: number) => { const q = /(\d+(?:[.,]\d+)?)\s*$/.exec(dose.slice(0, i)); return (q ? Number(q[1]!.replace(',', '.')) > 1 : x.toLowerCase() === v.k && v.k !== v.uno) ? n.k : n.uno; });
 }
 /** Quanto si prende a un orario in un giorno (dal cambio in vigore, o dalla medicina); null se non è scritto per orario. */
 export function quantitaIl(f0: Farmaco, iso: string, ora: string): number | null {

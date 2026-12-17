@@ -22,7 +22,7 @@ import type { Fase } from '@quadro/shared';
 import { Scalini } from './Binario';
 import { Asse, BarraCura, finestra } from './Tempo';
 import { MedicineDiOggi } from './Oggi';
-import { autonomia, comeIl, comeSiPrende, dosiPreviste, faseIl, giorniIndietro, previsteIl, residuo, icoCura } from './scorte';
+import { autonomia, comeIl, comeSiPrende, dosiPreviste, faseIl, giorniIndietro, previsteIl, residuo, icoCura, paroleCura, quanteFatte, siConta } from './scorte';
 
 /** Dose in vigore OGGI: lo scalino con data fino a oggi (quelli futuri di un programma a scalare non ancora), o quella iniziale. */
 function doseCorrente(f: Farmaco) {
@@ -42,7 +42,7 @@ export function DoseOggi({ c, compatta = false }: { c: Comuni; compatta?: boolea
   return (
     <>
       <p className="lead" style={compatta ? { marginTop: 28 } : { marginTop: 0 }}>💊 Medicine di oggi
-        <span style={{ fontWeight: 400, fontSize: 12.5, color: 'var(--ink-3)', marginLeft: 8 }}>{prese} di {voci.length} prese</span>
+        <span style={{ fontWeight: 400, fontSize: 12.5, color: 'var(--ink-3)', marginLeft: 8 }}>{prese} di {voci.length} {quanteFatte(2, voci.map((v) => v.f))}</span>
         {compatta && <button className="act" onClick={() => c.vai('cure')}>vedi tutte</button>}</p>
       <div className="box" style={{ padding: 0, overflow: 'hidden' }}><div className="righe" style={{ padding: 0 }}>
         {voci.map(({ f, ora, presa }) => (
@@ -52,8 +52,8 @@ export function DoseOggi({ c, compatta = false }: { c: Comuni; compatta?: boolea
             {puoScrivere
               ? <button className={presa ? 'mini' : 'ghost'} style={presa ? { color: 'var(--buono)', borderColor: 'var(--buono)' } : { fontSize: 13, padding: '6px 14px', minHeight: 36 }}
                   onClick={() => void esegui(presa ? azioni.togliPresa(f.id, oggi, ora) : azioni.presa(f.id, oggi, ora))}
-                  aria-pressed={presa}>{presa ? '✓ presa' : 'segna presa'}</button>
-              : <span className="z">{presa ? '✓ presa' : 'da prendere'}</span>}
+                  aria-pressed={presa}>{`${presa ? '✓' : 'segna'} ${paroleCura(f).fatta}`}</button>
+              : <span className="z">{presa ? `✓ ${paroleCura(f).fatta}` : paroleCura(f).daFare}</span>}
           </div>
         ))}
       </div></div>
@@ -177,7 +177,7 @@ function DosiSegnate({ c }: { c: Comuni }) {
 export function bandaFarmaco(f: Farmaco, c: Comuni): { titolo: string; sotto: string; banda: Banda } {
   const aut = autonomia(f, c.d.dosi);
   const chip: NonNullable<Banda['chip']> = f.sospeso ? { t: 'Sospesa', cl: 'chiuso' } : aut !== null && aut <= 7 ? { t: 'Scorta bassa', cl: 'tardi' } : { t: 'In corso', cl: 'ok' };
-  return { titolo: f.nome, sotto: f.sospeso ? `Medicina · sospesa ${ilEv(f.sospeso)}` : f.dal ? `Medicina · dal ${corto(f.dal)}` : 'Medicina',
+  return { titolo: f.nome, sotto: f.sospeso ? `Cura · sospesa ${ilEv(f.sospeso)}` : f.dal ? `Cura · dal ${corto(f.dal)}` : 'Cura',
     banda: { colore: 'var(--terapia)', icona: icoCura(f), chip, ...(f.aree[0] ? { area: `${c.aree.icona(f.aree[0])} ${c.aree.nome(f.aree[0]).split(',')[0]!}` } : {}) } };
 }
 
@@ -220,7 +220,7 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
   const condM = f.condizione_id ? d.condizioni.find((p) => p.id === f.condizione_id) : undefined;
   const manca: Voce[] = puoScrivere && !f.sospeso ? [
     { ico: '🏷️', t: 'Per quale diagnosi', s: 'o «non lo so»: lo chiedi al medico', ok: Boolean(f.condizione_id || f.condizione_da_chiedere), az: ['Scegli', () => vaiAParte(`perq-${f.id}`)], col: 'var(--diagnosi)' },
-    { ico: '📦', t: 'Quante ce ne sono', s: 'conta le confezioni: ti avvisa quando finiscono', ok: f.scorta_quantita !== null, az: ['＋ Conta', () => setConta(true)], col: 'var(--terapia)' },
+    ...(siConta(f) ? [{ ico: '📦', t: 'Quante ce ne sono', s: 'conta le confezioni: ti avvisa quando finiscono', ok: f.scorta_quantita !== null, az: ['＋ Conta', () => setConta(true)], col: 'var(--terapia)' } as Voce] : []),
     { ico: '🩺', t: 'Chi l’ha prescritta', s: 'la visita da cui nasce', ok: Boolean(origine), az: ['＋ Visita', () => modifica('farmaci:chi', f.id)], col: 'var(--visita)' },
   ] : [];
   return (
@@ -231,9 +231,9 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
       ) : (
         <div className="md-top">
           <section className="md-come">
-            <small>Come si prende</small>
+            <small>{paroleCura(f).come}</small>
             {cur.interrotta ? <b className="md-dose">Interrotta</b> : <b className="md-dose">{cur.dose || '—'}</b>}
-            <span className="md-freq">{cur.interrotta ? cur.testo : senzaCome(f) ? 'come si prende è da scrivere' : f.modo ? comeSiPrende(f, d.farmaci) : cur.freq || (fisso ? '' : 'al bisogno')}</span>
+            <span className="md-freq">{cur.interrotta ? cur.testo : senzaCome(f) ? `${paroleCura(f).come.toLowerCase()} è da scrivere` : f.modo ? comeSiPrende(f, d.farmaci) : cur.freq || (fisso ? '' : 'al bisogno')}</span>
             {prossima && <span className="md-poi">dal {corto(prossima.dal)}: {prossima.sospesa ? 'pausa' : prossima.dose || prossima.freq}</span>}
             {f.fine && f.fine >= oggiIso() && <span className="md-poi">fine programmata: {corto(f.fine)}</span>}
             <Scalini f={f} />
@@ -243,7 +243,7 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
               {f.nota && <span>{f.nota}</span>}
             </div>
           </section>
-          <section className={`md-scorta${aut === null ? ' vuota' : bassa ? ' bassa' : ''}`} aria-label="Scorta">
+          {(siConta(f) || f.scorta_quantita !== null) && <section className={`md-scorta${aut === null ? ' vuota' : bassa ? ' bassa' : ''}`} aria-label="Scorta">
             {aut === null ? (r !== null && f.scorta_data
               ? <><span className="md-anello-vuoto" aria-hidden="true">{r}</span><small>{f.unita || 'dosi'} rimaste · al bisogno, i giorni non si contano</small></>
               : <><span className="md-anello-vuoto" aria-hidden="true">?</span><small>Scorta non contata</small></>) : <>
@@ -254,14 +254,14 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
                 <text x="43" y="58" textAnchor="middle" fontSize="10" fill="var(--ink-3)">{aut === 1 ? 'giorno' : 'giorni'}</text>
               </svg>
               <small>{r} {f.unita} · contate il {corto(f.scorta_data)}</small></>}
-          </section>
+          </section>}
         </div>
       )}
 
       {/* da quale visita viene e per quale diagnosi si prende: la stessa linea delle altre schede */}
       <DoveSta perc={percM ? { nome: nomeDi(percM, d), apri: () => c.vai('percorso', percM.radice.id) } : null} prima={origine ? [nodoEvento(origine, c)] : []}
         qui={{ t: f.nome, s: f.sospeso ? 'sospesa' : f.dal ? `dal ${corto(f.dal)}` : 'in corso', ico: icoCura(f), col: 'var(--terapia)' }} vuoto="non è scritto chi l’ha prescritta"
-        dopo={condM ? [{ k: condM.id, t: condM.nome, s: 'la diagnosi per cui si prende', ico: c.aree.icona(condM.area), col: 'var(--diagnosi)', nato: false, vai: () => c.vai('condizione', condM.id) }] : []} cambia={puoScrivere ? () => modifica('farmaci', f.id) : null} />
+        dopo={condM ? [{ k: condM.id, t: condM.nome, s: `la diagnosi per cui ${paroleCura(f).si}`, ico: c.aree.icona(condM.area), col: 'var(--diagnosi)', nato: false, vai: () => c.vai('condizione', condM.id) }] : []} cambia={puoScrivere ? () => modifica('farmaci', f.id) : null} />
       <CosaManca voci={manca} />
 
       {bassa && <div className="im-adesso"><small>Prossima mossa</small><b>Restano {aut} {aut === 1 ? 'giorno' : 'giorni'}: serve una nuova confezione</b>
@@ -271,22 +271,22 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
       {/* le due azioni che servono davvero, in vista (prova del 13/12: «ha smesso» era un link in fondo) */}
       {puoScrivere && !f.sospeso && <div className="md-azioni">
         <button type="button" onClick={() => setDose('cambia')}>✎ Cambia la dose</button>
-        <button type="button" onClick={() => setSospendi(true)}>⏸ Ha smesso di prenderla</button></div>}
+        <button type="button" onClick={() => setSospendi(true)}>⏸ {paroleCura(f).smesso}</button></div>}
 
       {!f.sospeso && <div id={`perq-${f.id}`} className="md-perq"><PerQualeDiagnosi f={f} c={c} /></div>}
 
       {!f.sospeso && (
         <section className="md-30">
           <div className="md-30-t"><small>Ultimi 30 giorni</small>
-            <b>{fisso ? `${tot.prese} dosi segnate su ${tot.prev}` : `usata ${usi} ${usi === 1 ? 'volta' : 'volte'}`}</b></div>
+            <b>{fisso ? `${tot.prese} ${tot.prese === 1 ? 'dose segnata' : 'dosi segnate'} su ${tot.prev}` : `usata ${usi} ${usi === 1 ? 'volta' : 'volte'}`}</b></div>
           <div className={`md-strisce${fisso ? '' : ' bisogno'}`} aria-hidden="true">
             {strisce.map((x) => fisso
               ? <i key={x.g} className={!x.prev ? 'no' : x.prese >= x.prev ? 'si' : x.prese > 0 ? 'meta' : ''} title={`${corto(x.g)}: ${x.prese} di ${x.prev}`} />
               : <i key={x.g} style={{ height: `${x.prese ? 20 + (x.prese / maxUsi) * 80 : 6}%` }} className={x.prese ? 'si' : ''} title={`${corto(x.g)}: ${x.prese}`} />)}
           </div>
-          <div className="md-30-leg">{fisso ? <><span><i className="si" /> tutte segnate</span><span><i className="meta" /> in parte</span><span><i /> nessuna</span></> : <span>un’asta per giorno: più è alta, più volte è stata presa</span>}</div>
+          <div className="md-30-leg">{fisso ? <><span><i className="si" /> tutte segnate</span><span><i className="meta" /> in parte</span><span><i /> nessuna</span></> : <span>un’asta per giorno: più è alta, più volte è stata {paroleCura(f).fatta}</span>}</div>
           {!fisso && (comeIl(f).modo === 'bisogno' || comeIl(f).bisogno_max != null) && <RegolaBisogno f={comeIl(f)} mie={mie} />}
-          {puoScrivere && !fisso && <button type="button" className="og-prim md-segna" onClick={() => void esegui(azioni.presa(f.id, oggiIso(), `bisogno${Date.now()}`))}>＋ Segna che l’ha presa adesso</button>}
+          {puoScrivere && !fisso && <button type="button" className="og-prim md-segna" onClick={() => void esegui(azioni.presa(f.id, oggiIso(), `bisogno${Date.now()}`))}>＋ {paroleCura(f).adesso}</button>}
         </section>
       )}
 
@@ -361,7 +361,7 @@ function Scheda({ f, c, aperta, apri, nelPannello, w }: { f: Farmaco; c: Comuni;
   if (!cur.interrotta && cur.dose) dl.push(['Dose attuale', cur.dose]);
   if (!cur.interrotta && cur.freq) dl.push(['Frequenza', cur.freq]);
   if (f.dose && f.dose !== cur.dose) dl.push(['Dose iniziale', f.dose]);
-  if (f.nota) dl.push(['Come prenderla', f.nota]);
+  if (f.nota) dl.push(['Da ricordare', f.nota]);
   if (f.principio) dl.push(['Principio attivo', f.principio]);
   if (f.dal) dl.push(['Dal', corto(f.dal)]);
   if (fisso) dl.push(['Orari fissi', `${f.orari.join(', ')}${f.sett ? ` · ${f.sett}` : ''}`]);

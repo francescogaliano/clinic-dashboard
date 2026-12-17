@@ -92,7 +92,7 @@ export function Modulo(p0: Props) {
   else if (richiesta.id === null && GUIDATI.test(richiesta.cosa)) corpo = <Guidato {...p} />;
   else if (base === 'farmaci') corpo = <>
     {/* 14/12/2026 (mockup Med0–Med7): una medicina nuova è un percorso a passi, l'unità subito */}
-    <Testa tit="Una nuova medicina" chiudi={esci} />
+    <Testa tit="Una nuova cura" chiudi={esci} />
     <PercorsoMedicina modo={{ k: 'nuova', origine: richiesta.cosa.startsWith('farmaci:da:') ? richiesta.cosa.slice(11) || null : null, dal: richiesta.giorno }}
       c={{ d: p.d, esegui: async (x) => { await x; } }} personaId={p.personaId} chiudi={p.chiudi} fatto={async () => { await salvato(); }} />
   </>;

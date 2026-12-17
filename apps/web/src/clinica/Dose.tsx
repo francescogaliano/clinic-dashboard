@@ -51,7 +51,7 @@ const FORME: { k: string; t: string; s: string; ico: string; gruppo: string }[] 
   { k: 'ogni', t: 'Ogni tot giorni', s: 'ogni 2, 3, 10 giorni…', ico: '⏳', gruppo: 'Con un ritmo · dal più frequente' },
   { k: 'ciclo', t: 'A cicli', s: 'tot giorni sì, tot giorni no', ico: '🔄', gruppo: 'Con un ritmo · dal più frequente' },
   { k: 'mese', t: 'Ogni mese', s: 'un giorno del mese', ico: '🗓️', gruppo: 'Con un ritmo · dal più frequente' },
-  { k: 'dopo', t: 'Legata a un’altra medicina', s: 'lo stesso giorno, il giorno dopo…', ico: '🔗', gruppo: 'Insieme ad altro' },
+  { k: 'dopo', t: 'Legata a un’altra cura', s: 'lo stesso giorno, il giorno dopo…', ico: '🔗', gruppo: 'Insieme ad altro' },
   { k: 'una_volta', t: 'Una volta sola', s: 'in un giorno preciso', ico: '1️⃣', gruppo: 'Altro' },
   { k: 'bisogno', t: 'Solo al bisogno', s: 'se serve, con le regole del medico', ico: '🙋', gruppo: 'Altro' },
 ];
