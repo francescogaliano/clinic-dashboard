@@ -3267,3 +3267,15 @@ button.cl-l{cursor:pointer}
 .fp-az{display:flex; gap:18px}
 .fp-az button{min-height:40px; padding:0; border:0; background:none; font:inherit; font-weight:600; color:var(--terapia); text-decoration:underline; text-underline-offset:3px; cursor:pointer}
 @media (max-width:760px){ .fp-lungo{display:none} }
+
+/* ---------------------------------------------------------------- un documento dentro un pannello: la riga apre il file, «modifica» il resto (17/12/2026) */
+.doc-sc{display:flex; align-items:stretch}
+.doc-sc > .im-r{flex:1; min-width:0; text-decoration:none; color:inherit}
+.doc-sc .im-r b{overflow-wrap:anywhere}
+.doc-mod{border:0; background:none; color:var(--visita); font:inherit; font-style:normal; font-size:14px; font-weight:600; white-space:nowrap}
+em.doc-mod, .im-r em.doc-mod{color:var(--visita); font-size:14px}
+button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align:right; cursor:pointer; align-self:center}
+.im.sn .doc-sc + .doc-sc, .im.sn .doc-sc + .im-r{border-top:1px solid var(--line-soft, var(--line))}
+.es-foglio{padding:0 18px 18px}
+.es-foglio .tf-foglio-sotto{padding-left:0; padding-right:0}
+.tf-az.rosso{color:var(--male)}

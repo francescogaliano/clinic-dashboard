@@ -11,7 +11,7 @@ import { useMemo, useState } from 'react';
 import { TIPI_DOCUMENTO, type Evento, type TipoDocumento } from '@quadro/shared';
 import { TIPI_EVENTO, corto, numero, cortoEv, delEv, ilEv, daFissare } from './comuni';
 import { azioni, type Cosa, type Dati } from './dati';
-import { ICONA_DOC, quandoDoc } from './Documenti';
+import { DocInScheda, ICONA_DOC, quandoDoc } from './Documenti';
 import { nomeDi, percorsi, percorsoDi } from './Percorsi';
 import type { Comuni } from './Quadro';
 import { FoglioBasso } from './Telefono';
@@ -201,7 +201,8 @@ export function CollegatoA({ x, c, propri = [], soloElenco = false }: { x: Cosa;
     else if (v.cosa.tipo === 'documento') vai('documenti', v.cosa.id);
     else vai('cure', v.cosa.id);
   };
-  if (soloElenco) return legati.length ? <>{legati.map((v) => (
+  const docDi = (v: Voce) => (v.cosa.tipo === 'documento' ? d.documenti.find((y) => y.id === v.cosa.id) : undefined);
+  if (soloElenco) return legati.length ? <>{legati.map((v) => docDi(v) ? <DocInScheda key={v.k} a={docDi(v)!} c={c} /> : (
     <button key={v.k} type="button" className="im-r" onClick={() => vaiA(v)}><i aria-hidden="true">{v.ico}</i><span><b>{v.tit}</b><span className="im-s">{v.sotto}</span></span><em aria-hidden="true">›</em></button>))}</> : null;
   if (!legati.length && !puoScrivere) return null;
   return (

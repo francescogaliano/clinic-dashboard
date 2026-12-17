@@ -7,6 +7,8 @@
 import { inviaFile } from '../invio';
 import { RecuperaDrive } from './Importa';
 import { useEffect, useState } from 'react';
+import { z } from 'zod';
+import { chiedi } from './Conferma';
 import { Documento as DocumentoS } from '@quadro/shared';
 import { chiama } from '../api';
 import { TIPI_DOCUMENTO, type Documento, type TipoDocumento, sembraNomeFile, formatoFile } from '@quadro/shared';
@@ -55,6 +57,25 @@ export function LinkDoc({ a, contesto, className }: { a: { id: string; etichetta
   return a.disponibile
     ? <a className={className} href={`/api/allegati/${a.id}?vedi=1`} target="_blank" rel="noopener">📎 {t} <Formato a={a} /></a>
     : <span className={className} title="file non ancora caricato" style={{ color: 'var(--ink-3)', textDecoration: 'none', cursor: 'default' }}>📎 {t} <small>(file non caricato)</small></span>;
+}
+
+/**
+ * Un documento dentro un pannello (17/12/2026): toccando la riga si apre il file, «modifica» apre tutto quello che si può
+ * cambiare: nome, tipo, data, a cosa appartiene, il file stesso. Lo stesso foglio dell'Archivio.
+ */
+export function DocInScheda({ a, c, apriModifica }: { a: { id: string; etichetta: string; tipo_doc: string; nome_file: string; mime: string; disponibile: boolean }; c: Comuni; apriModifica?: (id: string) => void }) {
+  const [foglio, setFoglio] = useState(false);
+  const doc = c.d.documenti.find((x) => x.id === a.id);
+  const tipo = a.tipo_doc as TipoDocumento;
+  const dentro = <><i aria-hidden="true">{ICONA_DOC[tipo] ?? '📎'}</i>
+    <span><b>{titoloDoc(a)} <Formato a={a} /></b><span className="im-s">{[a.etichetta.trim() && !sembraNomeFile(a.etichetta) ? TIPI_DOCUMENTO[tipo] : '', doc && corto(quandoDoc(doc)), !a.disponibile && 'file non ancora caricato'].filter(Boolean).join(' · ')}</span></span></>;
+  return (
+    <div className="im-r-due doc-sc">
+      {a.disponibile ? <a className="im-r" href={`/api/allegati/${a.id}?vedi=1`} target="_blank" rel="noopener">{dentro}<span /></a> : <div className="im-r">{dentro}<span /></div>}
+      {doc && c.puoScrivere && <button type="button" className="doc-mod" aria-label={`Modifica «${titoloDoc(a)}»`} onClick={() => (apriModifica ? apriModifica(a.id) : setFoglio(true))}>modifica</button>}
+      {foglio && doc && <FoglioDoc doc={doc} c={c} chiudi={() => setFoglio(false)} inScheda />}
+    </div>
+  );
 }
 
 export function RigaDocumento({ doc, c }: { doc: Documento; c: Comuni }) {
@@ -115,7 +136,7 @@ function RigaDocTelefono({ doc, c, apri }: { doc: Documento; c: Comuni; apri: ()
   );
 }
 
-function FoglioDoc({ doc, c, chiudi }: { doc: Documento; c: Comuni; chiudi: () => void }) {
+export function FoglioDoc({ doc, c, chiudi, inScheda }: { doc: Documento; c: Comuni; chiudi: () => void; /** aperto dalla cosa a cui appartiene: niente rimando a lei */ inScheda?: boolean }) {
   const { d, modifica, vai, puoScrivere } = c;
   const ev = doc.evento_id ? d.eventi.find((e) => e.id === doc.evento_id) : null;
   const imp = doc.scadenza_id ? d.agenda.find((s) => s.id === doc.scadenza_id) : null;
@@ -131,10 +152,12 @@ function FoglioDoc({ doc, c, chiudi }: { doc: Documento; c: Comuni; chiudi: () =
         <a className="tf-az" href={`/api/allegati/${doc.id}?vedi=1`} target="_blank" rel="noopener"><span aria-hidden="true">👁</span>Apri</a>
         <a className="tf-az" href={`/api/allegati/${doc.id}`}><span aria-hidden="true">⬇️</span>Scarica</a>
       </> : <p className="tf-foglio-sotto">Il file non è ancora stato caricato: c'è solo il nome.</p>}
-      {(ev || imp) && <button type="button" className="tf-az" onClick={() => { chiudi(); ev ? vai('storia', ev.id) : vai('agenda', imp!.id); }}>
+      {(ev || imp) && !inScheda && <button type="button" className="tf-az" onClick={() => { chiudi(); ev ? vai('storia', ev.id) : vai('agenda', imp!.id); }}>
         <span aria-hidden="true">↪</span>{ev ? `${TIPI_EVENTO[ev.tipo]?.eti ?? 'Evento'} «${ev.tit}» ${delEv(ev)}` : `Impegno «${imp!.tit}»`}</button>}
-      {puoScrivere && <button type="button" className="tf-az" onClick={() => { chiudi(); modifica('documento', doc.id); }}><span aria-hidden="true">✎</span>Rinomina, cambia tipo o collegamento</button>}
+      {puoScrivere && <button type="button" className="tf-az dv-nuova" onClick={() => { chiudi(); modifica('documento', doc.id); }}><span aria-hidden="true">✎</span><span className="dv-t"><b>Cambia nome, tipo o data</b><small>anche a cosa appartiene, chi l’ha fatto e le note</small></span></button>}
       <Versioni doc={doc} c={c} chiudi={chiudi} />
+      {puoScrivere && <button type="button" className="tf-az rosso" onClick={() => void chiedi('Eliminare questo documento?', 'Lo trovi per 30 giorni nel cestino, poi il file si cancella davvero.', { si: 'Elimina', rosso: true })
+        .then((ok) => { if (ok) { chiudi(); void c.esegui(chiama(z.unknown(), `/api/allegati/${doc.id}`, { method: 'DELETE' })); } })}><span aria-hidden="true">🗑️</span>Elimina il documento</button>}
     </FoglioBasso>
   );
 }
@@ -174,7 +197,7 @@ function Versioni({ doc, c, chiudi }: { doc: Documento; c: Comuni; chiudi: () =>
   return <>
     {c.puoScrivere && doc.disponibile && !file && (
       <label className="tf-az dv-nuova"><span aria-hidden="true">⟳</span>
-        <span className="dv-t"><b>Carica la versione nuova</b><small>quando arriva il rinnovo: prende il posto di questa</small></span>
+        <span className="dv-t"><b>Sostituisci il file</b><small>un rinnovo, o un file sbagliato: il nuovo prende il posto di questo</small></span>
         <input type="file" accept="application/pdf,image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFile(f); setFino(''); setSenza(false); } }} />
       </label>
     )}

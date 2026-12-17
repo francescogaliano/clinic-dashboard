@@ -28,7 +28,7 @@ import type { Banda } from './Pannello';
 import { FoglioBasso } from './Telefono';
 import { esitoAtteso, testoAttesa, fonteAttesa } from './Esito';
 import { CollegaA, CollegatoA, RichiestoDa, ValoriRichiesti, collegatiA } from './Legami';
-import { LinkDoc } from './Documenti';
+import { DocInScheda, FoglioDoc } from './Documenti';
 import { ApriFoglio, Modifichi } from './Apri';
 import { CosaManca, Parte, TestoLungo, vaiAParte, type Voce } from './Parti';
 import { DoveSta, Fondo, nodoCura, nodoEvento, nodoImpegno } from './Scheda';
@@ -296,7 +296,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
 
       {docs.length > 0 && (
         <Parte ico="📎" tit="Documenti" col="var(--nota)" n={docs.length} azione={puoScrivere ? ['＋ Carica', carica] : null}
-          vuoto="Nessuno ancora: referto, lettera, foto." voci={docs.map((a) => <LinkDoc key={a.id} a={a} className="dt-doc" />)} />)}
+          vuoto="Nessuno ancora: referto, lettera, foto." voci={docs.map((a) => <DocInScheda key={a.id} a={a} c={c} />)} />)}
 
       {(chiuso || legati) && (
         <Parte ico="🔗" tit="Altri collegamenti" col="var(--nota)" n={chiusi.length + nLegati} azione={puoScrivere ? ['＋ Collega', () => setCollega(true)] : null}>
@@ -418,31 +418,39 @@ function FoglioFatto({ e, c, cambia, chiudi }: { e: Evento; c: Comuni; cambia: (
   );
 }
 
-/** L'esito: caricarlo, segnarlo arrivato o perso, e tornare indietro se era sbagliato. */
+/** L'esito: quello che c'è già (documenti, conclusione, valori), ognuno da aprire e cambiare; poi caricarlo, segnarlo arrivato o perso, e tornare indietro. */
 function FoglioEsitoFatto({ e, c, segnato, carica, chiudi }: { e: Evento; c: Comuni; segnato: string | null; carica: () => void; chiudi: () => void }) {
   const att = esitoAtteso(e, c.d);
-  const haValori = c.d.misure.some((m) => m.evento_id === e.id);
-  const haTesto = e.tipo === 'imaging' && Boolean(e.testo.trim());
-  const haDoc = e.allegati.length > 0 || c.d.documenti.some((x) => x.evento_id === e.id) || haTesto;
+  const [doc, setDoc] = useState<string | null>(null);
+  const nValori = c.d.misure.filter((m) => m.evento_id === e.id).length, haValori = nValori > 0;
+  const testo = e.testo.trim(), haTesto = e.tipo === 'imaging' && Boolean(testo);
+  const docs = [...e.allegati, ...c.d.documenti.filter((x) => x.evento_id === e.id && !e.allegati.some((a) => a.id === x.id))];
+  const haDoc = docs.length > 0 || haTesto, ce = docs.length > 0 || Boolean(testo) || haValori;
   const fai = (stato: 'ricevuto' | 'non_arriva' | null) => { chiudi(); void c.esegui(azioni.esito(c.d.profilo.id, e.id, stato)); };
+  const va = (f: () => void) => () => { chiudi(); f(); };
+  const aperto = doc ? c.d.documenti.find((x) => x.id === doc) : undefined;
+  if (aperto) return <FoglioDoc doc={aperto} c={c} chiudi={chiudi} inScheda />;
   return (
     <FoglioBasso titolo="L'esito" chiudi={chiudi}>
-      <div className="im-form">
-        <Modifichi di={e.tit} cosa="l'esito: se è arrivato, e il referto" />
-        <p className="tf-foglio-sotto">Fatto {ilEv(e)}{e.dove ? `, ${e.dove}` : ''}
+      <div className="im-form im sn es-foglio">
+        <p className="tf-foglio-sotto"><b>{e.tit}</b><br />Fatto {ilEv(e)}{e.dove ? `, ${e.dove}` : ''}
           {att && <><br />{testoAttesa(att).replace(/^f/, 'F')}.<br /><small className="esito-fonte">{fonteAttesa(att)}</small></>}</p>
-        <div className="esito-scelte">
-          <button type="button" className="tf-riga" onClick={() => { chiudi(); carica(); }}>
-            <span className="tf-ico" aria-hidden="true">📄</span><span className="tf-t"><b>{haDoc ? 'Aggiungi un altro documento' : 'È arrivato: carico il referto'}</b><small>foto o PDF; i valori si possono trascrivere dopo</small></span><span className="tf-vai" aria-hidden="true">›</span>
-          </button>
-          {!haValori && !haDoc && segnato !== 'ricevuto' && <button type="button" className="tf-riga" disabled={!c.puoScrivere} onClick={() => fai('ricevuto')}>
-            <span className="tf-ico" aria-hidden="true">✓</span><span className="tf-t"><b>Arrivato, niente da caricare</b><small>per esempio letto sul portale</small></span></button>}
-          {!haValori && !haDoc && segnato !== 'non_arriva' && <button type="button" className="tf-riga" disabled={!c.puoScrivere} onClick={() => fai('non_arriva')}>
-            <span className="tf-ico" aria-hidden="true">✕</span><span className="tf-t"><b>Non arriverà</b><small>per esempio un esame annullato</small></span></button>}
-          {segnato && !haValori && !haDoc && <button type="button" className="tf-link im-indietro" disabled={!c.puoScrivere} onClick={() => fai(null)}>↩ non è ancora arrivato (torna indietro)</button>}
-        </div>
-        {(haValori || haDoc) && <p className="im-nota">{haValori ? 'Ci sono già i valori' : haTesto ? 'Il referto è già scritto nel testo' : 'C\'è già un documento'}: l'esito risulta arrivato.{!haTesto && ' Per tornare indietro si toglie il documento.'}</p>}
+        {ce && <section className="im-sez"><h3>Quello che c’è</h3>
+          {docs.map((a) => <DocInScheda key={a.id} a={a} c={c} apriModifica={setDoc} />)}
+          {testo && <Riga ico="💬" tit={e.tipo === 'imaging' ? 'Il testo del referto' : 'La conclusione'} sotto={`${testo.slice(0, 90)}${testo.length > 90 ? '…' : ''}`} {...(c.puoScrivere ? { dopo: <em className="doc-mod">modifica</em>, onClick: va(() => c.modifica('eventi:detto', e.id)) } : {})} />}
+          {haValori && <Riga ico="📊" tit={nValori === 1 ? '1 valore' : `${nValori} valori`} sotto="tocca quello da correggere" dopo={<em className="doc-mod">apri</em>} onClick={va(() => c.vai('valori', `evento:${e.id}`))} />}
+        </section>}
+        {c.puoScrivere && <section className="im-sez"><h3>{ce ? 'Aggiungi' : 'È arrivato?'}</h3>
+          <Riga ico="📄" tit={docs.length ? 'Un altro documento' : ce ? 'Il documento' : 'È arrivato: carico il referto'} sotto="foto o PDF" onClick={va(carica)} />
+          {!testo && <Riga ico="💬" tit="La conclusione, a parole" sotto="com’è scritta sul referto" onClick={va(() => c.modifica('eventi:detto', e.id))} />}
+          {e.tipo === 'esame' && <Riga ico="📊" tit={haValori ? 'Altri valori' : 'I valori'} sotto="quelli stampati sul referto" onClick={va(() => c.modifica('eventi:valori', e.id))} />}
+          {!haValori && !haDoc && segnato !== 'ricevuto' && <Riga ico="✓" tit="Arrivato, niente da caricare" sotto="per esempio letto sul portale" onClick={() => fai('ricevuto')} />}
+          {!haValori && !haDoc && segnato !== 'non_arriva' && <Riga ico="✕" tit="Non arriverà" sotto="per esempio un esame annullato" onClick={() => fai('non_arriva')} />}
+        </section>}
+        {segnato && !haValori && !haDoc && c.puoScrivere && <button type="button" className="tf-link im-indietro" onClick={() => fai(null)}>↩ non è ancora arrivato (torna indietro)</button>}
+        {(haValori || haDoc) && <p className="im-nota">L’esito risulta arrivato perché c’è {nomiE([docs.length > 0 && 'un documento', haTesto && 'il testo del referto', haValori && 'qualche valore'])}. Se non è vero, toglilo da qui sopra.</p>}
       </div>
     </FoglioBasso>
   );
 }
+const nomiE = (l: (string | false)[]) => { const x = l.filter((y): y is string => Boolean(y)); return x.length < 2 ? x.join('') : `${x.slice(0, -1).join(', ')} e ${x.at(-1)!}`; };

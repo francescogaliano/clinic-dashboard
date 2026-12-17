@@ -27,7 +27,7 @@ import { LaCartellina } from './Prepararsi';
 import { CollegaA, CollegatoA, collegatiA } from './Legami';
 import { ApriFoglio, Modifichi } from './Apri';
 import { Parte } from './Parti';
-import { LinkDoc } from './Documenti';
+import { DocInScheda } from './Documenti';
 import { nomeDi, percorsi, percorsoDi } from './Percorsi';
 import { statoEsito, statoEvento } from './Evento';
 import { servePer } from './rami';
@@ -236,7 +236,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
 
 
       {(s.allegati.length > 0 || puoScrivere) && <Parte ico="📎" tit="Documenti" col="var(--nota)" n={s.allegati.length} azione={puoScrivere ? ['＋ Carica', caricaDoc] : null}
-        vuoto="Nessuno ancora: impegnativa, prenotazione, referto." voci={s.allegati.map((a) => <LinkDoc key={a.id} a={a} className="dt-doc" />)} />}
+        vuoto="Nessuno ancora: impegnativa, prenotazione, referto." voci={s.allegati.map((a) => <DocInScheda key={a.id} a={a} c={c} />)} />}
 
       {/* modificare: una riga per cosa, con quello che c'è adesso; niente pulsanti sparsi */}
       {puoScrivere && <Fondo>{!s.fatto && <button type="button" className="sn-sec" onClick={() => c.nuovo(`andata:${s.id}:no`)}>Non si farà più?</button>}
