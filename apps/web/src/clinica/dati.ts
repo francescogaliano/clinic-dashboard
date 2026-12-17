@@ -3,6 +3,7 @@
  * al massimo qualche migliaio di righe: la vecchia app li teneva tutti in memoria).
  * Ogni risposta passa dallo stesso contratto Zod del server.
  */
+import type { Pezzo } from './legami';
 import { datiOra, registraAnnulla } from './annulla';
 import {
   Area, Collegamento, Condizione, Disciplina, Domanda, RichiestaValore, StatoPercorsi, Documento, Dose, Evento, Farmaco, Impegno, Medico, Misura, NomePercorso, Pannello, Presidio, Profilo, Analita,
@@ -136,22 +137,16 @@ function conAnnulla<F extends (...a: any[]) => Promise<unknown>>(f: F, inversa: 
   }) as F;
 }
 
-/** Un passo cambia posto (o sta da solo: `va` null); chi `resta` si riattacca a dov'era lui. Se un pezzo non passa, si torna indietro. */
-async function sposta(cosa: 'eventi' | 'agenda', id: string, va: string | null, resta: { cosa: string; id: string; anche: string[] }[]) {
-  const r = riga(cosa, id), dopo = { origine_id: va, anche_da: va === null ? [] : ((r?.anche_da as string[]) ?? []).filter((x) => x !== va), percorso_id: null, ...(cosa === 'eventi' ? { percorso_suo: false } : { percorso_nome: '' }) };
-  const CAMPI = ['origine_id', 'anche_da', 'percorso_id', ...(cosa === 'eventi' ? ['percorso_suo'] : ['percorso_nome'])];
-  const vecchia = (r?.origine_id ?? null) as string | null, fatti: typeof resta = [];
-  const indietro = async () => { for (const x of [...fatti].reverse()) await base.modifica(x.cosa, x.id, { origine_id: id, anche_da: x.anche }); };
-  try {
-    for (const x of resta) { await base.modifica(x.cosa, x.id, { origine_id: vecchia, anche_da: x.anche.filter((y) => y !== vecchia) }); fatti.push(x); }
-    await base.modifica(cosa, id, dopo);
-  } catch (e) { await indietro().catch(() => undefined); throw e; }
-  if (r) registraAnnulla(`«${nome(cosa, id)}» ${va === null ? 'sta da solo' : 'spostato'}`, `${cosa}/${id}`, async () => { await base.modifica(cosa, id, com(r, CAMPI)); await indietro(); });
+/** I fili fra esami e visite (legami.ts): tutti o nessuno, con un solo «Annulla». */
+async function legami(l: Pezzo[], tit: string) {
+  const fatti: Pezzo[] = [], indietro = async () => { for (const p of [...fatti].reverse()) await base.modifica(p.cosa, p.id, p.prima); };
+  try { for (const p of l) { await base.modifica(p.cosa, p.id, p.corpo); fatti.push(p); } } catch (e) { await indietro().catch(() => undefined); throw e; }
+  if (l.length) registraAnnulla(tit, `legami/${l[0]!.id}`, indietro);
 }
 
 export const azioni = {
   ...base,
-  sposta,
+  legami,
   fatto: conAnnulla(base.fatto, (id) => [`Segnato fatto «${nome('agenda', id)}»`, `agenda/${id}`, async () => {
     const ev = (datiOra()?.agenda.find((x) => x.id === id))?.evento_id;
     return ev ? base.daFare(ev) : base.riapri(id);

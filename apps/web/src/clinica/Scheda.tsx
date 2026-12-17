@@ -19,8 +19,8 @@ export const nodoImpegno = (x: Impegno, c: Comuni): Nodo => ({ k: x.id, t: x.tit
 export const nodoCura = (f: Farmaco, c: Comuni): Nodo => ({ k: f.id, t: f.nome, s: f.sospeso ? 'sospesa' : [f.dose, f.freq].filter(Boolean).join(' · ') || 'in corso', ico: '💊', col: 'var(--terapia)', vai: () => c.vai('farmaco', f.id) });
 
 /** Dove sta: da dove nasce, lei, cosa ne nasce. Ogni fermata si apre; «cambia» è sempre nello stesso posto. */
-export function DoveSta({ perc, prima, qui, dopo, cambia, vuoto }: {
-  perc: { nome: string; apri: () => void } | null; prima: Nodo[]; qui: { t: string; s: string; ico: string; col: string; futuro?: boolean }; dopo: Nodo[]; cambia: (() => void) | null;
+export function DoveSta({ perc, prima, qui, dopo, cambia, vuoto, etiCambia }: {
+  perc: { nome: string; apri: () => void } | null; prima: Nodo[]; qui: { t: string; s: string; ico: string; col: string; futuro?: boolean }; dopo: Nodo[]; cambia: (() => void) | null; /** per un esame: «chi l'ha chiesto, chi l'ha guardato» */ etiCambia?: string | undefined;
   /** cosa dire quando non nasce da niente */
   vuoto: string;
 }) {
@@ -32,7 +32,7 @@ export function DoveSta({ perc, prima, qui, dopo, cambia, vuoto }: {
     fermate={[...prima.slice(0, 3).map((n) => f(n, 0)), { k: 'questa', ...qui, liv, stato: 'questa' as const }, ...dopo.slice(0, MAX).map((n) => f(n, (liv + 1) as 1 | 2, true))]}
     apri={(k) => tutte.find((n) => n.k === k)?.vai()}
     piede={<>{tagliati > 0 && perc && <button type="button" className="tf-link" onClick={perc.apri}>altre {tagliati} nate qui ›</button>}
-      <span>{prima.length ? '' : vuoto}</span>{cambia && <button type="button" className="tf-link" onClick={cambia}>{prima.length ? 'cambia da dove nasce' : '＋ da dove nasce'}</button>}</>} />;
+      <span>{prima.length ? '' : vuoto}</span>{cambia && <button type="button" className="tf-link" onClick={cambia}>{etiCambia ?? (prima.length ? 'cambia da dove nasce' : '＋ da dove nasce')}</button>}</>} />;
 }
 
 /** In fondo a ogni scheda: cambiare, e la domanda che conta per quella cosa. */

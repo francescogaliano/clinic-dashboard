@@ -4,6 +4,7 @@
  * «nasce da», più gli impegni prescritti, le condizioni emerse e le terapie
  * avviate. Protetto dai giri (A nasce da B che nasce da A) e dalla profondita'.
  */
+import { guardatoDa, ospite } from './legami';
 import { staSotto } from './racconto';
 import { PassoEsito, esitoAtteso } from './Esito';
 import { statoDi } from './Cammino';
@@ -57,13 +58,13 @@ export function albero(d: Dati, radice: Evento): Nodo {
   const qui = new Map<string, Nodo>();
   const giro = (n: Nodo) => { if (n.tipo === 'evento') qui.set(n.ev.id, n); if (n.tipo === 'impegno') qui.set('s' + n.s.id, n); n.figli.forEach(giro); };
   giro(r);
-  const attacca = (anche: string[], nuovo: Nodo) => {
-    const ancore = anche.map((id) => qui.get(id)).filter((n): n is Extract<Nodo, { tipo: 'evento' }> => n?.tipo === 'evento')
+  const attacca = (anche: string[], nuovo: Nodo, id: string) => {
+    const ancore = (anche.some((x) => qui.has(x)) ? anche : guardatoDa(d, id)).map((id) => qui.get(id)).filter((n): n is Extract<Nodo, { tipo: 'evento' }> => n?.tipo === 'evento')
       .sort((a, b) => (a.ev.data < b.ev.data ? 1 : -1));
     ancore[0]?.figli.push(nuovo);
   };
-  for (const e of d.eventi) if (!qui.has(e.id) && e.anche_da.some((id) => qui.has(id))) attacca(e.anche_da, { k: 'o' + e.id, tipo: 'evento', ev: e, figli: [], ospite: true });
-  for (const x of d.agenda) if (!x.fatto && !x.evento_id && !qui.has('s' + x.id) && x.anche_da.some((id) => qui.has(id))) attacca(x.anche_da, { k: 'os' + x.id, tipo: 'impegno', s: x, figli: [], ospite: true });
+  for (const e of d.eventi) if (!qui.has(e.id) && ospite(e, qui, d)) attacca(e.anche_da, { k: 'o' + e.id, tipo: 'evento', ev: e, figli: [], ospite: true }, e.id);
+  for (const x of d.agenda) if (!x.fatto && !x.evento_id && !qui.has('s' + x.id) && ospite(x, qui, d)) attacca(x.anche_da, { k: 'os' + x.id, tipo: 'impegno', s: x, figli: [], ospite: true }, x.id);
   return r;
 }
 

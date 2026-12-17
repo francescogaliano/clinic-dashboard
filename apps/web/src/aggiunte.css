@@ -3145,3 +3145,52 @@ button.dc-r{cursor:pointer}
 .ml-oggi::after{content:"oggi"; position:absolute; top:-16px; left:0; transform:translateX(-50%); font:500 10px 'JetBrains Mono', ui-monospace, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--visita)}
 .ml-esito{position:absolute; z-index:1; transform:translate(1px, -19px); width:18px; height:18px; display:flex; align-items:center; justify-content:center; border-radius:50%; border:1.5px dashed #E9B949; background:var(--paper); font-size:9px; font-weight:400; pointer-events:none}
 @media (prefers-reduced-motion: reduce){ .ml-rete > i.ora{animation:none} }
+
+/* ---- 17/12/2026 · i fili fra esami e visite (canvas LG) */
+.ml-due{position:absolute; z-index:1; transform:translate(1px, 1px); width:15px; height:15px; display:flex; align-items:center; justify-content:center; border-radius:50%; background:var(--visita); color:var(--paper); font-size:9.5px; font-weight:700; pointer-events:none}
+.ml-fumetto{flex-wrap:wrap}
+.ml-f-fili{flex-basis:100%; display:flex; flex-direction:column; gap:3px; font-size:13.5px; line-height:1.35; color:var(--ink)}
+.ml-f-fili small{color:var(--ink-3); font-size:12.5px; margin-right:3px}
+.ml-f-forse{flex-basis:100%; display:flex; align-items:center; gap:10px; padding:9px 11px; border-radius:11px; border:1px solid #E9B949; background:color-mix(in srgb, #E9B949 12%, var(--panel)); font-size:13.5px; line-height:1.35; box-sizing:border-box}
+.ml-f-forse > span{flex:1}
+.ml-f-forse button{flex:none; min-height:40px; padding:0 14px; border:0; border-radius:10px; background:#E9B949; color:#141817; font:inherit; font-weight:700; cursor:pointer}
+.lg-rete{margin:0 4px}
+.lg-rete > i.io{width:28px; height:28px; border:3px solid #E9B949; background:var(--paper); box-shadow:0 0 0 3px var(--paper), 0 0 0 7px color-mix(in srgb, #E9B949 35%, transparent)}
+.lg-rete > i.on{box-shadow:0 0 0 3px var(--paper), 0 0 0 5px #E9B949}
+.lg-rete > i.fuori{opacity:.4; cursor:default}
+.lg-c{padding:0 12px 14px; display:flex; flex-direction:column; gap:10px}
+.lg-qui{display:flex; align-items:center; gap:10px; margin:0; padding:10px 12px; border-radius:12px; border:1.5px solid #E9B949; background:color-mix(in srgb, #E9B949 10%, var(--panel)); font-size:15px}
+.lg-qui b{flex:1}
+.lg-qui small{color:var(--ink-2); font-size:13px}
+
+/* ---- 17/12/2026 · collega, sposta o stacca: un percorso solo, con lo schema prima · questo · dopo (canvas CL) */
+.cl-fisso{position:sticky; top:74px; z-index:2; margin:0 -4px; padding:4px 4px 8px; background:var(--paper)}
+.cl-s{border:1px solid var(--line); border-radius:16px; background:var(--panel); padding:8px 8px 6px}
+.cl-eti{margin:0 4px 4px; font-size:13px; font-weight:650; color:var(--ink)}
+.cl-g{display:grid; grid-template-columns:minmax(0,1fr) 84px minmax(0,1fr)}
+.cl-g em{display:block; font-style:normal; font-size:11px; letter-spacing:.07em; text-transform:uppercase; font-weight:650; color:var(--ink-3); text-align:center; padding:5px 0 2px}
+.cl-l{display:block; min-width:0; padding:0; border:0; border-radius:12px; background:none; color:var(--ink); font:inherit; text-align:left}
+button.cl-l{cursor:pointer}
+.cl-l.on{background:color-mix(in srgb, #E9B949 15%, transparent)}
+.cl-l.on em{color:var(--ink)}
+.cl-col{position:relative; display:block}
+.cl-n{position:absolute; left:6px; right:0; transform:translateY(-50%); display:flex; align-items:center; gap:7px}
+.cl-l.dopo .cl-n{left:0; right:6px; flex-direction:row-reverse}
+.cl-n b{flex:1; min-width:0; font-size:12.5px; font-weight:600; line-height:1.2; text-align:right; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+.cl-l.dopo .cl-n b{text-align:left}
+.cl-n i{flex:none; width:28px; height:28px; box-sizing:border-box; border-radius:50%; border:2.5px solid var(--s, var(--ink-3)); background:color-mix(in srgb, var(--s, var(--ink-3)) 16%, var(--paper)); display:flex; align-items:center; justify-content:center; font-style:normal; font-size:13px; line-height:1}
+.cl-n i.v, .cl-n.vuoto i{border-style:dashed; background:var(--paper)}
+.cl-n.vuoto b{font-weight:450; color:var(--ink-2)}
+.cl-l.on .cl-n.vuoto i{border-color:#E9B949; font-weight:700}
+.cl-n.via b{text-decoration:line-through; color:var(--ink-3); font-weight:450}
+.cl-n.via i{border-style:dashed; background:none}
+.cl-m > span{position:relative; display:block}
+.cl-m svg{position:absolute; inset:0}
+.cl-m path{fill:none; stroke:var(--s); stroke-width:3}
+.cl-m path.f{stroke-dasharray:6 5}
+.cl-m path.no{stroke-width:2; stroke-dasharray:2 6; opacity:.55}
+.cl-m span > i{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:38px; height:38px; box-sizing:border-box; border-radius:50%; border:3px solid #E9B949; background:var(--paper); display:flex; align-items:center; justify-content:center; font-style:normal; font-size:17px; line-height:1}
+.cl-d h3{margin:2px 2px 2px; font-family:inherit; font-size:19px; font-weight:680; line-height:1.2}
+.cl-d p{margin:0 2px; font-size:13.5px; line-height:1.4; color:var(--ink-2)}
+.lg-rete > i.si{box-shadow:0 0 0 3px var(--paper), 0 0 0 4.5px color-mix(in srgb, var(--ink) 34%, transparent)}
+.lg-rete > i.era{border-style:dashed; background:var(--paper); box-shadow:0 0 0 3px var(--paper), 0 0 0 4.5px color-mix(in srgb, #E9B949 60%, transparent)}

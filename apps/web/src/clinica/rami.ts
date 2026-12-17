@@ -88,6 +88,10 @@ function griglia(tutti: Nodo[], maxRighe: number, primo?: string): Griglia {
       if (c > col.get(n.id)!) { col.set(n.id, c); cambia = true; }
     }
   }
+  /* un esame chiesto altrove e guardato qui non ha un inizio: sta subito prima di chi l'ha guardato */
+  for (const n of nodi) if (!n.linea && !n.da.length && n.a.length && !nodi.some((x) => x.da.includes(n.id))) {
+    const c = Math.min(...n.a.map((x) => col.get(x)!)) - 1; col.set(n.id, Math.max(col.get(n.id)!, n.futuro ? c : Math.min(c, maxFattoDi())));
+  }
   const per = new Map(nodi.map((n) => [n.id, n])), arrivo = (n: Nodo) => Math.max(col.get(n.id)!, ...n.a.map((x) => col.get(x)!));
   const padre = (n: Nodo) => [...n.da].sort((a, b) => col.get(b)! - col.get(a)!)[0] ?? null;
   const utile = (n: Nodo) => (n.a.length ? arrivo(n) : 99);

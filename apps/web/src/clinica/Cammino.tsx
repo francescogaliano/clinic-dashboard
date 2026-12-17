@@ -22,6 +22,7 @@ import { azioni, type Dati } from './dati';
 import { Percorsi, albero, nomeDi, percorsi, percorsoDi, tutti, coloreDi, type Percorso } from './Percorsi';
 import { passoBreve } from './Agenda';
 import { disponi, dividi, servePer, type PassoR } from './rami';
+import { eEsame, eTappa, forseGuardato, guardatoDa, ospite, pezzi, vieneDa } from './legami';
 import { staSotto } from './racconto';
 import { etichetta, prossimaMossa } from './Passaggi';
 import { Binario } from './Binario';
@@ -35,13 +36,13 @@ import { Data, FoglioBasso } from './Telefono';
  */
 export function passiDi(p: Percorso, d: Dati): { eventi: Evento[]; aperti: Impegno[] } {
   const dentro = new Set(p.membri.map((m) => m.ev.id));
-  const ospiti = d.eventi.filter((e) => !dentro.has(e.id) && e.anche_da.some((x) => dentro.has(x)));
-  const eventi = [...p.membri.map((m) => m.ev), ...ospiti].sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : 0));
   const nelTronco = tutti(albero(d, p.radice)).flatMap((n) => (n.tipo === 'impegno' ? [n.s] : []))
     .filter((s, i, a) => !s.fatto && a.findIndex((x) => x.id === s.id) === i)
     .sort((a, b) => ((a.data ?? a.entro ?? '9999') < (b.data ?? b.entro ?? '9999') ? -1 : 1));
+  const qui = new Set([...dentro, ...nelTronco.map((s) => s.id)]), ospiti = d.eventi.filter((e) => !dentro.has(e.id) && ospite(e, qui, d));
+  const eventi = [...p.membri.map((m) => m.ev), ...ospiti].sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : 0));
   // anche gli impegni aperti che nascono «anche» da un passo di qui (un controllo chiesto da due medici)
-  const ospitiImp = d.agenda.filter((x) => !x.fatto && !nelTronco.some((y) => y.id === x.id) && x.anche_da.some((o) => dentro.has(o)));
+  const ospitiImp = d.agenda.filter((x) => !x.fatto && !nelTronco.some((y) => y.id === x.id) && ospite(x, qui, d));
   const aperti = [...nelTronco, ...ospitiImp].sort((a, b) => ((a.data ?? a.entro ?? '9999') < (b.data ?? b.entro ?? '9999') ? -1 : 1));
   return { eventi, aperti };
 }
@@ -87,6 +88,31 @@ export function gruppoDi(p: Percorso, d: Dati): { g: Gruppo; mesi: number } {
   return mesi >= MESI_FERMO ? { g: 'fermo', mesi } : { g: 'corso', mesi };
 }
 
+/** I passi di un percorso come li vuole rami.ts: chi è una tappa, da dove viene ognuno, cosa è ancora da fare. */
+function nodiDi(p: Percorso, d: Dati) {
+  const { eventi, aperti } = passiDi(p, d), oggi = oggiIso(), perEv = new Map(d.eventi.map((e) => [e.id, e]));
+  const passo = new Map<string, Evento | Impegno>([...eventi, ...aperti].map((x) => [x.id, x])), futuri = new Set(aperti.map((x) => x.id)), errati = new Set(eventi.filter((e) => e.data > oggi).map((e) => e.id));
+  const nodi: PassoR[] = [...eventi, ...aperti].map((x) => ({ id: x.id, su: staSotto(x, perEv), anche: vieneDa(d, x).filter((k) => passo.has(k)), data: x.data ?? (x as Impegno).entro ?? '9999', futuro: futuri.has(x.id) || errati.has(x.id), tappa: eTappa(x), area: x.aree[0] }));
+  return { nodi, passo, futuri, errati };
+}
+/** Un esame in comune con un altro percorso: chiesto o guardato anche da una visita che qui non c'è. */
+const condiviso = (x: Evento | Impegno, passo: Map<string, unknown>, d: Dati) => !eTappa(x) && [...vieneDa(d, x), ...guardatoDa(d, x.id)].some((k) => !passo.has(k));
+const iconaPasso = (x: Evento | Impegno, c: Comuni) => ('modalita' in x && x.modalita && ICONE_MODALITA[x.modalita as keyof typeof ICONE_MODALITA]) || (x.aree[0] ? c.aree.icona(x.aree[0]) : TIPI_EVENTO[x.tipo]?.icona ?? '•');
+
+/** Il disegno di un percorso per scegliere i collegamenti di `qui`: le fermate accese sono legate a lui, toccandole si lega e si slega. */
+export function DisegnoLegami({ p, c, qui, accese, era, si: buone, tocca }: { p: Percorso; c: Comuni; qui: string; accese: string[]; /** collegate prima, adesso tolte */ era?: string[]; /** quali si possono toccare */ si?: Set<string>; tocca?: (id: string) => void }) {
+  const { nodi, passo, futuri } = nodiDi(p, c.d), rete = useRef<HTMLSpanElement | null>(null), largo = useLargo(rete);
+  const dis = disponi(dividi(nodi), largo, { primo: qui, piu: false, aperto: true });
+  return <span className="ml-rete lg-rete" ref={rete} style={{ height: dis.h, ['--c' as string]: coloreDi(p, c) }}>
+    <svg className="ml-binari" width={dis.w} height={dis.h} viewBox={`0 0 ${dis.w} ${dis.h}`} aria-hidden="true">{dis.tratti.map((t) => <path key={t.k} className={`${t.f ? 'f' : ''}${t.tenue ? ' tenue' : ''}`} d={t.d} />)}</svg>
+    <span className="ml-oggi" style={{ left: dis.oggi }} />
+    {dis.prima > 0 && <em className="ml-n" style={{ left: 18, top: dis.riga }}>…{dis.prima}</em>}
+    {dis.posti.map((q) => { const x = passo.get(q.id); if (!x) return null; const si = Boolean(tocca && buone?.has(x.id)), on = accese.includes(x.id);
+      return <i key={q.id} className={`${futuri.has(x.id) ? 'v' : ''}${x.id === qui ? ' io' : on ? ' on' : era?.includes(x.id) ? ' era' : si ? ' si' : tocca ? ' fuori' : ''}`} style={{ left: q.x, top: q.y, ['--s' as string]: TIPI_EVENTO[x.tipo]?.colore }}
+        {...(si ? { role: 'checkbox', tabIndex: 0, 'aria-checked': on, 'aria-label': x.tit, onClick: () => tocca!(x.id) } : { 'aria-hidden': true })}>{iconaPasso(x, c)}</i>; })}
+  </span>;
+}
+
 /**
  * La linea di un percorso, in orizzontale: i passi fatti (pallini pieni, colore del tipo), «oggi»
  * (tratteggio), il prossimo passo (cerchio giallo, rosso se in ritardo) e quelli dopo (vuoti).
@@ -115,12 +141,7 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
   const giusti = eventi.filter((e) => e.data <= oggi);
   /* 16/12/2026 (canvas SC1–SC12): una metropolitana. Sulla linea le visite; sotto gli esami, che scendono da chi li ha chiesti e
      risalgono in chi li ha guardati. Chi sta dove lo decide rami.ts, qui si disegna e basta */
-  const passo = new Map<string, Evento | Impegno>([...eventi, ...aperti].map((x) => [x.id, x])), futuri = new Set(aperti.map((x) => x.id)), errati = new Set(sbagliati.map((e) => e.id));
-  const preparano = (id: string) => d.agenda.filter((a) => servePer(a).includes(id)).flatMap((a) => (a.fatto ? (a.evento_id ? [a.evento_id] : []) : [a.id])).filter((k) => passo.has(k));
-  const perEv = new Map(d.eventi.map((e) => [e.id, e]));
-  const tappa = (x: Evento | Impegno) => ['visita', 'sentito', 'pronto_soccorso', 'ricovero', 'intervento'].includes(x.genere) || (!x.genere && (x.tipo === 'visita' || x.tipo === 'sentire'));
-  const nodi: PassoR[] = [...eventi.map((e) => ({ id: e.id, su: staSotto(e, perEv), anche: e.anche_da, data: e.data, futuro: errati.has(e.id), tappa: tappa(e), area: e.aree[0] })),
-    ...aperti.map((x) => ({ id: x.id, su: staSotto(x, perEv), anche: [...new Set([...x.anche_da, ...preparano(x.id)])], data: x.data ?? x.entro ?? '9999', futuro: true, tappa: tappa(x), area: x.aree[0] }))];
+  const { nodi, passo, futuri, errati } = nodiDi(p, d);
   const puoAggiungere = c.puoScrivere && !spento && scelto === undefined;
   const rete = useRef<HTMLSpanElement | null>(null), largo = useLargo(rete), [tuttiRami, setTuttiRami] = useState(false);
   const chiaveNodi = JSON.stringify([nodi, largo, tuttiRami, puoAggiungere, prossimo?.id]);
@@ -183,6 +204,7 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
           if (q.altri) return <button key={q.id} type="button" className="ml-gr" style={dove} aria-label={`Mostra altri ${q.altri.length} passi`} onClick={(e) => { e.stopPropagation(); setTuttiRami(true); }}>+{q.altri.length}</button>;
           const x = passo.get(q.id)!, imp = futuri.has(q.id), att = !imp && !errati.has(q.id) && esitoAtteso(x as Evento, d);
           return <Fragment key={q.id}>{fermata(q.id, x, errati.has(q.id) ? 'rit' : !imp ? '' : q.id === prossimo?.id ? (tardi ? 'ora rit' : 'ora') : 'v', imp, dove)}
+            {condiviso(x, passo, d) && <b className="ml-due" style={dove} title="In comune con un altro percorso" aria-label="in comune con un altro percorso">⇄</b>}
             {att && <b className="ml-esito" style={dove} title="Esito da ricevere" aria-label="esito da ricevere">📄</b>}</Fragment>; })}
         {dis.dopo > 0 && <em className="ml-n" style={{ left: dis.w - (puoAggiungere ? 50 : 16), top: dis.riga }}>+{dis.dopo}</em>}
         {puoAggiungere && <button type="button" className="ml-piu" style={{ left: dis.w - 27, top: dis.riga }} aria-label="Aggiungi un passo in fondo alla linea"
@@ -197,10 +219,14 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
             <span className="ml-f-ico" aria-hidden="true">{ico(x as Evento)}</span>
             <span className="ml-f-t"><b>{x.tit || t.eti}</b><small>{t.eti} · {quandoF}{(x as Evento).dove ? ` · ${(x as Evento).dove}` : ''}</small></span>
             <button type="button" className="tf-link" onClick={(e) => { e.stopPropagation(); setFumetto(null); c.vai(fumetto.futuro ? 'agenda' : 'storia', x.id); }}>apri ›</button>
+            {/* 17/12/2026 (canvas LG): di un esame si legge chi l'ha chiesto e chi l'ha guardato; se qui non l'ha guardato nessuno, la proposta */}
+            {!eTappa(x) && eEsame(x) && (() => { const nomi = (l: string[]) => l.map((k) => `«${(d.eventi.find((y) => y.id === k) ?? d.agenda.find((y) => y.id === k))?.tit ?? ''}»`).join(' e '), da = vieneDa(d, x), a = guardatoDa(d, x.id);
+              const forse = puoAggiungere && !fumetto.futuro && !esitoAtteso(x as Evento, d) ? forseGuardato(d, x as Evento, [...passo.values()]) : null;
+              return <><span className="ml-f-fili"><span><small>{fumetto.futuro ? 'lo chiede' : 'chiesto da'}</small> {da.length ? nomi(da) : 'non si sa'}</span><span><small>{fumetto.futuro ? 'serve a' : 'guardato da'}</small> {a.length ? nomi(a) : 'nessuno, per ora'}</span></span>
+                {forse && <span className="ml-f-forse"><span>L’ha guardato «{forse.tit}»{forse.data ? ` ${delEv(forse as Evento)}` : ''}?</span><button type="button" onClick={(e) => { e.stopPropagation(); setFumetto(null); void c.esegui(azioni.legami(pezzi(d, [{ da: x.id, a: forse.id }], []), `«${x.tit}» collegato`)); }}>Sì, collega</button></span>}</>; })()}
+            {puoAggiungere && <button type="button" className="ml-f-dopo" onClick={(e) => { e.stopPropagation(); setFumetto(null); c.modifica('collega', `${fumetto.futuro ? 's' : 'e'}:${x.id}:${p.radice.id}`); }}>🔗 collega, sposta o stacca ›</button>}
             {/* PI1: da una fermata già fatta si aggiunge un passo, anche in mezzo alla linea */}
             {puoAggiungere && !fumetto.futuro && <button type="button" className="ml-f-dopo" onClick={(e) => { e.stopPropagation(); setFumetto(null); c.nuovo(`racconta:${x.id}`); }}>＋ un passo dopo questo ›</button>}
-            {/* BR3: spostare si comincia da qui, guardando la linea */}
-            {puoAggiungere && <button type="button" className="ml-f-dopo" onClick={(e) => { e.stopPropagation(); setFumetto(null); c.modifica('sposta', `${fumetto.futuro ? 's' : 'e'}:${x.id}`); }}>↪ sposta o stacca ›</button>}
           </span>
         );
       })()}

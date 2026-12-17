@@ -207,7 +207,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
       <DoveSta perc={p ? { nome: nomeDi(p, d), apri: () => vai('percorso', p.radice.id) } : null} prima={nasceDa.map((x) => nodoEvento(x, c))}
         qui={{ t: s.tit, s: s.data ? cortoEv(s) : s.fatto ? 'fatto' : daFare(s), ico: t.icona, col: t.colore, futuro: !s.fatto }} vuoto="non nasce da nessun passo"
         dopo={[...(ev ? [{ ...nodoEvento(ev, c), nato: false, s: `${maiusc(parole(s.tipo).reg)} · ${cortoEv(ev)}` }] : []), ...prima.map((x) => ({ ...nodoImpegno(x, c), nato: false, s: `da fare prima · ${nodoImpegno(x, c).s}` })), ...serve.map((x) => ({ ...nodoImpegno(x, c), nato: false, s: `questo serve per lei · ${nodoImpegno(x, c).s}` }))]}
-        cambia={puoScrivere ? () => modifica(s.fatto ? 'agenda:nasce' : 'sposta', s.fatto ? s.id : `s:${s.id}`) : null} />
+        cambia={puoScrivere ? () => modifica(s.fatto ? 'agenda:nasce' : 'collega', s.fatto ? s.id : `s:${s.id}`) : null} />
       {legati && <Parte ico="🔗" tit="Collegato a" col="var(--nota)"><CollegatoA x={{ tipo: 'impegno', id: s.id }} c={c} soloElenco /></Parte>}
 
       {!s.fatto && <LaCartellina s={s} c={c} />}
@@ -244,7 +244,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
         <section className="im-sez"><h3>Correggi</h3>
           {!s.fatto && <Riga ico="📅" tit="Quando" sotto={s.data ? [cortoEv(s), s.ora && `ore ${s.ora}`].filter(Boolean).join(' · ') : s.entro ? `entro il ${corto(s.entro)}` : 'non ancora prenotato'} onClick={() => prenota()} />}
           <Riga ico="📍" tit="Chi e dove" sotto={[medico?.nome || s.chi, s.dove, telefono].filter(Boolean).join(' · ') || 'non scritto'} onClick={() => modifica('agenda:dove', s.id)} />
-          <Riga ico="↪" tit="Da dove nasce" sotto={nasceDa.length ? nasceDa.map((x) => `${x.tit || TIPI_EVENTO[x.tipo]?.eti}, ${cortoEv(x)}`).join(' + ') : 'da nessun passo'} onClick={() => modifica(s.fatto ? 'agenda:nasce' : 'sposta', s.fatto ? s.id : `s:${s.id}`)} />
+          <Riga ico="↪" tit="Da dove nasce" sotto={nasceDa.length ? nasceDa.map((x) => `${x.tit || TIPI_EVENTO[x.tipo]?.eti}, ${cortoEv(x)}`).join(' + ') : 'da nessun passo'} onClick={() => modifica(s.fatto ? 'agenda:nasce' : 'collega', s.fatto ? s.id : `s:${s.id}`)} />
           {!s.fatto && <Riga ico="⇥" tit="Va fatta prima di" sotto={serve.length ? serve.map((x) => x.tit).join(' + ') : 'nessun’altra cosa in agenda'} onClick={() => modifica('agenda:per', s.id)} />}
           <Riga ico="🏷" tit="Nome e tipo" sotto={`${s.tit} · ${t.eti}`} onClick={() => modifica('agenda:cosa', s.id)} />
           <Riga ico="🎒" tit="Prepararsi" sotto="cosa portare, domande, preparazione, chi accompagna, perché e costo" onClick={() => preparati()} />
