@@ -3,20 +3,17 @@
  * con le loro persone e chi ne fa parte, inviti, richieste d'aiuto, il tuo account,
  * privacy e consensi. Stessa identità dell'accesso (Fraunces, Inter, corallo-rosa).
  *
- * Il modello: un gruppo (nel codice «spazio») contiene una o più persone seguite
- * e i suoi membri le vedono tutte. Un utente può stare in più gruppi: la famiglia
- * d'origine, la propria, un amico. Può seguire anche se stesso («sono io»).
- * A vista: «responsabile» (titolare), «aiuta» (caregiver), «guarda» (lettore).
+ * Il modello (0049): una famiglia è un'etichetta che dice chi c'è; ogni scheda ha la sua lista di chi la vede
+ * (ChiVede.tsx). La riga di una persona apre la scheda; chi la vede si apre solo dal suo pulsante.
  */
 import { scegliTema, temaScelto, type Tema } from '../tema';
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import {
-  SCELTE_INVITATO, scelteRelazione, tuo, type Consenso, type PasskeyMia, type Famiglia, type Io, type PersonaSeguita, type Ruolo, type Sesso,
-} from '@quadro/shared';
+import { tuo, type Consenso, type Famiglia, type Io, type PasskeyMia, type PersonaSeguita } from '@quadro/shared';
 import { api, chiama, messaggio, post } from '../api';
 import { z } from 'zod';
 import { ModuloPersona } from '../accesso/Persona';
-import { Conferma } from './Conferma';
+import { Conferma, chiedi } from './Conferma';
+import { AccettaRichiesta, ChiVede, Invita, SchedaMia, chiLaVede, nomeDiChi, tinta } from './ChiVede';
 import { ProvaInventata, togliFamigliaProva } from './FamigliaProva';
 import * as passkey from '../accesso/passkey';
 import '../accesso/accesso.css';
@@ -25,13 +22,8 @@ import { anni, corto, giornoDi } from './comuni';
 import { PermessoScheda } from './Permesso';
 import { ScaricaDati } from './Scarica';
 import { ChiHaVisto } from './ChiHaVisto';
-import { CancellaAccount, ConfermaFoglio, RichiesteGestione, type Prova } from './Decisioni';
+import { CancellaAccount, RichiesteGestione } from './Decisioni';
 
-export const RUOLI: Record<Ruolo, { nome: string; ico: string; cosa: string }> = {
-  titolare: { nome: 'Responsabile', ico: '★', cosa: 'gestisce tutto: invita, toglie, cambia i ruoli, chiede di eliminare le persone (con la conferma di un altro responsabile, se c’è)' },
-  caregiver: { nome: 'Aiuta', ico: '✎', cosa: 'aggiunge referti e valori, segna le medicine, aggiorna l\'agenda. Non invita e non cancella le persone' },
-  lettore: { nome: 'Guarda', ico: '👁', cosa: 'vede tutto, non cambia niente: per un medico o chi vuole solo stare informato' },
-};
 /* nome intero nella colonna dello schermo largo, nome corto nella barra in basso del telefono */
 const SEZIONI = [
   ['famiglie', '👥', 'Famiglie e persone', 'Famiglie'],
@@ -40,7 +32,7 @@ const SEZIONI = [
   ['account', '👤', 'Il tuo account', 'Account'],
   ['privacy', '🔒', 'Privacy e consensi', 'Privacy'],
 ] as const;
-export type SezioneGestione = string;   // 'famiglie' | 'inviti' | 'invita:<spazio>' | 'nuova-persona[:<spazio>]' | 'nuovo-gruppo' | …
+export type SezioneGestione = string;   // 'famiglie' | 'inviti' | 'invita:<famiglia>[:<persona>[:lei]]' | 'nuova-persona[:<famiglia>]' | 'chi-vede:<persona>[:<utente>]' | 'nuovo-gruppo' | …
 
 type Props = {
   io: Io; sezione: SezioneGestione; cambia: (s: SezioneGestione) => void; chiudi: () => void;
@@ -48,7 +40,6 @@ type Props = {
   ricaricaSeguite: () => Promise<void>; esci: () => void; apriScheda: (personaId: string) => void; ioCambiato: (io: Io) => void;
 };
 
-const chi = (m: { nome: string; email: string }) => m.nome || m.email.split('@')[0]!;
 const nomeDi = (p: { nome: string; cognome: string }) => `${p.nome} ${p.cognome}`.trim();
 const giorni = (iso: string) => Math.max(0, Math.ceil((Date.parse(iso) - Date.now()) / 86400000));
 
@@ -71,28 +62,31 @@ export function Gestione(p: Props) {
   };
   useEffect(() => { window.scrollTo({ top: 0 }); }, [p.sezione]);
 
-  const [sez, arg] = p.sezione.split(':') as [string, string | undefined];
+  const [sez, arg, arg2, arg3] = p.sezione.split(':') as [string, string | undefined, string | undefined, string | undefined];
   const inviti = famiglie?.reduce((n, f) => n + f.inviti.length, 0) ?? 0;
-  const richieste = famiglie?.reduce((n, f) => n + f.richieste.length, 0) ?? 0;
+  const richieste = famiglie?.reduce((n, f) => n + f.persone.reduce((k, x) => k + x.richieste.length, 0), 0) ?? 0;
   const conti: Record<string, number> = { inviti, richieste };
-  const attiva = sez === 'permesso' || sez === 'registro' ? 'privacy' : sez === 'invita' ? 'inviti' : sez === 'nuova-persona' || sez === 'nuovo-gruppo' ? 'famiglie' : sez;
+  const attiva = sez === 'permesso' || sez === 'registro' ? 'privacy' : sez === 'accetta' ? 'richieste' : sez === 'scheda-mia' ? 'account' : sez === 'invita' && !arg2 ? 'inviti' : ['invita', 'nuova-persona', 'nuovo-gruppo', 'chi-vede'].includes(sez) ? 'famiglie' : sez;
   const c: Comune = { ...p, famiglie: (famiglie ?? []).filter((f) => !f.prova), esegui, fatto, setErrore };
 
   let corpo: ReactNode;
   if (!famiglie) corpo = <p className="acc-sub">{errore ? '' : 'Carico…'}</p>;
   else if (sez === 'famiglie') corpo = <Famiglie c={c} />;
   else if (sez === 'inviti') corpo = <Inviti c={c} />;
-  else if (sez === 'invita') corpo = <Invita c={c} spazio={arg} email={decodeURIComponent(p.sezione.split(':')[2] ?? '')} />;
+  else if (sez === 'chi-vede') corpo = <><Famiglie c={c} /><ChiVede key={p.sezione} c={c} id={arg ?? ''} sotto={arg2} apriScheda={c.apriScheda} /></>;
+  else if (sez === 'invita') corpo = <>{arg2 ? <Famiglie c={c} /> : <Inviti c={c} />}<Invita c={c} famiglia={arg} scheda={arg2} lei={arg3 === 'lei'} /></>;
+  else if (sez === 'accetta') corpo = <><Richieste c={c} /><AccettaRichiesta c={c} id={arg ?? ''} /></>;
+  else if (sez === 'scheda-mia') corpo = <><Account c={c} /><SchedaMia chiudi={() => p.cambia('account')} fatto={async (id) => { await fatto('La scheda è tua: decidi tu chi la vede'); p.cambia(`chi-vede:${id}`); }} /></>;
   else if (sez === 'richieste') corpo = <Richieste c={c} />;
   else if (sez === 'account') corpo = <Account c={c} />;
   else if (sez === 'privacy') corpo = <Privacy c={c} />;
   else if (sez === 'permesso') { const per = p.seguite.find((x) => x.id === arg);
     corpo = per ? <><Titolo t={`Il permesso di ${per.nome}`} indietro={() => p.cambia('privacy')} sub="La prova del consenso della persona: come l’ha dato, chi può vedere la scheda, i documenti." />
-      <PermessoScheda persona={per} io={p.io} fatto={() => fatto()} togli={() => p.cambia('famiglie')} /></> : <Privacy c={c} />; }
+      <PermessoScheda persona={per} io={p.io} fatto={() => fatto()} togli={() => p.cambia(`chi-vede:${per.id}`)} /></> : <Privacy c={c} />; }
   else if (sez === 'registro') { const per = p.seguite.find((x) => x.id === arg);
     corpo = per ? <><Titolo t={`Chi ha visto cosa · ${per.nome}`} indietro={() => p.cambia('privacy')} sub="Ogni lettura e ogni modifica della scheda, con chi e quando." /><ChiHaVisto personaId={per.id} /></> : <Privacy c={c} />; }
   else if (sez === 'nuovo-gruppo') corpo = <NuovoGruppo c={c} />;
-  else if (sez === 'nuova-persona') corpo = <NuovaPersonaPagina c={c} spazio={arg} />;
+  else if (sez === 'nuova-persona') corpo = <NuovaPersonaPagina c={c} famiglia={arg} />;
   else corpo = <Famiglie c={c} />;
 
   return (
@@ -144,14 +138,13 @@ function Bottone({ children, primario, ...r }: { children: ReactNode; primario?:
 /* ================================================================ famiglie */
 
 function Famiglie({ c }: { c: Comune }) {
-  const responsabile = c.famiglie.filter((f) => f.ruolo === 'titolare');
   return <>
-    <Titolo t="Famiglie e persone" sub="Ogni gruppo ha le sue persone e chi ne fa parte: chi è in un gruppo vede tutte le sue persone, e solo quelle. Puoi avere più gruppi: la famiglia d'origine, la tua, un amico." />
-    {c.famiglie.length === 0 && <p className="acc-sub">Nessun gruppo, per ora.</p>}
-    {c.famiglie.map((f) => <Gruppo key={f.id} c={c} f={f} altri={responsabile.filter((g) => g.id !== f.id)} />)}
+    <Titolo t="Famiglie e persone" sub="Essere in famiglia non apre nessuna scheda: ogni scheda ha la sua lista di chi la vede." />
+    {c.famiglie.length === 0 && <p className="acc-sub">Nessuna famiglia, per ora.</p>}
+    {c.famiglie.map((f) => <Gruppo key={f.id || 'fuori'} c={c} f={f} />)}
     <div className="ges-azioni">
       <Bottone primario onClick={() => c.cambia('nuova-persona')}>＋ Aggiungi una persona</Bottone>
-      <Bottone onClick={() => c.cambia('nuovo-gruppo')}>＋ Nuovo gruppo o famiglia</Bottone>
+      <Bottone onClick={() => c.cambia('nuovo-gruppo')}>＋ Nuova famiglia</Bottone>
     </div>
     <p className="ges-sez">Per provare</p>
     {c.seguite.some((x) => x.prova)
@@ -162,296 +155,138 @@ function Famiglie({ c }: { c: Comune }) {
   </>;
 }
 
-function Gruppo({ c, f, altri }: { c: Comune; f: Famiglia; altri: Famiglia[] }) {
-  const resp = f.ruolo === 'titolare';
+function Gruppo({ c, f }: { c: Comune; f: Famiglia }) {
   const [rinomina, setRinomina] = useState<string | null>(null);
-  const [aperta, setAperta] = useState<string | null>(null);
-  const titolari = f.membri.filter((m) => m.ruolo === 'titolare').length;
-  const nomePersona = (id: string) => f.persone.find((x) => x.id === id)?.nome ?? '';
-  /* 19 · blocco 2 bis: declassare o togliere un ALTRO responsabile è una richiesta (conferma, poi 7 giorni) */
-  const [chiedi, setChiedi] = useState<{ titolo: string; sotto: string; esegui: (p: Prova) => Promise<void> } | null>(null);
-  const daQuando = (m: Famiglia['membri'][number]) => m.ruolo !== 'titolare' || !m.titolare_dal ? ''
-    : Date.parse(m.titolare_dal) > Date.now() - 7 * 86400000 ? 'responsabile da meno di 7 giorni: non conferma ancora' : `responsabile dal ${corto(giornoDi(m.titolare_dal))}`;
-
   async function salvaNome(ev: FormEvent) {
     ev.preventDefault();
     if (rinomina === null) return;
-    await c.esegui(() => api.rinominaGruppo(f.id, rinomina), 'Nome del gruppo cambiato');
+    await c.esegui(() => api.rinominaFamiglia(f.id, rinomina), 'Nome cambiato');
     setRinomina(null);
   }
+  const insieme = (id: string) => f.persone.filter((x) => x.accessi.some((a) => a.utente_id === id)).map((x) => (x.di_utente === id ? 'la sua' : x.mia ? 'la tua' : `${x.nome}`));
   return (
     <section className="ges-gruppo" aria-label={f.nome}>
       <div className="ges-gtesta">
         {rinomina === null ? (
           <div>
             <h2 className="tit">{f.nome}</h2>
-            <p className="ges-meta">{RUOLI[f.ruolo].ico} {resp ? 'ne sei responsabile' : f.ruolo === 'caregiver' ? 'aiuti' : 'guardi'} · {f.persone.length === 1 ? '1 persona' : `${f.persone.length} persone`} · {f.membri.length === 1 ? 'solo tu' : `${f.membri.length} membri`}</p>
+            <p className="ges-meta">{f.id ? <>👥 {f.persone.length === 1 ? '1 scheda che vedi' : `${f.persone.length} schede che vedi`} · {f.membri.length === 1 ? 'in famiglia solo tu' : `${f.membri.length} in famiglia`}</> : 'schede che vedi, di famiglie di cui non fai parte'}</p>
           </div>
         ) : (
           <form onSubmit={salvaNome} className="ges-rinomina">
-            <label className="acc-lab" htmlFor={`rin-${f.id}`}>Nome del gruppo</label>
+            <label className="acc-lab" htmlFor={`rin-${f.id}`}>Nome della famiglia</label>
             <input id={`rin-${f.id}`} className="acc-campo" value={rinomina} onChange={(e) => setRinomina(e.target.value)} maxLength={80} required autoFocus />
             <div className="ges-azioni"><button className="ges-bt p">Salva</button><Bottone onClick={() => setRinomina(null)}>Annulla</Bottone></div>
           </form>
         )}
-        {rinomina === null && <div className="ges-azioni">
-          {resp && <Bottone onClick={() => setRinomina(f.nome)}>Rinomina</Bottone>}
-          {f.ruolo !== 'lettore' && <Bottone onClick={() => c.cambia(`nuova-persona:${f.id}`)}>＋ Persona</Bottone>}
-          {resp && <Bottone primario onClick={() => c.cambia(`invita:${f.id}`)}>Invita qualcuno</Bottone>}
+        {rinomina === null && f.id && <div className="ges-azioni">
+          <Bottone onClick={() => setRinomina(f.nome)}>Rinomina</Bottone>
+          <Bottone onClick={() => c.cambia(`nuova-persona:${f.id}`)}>＋ Persona</Bottone>
+          {f.invito_io && <Bottone primario onClick={() => c.cambia(`invita:${f.id}`)}>Invita qualcuno</Bottone>}
         </div>}
       </div>
 
       <div className="ges-righe">
-        {f.persone.length === 0 && <p className="ges-vuoto">Nessuna persona in questo gruppo.
-          {resp && <> <button type="button" className="acc-link" onClick={() => {
-            if (confirm(`Chiudere il gruppo «${f.nome}»? Chi ne fa parte non lo vedra' più e gli inviti aperti decadono.`)) void c.esegui(() => api.chiudiGruppo(f.id), 'Gruppo chiuso');
-          }}>Chiudi il gruppo</button></>}</p>}
+        {f.persone.length === 0 && <p className="ges-vuoto">Qui non vedi nessuna scheda. Se ce ne sono, chi le segue può dartene l’accesso.</p>}
         {f.persone.map((x) => {
           const eta = anni(x.nato);
-          const attuale = x.id === c.persona.id;
+          const v = chiLaVede(x, c.io.id);
           return (
             <div key={x.id} className="ges-pers">
-              <div className="ges-riga">
+              {/* la riga apre la scheda, sempre; i permessi stanno solo nel pulsante qui sotto */}
+              <button type="button" className="ges-riga ges-apre" aria-label={`Apri la scheda di ${nomeDi(x)}`} onClick={() => { c.scegli(x.id); c.chiudi(); }}>
                 <Avatar id={x.id} nome={x.nome} grande />
                 <span className="ges-t">
                   <b className="tit">{nomeDi(x)}</b>
-                  <span>{[tuo(x.relazione), eta !== null ? `${eta} anni` : '', x.nato ? `${x.sesso === 'F' ? 'nata' : 'nato'} il ${corto(x.nato)}` : ''].filter(Boolean).join(' · ') || 'chi è per te? indicalo qui sotto'}</span>
-                  {x.codice_fiscale && <span className="ges-cf">{x.codice_fiscale}</span>}
+                  <span>{[x.mia ? 'sei tu' : tuo(x.relazione), eta !== null ? `${eta} anni` : '', x.nato ? `${x.sesso === 'F' ? 'nata' : 'nato'} il ${corto(x.nato)}` : ''].filter(Boolean).join(' · ')}</span>
                   {x.sospesa && <span className="sos-riga-fam">🔒 sospesa dal {corto(x.sospesa.dal.slice(0, 10))} · segnalazione in corso</span>}
                 </span>
-                {x.sospesa ? <span className="ges-azioni ges-dx">{attuale ? <span className="ges-qui">aperto ora</span> : <Bottone onClick={() => { c.scegli(x.id); c.chiudi(); }}>Vedi</Bottone>}</span> : <span className="ges-azioni ges-dx">
-                  <Bottone aria-expanded={aperta === x.id} onClick={() => setAperta(aperta === x.id ? null : x.id)}>{aperta === x.id ? 'Chiudi' : 'Dettagli'}</Bottone>
-                  {attuale ? <span className="ges-qui">aperto ora</span> : <Bottone primario onClick={() => { c.scegli(x.id); c.chiudi(); }}>Apri</Bottone>}
-                </span>}
-              </div>
-              {aperta === x.id && !x.sospesa && <DettagliPersona c={c} f={f} x={x} altri={altri} />}
+                <span className="ges-freccia" aria-hidden="true">›</span>
+              </button>
+              {!x.sospesa && <button type="button" className={`ges-vede${v.tono ? ` ${v.tono}` : ''}`} aria-label={`Chi vede la scheda di ${x.nome}: ${v.t}. Apri gli accessi`} onClick={() => c.cambia(`chi-vede:${x.id}`)}>
+                {v.facce.length ? <span className="ges-facce" aria-hidden="true">{v.facce.map((a) => <i key={a.utente_id} style={{ background: tinta(a.utente_id, c.io.id) }}>{nomeDiChi(a)[0]!.toUpperCase()}</i>)}</span> : <span aria-hidden="true">{v.ico}</span>}
+                <b>{v.t}</b><em>{x.mio === 'titolare' ? 'cambia' : 'vedi'}</em></button>}
+              {x.richieste.length > 0 && <button type="button" className="ges-vede eme" onClick={() => c.cambia('richieste')}><span aria-hidden="true">🙋</span><b>{x.richieste.length === 1 ? 'Una richiesta da vedere' : `${x.richieste.length} richieste da vedere`}</b><em>apri</em></button>}
             </div>
           );
         })}
       </div>
 
-      <p className="ges-sez">Chi ne fa parte</p>
+      {f.id && <><p className="ges-sez">Chi è in famiglia</p>
       <div className="ges-righe">
         {f.membri.map((m) => {
-          const sonoIo = m.utente_id === c.io.id;
-          const legami = Object.entries(m.parentele).filter(([, r]) => r !== 'io').map(([pid, r]) => `${r} di ${nomePersona(pid)}`).join(' · ');
-          const ultimoResp = m.ruolo === 'titolare' && titolari <= 1;
+          const sonoIo = m.utente_id === c.io.id, con = insieme(m.utente_id);
           return (
             <div key={m.utente_id} className="ges-riga ges-membro">
-              <span className="av" style={{ background: sonoIo ? '#8C2F5C' : '#3F7D63' }} aria-hidden="true">{chi(m)[0]!.toUpperCase()}</span>
-              <span className="ges-t"><b>{chi(m)}{sonoIo ? ' (tu)' : ''}</b><span>{[legami, m.email, daQuando(m)].filter(Boolean).join(' · ')}</span></span>
-              <span className="ges-azioni ges-dx">
-                {resp && !ultimoResp ? (
-                  <select className="ges-ruolo-sel" aria-label={`Ruolo di ${chi(m)}`} value={m.ruolo}
-                    onChange={(e) => {
-                      const r = e.target.value as Ruolo;
-                      if (!sonoIo && m.ruolo === 'titolare' && r !== 'titolare') {
-                        setChiedi({ titolo: `Rendere ${chi(m)} «${RUOLI[r].nome.toLowerCase()}»`, sotto: `${chi(m)} è responsabile: per cambiarlo serve una richiesta, come per eliminare una scheda.`,
-                          esegui: (prova) => c.esegui(() => chiama(z.unknown(), `/api/spazi/${f.id}/membri/${m.utente_id}`, { method: 'PATCH', body: JSON.stringify({ ruolo: r, prova }) }), 'Richiesta inviata: la trovi in «Richieste»') });
-                        return;
-                      }
-                      if (sonoIo && r !== 'titolare' && !confirm('Non sarai più responsabile di questo gruppo: non potrai più invitare né cambiare ruoli. Continuare?')) return;
-                      if (!sonoIo && r === 'titolare' && !confirm(`${chi(m)} diventa responsabile: potrà invitare, cambiare i ruoli e chiedere di eliminare le schede. Per 7 giorni non potrà confermare le richieste degli altri. Tutti i responsabili ricevono un avviso.`)) return;
-                      void c.esegui(() => api.cambiaRuolo(f.id, m.utente_id, r), `${chi(m)}: ${RUOLI[r].nome.toLowerCase()}`);
-                    }}>
-                    {(['titolare', 'caregiver', 'lettore'] as const).map((r) => <option key={r} value={r}>{RUOLI[r].ico} {RUOLI[r].nome}</option>)}
-                  </select>
-                ) : <span className={`ges-ruolo r-${m.ruolo}`} title={RUOLI[m.ruolo].cosa}>{RUOLI[m.ruolo].ico} {RUOLI[m.ruolo].nome}</span>}
-                {((resp && !sonoIo) || (sonoIo && !ultimoResp)) && (
-                  <button type="button" className="ges-togli" onClick={() => {
-                    if (!sonoIo && m.ruolo === 'titolare') {
-                      setChiedi({ titolo: `Togliere ${chi(m)} da «${f.nome}»`, sotto: `${chi(m)} è responsabile: per toglierlo serve una richiesta, come per eliminare una scheda.`,
-                        esegui: (prova) => c.esegui(() => chiama(z.unknown(), `/api/spazi/${f.id}/membri/${m.utente_id}`, { method: 'DELETE', body: JSON.stringify({ prova }) }), 'Richiesta inviata: la trovi in «Richieste»') });
-                      return;
-                    }
-                    const domanda = sonoIo ? `Uscire da «${f.nome}»? Non vedrai più ${f.persone.map((x) => x.nome).join(', ') || 'questo gruppo'}.` : `Togliere ${chi(m)} da «${f.nome}»? Non vedra' più le sue persone.`;
-                    if (!confirm(domanda)) return;
-                    void c.esegui(() => api.togliMembro(f.id, m.utente_id), sonoIo ? `Sei uscito da «${f.nome}»` : `${chi(m)} non fa più parte del gruppo`);
-                  }}>{sonoIo ? 'esci' : 'togli'}</button>
-                )}
-              </span>
+              <span className="av" style={{ background: tinta(m.utente_id, c.io.id) }} aria-hidden="true">{nomeDiChi(m)[0]!.toUpperCase()}</span>
+              <span className="ges-t"><b>{nomeDiChi(m)}{sonoIo ? ' (tu)' : ''}</b><span>{[sonoIo ? '' : con.length ? `vede ${con.join(', ')}` : f.persone.length > 0 && f.persone.every((x) => x.mio !== 'emergenze') ? 'non vede nessuna delle schede che vedi tu' : '', m.email].filter(Boolean).join(' · ')}</span></span>
+              {(sonoIo || f.invito_io) && <span className="ges-azioni ges-dx"><button type="button" className="ges-togli" onClick={() => void chiedi(sonoIo ? `Uscire da «${f.nome}»?` : `Togliere ${nomeDiChi(m)} da «${f.nome}»?`,
+                `È solo l’elenco di chi c’è: ${sonoIo ? 'le schede che vedi continui a vederle' : 'le schede che vede continua a vederle. Per toglierne una, tocca «chi la vede» sotto la scheda'}.`, { si: sonoIo ? 'Esci' : 'Togli', rosso: true })
+                .then((si) => { if (si) void c.esegui(() => api.togliDallaFamiglia(f.id, m.utente_id), sonoIo ? `Sei uscito da «${f.nome}»` : `${nomeDiChi(m)} non è più in famiglia`); })}>{sonoIo ? 'esci' : 'togli'}</button></span>}
             </div>
           );
         })}
         {f.inviti.map((i) => (
           <div key={i.id} className="ges-riga ges-membro ges-attesa">
             <span className="av ges-av-vuoto" aria-hidden="true">?</span>
-            <span className="ges-t"><b>{i.email}</b><span>{[Object.entries(i.parentele).map(([pid, r]) => `${r} di ${nomePersona(pid)}`).join(' · '), `invitato il ${corto(giornoDi(i.creato))}`, `scade tra ${giorni(i.scade)} giorni`].filter(Boolean).join(' · ')}</span></span>
-            <span className="ges-azioni ges-dx">
-              <span className={`ges-ruolo r-${i.ruolo}`}>{RUOLI[i.ruolo].ico} {RUOLI[i.ruolo].nome}</span>
-              <button type="button" className="ges-togli" onClick={() => void c.esegui(() => api.revocaInvito(f.id, i.id), 'Invito annullato')}>annulla</button>
-            </span>
+            <span className="ges-t"><b>{i.email}</b><span>{[cosaApre(f, i.schede), `invitato il ${corto(giornoDi(i.creato))}`, `scade tra ${giorni(i.scade)} giorni`].join(' · ')}</span></span>
+            <span className="ges-azioni ges-dx"><button type="button" className="ges-togli" onClick={() => void c.esegui(() => api.revocaInvito(i.id), 'Invito annullato')}>annulla</button></span>
           </div>
         ))}
-        {chiedi && <ConfermaFoglio titolo={chiedi.titolo} sotto={chiedi.sotto} chiudi={() => setChiedi(null)} esegui={chiedi.esegui} />}
-        {f.richieste.length > 0 && <button type="button" className="ges-riga ges-richiesta" onClick={() => c.cambia('richieste')}>
-          <span aria-hidden="true">🙋</span><span className="ges-t"><b>{f.richieste.length === 1 ? 'Una richiesta d\'aiuto' : `${f.richieste.length} richieste d'aiuto`}</b><span>qualcuno ha aggiunto una di queste persone e vorrebbe aiutarti</span></span><span aria-hidden="true">›</span>
-        </button>}
-      </div>
+      </div></>}
     </section>
   );
 }
-
-function DettagliPersona({ c, f, x, altri }: { c: Comune; f: Famiglia; x: Famiglia['persone'][number]; altri: Famiglia[] }) {
-  const s = scelteRelazione(x.sesso as Sesso);
-  const tutte = [...s.principali, ...s.altre];
-  const [verso, setVerso] = useState('');
-  const [chiedi, setChiedi] = useState(false);
-  const resp = f.ruolo === 'titolare';
-  const altriResp = f.membri.some((m) => m.ruolo === 'titolare' && m.utente_id !== c.io.id);
-  const vedranno = (g: Famiglia) => g.membri.filter((m) => m.utente_id !== c.io.id).map(chi);
-  const perderanno = f.membri.filter((m) => m.utente_id !== c.io.id && !altri.find((g) => g.id === verso)?.membri.some((n) => n.utente_id === m.utente_id)).map(chi);
-  return (
-    <div className="ges-dettagli">
-      <label className="acc-lab" htmlFor={`rel-${x.id}`}>Chi è {x.nome} per te</label>
-      <select id={`rel-${x.id}`} className="acc-campo" value={x.relazione} onChange={(e) => void c.esegui(() => api.parentela(x.id, e.target.value), 'Parentela salvata')}>
-        <option value="">non indicato</option>
-        {tutte.map((r) => <option key={r} value={r}>{r === 'io' ? 'sono io' : r === 'altro' ? "un'altra persona" : tuo(r)}</option>)}
-      </select>
-      <div className="ges-azioni" style={{ marginTop: 12 }}>
-        <Bottone onClick={() => c.apriScheda(x.id)}>Scheda anagrafica</Bottone>
-      </div>
-      {resp && altri.length > 0 && <>
-        <label className="acc-lab" htmlFor={`sp-${x.id}`} style={{ marginTop: 16 }}>Sposta in un altro gruppo</label>
-        <select id={`sp-${x.id}`} className="acc-campo" value={verso} onChange={(e) => setVerso(e.target.value)}>
-          <option value="">scegli il gruppo…</option>
-          {altri.map((g) => <option key={g.id} value={g.id}>{g.nome}</option>)}
-        </select>
-        {verso && (() => {
-          const g = altri.find((y) => y.id === verso)!;
-          const nuovi = vedranno(g).filter((n) => !f.membri.some((m) => chi(m) === n));
-          return <div className="acc-box">
-            <p style={{ marginTop: 0 }}>{nuovi.length ? <>La vedranno anche: <b style={{ display: 'inline' }}>{nuovi.join(', ')}</b>. </> : null}
-              {perderanno.length ? <>Non la vedranno più: <b style={{ display: 'inline' }}>{perderanno.join(', ')}</b>.</> : null}
-              {!nuovi.length && !perderanno.length && 'Le persone che la vedono restano le stesse.'}</p>
-            <div className="ges-azioni" style={{ marginTop: 10 }}>
-              <Bottone primario onClick={() => altriResp ? setChiedi(true) : void c.esegui(() => api.sposta(x.id, verso), `${x.nome} ora è in «${g.nome}»`)}>Sposta {x.nome} in «{g.nome}»</Bottone>
-            </div>
-            {altriResp && <p className="ges-nota">In «{f.nome}» ci sono altri responsabili: spostarla è una richiesta (conferma di un altro e 7 giorni).</p>}
-            {chiedi && <ConfermaFoglio titolo={`Spostare ${x.nome} in «${g.nome}»`} sotto={`In «${f.nome}» ci sono altri responsabili: portarla via è una richiesta, come eliminarla da lì.`} chiudi={() => setChiedi(false)}
-              esegui={(prova) => c.esegui(() => chiama(z.unknown(), `/api/persone/${x.id}/sposta`, post({ spazio_id: verso, prova })), 'Richiesta inviata: la trovi in «Richieste»')} />}
-          </div>;
-        })()}
-      </>}
-    </div>
-  );
-}
+const cosaApre = (f: Famiglia, schede: string[]) => (schede.length ? `vedrà ${schede.map((id) => f.persone.find((x) => x.id === id)?.nome).filter(Boolean).join(', ')}` : 'nessuna scheda, per ora');
 
 /* ================================================================== inviti */
 
 function Inviti({ c }: { c: Comune }) {
-  const miei = c.famiglie.filter((f) => f.ruolo === 'titolare');
-  const aperti = miei.flatMap((f) => f.inviti.map((i) => ({ ...i, f })));
+  const mie = c.famiglie.filter((f) => f.invito_io);
+  const aperti = c.famiglie.flatMap((f) => f.inviti.map((i) => ({ ...i, f })));
   return <>
-    <Titolo t="Inviti" sub="Chi inviti riceve un link via email, valido 7 giorni, e entra solo con l'indirizzo che hai scritto. Vede tutte le persone del gruppo per cui lo inviti." />
-    {miei.length > 0 ? <div className="ges-azioni"><Bottone primario onClick={() => c.cambia(`invita:${miei[0]!.id}`)}>＋ Invita qualcuno</Bottone></div>
-      : <p className="acc-sub">Gli inviti li manda il responsabile del gruppo.</p>}
-    <p className="ges-sez">In attesa</p>
+    <Titolo t="Inviti" sub="Chi inviti riceve un link via email, valido 7 giorni, e entra solo con l'indirizzo che hai scritto. Vede solo le schede che scegli tu." />
+    {mie.length > 0 ? <div className="ges-azioni"><Bottone primario onClick={() => c.cambia(`invita:${mie[0]!.id}`)}>＋ Invita qualcuno</Bottone></div>
+      : <p className="acc-sub">Per invitare devi essere delegato di almeno una scheda.</p>}
+    <p className="ges-sez">In attesa, mandati da te</p>
     <div className="ges-righe">
       {aperti.length === 0 && <p className="ges-vuoto">Nessun invito in attesa.</p>}
       {aperti.map((i) => (
         <div key={i.id} className="ges-riga">
           <span className="av ges-av-vuoto" aria-hidden="true">✉</span>
-          <span className="ges-t"><b>{i.email}</b><span>per «{i.f.nome}» · {RUOLI[i.ruolo].nome.toLowerCase()} · scade tra {giorni(i.scade)} giorni</span></span>
-          <span className="ges-azioni ges-dx">
-            <Bottone onClick={() => c.cambia(`invita:${i.f.id}:${encodeURIComponent(i.email)}`)}>Rimanda</Bottone>
-            <button type="button" className="ges-togli" onClick={() => void c.esegui(() => api.revocaInvito(i.f.id, i.id), 'Invito annullato')}>annulla</button>
-          </span>
+          <span className="ges-t"><b>{i.email}</b><span>in «{i.f.nome}» · {cosaApre(i.f, i.schede)} · scade tra {giorni(i.scade)} giorni</span></span>
+          <span className="ges-azioni ges-dx"><button type="button" className="ges-togli" onClick={() => void c.esegui(() => api.revocaInvito(i.id), 'Invito annullato')}>annulla</button></span>
         </div>
       ))}
     </div>
   </>;
-}
-
-function Invita({ c, spazio, email: emailIniziale }: { c: Comune; spazio?: string | undefined; email: string }) {
-  const miei = c.famiglie.filter((f) => f.ruolo === 'titolare');
-  const [gruppo, setGruppo] = useState(miei.some((f) => f.id === spazio) ? spazio! : miei[0]?.id ?? '');
-  const [email, setEmail] = useState(emailIniziale);
-  const [ruolo, setRuolo] = useState<'caregiver' | 'lettore'>('caregiver');
-  const [parentele, setParentele] = useState<Record<string, string>>({});
-  const [link, setLink] = useState<string>();
-  const [copiato, setCopiato] = useState(false);
-  const [invio, setInvio] = useState(false);
-  const f = miei.find((x) => x.id === gruppo);
-  if (!f) return <><Titolo t="Invita qualcuno" indietro={() => c.cambia('inviti')} /><p className="acc-sub">Gli inviti li manda il responsabile del gruppo.</p></>;
-
-  async function manda(ev: FormEvent) {
-    ev.preventDefault();
-    setInvio(true); c.setErrore(undefined);
-    try {
-      const r = await api.invita(gruppo, { email, ruolo, parentele: Object.fromEntries(Object.entries(parentele).filter(([, v]) => v)) });
-      setLink(r.link); await c.fatto();
-    } catch (x) { c.setErrore(messaggio(x)); } finally { setInvio(false); }
-  }
-  if (link) return <>
-    <Titolo t="Invito mandato" sub={<>Abbiamo scritto a <b>{email}</b>. Se l'email non arriva, manda tu questo link (vale 7 giorni, solo per quell'indirizzo):</>} />
-    <div className="acc-box ges-link"><span>{link}</span></div>
-    <div className="ges-azioni" style={{ marginTop: 12 }}>
-      <Bottone primario onClick={() => void navigator.clipboard.writeText(link).then(() => setCopiato(true)).catch(() => undefined)}>{copiato ? '✓ Copiato' : 'Copia il link'}</Bottone>
-      <a className="ges-bt" href={`https://wa.me/?text=${encodeURIComponent(`Ti ho invitato su Quadro Clinico per seguire insieme ${f.persone.map((x) => x.nome).join(' e ')}: ${link}`)}`} target="_blank" rel="noreferrer">Manda su WhatsApp</a>
-      <Bottone onClick={() => c.cambia('inviti')}>Fatto</Bottone>
-    </div>
-  </>;
-  return (
-    <form onSubmit={manda} className="ges-modulo">
-      <Titolo t="Invita qualcuno" indietro={() => c.cambia('inviti')} sub="Riceve un link via email, valido 7 giorni. Entra solo con l'indirizzo che scrivi qui." />
-      <label className="acc-lab" htmlFor="inv-email">Email</label>
-      <input id="inv-email" className="acc-campo" type="email" required autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nome@esempio.it" />
-
-      {miei.length > 1 && <>
-        <span className="acc-lab" style={{ marginTop: 18 }}>Per quale gruppo</span>
-        <div className="acc-box" style={{ marginTop: 0, padding: '2px 14px' }} role="radiogroup">
-          {miei.map((g) => <label key={g.id} className="acc-radio"><input type="radio" name="inv-gruppo" checked={gruppo === g.id} onChange={() => { setGruppo(g.id); setParentele({}); }} />
-            <span>{g.nome}<small>{g.persone.map((x) => x.nome).join(', ') || 'nessuna persona'}</small></span></label>)}
-        </div>
-      </>}
-      <p className="acc-nota">Vedra' {f.persone.length ? f.persone.map((x) => x.nome).join(', ') : 'le persone che aggiungerai'}: tutte le persone di «{f.nome}».</p>
-
-      {f.persone.map((x) => (
-        <div key={x.id} style={{ marginTop: 16 }}>
-          <label className="acc-lab" htmlFor={`inv-rel-${x.id}`}>Chi è per {x.nome} <span className="ges-facolt">facoltativo</span></label>
-          <select id={`inv-rel-${x.id}`} className="acc-campo" value={parentele[x.id] ?? ''} onChange={(e) => setParentele({ ...parentele, [x.id]: e.target.value })}>
-            <option value="">non indicato</option>
-            {SCELTE_INVITATO.map((r) => <option key={r} value={r}>{r === 'altro' ? "un'altra persona" : r}</option>)}
-          </select>
-        </div>
-      ))}
-
-      <span className="acc-lab" style={{ marginTop: 18 }}>Cosa può fare</span>
-      <div className="acc-box" style={{ marginTop: 0, padding: '2px 14px' }} role="radiogroup">
-        {(['caregiver', 'lettore'] as const).map((r) => (
-          <label key={r} className="acc-radio"><input type="radio" name="inv-ruolo" checked={ruolo === r} onChange={() => setRuolo(r)} />
-            <span>{RUOLI[r].ico} {RUOLI[r].nome}<small>{RUOLI[r].cosa}</small></span></label>
-        ))}
-      </div>
-      <button className="acc-cta" style={{ marginTop: 20 }} disabled={invio}>{invio ? 'Invio…' : "Manda l'invito"}</button>
-      <p className="acc-nota" style={{ textAlign: 'center' }}>Dopo potrai anche copiare il link e mandarlo tu, per esempio su WhatsApp.</p>
-    </form>
-  );
 }
 
 /* =============================================================== richieste */
 
 function Richieste({ c }: { c: Comune }) {
-  const tutte = c.famiglie.flatMap((f) => f.richieste.map((r) => ({ ...r, f })));
+  const tutte = c.famiglie.flatMap((f) => f.persone.flatMap((x) => x.richieste.map((r) => ({ ...r, x }))));
+  const sue = tutte.filter((r) => r.e_lei), altre = tutte.filter((r) => !r.e_lei);
+  const ignora = (r: (typeof tutte)[number]) => <Bottone onClick={() => void c.esegui(() => api.ignoraRichiesta(r.id), 'Richiesta ignorata')}>{r.e_lei ? 'Non è' : 'Ignora'}</Bottone>;
+  const riga = (r: (typeof tutte)[number], testo: string, az: ReactNode) => (
+    <div key={r.id} className="ges-riga ges-req">
+      <span className="av" style={{ background: '#2E5FA3' }} aria-hidden="true">{nomeDiChi(r)[0]!.toUpperCase()}</span>
+      <span className="ges-t"><b>{nomeDiChi(r)} <span className="ges-email">({r.email})</span></b><span>{testo}</span></span>
+      <span className="ges-azioni ges-dx">{az}{ignora(r)}</span>
+    </div>);
   return <>
-    <Titolo t="Richieste" sub="Le decisioni della famiglia da confermare o fermare, e chi vorrebbe aiutarti a seguire una persona." />
+    <Titolo t="Richieste" sub="Le decisioni da confermare o fermare, e chi chiede di entrare in una scheda che segui." />
     <RichiesteGestione esci={() => c.cambia('famiglie')} />
-    <p className="ges-sez">Chi vorrebbe aiutarti</p>
-    <p className="ges-nota">Qualcuno ha aggiunto su Quadro una persona che segui tu (stesso codice fiscale). Non gli abbiamo detto niente e non vede niente: se lo conosci, invitalo; altrimenti ignora.</p>
+    {sue.length > 0 && <><p className="ges-sez">«Questa scheda è mia»</p>
+      <p className="ges-nota">Conferma solo se sei sicuro che l’indirizzo è della persona: da quel momento decide lei chi vede la scheda, anche su di te.</p>
+      <div className="ges-righe">{sue.map((r) => riga(r, `dice di essere ${nomeDi(r.x)}`, <Bottone primario onClick={() => void chiedi(`È ${r.x.nome}?`, `${r.email} diventa titolare della scheda di ${r.x.nome}: la vede tutta e decide chi la vede. Tu resti, finché lo vuole.`, { si: `Sì, è ${r.x.nome}` })
+        .then((si) => { if (si) void c.esegui(() => api.accettaRichiesta(r.id), `${r.x.nome} ora decide sulla sua scheda`); })}>È {r.x.sesso === 'F' ? 'lei' : 'lui'}</Bottone>))}</div></>}
+    <p className="ges-sez">Chi chiede di entrare</p>
+    <p className="ges-nota">Qualcuno ha aggiunto su Quadro una persona che segui tu (stesso codice fiscale), oppure un tuo delegato propone di farlo entrare. Finché non decidi non vede niente e non sa niente.</p>
     <div className="ges-righe">
-      {tutte.length === 0 && <p className="ges-vuoto">Nessuna richiesta.</p>}
-      {tutte.map((r) => (
-        <div key={r.id} className="ges-riga ges-req">
-          <span className="av" style={{ background: '#2E5FA3' }} aria-hidden="true">{chi(r)[0]!.toUpperCase()}</span>
-          <span className="ges-t"><b>{chi(r)} <span className="ges-email">({r.email})</span></b>
-            <span>ha aggiunto {r.persona} il {corto(giornoDi(r.creato))} e vorrebbe aiutarti · gruppo «{r.f.nome}»</span></span>
-          <span className="ges-azioni ges-dx">
-            <Bottone primario onClick={() => c.cambia(`invita:${r.f.id}:${encodeURIComponent(r.email)}`)}>Invita</Bottone>
-            <Bottone onClick={() => void c.esegui(() => api.ignoraRichiesta(r.id), 'Richiesta ignorata')}>Ignora</Bottone>
-          </span>
-        </div>
-      ))}
+      {altre.length === 0 && <p className="ges-vuoto">Nessuna richiesta.</p>}
+      {altre.map((r) => riga(r, r.proposta_da ? `lo propone ${r.proposta_da} per ${r.x.mia ? 'la tua scheda' : `la scheda di ${r.x.nome}`} · ${corto(giornoDi(r.creato))}` : `ha aggiunto ${r.persona} il ${corto(giornoDi(r.creato))} e vorrebbe aiutarti`,
+        <Bottone primario onClick={() => c.cambia(`accetta:${r.id}`)}>Dai accesso</Bottone>))}
     </div>
   </>;
 }
@@ -480,7 +315,7 @@ function Aspetto() {
 
 function Account({ c }: { c: Comune }) {
   const [nome, setNome] = useState<string | null>(null);
-  const profilo = c.famiglie.flatMap((f) => f.persone).find((x) => x.relazione === 'io');
+  const profilo = c.famiglie.flatMap((f) => f.persone).find((x) => x.mia || x.relazione === 'io');
   async function salva(ev: FormEvent) {
     ev.preventDefault();
     if (nome === null) return;
@@ -510,6 +345,7 @@ function Account({ c }: { c: Comune }) {
         <span className="ges-dx"><Bottone onClick={() => { c.scegli(profilo.id); c.chiudi(); }}>Apri</Bottone></span></div>
         : <div className="ges-riga"><span className="ges-ico" aria-hidden="true">🙂</span><span className="ges-t"><b>Vuoi tenere in ordine anche la tua salute?</b><span>aggiungi te stesso, scegliendo «Sono io»</span></span>
           <span className="ges-dx"><Bottone onClick={() => c.cambia('nuova-persona')}>Aggiungi</Bottone></span></div>}
+      {!profilo && <button type="button" className="ges-riga" onClick={() => c.cambia('scheda-mia')}><span className="ges-ico" aria-hidden="true">🙋</span><span className="ges-t"><b>Qualcuno ti segue già su Quadro?</b><span>trova la tua scheda e decidi tu chi la vede</span></span><span aria-hidden="true">›</span></button>}
     </div>
 
     <Aspetto />
@@ -520,13 +356,12 @@ function Account({ c }: { c: Comune }) {
     </div>
     <Dispositivi c={c} />
 
-    <p className="ges-sez">I tuoi gruppi</p>
+    <p className="ges-sez">Le tue famiglie</p>
     <div className="ges-righe">
       {c.famiglie.map((f) => (
-        <button type="button" key={f.id} className="ges-riga" onClick={() => c.cambia('famiglie')}>
+        <button type="button" key={f.id || 'fuori'} className="ges-riga" onClick={() => c.cambia('famiglie')}>
           <span className="ges-ico" aria-hidden="true">👥</span>
-          <span className="ges-t"><b>{f.nome}</b><span>{f.persone.map((x) => [x.nome, tuo(x.relazione)].filter(Boolean).join(', ')).join(' · ') || 'nessuna persona'}</span></span>
-          <span className={`ges-ruolo r-${f.ruolo}`}>{RUOLI[f.ruolo].ico} {RUOLI[f.ruolo].nome}</span>
+          <span className="ges-t"><b>{f.nome}</b><span>{f.persone.map((x) => [x.nome, tuo(x.relazione)].filter(Boolean).join(', ')).join(' · ') || 'nessuna scheda che vedi'}</span></span><span aria-hidden="true">›</span>
         </button>
       ))}
     </div>
@@ -580,6 +415,19 @@ const MOTIVI_SOSP = [
   ['conflitto', '⚖️', 'Conflitto fra familiari', ''],
   ['rappresentante', '🏛️', 'Dubbio sul rappresentante legale', 'nomina scaduta o senza poteri sulla salute'],
 ] as const;
+/** «Con un documento»: visto il documento fuori dall'app, la scheda passa al suo titolare. Serve un account già aperto. */
+function Riconosci({ personaId, fai }: { personaId: string; fai: (f: () => Promise<unknown>, testo: string) => Promise<void> }) {
+  const [email, setEmail] = useState(''), [rif, setRif] = useState('');
+  return <form onSubmit={(e) => { e.preventDefault(); void fai(() => chiama(z.unknown(), '/api/amministrazione/riconosci', post({ persona_id: personaId, email, riferimento: rif })), 'La scheda è passata al suo titolare: i delegati sono avvisati'); }}>
+    <p className="ges-sez">La persona ha dimostrato che è la sua scheda</p>
+    <p className="ges-nota">Solo dopo aver visto un documento. Da quel momento decide lei chi la vede.</p>
+    <label className="acc-lab" htmlFor="ric-email">Email del suo account</label>
+    <input id="ric-email" className="acc-campo" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+    <label className="acc-lab" htmlFor="ric-rif">Riferimento della richiesta</label>
+    <input id="ric-rif" className="acc-campo" value={rif} onChange={(e) => setRif(e.target.value)} placeholder="carta d’identità vista il 18/12" required minLength={3} maxLength={200} />
+    <div className="ges-azioni"><button className="ges-bt">È la sua scheda</button></div>
+  </form>;
+}
 const METODO: Record<string, string> = { firma_grafica: 'firmato col dito', modulo_caricato: 'con modulo caricato', otp_email: 'confermato via email', dimostrativo: 'dimostrativo' };
 function Sospensioni() {
   const Aperta = z.object({ id: z.string(), persona_id: z.string(), motivo: z.string(), riferimento: z.string(), dal: z.string() });
@@ -613,7 +461,7 @@ function Sospensioni() {
           <input id={`rif-${x.id}`} className="acc-campo" value={chiudi.rif} onChange={(e) => setChiudi({ id: x.id, rif: e.target.value })} placeholder="Modulo C firmato, 15/12" required minLength={3} />
           <div className="ges-azioni"><button className="ges-bt" type="button" onClick={() => setChiudi(null)}>Annulla</button><button className="ges-bt p">Cancella la scheda</button></div>
         </form> : <span className="ges-azioni ges-dx">
-          <button type="button" className="ges-bt p" onClick={() => void fai(() => chiama(z.unknown(), `/api/amministrazione/sospensioni/${x.id}/riattiva`, post({})), 'Scheda riattivata: i responsabili sono avvisati')}>Riattiva</button>
+          <button type="button" className="ges-bt p" onClick={() => void fai(() => chiama(z.unknown(), `/api/amministrazione/sospensioni/${x.id}/riattiva`, post({})), 'Scheda riattivata: i delegati sono avvisati')}>Riattiva</button>
           <button type="button" className="ges-bt" onClick={() => setChiudi({ id: x.id, rif: '' })}>Cancella…</button>
         </span>}
       </div>)}
@@ -629,10 +477,11 @@ function Sospensioni() {
       {trovate.length === 0 && <p className="ges-vuoto">Nessuna scheda con questo codice fiscale.</p>}
       {trovate.map((t) => <button key={t.persona_id} type="button" className="ges-riga" aria-pressed={scelta === t.persona_id} disabled={Boolean(t.sospesa_dal)} onClick={() => setScelta(t.persona_id)}>
         <span className="ges-ico" aria-hidden="true">{scelta === t.persona_id ? '✅' : '📁'}</span>
-        <span className="ges-t"><b>Una scheda{t.sospesa_dal ? ' · già sospesa' : ''}</b><span>in una famiglia con {t.responsabili} {t.responsabili === 1 ? 'responsabile' : 'responsabili'} · creata il {corto(giornoDi(t.creato))} · {t.consenso ? `permesso ${METODO[t.consenso] ?? t.consenso}` : 'senza permesso registrato'}</span></span>
+        <span className="ges-t"><b>Una scheda{t.sospesa_dal ? ' · già sospesa' : ''}</b><span>con {t.responsabili} {t.responsabili === 1 ? 'delegato' : 'delegati'} · creata il {corto(giornoDi(t.creato))} · {t.consenso ? `permesso ${METODO[t.consenso] ?? t.consenso}` : 'senza permesso registrato'}</span></span>
       </button>)}
     </div>}
-    {scelta && <form onSubmit={(e) => { e.preventDefault(); if (motivo) void fai(() => chiama(z.unknown(), '/api/amministrazione/sospensioni', post({ persona_id: scelta, motivo, riferimento: rif })), 'Scheda sospesa: i responsabili ricevono subito l’avviso'); }}>
+    {scelta && <Riconosci personaId={scelta} fai={fai} />}
+    {scelta && <form onSubmit={(e) => { e.preventDefault(); if (motivo) void fai(() => chiama(z.unknown(), '/api/amministrazione/sospensioni', post({ persona_id: scelta, motivo, riferimento: rif })), 'Scheda sospesa: i delegati ricevono subito l’avviso'); }}>
       <p className="ges-sez">Perché</p>
       <div className="ges-righe">
         {MOTIVI_SOSP.map(([id, ico, t, sotto]) => <button key={id} type="button" className="ges-riga" aria-pressed={motivo === id} onClick={() => setMotivo(id)}>
@@ -715,7 +564,7 @@ function Privacy({ c }: { c: Comune }) {
   useEffect(() => { api.consensi().then(setConsensi).catch(() => setConsensi([])); }, []);
   const persone = useMemo(() => new Map(c.famiglie.flatMap((f) => f.persone).map((x) => [x.id, x.nome])), [c.famiglie]);
   return <>
-    <Titolo t="Privacy e consensi" sub="I dati restano in Europa e li vede solo chi fa parte del gruppo. Quadro non dà pareri medici. Ogni lettura e modifica resta registrata." />
+    <Titolo t="Privacy e consensi" sub="I dati restano in Europa e ogni scheda la vede solo chi è nella sua lista. Quadro non dà pareri medici. Ogni lettura e modifica resta registrata." />
     <p className="ges-sez">Il permesso delle persone che segui</p>
     <div className="ges-righe">
       {c.seguite.filter((x) => x.ruolo === 'titolare').map((x) => (
@@ -750,13 +599,13 @@ function NuovoGruppo({ c }: { c: Comune }) {
   async function crea(ev: FormEvent) {
     ev.preventDefault();
     setInvio(true);
-    try { const s = await api.creaSpazio(nome.trim()); await c.fatto(`Gruppo «${s.nome}» creato`); c.cambia(`nuova-persona:${s.id}`); }
+    try { const s = await api.creaFamiglia(nome.trim()); await c.fatto(`Famiglia «${s.nome}» creata`); c.cambia(`nuova-persona:${s.id}`); }
     catch (x) { c.setErrore(messaggio(x)); setInvio(false); }
   }
   return (
     <form onSubmit={crea} className="ges-modulo">
-      <Titolo t="Nuovo gruppo o famiglia" indietro={() => c.cambia('famiglie')}
-        sub="Per tenere separate cose diverse: la famiglia d'origine con i genitori, la tua con tua moglie e i figli, un amico. Chi inviti in un gruppo vede tutte le sue persone, e solo quelle." />
+      <Titolo t="Nuova famiglia" indietro={() => c.cambia('famiglie')}
+        sub="Per tenere in ordine le schede: la famiglia d'origine con i genitori, la tua con tua moglie e i figli, un amico. È un'etichetta: chi è in famiglia vede solo le schede a cui ha accesso." />
       <label className="acc-lab" htmlFor="ng-nome">Nome</label>
       <input id="ng-nome" className="acc-campo" value={nome} onChange={(e) => setNome(e.target.value)} required maxLength={80} placeholder="es. Casa nostra, Famiglia Bianchi, Amici" autoFocus />
       <button className="acc-cta" style={{ marginTop: 20 }} disabled={invio || !nome.trim()}>{invio ? 'Creo…' : 'Crea e aggiungi una persona'}</button>
@@ -764,14 +613,14 @@ function NuovoGruppo({ c }: { c: Comune }) {
   );
 }
 
-function NuovaPersonaPagina({ c, spazio }: { c: Comune; spazio?: string | undefined }) {
-  const gruppi = c.famiglie.filter((f) => f.ruolo !== 'lettore').map((f) => ({ id: f.id, nome: f.nome }));
+function NuovaPersonaPagina({ c, famiglia }: { c: Comune; famiglia?: string | undefined }) {
+  const gruppi = c.famiglie.filter((f) => f.id).map((f) => ({ id: f.id, nome: f.nome }));
   return (
     <div className="ges-modulo">
       <Titolo t="Aggiungi una persona" indietro={() => c.cambia('famiglie')}
-        sub="Un familiare, un amico o te stesso. Potrai invitare chi ti aiuta." />
-      <ModuloPersona gruppi={gruppi} {...(spazio ? { gruppo: spazio } : {})} etichetta={(n) => `Aggiungi ${n}`}
-        dopo={async (nuova) => { await c.fatto(`${nuova.nome} aggiunto`); c.scegli(nuova.id); c.cambia('famiglie'); }} />
+        sub="Un familiare, un amico o te stesso. La scheda la vedi solo tu, finché non fai entrare qualcuno." />
+      <ModuloPersona gruppi={gruppi} {...(famiglia ? { gruppo: famiglia } : {})} etichetta={(n) => `Aggiungi ${n}`}
+        dopo={async (nuova) => { await c.fatto(`${nuova.nome} aggiunto`); c.scegli(nuova.id); c.cambia(`chi-vede:${nuova.id}`); }} />
     </div>
   );
 }

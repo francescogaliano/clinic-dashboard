@@ -15,7 +15,7 @@ describe('testi pubblicati', () => {
     expect(VERSIONI_DOCUMENTI.termini).toBe('beta-2026-12');
     expect(VERSIONI_DOCUMENTI.privacy).toBe('beta-2026-12b');
     expect(Object.values(VERSIONI_DOCUMENTI).some((v) => v.startsWith('bozza'))).toBe(false);
-    expect(INFORMATIVA_ASSISTITO.versione).toBe('assistito-beta-2026-12c');
+    expect(INFORMATIVA_ASSISTITO.versione).toBe('assistito-beta-2026-12d');
     expect(testoInformativa()).toContain('app.quadroclinico.it/cancella-i-miei-dati: nessun familiare può fermarlo.');
     expect(testoInformativa()).toContain('Per comunicazioni formali puoi usare anche la PEC francesco.galiano@pec-mail.it.');
   });
@@ -48,6 +48,8 @@ describe('testi pubblicati', () => {
   it('una versione annunciata entra in vigore da sola il suo giorno e va riaccettata', async () => {
     const u = await entraConConsensi(b, 'anna@esempio.it');
     const dal = new Date(Date.now() + 20 * 86_400_000).toISOString().slice(0, 10);
+    const vere = { ...PROSSIME_VERSIONI };
+    delete (PROSSIME_VERSIONI as Record<string, unknown>).privacy;   // qui si prova una versione sola
     (PROSSIME_VERSIONI as Record<string, unknown>).termini = { versione: 'prova-2027', annunciata: new Date().toISOString().slice(0, 10), dal, cosa: 'Prova' };
     try {
       expect(await motivoAccountNonValido(b.env.DB, u.io.id)).toBeNull();
@@ -55,6 +57,6 @@ describe('testi pubblicati', () => {
       const c = client(b, u.cookie);
       expect((await c.post('/api/consensi', { tipo: 'termini', versione_documento: 'prova-2027' })).status).toBe(201);
       expect(await motivoAccountNonValido(b.env.DB, u.io.id, Date.parse(dal + 'T12:00:00Z'))).toBeNull();
-    } finally { delete (PROSSIME_VERSIONI as Record<string, unknown>).termini; }
+    } finally { Object.assign(PROSSIME_VERSIONI, vere); }
   });
 });

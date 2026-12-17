@@ -27,10 +27,11 @@ async function famiglia() {
   const anna = await entraConConsensi(b, 'anna@esempio.it');
   const ca = client(b, anna.cookie);
   await ca.patch('/api/auth/io', { nome: 'Anna' });
-  const spazio = Spazio.parse(await (await ca.post('/api/spazi', { nome: 'Famiglia Rossi' })).json());
-  const mario = Persona.parse(await (await ca.post(`/api/spazi/${spazio.id}/persone`, {
+  const fam = Spazio.parse(await (await ca.post('/api/spazi', { nome: 'Famiglia Rossi' })).json());
+  const mario = Persona.parse(await (await ca.post(`/api/spazi/${fam.id}/persone`, {
     nome: 'Mario', cognome: 'Rossi', nato: '1950-03-12', senza_cf: true, base_giuridica: 'consenso_interessato', versione_documento: VERSIONI_DOCUMENTI.dati_salute,
   })).json());
+  const spazio = { id: mario.spazio_id };   // la lista di chi vede la scheda di Mario
   await ca.carica(`/api/persone/${mario.id}/documenti?nome=referto.pdf`, new TextEncoder().encode('%PDF-1.4 x'));
   const membro = async (email: string) => {
     const u = await entraConConsensi(b, email);
@@ -147,7 +148,7 @@ describe('ruoli dei responsabili', () => {
     expect((await ca.patch(`/api/spazi/${spazio.id}/membri/${giulia.u.io.id}`, { ruolo: 'titolare' })).status).toBe(200);
     const dal = (b.sqlite.prepare('SELECT titolare_dal FROM membri WHERE spazio_id = ? AND utente_id = ?').get(spazio.id, giulia.u.io.id) as { titolare_dal: string }).titolare_dal;
     expect(Date.now() - Date.parse(dal)).toBeLessThan(60_000);
-    expect(b.posta.slice(prima).map((m) => m.oggetto)).toContain('Un nuovo responsabile su Quadro Clinico');
+    expect(b.posta.slice(prima).map((m) => m.oggetto)).toContain('Ti hanno dato accesso a una scheda su Quadro Clinico');
     responsabileDa(spazio.id, luca.u, 90);
     responsabileDa(spazio.id, giulia.u, 30);
     const rq = (await (await ca.del(`/api/spazi/${spazio.id}/membri/${luca.u.io.id}`, { prova: await codiceConferma(b, ca) })).json()) as { id: string };
@@ -156,13 +157,13 @@ describe('ruoli dei responsabili', () => {
     expect(ruolo(spazio.id, luca.u.io.id)).toBeUndefined();
   });
 
-  it('spostare una scheda fuori da un gruppo con altri responsabili è una richiesta', async () => {
+  it('cambiare famiglia a una scheda è solo un’etichetta: subito, e chi la vede resta lo stesso', async () => {
     const { ca, spazio, mario, luca } = await famiglia();
     responsabileDa(spazio.id, luca.u, 90);
-    const mio = Spazio.parse(await (await ca.post('/api/spazi', { nome: 'Solo mio' })).json());
-    const r = await ca.post(`/api/persone/${mario.id}/sposta`, { spazio_id: mio.id, prova: await codiceConferma(b, ca) });
-    expect(r.status).toBe(202);
-    expect((b.sqlite.prepare('SELECT spazio_id FROM persone WHERE id = ?').get(mario.id) as { spazio_id: string }).spazio_id).toBe(spazio.id);
+    const mio = (await (await ca.post('/api/famiglie', { nome: 'Solo mio' })).json()) as { id: string };
+    expect((await ca.post(`/api/persone/${mario.id}/sposta`, { famiglia_id: mio.id })).status).toBe(200);
+    expect(ruolo(spazio.id, luca.u.io.id)).toBe('titolare');
+    expect((await luca.c.get(`/api/persone/${mario.id}`)).status).toBe(200);
   });
 });
 
@@ -217,7 +218,7 @@ describe('cancellare l’account', () => {
     const { codice } = await codiceConferma(b, ca);
     expect((await ca.post('/api/auth/cancella', { prova: { codice } })).status).toBe(202);
     /* Luca e Giulia sono nella famiglia che si chiuderebbe: avvisati */
-    expect(b.posta.filter((m) => m.oggetto === 'Una famiglia su Quadro Clinico sta per chiudersi').map((m) => m.a).sort()).toEqual(['giulia@esempio.it', 'luca@esempio.it']);
+    expect(b.posta.filter((m) => m.oggetto === 'Una scheda su Quadro Clinico sta per essere eliminata').map((m) => m.a).sort()).toEqual(['giulia@esempio.it', 'luca@esempio.it']);
     expect((await ca.post('/api/auth/cancella/annulla')).status).toBe(200);
     await dopoGiorni(b, 8);
     expect(esiste(mario.id)).toBe(true);

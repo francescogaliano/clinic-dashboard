@@ -21,7 +21,7 @@ import { codiceSeiCifre, impronta, nuovoId } from './cripto';
 import { leggiJson, NON_TROVATO, primoErrore } from './comuni';
 import { inviaEmail } from './email';
 import { haPasskey, opzioniConferma, verificaConferma } from './passkey';
-import { puo, ruoloNelloSpazio, ruoloSullaPersona } from './permessi';
+import { decideLei, ruoloNelloSpazio, titolareDelloSpazio } from './permessi';
 import { registra, voceRegistro } from './registro';
 import { eliminaPersona, eseguiCancellaAccount } from './cancellazioni';
 
@@ -84,16 +84,16 @@ async function mandaEmail(env: Env, a: string, oggetto: string, testo: string) {
 
 async function membri(db: D1Database, spazioId: string) {
   return (await db.prepare(`SELECT m.utente_id, m.ruolo, m.titolare_dal, u.email FROM membri m JOIN utenti u ON u.id = m.utente_id
-    WHERE m.spazio_id = ? AND u.stato = 'attivo'`).bind(spazioId).all<{ utente_id: string; ruolo: string; titolare_dal: string | null; email: string }>()).results;
+    WHERE m.spazio_id = ? AND m.solo_emergenze = 0 AND u.stato = 'attivo'`).bind(spazioId).all<{ utente_id: string; ruolo: string; titolare_dal: string | null; email: string }>()).results;
 }
 
 const AVVISO_RICHIESTA = 'Una richiesta da vedere su Quadro Clinico';
 const TESTO_RICHIESTA = 'C’è una richiesta da vedere su Quadro Clinico. Riguarda una scheda o una famiglia che segui.\n\nAprila dall’app, in «Famiglie, persone e inviti» › «Richieste».\n';
 
 /** Avvisa i membri di uno spazio (tranne chi ha agito). Senza nomi né dati. */
-export async function avvisa(env: Env, spazioId: string, tranne: string, soloResponsabili: boolean, oggetto = AVVISO_RICHIESTA, testo = TESTO_RICHIESTA) {
+export async function avvisa(env: Env, spazioId: string, tranne: string, soloResponsabili: boolean, oggetto = AVVISO_RICHIESTA, testo = TESTO_RICHIESTA, e = '') {
   for (const m of await membri(env.DB, spazioId)) {
-    if (m.utente_id === tranne || (soloResponsabili && m.ruolo !== 'titolare')) continue;
+    if (m.utente_id === tranne || m.utente_id === e || (soloResponsabili && m.ruolo !== 'titolare')) continue;
     await mandaEmail(env, m.email, oggetto, testo);
   }
 }
@@ -122,7 +122,8 @@ export async function nuovaRichiesta(c: Context<Contesto>, r: { tipo: Tipo; spaz
   const env = c.env;
   const io = c.get('utente');
   const adesso = Date.now();
-  const serve = r.tipo !== 'account' && r.spazioId ? (await altriResponsabili(env.DB, r.spazioId, io.id)) > 0 : false;
+  const serve = r.tipo !== 'account' && r.spazioId ? (await altriResponsabili(env.DB, r.spazioId, io.id)) > 0
+    && !(r.tipo === 'elimina_persona' && (await decideLei(env.DB, r.spazioId, io.id))) : false;   // la sua scheda la elimina lei: restano i 7 giorni per ripensarci
   const id = nuovoId('rg');
   try {
     await env.DB.batch([
@@ -152,7 +153,8 @@ export async function eseguiRichiesta(env: Env, r: RigaRichiesta): Promise<void>
         'Una scheda che seguivi su Quadro Clinico è stata eliminata, come era stato chiesto e confermato nei giorni scorsi.\n');
     }
   } else if (r.tipo === 'ruolo' && r.spazio_id && r.bersaglio_id) {
-    const nessunoSenza = `AND NOT ((SELECT COUNT(*) FROM membri WHERE spazio_id = ?1 AND ruolo = 'titolare') <= 1)`;
+    /* mai la persona della scheda, se intanto è entrata con il suo account */
+    const nessunoSenza = `AND NOT EXISTS (SELECT 1 FROM persone WHERE spazio_id = ?1 AND di_utente = ?2) AND NOT ((SELECT COUNT(*) FROM membri WHERE spazio_id = ?1 AND ruolo = 'titolare') <= 1)`;
     if (dati.ruolo === 'fuori') {
       await db.batch([
         db.prepare(`DELETE FROM membri WHERE spazio_id = ?1 AND utente_id = ?2 ${nessunoSenza}`).bind(r.spazio_id, r.bersaglio_id),
@@ -163,10 +165,8 @@ export async function eseguiRichiesta(env: Env, r: RigaRichiesta): Promise<void>
       await db.prepare(`UPDATE membri SET ruolo = ?3, titolare_dal = NULL WHERE spazio_id = ?1 AND utente_id = ?2 ${nessunoSenza}`).bind(r.spazio_id, r.bersaglio_id, dati.ruolo).run();
     }
   } else if (r.tipo === 'sposta_persona' && r.persona_id && r.spazio_id && dati.verso) {
-    await db.batch([
-      db.prepare('UPDATE persone SET spazio_id = ? WHERE id = ? AND spazio_id = ?').bind(dati.verso, r.persona_id, r.spazio_id),
-      db.prepare('DELETE FROM parentele WHERE persona_id = ? AND utente_id NOT IN (SELECT utente_id FROM membri WHERE spazio_id = ?)').bind(r.persona_id, dati.verso),
-    ]);
+    /* 0049: richieste di prima. Il gruppo era `verso`, adesso è la famiglia con lo stesso nome: cambia solo l'etichetta, non chi vede la scheda */
+    await db.prepare("UPDATE spazi SET famiglia_id = 'fam_' || ?1 WHERE id = ?2 AND EXISTS (SELECT 1 FROM famiglie WHERE id = 'fam_' || ?1)").bind(dati.verso, r.spazio_id).run();
   } else if (r.tipo === 'account') {
     await eseguiCancellaAccount(env, r.richiesto_da);
   }
@@ -243,13 +243,14 @@ decisioni.get('/richieste-gestione', async (c) => {
   const db = c.env.DB;
   const io = c.get('utente');
   const adesso = Date.now();
-  const r = (await db.prepare(`SELECT r.*, s.nome AS spazio_nome, p.nome AS persona_nome, p.cognome AS persona_cognome,
+  const r = (await db.prepare(`SELECT r.*, COALESCE(f.nome, '') AS spazio_nome, p.di_utente, p.nome AS persona_nome, p.cognome AS persona_cognome,
       ur.nome AS richiesto_nome, ub.nome AS bersaglio_nome, uc.nome AS confermato_nome, uh.nome AS chiuso_nome,
       m.ruolo AS mio_ruolo, m.titolare_dal AS mio_titolare_dal
     FROM richieste_gestione r
-    LEFT JOIN membri m ON m.spazio_id = r.spazio_id AND m.utente_id = ?1
+    LEFT JOIN membri m ON m.spazio_id = r.spazio_id AND m.utente_id = ?1 AND m.solo_emergenze = 0
     LEFT JOIN spazi s ON s.id = r.spazio_id
-    LEFT JOIN persone p ON p.id = r.persona_id
+    LEFT JOIN famiglie f ON f.id = s.famiglia_id
+    LEFT JOIN persone p ON p.id = COALESCE(r.persona_id, (SELECT q.id FROM persone q WHERE q.spazio_id = r.spazio_id ORDER BY q.creato LIMIT 1))
     LEFT JOIN utenti ur ON ur.id = r.richiesto_da
     LEFT JOIN utenti ub ON ub.id = r.bersaglio_id
     LEFT JOIN utenti uc ON uc.id = r.confermato_da
@@ -262,17 +263,18 @@ decisioni.get('/richieste-gestione', async (c) => {
     const aperta = x.stato === 'attesa_conferma' || x.stato === 'in_attesa';
     const resp = x.mio_ruolo === 'titolare';
     const mia = x.richiesto_da === io.id;
-    const nuovo = resp && Date.parse(x.mio_titolare_dal ?? '') > adesso - GIORNI_NUOVO_RESPONSABILE * GIORNO;
-    const perche_no = x.stato !== 'attesa_conferma' ? '' : mia ? 'l’hai chiesta tu' : !resp ? 'serve un responsabile'
-      : nuovo ? `sei responsabile da meno di ${GIORNI_NUOVO_RESPONSABILE} giorni` : '';
+    const sua = x.di_utente === io.id, leiDecide = x.tipo === 'elimina_persona' && x.di_utente && !sua;
+    const nuovo = resp && !sua && Date.parse(x.mio_titolare_dal ?? '') > adesso - GIORNI_NUOVO_RESPONSABILE * GIORNO;
+    const perche_no = x.stato !== 'attesa_conferma' ? '' : mia ? 'l’hai chiesta tu' : !resp ? 'serve un delegato' : leiDecide ? 'decide la persona della scheda'
+      : nuovo ? `sei delegato da meno di ${GIORNI_NUOVO_RESPONSABILE} giorni` : '';
     return {
       id: x.id, tipo: x.tipo, stato: x.stato, spazio_id: x.spazio_id, spazio_nome: x.spazio_nome ?? '',
       persona_id: x.persona_id, persona_nome: [x.persona_nome, x.persona_cognome].filter(Boolean).join(' '),
       dati: JSON.parse(x.dati) as Record<string, string>, bersaglio_nome: x.bersaglio_nome ?? '',
-      richiesto_nome: mia ? 'tu' : (x.richiesto_nome || 'un responsabile'), confermato_nome: x.confermato_nome ?? '', chiuso_nome: x.chiuso_nome ?? '',
+      richiesto_nome: mia ? 'tu' : (x.richiesto_nome || 'un delegato'), confermato_nome: x.confermato_nome ?? '', chiuso_nome: x.chiuso_nome ?? '',
       creato: x.creato, confermato: x.confermato, esegui_dopo: x.esegui_dopo, scade: x.scade, chiuso: x.chiuso,
       serve_conferma: x.serve_conferma === 1, mia, posso_confermare: x.stato === 'attesa_conferma' && !perche_no, perche_no,
-      posso_fermare: aperta && resp && !mia, posso_annullare: aperta && mia,
+      posso_fermare: aperta && resp && !mia && !(x.di_utente && x.di_utente === x.richiesto_da), posso_annullare: aperta && mia,
     };
   }));
 });
@@ -293,11 +295,13 @@ decisioni.post('/richieste-gestione/:id/conferma', async (c) => {
   if (!x) return c.json(NON_TROVATO, 404);
   const { r, ruolo } = x;
   if (r.stato !== 'attesa_conferma' || Date.parse(r.scade) <= Date.now()) return c.json({ errore: 'Questa richiesta non aspetta più una conferma' }, 409);
-  if (r.richiesto_da === io.id) return c.json({ errore: 'Chi chiede non può confermare da sé: serve un altro responsabile' }, 403);
-  if (ruolo !== 'titolare') return c.json({ errore: 'Conferma solo un responsabile' }, 403);
+  if (r.richiesto_da === io.id) return c.json({ errore: 'Chi chiede non può confermare da sé: serve un altro delegato' }, 403);
+  const lei = r.spazio_id ? await titolareDelloSpazio(env.DB, r.spazio_id) : null;
+  if (r.tipo === 'elimina_persona' && lei && lei !== io.id) return c.json({ errore: 'Decide la persona della scheda' }, 403);
+  if (ruolo !== 'titolare') return c.json({ errore: 'Conferma solo un delegato' }, 403);
   const dal = (await env.DB.prepare('SELECT titolare_dal FROM membri WHERE spazio_id = ? AND utente_id = ?').bind(r.spazio_id, io.id).first<{ titolare_dal: string | null }>())?.titolare_dal;
-  if (!dal || Date.parse(dal) > Date.now() - GIORNI_NUOVO_RESPONSABILE * GIORNO) {
-    return c.json({ errore: `Sei responsabile da meno di ${GIORNI_NUOVO_RESPONSABILE} giorni: non puoi ancora confermare. Puoi fermarla.` }, 403);
+  if (!(r.spazio_id && (await decideLei(env.DB, r.spazio_id, io.id))) && (!dal || Date.parse(dal) > Date.now() - GIORNI_NUOVO_RESPONSABILE * GIORNO)) {
+    return c.json({ errore: `Sei delegato da meno di ${GIORNI_NUOVO_RESPONSABILE} giorni: non puoi ancora confermare. Puoi fermarla.` }, 403);
   }
   const d = z.object({ prova: Prova }).safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
@@ -322,7 +326,8 @@ decisioni.post('/richieste-gestione/:id/ferma', async (c) => {
   if (!x) return c.json(NON_TROVATO, 404);
   const { r, ruolo } = x;
   if (r.richiesto_da === io.id) return c.json({ errore: 'L’hai chiesta tu: puoi annullarla' }, 409);
-  if (ruolo !== 'titolare') return c.json({ errore: 'La ferma solo un responsabile' }, 403);
+  if (ruolo !== 'titolare') return c.json({ errore: 'La ferma solo un delegato' }, 403);
+  if (r.spazio_id && (await decideLei(env.DB, r.spazio_id, r.richiesto_da))) return c.json({ errore: 'L’ha chiesta la persona della scheda: decide lei' }, 403);
   const fatto = await env.DB.batch([
     env.DB.prepare("UPDATE richieste_gestione SET stato = 'fermata', chiuso_da = ?, chiuso = ? WHERE id = ? AND stato IN ('attesa_conferma','in_attesa')").bind(io.id, iso(Date.now()), r.id),
     voceRegistro(env.DB, { utenteId: io.id, spazioId: r.spazio_id, personaId: r.persona_id, azione: 'modifica', risorsa: 'richieste_gestione/' + r.id, dettaglio: { fase: 'fermata' } }),

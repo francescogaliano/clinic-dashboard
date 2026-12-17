@@ -16,7 +16,7 @@ describe('chi ha visto cosa', () => {
       base_giuridica: 'consenso_interessato', versione_documento: VERSIONI_DOCUMENTI.dati_salute })).json());
     const luca = await entraConConsensi(b, 'luca@esempio.it');
     await client(b, luca.cookie).patch('/api/auth/io', { nome: 'Luca' });
-    b.sqlite.prepare("INSERT INTO membri (spazio_id, utente_id, ruolo, aggiunto) VALUES (?, ?, 'caregiver', ?)").run(s.id, luca.io.id, new Date().toISOString());
+    b.sqlite.prepare("INSERT INTO membri (spazio_id, utente_id, ruolo, aggiunto) VALUES (?, ?, 'caregiver', ?)").run(p.spazio_id, luca.io.id, new Date().toISOString());
     const cl = client(b, luca.cookie);
     const ev = (await (await cl.post(`/api/persone/${p.id}/eventi`, { tipo: 'visita', data: '2026-11-02', tit: 'Visita cardiologica' })).json()) as { id: string };
     await cl.get(`/api/eventi/${ev.id}`);

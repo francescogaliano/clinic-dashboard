@@ -2,23 +2,31 @@
  * Termini §8: una modifica dei testi legali si annuncia nell'app almeno 15 giorni prima che valga
  * (PROSSIME_VERSIONI in packages/shared). Dal giorno in cui vale, la versione nuova va riaccettata all'ingresso.
  */
+import { useState } from 'react';
 import { PROSSIME_VERSIONI, oggiRoma } from '@quadro/shared';
 import { DOCUMENTI } from '../documenti';
 
 const data = (g: string) => new Date(g + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
 
+const VISTO = 'quadro-testi-visti';
 export function AvvisoTesti() {
   const oggi = oggiRoma();
   const voci = (['termini', 'privacy'] as const).flatMap((t) => {
     const f = PROSSIME_VERSIONI[t];
     return f && oggi >= f.annunciata && oggi < f.dal ? [{ t, ...f }] : [];
   });
-  if (!voci.length) return null;
-  return <>{voci.map((v) => (
-    <div key={v.t} className="cs-avviso" role="status">
-      <b>📄 Dal {data(v.dal)} cambiano {v.t === 'termini' ? 'i termini d’uso' : 'l’informativa privacy'}</b>
-      <span>{v.cosa}. Te lo diciamo prima, come promesso: da quel giorno ti chiederemo di accettare la nuova versione. Se non ti va bene, puoi scaricare i dati e chiudere l’account.</span>
-      <a href={DOCUMENTI[v.t].url} target="_blank" rel="noopener">Leggi la nuova versione ↗</a>
+  const chiave = voci.map((v) => `${v.t}:${v.versione}`).join(',');
+  /* «Ho letto» lo toglie su questo dispositivo: dal giorno in cui vale si accetta comunque all'ingresso */
+  const [visto, setVisto] = useState(() => { try { return localStorage.getItem(VISTO) ?? ''; } catch { return ''; } });
+  if (!voci.length || visto === chiave) return null;
+  const insieme = voci.length > 1 && voci.every((v) => v.dal === voci[0]!.dal);
+  const gruppi = insieme ? [voci] : voci.map((v) => [v]);
+  return <>{gruppi.map((g) => (
+    <div key={g[0]!.t} className="cs-avviso" role="status">
+      <b>📄 Dal {data(g[0]!.dal)} {insieme ? 'cambiano termini e privacy' : g[0]!.t === 'termini' ? 'cambiano i termini d’uso' : 'cambia l’informativa privacy'}</b>
+      <span>{g.map((v) => v.cosa).join('. ')}. Da quel giorno ti chiederemo di accettarli. Se non ti va bene, puoi scaricare i dati e chiudere l’account.</span>
+      <span>{g.map((v) => <a key={v.t} style={{ marginRight: 16 }} href={DOCUMENTI[v.t].url} target="_blank" rel="noopener">Leggi {v.t === 'termini' ? 'i termini' : 'l’informativa'} ↗</a>)}</span>
+      <button type="button" className="tf-link" style={{ alignSelf: 'flex-start', minHeight: 44 }} onClick={() => { try { localStorage.setItem(VISTO, chiave); } catch { /* resta visibile */ } setVisto(chiave); }}>Ho letto</button>
     </div>
   ))}</>;
 }

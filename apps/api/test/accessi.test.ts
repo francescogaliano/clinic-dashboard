@@ -1,0 +1,368 @@
+/* 0049 · Chi vede quale scheda: la famiglia non apre niente, il delegato dà e toglie accessi, la persona decide su tutti. */
+import { readFileSync, readdirSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Emergenza, Famiglia, INFORMATIVA_ASSISTITO, InvitoCreato, Persona, PersonaSeguita, VERSIONI_CON_DELEGA, VERSIONI_DOCUMENTI } from '@quadro/shared';
+import { client, codiceConferma, dopoGiorni, entraConConsensi, nuovoBanco, type Banco } from './aiuti';
+
+let b: Banco;
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-17T09:00:00Z')); b = nuovoBanco(); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+const CF = { Giulio: 'BNCGLI40T10F205G', Maria: 'BNCNNA85M52F205W', Anna: 'BNCGLU50C12F205R' } as const;
+const base = { base_giuridica: 'consenso_interessato', versione_documento: VERSIONI_DOCUMENTI.dati_salute } as const;
+type C = ReturnType<typeof client>;
+type U = { c: C; id: string; email: string };
+const entra = async (nome: string): Promise<U> => {
+  const email = `${nome}@esempio.it`, u = await entraConConsensi(b, email), c = client(b, u.cookie);
+  await c.patch('/api/auth/io', { nome: nome[0]!.toUpperCase() + nome.slice(1) });
+  return { c, id: u.io.id, email };
+};
+const crea = async (u: U, corpo: Record<string, unknown>) => {
+  const r = await u.c.post('/api/persone', { ...base, ...corpo });
+  if (r.status !== 201) throw new Error(await r.text());
+  return Persona.parse(await r.json());
+};
+const famiglie = async (u: U) => Famiglia.array().parse(await (await u.c.get('/api/famiglie')).json());
+const schede = async (u: U) => (await famiglie(u)).flatMap((f) => f.persone);
+const famDi = (p: { id: string }) => (b.sqlite.prepare('SELECT s.famiglia_id AS f FROM spazi s JOIN persone p ON p.spazio_id = s.id WHERE p.id = ?').get(p.id) as { f: string }).f;
+const livello = async (u: U, p: { id: string }, chi: U) => (await schede(u)).find((x) => x.id === p.id)?.accessi.find((a) => a.utente_id === chi.id)?.livello;
+const da = (u: U, p: { id: string }, a: U, l: string, altro = {}) => u.c.put(`/api/persone/${p.id}/accessi/${a.id}`, { livello: l, ...altro });
+async function invita(da1: U, email: string, famiglia_id: string, s: { persona_id: string; livello?: string; e_lei?: boolean }[]) {
+  const r = await da1.c.post('/api/inviti', { email, famiglia_id, schede: s });
+  if (r.status !== 201) throw new Error(`${r.status} ${await r.text()}`);
+  return InvitoCreato.parse(await r.json()).link.split('#')[1]!;
+}
+
+/** Luca segue Giulio (suo padre) e ha la sua scheda; Anna e Marta sono in famiglia, senza accessi. */
+async function casa() {
+  const luca = await entra('luca');
+  const giulio = await crea(luca, { nome: 'Giulio', cognome: 'Bianchi', codice_fiscale: CF.Giulio, relazione: 'padre', famiglia: 'Famiglia Bianchi' });
+  const f = famDi(giulio);
+  const sua = await crea(luca, { nome: 'Luca', cognome: 'Bianchi', senza_cf: true, nato: '1991-05-20', relazione: 'io', base_giuridica: 'se_stesso', famiglia_id: f });
+  const entraIn = async (nome: string) => {
+    const t = await invita(luca, `${nome}@esempio.it`, f, []);
+    const u = await entra(nome);
+    expect((await u.c.post('/api/inviti/accetta', { token: t })).status).toBe(200);
+    return u;
+  };
+  return { luca, giulio, sua, f, anna: await entraIn('anna'), marta: await entraIn('marta') };
+}
+
+describe('essere in famiglia non apre nessuna scheda', () => {
+  it('chi è in famiglia senza accesso non la trova da nessuna parte e riceve 404 da ogni rotta', async () => {
+    const { luca, giulio, anna, marta } = await casa();
+    expect((await famiglie(anna)).map((f) => [f.nome, f.persone.length, f.membri.length])).toEqual([['Famiglia Bianchi', 0, 3]]);
+    expect(await (await anna.c.get('/api/persone')).json()).toEqual([]);
+    for (const r of ['', '/eventi', '/farmaci', '/profilo', '/documenti', '/emergenza', '/registro', '/esporta', '/consenso']) {
+      expect((await anna.c.get(`/api/persone/${giulio.id}${r}`)).status, r).toBe(404);
+    }
+    expect((await da(anna, giulio, anna, 'lettore')).status).toBe(404);
+    expect((await anna.c.post('/api/inviti', { email: 'x@esempio.it', famiglia_id: famDi(giulio), schede: [{ persona_id: giulio.id, livello: 'lettore' }] })).status).toBe(403);
+    expect(JSON.stringify(await (await anna.c.get('/api/famiglie')).json())).not.toMatch(/Giulio/);
+    expect((await schede(luca)).every((x) => x.accessi.length === 1)).toBe(true);
+    void marta;
+  });
+
+  it('una scheda nuova in famiglia la vede solo chi la crea, anche la propria', async () => {
+    const { anna, luca, f } = await casa();
+    const mia = await crea(anna, { nome: 'Anna', cognome: 'Bianchi', senza_cf: true, nato: '1988-01-30', relazione: 'io', base_giuridica: 'se_stesso', famiglia_id: f });
+    expect((await luca.c.get(`/api/persone/${mia.id}`)).status).toBe(404);
+    expect((await schede(anna)).map((x) => [x.nome, x.mia, x.accessi.length])).toEqual([['Anna', true, 1]]);
+    expect((await schede(luca)).some((x) => x.nome === 'Anna')).toBe(false);
+  });
+
+  it('uscire dalla famiglia, o toglierne qualcuno, non cambia gli accessi; l’ultimo che esce la chiude', async () => {
+    const { anna, luca, marta, giulio, f } = await casa();
+    await da(luca, giulio, anna, 'caregiver');
+    expect((await marta.c.del(`/api/famiglie/${f}/membri/${anna.id}`)).status).toBe(403);
+    expect((await anna.c.del(`/api/famiglie/${f}/membri/${anna.id}`)).status).toBe(200);
+    expect((await anna.c.get(`/api/persone/${giulio.id}`)).status).toBe(200);
+    expect((await famiglie(anna)).map((x) => [x.id, x.persone.map((p) => p.nome)])).toEqual([['', ['Giulio']]]);
+    await luca.c.del(`/api/famiglie/${f}/membri/${marta.id}`);
+    await luca.c.del(`/api/famiglie/${f}/membri/${luca.id}`);
+    expect(b.sqlite.prepare('SELECT COUNT(*) AS n FROM famiglie').get()).toEqual({ n: 0 });
+    expect((await schede(luca)).length).toBe(2);
+  });
+});
+
+describe('il delegato dà e toglie accessi', () => {
+  it('da «guarda» a «aiuta» a delegato, senza un altro permesso; gli altri delegati e chi entra lo sanno, senza nomi', async () => {
+    const { luca, giulio, anna, marta } = await casa();
+    const n = b.posta.length;
+    expect((await da(luca, giulio, anna, 'titolare')).status).toBe(201);
+    expect((await da(anna, giulio, marta, 'lettore')).status).toBe(201);          // anche l'altra delegata decide
+    expect((await marta.c.post(`/api/persone/${giulio.id}/eventi`, { tipo: 'visita', data: '2026-11-02', tit: 'x' })).status).toBe(403);
+    expect((await da(luca, giulio, marta, 'caregiver')).status).toBe(200);
+    expect((await marta.c.post(`/api/persone/${giulio.id}/eventi`, { tipo: 'visita', data: '2026-11-02', tit: 'x' })).status).toBe(201);
+    expect((await da(marta, giulio, marta, 'titolare')).status).toBe(403);        // nessuno si promuove da sé
+    const posta = b.posta.slice(n);
+    expect(posta.filter((m) => m.a === 'luca@esempio.it').length).toBe(1);        // Anna ha fatto entrare Marta
+    expect(posta.some((m) => m.a === 'marta@esempio.it')).toBe(true);
+    expect(posta.map((m) => m.oggetto + m.testo).join()).not.toMatch(/Giulio|Bianchi|Marta|Anna/);
+    expect((await luca.c.del(`/api/persone/${giulio.id}/accessi/${marta.id}`)).status).toBe(200);
+    expect((await marta.c.get(`/api/persone/${giulio.id}`)).status).toBe(404);
+  });
+
+  it('chi è fuori dalla famiglia non entra con un id: si invita', async () => {
+    const { luca, giulio } = await casa();
+    const estraneo = await entra('paolo');
+    expect((await da(luca, giulio, estraneo, 'lettore')).status).toBe(404);
+  });
+
+  it('l’unico delegato non può uscire né declassarsi; fra due, togliere l’altro è una richiesta', async () => {
+    const { luca, giulio, anna } = await casa();
+    expect((await luca.c.del(`/api/persone/${giulio.id}/accessi/${luca.id}`)).status).toBe(409);
+    expect((await da(luca, giulio, luca, 'lettore')).status).toBe(409);
+    await da(luca, giulio, anna, 'titolare');
+    expect((await luca.c.del(`/api/persone/${giulio.id}/accessi/${anna.id}`, { prova: await codiceConferma(b, luca.c) })).status).toBe(202);
+    expect(await livello(luca, giulio, anna)).toBe('titolare');
+    expect((await luca.c.del(`/api/persone/${giulio.id}/accessi/${luca.id}`)).status).toBe(200);
+  });
+
+  it('con un permesso di prima si tiene chi c’è, ma per far entrare altri serve il testo nuovo', async () => {
+    const { luca, giulio, anna, f } = await casa();
+    await da(luca, giulio, anna, 'lettore');
+    b.sqlite.prepare("UPDATE consensi SET versione_documento = 'assistito-beta-2026-12c' WHERE persona_id = ?").run(giulio.id);
+    const marta = await entra('carla');
+    void marta;
+    expect((await schede(luca)).find((x) => x.id === giulio.id)!.far_entrare).toBe('permesso');
+    const r = await da(luca, giulio, anna, 'caregiver');                          // anche allargare è una cosa nuova
+    expect([r.status, ((await r.json()) as { serve_permesso: boolean }).serve_permesso]).toEqual([409, true]);
+    expect((await luca.c.post('/api/inviti', { email: 'x@esempio.it', famiglia_id: f, schede: [{ persona_id: giulio.id, livello: 'lettore' }] })).status).toBe(409);
+    expect((await anna.c.get(`/api/persone/${giulio.id}`)).status).toBe(200);
+    expect((await luca.c.del(`/api/persone/${giulio.id}/accessi/${anna.id}`)).status).toBe(200);   // togliere si può sempre
+    expect(VERSIONI_CON_DELEGA).toContain(INFORMATIVA_ASSISTITO.versione);
+  });
+
+  it('il permesso indica tutti quelli che vedono la scheda, con quello che possono fare davvero', async () => {
+    const { luca, giulio, anna } = await casa();
+    await da(luca, giulio, anna, 'emergenze');
+    const chiedi = (autorizzati: unknown) => luca.c.post(`/api/persone/${giulio.id}/consenso/codice`, { versione: INFORMATIVA_ASSISTITO.versione, firmatario: 'persona', email: 'giulio@esempio.it', autorizzati });
+    const io = { utente_id: luca.id, ruolo: 'titolare' };
+    expect((await chiedi([io])).status).toBe(400);
+    expect((await chiedi([io, { utente_id: anna.id, ruolo: 'caregiver' }])).status).toBe(400);
+    expect((await chiedi([io, { utente_id: anna.id, ruolo: 'emergenze' }])).status).toBe(200);
+  });
+});
+
+describe('solo le emergenze', () => {
+  it('vede il foglio d’emergenza e nient’altro, nemmeno chi altro vede la scheda', async () => {
+    const { luca, giulio, marta } = await casa();
+    await luca.c.patch(`/api/persone/${giulio.id}/profilo`, { allergie: 'penicillina' });
+    await luca.c.post(`/api/persone/${giulio.id}/farmaci`, { nome: 'Ramipril', orari: ['08:00'] });
+    await luca.c.post(`/api/persone/${giulio.id}/condizioni`, { nome: 'Demenza', area: 'mente' });
+    expect((await da(luca, giulio, marta, 'emergenze')).status).toBe(201);
+    const e = await (await marta.c.get(`/api/persone/${giulio.id}/emergenza`)).json();
+    expect(Emergenza.parse(e)).toMatchObject({ nome: 'Giulio', allergie: 'penicillina', farmaci: [{ nome: 'Ramipril' }] });
+    expect(JSON.stringify(e)).not.toMatch(/Demenza|BNCGLI/);
+    for (const r of ['', '/eventi', '/farmaci', '/profilo', '/documenti', '/registro', '/esporta', '/consenso', '/condizioni', '/agenda', '/misure', '/medici']) {
+      expect((await marta.c.get(`/api/persone/${giulio.id}${r}`)).status, r).toBe(404);
+    }
+    const s = (await schede(marta))[0]!;
+    expect([s.mio, s.accessi, s.codice_fiscale, s.di_utente]).toEqual(['emergenze', [], '', null]);
+    const p = PersonaSeguita.array().parse(await (await marta.c.get('/api/persone')).json())[0]!;
+    expect([p.emergenze, p.aiutanti]).toEqual([true, []]);
+    expect((await marta.c.del(`/api/persone/${giulio.id}/accessi/${marta.id}`)).status).toBe(200);   // può rinunciare
+  });
+});
+
+describe('inviti', () => {
+  it('apre solo le schede scelte, ognuna col suo livello', async () => {
+    const { luca, giulio, sua, f } = await casa();
+    const t = await invita(luca, 'sara@esempio.it', f, [{ persona_id: giulio.id, livello: 'caregiver' }, { persona_id: sua.id, livello: 'emergenze' }]);
+    const sara = await entra('sara');
+    expect(await (await sara.c.post('/api/inviti/accetta', { token: t })).json()).toEqual({ persone: expect.arrayContaining([giulio.id, sua.id]) });
+    expect((await schede(sara)).map((x) => [x.nome, x.mio])).toEqual([['Giulio', 'caregiver'], ['Luca', 'emergenze']]);
+  });
+
+  it('se intanto chi ha invitato non è più delegato, la scheda non si apre', async () => {
+    const { luca, giulio, anna, f } = await casa();
+    await da(luca, giulio, anna, 'titolare');
+    const t = await invita(anna, 'sara@esempio.it', f, [{ persona_id: giulio.id, livello: 'caregiver' }]);
+    b.sqlite.prepare("UPDATE membri SET ruolo = 'lettore', titolare_dal = NULL WHERE utente_id = ?").run(anna.id);
+    const sara = await entra('sara');
+    expect(await (await sara.c.post('/api/inviti/accetta', { token: t })).json()).toEqual({ persone: [] });
+    expect((await sara.c.get(`/api/persone/${giulio.id}`)).status).toBe(404);
+  });
+
+  it('chi aiuta o guarda soltanto non invita nessuno, e non apre schede che non gestisce', async () => {
+    const { luca, giulio, sua, anna, f } = await casa();
+    await da(luca, giulio, anna, 'caregiver');
+    expect((await anna.c.post('/api/inviti', { email: 'x@esempio.it', famiglia_id: f, schede: [] })).status).toBe(403);
+    await crea(anna, { nome: 'Teo', cognome: 'Bianchi', senza_cf: true, nato: '1980-06-11', famiglia_id: f });   // adesso è delegata di una scheda
+    expect((await anna.c.post('/api/inviti', { email: 'x@esempio.it', famiglia_id: f, schede: [{ persona_id: giulio.id, livello: 'lettore' }] })).status).toBe(403);
+    expect((await anna.c.post('/api/inviti', { email: 'x@esempio.it', famiglia_id: f, schede: [{ persona_id: sua.id, livello: 'lettore' }] })).status).toBe(404);
+    expect((await luca.c.post('/api/inviti', { email: 'x@esempio.it', famiglia_id: f, schede: [{ persona_id: giulio.id, livello: 'titolare' }] })).status).toBe(400);
+  });
+});
+
+describe('la persona decide su tutti', () => {
+  /** Giulio ha dato il permesso con un codice alla sua email. */
+  const conPermesso = async (luca: U, giulio: { id: string }, email = 'giulio@esempio.it', avvisi = false) => {
+    const aut = (await schede(luca)).find((x) => x.id === giulio.id)!.accessi.map((a) => ({ utente_id: a.utente_id, ruolo: a.livello }));
+    expect((await luca.c.post(`/api/persone/${giulio.id}/consenso/codice`, { versione: INFORMATIVA_ASSISTITO.versione, firmatario: 'persona', email, autorizzati: aut, avvisi })).status).toBe(200);
+    expect((await luca.c.post(`/api/persone/${giulio.id}/consenso/conferma`, { email, codice: /(\d{6})/.exec(b.posta.filter((m) => m.a === email).at(-1)!.oggetto)![1] })).status).toBe(201);
+  };
+
+  it('il codice fiscale non basta: risposta uguale con o senza scheda; con il codice alla sua email diventa titolare', async () => {
+    const { luca, giulio, anna } = await casa();
+    await da(luca, giulio, anna, 'titolare');
+    await conPermesso(luca, giulio);
+    const g = await entra('giulio2');
+    const n = b.posta.length;
+    for (const x of [{ codice_fiscale: CF.Maria, email: 'giulio@esempio.it' }, { codice_fiscale: CF.Giulio, email: 'giulio2@esempio.it' }]) {
+      expect(await (await g.c.post('/api/scheda-mia/codice', x)).json()).toEqual({ ok: true });
+    }
+    expect(b.posta.length).toBe(n);
+    const chi = { codice_fiscale: CF.Giulio, email: 'giulio@esempio.it' };
+    expect(await (await g.c.post('/api/scheda-mia/codice', chi)).json()).toEqual({ ok: true });
+    const codice = /(\d{6})/.exec(b.posta.at(-1)!.oggetto)![1]!;
+    expect((await g.c.get(`/api/persone/${giulio.id}`)).status).toBe(404);
+    expect((await g.c.post('/api/scheda-mia/conferma', { ...chi, codice: codice === '000000' ? '111111' : '000000' })).status).toBe(400);
+    expect((await anna.c.post('/api/scheda-mia/conferma', { ...chi, codice })).status).toBe(400);      // il codice vale solo per chi l'ha chiesto
+    expect((await g.c.post('/api/scheda-mia/conferma', { ...chi, codice })).status).toBe(200);
+    expect((await schede(g)).map((x) => [x.nome, x.mia, x.accessi.length])).toEqual([['Giulio', true, 3]]);
+
+    /* decide su tutti, subito, delegati compresi; nessuno può togliere lui */
+    expect((await luca.c.del(`/api/persone/${giulio.id}/accessi/${g.id}`, { prova: await codiceConferma(b, luca.c) })).status).toBe(409);
+    expect((await g.c.del(`/api/persone/${giulio.id}/accessi/${anna.id}`)).status).toBe(200);
+    expect((await da(g, giulio, luca, 'emergenze')).status).toBe(200);
+    expect((await luca.c.get(`/api/persone/${giulio.id}`)).status).toBe(404);
+  });
+
+  it('i tentativi sono contati tutti, anche quelli che non trovano niente', async () => {
+    const g = await entra('giulio');
+    for (let i = 0; i < 5; i++) expect((await g.c.post('/api/scheda-mia/chiedi', { codice_fiscale: CF.Giulio })).status).toBe(200);
+    expect((await g.c.post('/api/scheda-mia/chiedi', { codice_fiscale: CF.Giulio })).status).toBe(429);
+  });
+
+  it('lo conferma un delegato: per 7 giorni verso gli altri delegati valgono ancora le conferme', async () => {
+    const { luca, giulio, anna, marta } = await casa();
+    await da(luca, giulio, anna, 'titolare'); await da(luca, giulio, marta, 'caregiver');
+    const g = await entra('giulio');
+    await crea(g, { nome: 'Giulio', cognome: 'Bianchi', codice_fiscale: CF.Giulio, relazione: 'io', base_giuridica: 'se_stesso', bozza: true });   // si era aperto la sua
+    await g.c.post('/api/scheda-mia/chiedi', { codice_fiscale: CF.Giulio });
+    const r = (await schede(anna))[0]!.richieste;
+    expect(r.map((x) => [x.email, x.e_lei])).toEqual([['giulio@esempio.it', true]]);
+    expect((await marta.c.post(`/api/richieste/${r[0]!.id}/accetta`)).status).toBe(404);
+    expect((await anna.c.post(`/api/richieste/${r[0]!.id}/accetta`)).status).toBe(200);
+    expect((await schede(g)).map((x) => [x.id, x.mia])).toEqual([[giulio.id, true]]);                  // la bozza vuota ha lasciato il posto
+    expect((await g.c.del(`/api/persone/${giulio.id}/accessi/${marta.id}`)).status).toBe(200);
+    expect((await g.c.del(`/api/persone/${giulio.id}/accessi/${luca.id}`, { prova: await codiceConferma(b, g.c) })).status).toBe(202);
+    expect(await livello(g, giulio, luca)).toBe('titolare');
+    b.sqlite.prepare("UPDATE membri SET titolare_dal = '2026-12-01T00:00:00Z' WHERE utente_id = ?").run(g.id);
+    expect((await g.c.del(`/api/persone/${giulio.id}/accessi/${luca.id}`)).status).toBe(200);
+  });
+
+  it('«sono io» scritto da sé non dà nessun potere', async () => {
+    const { luca, giulio, anna, marta } = await casa();
+    await da(luca, giulio, anna, 'titolare'); await da(luca, giulio, marta, 'lettore');
+    expect((await marta.c.put(`/api/persone/${giulio.id}/parentela`, { relazione: 'io' })).status).toBe(200);
+    expect((await schede(marta))[0]!.mia).toBe(false);
+    expect((await marta.c.del(`/api/persone/${giulio.id}/accessi/${luca.id}`)).status).toBe(403);
+  });
+
+  it('«Solo se dico di sì io»: il delegato propone, la persona decide', async () => {
+    const { luca, anna, f } = await casa();
+    const g = await entra('giulio');
+    const t = await invita(luca, 'anna2@esempio.it', f, []); void t;
+    const giulio = (await schede(luca)).find((x) => x.nome === 'Giulio')!;
+    const inv = await invita(luca, 'giulio@esempio.it', f, [{ persona_id: giulio.id, e_lei: true }]);
+    expect((await g.c.post('/api/inviti/accetta', { token: inv })).status).toBe(200);
+    expect((await luca.c.put(`/api/persone/${giulio.id}/delega`, { libera: false })).status).toBe(403);
+    expect(await (await g.c.put(`/api/persone/${giulio.id}/delega`, { libera: false })).json()).toEqual({ libera: false });
+    const r = await da(luca, giulio, anna, 'caregiver');
+    expect([r.status, await r.json()]).toEqual([202, { proposta: true }]);
+    expect((await anna.c.get(`/api/persone/${giulio.id}`)).status).toBe(404);
+    expect((await luca.c.post('/api/inviti', { email: 'x@esempio.it', famiglia_id: f, schede: [{ persona_id: giulio.id, livello: 'lettore' }] })).status).toBe(409);
+    expect((await schede(luca)).find((x) => x.id === giulio.id)!.richieste).toEqual([]);
+    const rq = (await schede(g))[0]!.richieste[0]!;
+    expect([rq.email, rq.proposta_da]).toEqual(['anna@esempio.it', 'Luca']);
+    expect((await g.c.post(`/api/richieste/${rq.id}/accetta`, { livello: 'lettore' })).status).toBe(200);
+    expect(await livello(g, giulio, anna)).toBe('lettore');
+  });
+
+  it('la sua scheda la elimina lei: 7 giorni per ripensarci, e un delegato non può fermarla', async () => {
+    const { luca, sua, anna } = await casa();
+    await da(luca, sua, anna, 'titolare');
+    const r = (await (await luca.c.del(`/api/persone/${sua.id}`, { prova: await codiceConferma(b, luca.c) })).json()) as { id: string; stato: string };
+    expect(r.stato).toBe('in_attesa');
+    expect((await anna.c.post(`/api/richieste-gestione/${r.id}/ferma`)).status).toBe(403);
+    await dopoGiorni(b, 8);
+    expect(b.sqlite.prepare('SELECT 1 FROM persone WHERE id = ?').get(sua.id)).toBeUndefined();
+  });
+
+  it('l’eliminazione chiesta da un delegato la conferma solo la persona', async () => {
+    const { luca, sua, anna, marta } = await casa();
+    await da(luca, sua, anna, 'titolare'); await da(luca, sua, marta, 'titolare');
+    b.sqlite.prepare("UPDATE membri SET titolare_dal = '2026-01-01T00:00:00Z' WHERE utente_id = ?").run(marta.id);
+    const r = (await (await anna.c.del(`/api/persone/${sua.id}`, { prova: await codiceConferma(b, anna.c) })).json()) as { id: string; stato: string };
+    expect(r.stato).toBe('attesa_conferma');
+    expect((await marta.c.post(`/api/richieste-gestione/${r.id}/conferma`, { prova: await codiceConferma(b, marta.c) })).status).toBe(403);
+    expect((await luca.c.post(`/api/richieste-gestione/${r.id}/ferma`)).status).toBe(200);
+  });
+
+  it('se ha lasciato l’email la persona sa che è entrato qualcuno; se no, non la si conserva', async () => {
+    const { luca, giulio, anna, marta } = await casa();
+    await conPermesso(luca, giulio);
+    expect(b.sqlite.prepare('SELECT email_avvisi FROM persone WHERE id = ?').get(giulio.id)).toEqual({ email_avvisi: '' });
+    let n = b.posta.length;
+    await da(luca, giulio, anna, 'lettore');
+    expect(b.posta.slice(n).some((m) => m.a === 'giulio@esempio.it')).toBe(false);
+    await conPermesso(luca, giulio, 'giulio@esempio.it', true);
+    n = b.posta.length;
+    await da(luca, giulio, marta, 'lettore');
+    expect(b.posta.slice(n).filter((m) => m.a === 'giulio@esempio.it').map((m) => m.oggetto)).toEqual(['Qualcuno è entrato nella tua scheda']);
+  });
+
+  it('con un documento: solo chi amministra, e solo per chi ha già un account', async () => {
+    const { luca, giulio } = await casa();
+    const g = await entra('giulio'), adm = await entra('admin');
+    const corpo = { persona_id: giulio.id, email: 'giulio@esempio.it', riferimento: 'email del 17/12' };
+    expect((await luca.c.post('/api/amministrazione/riconosci', corpo)).status).toBe(404);
+    expect((await adm.c.post('/api/amministrazione/riconosci', { ...corpo, email: 'nessuno@esempio.it' })).status).toBe(409);
+    expect((await adm.c.post('/api/amministrazione/riconosci', corpo)).status).toBe(200);
+    expect((await schede(g))[0]!.mia).toBe(true);
+    expect((await adm.c.get(`/api/persone/${giulio.id}`)).status).toBe(404);
+  });
+
+  it('con un rappresentante legale il titolare non si riconosce dall’app', async () => {
+    const luca = await entra('luca');
+    const p = await crea(luca, { nome: 'Giulio', cognome: 'Bianchi', codice_fiscale: CF.Giulio, base_giuridica: 'rappresentante_legale', estremi: 'Decreto n. 12', versione_documento: VERSIONI_DOCUMENTI.rappresentanza });
+    expect((await luca.c.post('/api/inviti', { email: 'giulio@esempio.it', famiglia_id: famDi(p), schede: [{ persona_id: p.id, e_lei: true }] })).status).toBe(409);
+  });
+});
+
+describe('la migrazione 0049 su dati di prima', () => {
+  const dir = new URL('../../../db/migrations/', import.meta.url);
+  const file = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort();
+  it('chi vedeva una scheda la vede ancora, nessuno in più; le richieste e gli inviti aperti valgono per ogni scheda', () => {
+    const db = new DatabaseSync(':memory:');
+    db.exec('PRAGMA foreign_keys = ON');
+    for (const f of file.filter((x) => x < '0049')) db.exec(readFileSync(new URL(f, dir), 'utf8'));
+    const T = "'2026-11-01T00:00:00Z'";
+    db.exec(`INSERT INTO utenti (id, email, creato) VALUES ('a','a@x.it',${T}),('l','l@x.it',${T}),('g','g@x.it',${T}),('z','z@x.it',${T});
+      INSERT INTO spazi (id, nome, creato, creato_da) VALUES ('s1','Famiglia Rossi',${T},'a'),('s2','Altra',${T},'z'),('s3','Vuota',${T},'a');
+      INSERT INTO membri (spazio_id, utente_id, ruolo, aggiunto, titolare_dal) VALUES ('s1','a','titolare',${T},${T}),('s1','l','titolare',${T},${T}),('s1','g','lettore',${T},NULL),('s2','z','titolare',${T},${T}),('s3','a','titolare',${T},${T});
+      INSERT INTO persone (id, spazio_id, nome, base_giuridica, creato, modificato) VALUES ('p1','s1','Uno','consenso_interessato','2026-11-01T00:00:00Z',${T}),('p2','s1','Due','se_stesso','2026-11-02T00:00:00Z',${T}),('p3','s1','Tre','consenso_interessato','2026-11-02T00:00:00Z',${T}),('p4','s2','Quattro','consenso_interessato',${T},${T});
+      INSERT INTO consensi (id, utente_id, spazio_id, persona_id, tipo, versione_documento, dato, metodo) VALUES ('c2','l','s1','p2','dati_salute','v',${T},'web'),('c1','a','s1','p1','dati_salute','v',${T},'web');
+      INSERT INTO parentele (persona_id, utente_id, relazione, inversa) VALUES ('p2','l','io','io'),('p1','g','io','io');
+      INSERT INTO inviti (id, spazio_id, email, ruolo, token_hash, creato, creato_da, scade) VALUES ('i1','s1','n@x.it','caregiver','h',${T},'a','2027-01-01T00:00:00Z');
+      INSERT INTO richieste_gestione (id, tipo, spazio_id, bersaglio_id, dati, richiesto_da, creato, serve_conferma, scade, stato) VALUES ('r1','ruolo','s1','l','{"ruolo":"fuori"}','a',${T},1,'2027-01-01T00:00:00Z','attesa_conferma');
+      INSERT INTO richieste_gestione (id, tipo, spazio_id, persona_id, dati, richiesto_da, creato, serve_conferma, scade, stato) VALUES ('r2','elimina_persona','s1','p3','{}','a',${T},1,'2027-01-01T00:00:00Z','attesa_conferma');`);
+    const VEDE = 'SELECT p.id AS p, m.utente_id AS u, m.ruolo AS r, m.titolare_dal AS t FROM persone p JOIN membri m ON m.spazio_id = p.spazio_id ORDER BY 1, 2';
+    const prima = db.prepare(VEDE).all();
+    db.exec(readFileSync(new URL(file.find((x) => x.startsWith('0049'))!, dir), 'utf8'));
+    expect(db.prepare(VEDE).all()).toEqual(prima);
+    expect(db.prepare('SELECT COUNT(DISTINCT spazio_id) AS n FROM persone').get()).toEqual({ n: 4 });
+    expect(db.prepare("SELECT DISTINCT f.nome FROM persone p JOIN spazi s ON s.id = p.spazio_id JOIN famiglie f ON f.id = s.famiglia_id WHERE p.id IN ('p1','p2','p3')").all()).toEqual([{ nome: 'Famiglia Rossi' }]);
+    /* titolare solo chi ha creato la propria scheda come «se stesso»: «sono io» scritto da g su p1 non vale */
+    expect(db.prepare('SELECT id, di_utente FROM persone WHERE di_utente IS NOT NULL').all()).toEqual([{ id: 'p2', di_utente: 'l' }]);
+    expect(db.prepare('SELECT p.id FROM inviti_schede x JOIN persone p ON p.spazio_id = x.spazio_id ORDER BY 1').all()).toEqual([{ id: 'p1' }, { id: 'p2' }, { id: 'p3' }]);
+    expect(db.prepare("SELECT COUNT(*) AS n FROM richieste_gestione r JOIN persone p ON p.spazio_id = r.spazio_id WHERE r.tipo = 'ruolo'").get()).toEqual({ n: 3 });
+    expect(db.prepare("SELECT r.spazio_id = p.spazio_id AS ok FROM richieste_gestione r JOIN persone p ON p.id = r.persona_id WHERE r.id = 'r2'").get()).toEqual({ ok: 1 });
+    expect(db.prepare("SELECT k.spazio_id = p.spazio_id AS ok FROM consensi k JOIN persone p ON p.id = k.persona_id").all()).toEqual([{ ok: 1 }, { ok: 1 }]);
+    expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+  });
+});

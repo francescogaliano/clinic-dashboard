@@ -2,7 +2,7 @@
  * Decisioni condivise nell'app (doc 19, blocco 2 bis; mockup Del0–Del12, 14/12/2026).
  *
  *  - ConfermaChiSei: la passkey se c'è, altrimenti il codice via email (Del3);
- *  - ChiediEliminazione: cosa sparisce, cosa resta, chi conferma; se sei l'unico responsabile la proposta di passare la
+ *  - ChiediEliminazione: cosa sparisce, cosa resta, chi conferma; se sei l'unico delegato la proposta di passare la
  *    famiglia; poi la richiesta come binario con «Annulla» (Del2, Del4, Del9);
  *  - RichiesteGestione: in «Richieste», confermo anch'io / fermala / annulla (Del5, Del7);
  *  - AvvisoRichiesta: in cima al quadro durante i 7 giorni (Del6);
@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { startAuthentication } from '@simplewebauthn/browser';
 import { z } from 'zod';
-import type { Famiglia, Io } from '@quadro/shared';
+import type { Io, SchedaInFamiglia } from '@quadro/shared';
 import { api, chiama, messaggio, post } from '../api';
 import { corto, giornoDi } from './comuni';
 
@@ -105,7 +105,7 @@ export function cosaChiede(r: RichiestaVista) {
   if (r.tipo === 'elimina_persona') return `${chi} di eliminare ${r.persona_nome || 'una scheda'}`;
   if (r.tipo === 'sposta_persona') return `${chi} di spostare ${r.persona_nome || 'una scheda'} in un altro gruppo`;
   if (r.tipo === 'account') return 'Hai chiesto di cancellare il tuo account';
-  return r.dati.ruolo === 'fuori' ? `${chi} di togliere ${r.bersaglio_nome || 'un responsabile'} dalla famiglia` : `${chi} di rendere ${r.bersaglio_nome || 'un responsabile'} ${NOME_RUOLO[r.dati.ruolo ?? ''] ?? r.dati.ruolo}`;
+  return r.dati.ruolo === 'fuori' ? `${chi} di togliere ${r.bersaglio_nome || 'un delegato'} dalla scheda di ${r.persona_nome || 'una persona'}` : `${chi} che ${r.bersaglio_nome || 'un delegato'} sia solo ${NOME_RUOLO[r.dati.ruolo ?? ''] ?? r.dati.ruolo} per ${r.persona_nome || 'una scheda'}`;
 }
 const FINALE: Record<RichiestaVista['tipo'], string> = { elimina_persona: 'La scheda viene eliminata', sposta_persona: 'La scheda passa all’altro gruppo', account: 'L’account viene cancellato', ruolo: 'Il ruolo cambia' };
 
@@ -117,15 +117,15 @@ function Passo({ f, t, s }: { f: Fase; t: string; s?: string }) {
 export function Binario({ r }: { r: RichiestaVista }) {
   const passi: ReactNode[] = [<Passo key="c" f="fatto" t={r.mia ? 'Hai chiesto' : `${r.richiesto_nome} ha chiesto`} s={giorno(r.creato)} />];
   if (r.serve_conferma) {
-    passi.push(r.confermato ? <Passo key="k" f="fatto" t={`${r.confermato_nome || 'Un responsabile'} ha confermato`} s={giorno(r.confermato)} />
-      : r.stato === 'attesa_conferma' ? <Passo key="k" f="ora" t="Aspetta la conferma di un altro responsabile" s={`se nessuno conferma, scade il ${giorno(r.scade)} senza fare niente`} />
-        : <Passo key="k" f="poi" t="La conferma di un altro responsabile" />);
+    passi.push(r.confermato ? <Passo key="k" f="fatto" t={`${r.confermato_nome || 'Un delegato'} ha confermato`} s={giorno(r.confermato)} />
+      : r.stato === 'attesa_conferma' ? <Passo key="k" f="ora" t="Aspetta la conferma di un altro delegato" s={`se nessuno conferma, scade il ${giorno(r.scade)} senza fare niente`} />
+        : <Passo key="k" f="poi" t="La conferma di un altro delegato" />);
   }
-  if (r.stato === 'fermata') passi.push(<Passo key="x" f="no" t={`${r.chiuso_nome || 'Un responsabile'} l’ha fermata`} s={giorno(r.chiuso)} />);
+  if (r.stato === 'fermata') passi.push(<Passo key="x" f="no" t={`${r.chiuso_nome || 'Un delegato'} l’ha fermata`} s={giorno(r.chiuso)} />);
   else if (r.stato === 'annullata') passi.push(<Passo key="x" f="no" t={r.mia ? 'L’hai annullata' : `${r.chiuso_nome || 'Chi l’ha chiesta'} l’ha annullata`} s={giorno(r.chiuso)} />);
   else if (r.stato === 'scaduta') passi.push(<Passo key="x" f="no" t="È scaduta senza conferma" s={giorno(r.chiuso)} />);
   else {
-    passi.push(<Passo key="a" f={r.stato === 'in_attesa' ? 'ora' : 'poi'} t="7 giorni per ripensarci" s="tutti ricevono un avviso; ogni responsabile può fermarla" />);
+    passi.push(<Passo key="a" f={r.stato === 'in_attesa' ? 'ora' : 'poi'} t="7 giorni per ripensarci" s="tutti ricevono un avviso; ogni delegato può fermarla" />);
     passi.push(<Passo key="e" f={r.stato === 'eseguita' ? 'fatto' : 'poi'} t={FINALE[r.tipo]} s={r.stato === 'eseguita' ? giorno(r.chiuso) : r.esegui_dopo ? `al più presto il ${giorno(r.esegui_dopo)}` : ''} />);
   }
   return <div className="dc-binario">{passi}</div>;
@@ -159,10 +159,10 @@ export function RichiesteGestione({ esci }: { esci?: () => void }) {
   if (!lista) return errore ? <p className="im-err" role="alert">{errore}</p> : null;
   if (!lista.length) return null;
   return <>
-    <p className="ges-sez">Decisioni della famiglia</p>
+    <p className="ges-sez">Decisioni in corso</p>
     {lista.map((r) => (
       <section key={r.id} className={`dc-carta${aperta(r) ? '' : ' chiusa'}`} aria-label={cosaChiede(r)}>
-        <b className="dc-cosa">{r.tipo === 'elimina_persona' ? '🗑️' : r.tipo === 'ruolo' ? '★' : r.tipo === 'account' ? '👤' : '↪'} {cosaChiede(r)}</b>
+        <b className="dc-cosa">{r.tipo === 'elimina_persona' ? '🗑️' : r.tipo === 'ruolo' ? '⭐' : r.tipo === 'account' ? '👤' : '↪'} {cosaChiede(r)}</b>
         {r.spazio_nome && <small className="dc-dove">famiglia «{r.spazio_nome}»</small>}
         <Binario r={r} />
         {aperta(r) && <Azioni r={r} fatto={carica} />}
@@ -170,7 +170,7 @@ export function RichiesteGestione({ esci }: { esci?: () => void }) {
           <p className="cs-eti">Cosa puoi fare</p>
           <Gruppo>
             <Riga ico="💬" t={`Parlane con ${r.chiuso_nome || 'chi l’ha fermata'}`} s="e chiedi di nuovo: questa volta confermano tutti" />
-            {esci && <Riga ico="🚪" t="Esci dalla famiglia" s="subito: gli altri tengono tutto" onClick={esci} />}
+            {esci && <Riga ico="🚪" t="Esci dalla scheda" s="subito, da «chi la vede»: gli altri tengono tutto" onClick={esci} />}
           </Gruppo>
         </div>}
       </section>
@@ -190,36 +190,37 @@ export function AvvisoRichiesta({ personaId, vedi }: { personaId: string; vedi: 
   return <div className="dc-avviso" role="status">
     <b>⏳ {r.stato === 'in_attesa'
       ? `${r.tipo === 'elimina_persona' ? 'Questa scheda sarà eliminata' : 'Questa scheda passerà a un altro gruppo'} il ${quando}`
-      : `${cosaChiede(r)}: aspetta la conferma di un altro responsabile`}</b>
+      : `${cosaChiede(r)}: aspetta la conferma di un altro delegato`}</b>
     <span>{r.stato === 'in_attesa' ? `L’ha chiesto ${r.mia ? 'tu' : r.richiesto_nome}${r.confermato_nome ? ` e confermato ${r.confermato_nome}` : ''}. Fino ad allora tutto resta come prima.` : 'Finché nessuno conferma non succede niente.'}</span>
     <div className="dc-azioni riga">
       {r.posso_fermare && <button type="button" className="dc-ferma" onClick={() => void chiama(z.unknown(), `/api/richieste-gestione/${r.id}/ferma`, post({})).then(carica)}>Fermala</button>}
       {r.posso_annullare && <button type="button" className="dc-ferma rosso" onClick={() => void chiama(z.unknown(), `/api/richieste-gestione/${r.id}/annulla`, post({})).then(carica)}>Annulla</button>}
       <button type="button" className="tf-link" onClick={vedi}>Vedi la richiesta</button>
     </div>
-    {!r.posso_fermare && !r.posso_annullare && <small>Solo i responsabili possono fermarla.</small>}
+    {!r.posso_fermare && !r.posso_annullare && <small>Solo i delegati possono fermarla.</small>}
   </div>;
 }
 
 /* ------------------------------------------------- chiedere di eliminare */
 
-type Membro = Famiglia['membri'][number];
+type Membro = SchedaInFamiglia['accessi'][number];
 const nomeM = (m: Membro) => m.nome || m.email.split('@')[0]!;
 const nuovo = (m: Membro) => !m.titolare_dal || Date.parse(m.titolare_dal) > Date.now() - 7 * GIORNO;
 
 /** Del2 → Del3 → Del4 (e Del9 se sei l'unico responsabile). */
 export function ChiediEliminazione({ persona, io, chiudi, fatto }: { persona: { id: string; nome: string; cognome?: string; stato?: string }; io: Io; chiudi: () => void; fatto: () => Promise<void> }) {
-  const [f, setF] = useState<Famiglia | null>(null);
+  const [f, setF] = useState<SchedaInFamiglia | null>(null);
   const [passo, setPasso] = useState<'piano' | 'passa' | 'chi' | 'fatto'>('piano');
   const [r, setR] = useState<RichiestaVista | null>(null);
   const [errore, setErrore] = useState('');
   const [nomeScritto, setNomeScritto] = useState('');
-  useEffect(() => { void api.famiglie().then((fs) => setF(fs.find((x) => x.persone.some((p) => p.id === persona.id)) ?? null)).catch((x) => setErrore(messaggio(x))); }, [persona.id]);
+  useEffect(() => { void api.famiglie().then((fs) => setF(fs.flatMap((x) => x.persone).find((p) => p.id === persona.id) ?? null)).catch((x) => setErrore(messaggio(x))); }, [persona.id]);
   const nome = persona.nome;
   const testa = `Eliminare ${nome}`;
   if (!f) return <Foglio testa={testa} titolo={`Eliminare ${nome}`} chiudi={chiudi} errore={errore}><p className="cs-nota">Carico…</p></Foglio>;
-  const altri = f.membri.filter((m) => m.utente_id !== io.id);
-  const altriResp = altri.filter((m) => m.ruolo === 'titolare');
+  const altri = f.accessi.filter((m) => m.utente_id !== io.id);
+  /* se è la tua scheda decidi tu; se la persona ha il suo account, conferma solo lei */
+  const altriResp = f.decido ? [] : altri.filter((m) => (f.di_utente && f.di_utente !== io.id ? m.utente_id === f.di_utente : m.livello === 'titolare'));
 
   /* una scheda in bozza ha solo l'anagrafica: si toglie subito, riscrivendo il nome */
   if (persona.stato === 'bozza') return <Foglio testa={testa} titolo={`Togliere la scheda di ${nome}`} sotto="È ancora in bozza: c’è solo l’anagrafica. Si toglie subito." chiudi={chiudi} errore={errore}
@@ -230,11 +231,11 @@ export function ChiediEliminazione({ persona, io, chiudi, fatto }: { persona: { 
   </Foglio>;
 
   if (passo === 'piano') return <Foglio testa={testa} titolo={`Eliminare ${nome}`} sotto="Passo 1 di 3 · cosa succede" chiudi={chiudi} errore={errore}
-    piede={<button type="button" className="cs-cta" onClick={() => setPasso(!altriResp.length && altri.length ? 'passa' : 'chi')}>Avanti</button>}>
+    piede={<button type="button" className="cs-cta" onClick={() => setPasso(!altriResp.length && altri.length && !f.mia ? 'passa' : 'chi')}>Avanti</button>}>
     <Gruppo eti="Sparisce per sempre">
       <Riga ico="📋" t="Visite, esami, valori, medicine, agenda" s="tutto ciò che c’è nella scheda" colore="var(--male)" />
       <Riga ico="📄" t="Documenti e foto" s="anche i file originali" colore="var(--male)" />
-      {altri.length > 0 && <Riga ico="👥" t={`L’accesso di ${altri.map(nomeM).join(', ')} a ${nome}`} s="restano nella famiglia, senza questa scheda" colore="var(--male)" />}
+      {altri.length > 0 && <Riga ico="👥" t={`L’accesso di ${altri.map(nomeM).join(', ')} a ${nome}`} s="non vedranno più la scheda" colore="var(--male)" />}
     </Gruppo>
     <Gruppo eti="Resta">
       <Riga ico="🧾" t={`La prova del consenso di ${nome}`} s="segnata revocata; nessun dato sulla salute" />
@@ -242,19 +243,19 @@ export function ChiediEliminazione({ persona, io, chiudi, fatto }: { persona: { 
     </Gruppo>
     <Gruppo eti="Chi deve confermare">
       {altriResp.length ? altriResp.map((m) => <Riga key={m.utente_id} ico="★" t={nomeM(m)} colore={nuovo(m) ? undefined : 'var(--avviso, #E8C468)'}
-        s={nuovo(m) ? 'responsabile da meno di 7 giorni · non può ancora confermare' : `responsabile${m.titolare_dal ? ` dal ${giorno(m.titolare_dal)}` : ''} · può confermare`} />)
-        : <Riga ico="👤" t="Sei l’unico responsabile" s="nessuno deve confermare: avrai 7 giorni per annullare" />}
+        s={nuovo(m) ? 'delegato da meno di 7 giorni · non può ancora confermare' : `${m.utente_id === f.di_utente ? 'è la sua scheda' : 'delegato'}${m.titolare_dal ? ` dal ${giorno(m.titolare_dal)}` : ''} · può confermare`} />)
+        : <Riga ico="👤" t={f.decido ? 'È la tua scheda: decidi tu' : 'Sei l’unico delegato'} s="nessuno deve confermare: avrai 7 giorni per annullare" />}
     </Gruppo>
     {altriResp.length > 0 && altriResp.every(nuovo) && <p className="cs-nota">Nessuno può ancora confermare: la richiesta aspetterà (fino a 30 giorni).</p>}
   </Foglio>;
 
-  if (passo === 'passa') return <Foglio testa={testa} titolo="Prima: vuoi passare la famiglia?" chiudi={chiudi} errore={errore}
-    sotto={`${altri.map(nomeM).join(' e ')} ${altri.length === 1 ? 'vede' : 'vedono'} ${nome}. Se uno di loro diventa responsabile, puoi uscire e la scheda resta a loro.`}>
+  if (passo === 'passa') return <Foglio testa={testa} titolo="Prima: vuoi passare la scheda?" chiudi={chiudi} errore={errore}
+    sotto={`${altri.map(nomeM).join(' e ')} ${altri.length === 1 ? 'vede' : 'vedono'} ${nome}. Se uno di loro diventa delegato, puoi uscire e la scheda resta a loro.`}>
     <Gruppo>
-      {altri.map((m) => <Riga key={m.utente_id} ico="🤝" t={`Rendi responsabile ${nomeM(m)}`} s="e poi esci dalla famiglia" colore="var(--info, #7FA9E0)" onClick={() => {
-        if (!confirm(`${nomeM(m)} diventa responsabile e tu esci da «${f.nome}». Continuare?`)) return;
+      {altri.map((m) => <Riga key={m.utente_id} ico="🤝" t={`Rendi delegato ${nomeM(m)}`} s="e poi esci dalla scheda" colore="var(--info, #7FA9E0)" onClick={() => {
+        if (!confirm(`${nomeM(m)} diventa delegato e tu non vedi più la scheda di ${nome}. Continuare?`)) return;
         void (async () => {
-          try { await api.cambiaRuolo(f.id, m.utente_id, 'titolare'); await api.togliMembro(f.id, io.id); await fatto(); location.assign('/'); }
+          try { await api.daiAccesso(f.id, m.utente_id, 'titolare'); await api.togliAccesso(f.id, io.id); await fatto(); location.assign('/'); }
           catch (x) { setErrore(messaggio(x)); }
         })();
       }} />)}
@@ -290,14 +291,14 @@ export function Cestino({ personaId, nome, puoScrivere, chiudi, rimesso }: { per
   const [errore, setErrore] = useState('');
   const carica = useCallback(async () => { try { setLista(await chiama(z.array(Tolto), `/api/persone/${personaId}/cestino`)); } catch (x) { setErrore(messaggio(x)); } }, [personaId]);
   useEffect(() => { void carica(); }, [carica]);
-  return <Foglio testa={nome} titolo="Tolti di recente" sotto="Ultimi 30 giorni: poi sparisce davvero. Si vede e si rimette da ogni responsabile e da chi aiuta." chiudi={chiudi} errore={errore}
+  return <Foglio testa={nome} titolo="Tolti di recente" sotto="Ultimi 30 giorni: poi sparisce davvero. Si vede e si rimette da ogni delegato e da chi aiuta." chiudi={chiudi} errore={errore}
     piede={<button type="button" className="cs-cta" onClick={chiudi}>Chiudi</button>}>
     {!lista ? <p className="cs-nota">Carico…</p> : !lista.length ? <p className="cs-nota">Niente, negli ultimi 30 giorni.</p> : <Gruppo>
       {lista.map((x) => <Riga key={x.id} ico={ICO[x.tabella] ?? '•'} t={x.titolo || 'senza titolo'} colore="var(--info, #7FA9E0)"
         s={`tolto da ${x.tolto_nome}, ${giorno(x.tolto)} · sparisce il ${giorno(x.scade)}`}
         dx={puoScrivere ? <button type="button" className="dc-ferma" onClick={() => void chiama(z.unknown(), `/api/cestino/${x.id}/rimetti`, post({})).then(async () => { await carica(); await rimesso(); }).catch((e) => setErrore(messaggio(e)))}>Rimetti</button> : undefined} />)}
     </Gruppo>}
-    <p className="cs-nota">Se in un giorno si tolgono più di 10 cose da questa scheda, gli altri responsabili ricevono un avviso.</p>
+    <p className="cs-nota">Se in un giorno si tolgono più di 10 cose da questa scheda, gli altri delegati ricevono un avviso.</p>
   </Foglio>;
 }
 
@@ -330,9 +331,9 @@ export function CancellaAccount() {
     <b>Cancellare il tuo account: cosa succede</b>
     <Gruppo>
       <Riga ico="👤" t="Il tuo accesso, l’email e i dispositivi" s="tra 7 giorni; fino ad allora puoi annullare" colore="var(--male)" />
-      {piano?.esci.map((x) => <Riga key={x.id} ico="🚪" t={x.nome} s="ci sono altri responsabili: ne esci e basta" />)}
+      {piano?.esci.map((x) => <Riga key={x.id} ico="🚪" t={x.nome} s="ci sono altri delegati: ne esci e basta" />)}
       {piano?.elimina.map((x) => <Riga key={x.id} ico="⏳" t={x.nome} colore="var(--avviso, #E8C468)"
-        s={`sei l’unico responsabile: ${x.persone === 1 ? 'la scheda viene eliminata' : `le ${x.persone} schede vengono eliminate`}${x.altri_membri ? '; chi ne fa parte riceve un avviso e può chiederti di passargliela' : ''}`} />)}
+        s={`sei l’unico delegato: ${x.persone === 1 ? 'la scheda viene eliminata' : `le ${x.persone} schede vengono eliminate`}${x.altri_membri ? '; chi ne fa parte riceve un avviso e può chiederti di passargliela' : ''}`} />)}
     </Gruppo>
     <span>Restano, senza la tua email, solo le prove dei consensi e il registro di chi ha visto cosa.</span>
     {!chi ? <div style={{ display: 'flex', gap: 10 }}>
@@ -385,8 +386,8 @@ export function ConfermaFoglio({ titolo, sotto, chiudi, esegui }: { titolo: stri
   return <Foglio testa="Serve una conferma" titolo={titolo} sotto={sotto} chiudi={chiudi}>
     <Gruppo eti="Come funziona">
       <Riga ico="1" t="Confermi che sei tu" s="passkey, o il codice alla tua email" />
-      <Riga ico="2" t="Un altro responsabile conferma" s="se c’è; mai chi chiede, né chi è responsabile da meno di 7 giorni" />
-      <Riga ico="3" t="7 giorni per ripensarci" s="ogni responsabile può fermarla; tutti ricevono un avviso" />
+      <Riga ico="2" t="Un altro delegato conferma" s="se c’è; mai chi chiede, né chi è delegato da meno di 7 giorni" />
+      <Riga ico="3" t="7 giorni per ripensarci" s="ogni delegato può fermarla; tutti ricevono un avviso" />
     </Gruppo>
     <ConfermaChiSei perche="conferma" etichetta="Chiedi" colore="var(--accent, #E07B8C)" pronto={async (p) => { await esegui(p); chiudi(); }} />
   </Foglio>;

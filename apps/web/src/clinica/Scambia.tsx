@@ -24,9 +24,9 @@ export function Scambia({ io, seguite, persona, chiudi, scegli, gestisci, scheda
 
   const gruppi = new Map<string, { nome: string; persone: PersonaSeguita[] }>();
   for (const s of seguite) {
-    const g = gruppi.get(s.spazio_id) ?? { nome: s.famiglia, persone: [] };
+    const g = gruppi.get(s.famiglia_id ?? '') ?? { nome: s.famiglia || 'Altre schede', persone: [] };
     g.persone.push(s);
-    gruppi.set(s.spazio_id, g);
+    gruppi.set(s.famiglia_id ?? '', g);
   }
   return (
     <>
@@ -41,7 +41,7 @@ export function Scambia({ io, seguite, persona, chiudi, scegli, gestisci, scheda
                 <button key={s.id} type="button" role="menuitem" className="scambia-riga" aria-current={s.id === persona.id ? 'true' : undefined} onClick={() => scegli(s.id)}>
                   <Avatar id={s.id} nome={s.nome} />
                   <span className="scambia-t"><b>{`${s.nome} ${s.cognome}`.trim()}</b>
-                    <span>{[tuo(s.relazione), eta !== null ? `${eta} anni` : '', s.ruolo === 'lettore' ? 'solo lettura' : ''].filter(Boolean).join(' · ')}</span></span>
+                    <span>{[tuo(s.relazione), eta !== null ? `${eta} anni` : '', s.emergenze ? 'solo le emergenze' : s.ruolo === 'lettore' ? 'solo lettura' : ''].filter(Boolean).join(' · ')}</span></span>
                   {s.id === persona.id && <span className="scambia-ok" aria-label="aperto ora">✓</span>}
                 </button>
               );
@@ -49,9 +49,10 @@ export function Scambia({ io, seguite, persona, chiudi, scegli, gestisci, scheda
           </div>
         ))}
         <div className="scambia-piede">
-          <button type="button" role="menuitem" onClick={scheda}>🪪 Scheda di {persona.nome}</button>
-          {!persona.sospesa && <button type="button" role="menuitem" onClick={emergenza}>🚨 Foglio d’emergenza</button>}
-          {persona.ruolo !== 'lettore' && <button type="button" role="menuitem" onClick={() => gestisci(persona.prova ? 'nuova-persona' : `nuova-persona:${persona.spazio_id}`)}>＋ Aggiungi una persona</button>}
+          {!persona.emergenze && <button type="button" role="menuitem" onClick={scheda}>🪪 Scheda di {persona.nome}</button>}
+          {!persona.prova && !persona.sospesa && <button type="button" role="menuitem" onClick={() => gestisci(`chi-vede:${persona.id}`)}>👁 Chi vede {persona.mia ? 'la tua scheda' : `la scheda di ${persona.nome}`}</button>}
+          {!persona.sospesa && !persona.emergenze && <button type="button" role="menuitem" onClick={emergenza}>🚨 Foglio d’emergenza</button>}
+          <button type="button" role="menuitem" onClick={() => gestisci(persona.prova || !persona.famiglia_id ? 'nuova-persona' : `nuova-persona:${persona.famiglia_id}`)}>＋ Aggiungi una persona</button>
           <button type="button" role="menuitem" onClick={() => gestisci('famiglie')}>👥 Famiglie, persone e inviti</button>
           <button type="button" role="menuitem" onClick={esci} title={`Sei entrato come ${io.email}`}>↺ Cambia account <small>{io.email}</small></button>
         </div>

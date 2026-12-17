@@ -54,15 +54,16 @@ cancellazioni.use('/auth/cancella', richiediUtente);
 
 /** Cosa succederebbe: gli spazi in cui sei l'unico responsabile (si eliminano, con le persone) e quelli da cui esci. */
 async function piano(db: D1Database, utenteId: string) {
-  const r = (await db.prepare(`SELECT m.spazio_id, m.ruolo, s.nome,
+  const r = (await db.prepare(`SELECT m.spazio_id, m.ruolo, COALESCE((SELECT trim(p.nome || ' ' || p.cognome) FROM persone p WHERE p.spazio_id = m.spazio_id AND s.prova = 0 ORDER BY p.creato LIMIT 1), s.nome) AS nome,
       (SELECT COUNT(*) FROM membri x WHERE x.spazio_id = m.spazio_id AND x.ruolo = 'titolare' AND x.utente_id <> m.utente_id) AS altri_titolari,
       (SELECT COUNT(*) FROM membri x WHERE x.spazio_id = m.spazio_id AND x.utente_id <> m.utente_id) AS altri_membri,
       (SELECT COUNT(*) FROM persone p WHERE p.spazio_id = m.spazio_id) AS persone
     FROM membri m JOIN spazi s ON s.id = m.spazio_id WHERE m.utente_id = ?`).bind(utenteId)
     .all<{ spazio_id: string; ruolo: string; nome: string; altri_titolari: number; altri_membri: number; persone: number }>()).results;
   return {
-    elimina: r.filter((x) => x.ruolo === 'titolare' && x.altri_titolari === 0).map((x) => ({ id: x.spazio_id, nome: x.nome, persone: x.persone, altri_membri: x.altri_membri })),
-    esci: r.filter((x) => !(x.ruolo === 'titolare' && x.altri_titolari === 0)).map((x) => ({ id: x.spazio_id, nome: x.nome })),
+    vuoti: r.filter((x) => !x.persone && x.ruolo === 'titolare' && x.altri_titolari === 0).map((x) => x.spazio_id),
+    elimina: r.filter((x) => x.persone && x.ruolo === 'titolare' && x.altri_titolari === 0).map((x) => ({ id: x.spazio_id, nome: x.nome, persone: x.persone, altri_membri: x.altri_membri })),
+    esci: r.filter((x) => x.persone && !(x.ruolo === 'titolare' && x.altri_titolari === 0)).map((x) => ({ id: x.spazio_id, nome: x.nome })),
   };
 }
 
@@ -71,7 +72,7 @@ async function richiestaAccount(db: D1Database, utenteId: string) {
     .bind(utenteId).first<{ id: string; stato: string; creato: string; esegui_dopo: string }>();
 }
 
-cancellazioni.get('/auth/cancella', async (c) => c.json({ ...(await piano(c.env.DB, c.get('utente').id)), richiesta: await richiestaAccount(c.env.DB, c.get('utente').id) }));
+cancellazioni.get('/auth/cancella', async (c) => { const { vuoti: _, ...p } = await piano(c.env.DB, c.get('utente').id); return c.json({ ...p, richiesta: await richiestaAccount(c.env.DB, c.get('utente').id) }); });
 
 /**
  * Chiedere di cancellare l'account: conferma chi sei (passkey o codice), poi 7 giorni per ripensarci. Fino ad allora
@@ -87,9 +88,9 @@ cancellazioni.post('/auth/cancella', async (c) => {
   const r = await nuovaRichiesta(c, { tipo: 'account', spazioId: null, bersaglioId: io.id });
   if (r instanceof Response) return r;
   for (const s of (await piano(env.DB, io.id)).elimina) {
-    await avvisa(env, s.id, io.id, false, 'Una famiglia su Quadro Clinico sta per chiudersi',
-      'Chi è l’unico responsabile di una famiglia che segui su Quadro Clinico ha chiesto di cancellare il suo account. ' +
-      'Tra 7 giorni la famiglia e le sue schede saranno eliminate.\n\nSe vuoi continuare a seguirle, chiedigli di nominarti responsabile prima di allora.\n');
+    await avvisa(env, s.id, io.id, false, 'Una scheda su Quadro Clinico sta per essere eliminata',
+      'Chi è l’unico delegato di una scheda che segui su Quadro Clinico ha chiesto di cancellare il suo account. ' +
+      'Tra 7 giorni la scheda sarà eliminata.\n\nSe vuoi continuare a seguirla, chiedigli di nominarti delegato prima di allora.\n');
   }
   return c.json(await richiestaAccount(env.DB, io.id), 202);
 });
@@ -112,7 +113,7 @@ export async function eseguiCancellaAccount(env: Env, utenteId: string) {
   if (!u) return;
   const p = await piano(db, utenteId);
   let persone = 0, file = 0;
-  for (const s of p.elimina) {
+  for (const s of [...p.elimina, ...p.vuoti.map((id) => ({ id }))]) {
     const ps = (await db.prepare('SELECT id FROM persone WHERE spazio_id = ?').bind(s.id).all<{ id: string }>()).results;
     for (const x of ps) { file += (await eliminaPersona(env, x.id, utenteId, s.id)).file; persone++; }
     await db.batch([
@@ -127,6 +128,10 @@ export async function eseguiCancellaAccount(env: Env, utenteId: string) {
   const pseudonimo = `eliminato-${utenteId.replace(/[^a-zA-Z0-9]/g, '').slice(-12).toLowerCase()}@cancellato.invalid`;
   await db.batch([
     db.prepare('DELETE FROM membri WHERE utente_id = ?').bind(utenteId),
+    db.prepare('UPDATE persone SET di_utente = NULL, delega_libera = 1 WHERE di_utente = ?').bind(utenteId),
+    db.prepare('DELETE FROM famiglie_membri WHERE utente_id = ?').bind(utenteId),
+    db.prepare('UPDATE spazi SET famiglia_id = NULL WHERE famiglia_id IS NOT NULL AND famiglia_id NOT IN (SELECT famiglia_id FROM famiglie_membri)'),
+    db.prepare('DELETE FROM famiglie WHERE id NOT IN (SELECT famiglia_id FROM famiglie_membri)'),
     db.prepare('DELETE FROM sessioni WHERE utente_id = ?').bind(utenteId),
     db.prepare('DELETE FROM passkey WHERE utente_id = ?').bind(utenteId),
     db.prepare('DELETE FROM sfide_passkey WHERE utente_id = ?').bind(utenteId),

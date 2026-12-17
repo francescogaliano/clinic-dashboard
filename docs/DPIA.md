@@ -14,11 +14,11 @@ inseriti da familiari. Dati particolari + interessati vulnerabili + trattamento 
 |---|---|
 | Titolare | Francesco Galiano (finché non c'è una società) |
 | Interessati | persona assistita; familiari e collaboratori che la seguono (utenti) |
-| Dati della persona assistita | anagrafica essenziale, referti e allegati, esami e misure, medicine e dosi, appuntamenti, problemi, medici, contatti d'emergenza |
-| Dati degli utenti | email, nome, passkey (chiave pubblica), sessioni, ruoli, registro delle azioni |
+| Dati della persona assistita | anagrafica essenziale, referti e allegati, esami e misure, medicine e dosi, appuntamenti, problemi, medici, contatti d'emergenza; la sua email, solo se vuole essere avvisata quando entra qualcuno |
+| Dati degli utenti | email, nome, passkey (chiave pubblica), sessioni, accessi alle schede, registro delle azioni |
 | Finalità | archiviare e organizzare la storia clinica per chi assiste; nessuna interpretazione clinica (regola 5) |
 | Base giuridica | consenso esplicito della persona assistita o di chi la rappresenta (art. 9.2.a), raccolto con le prove del blocco 1 |
-| Destinatari | solo i familiari invitati nella famiglia, con il ruolo scelto dal responsabile |
+| Destinatari | solo le persone nella lista di quella scheda, con l'accesso scelto da un delegato o dalla persona; essere in famiglia non basta (0049) |
 | Fornitori | Cloudflare (Worker, D1, R2 in giurisdizione UE); Resend (email di servizio, senza dati sanitari né nomi di persone assistite) |
 | AI | trascrizione dei documenti con Claude Haiku 4.5 su AWS Bedrock, solo in 6 Region UE, conservazione `none`; solo con il consenso `ai_estrazione` della persona e conferma di ogni campo; oggi in prova solo per il titolare, poi nei piani a pagamento (regola 6) |
 | Conservazione | finché la scheda esiste; cestino 30 giorni; copie di sicurezza 30 giorni; registro 24 mesi; consensi 10 anni dopo la revoca (solo prova); account fermi: avviso a 24 mesi, cancellazione 60 giorni dopo |
@@ -37,8 +37,9 @@ Probabilità e gravità: B = bassa, M = media, A = alta. «Residuo» è il risch
 | # | Rischio per le persone | Prima | Misure | Dove / prova | Residuo |
 |---|---|---|---|---|---|
 | R1 | Un estraneo entra in un account (furto di email o sessione) | M/A | passkey; codici email a scadenza breve; sessioni con impronta del token, mai il token; conferma «chi sei» per le azioni gravi | `accesso.ts`, `decisioni.ts` · `accesso.test.ts`, `decisioni.test.ts` | B/A |
-| R2 | Un familiare vede più di quanto deve, o tiene l'accesso dopo una lite | M/M | ruoli per persona; revoca dall'app; registro «chi ha visto cosa» visibile ai responsabili | `spazi.ts`, `chivisto.ts` · `rotte.test.ts`, `chivisto.test.ts` | B/M |
-| R3 | Un responsabile cancella o sposta una famiglia contro la volontà degli altri | M/A | decisioni condivise con conferma degli altri responsabili, attese, cestino di 30 giorni, avvisi | `decisioni.ts`, `cestino.ts` · `decisioni.test.ts`, `cestino.test.ts` | B/M |
+| R2 | Un familiare vede più di quanto deve, o tiene l'accesso dopo una lite | M/M | accessi scheda per scheda, con «solo le emergenze»; la persona con un account toglie chiunque; avviso quando entra qualcuno; registro «chi ha visto cosa» visibile ai delegati | `accessi.ts`, `chivisto.ts` · `accessi.test.ts`, `rotte.test.ts`, `chivisto.test.ts` | B/M |
+| R3 | Un delegato elimina una scheda o toglie un altro delegato contro la sua volontà | M/A | decisioni condivise con conferma degli altri delegati, attese, cestino di 30 giorni, avvisi | `decisioni.ts`, `cestino.ts` · `decisioni.test.ts`, `cestino.test.ts` | B/M |
+| R13 | Qualcuno si fa passare per la persona della scheda | B/A | il codice fiscale non basta e la risposta è sempre uguale; codice all'email del permesso, conferma di un delegato o documento; 5 tentativi l'ora; se conferma un delegato, 7 giorni di conferme verso gli altri delegati | `accessi.ts`, `decideLei` · `accessi.test.ts` | B/M |
 | R4 | La persona assistita non sa di essere in Quadro o non è d'accordo | M/A | consenso con prova; pagina pubblica per chiedere la cancellazione; mai il suo nome nelle email | blocco 1, `/cancella-i-miei-dati` · `consenso*.test.ts` | B/M |
 | R5 | Fuga di dati dal fornitore o da un bucket | B/A | dati in UE; allegati e copie in bucket privati; copie cifrate con chiave pubblica, privata solo offline | `copie.ts`, `infra/README.md` · `copie.test.ts` | B/A |
 | R6 | Perdita dei dati (errore, cancellazione, guasto) | M/A | cestino 30 giorni; copie cifrate giornaliere del database e di ogni allegato; prova di ripristino documentata | `docs/RIPRISTINO.md` · `copie.test.ts` e prova reale su dev | B/M |

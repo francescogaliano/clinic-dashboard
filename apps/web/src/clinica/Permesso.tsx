@@ -6,11 +6,11 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { z } from 'zod';
-import { INFORMATIVA_ASSISTITO, type PersonaSeguita, type Io } from '@quadro/shared';
+import { INFORMATIVA_ASSISTITO, VERSIONI_CON_DELEGA, type PersonaSeguita, type Io } from '@quadro/shared';
 import { ChiediEliminazione } from './Decisioni';
 import { chiama, messaggio, post } from '../api';
 
-const RUOLO: Record<string, string> = { titolare: 'Responsabile: può tutto, anche invitare', caregiver: 'Aiuta: scrive e segna le medicine', lettore: 'Guarda: solo leggere' };
+const RUOLO: Record<string, string> = { titolare: 'Delegato: fa tutto, e può far entrare o togliere altre persone', caregiver: 'Aiuta: scrive e segna le medicine', lettore: 'Guarda: solo leggere', emergenze: 'Solo le emergenze: allergie, medicine di adesso, chi chiamare' };
 const Stato = z.object({
   stato: z.string(), relazione: z.string(), da_completare: z.boolean(),
   informativa: z.object({ versione: z.string(), sha256: z.string(), sha256_rappresentante: z.string() }),
@@ -159,6 +159,7 @@ export function Permesso({ persona, io, chiudi, fatto }: { persona: PersonaSegui
   const [aut, setAut] = useState<Record<string, boolean>>({ [io.id]: true });
   const [email, setEmail] = useState(persona.relazione === 'io' ? io.email : '');
   const [codice, setCodice] = useState('');
+  const [avvisi, setAvvisi] = useState(false);
   const [firma, setFirma] = useState<string | null>(null);
   const [docId, setDocId] = useState<File | null>(null);
   const [modulo, setModulo] = useState<File | null>(null);
@@ -170,10 +171,15 @@ export function Permesso({ persona, io, chiudi, fatto }: { persona: PersonaSegui
   const [controlli, setControlli] = useState<Record<string, string>>({});
   const [invio, setInvio] = useState(false);
   const [pdf, setPdf] = useState<Uint8Array | null>(null);
-  useEffect(() => { statoConsenso(persona.id).then(setS).catch((x) => setErrore(messaggio(x))); }, [persona.id]);
+  useEffect(() => { statoConsenso(persona.id).then((x) => { setS(x); setAut(Object.fromEntries(x.membri.map((m) => [m.utente_id, true]))); }).catch((x) => setErrore(messaggio(x))); }, [persona.id]);
   useEffect(() => { if (persona.relazione === 'io') { setPasso('leggi'); setCome('codice'); } }, [persona.relazione]);
   const autorizzati = () => (s?.membri ?? []).filter((m) => aut[m.utente_id]).map((m) => ({ utente_id: m.utente_id, ruolo: m.ruolo }));
   const nomiAut = () => (s?.membri ?? []).filter((m) => aut[m.utente_id]).map((m) => `${m.nome || m.email} (${m.email}) - ${RUOLO[m.ruolo]?.split(':')[0] ?? m.ruolo}`);
+  /** Il permesso indica tutti quelli che vedono la scheda: chi si toglie qui perde prima l'accesso. */
+  const togliEsclusi = async () => {
+    for (const m of (s?.membri ?? []).filter((y) => !aut[y.utente_id])) await chiama(z.unknown(), `/api/persone/${persona.id}/accessi/${m.utente_id}`, { method: 'DELETE', body: '{}' });
+    if ((s?.membri ?? []).some((y) => !aut[y.utente_id])) setS(await statoConsenso(persona.id));
+  };
   const versione = INFORMATIVA_ASSISTITO.versione;
   const rapp = chi === 'rappresentante';
   const esegui = async (f: () => Promise<void>) => { setErrore(''); setInvio(true); try { await f(); } catch (x) { setErrore(messaggio(x)); } finally { setInvio(false); } };
@@ -224,19 +230,21 @@ export function Permesso({ persona, io, chiudi, fatto }: { persona: PersonaSegui
       <button type="button" className="cs-cta" onClick={() => setPasso('chivede')}>Ho letto: avanti</button></>);
   }
 
-  if (passo === 'chivede') return scheda(chi === 'se_stesso' ? 'Chi può vedere la tua scheda?' : `${nome}, chi può vedere e aggiornare la tua scheda?`, null, <>
+  if (passo === 'chivede') return scheda(chi === 'se_stesso' ? 'Chi può vedere la tua scheda?' : `${nome}, chi può vedere e aggiornare la tua scheda?`, 'Chi è delegato può far entrare altre persone che ti aiutano, e toglierle. Se togli la spunta a qualcuno, non la vede più.', <>
     {s.membri.map((m) => <Riga key={m.utente_id} ico="👤" t={m.nome || m.email} s={`${m.email} · ${RUOLO[m.ruolo] ?? m.ruolo}${m.utente_id === io.id ? ' · raccoglie il permesso' : ''}`}
       on={Boolean(aut[m.utente_id])} onClick={() => { if (m.utente_id !== io.id) setAut({ ...aut, [m.utente_id]: !aut[m.utente_id] }); }} />)}
     {come === 'codice' && <>
       <p className="cs-eti">{chi === 'se_stesso' ? 'La tua email, per il codice' : `L’email di ${nome}, per il codice`}</p>
       <input className="cs-campo" type="email" inputMode="email" value={email} readOnly={chi === 'se_stesso'} onChange={(e) => setEmail(e.target.value)} placeholder="nome@esempio.it" />
       <p className="cs-nota">{chi === 'se_stesso' ? 'Il codice arriva alla tua email.' : `Il codice arriva a ${nome}, non a te. Vale 10 minuti.`}</p>
+      {chi !== 'se_stesso' && <Riga ico="🔔" t="Avvisami per email quando entra qualcuno" s="facoltativo: solo per questo conserviamo la tua email" on={avvisi} onClick={() => setAvvisi(!avvisi)} />}
     </>}
   </>, <><button type="button" className="pm-indietro" onClick={() => setPasso('leggi')}>Indietro</button>
     <button type="button" className="cs-cta" disabled={invio} onClick={() => {
       if (come === 'firma') { setPasso('firma'); return; }
       void esegui(async () => {
-        await chiama(z.unknown(), `/api/persone/${persona.id}/consenso/codice`, post({ email, firmatario: chi === 'se_stesso' ? 'se_stesso' : 'persona', versione, autorizzati: autorizzati() }));
+        await togliEsclusi();
+        await chiama(z.unknown(), `/api/persone/${persona.id}/consenso/codice`, post({ avvisi, email, firmatario: chi === 'se_stesso' ? 'se_stesso' : 'persona', versione, autorizzati: autorizzati() }));
         setPasso('codice');
       });
     }}>{come === 'firma' ? 'Avanti: la firma' : invio ? 'Invio…' : 'Mandami il codice'}</button></>);
@@ -264,6 +272,7 @@ export function Permesso({ persona, io, chiudi, fatto }: { persona: PersonaSegui
     <label className="cs-check"><input type="checkbox" checked={presente} onChange={(e) => setPresente(e.target.checked)} /> {nome} era qui con me e ha firmato {persona.sesso === 'F' ? 'lei' : 'lui'}</label>
   </>, <><button type="button" className="pm-indietro" onClick={() => setPasso('chivede')}>Indietro</button>
     <button type="button" className="cs-cta verde" disabled={invio || !firma || !docId || !presente} onClick={() => void esegui(async () => {
+      await togliEsclusi();
       const r = await chiama(Prove, `/api/persone/${persona.id}/consenso/firma`, post({ versione, autorizzati: autorizzati(), firma, documento: await aDataUrl(docId!),
         controlli: { ...controlli, persona_presente: presente } }));
       await documento(r.id!, { firma });
@@ -298,6 +307,7 @@ export function Permesso({ persona, io, chiudi, fatto }: { persona: PersonaSegui
       <label className="cs-check"><input type="checkbox" checked={firmato} onChange={(e) => setFirmato(e.target.checked)} /> Il modulo è compilato e firmato {rapp ? 'dal rappresentante' : `da ${nome}`}</label>
     </>, <><button type="button" className="pm-indietro" onClick={() => setPasso(rapp ? 'chi' : 'come')}>Indietro</button>
       <button type="button" className="cs-cta verde" disabled={invio || !modulo || !firmato || (rapp && !genitore && (!provv || estremi.trim().length < 5))} onClick={() => void esegui(async () => {
+        await togliEsclusi();
         await chiama(Prove, `/api/persone/${persona.id}/consenso/modulo`, post({ versione, autorizzati: autorizzati(), modello, modulo: await aDataUrl(modulo!), estremi, genitore,
           ...(provv ? { provvedimento: await aDataUrl(provv) } : {}), controlli: { ...controlli, firmato } }));
         await fatto(); setPasso('fatto');
@@ -327,7 +337,7 @@ export function AvvisoPermesso({ persona, apri }: { persona: PersonaSeguita; apr
   return <div className={`cs-avviso${bozza ? '' : ' completare'}`}>
     <b>{bozza ? `✍️ Manca il permesso di ${persona.nome}` : '⚠️ Consenso da completare'}</b>
     <span>{bozza ? 'Finché non c’è, la scheda è in bozza: puoi scrivere solo i dati anagrafici.' : `La scheda resta com’è; serve solo raccogliere il permesso di ${persona.nome} con la sua prova.`}</span>
-    {persona.ruolo === 'titolare' ? <button type="button" className="cs-cta" onClick={apri}>Chiedi il permesso</button> : <small>Lo chiede chi è responsabile della scheda.</small>}
+    {persona.ruolo === 'titolare' ? <button type="button" className="cs-cta" onClick={apri}>Chiedi il permesso</button> : <small>Lo chiede un delegato della scheda.</small>}
   </div>;
 }
 
@@ -344,12 +354,15 @@ export function PermessoScheda({ persona, io, fatto, togli }: { persona: Persona
   if (errore) return <p className="acc-err">{errore}</p>;
   if (!s) return <p className="acc-sub">Carico…</p>;
   const valida = s.prove.find((x) => !x.revocato);
-  const nomeMembro = (id: string) => { const m = s.membri.find((x) => x.utente_id === id); return m ? m.nome || m.email : 'una persona che non fa più parte della famiglia'; };
+  const nomeMembro = (id: string) => { const m = s.membri.find((x) => x.utente_id === id); return m ? m.nome || m.email : 'una persona che non vede più la scheda'; };
   return <>
     {valida ? <div className="cs-ok"><b>✅ Permesso dato {FIRMATARIO[valida.firmatario] ?? ''}</b><br />
       <small>{METODO[valida.prova] ?? valida.prova} · {new Date(valida.dato).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })} · informativa {valida.versione_documento}
         {valida.raccolto_da_nome ? ` · raccolto da ${valida.raccolto_da_nome}` : ''}</small></div>
       : <AvvisoPermesso persona={{ ...persona, stato: s.stato as 'bozza' | 'attiva', consenso_da_completare: s.stato === 'attiva' }} apri={() => setChiedi(true)} />}
+    {valida && persona.ruolo === 'titolare' && !persona.mia && valida.firmatario !== 'rappresentante' && !VERSIONI_CON_DELEGA.includes(valida.versione_documento) && <div className="cs-avviso completare"><b>🔄 Il permesso si può aggiornare</b>
+      <span>Quello di {persona.nome} resta valido per chi vede già la scheda. Per far entrare altre persone serve il testo nuovo, che dice che i delegati possono farlo. Si chiede una volta sola.</span>
+      <button type="button" className="cs-cta" onClick={() => setChiedi(true)}>Chiedi il permesso aggiornato</button></div>}
     {valida && <>
       <p className="ges-sez">Chi può vedere la scheda, come ha scelto {persona.nome}</p>
       <div className="ges-righe">{(valida.autorizzati as { utente_id: string; ruolo: string }[]).map((a) => (
@@ -365,8 +378,8 @@ export function PermessoScheda({ persona, io, fatto, togli }: { persona: Persona
     </>}
     <p className="ges-sez">Cambiare idea</p>
     <div className="ges-righe">
-      <button type="button" className="ges-riga" onClick={togli}><span className="ges-ico" aria-hidden="true">➖</span><span className="ges-t"><b>Togli una persona</b><span>non vedrà più la scheda: da «Famiglie e persone»</span></span></button>
-      <button type="button" className="ges-riga" onClick={() => setRevoca('si')}><span className="ges-ico" aria-hidden="true">🗑️</span><span className="ges-t"><b>Revoca il permesso</b><span>si cancella tutta la scheda: visite, medicine, documenti e file. Si chiede come per eliminarla: un altro responsabile conferma, poi 7 giorni per ripensarci.</span></span><span aria-hidden="true">›</span></button>
+      <button type="button" className="ges-riga" onClick={togli}><span className="ges-ico" aria-hidden="true">➖</span><span className="ges-t"><b>Togli una persona</b><span>non vedrà più la scheda: da «chi la vede»</span></span></button>
+      <button type="button" className="ges-riga" onClick={() => setRevoca('si')}><span className="ges-ico" aria-hidden="true">🗑️</span><span className="ges-t"><b>Revoca il permesso</b><span>si cancella tutta la scheda: visite, medicine, documenti e file. Si chiede come per eliminarla: un altro delegato conferma, poi 7 giorni per ripensarci.</span></span><span aria-hidden="true">›</span></button>
     </div>
     {revoca && <ChiediEliminazione persona={persona} io={io} chiudi={() => setRevoca('')} fatto={fatto} />}
     {chiedi && <Permesso persona={persona} io={io} chiudi={() => setChiedi(false)} fatto={async () => { await fatto(); await carica(); }} />}

@@ -24,11 +24,11 @@ describe('persone seguite', () => {
     /* 0035: nasce in bozza, finché non c'è il consenso della persona */
     expect(p.stato).toBe('bozza');
     const gruppo = b.sqlite.prepare('SELECT s.nome, m.ruolo FROM spazi s JOIN membri m ON m.spazio_id = s.id WHERE s.id = ?').get(p.spazio_id) as { nome: string; ruolo: string };
-    expect(gruppo).toEqual({ nome: 'Giulio Bianchi', ruolo: 'titolare' });
+    expect(gruppo).toEqual({ nome: 'Scheda', ruolo: 'titolare' });   // 0049: la lista di chi la vede; il nome sta sulla famiglia
     const cons = b.sqlite.prepare('SELECT tipo, persona_id FROM consensi WHERE id = (SELECT consenso_id FROM persone WHERE id = ?)').get(p.id) as { tipo: string; persona_id: string };
     expect(cons).toEqual({ tipo: 'dati_salute', persona_id: p.id });
     expect((b.sqlite.prepare('SELECT COUNT(*) AS n FROM aree WHERE persona_id = ?').get(p.id) as { n: number }).n).toBe(14);
-    expect(await elenco(c)).toEqual([{ ...p, ruolo: 'titolare', aiutanti: [], sesso: 'M', relazione: '', famiglia: 'Giulio Bianchi', prova: false }]);
+    expect(await elenco(c)).toEqual([{ ...p, ruolo: 'titolare', aiutanti: [], sesso: 'M', relazione: '', famiglia: 'Famiglia Bianchi', famiglia_id: expect.stringMatching(/^fam_/), mia: false, emergenze: false, prova: false }]);
   });
 
   it('senza termini e informativa accettati non si aggiunge nessuno', async () => {
@@ -126,7 +126,7 @@ describe('persone seguite', () => {
     const fuori = client(b);                                             // senza accesso
     const r = await fuori.post('/api/auth/invito', { token });
     expect(r.status).toBe(200);
-    expect(await r.json()).toEqual({ da: 'Marco Bianchi', persona: 'Giulio Bianchi', ruolo: 'caregiver', email: 'a***@esempio.it' });
+    expect(await r.json()).toEqual({ da: 'Marco Bianchi', persona: 'Giulio Bianchi', ruolo: 'caregiver', tua: false, email: 'a***@esempio.it' });
     expect((await fuori.post('/api/auth/invito', { token: token.slice(0, -2) + 'xx' })).status).toBe(404);
     const anna = await entraConConsensi(b, 'anna@esempio.it');
     await client(b, anna.cookie).post('/api/inviti/accetta', { token });

@@ -3,8 +3,7 @@
  * usato dal server: se le due parti divergono, l'errore emerge subito qui.
  */
 import {
-  AnteprimaInvito, CodiceInviato, Consenso, ErroreApi, Famiglia, OpzioniPasskey, PasskeyMia, Invito, InvitoCreato, Io, Membro, Persona, Spazio,
-  type NuovaPersona, type NuovoInvito, type TipoConsenso,
+  AnteprimaInvito, CodiceInviato, Consenso, Emergenza, ErroreApi, Famiglia, InvitoCreato, InvitoSchede, Io, OpzioniPasskey, PasskeyMia, type Livello, type TipoConsenso,
 } from '@quadro/shared';
 import { z } from 'zod';
 import { invia, protetta } from './invio';
@@ -43,16 +42,19 @@ export const api = {
   accetta: (tipo: TipoConsenso, versione_documento: string) => chiama(Qualsiasi, '/api/consensi', post({ tipo, versione_documento })),
   revoca: (id: string) => chiama(Qualsiasi, `/api/consensi/${id}/revoca`, post()),
 
-  spazi: () => chiama(Spazio.array(), '/api/spazi'),
-  creaSpazio: (nome: string) => chiama(Spazio, '/api/spazi', post({ nome })),
-  persone: (spazio: string) => chiama(Persona.array(), `/api/spazi/${spazio}/persone`),
-  creaPersona: (spazio: string, p: NuovaPersona) => chiama(Persona, `/api/spazi/${spazio}/persone`, post(p)),
-  membri: (spazio: string) => chiama(Membro.array(), `/api/spazi/${spazio}/membri`),
-  togliMembro: (spazio: string, utente: string) => chiama(Qualsiasi, `/api/spazi/${spazio}/membri/${utente}`, { method: 'DELETE' }),
-  inviti: (spazio: string) => chiama(Invito.array(), `/api/spazi/${spazio}/inviti`),
-  invita: (spazio: string, i: NuovoInvito) => chiama(InvitoCreato, `/api/spazi/${spazio}/inviti`, post(i)),
-  revocaInvito: (spazio: string, id: string) => chiama(Qualsiasi, `/api/spazi/${spazio}/inviti/${id}/revoca`, post()),
-  accettaInvito: (token: string) => chiama(z.object({ spazio_id: z.string() }), '/api/inviti/accetta', post({ token })),
+  /* chi vede quale scheda (0049) */
+  creaFamiglia: (nome: string) => chiama(z.object({ id: z.string(), nome: z.string() }), '/api/famiglie', post({ nome })),
+  daiAccesso: (persona: string, utente: string, livello: Livello, prova?: unknown) => chiama(Qualsiasi, `/api/persone/${persona}/accessi/${utente}`, { method: 'PUT', body: JSON.stringify({ livello, prova }) }),
+  togliAccesso: (persona: string, utente: string, prova?: unknown) => chiama(Qualsiasi, `/api/persone/${persona}/accessi/${utente}`, { method: 'DELETE', body: JSON.stringify({ prova }) }),
+  delega: (persona: string, libera: boolean) => chiama(Qualsiasi, `/api/persone/${persona}/delega`, { method: 'PUT', body: JSON.stringify({ libera }) }),
+  emergenza: (persona: string) => chiama(Emergenza, `/api/persone/${persona}/emergenza`),
+  invita: (i: z.input<typeof InvitoSchede>) => chiama(InvitoCreato, '/api/inviti', post(i)),
+  revocaInvito: (id: string) => chiama(Qualsiasi, `/api/inviti/${id}/revoca`, post()),
+  accettaInvito: (token: string) => chiama(z.object({ persone: z.array(z.string()), avviso: z.string().optional() }), '/api/inviti/accetta', post({ token })),
+  accettaRichiesta: (id: string, livello?: Livello) => chiama(Qualsiasi, `/api/richieste/${id}/accetta`, post({ livello })),
+  codiceSchedaMia: (codice_fiscale: string, email: string) => chiama(Qualsiasi, '/api/scheda-mia/codice', post({ codice_fiscale, email })),
+  confermaSchedaMia: (codice_fiscale: string, email: string, codice: string) => chiama(z.object({ persona_id: z.string() }), '/api/scheda-mia/conferma', post({ codice_fiscale, email, codice })),
+  chiediSchedaMia: (codice_fiscale: string) => chiama(Qualsiasi, '/api/scheda-mia/chiedi', post({ codice_fiscale })),
 
   passkey: () => chiama(PasskeyMia.array(), '/api/auth/passkey'),
   opzioniAttiva: () => chiama(OpzioniPasskey, '/api/auth/passkey/registra/opzioni', post()),
@@ -63,11 +65,10 @@ export const api = {
   entraPasskey: (sfida: string, risposta: unknown) => chiama(Io, '/api/auth/passkey/accesso', post({ sfida, risposta })),
 
   famiglie: () => chiama(Famiglia.array(), '/api/famiglie'),
-  rinominaGruppo: (spazio: string, nome: string) => chiama(Qualsiasi, `/api/spazi/${spazio}`, { method: 'PATCH', body: JSON.stringify({ nome }) }),
-  chiudiGruppo: (spazio: string) => chiama(Qualsiasi, `/api/spazi/${spazio}`, { method: 'DELETE' }),
-  cambiaRuolo: (spazio: string, utente: string, ruolo: string) => chiama(Qualsiasi, `/api/spazi/${spazio}/membri/${utente}`, { method: 'PATCH', body: JSON.stringify({ ruolo }) }),
+  rinominaFamiglia: (id: string, nome: string) => chiama(Qualsiasi, `/api/famiglie/${id}`, { method: 'PATCH', body: JSON.stringify({ nome }) }),
+  togliDallaFamiglia: (id: string, utente: string) => chiama(Qualsiasi, `/api/famiglie/${id}/membri/${utente}`, { method: 'DELETE' }),
   parentela: (persona: string, relazione: string) => chiama(Qualsiasi, `/api/persone/${persona}/parentela`, { method: 'PUT', body: JSON.stringify({ relazione }) }),
-  sposta: (persona: string, spazio_id: string) => chiama(Qualsiasi, `/api/persone/${persona}/sposta`, post({ spazio_id })),
+  sposta: (persona: string, famiglia_id: string) => chiama(Qualsiasi, `/api/persone/${persona}/sposta`, post({ famiglia_id })),
   ignoraRichiesta: (id: string) => chiama(Qualsiasi, `/api/richieste/${id}/ignora`, post()),
 };
 

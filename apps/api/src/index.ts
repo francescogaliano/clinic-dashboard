@@ -10,6 +10,7 @@ import type { Salute } from '@quadro/shared';
 import type { Contesto, Env } from './env';
 import { accesso } from './accesso';
 import { spazi } from './spazi';
+import { accessi } from './accessi';
 import { eventi } from './eventi';
 import { misure } from './misure';
 import { pannelli } from './pannelli';
@@ -109,6 +110,7 @@ app.get('/api/salute', async (c) => {
 });
 
 app.route('/api', spazi);
+app.route('/api', accessi);
 app.route('/api', eventi);
 app.route('/api', misure);
 app.route('/api', pannelli);

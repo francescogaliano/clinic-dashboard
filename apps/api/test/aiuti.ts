@@ -1,7 +1,7 @@
 /* Ambiente di prova condiviso: D1 vero in memoria, posta intercettata, utenti che entrano. */
 import { vi } from 'vitest';
 import type { DatabaseSync } from 'node:sqlite';
-import { Io, VERSIONI_DOCUMENTI } from '@quadro/shared';
+import { INFORMATIVA_ASSISTITO, Io, oggiRoma, versioneInVigore } from '@quadro/shared';
 import { app } from '../src/index';
 import type { Env } from '../src/env';
 import { d1Locale } from './d1-locale';
@@ -66,19 +66,37 @@ export function client(b: Banco, cookie?: string) {
   };
   /* 0035: una persona nuova nasce in bozza (manca il consenso della persona). Nei test che non riguardano il
      consenso la si attiva subito, come se l'avesse dato; con `bozza: true` resta in bozza (test del consenso). */
-  const crea = async (p: string, corpo: unknown) => {
-    const r = await chiama('POST', p, corpo);
+  /* 0049: le prove nate coi gruppi («uno spazio, le sue persone, i suoi invitati») passano dalle rotte di adesso:
+     /spazi = una famiglia; /spazi/X/persone = una scheda in quella famiglia; /spazi/X/inviti = un invito che apre le sue schede. */
+  const instrada = async (p: string, corpo: unknown): Promise<[string, unknown]> => {
+    const m = /^\/api\/spazi\/([^/]+)\/(persone|inviti)$/.exec(p);
+    if (p === '/api/spazi') return ['/api/famiglie', corpo];
+    const x = /^\/api\/spazi\/([^/]+)\/membri\/([^/]+)$/.exec(p);
+    const di = (id: string) => b.sqlite.prepare('SELECT p.id, s.famiglia_id AS f FROM persone p JOIN spazi s ON s.id = p.spazio_id WHERE s.id = ? OR s.famiglia_id = ? ORDER BY p.creato').all(id, id) as { id: string; f: string }[];
+    if (x) { const { ruolo, ...y } = (corpo ?? {}) as { ruolo?: string }; return [`/api/persone/${di(x[1]!)[0]?.id}/accessi/${x[2]}`, { ...y, ...(ruolo ? { livello: ruolo } : {}) }]; }
+    if (!m) return [p, corpo];
+    const schede = di(m[1]!);
+    const famiglia_id = schede[0]?.f ?? m[1];
+    if (m[2] === 'persone') return ['/api/persone', { ...(corpo as object), famiglia_id }];
+    const { ruolo, ...y } = corpo as { ruolo: string };
+    return ['/api/inviti', { ...y, famiglia_id, schede: schede.map((s) => ({ persona_id: s.id, livello: ruolo })) }];
+  };
+  const crea = async (p0: string, corpo0: unknown) => {
+    const [p, corpo] = await instrada(p0, corpo0);
+    let r = await chiama('POST', p, corpo);
+    if (p0 === '/api/spazi' && r.status === 201) r = new Response(JSON.stringify({ ...(await r.json() as object), ruolo: 'titolare', persone: 0 }), { status: 201 });
     if (r.status === 201 && /^\/api\/(spazi\/[^/]+\/)?persone$/.test(p) && !(corpo as { bozza?: boolean } | undefined)?.bozza) {
       const id = ((await r.clone().json()) as { id: string }).id;
       await b.env.DB.prepare("UPDATE persone SET stato = 'attiva' WHERE id = ?").bind(id).run();
+      await b.env.DB.prepare("UPDATE consensi SET prova = 'dimostrativo', versione_documento = ? WHERE persona_id = ?").bind(INFORMATIVA_ASSISTITO.versione, id).run();
     }
     return r;
   };
   return {
     get: (p: string) => chiama('GET', p),
     post: (p: string, corpo?: unknown) => crea(p, corpo ?? {}),
-    del: (p: string, corpo?: unknown) => chiama('DELETE', p, corpo),
-    patch: (p: string, corpo: unknown) => chiama('PATCH', p, corpo),
+    del: async (p: string, corpo?: unknown) => { const [q, c] = await instrada(p, corpo); return chiama('DELETE', q, c); },
+    patch: async (p: string, corpo: unknown) => { const [q, c] = await instrada(p, corpo); return chiama(q === p ? 'PATCH' : 'PUT', q, c); },
     put: (p: string, corpo: unknown) => chiama('PUT', p, corpo),
     carica: (p: string, byte: Uint8Array) => chiama('POST', p, byte),
   };
@@ -99,7 +117,7 @@ export async function entraConConsensi(b: Banco, email: string): Promise<Utente>
   const u = await entra(b, email);
   const c = client(b, u.cookie);
   for (const tipo of ['termini', 'privacy'] as const) {
-    const r = await c.post('/api/consensi', { tipo, versione_documento: VERSIONI_DOCUMENTI[tipo] });
+    const r = await c.post('/api/consensi', { tipo, versione_documento: versioneInVigore(tipo, oggiRoma()) });
     if (r.status !== 201) throw new Error('consenso fallito ' + r.status);
   }
   if ((await c.post('/api/auth/maggiorenne', {})).status !== 200) throw new Error('maggiorenne fallito');

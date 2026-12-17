@@ -47,7 +47,7 @@ in `infra/README.md`. Tutto vive su un account Cloudflare dedicato, con il piano
 | Area | Moduli |
 |---|---|
 | Ingresso e identità | `accesso.ts` (codice email, sessioni, cookie `__Host-quadro`, maggiorenni), `passkey.ts`, `ammessi.ts` (solo su invito e amministratori), `sicurezza.ts` (intestazioni, anti-CSRF), `cripto.ts` |
-| Famiglie e permessi | `spazi.ts` (famiglie, persone, membri, ruoli, inviti, spostamenti), `permessi.ts` (`ruoloSullaPersona`, `puo`), `comuni.ts` (`accessoPersona`: ruolo, bozza, sospensione) |
+| Famiglie e permessi | `accessi.ts` (famiglie, accessi a una scheda, inviti, richieste di entrare, «Questa scheda è tua?», foglio d'emergenza), `spazi.ts` (consensi dell'account, persone, parentele), `permessi.ts` (`ruoloSullaPersona`, `farEntrare`, `decideLei`, `puo`), `comuni.ts` (`accessoPersona`: ruolo, bozza, sospensione) |
 | Dati clinici | `eventi.ts` (visite, esami, referti, allegati), `misure.ts` (valori), `farmaci.ts`, `agenda.ts` (impegni e scadenze), `passaggi.ts`, `percorsi.ts`, `legami.ts`, `schede.ts`, `pannelli.ts`, `profilo.ts`, `documenti.ts`, `provenienze.ts`, `cronologia.ts`, `importa.ts` |
 | Privacy | `consenso.ts` (permesso della persona assistita), `decisioni.ts` (decisioni condivise, lavoro programmato), `cestino.ts`, `cancellazioni.ts` (unica strada per togliere una persona o un account), `esporta.ts`, `chivisto.ts`, `conservazione.ts` (pulizia, inattivi, sigilli, controlli periodici), `copie.ts` (copie cifrate), `sospensioni.ts`, `registro.ts` |
 | Servizio | `email.ts` (Resend), `ambiente.ts`, `env.ts`, `sviluppo.ts` (note di sviluppo, solo fuori da prod), `prova.ts` e `famiglia-inventata.ts` (la famiglia per provare) |
@@ -70,6 +70,7 @@ errore di vincolo.
 | Percorsi oltre «nasce da» | `percorso_suo` = nasce da un passo ma apre un percorso suo; `percorso_id` = nasce altrove ma sta in quel percorso; `scadenze.percorso_nome` = il percorso che aprirà quando sarà fatto. Li legge `staSotto` (`racconto.ts`), usata da `albero` e `percorsi` | 0042 |
 | Cosa prepara cosa | `scadenze.per_id` (la prima) e `preparativi` (le altre): un esame da fare può servire a più visite. Niente giri: lo controlla l'API (`creaCiclo`) | 0046 |
 | Domande per il medico | `domande`: aperta, risposta (con la visita in cui è arrivata) o chiusa. Prima della visita restano in `scadenze.domande` | 0042 |
+| Chi vede una scheda | Uno **spazio è la lista di accessi di UNA scheda** (`membri`: `titolare` = delegato, `caregiver` = aiuta, `lettore` = guarda, `solo_emergenze` = solo il foglio d'emergenza). `persone.di_utente` = di chi è la scheda, se ha un account; `delega_libera` = i delegati fanno entrare altri da soli; `email_avvisi` = l'email lasciata per gli avvisi. `famiglie` e `famiglie_membri` sono un'etichetta: non danno poteri e non aprono niente. `inviti_schede` = cosa apre un invito. Solo la famiglia inventata ha più persone in uno spazio | 0049 |
 | La famiglia inventata | `spazi.prova` (0/1, una per utente): `inProva()` in `prova.ts` la riconosce. **Una rotta nuova che fa entrare file, persone o identità vere deve controllarla** e rispondere 409 | 0047 |
 | Valori «da seguire» | `analiti.seguito` (0/1): lo sceglie chi segue la persona, mai l'app | 0040 |
 | Catalogo e parametri | il catalogo di riferimento è codice (`packages/shared/src/catalogo.ts`: nomi, LOINC, grandezza, unità; mai intervalli né giudizi); nel database le unioni annullabili (`fusioni`) e le `provenienze` | 0010-0012 |
@@ -87,12 +88,15 @@ errore di vincolo.
    database c'è solo l'impronta del token. La sessione scade dopo 7 giorni senza uso e comunque dopo 30.
 2. **Account valido**: termini e privacy della versione corrente, più la dichiarazione dei 18 anni
    (`consensiAccountValidi`). Senza, si legge ma non si creano famiglie, persone né inviti.
-3. **Ruolo sulla persona**: `ruoloSullaPersona` dal membro della famiglia; chi non è membro riceve 404 e non sa che
-   la scheda esiste.
+3. **Accesso alla scheda**: `ruoloSullaPersona` dalla lista di quella scheda; chi non c'è, anche se è in famiglia, riceve 404
+   e non sa che la scheda esiste. Chi ha «solo le emergenze» riceve 404 ovunque, tranne `GET /persone/:id/emergenza`.
+   Chi fa entrare: `farEntrare` (la persona sempre; un delegato se lei lo lascia libero e il permesso dato ha il testo con la
+   delega, `VERSIONI_CON_DELEGA`). Un invito si ricontrolla quando si accetta. La persona decide su tutti (`decideLei`); se l'ha
+   riconosciuta un delegato, per 7 giorni verso gli altri delegati valgono ancora le conferme.
 4. **Stato della persona**: in `bozza` (manca il consenso con prova) si scrive solo l'anagrafica; se è `sospesa`
    ogni rotta risponde 423.
-5. **Azioni gravi** (eliminare una scheda, togliere un responsabile, spostare, cancellare l'account) passano da
-   `richieste_gestione`: conferma di chi sei, conferma di un secondo responsabile, 7 giorni per fermarle.
+5. **Azioni gravi** (eliminare una scheda, togliere un altro delegato, cancellare l'account) passano da
+   `richieste_gestione`: conferma di chi sei, conferma di un secondo delegato (della persona, se ha un account), 7 giorni per fermarle.
 6. **Amministratore**: le email nel secret `AMMINISTRATORI`. Vede solo le rotte `/api/amministrazione/*` e
    `ammessi`, mai i dati delle persone (regola 9).
 

@@ -1,6 +1,6 @@
 /*
  * Scaricare i propri dati (doc 19, blocco 3). Lo ZIP si costruisce qui nel browser: l'API dà il JSON di ogni scheda e
- * i file uno per uno (ogni esportazione resta nel registro e gli altri responsabili ricevono un avviso).
+ * i file uno per uno (ogni esportazione resta nel registro e gli altri delegati ricevono un avviso).
  */
 import { useState } from 'react';
 import { zipSync, strToU8 } from 'fflate';
@@ -16,7 +16,7 @@ const json = (x: unknown) => strToU8(JSON.stringify(x, null, 2));
 const LEGGIMI = `Questi sono i tuoi dati di Quadro Clinico.
 
 - account.json: il tuo account (email, nome, consensi, famiglie, dispositivi, cosa hai fatto e quando).
-- Una cartella per ogni persona di cui sei responsabile:
+- Una cartella per ogni persona di cui sei delegato:
   - dati.json: tutto ciò che Quadro tiene di lei, una sezione per tabella (visite, esami, valori, medicine,
     impegni, documenti, il permesso e la sua prova, chi ha visto cosa).
   - documenti/: i file originali, così come sono stati caricati.
@@ -62,10 +62,10 @@ export function ScaricaDati({ seguite }: { seguite: PersonaSeguita[] }) {
   const oggi = new Date().toISOString().slice(0, 10);
   return <>
     <p className="ges-sez">Scarica i tuoi dati</p>
-    <p className="ges-nota">Un file ZIP con tutto, in un formato che si apre ovunque, compresi i documenti originali. Resta scritto in «Chi ha visto cosa» e gli altri responsabili ricevono un avviso.</p>
+    <p className="ges-nota">Un file ZIP con tutto, in un formato che si apre ovunque, compresi i documenti originali. Resta scritto in «Chi ha visto cosa» e gli altri delegati ricevono un avviso.</p>
     <div className="ges-righe">
       <button type="button" className="ges-riga" disabled={invio} onClick={() => void scarica(mie, true, `quadro-${oggi}.zip`)}>
-        <span className="ges-ico" aria-hidden="true">⬇️</span><span className="ges-t"><b>Scarica tutto</b><span>il tuo account e {mie.length === 1 ? 'la scheda' : `le ${mie.length} schede`} di cui sei responsabile</span></span><span aria-hidden="true">›</span></button>
+        <span className="ges-ico" aria-hidden="true">⬇️</span><span className="ges-t"><b>Scarica tutto</b><span>il tuo account e {mie.length === 1 ? 'la scheda' : `le ${mie.length} schede`} di cui sei delegato</span></span><span aria-hidden="true">›</span></button>
       {mie.map((p) => <button key={p.id} type="button" className="ges-riga" disabled={invio} onClick={() => void scarica([p], false, `quadro-${pulito(p.nome)}-${oggi}.zip`)}>
         <span className="ges-ico" aria-hidden="true">📦</span><span className="ges-t"><b>Solo {`${p.nome} ${p.cognome}`.trim()}</b><span>i dati e i documenti di questa scheda</span></span><span aria-hidden="true">›</span></button>)}
     </div>

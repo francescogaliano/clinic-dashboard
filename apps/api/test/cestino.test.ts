@@ -86,9 +86,9 @@ describe('togliere e rimettere', () => {
   });
 
   it('chi guarda soltanto non rimette', async () => {
-    const { c, spazio, p } = await prepara();
+    const { c, p } = await prepara();
     const m = await entraConConsensi(b, 'marco@esempio.it');
-    b.sqlite.prepare("INSERT INTO membri (spazio_id, utente_id, ruolo, aggiunto) VALUES (?, ?, 'lettore', ?)").run(spazio.id, m.io.id, new Date().toISOString());
+    b.sqlite.prepare("INSERT INTO membri (spazio_id, utente_id, ruolo, aggiunto) VALUES (?, ?, 'lettore', ?)").run(p.spazio_id, m.io.id, new Date().toISOString());
     const sc = (await (await c.post(`/api/persone/${p.id}/agenda`, { tipo: 'visita', tit: 'Controllo', data: '2027-02-01' })).json()) as { id: string };
     await c.del(`/api/agenda/${sc.id}`);
     const cm = client(b, m.cookie);
@@ -97,9 +97,9 @@ describe('togliere e rimettere', () => {
   });
 
   it('oltre 10 cose tolte in un giorno: un avviso agli altri responsabili, uno solo', async () => {
-    const { c, spazio, p } = await prepara();
+    const { c, p } = await prepara();
     const luca = await entraConConsensi(b, 'luca@esempio.it');
-    b.sqlite.prepare("INSERT INTO membri (spazio_id, utente_id, ruolo, aggiunto, titolare_dal) VALUES (?, ?, 'titolare', ?, ?)").run(spazio.id, luca.io.id, new Date().toISOString(), new Date().toISOString());
+    b.sqlite.prepare("INSERT INTO membri (spazio_id, utente_id, ruolo, aggiunto, titolare_dal) VALUES (?, ?, 'titolare', ?, ?)").run(p.spazio_id, luca.io.id, new Date().toISOString(), new Date().toISOString());
     const avvisi = () => b.posta.filter((m) => m.a === 'luca@esempio.it' && m.oggetto === 'Molte cose tolte da una scheda che segui').length;
     for (let i = 0; i < 12; i++) {
       const sc = (await (await c.post(`/api/persone/${p.id}/agenda`, { tipo: 'visita', tit: `Controllo ${i}`, data: '2027-02-01' })).json()) as { id: string };

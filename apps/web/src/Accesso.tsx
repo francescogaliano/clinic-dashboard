@@ -80,7 +80,7 @@ function Email({ invito, passi, inviato, onEntrato }: { invito: AnteprimaInvito 
       {invito && (
         <div className="acc-invito" role="note">
           <span className="av" aria-hidden="true">{invito.da.slice(0, 1).toUpperCase()}</span>
-          <span><b>{invito.da} ti ha invitato</b> {invito.ruolo === 'lettore' ? 'a vedere' : 'ad aiutarlo a seguire'} {invito.persona ? <b>{invito.persona}</b> : 'una persona'}.
+          <span><b>{invito.da} ti ha invitato</b> {invito.tua ? <>a tenere in ordine la tua salute: la scheda è tua, e decidi tu chi la vede</> : !invito.persona ? <>nella sua famiglia su Quadro</> : <>{{ lettore: 'a vedere la scheda di', emergenze: 'a vedere, in caso di emergenza, le informazioni di', caregiver: 'ad aiutare a seguire', titolare: 'a seguire', '': 'a vedere le schede di' }[invito.ruolo]} <b>{invito.persona}</b></>}.
             <small>Entra con l'email a cui è arrivato l'invito ({invito.email}).</small></span>
         </div>
       )}

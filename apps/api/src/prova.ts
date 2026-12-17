@@ -37,7 +37,9 @@ prova.post('/famiglia-di-prova', async (c) => {
   if (gia) return rispondi(c, gia.id, 200);
   const spazioId = nuovoId('sp'), ora = new Date().toISOString(), oggi = oggiRoma();
   const lista: D1PreparedStatement[] = [
-    db.prepare('INSERT INTO spazi (id, nome, creato, creato_da, prova) VALUES (?, ?, ?, ?, 1)').bind(spazioId, 'Famiglia inventata', ora, io.id),
+    db.prepare('INSERT INTO famiglie (id, nome, creato, creato_da) VALUES (?, ?, ?, ?)').bind('fam_' + spazioId, 'Famiglia inventata', ora, io.id),
+    db.prepare('INSERT INTO famiglie_membri (famiglia_id, utente_id, aggiunto) VALUES (?, ?, ?)').bind('fam_' + spazioId, io.id, ora),
+    db.prepare('INSERT INTO spazi (id, nome, creato, creato_da, prova, famiglia_id) VALUES (?, ?, ?, ?, 1, ?)').bind(spazioId, 'Famiglia inventata', ora, io.id, 'fam_' + spazioId),
     db.prepare("INSERT INTO membri (spazio_id, utente_id, ruolo, aggiunto, titolare_dal) VALUES (?, ?, 'titolare', ?, ?)").bind(spazioId, io.id, ora, ora),
     voceRegistro(db, { utenteId: io.id, spazioId, azione: 'creazione', risorsa: 'spazi/' + spazioId, dettaglio: { prova: true } }),
   ];
@@ -76,6 +78,7 @@ export async function togliProva(env: Env, spazioId: string, utenteId: string | 
   const ps = (await db.prepare('SELECT id FROM persone WHERE spazio_id = ?').bind(spazioId).all<{ id: string }>()).results;
   for (const p of ps) await eliminaPersona(env, p.id, utenteId, spazioId, motivo);
   await db.batch([
+    db.prepare('DELETE FROM famiglie WHERE id = (SELECT famiglia_id FROM spazi WHERE id = ? AND prova = 1)').bind(spazioId),
     db.prepare('DELETE FROM spazi WHERE id = ? AND prova = 1').bind(spazioId),
     voceRegistro(db, { utenteId, spazioId, azione: 'eliminazione', risorsa: 'spazi/' + spazioId, dettaglio: { prova: true, motivo } }),
   ]);

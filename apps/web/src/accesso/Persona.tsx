@@ -68,7 +68,7 @@ export function ModuloPersona({ dopo, etichetta: testoCta, gruppi = [], gruppo: 
           estremi: minore ? ESTREMI_GENITORE : base === 'rappresentante_legale' ? estremi.trim() : '',
           ...(senzaCf ? { senza_cf: true, nato } : { codice_fiscale: letto!.cf }),
           relazione: rel === 'altro' ? '' : rel,
-          ...(gruppo !== 'nuovo' && gruppi.some((g) => g.id === gruppo) ? { spazio_id: gruppo } : { famiglia: famigliaNuova }),
+          ...(gruppo !== 'nuovo' && gruppi.some((g) => g.id === gruppo) ? { famiglia_id: gruppo } : { famiglia: famigliaNuova }),
         }));
       await dopo(p as Persona);
     } catch (x) { setErrore(messaggio(x)); setInvio(false); }
@@ -120,24 +120,24 @@ export function ModuloPersona({ dopo, etichetta: testoCta, gruppi = [], gruppo: 
 
         {gruppi.length > 0 && (
           <div style={{ marginTop: 18 }}>
-            <span className="acc-lab">In quale famiglia o gruppo</span>
+            <span className="acc-lab">In quale famiglia</span>
             <div className="acc-box" style={{ marginTop: 0, padding: '2px 14px' }} role="radiogroup">
               {gruppi.map((g) => (
                 <label key={g.id} className="acc-radio"><input type="radio" name="np-gruppo" checked={gruppo === g.id} onChange={() => setGruppo(g.id)} />
-                  <span>{g.nome}<small>chi ne fa parte la vedra'</small></span></label>
+                  <span>{g.nome}<small>è un’etichetta: la scheda la vedi solo tu, finché non dai accesso</small></span></label>
               ))}
               <label className="acc-radio"><input type="radio" name="np-gruppo" checked={gruppo === 'nuovo'} onChange={() => setGruppo('nuovo')} />
-                <span>Un gruppo nuovo<small>solo tu, finché non inviti qualcuno</small></span></label>
+                <span>Una famiglia nuova<small>per tenere separate cose diverse</small></span></label>
             </div>
             {gruppo === 'nuovo' && <>
-              <label className="acc-lab" htmlFor="np-gruppo-nome" style={{ marginTop: 12 }}>Nome del gruppo</label>
+              <label className="acc-lab" htmlFor="np-gruppo-nome" style={{ marginTop: 12 }}>Nome della famiglia</label>
               <input id="np-gruppo-nome" className="acc-campo" value={nomeGruppo} onChange={(e) => setNomeGruppo(e.target.value)} maxLength={80}
                 placeholder={cognome.trim() ? `Famiglia ${cognome.trim()}` : 'es. Casa nostra, Amici, Famiglia Bianchi'} />
             </>}
           </div>
         )}
 
-        <p className="acc-nota">Il codice fiscale serve a riconoscerla ed evitare doppioni. Se è già seguita da qualcun altro su Quadro, gli faremo sapere che vuoi dare una mano, con il tuo nome e la tua email: decidera' lui se invitarti. Tu non vedrai niente finché non ti invita.</p>
+        <p className="acc-nota">Il codice fiscale serve a riconoscerla ed evitare doppioni. Se è già seguita da qualcun altro su Quadro, gli faremo sapere che vuoi dare una mano, con il tuo nome e la tua email: deciderà lui se farti entrare. Tu non vedrai niente finché non ti invita.</p>
 
         {rel !== 'io' && !minore && (
           <div style={{ marginTop: 18 }}>

@@ -75,11 +75,11 @@ esporta.get('/auth/esporta', async (c) => {
   const r = await db.batch([
     db.prepare('SELECT id, email, nome, creato, ultimo_accesso, stato FROM utenti WHERE id = ?').bind(io.id),
     db.prepare('SELECT * FROM consensi WHERE utente_id = ? AND persona_id IS NULL').bind(io.id),
-    db.prepare('SELECT m.spazio_id, s.nome AS famiglia, m.ruolo, m.aggiunto, m.titolare_dal FROM membri m JOIN spazi s ON s.id = m.spazio_id WHERE m.utente_id = ?').bind(io.id),
+    db.prepare('SELECT m.spazio_id, f.nome AS famiglia, m.ruolo, m.solo_emergenze, m.aggiunto, m.titolare_dal FROM membri m JOIN spazi s ON s.id = m.spazio_id LEFT JOIN famiglie f ON f.id = s.famiglia_id WHERE m.utente_id = ?').bind(io.id),
     db.prepare('SELECT id, creata, scade, ultimo_uso, dispositivo, revocata FROM sessioni WHERE utente_id = ?').bind(io.id),
     db.prepare('SELECT id, nome, creata, ultimo_uso FROM passkey WHERE utente_id = ?').bind(io.id),
     db.prepare('SELECT persona_id, relazione, inversa FROM parentele WHERE utente_id = ?').bind(io.id),
-    db.prepare('SELECT id, spazio_id, email, ruolo, creato, scade, accettato, revocato FROM inviti WHERE creato_da = ?').bind(io.id),
+    db.prepare('SELECT id, famiglia_id, email, creato, scade, accettato, revocato FROM inviti WHERE creato_da = ?').bind(io.id),
     db.prepare('SELECT quando, spazio_id, persona_id, azione, risorsa, esito FROM registro_accessi WHERE utente_id = ? ORDER BY quando').bind(io.id),
     db.prepare("SELECT p.id, p.nome, p.cognome FROM persone p JOIN membri m ON m.spazio_id = p.spazio_id AND m.utente_id = ? AND m.ruolo = 'titolare'").bind(io.id),
   ]);

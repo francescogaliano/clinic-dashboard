@@ -37,6 +37,7 @@ import { ValorePagina, serie } from './Valori';
 import { TIPI_EVENTO, corto } from './comuni';
 import { NoteSviluppo, noteDisponibili } from './NoteSviluppo';
 import { AvvisoPermesso, Permesso } from './Permesso';
+import { SoloEmergenze } from './ChiVede';
 import { AvvisoRichiesta } from './Decisioni';
 import { FasciaProva } from './FamigliaProva';
 
@@ -68,11 +69,10 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
   const chiudeDaSe = useRef(false);
   const [demo, setDemo] = useState<string | null>(null);
   const [scambia, setScambia] = useState(false);
-  const [nomi, setNomi] = useState<Map<string, string>>(new Map());
-  useEffect(() => { api.membri(spazio.id).then((m) => setNomi(new Map(m.map((x) => [x.utente_id, x.nome || x.email])))).catch(() => undefined); }, [spazio.id]);
+  const nomi = useMemo(() => new Map([[io.id, io.nome || io.email], ...persona.aiutanti.map((x) => [x.utente_id, x.nome || x.email] as [string, string])]), [io, persona.aiutanti]);
   /* 0035: in bozza (manca il permesso della persona) non si scrivono dati sanitari: il ＋ è spento e dice perché */
   const inBozza = persona.stato === 'bozza';
-  const puoScrivere = spazio.ruolo !== 'lettore' && !inBozza && !persona.sospesa;
+  const puoScrivere = spazio.ruolo !== 'lettore' && !inBozza && !persona.sospesa && !persona.emergenze;
   const [permesso, setPermesso] = useState(false);
   /* il ＋ si toglie di mezzo scorrendo in giù (copriva i pulsanti a destra) e torna appena si risale */
   const [fabVia, setFabVia] = useState(false);
@@ -86,7 +86,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
   const ricarica = useCallback(async () => {
     try { setD(await caricaTutto(persona.id)); setErrore(undefined); } catch (x) { setErrore(messaggio(x)); }
   }, [persona.id]);
-  useEffect(() => { setD(null); if (!persona.sospesa) void ricarica(); }, [ricarica, persona.sospesa]);
+  useEffect(() => { setD(null); if (!persona.sospesa && !persona.emergenze) void ricarica(); }, [ricarica, persona.sospesa, persona.emergenze]);
 
   const aree = useMemo(() => mappaAree(d?.aree ?? []), [d]);
   useEffect(() => { impostaDati(d); }, [d]);
@@ -277,7 +277,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
             gestisci={(sez) => { setScambia(false); apri({ cosa: `gestione:${sez}`, id: null }); }}
             scheda={() => { setScambia(false); apri({ cosa: 'scheda', id: null }); }} emergenza={() => { setScambia(false); apri({ cosa: 'emergenza', id: null }); }} esci={esci} />}
         </div>
-        {!persona.sospesa && <><div className="hrow hrow2">
+        {!persona.sospesa && !persona.emergenze && <><div className="hrow hrow2">
           <span className="cerca"><input value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder="🔍 Cerca: colesterolo, visita, farmaci…" aria-label="Cerca" /></span>
           {puoScrivere && <button className="add" onClick={() => apri({ cosa: 'scegli', id: null })} title="Aggiungi referto, evento o farmaco">＋ Aggiungi</button>}
           {inBozza && spazio.ruolo !== 'lettore' && <button className="add" disabled title="Prima serve il permesso della persona">＋ Aggiungi</button>}
@@ -286,7 +286,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
           {SEZIONI.map(([id, ico, eti]) => <button key={id} role="tab" aria-selected={tab === id && !cerca} onClick={() => vai(id)}>{ico} {eti}</button>)}
         </nav></>}
       </header>
-      {persona.sospesa ? <main><SchedaSospesa persona={persona} /></main> : <main>
+      {persona.sospesa ? <main><SchedaSospesa persona={persona} /></main> : persona.emergenze ? <main><SoloEmergenze persona={persona} /></main> : <main>
         <AvvisoTesti />
         <InvitoPasskey seguite={seguite} />
         <AvvisoPermesso persona={persona} apri={() => setPermesso(true)} />
@@ -317,7 +317,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
         </>}
       </main>}
       {noteDisponibili() && <NoteSviluppo />}
-      {!persona.sospesa && <nav className="barra-sotto" aria-label="Sezioni">
+      {!persona.sospesa && !persona.emergenze && <nav className="barra-sotto" aria-label="Sezioni">
         {SEZIONI.map(([id, ico, eti]) => (
           <button key={id} aria-current={tab === id && !cerca ? 'page' : undefined} onClick={() => vai(id)}><span aria-hidden="true">{ico}</span>{eti}</button>
         ))}

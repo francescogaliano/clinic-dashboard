@@ -270,16 +270,18 @@ accesso.post('/invito', async (c) => {
   const NO = { errore: 'Invito non valido o scaduto' };
   if (!token) return c.json(NO, 404);
   const r = await c.env.DB.prepare(
-    `SELECT i.email, i.ruolo, i.spazio_id, u.nome AS da_nome, u.email AS da_email
+    `SELECT i.id, i.email, u.nome AS da_nome, u.email AS da_email
      FROM inviti i JOIN utenti u ON u.id = i.creato_da
      WHERE i.token_hash = ? AND i.accettato IS NULL AND i.revocato IS NULL AND i.scade > ?`,
-  ).bind(await sha256(token), iso(Date.now())).first<{ email: string; ruolo: 'caregiver' | 'lettore'; spazio_id: string; da_nome: string; da_email: string }>();
+  ).bind(await sha256(token), iso(Date.now())).first<{ id: string; email: string; da_nome: string; da_email: string }>();
   if (!r) return c.json(NO, 404);
-  /* le persone del gruppo: «Giulio Bianchi» se è una, «Giulio e Maria» se sono più */
-  const pers = (await c.env.DB.prepare('SELECT nome, cognome FROM persone WHERE spazio_id = ? ORDER BY creato').bind(r.spazio_id).all<{ nome: string; cognome: string }>()).results;
+  /* le schede che si aprono: «Giulio Bianchi» se è una, «Giulio e Maria» se sono più, niente se si entra solo in famiglia */
+  const pers = (await c.env.DB.prepare('SELECT p.nome, p.cognome, x.ruolo, x.solo_emergenze, x.e_lei FROM inviti_schede x JOIN persone p ON p.spazio_id = x.spazio_id WHERE x.invito_id = ? ORDER BY p.creato')
+    .bind(r.id).all<{ nome: string; cognome: string; ruolo: 'titolare' | 'caregiver' | 'lettore'; solo_emergenze: number; e_lei: number }>()).results;
+  const livelli = new Set(pers.map((x) => (x.solo_emergenze ? 'emergenze' : x.ruolo)));
   const persona = pers.length === 1 ? `${pers[0]!.nome} ${pers[0]!.cognome}`.trim()
     : pers.length > 1 ? `${pers.slice(0, -1).map((x) => x.nome).join(', ')} e ${pers.at(-1)!.nome}` : '';
-  const a: AnteprimaInvito = { da: r.da_nome || mascheraEmail(r.da_email), persona, ruolo: r.ruolo, email: mascheraEmail(r.email) };
+  const a: AnteprimaInvito = { da: r.da_nome || mascheraEmail(r.da_email), persona, ruolo: livelli.size === 1 ? [...livelli][0]! : '', tua: pers.some((x) => x.e_lei), email: mascheraEmail(r.email) };
   return c.json(a);
 });
 

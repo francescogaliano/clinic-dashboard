@@ -86,7 +86,7 @@ function Scheda({ seguita, io, d, apriModulo, ricaricaSeguite, ricaricaQuadro, c
       </div>
       {resp && <div className="chi-pericolo">
         <b>Chiedi di eliminare {seguita.nome} e tutti i suoi dati</b>
-        <span>{seguita.stato === 'bozza' ? 'La scheda è in bozza: si toglie subito.' : 'Se ci sono altri responsabili, uno conferma. Poi ci sono 7 giorni in cui chiunque può fermarla.'}</span>
+        <span>{seguita.stato === 'bozza' ? 'La scheda è in bozza: si toglie subito.' : 'Se ci sono altri delegati, uno conferma. Poi ci sono 7 giorni in cui chiunque può fermarla.'}</span>
         <button type="button" className="mini" onClick={() => setElimina(true)}>Chiedi…</button>
       </div>}
       {elimina && <ChiediEliminazione persona={seguita} io={io} chiudi={() => setElimina(false)} fatto={async () => { await ricaricaSeguite(); }} />}

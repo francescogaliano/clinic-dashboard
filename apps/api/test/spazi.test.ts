@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Consenso, InvitoCreato, Membro, Persona, Spazio, VERSIONI_DOCUMENTI } from '@quadro/shared';
-import { INVITO_GIORNI } from '../src/spazi';
+import { Consenso, InvitoCreato, Persona, Spazio, VERSIONI_DOCUMENTI } from '@quadro/shared';
+import { INVITO_GIORNI } from '../src/accessi';
 import { client, entra, entraConConsensi, nuovoBanco, type Banco, type Utente } from './aiuti';
 
 let b: Banco;
@@ -28,16 +28,6 @@ async function creaSpazio(u: Utente, nome = 'Famiglia Bianchi'): Promise<Spazio>
   expect(r.status).toBe(201);
   return Spazio.parse(await r.json());
 }
-async function invitaEAccetta(titolare: Utente, spazio: Spazio, email: string, ruolo: 'caregiver' | 'lettore'): Promise<Utente> {
-  const r = await client(b, titolare.cookie).post(`/api/spazi/${spazio.id}/inviti`, { email, ruolo });
-  expect(r.status).toBe(201);
-  const { link } = InvitoCreato.parse(await r.json());
-  const ospite = await entraConConsensi(b, email);
-  const acc = await client(b, ospite.cookie).post('/api/inviti/accetta', { token: link.split('#')[1] });
-  expect(acc.status).toBe(200);
-  return ospite;
-}
-
 /* ================================================================ consensi */
 describe('consensi', () => {
   it('senza termini e informativa non si crea uno spazio', async () => {
@@ -71,14 +61,6 @@ describe('consensi', () => {
 
 /* ======================================================= spazi e persone */
 describe('spazi e persone', () => {
-  it('chi crea lo spazio ne e il titolare e lo vede nel suo elenco', async () => {
-    const u = await entraConConsensi(b, 'anna@esempio.it');
-    const s = await creaSpazio(u);
-    expect(s.ruolo).toBe('titolare');
-    const lista = Spazio.array().parse(await (await client(b, u.cookie).get('/api/spazi')).json());
-    expect(lista).toEqual([s]);
-  });
-
   it('una persona nasce sempre con il suo consenso, nella stessa operazione', async () => {
     const u = await entraConConsensi(b, 'anna@esempio.it');
     const s = await creaSpazio(u);
@@ -88,7 +70,7 @@ describe('spazi e persone', () => {
     const riga = b.sqlite.prepare(
       'SELECT c.tipo, c.persona_id, c.spazio_id FROM persone p JOIN consensi c ON c.id = p.consenso_id WHERE p.id = ?',
     ).get(p.id);
-    expect(riga).toEqual({ tipo: 'dati_salute', persona_id: p.id, spazio_id: s.id });
+    expect(riga).toEqual({ tipo: 'dati_salute', persona_id: p.id, spazio_id: p.spazio_id });
   });
 
   it('senza base giuridica la persona non si crea', async () => {
@@ -133,68 +115,6 @@ describe('spazi e persone', () => {
   });
 });
 
-/* =============================================================== permessi */
-describe('permessi per ruolo', () => {
-  it('chi non e membro non vede nulla, e non scopre nemmeno che esiste (404)', async () => {
-    const anna = await entraConConsensi(b, 'anna@esempio.it');
-    const estraneo = await entraConConsensi(b, 'estraneo@esempio.it');
-    const s = await creaSpazio(anna);
-    const p = Persona.parse(await (await client(b, anna.cookie).post(`/api/spazi/${s.id}/persone`, PERSONA)).json());
-    const c = client(b, estraneo.cookie);
-    expect((await c.get(`/api/spazi/${s.id}/persone`)).status).toBe(404);
-    expect((await c.get(`/api/persone/${p.id}`)).status).toBe(404);
-    expect((await c.get(`/api/spazi/${s.id}/membri`)).status).toBe(404);
-    expect((await c.post(`/api/spazi/${s.id}/persone`, PERSONA)).status).toBe(404);
-    expect((await c.post(`/api/spazi/${s.id}/inviti`, { email: 'x@esempio.it', ruolo: 'lettore' })).status).toBe(404);
-    expect(Spazio.array().parse(await (await c.get('/api/spazi')).json())).toEqual([]);
-  });
-
-  it('un lettore legge ma non scrive e non invita', async () => {
-    const anna = await entraConConsensi(b, 'anna@esempio.it');
-    const s = await creaSpazio(anna);
-    await client(b, anna.cookie).post(`/api/spazi/${s.id}/persone`, PERSONA);
-    const lettore = await invitaEAccetta(anna, s, 'medico@esempio.it', 'lettore');
-    const c = client(b, lettore.cookie);
-    expect(Persona.array().parse(await (await c.get(`/api/spazi/${s.id}/persone`)).json())).toHaveLength(1);
-    expect((await c.post(`/api/spazi/${s.id}/persone`, PERSONA)).status).toBe(403);
-    expect((await c.post(`/api/spazi/${s.id}/inviti`, { email: 'x@esempio.it', ruolo: 'lettore' })).status).toBe(403);
-  });
-
-  it('un caregiver scrive ma non gestisce membri e inviti', async () => {
-    const anna = await entraConConsensi(b, 'anna@esempio.it');
-    const s = await creaSpazio(anna);
-    const cg = await invitaEAccetta(anna, s, 'fratello@esempio.it', 'caregiver');
-    const c = client(b, cg.cookie);
-    expect((await c.post(`/api/spazi/${s.id}/persone`, PERSONA)).status).toBe(201);
-    expect((await c.post(`/api/spazi/${s.id}/inviti`, { email: 'x@esempio.it', ruolo: 'lettore' })).status).toBe(403);
-    expect((await c.get(`/api/spazi/${s.id}/inviti`)).status).toBe(403);
-    expect((await c.del(`/api/spazi/${s.id}/membri/${anna.io.id}`)).status).toBe(403);
-  });
-
-  it("lo spazio non resta mai senza titolare", async () => {
-    const anna = await entraConConsensi(b, 'anna@esempio.it');
-    const s = await creaSpazio(anna);
-    expect((await client(b, anna.cookie).del(`/api/spazi/${s.id}/membri/${anna.io.id}`)).status).toBe(409);
-  });
-
-  it('il titolare toglie un membro, e quel membro perde subito accesso', async () => {
-    const anna = await entraConConsensi(b, 'anna@esempio.it');
-    const s = await creaSpazio(anna);
-    const cg = await invitaEAccetta(anna, s, 'fratello@esempio.it', 'caregiver');
-    expect((await client(b, anna.cookie).del(`/api/spazi/${s.id}/membri/${cg.io.id}`)).status).toBe(200);
-    expect((await client(b, cg.cookie).get(`/api/spazi/${s.id}/persone`)).status).toBe(404);
-  });
-
-  it('chiunque puo uscire da uno spazio da solo', async () => {
-    const anna = await entraConConsensi(b, 'anna@esempio.it');
-    const s = await creaSpazio(anna);
-    const lettore = await invitaEAccetta(anna, s, 'medico@esempio.it', 'lettore');
-    expect((await client(b, lettore.cookie).del(`/api/spazi/${s.id}/membri/${lettore.io.id}`)).status).toBe(200);
-    const membri = Membro.array().parse(await (await client(b, anna.cookie).get(`/api/spazi/${s.id}/membri`)).json());
-    expect(membri.map((m) => m.email)).toEqual(['anna@esempio.it']);
-  });
-});
-
 /* ================================================================= inviti */
 describe('inviti', () => {
   it("l'invito arriva per email e il token non e salvato in chiaro", async () => {
@@ -214,7 +134,7 @@ describe('inviti', () => {
     const { link } = InvitoCreato.parse(await (await client(b, anna.cookie).post(`/api/spazi/${s.id}/inviti`, { email: 'fratello@esempio.it', ruolo: 'caregiver' })).json());
     const intruso = await entraConConsensi(b, 'intruso@esempio.it');
     expect((await client(b, intruso.cookie).post('/api/inviti/accetta', { token: link.split('#')[1] })).status).toBe(400);
-    expect((await client(b, intruso.cookie).get(`/api/spazi/${s.id}/persone`)).status).toBe(404);
+    expect(await (await client(b, intruso.cookie).get('/api/famiglie')).json()).toEqual([]);
   });
 
   it(`scade dopo ${INVITO_GIORNI} giorni`, async () => {
@@ -231,7 +151,7 @@ describe('inviti', () => {
     const s = await creaSpazio(anna);
     const c = client(b, anna.cookie);
     const i1 = InvitoCreato.parse(await (await c.post(`/api/spazi/${s.id}/inviti`, { email: 'f@esempio.it', ruolo: 'caregiver' })).json());
-    expect((await c.post(`/api/spazi/${s.id}/inviti/${i1.id}/revoca`)).status).toBe(200);
+    expect((await c.post(`/api/inviti/${i1.id}/revoca`)).status).toBe(200);
     const f = await entraConConsensi(b, 'f@esempio.it');
     expect((await client(b, f.cookie).post('/api/inviti/accetta', { token: i1.link.split('#')[1] })).status).toBe(400);
 
@@ -247,7 +167,7 @@ describe('inviti', () => {
     const { link } = InvitoCreato.parse(await (await client(b, anna.cookie).post(`/api/spazi/${s.id}/inviti`, { email: 'f@esempio.it', ruolo: 'caregiver' })).json());
     const f = await entra(b, 'f@esempio.it');
     expect((await client(b, f.cookie).post('/api/inviti/accetta', { token: link.split('#')[1] })).status).toBe(403);
-    expect((await client(b, f.cookie).get(`/api/spazi/${s.id}/persone`)).status).toBe(404);
+    expect(await (await client(b, f.cookie).get('/api/famiglie')).json()).toEqual([]);
   });
 
   it("un nuovo invito alla stessa email annulla il precedente", async () => {
@@ -259,24 +179,12 @@ describe('inviti', () => {
     const f = await entraConConsensi(b, 'f@esempio.it');
     expect((await client(b, f.cookie).post('/api/inviti/accetta', { token: vecchio.link.split('#')[1] })).status).toBe(400);
   });
-
-  it("non si invita chi e gia nello spazio", async () => {
-    const anna = await entraConConsensi(b, 'anna@esempio.it');
-    const s = await creaSpazio(anna);
-    expect((await client(b, anna.cookie).post(`/api/spazi/${s.id}/inviti`, { email: 'anna@esempio.it', ruolo: 'lettore' })).status).toBe(409);
-  });
-
-  it("non si puo invitare come titolare", async () => {
-    const anna = await entraConConsensi(b, 'anna@esempio.it');
-    const s = await creaSpazio(anna);
-    expect((await client(b, anna.cookie).post(`/api/spazi/${s.id}/inviti`, { email: 'x@esempio.it', ruolo: 'titolare' })).status).toBe(400);
-  });
 });
 
 describe('senza accesso', () => {
   it('tutte le rotte degli spazi rispondono 401 senza sessione', async () => {
     const c = client(b);
-    for (const p of ['/api/spazi', '/api/consensi', '/api/persone/p_x', '/api/spazi/s/persone']) expect((await c.get(p)).status).toBe(401);
+    for (const p of ['/api/famiglie', '/api/consensi', '/api/persone/p_x', '/api/persone/p_x/emergenza']) expect((await c.get(p)).status).toBe(401);
     expect((await c.post('/api/inviti/accetta', { token: 'x'.repeat(30) })).status).toBe(401);
   });
 

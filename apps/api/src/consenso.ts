@@ -14,7 +14,7 @@ import { E_DI_PROVA, inProva } from './prova';
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
-import { INFORMATIVA_ASSISTITO, Ruolo, testoInformativa } from '@quadro/shared';
+import { INFORMATIVA_ASSISTITO, Livello, testoInformativa } from '@quadro/shared';
 import { copiaFile } from './copie';
 import type { Contesto } from './env';
 import { CODICE_MINUTI, MAX_CODICI_IP_ORA, MAX_TENTATIVI, richiediUtente } from './accesso';
@@ -42,7 +42,7 @@ const iso = (t: number) => new Date(t).toISOString();
 /** Foto e PDF arrivano come data URL dentro il JSON: al massimo qualche megabyte. */
 const limiteFile = bodyLimit({ maxSize: 12 * 1024 * 1024, onError: (c) => c.json({ errore: 'File troppo grandi: al massimo 8 MB in tutto' }, 413) });
 
-const Autorizzato = z.object({ utente_id: z.string().min(1).max(64), ruolo: Ruolo });
+const Autorizzato = z.object({ utente_id: z.string().min(1).max(64), ruolo: Livello });
 const Base = z.object({
   versione: z.string().max(64),
   autorizzati: z.array(Autorizzato).min(1).max(20),
@@ -52,17 +52,21 @@ const Base = z.object({
 const Email = z.string().trim().toLowerCase().email('Indirizzo email non valido').max(200);
 const DataUrl = z.string().max(11_000_000).regex(/^data:[a-z]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+$/, 'File non valido');
 
-/** I membri dello spazio della persona: chi può essere autorizzato. */
+/** Chi vede già la scheda: è chi la persona autorizza. */
 async function membri(db: D1Database, spazioId: string) {
-  return (await db.prepare('SELECT m.utente_id, m.ruolo, u.nome, u.email FROM membri m JOIN utenti u ON u.id = m.utente_id WHERE m.spazio_id = ? ORDER BY m.aggiunto')
-    .bind(spazioId).all<{ utente_id: string; ruolo: Ruolo; nome: string; email: string }>()).results;
+  return (await db.prepare("SELECT m.utente_id, CASE WHEN m.solo_emergenze = 1 THEN 'emergenze' ELSE m.ruolo END AS ruolo, u.nome, u.email FROM membri m JOIN utenti u ON u.id = m.utente_id WHERE m.spazio_id = ? ORDER BY m.aggiunto")
+    .bind(spazioId).all<{ utente_id: string; ruolo: Livello; nome: string; email: string }>()).results;
 }
 
 /** Controlli comuni: versione del testo, persone autorizzate fra i membri, e chi raccoglie fra loro. */
 async function controlla(c: Context<Contesto>, spazioId: string, b: Pick<z.infer<typeof Base>, 'versione' | 'autorizzati'>): Promise<string | null> {
   if (b.versione !== INFORMATIVA_ASSISTITO.versione) return 'Il testo dell’informativa è cambiato: ricarica la pagina';
   const m = await membri(c.env.DB, spazioId);
-  if (b.autorizzati.some((a) => !m.some((x) => x.utente_id === a.utente_id))) return 'Una delle persone scelte non fa parte di questa famiglia';
+  if (b.autorizzati.some((a) => !m.some((x) => x.utente_id === a.utente_id))) return 'Una delle persone scelte non vede questa scheda';
+  /* il permesso dice il vero: chi vede la scheda è fra le persone indicate, con quello che può fare davvero */
+  const manca = m.find((x) => !b.autorizzati.some((a) => a.utente_id === x.utente_id));
+  if (manca) return `${manca.nome || manca.email} vede già la scheda: tienila fra le persone indicate, o toglile prima l’accesso`;
+  if (b.autorizzati.some((a) => m.find((x) => x.utente_id === a.utente_id)!.ruolo !== a.ruolo)) return 'Gli accessi sono cambiati: ricarica la pagina';
   if (new Set(b.autorizzati.map((a) => a.utente_id)).size !== b.autorizzati.length) return 'Una persona è scelta due volte';
   if (!b.autorizzati.some((a) => a.utente_id === c.get('utente').id)) return 'Fra le persone autorizzate ci sei anche tu, che raccogli il permesso';
   return null;
@@ -156,7 +160,7 @@ consenso.get('/persone/:id/consenso', async (c) => {
 });
 
 /* -------------------------------------------------------- 1 · codice via email */
-const RichiestaCodice = Base.extend({ email: Email, firmatario: z.enum(['persona', 'se_stesso']) });
+const RichiestaCodice = Base.extend({ avvisi: z.boolean().default(false), email: Email, firmatario: z.enum(['persona', 'se_stesso']) });
 consenso.post('/persone/:id/consenso/codice', async (c) => {
   const acc = await accessoPersona(c, c.req.param('id'), 'gestire', { anagrafica: true });
   if (acc instanceof Response) return acc;
@@ -190,7 +194,7 @@ consenso.post('/persone/:id/consenso/codice', async (c) => {
   await env.DB.batch([
     env.DB.prepare('UPDATE consenso_codici SET usato = 1 WHERE persona_id = ? AND usato = 0').bind(acc.personaId),
     env.DB.prepare('INSERT INTO consenso_codici (id, persona_id, richiesto_da, destinatario_hmac, codice_hash, dati, ip_hash, creato, scade) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(id, acc.personaId, io.id, dest, await impronta(env.AUTH_SEGRETO, `${id}:${codice}`), JSON.stringify({ firmatario, autorizzati: d.data.autorizzati }), ipHash, iso(adesso), iso(adesso + CODICE_MINUTI * MINUTO)),
+      .bind(id, acc.personaId, io.id, dest, await impronta(env.AUTH_SEGRETO, `${id}:${codice}`), JSON.stringify({ firmatario, autorizzati: d.data.autorizzati, avvisi: d.data.avvisi }), ipHash, iso(adesso), iso(adesso + CODICE_MINUTI * MINUTO)),
   ]);
   const chi = io.nome || 'Un tuo familiare';
   try {
@@ -220,7 +224,7 @@ consenso.post('/persone/:id/consenso/conferma', async (c) => {
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const env = c.env;
   if (!env.AUTH_SEGRETO) return c.json({ errore: 'Non configurato' }, 503);
-  const r = await env.DB.prepare('SELECT * FROM consenso_codici WHERE persona_id = ? AND usato = 0 ORDER BY creato DESC LIMIT 1').bind(acc.personaId)
+  const r = await env.DB.prepare('SELECT * FROM consenso_codici WHERE persona_id = ? AND usato = 0 AND json_extract(dati, \'$.riconosci\') IS NULL ORDER BY creato DESC LIMIT 1').bind(acc.personaId)
     .first<{ id: string; destinatario_hmac: string; codice_hash: string; dati: string; scade: string; tentativi: number }>();
   const dest = await impronta(env.AUTH_SEGRETO, 'consenso:' + d.data.email);
   if (!r || r.scade < iso(Date.now()) || r.destinatario_hmac !== dest) return c.json({ errore: 'Codice scaduto o non valido: chiedine un altro' }, 400);
@@ -229,12 +233,14 @@ consenso.post('/persone/:id/consenso/conferma', async (c) => {
     await env.DB.prepare('UPDATE consenso_codici SET tentativi = ?, usato = ? WHERE id = ?').bind(t, t >= MAX_TENTATIVI ? 1 : 0, r.id).run();
     return c.json({ errore: t >= MAX_TENTATIVI ? 'Troppi tentativi: chiedi un altro codice' : 'Codice sbagliato' }, 400);
   }
-  const dati = JSON.parse(r.dati) as { firmatario: 'persona' | 'se_stesso'; autorizzati: z.infer<typeof Autorizzato>[] };
+  const dati = JSON.parse(r.dati) as { firmatario: 'persona' | 'se_stesso'; autorizzati: z.infer<typeof Autorizzato>[]; avvisi?: boolean };
   /* chi è autorizzato potrebbe non essere più nella famiglia: si ricontrolla */
   const err = await controlla(c, acc.spazioId, { versione: INFORMATIVA_ASSISTITO.versione, autorizzati: dati.autorizzati });
   if (err) return c.json({ errore: err }, 400);
   const id = await registraConsenso(c, acc, { prova: 'otp_email', firmatario: dati.firmatario, autorizzati: dati.autorizzati, destinatario: d.data.email, allegati: [],
-    extra: [env.DB.prepare('UPDATE consenso_codici SET usato = 1 WHERE id = ?').bind(r.id)] });
+    extra: [env.DB.prepare('UPDATE consenso_codici SET usato = 1 WHERE id = ?').bind(r.id),
+      /* la sua email resta solo se vuole sapere chi entra; è quella appena verificata col codice */
+      env.DB.prepare('UPDATE persone SET email_avvisi = ? WHERE id = ?').bind(dati.avvisi && dati.firmatario === 'persona' ? d.data.email : '', acc.personaId)] });
   /* la ricevuta alla persona: cosa ha accettato, versione, data, come revocare. Senza nome e senza dati sanitari. */
   if (env.RESEND_API_KEY) {
     try {

@@ -4,6 +4,7 @@ import { CONSENSI_ACCOUNT, PersonaSeguita, oggiRoma, versioneInVigore, type Ante
 import { api, chiama, messaggio } from './api';
 import { Accesso } from './Accesso';
 import { Guscio, Passi, Piede } from './accesso/Guscio';
+import { SchedaMia } from './clinica/ChiVede';
 import { ProvaInventata } from './clinica/FamigliaProva';
 import { ModuloPersona } from './accesso/Persona';
 import { DOCUMENTI } from './documenti';
@@ -87,7 +88,7 @@ function AppConAccesso() {
     setInvito(null);
     history.replaceState(null, '', '/');
     api.accettaInvito(t)
-      .then(() => setAvviso(anteprima?.persona ? `Invito accettato: ora segui anche ${anteprima.persona}.` : 'Invito accettato: ora segui anche questa persona.'))
+      .then((r) => setAvviso(r.avviso ? r.avviso : anteprima?.tua && r.persone.length ? 'Questa è la tua scheda: decidi tu chi la vede.' : r.persone.length && anteprima?.persona ? `Invito accettato: ora vedi anche ${anteprima.persona}.` : r.persone.length ? 'Invito accettato.' : 'Sei in famiglia. Per vedere una scheda serve che qualcuno ti dia l’accesso: intanto puoi aprire la tua.'))
       .catch((x) => setAvviso(messaggio(x)));
   }, [fase, invito, anteprima]);
 
@@ -197,6 +198,7 @@ function Dentro({ io, avviso, invitato, onEsci, onIo }: { io: Io; avviso?: strin
   const [seguite, setSeguite] = useState<PersonaSeguita[] | null>(null);
   const [personaId, setPersonaId] = useState<string | null>(() => { try { return localStorage.getItem(ULTIMA); } catch { return null; } });
   const [errore, setErrore] = useState<string>();
+  const [mia, setMia] = useState(false);
 
   const ricarica = useCallback(async () => {
     try { setSeguite(PersonaSeguita.array().parse(await chiama(PersonaSeguita.array(), '/api/persone'))); } catch (x) { setErrore(messaggio(x)); }
@@ -226,11 +228,13 @@ function Dentro({ io, avviso, invitato, onEsci, onIo }: { io: Io; avviso?: strin
         <section>
           <Passi nomi={PASSI} ora={3} />
           <h2 className="tit">Di chi ti occupi?</h2>
-          <p className="acc-sub">La persona di cui vuoi tenere in ordine la storia clinica: un genitore, un figlio, te stesso. Potrai aggiungerne altre, in famiglie o gruppi diversi, e invitare chi ti aiuta.
+          <p className="acc-sub">La persona di cui vuoi tenere in ordine la storia clinica: un genitore, un figlio, te stesso. Potrai aggiungerne altre, e far entrare chi ti aiuta, scheda per scheda.
             Se qualcuno ti ha mandato un invito, apri il suo link.</p>
           {avviso && <p className="acc-err" role="status">{avviso}</p>}
           <ProvaInventata apri={async (id) => { await ricarica(); scegli(id); }} />
           <ModuloPersona dopo={async (p) => { await ricarica(); scegli(p.id); }} />
+          <p className="acc-nota" style={{ textAlign: 'center', marginTop: 14 }}><button type="button" className="acc-link" onClick={() => setMia(true)}>Qualcuno ti segue già su Quadro? Trova la tua scheda</button></p>
+          {mia && <SchedaMia chiudi={() => setMia(false)} fatto={async (id) => { await ricarica(); scegli(id); }} />}
           <p className="acc-nota" style={{ textAlign: 'center', marginTop: 14 }}>Hai già la sua storia nella vecchia app? Potrai importarla subito dopo.</p>
           <p className="acc-piede"><span>{io.email}</span><button className="acc-link" onClick={onEsci}>Esci</button></p>
         </section>

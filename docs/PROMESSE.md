@@ -17,9 +17,9 @@ Prove: file in `apps/api/test/`, salvo dove indicato.
 | Un solo cookie `__Host-quadro`, HttpOnly, SameSite=Strict (Inf. «Cookie») | `accesso.ts` | `accesso.test.ts` |
 | Nel database solo impronte di codici, token e IP (Inf.) | `accesso.ts`, `cripto.ts` | `accesso.test.ts`; esportazione toglie le colonne `*_hash` (`esporta.test.ts`) |
 | Se sospetti un accesso non autorizzato chiudiamo le sessioni (Termini §3) | sessioni revocabili; procedura in `docs/ACCESSI-AMMINISTRATIVI.md` §4 | procedura scritta (manuale) |
-| Solo i membri dello spazio vedono la scheda, con i ruoli Responsabile / Aiuta / Guarda (Inf. «Chi vede», Termini §4) | `spazi.ts`, `permessi.ts` | `rotte.test.ts`, `spazi.test.ts`, `famiglie.test.ts` |
-| Chi non è nello spazio non sa nemmeno che la scheda esiste; stesso codice fiscale altrove: avviso al responsabile dell'altro spazio, risposta identica (Inf.) | `spazi.ts` (righe 267-273) | `famiglie.test.ts`, `persone.test.ts` |
-| Il responsabile toglie un membro quando vuole; la persona assistita può chiederlo senza passare dal responsabile (Termini §4.4, Mod. C) | `spazi.ts`, `Permesso.tsx`; pagina pubblica `/cancella-i-miei-dati` | `decisioni.test.ts` |
+| Vede una scheda solo chi è nella sua lista, con Delegato / Aiuta / Guarda / Solo le emergenze; essere in famiglia non basta (Inf. «Chi vede», Termini §4) | `accessi.ts`, `permessi.ts` | `rotte.test.ts`, `accessi.test.ts`, `famiglie.test.ts` |
+| Chi non è nella lista non sa nemmeno che la scheda esiste; stesso codice fiscale altrove: avviso ai delegati di quella scheda, risposta identica (Inf.) | `spazi.ts` (`chiediAiResponsabili`), `accessi.ts` | `accessi.test.ts`, `famiglie.test.ts`, `persone.test.ts` |
+| Un delegato toglie un accesso quando vuole; la persona assistita, se ha un account, toglie chiunque; se no può chiederlo senza passare dai delegati (Termini §4.4, Mod. C) | `accessi.ts`, `Permesso.tsx`; pagina pubblica `/cancella-i-miei-dati` | `decisioni.test.ts` |
 | Consenso esplicito della persona o del rappresentante prima dei dati sanitari; scheda in bozza finché manca (Inf., Inf. assistito) | blocco 1, `consenso.ts` | `consenso.test.ts` |
 | Consenso con data, versione del testo, chi l'ha raccolto (Mod. A, Inf. «Consensi e deleghe») | `consenso.ts`, tabella `consensi` | `consenso.test.ts` |
 | Revoca = cancellazione della scheda, con conferma (Inf. assistito, Mod. C) | `decisioni.ts`, `cancellazioni.ts` | `decisioni.test.ts`, `cancellazioni.test.ts` (non resta niente in nessuna tabella né in R2) |
@@ -43,7 +43,7 @@ Prove: file in `apps/api/test/`, salvo dove indicato.
 | Nessuna AI sui dati (Inf. «Cosa non facciamo») | nessuna chiamata a un modello nel codice | verificato con ricerca nel codice il 14/12 |
 | Nessun cookie di terzi, nessun tracciamento; il sito non usa cookie (Inf.) | `sito/` senza servizi di terzi (CLAUDE.md) | regola di lavoro |
 
-| Testi accettati nell'app = testi pubblicati (versione `beta-2026-12`; assistito `assistito-beta-2026-12b`) (doc 25) | `VERSIONI_DOCUMENTI`, `informativa.ts`, `documenti.ts` con i link al sito | `testi.test.ts` |
+| Testi accettati nell'app = testi pubblicati (versione `beta-2026-12`; assistito `assistito-beta-2026-12d`) (doc 25) | `VERSIONI_DOCUMENTI`, `informativa.ts`, `documenti.ts` con i link al sito | `testi.test.ts` |
 | Chi aveva accettato una versione precedente riaccetta, e l'app lo dice (doc 25) | `motivoAccountNonValido` in `spazi.ts`; schermata «Prima di continuare» | `testi.test.ts` |
 | Avviso nell'app almeno 15 giorni prima che una modifica dei termini valga (Termini §8) | `PROSSIME_VERSIONI` e `versioneInVigore` (shared), `AvvisoTesti.tsx` | `testi.test.ts` (15 giorni e passaggio automatico) |
 | Le prove del consenso (modulo, firma, foto) si cancellano con la scheda (doc 24 §1.3) | `consenso.ts` le salva sotto `persone/<id>/`; `eliminaPersona` cancella il prefisso | `cancellazioni.test.ts` |

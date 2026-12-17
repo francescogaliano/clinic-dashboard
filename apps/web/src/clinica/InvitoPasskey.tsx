@@ -26,7 +26,7 @@ export function InvitoPasskey({ seguite }: { seguite: PersonaSeguita[] }) {
   const sblocco = passkey.nomeSblocco();
   if (stato === 'fatto') return <div className="cs-avviso pk-ok" role="status"><b>✓ {sblocco} attivo su questo dispositivo</b><span>Da ora le azioni importanti si confermano con {sblocco}.</span></div>;
   return <div className="cs-avviso pk-invito">
-    <b>🔐 Proteggi le schede di cui sei responsabile</b>
+    <b>🔐 Proteggi le schede di cui sei delegato</b>
     <span>Con {sblocco} su questo dispositivo, chi riuscisse a entrare nella tua email non potrebbe eliminare o spostare niente: servirebbe anche il tuo telefono.</span>
     <span className="pk-tasti">
       <button type="button" className="cs-cta" disabled={stato === 'attivo'} onClick={async () => {

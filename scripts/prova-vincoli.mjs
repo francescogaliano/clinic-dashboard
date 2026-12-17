@@ -11,6 +11,9 @@ db.exec(`INSERT INTO persone(id,spazio_id,nome,creato,modificato) VALUES('p','s_
   INSERT INTO farmaci(id,persona_id,nome) VALUES('f1','p','Crestor');
   INSERT INTO farmaci_fasi(id,farmaco_id,dal) VALUES('fa1','f1','2026-09-03');`);
 const casi = [
+  ['«solo le emergenze» con un ruolo che scrive (0049)', "UPDATE membri SET solo_emergenze=1 WHERE ruolo='titolare'"],
+  ['due schede dello stesso titolare (0049)', `INSERT INTO persone(id,spazio_id,nome,creato,modificato,di_utente) VALUES('pd1','s_prova','A',${T},${T},'u_prova'),('pd2','s_prova','B',${T},${T},'u_prova')`],
+  ['un invito che non apre né una famiglia né una scheda (0049)', `INSERT INTO inviti(id,email,ruolo,token_hash,creato,creato_da,scade) VALUES('iv','x@x.it','lettore','hh',${T},'u_prova',${T})`],
   ['impegno con data presa E finestra indicativa', "INSERT INTO scadenze(id,persona_id,tit,data,entro) VALUES('s1','p','x','2026-11-01','2026-12-01')"],
   ['due scalini di dose con la stessa data', "INSERT INTO farmaci_fasi(id,farmaco_id,dal) VALUES('fa2','f1','2026-09-03')"],
   ['due parametri con lo stesso nome', "INSERT INTO analiti(id,persona_id,nome,area_id,tipo) VALUES('a2','p','LDL','cardio','numero')"],

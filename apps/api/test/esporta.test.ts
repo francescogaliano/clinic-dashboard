@@ -42,9 +42,9 @@ describe('esportare una persona', () => {
     await c.post(`/api/farmaci/${fa.id}/fasi`, { dal: '2026-12-20', dose: '½ compressa' });
     await c.post(`${P}/condizioni`, { nome: 'Pressione alta', area: 'cardio' });
     const luca = await entraConConsensi(b, 'luca@esempio.it');
-    b.sqlite.prepare("INSERT INTO membri (spazio_id, utente_id, ruolo, aggiunto) VALUES (?, ?, 'caregiver', ?)").run(s.id, luca.io.id, new Date().toISOString());
+    b.sqlite.prepare("INSERT INTO membri (spazio_id, utente_id, ruolo, aggiunto) VALUES (?, ?, 'caregiver', ?)").run(p.spazio_id, luca.io.id, new Date().toISOString());
     const giulia = await entraConConsensi(b, 'giulia@esempio.it');
-    b.sqlite.prepare("INSERT INTO membri (spazio_id, utente_id, ruolo, aggiunto, titolare_dal) VALUES (?, ?, 'titolare', ?, ?)").run(s.id, giulia.io.id, new Date().toISOString(), new Date().toISOString());
+    b.sqlite.prepare("INSERT INTO membri (spazio_id, utente_id, ruolo, aggiunto, titolare_dal) VALUES (?, ?, 'titolare', ?, ?)").run(p.spazio_id, giulia.io.id, new Date().toISOString(), new Date().toISOString());
 
     expect((await client(b, luca.cookie).get(`${P}/esporta`)).status).toBe(403);
     const r = await c.get(`${P}/esporta`);
@@ -75,7 +75,7 @@ describe('esportare il proprio account', () => {
   it('i propri dati, senza token né impronte', async () => {
     const anna = await entraConConsensi(b, 'anna@esempio.it');
     const c = client(b, anna.cookie);
-    await c.post('/api/spazi', { nome: 'Famiglia' });
+    await c.post('/api/persone', { nome: 'Mario', cognome: 'Rossi', nato: '1950-03-12', senza_cf: true, base_giuridica: 'consenso_interessato', versione_documento: VERSIONI_DOCUMENTI.dati_salute });
     const e = (await (await c.get('/api/auth/esporta')).json()) as Record<string, unknown>;
     expect(e).toMatchObject({ formato: 'quadro-esportazione-1', account: { email: 'anna@esempio.it' } });
     expect((e.consensi as unknown[]).length).toBeGreaterThan(0);

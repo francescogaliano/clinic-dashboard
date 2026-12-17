@@ -1,5 +1,6 @@
 /*
- * Chi può fare cosa dentro uno spazio.
+ * Chi può fare cosa dentro uno spazio. Dal 17/12/2026 (0049) uno spazio è la lista di chi vede UNA scheda: la famiglia non dà poteri.
+ * Chi ha «solo le emergenze» per queste funzioni non c'è: ogni rotta gli risponde 404, tranne `GET /persone/:id/emergenza`.
  *
  * Regola di base: a chi non è membro di uno spazio si risponde 404, non 403.
  * Un 403 confermerebbe che lo spazio (o la persona) esiste.
@@ -19,7 +20,7 @@ export function puo(ruolo: Ruolo | null, capacita: Capacita): boolean {
 }
 
 export async function ruoloNelloSpazio(db: D1Database, spazioId: string, utenteId: string): Promise<Ruolo | null> {
-  const r = await db.prepare('SELECT ruolo FROM membri WHERE spazio_id = ? AND utente_id = ?')
+  const r = await db.prepare('SELECT ruolo FROM membri WHERE spazio_id = ? AND utente_id = ? AND solo_emergenze = 0')
     .bind(spazioId, utenteId).first<{ ruolo: Ruolo }>();
   return r?.ruolo ?? null;
 }
@@ -28,8 +29,42 @@ export async function ruoloNelloSpazio(db: D1Database, spazioId: string, utenteI
 export async function ruoloSullaPersona(db: D1Database, personaId: string, utenteId: string): Promise<{ spazioId: string; ruolo: Ruolo; stato: 'bozza' | 'attiva' } | null> {
   const r = await db.prepare(
     `SELECT p.spazio_id, p.stato, m.ruolo FROM persone p
-     JOIN membri m ON m.spazio_id = p.spazio_id AND m.utente_id = ?
+     JOIN membri m ON m.spazio_id = p.spazio_id AND m.utente_id = ? AND m.solo_emergenze = 0
      WHERE p.id = ?`,
   ).bind(utenteId, personaId).first<{ spazio_id: string; ruolo: Ruolo; stato: 'bozza' | 'attiva' }>();
   return r ? { spazioId: r.spazio_id, ruolo: r.ruolo, stato: r.stato } : null;
+}
+
+/**
+ * È la persona della scheda, e decide da sola su tutti (delegati compresi)? Se a riconoscerla è stato un delegato (aggiunto_da) e non un
+ * codice alla sua email o un documento, per i primi 7 giorni verso gli ALTRI delegati valgono ancora le conferme: così nessuno
+ * scavalca un altro delegato facendo entrare un proprio indirizzo come se fosse la persona.
+ */
+export async function decideLei(db: D1Database, spazioId: string, utenteId: string): Promise<boolean> {
+  const r = await db.prepare(`SELECT m.aggiunto_da, m.titolare_dal FROM persone p JOIN membri m ON m.spazio_id = p.spazio_id AND m.utente_id = p.di_utente
+    WHERE p.spazio_id = ? AND p.di_utente = ?`).bind(spazioId, utenteId).first<{ aggiunto_da: string | null; titolare_dal: string | null }>();
+  if (!r) return false;
+  return !r.aggiunto_da || !r.titolare_dal || Date.parse(r.titolare_dal) <= Date.now() - 7 * 86_400_000;
+}
+
+/** Di chi è la scheda di questo spazio, se ha un account. */
+export const titolareDelloSpazio = async (db: D1Database, spazioId: string) =>
+  (await db.prepare('SELECT di_utente FROM persone WHERE spazio_id = ? AND di_utente IS NOT NULL LIMIT 1').bind(spazioId).first<{ di_utente: string }>())?.di_utente ?? null;
+
+export type FarEntrare = 'si' | 'no' | 'titolare' | 'permesso';
+/**
+ * Può far entrare qualcuno in questa scheda? Sempre chi ne è il titolare. Un delegato sì, finché il titolare lo lascia libero e
+ * il permesso della persona lo dice (il testo con la delega). In bozza sì: si indicano le persone PRIMA di chiedere il permesso.
+ */
+export async function farEntrare(db: D1Database, personaId: string, utenteId: string, conDelega: readonly string[]): Promise<FarEntrare> {
+  const p = await db.prepare(`SELECT p.di_utente, p.delega_libera, p.stato, p.base_giuridica, m.ruolo, s.prova FROM persone p JOIN spazi s ON s.id = p.spazio_id
+    JOIN membri m ON m.spazio_id = p.spazio_id AND m.utente_id = ? AND m.solo_emergenze = 0 WHERE p.id = ?`).bind(utenteId, personaId)
+    .first<{ di_utente: string | null; delega_libera: number; stato: string; base_giuridica: string | null; ruolo: Ruolo; prova: number }>();
+  if (!p || p.prova || !puo(p.ruolo, 'gestire')) return 'no';
+  if (p.di_utente === utenteId) return 'si';
+  if (!p.delega_libera) return 'titolare';
+  if (p.stato === 'bozza' || p.base_giuridica === 'rappresentante_legale') return 'si';
+  const k = await db.prepare(`SELECT 1 FROM consensi WHERE persona_id = ? AND prova <> '' AND revocato IS NULL AND versione_documento IN (${conDelega.map(() => '?').join(', ')}) LIMIT 1`)
+    .bind(personaId, ...conDelega).first();
+  return k ? 'si' : 'permesso';
 }
