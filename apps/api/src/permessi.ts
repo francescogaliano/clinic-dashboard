@@ -68,3 +68,11 @@ export async function farEntrare(db: D1Database, personaId: string, utenteId: st
     .bind(personaId, ...conDelega).first();
   return k ? 'si' : 'permesso';
 }
+
+/**
+ * Di chi posso vedere l'email: chi è in una famiglia con me. Degli altri che seguono una scheda si vede solo il nome, salvo i delegati
+ * e la persona della scheda, che devono sapere a chi danno accesso.
+ */
+export const emailNote = async (db: D1Database, utenteId: string) => new Set((await db.prepare(`SELECT DISTINCT a.utente_id AS u FROM famiglie_membri a
+  JOIN famiglie_membri b ON b.famiglia_id = a.famiglia_id AND b.utente_id = ?`).bind(utenteId).all<{ u: string }>()).results.map((r) => r.u).concat(utenteId));
+export const conEmail = (m: { nome: string; email: string }, si: boolean) => (si ? { nome: m.nome, email: m.email } : { nome: m.nome || 'Senza nome', email: '' });

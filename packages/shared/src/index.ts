@@ -237,9 +237,8 @@ export const PersonaSeguita = Persona.extend({
   sesso: z.enum(['', 'M', 'F']).default(''),
   /** chi e' per te («padre»); vuoto se non l'hai indicato */
   relazione: z.string().default(''),
-  /** il nome della famiglia o del gruppo in cui sta */
-  famiglia: z.string().default(''),
-  famiglia_id: z.string().nullable().default(null),
+  /** 0050: le famiglie in cui compare, fra quelle di cui fai parte (anche nessuna) */
+  famiglie: z.array(z.object({ id: z.string(), nome: z.string() })).default([]),
   /** 0049: è la tua scheda, riconosciuta: decidi tu su tutti */
   mia: z.boolean().default(false),
   /** 0049: di questa scheda vedi solo le emergenze */
@@ -1390,15 +1389,16 @@ export const RinominaSpazio = z.object({ nome: Nome });
 export const NuovaParentela = z.object({
   relazione: z.string().refine((r) => r === '' || RELAZIONI.includes(r), 'Parentela non valida'),
 });
-export const SpostaPersona = z.object({ famiglia_id: z.string().min(1).max(64) });
+/** 0050 · In quali famiglie compare una scheda: anche più di una, o nessuna. */
+export const FamiglieDellaScheda = z.object({ famiglie: z.array(z.string().min(1).max(64)).max(20) });
 /** 0049 · Dare o cambiare un accesso a una scheda. */
 export const CambiaAccesso = z.object({ livello: Livello });
-/** 0049 · Un invito: in famiglia, con le schede che apre (anche nessuna). «e_lei»: l'invitato è la persona della scheda. */
+/** 0049 · Un invito: le schede che apre e, se c'è `famiglia_id`, l'ingresso in quella famiglia (0050: senza, vede solo le schede scelte). «e_lei»: l'invitato è la persona della scheda. */
 export const InvitoSchede = z.object({
-  email: Email, famiglia_id: z.string().min(1).max(64),
+  email: Email, famiglia_id: z.string().min(1).max(64).optional(),
   schede: z.array(z.object({ persona_id: z.string().min(1).max(64), livello: z.enum(['caregiver', 'lettore', 'emergenze']).default('lettore'), e_lei: z.boolean().default(false) })).max(20),
   parentele: z.record(z.string().max(64), z.string().refine((r) => r === '' || RELAZIONI.includes(r), 'Parentela non valida')).default({}),
-}).refine((x) => x.schede.filter((s) => s.e_lei).length <= 1, 'Una persona ha una scheda sola');
+}).refine((x) => x.schede.filter((s) => s.e_lei).length <= 1, 'Una persona ha una scheda sola').refine((x) => x.famiglia_id || x.schede.length, 'Scegli almeno una scheda, o una famiglia');
 /** 0049 · Solo quello che serve in un'emergenza. */
 export const Emergenza = z.object({
   nome: z.string(), cognome: z.string(), nato: z.string().nullable(), gruppo_sanguigno: z.string(), allergie: z.string(),
@@ -1423,6 +1423,8 @@ export const RichiestaAiuto = z.object({
 /** 0049 · Una scheda con la sua lista di accessi. Chi vede solo le emergenze non vede chi altro la vede. */
 export const SchedaInFamiglia = PersonaInFamiglia.extend({
   spazio_id: z.string(), mio: Livello,
+  /** 0050: le famiglie in cui compare, fra quelle di cui fai parte */
+  famiglie: z.array(z.string()),
   /** è la tua, riconosciuta */
   mia: z.boolean(),
   /** di chi è, se ha un account */
@@ -1435,7 +1437,7 @@ export const SchedaInFamiglia = PersonaInFamiglia.extend({
   far_entrare: z.enum(['si', 'no', 'titolare', 'permesso']),
   accessi: z.array(z.object({ utente_id: z.string(), nome: z.string(), email: z.string(), livello: Livello, aggiunto: z.string(), titolare_dal: z.string().nullable(),
     parentela: z.string(), fatto_entrare_da: z.string() })),
-  inviti: z.array(z.object({ id: z.string(), email: z.string(), livello: Livello, e_lei: z.boolean(), creato: z.string(), scade: z.string() })),
+  inviti: z.array(z.object({ id: z.string(), email: z.string(), livello: Livello, e_lei: z.boolean(), mio: z.boolean(), creato: z.string(), scade: z.string() })),
   richieste: z.array(RichiestaAiuto),
 });
 export type SchedaInFamiglia = z.infer<typeof SchedaInFamiglia>;

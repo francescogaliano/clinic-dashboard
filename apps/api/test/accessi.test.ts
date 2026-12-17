@@ -26,7 +26,7 @@ const crea = async (u: U, corpo: Record<string, unknown>) => {
 };
 const famiglie = async (u: U) => Famiglia.array().parse(await (await u.c.get('/api/famiglie')).json());
 const schede = async (u: U) => (await famiglie(u)).flatMap((f) => f.persone);
-const famDi = (p: { id: string }) => (b.sqlite.prepare('SELECT s.famiglia_id AS f FROM spazi s JOIN persone p ON p.spazio_id = s.id WHERE p.id = ?').get(p.id) as { f: string }).f;
+const famDi = (p: { id: string }) => (b.sqlite.prepare('SELECT (SELECT MIN(x.famiglia_id) FROM spazi_famiglie x WHERE x.spazio_id = s.id) AS f FROM spazi s JOIN persone p ON p.spazio_id = s.id WHERE p.id = ?').get(p.id) as { f: string }).f;
 const livello = async (u: U, p: { id: string }, chi: U) => (await schede(u)).find((x) => x.id === p.id)?.accessi.find((a) => a.utente_id === chi.id)?.livello;
 const da = (u: U, p: { id: string }, a: U, l: string, altro = {}) => u.c.put(`/api/persone/${p.id}/accessi/${a.id}`, { livello: l, ...altro });
 async function invita(da1: U, email: string, famiglia_id: string, s: { persona_id: string; livello?: string; e_lei?: boolean }[]) {
@@ -198,6 +198,68 @@ describe('inviti', () => {
   });
 });
 
+describe('una scheda senza famiglia, o in più famiglie (0050)', () => {
+  it('chi è invitato solo a una scheda non entra in famiglia, e di chi la segue vede i nomi, non le email', async () => {
+    const { luca, giulio, anna, marta, f } = await casa();
+    await da(luca, giulio, anna, 'caregiver');
+    const r = await luca.c.post('/api/inviti', { email: 'rosa@esempio.it', schede: [{ persona_id: giulio.id, livello: 'caregiver' }] });
+    expect(r.status).toBe(201);
+    const rosa = await entra('rosa');
+    expect((await rosa.c.post('/api/inviti/accetta', { token: InvitoCreato.parse(await r.json()).link.split('#')[1] })).status).toBe(200);
+    const sue = await famiglie(rosa);
+    expect(sue.map((x) => [x.id, x.membri, x.persone.map((p) => p.nome)])).toEqual([['', [], ['Giulio']]]);
+    expect(sue[0]!.persone[0]!.accessi.map((a) => [a.nome, a.email]).sort()).toEqual([['Anna', ''], ['Luca', ''], ['Rosa', 'rosa@esempio.it']]);
+    for (const u of ['/api/famiglie', '/api/persone', `/api/persone/${giulio.id}/consenso`]) {
+      const testo = JSON.stringify(await (await rosa.c.get(u)).json());
+      expect(testo, u).not.toMatch(/luca@|anna@|marta@/);
+      expect(testo, u).not.toContain('Famiglia Bianchi');
+    }
+    /* il delegato sa a chi ha dato accesso; Anna, che aiuta soltanto, di Rosa vede solo il nome; Marta non la vede affatto */
+    expect((await schede(luca)).find((x) => x.id === giulio.id)!.accessi.some((a) => a.email === 'rosa@esempio.it')).toBe(true);
+    expect((await schede(anna))[0]!.accessi.map((a) => a.email).sort()).toEqual(['', 'anna@esempio.it', 'luca@esempio.it']);
+    expect(JSON.stringify(await famiglie(marta))).not.toMatch(/[Rr]osa/);
+    expect((await famiglie(luca)).find((x) => x.id === f)!.membri.some((m) => m.utente_id === rosa.id)).toBe(false);
+  });
+
+  it('senza scheda e senza famiglia l’invito non parte; due inviti per schede diverse valgono tutti e due', async () => {
+    const { luca, giulio, sua } = await casa();
+    expect((await luca.c.post('/api/inviti', { email: 'rosa@esempio.it', schede: [] })).status).toBe(400);
+    const manda = async (id: string) => InvitoCreato.parse(await (await luca.c.post('/api/inviti', { email: 'rosa@esempio.it', schede: [{ persona_id: id, livello: 'lettore' }] })).json()).link.split('#')[1];
+    const a = await manda(giulio.id), b2 = await manda(sua.id), a2 = await manda(giulio.id);
+    const rosa = await entra('rosa');
+    const stati = []; for (const t of [a, b2, a2]) stati.push((await rosa.c.post('/api/inviti/accetta', { token: t })).status);
+    expect(stati).toEqual([400, 200, 200]);
+    expect((await schede(rosa)).length).toBe(2);
+  });
+
+  it('la stessa scheda in due famiglie: compare in tutte e due, e chi la vede resta lo stesso', async () => {
+    const { luca, sua, anna, marta, f } = await casa();
+    const nostra = ((await (await luca.c.post('/api/famiglie', { nome: 'Casa nostra' })).json()) as { id: string }).id;
+    expect((await luca.c.put(`/api/persone/${sua.id}/famiglie`, { famiglie: [f, nostra] })).status).toBe(200);
+    expect((await famiglie(luca)).map((x) => [x.nome, x.persone.some((p) => p.id === sua.id)])).toEqual([['Famiglia Bianchi', true], ['Casa nostra', true]]);
+    expect((await schede(anna)).length + (await schede(marta)).length).toBe(0);
+    /* Anna vede la scheda ma non è in «Casa nostra»: non scopre che c'è */
+    await da(luca, sua, anna, 'titolare');
+    expect((await schede(anna))[0]!.famiglie).toEqual([f]);
+    expect(JSON.stringify([await famiglie(anna), await (await anna.c.get('/api/persone')).json()])).not.toContain('Casa nostra');
+    /* e cambiando le sue etichette non tocca quella che non vede */
+    expect(await (await anna.c.put(`/api/persone/${sua.id}/famiglie`, { famiglie: [] })).json()).toEqual({ id: sua.id, famiglie: [] });
+    expect((await schede(luca)).find((x) => x.id === sua.id)!.famiglie).toEqual([nostra]);
+    expect((await anna.c.put(`/api/persone/${sua.id}/famiglie`, { famiglie: [nostra] })).status).toBe(404);
+    /* tolta da «Famiglia Bianchi», Marta non è più nelle sue famiglie: per farla entrare si invita */
+    expect((await da(luca, sua, marta, 'lettore')).status).toBe(404);
+  });
+
+  it('chi si fa riconoscere titolare non entra da sé in nessuna famiglia', async () => {
+    const { luca, giulio } = await casa();
+    const g = await entra('giulio');
+    await g.c.post('/api/scheda-mia/chiedi', { codice_fiscale: CF.Giulio });
+    const r = (await schede(luca)).find((x) => x.id === giulio.id)!.richieste[0]!;
+    expect((await luca.c.post(`/api/richieste/${r.id}/accetta`)).status).toBe(200);
+    expect((await famiglie(g)).map((x) => [x.id, x.membri.length, x.persone[0]!.mia])).toEqual([['', 0, true]]);
+  });
+});
+
 describe('la persona decide su tutti', () => {
   /** Giulio ha dato il permesso con un codice alla sua email. */
   const conPermesso = async (luca: U, giulio: { id: string }, email = 'giulio@esempio.it', avvisi = false) => {
@@ -335,7 +397,7 @@ describe('la persona decide su tutti', () => {
   });
 });
 
-describe('la migrazione 0049 su dati di prima', () => {
+describe('le migrazioni 0049 e 0050 su dati di prima', () => {
   const dir = new URL('../../../db/migrations/', import.meta.url);
   const file = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort();
   it('chi vedeva una scheda la vede ancora, nessuno in più; le richieste e gli inviti aperti valgono per ogni scheda', () => {
@@ -355,9 +417,12 @@ describe('la migrazione 0049 su dati di prima', () => {
     const VEDE = 'SELECT p.id AS p, m.utente_id AS u, m.ruolo AS r, m.titolare_dal AS t FROM persone p JOIN membri m ON m.spazio_id = p.spazio_id ORDER BY 1, 2';
     const prima = db.prepare(VEDE).all();
     db.exec(readFileSync(new URL(file.find((x) => x.startsWith('0049'))!, dir), 'utf8'));
+    const famiglieDopo49 = db.prepare('SELECT p.id, s.famiglia_id AS f FROM persone p JOIN spazi s ON s.id = p.spazio_id ORDER BY 1').all();
+    db.exec(readFileSync(new URL(file.find((x) => x.startsWith('0050'))!, dir), 'utf8'));
+    expect(db.prepare('SELECT p.id, x.famiglia_id AS f FROM persone p JOIN spazi_famiglie x ON x.spazio_id = p.spazio_id ORDER BY 1').all()).toEqual(famiglieDopo49);
     expect(db.prepare(VEDE).all()).toEqual(prima);
     expect(db.prepare('SELECT COUNT(DISTINCT spazio_id) AS n FROM persone').get()).toEqual({ n: 4 });
-    expect(db.prepare("SELECT DISTINCT f.nome FROM persone p JOIN spazi s ON s.id = p.spazio_id JOIN famiglie f ON f.id = s.famiglia_id WHERE p.id IN ('p1','p2','p3')").all()).toEqual([{ nome: 'Famiglia Rossi' }]);
+    expect(db.prepare("SELECT DISTINCT f.nome FROM persone p JOIN spazi s ON s.id = p.spazio_id JOIN spazi_famiglie x ON x.spazio_id = s.id JOIN famiglie f ON f.id = x.famiglia_id WHERE p.id IN ('p1','p2','p3')").all()).toEqual([{ nome: 'Famiglia Rossi' }]);
     /* titolare solo chi ha creato la propria scheda come «se stesso»: «sono io» scritto da g su p1 non vale */
     expect(db.prepare('SELECT id, di_utente FROM persone WHERE di_utente IS NOT NULL').all()).toEqual([{ id: 'p2', di_utente: 'l' }]);
     expect(db.prepare('SELECT p.id FROM inviti_schede x JOIN persone p ON p.spazio_id = x.spazio_id ORDER BY 1').all()).toEqual([{ id: 'p1' }, { id: 'p2' }, { id: 'p3' }]);

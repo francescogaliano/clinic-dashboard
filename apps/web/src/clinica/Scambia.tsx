@@ -24,9 +24,12 @@ export function Scambia({ io, seguite, persona, chiudi, scegli, gestisci, scheda
 
   const gruppi = new Map<string, { nome: string; persone: PersonaSeguita[] }>();
   for (const s of seguite) {
-    const g = gruppi.get(s.famiglia_id ?? '') ?? { nome: s.famiglia || 'Altre schede', persone: [] };
-    g.persone.push(s);
-    gruppi.set(s.famiglia_id ?? '', g);
+    /* una scheda in più famiglie compare in tutte */
+    for (const f of s.famiglie.length ? s.famiglie : [{ id: '', nome: 'Schede che segui' }]) {
+      const g = gruppi.get(f.id) ?? { nome: f.nome, persone: [] };
+      g.persone.push(s);
+      gruppi.set(f.id, g);
+    }
   }
   return (
     <>
@@ -52,7 +55,7 @@ export function Scambia({ io, seguite, persona, chiudi, scegli, gestisci, scheda
           {!persona.emergenze && <button type="button" role="menuitem" onClick={scheda}>🪪 Scheda di {persona.nome}</button>}
           {!persona.prova && !persona.sospesa && <button type="button" role="menuitem" onClick={() => gestisci(`chi-vede:${persona.id}`)}>👁 Chi vede {persona.mia ? 'la tua scheda' : `la scheda di ${persona.nome}`}</button>}
           {!persona.sospesa && !persona.emergenze && <button type="button" role="menuitem" onClick={emergenza}>🚨 Foglio d’emergenza</button>}
-          <button type="button" role="menuitem" onClick={() => gestisci(persona.prova || !persona.famiglia_id ? 'nuova-persona' : `nuova-persona:${persona.famiglia_id}`)}>＋ Aggiungi una persona</button>
+          <button type="button" role="menuitem" onClick={() => gestisci(persona.prova || !persona.famiglie[0] ? 'nuova-persona' : `nuova-persona:${persona.famiglie[0].id}`)}>＋ Aggiungi una persona</button>
           <button type="button" role="menuitem" onClick={() => gestisci('famiglie')}>👥 Famiglie, persone e inviti</button>
           <button type="button" role="menuitem" onClick={esci} title={`Sei entrato come ${io.email}`}>↺ Cambia account <small>{io.email}</small></button>
         </div>

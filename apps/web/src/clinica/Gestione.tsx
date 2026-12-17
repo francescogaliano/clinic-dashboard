@@ -13,7 +13,7 @@ import { api, chiama, messaggio, post } from '../api';
 import { z } from 'zod';
 import { ModuloPersona } from '../accesso/Persona';
 import { Conferma, chiedi } from './Conferma';
-import { AccettaRichiesta, ChiVede, Invita, SchedaMia, chiLaVede, nomeDiChi, tinta } from './ChiVede';
+import { AccettaRichiesta, ChiVede, Invita, SchedaMia, chiLaVede, invitiMiei, nomeDiChi, schedeDi, tinta } from './ChiVede';
 import { ProvaInventata, togliFamigliaProva } from './FamigliaProva';
 import * as passkey from '../accesso/passkey';
 import '../accesso/accesso.css';
@@ -63,8 +63,8 @@ export function Gestione(p: Props) {
   useEffect(() => { window.scrollTo({ top: 0 }); }, [p.sezione]);
 
   const [sez, arg, arg2, arg3] = p.sezione.split(':') as [string, string | undefined, string | undefined, string | undefined];
-  const inviti = famiglie?.reduce((n, f) => n + f.inviti.length, 0) ?? 0;
-  const richieste = famiglie?.reduce((n, f) => n + f.persone.reduce((k, x) => k + x.richieste.length, 0), 0) ?? 0;
+  const inviti = invitiMiei(famiglie ?? []).length;
+  const richieste = schedeDi(famiglie ?? []).reduce((k, x) => k + x.richieste.length, 0);
   const conti: Record<string, number> = { inviti, richieste };
   const attiva = sez === 'permesso' || sez === 'registro' ? 'privacy' : sez === 'accetta' ? 'richieste' : sez === 'scheda-mia' ? 'account' : sez === 'invita' && !arg2 ? 'inviti' : ['invita', 'nuova-persona', 'nuovo-gruppo', 'chi-vede'].includes(sez) ? 'famiglie' : sez;
   const c: Comune = { ...p, famiglie: (famiglie ?? []).filter((f) => !f.prova), esegui, fatto, setErrore };
@@ -170,7 +170,7 @@ function Gruppo({ c, f }: { c: Comune; f: Famiglia }) {
         {rinomina === null ? (
           <div>
             <h2 className="tit">{f.nome}</h2>
-            <p className="ges-meta">{f.id ? <>👥 {f.persone.length === 1 ? '1 scheda che vedi' : `${f.persone.length} schede che vedi`} · {f.membri.length === 1 ? 'in famiglia solo tu' : `${f.membri.length} in famiglia`}</> : 'schede che vedi, di famiglie di cui non fai parte'}</p>
+            <p className="ges-meta">{f.id ? <>👥 {f.persone.length === 1 ? '1 scheda che vedi' : `${f.persone.length} schede che vedi`} · {f.membri.length === 1 ? 'in famiglia solo tu' : `${f.membri.length} in famiglia`}</> : 'non stanno in nessuna delle tue famiglie'}</p>
           </div>
         ) : (
           <form onSubmit={salvaNome} className="ges-rinomina">
@@ -199,6 +199,7 @@ function Gruppo({ c, f }: { c: Comune; f: Famiglia }) {
                 <span className="ges-t">
                   <b className="tit">{nomeDi(x)}</b>
                   <span>{[x.mia ? 'sei tu' : tuo(x.relazione), eta !== null ? `${eta} anni` : '', x.nato ? `${x.sesso === 'F' ? 'nata' : 'nato'} il ${corto(x.nato)}` : ''].filter(Boolean).join(' · ')}</span>
+                  {x.famiglie.length > 1 && <span>👥 anche in {c.famiglie.filter((g) => g.id !== f.id && x.famiglie.includes(g.id)).map((g) => g.nome).join(', ')}</span>}
                   {x.sospesa && <span className="sos-riga-fam">🔒 sospesa dal {corto(x.sospesa.dal.slice(0, 10))} · segnalazione in corso</span>}
                 </span>
                 <span className="ges-freccia" aria-hidden="true">›</span>
@@ -229,7 +230,7 @@ function Gruppo({ c, f }: { c: Comune; f: Famiglia }) {
         {f.inviti.map((i) => (
           <div key={i.id} className="ges-riga ges-membro ges-attesa">
             <span className="av ges-av-vuoto" aria-hidden="true">?</span>
-            <span className="ges-t"><b>{i.email}</b><span>{[cosaApre(f, i.schede), `invitato il ${corto(giornoDi(i.creato))}`, `scade tra ${giorni(i.scade)} giorni`].join(' · ')}</span></span>
+            <span className="ges-t"><b>{i.email}</b><span>{[cosaApre(c, i.schede), `invitato il ${corto(giornoDi(i.creato))}`, `scade tra ${giorni(i.scade)} giorni`].join(' · ')}</span></span>
             <span className="ges-azioni ges-dx"><button type="button" className="ges-togli" onClick={() => void c.esegui(() => api.revocaInvito(i.id), 'Invito annullato')}>annulla</button></span>
           </div>
         ))}
@@ -237,16 +238,16 @@ function Gruppo({ c, f }: { c: Comune; f: Famiglia }) {
     </section>
   );
 }
-const cosaApre = (f: Famiglia, schede: string[]) => (schede.length ? `vedrà ${schede.map((id) => f.persone.find((x) => x.id === id)?.nome).filter(Boolean).join(', ')}` : 'nessuna scheda, per ora');
+const cosaApre = (c: Comune, schede: string[]) => (schede.length ? `vedrà ${schede.map((id) => schedeDi(c.famiglie).find((x) => x.id === id)?.nome).filter(Boolean).join(', ')}` : 'nessuna scheda, per ora');
 
 /* ================================================================== inviti */
 
 function Inviti({ c }: { c: Comune }) {
-  const mie = c.famiglie.filter((f) => f.invito_io);
-  const aperti = c.famiglie.flatMap((f) => f.inviti.map((i) => ({ ...i, f })));
+  const posso = c.famiglie.some((f) => f.invito_io) || schedeDi(c.famiglie).some((x) => x.far_entrare === 'si');
+  const aperti = invitiMiei(c.famiglie);
   return <>
     <Titolo t="Inviti" sub="Chi inviti riceve un link via email, valido 7 giorni, e entra solo con l'indirizzo che hai scritto. Vede solo le schede che scegli tu." />
-    {mie.length > 0 ? <div className="ges-azioni"><Bottone primario onClick={() => c.cambia(`invita:${mie[0]!.id}`)}>＋ Invita qualcuno</Bottone></div>
+    {posso ? <div className="ges-azioni"><Bottone primario onClick={() => c.cambia('invita')}>＋ Invita qualcuno</Bottone></div>
       : <p className="acc-sub">Per invitare devi essere delegato di almeno una scheda.</p>}
     <p className="ges-sez">In attesa, mandati da te</p>
     <div className="ges-righe">
@@ -254,7 +255,7 @@ function Inviti({ c }: { c: Comune }) {
       {aperti.map((i) => (
         <div key={i.id} className="ges-riga">
           <span className="av ges-av-vuoto" aria-hidden="true">✉</span>
-          <span className="ges-t"><b>{i.email}</b><span>in «{i.f.nome}» · {cosaApre(i.f, i.schede)} · scade tra {giorni(i.scade)} giorni</span></span>
+          <span className="ges-t"><b>{i.email}</b><span>{i.famiglia ? `in «${i.famiglia}»` : 'senza famiglia'} · {cosaApre(c, i.schede)} · scade tra {giorni(i.scade)} giorni</span></span>
           <span className="ges-azioni ges-dx"><button type="button" className="ges-togli" onClick={() => void c.esegui(() => api.revocaInvito(i.id), 'Invito annullato')}>annulla</button></span>
         </div>
       ))}
@@ -265,7 +266,7 @@ function Inviti({ c }: { c: Comune }) {
 /* =============================================================== richieste */
 
 function Richieste({ c }: { c: Comune }) {
-  const tutte = c.famiglie.flatMap((f) => f.persone.flatMap((x) => x.richieste.map((r) => ({ ...r, x }))));
+  const tutte = schedeDi(c.famiglie).flatMap((x) => x.richieste.map((r) => ({ ...r, x })));
   const sue = tutte.filter((r) => r.e_lei), altre = tutte.filter((r) => !r.e_lei);
   const ignora = (r: (typeof tutte)[number]) => <Bottone onClick={() => void c.esegui(() => api.ignoraRichiesta(r.id), 'Richiesta ignorata')}>{r.e_lei ? 'Non è' : 'Ignora'}</Bottone>;
   const riga = (r: (typeof tutte)[number], testo: string, az: ReactNode) => (

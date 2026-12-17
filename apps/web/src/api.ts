@@ -51,7 +51,7 @@ export const api = {
   invita: (i: z.input<typeof InvitoSchede>) => chiama(InvitoCreato, '/api/inviti', post(i)),
   revocaInvito: (id: string) => chiama(Qualsiasi, `/api/inviti/${id}/revoca`, post()),
   accettaInvito: (token: string) => chiama(z.object({ persone: z.array(z.string()), avviso: z.string().optional() }), '/api/inviti/accetta', post({ token })),
-  accettaRichiesta: (id: string, livello?: Livello) => chiama(Qualsiasi, `/api/richieste/${id}/accetta`, post({ livello })),
+  accettaRichiesta: (id: string, livello?: Livello, famiglia_id?: string) => chiama(Qualsiasi, `/api/richieste/${id}/accetta`, post({ livello, famiglia_id })),
   codiceSchedaMia: (codice_fiscale: string, email: string) => chiama(Qualsiasi, '/api/scheda-mia/codice', post({ codice_fiscale, email })),
   confermaSchedaMia: (codice_fiscale: string, email: string, codice: string) => chiama(z.object({ persona_id: z.string() }), '/api/scheda-mia/conferma', post({ codice_fiscale, email, codice })),
   chiediSchedaMia: (codice_fiscale: string) => chiama(Qualsiasi, '/api/scheda-mia/chiedi', post({ codice_fiscale })),
@@ -68,7 +68,7 @@ export const api = {
   rinominaFamiglia: (id: string, nome: string) => chiama(Qualsiasi, `/api/famiglie/${id}`, { method: 'PATCH', body: JSON.stringify({ nome }) }),
   togliDallaFamiglia: (id: string, utente: string) => chiama(Qualsiasi, `/api/famiglie/${id}/membri/${utente}`, { method: 'DELETE' }),
   parentela: (persona: string, relazione: string) => chiama(Qualsiasi, `/api/persone/${persona}/parentela`, { method: 'PUT', body: JSON.stringify({ relazione }) }),
-  sposta: (persona: string, famiglia_id: string) => chiama(Qualsiasi, `/api/persone/${persona}/sposta`, post({ famiglia_id })),
+  famiglieDi: (persona: string, famiglie: string[]) => chiama(Qualsiasi, `/api/persone/${persona}/famiglie`, { method: 'PUT', body: JSON.stringify({ famiglie }) }),
   ignoraRichiesta: (id: string) => chiama(Qualsiasi, `/api/richieste/${id}/ignora`, post()),
 };
 

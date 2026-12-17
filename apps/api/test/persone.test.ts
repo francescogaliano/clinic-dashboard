@@ -28,7 +28,7 @@ describe('persone seguite', () => {
     const cons = b.sqlite.prepare('SELECT tipo, persona_id FROM consensi WHERE id = (SELECT consenso_id FROM persone WHERE id = ?)').get(p.id) as { tipo: string; persona_id: string };
     expect(cons).toEqual({ tipo: 'dati_salute', persona_id: p.id });
     expect((b.sqlite.prepare('SELECT COUNT(*) AS n FROM aree WHERE persona_id = ?').get(p.id) as { n: number }).n).toBe(14);
-    expect(await elenco(c)).toEqual([{ ...p, ruolo: 'titolare', aiutanti: [], sesso: 'M', relazione: '', famiglia: 'Famiglia Bianchi', famiglia_id: expect.stringMatching(/^fam_/), mia: false, emergenze: false, prova: false }]);
+    expect(await elenco(c)).toEqual([{ ...p, ruolo: 'titolare', aiutanti: [], sesso: 'M', relazione: '', famiglie: [{ id: expect.stringMatching(/^fam_/), nome: 'Famiglia Bianchi' }], mia: false, emergenze: false, prova: false }]);
   });
 
   it('senza termini e informativa accettati non si aggiunge nessuno', async () => {

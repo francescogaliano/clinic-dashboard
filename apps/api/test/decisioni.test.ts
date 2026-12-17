@@ -161,7 +161,7 @@ describe('ruoli dei responsabili', () => {
     const { ca, spazio, mario, luca } = await famiglia();
     responsabileDa(spazio.id, luca.u, 90);
     const mio = (await (await ca.post('/api/famiglie', { nome: 'Solo mio' })).json()) as { id: string };
-    expect((await ca.post(`/api/persone/${mario.id}/sposta`, { famiglia_id: mio.id })).status).toBe(200);
+    expect((await ca.put(`/api/persone/${mario.id}/famiglie`, { famiglie: [mio.id] })).status).toBe(200);
     expect(ruolo(spazio.id, luca.u.io.id)).toBe('titolare');
     expect((await luca.c.get(`/api/persone/${mario.id}`)).status).toBe(200);
   });

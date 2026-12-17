@@ -16,8 +16,8 @@ import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { nuovoId } from './cripto';
 import { inviaEmail } from './email';
-import { puo, ruoloSullaPersona } from './permessi';
-import { E_DI_PROVA, inProva } from './prova';
+import { conEmail, emailNote, puo, ruoloSullaPersona } from './permessi';
+import { E_DI_PROVA, famigliaInProva, inProva } from './prova';
 import { registra, voceRegistro } from './registro';
 import { eliminaPersona } from './cancellazioni';
 import { chiSei, nuovaRichiesta, Prova } from './decisioni';
@@ -138,28 +138,34 @@ function istruzioniPersona(db: D1Database, utenteId: string, spazioId: string, p
 spazi.get('/persone', async (c) => {
   const io = c.get('utente');
   const db = c.env.DB;
-  const [pers, altri] = await db.batch([
+  const [pers, altri, fam] = await db.batch([
     db.prepare(
-      `SELECT p.id, p.spazio_id, p.nome, p.cognome, p.nato, p.base_giuridica, p.sesso, m.ruolo, m.solo_emergenze AS emergenze, p.di_utente = ?1 AS mia, COALESCE(f.nome, '') AS famiglia, s.famiglia_id, p.stato, s.prova,
+      `SELECT p.id, p.spazio_id, p.nome, p.cognome, p.nato, p.base_giuridica, p.sesso, m.ruolo, m.solo_emergenze AS emergenze, p.di_utente = ?1 AS mia, p.stato, s.prova,
               COALESCE(pa.relazione, '') AS relazione,
               (p.stato = 'attiva' AND s.prova = 0 AND NOT EXISTS (SELECT 1 FROM consensi k WHERE k.persona_id = p.id AND k.prova <> '' AND k.revocato IS NULL)) AS consenso_da_completare,
               so.dal AS sosp_dal, so.motivo AS sosp_motivo
        FROM persone p LEFT JOIN sospensioni so ON so.persona_id = p.id AND so.chiusa IS NULL JOIN membri m ON m.spazio_id = p.spazio_id AND m.utente_id = ?1
-       JOIN spazi s ON s.id = p.spazio_id LEFT JOIN famiglie f ON f.id = s.famiglia_id
+       JOIN spazi s ON s.id = p.spazio_id
        LEFT JOIN parentele pa ON pa.persona_id = p.id AND pa.utente_id = ?1
-       ORDER BY m.solo_emergenze, COALESCE(f.creato, s.creato), p.creato`,
+       ORDER BY m.solo_emergenze, p.creato`,
     ).bind(io.id),
     db.prepare(
       `SELECT m.spazio_id, m.utente_id, u.nome, u.email, m.ruolo FROM membri m JOIN utenti u ON u.id = m.utente_id
        WHERE m.utente_id <> ? AND m.spazio_id IN (SELECT spazio_id FROM membri WHERE utente_id = ? AND solo_emergenze = 0) ORDER BY m.aggiunto`,
     ).bind(io.id, io.id),
+    /* solo le famiglie di cui faccio parte: delle altre non si dice nemmeno che ci sono */
+    db.prepare(`SELECT x.spazio_id, f.id, f.nome FROM spazi_famiglie x JOIN famiglie f ON f.id = x.famiglia_id JOIN famiglie_membri m ON m.famiglia_id = f.id AND m.utente_id = ? ORDER BY f.creato`).bind(io.id),
   ]);
+  const note = await emailNote(db, io.id);
+  const etichette = fam!.results as { spazio_id: string; id: string; nome: string }[];
+  const mieDeleghe = new Set((pers!.results as { spazio_id: string; ruolo: Ruolo }[]).filter((p) => p.ruolo === 'titolare').map((p) => p.spazio_id));
   const perGruppo = new Map<string, { utente_id: string; nome: string; email: string; ruolo: Ruolo }[]>();
   for (const a of (altri!.results as { spazio_id: string; utente_id: string; nome: string; email: string; ruolo: Ruolo }[])) {
-    perGruppo.set(a.spazio_id, [...(perGruppo.get(a.spazio_id) ?? []), { utente_id: a.utente_id, nome: a.nome, email: a.email, ruolo: a.ruolo }]);
+    perGruppo.set(a.spazio_id, [...(perGruppo.get(a.spazio_id) ?? []), { utente_id: a.utente_id, ruolo: a.ruolo, ...conEmail(a, mieDeleghe.has(a.spazio_id) || note.has(a.utente_id)) }]);
   }
-  const lista: PersonaSeguita[] = (pers!.results as (Persona & { ruolo: Ruolo; sesso: Sesso; relazione: string; famiglia: string; famiglia_id: string | null; emergenze: number; mia: number; prova: number; sosp_dal: string | null; sosp_motivo: Sospesa['motivo'] | null })[])
+  const lista: PersonaSeguita[] = (pers!.results as (Persona & { ruolo: Ruolo; sesso: Sesso; relazione: string; emergenze: number; mia: number; prova: number; sosp_dal: string | null; sosp_motivo: Sospesa['motivo'] | null })[])
     .map(({ sosp_dal, sosp_motivo, ...p }) => ({ ...p, prova: Boolean(p.prova), emergenze: Boolean(p.emergenze), mia: Boolean(p.mia), consenso_da_completare: Boolean(p.consenso_da_completare) && !p.emergenze, aiutanti: perGruppo.get(p.spazio_id) ?? [],
+      famiglie: etichette.filter((e) => e.spazio_id === p.spazio_id).map(({ id, nome }) => ({ id, nome })),
       ...(sosp_dal && sosp_motivo ? { sospesa: { dal: sosp_dal, motivo: sosp_motivo } } : {}) }));
   await registra(db, { utenteId: io.id, azione: 'lettura', risorsa: 'persone', dettaglio: { righe: lista.length } });
   return c.json(lista);
@@ -179,7 +185,7 @@ async function creaPersona(c: Context<Contesto>, corpo: unknown) {
   { const motivo = await motivoAccountNonValido(c.env.DB, io.id); if (motivo) return c.json({ errore: motivo, riaccettare: true }, 403); }
   if (p.famiglia_id) {
     if (!(await c.env.DB.prepare('SELECT 1 FROM famiglie_membri WHERE famiglia_id = ? AND utente_id = ?').bind(p.famiglia_id, io.id).first())) return c.json(NON_TROVATO, 404);
-    if (await c.env.DB.prepare('SELECT 1 FROM spazi WHERE famiglia_id = ? AND prova = 1').bind(p.famiglia_id).first()) return c.json(E_DI_PROVA, 409);
+    if (await famigliaInProva(c.env.DB, p.famiglia_id)) return c.json(E_DI_PROVA, 409);
   }
   const tipo = p.base_giuridica === 'rappresentante_legale' ? 'rappresentanza' : 'dati_salute';
   if (p.versione_documento !== VERSIONI_DOCUMENTI[tipo]) {
@@ -225,7 +231,8 @@ async function creaPersona(c: Context<Contesto>, corpo: unknown) {
       c.env.DB.prepare('INSERT INTO famiglie (id, nome, creato, creato_da) VALUES (?, ?, ?, ?)').bind(famigliaId, p.famiglia || `Famiglia ${p.cognome || p.nome}`, ora, io.id),
       c.env.DB.prepare('INSERT INTO famiglie_membri (famiglia_id, utente_id, aggiunto) VALUES (?, ?, ?)').bind(famigliaId, io.id, ora),
     ]),
-    c.env.DB.prepare("INSERT INTO spazi (id, nome, creato, creato_da, famiglia_id) VALUES (?, 'Scheda', ?, ?, ?)").bind(spazioId, ora, io.id, famigliaId),
+    c.env.DB.prepare("INSERT INTO spazi (id, nome, creato, creato_da) VALUES (?, 'Scheda', ?, ?)").bind(spazioId, ora, io.id),
+    c.env.DB.prepare('INSERT INTO spazi_famiglie (spazio_id, famiglia_id) VALUES (?, ?)').bind(spazioId, famigliaId),
     c.env.DB.prepare("INSERT INTO membri (spazio_id, utente_id, ruolo, aggiunto, titolare_dal) VALUES (?, ?, 'titolare', ?, ?)").bind(spazioId, io.id, ora, ora),
     ...istruzioniPersona(c.env.DB, io.id, spazioId, personaId, perSe ? io.id : null, salvare, tipo, ora),
   ]);

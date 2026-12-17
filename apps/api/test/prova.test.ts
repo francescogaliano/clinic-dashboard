@@ -53,7 +53,7 @@ describe('la famiglia inventata', () => {
     const no = [
       await c.post(`/api/spazi/${f.spazio_id}/inviti`, { email: 'sara@esempio.it', ruolo: 'lettore' }),
       await c.post('/api/persone', { ...vera, nome: 'Marta', famiglia_id: 'fam_' + f.spazio_id }), await c.post(`/api/spazi/${f.spazio_id}/persone`, { ...vera, nome: 'Marta' }),
-      await c.post(`/api/persone/${g.id}/sposta`, { famiglia_id: 'fam_' + f.spazio_id }), await c.post(`/api/persone/${ada}/sposta`, { famiglia_id: 'fam_x' }),
+      await c.put(`/api/persone/${g.id}/famiglie`, { famiglie: ['fam_' + f.spazio_id] }), await c.put(`/api/persone/${ada}/famiglie`, { famiglie: [] }),
       await c.patch(`/api/persone/${ada}/profilo`, { nome: 'Giulia' }), await c.patch(`/api/persone/${ada}/profilo`, { codice_fiscale: '' }),
       await c.post(`/api/persone/${ada}/consenso/dimostrativo`, {}), await c.post(`/api/persone/${ada}/importa`, {}), await c.del(`/api/persone/${ada}`),
     ];

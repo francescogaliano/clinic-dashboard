@@ -75,16 +75,17 @@ esporta.get('/auth/esporta', async (c) => {
   const r = await db.batch([
     db.prepare('SELECT id, email, nome, creato, ultimo_accesso, stato FROM utenti WHERE id = ?').bind(io.id),
     db.prepare('SELECT * FROM consensi WHERE utente_id = ? AND persona_id IS NULL').bind(io.id),
-    db.prepare('SELECT m.spazio_id, f.nome AS famiglia, m.ruolo, m.solo_emergenze, m.aggiunto, m.titolare_dal FROM membri m JOIN spazi s ON s.id = m.spazio_id LEFT JOIN famiglie f ON f.id = s.famiglia_id WHERE m.utente_id = ?').bind(io.id),
+    db.prepare('SELECT f.id, f.nome, m.aggiunto FROM famiglie_membri m JOIN famiglie f ON f.id = m.famiglia_id WHERE m.utente_id = ?').bind(io.id),
     db.prepare('SELECT id, creata, scade, ultimo_uso, dispositivo, revocata FROM sessioni WHERE utente_id = ?').bind(io.id),
     db.prepare('SELECT id, nome, creata, ultimo_uso FROM passkey WHERE utente_id = ?').bind(io.id),
     db.prepare('SELECT persona_id, relazione, inversa FROM parentele WHERE utente_id = ?').bind(io.id),
     db.prepare('SELECT id, famiglia_id, email, creato, scade, accettato, revocato FROM inviti WHERE creato_da = ?').bind(io.id),
     db.prepare('SELECT quando, spazio_id, persona_id, azione, risorsa, esito FROM registro_accessi WHERE utente_id = ? ORDER BY quando').bind(io.id),
     db.prepare("SELECT p.id, p.nome, p.cognome FROM persone p JOIN membri m ON m.spazio_id = p.spazio_id AND m.utente_id = ? AND m.ruolo = 'titolare'").bind(io.id),
+    db.prepare('SELECT m.spazio_id, p.id AS persona_id, m.ruolo, m.solo_emergenze, m.aggiunto, m.titolare_dal FROM membri m LEFT JOIN persone p ON p.spazio_id = m.spazio_id WHERE m.utente_id = ?').bind(io.id),
   ]);
-  const [utente, consensi, famiglie, sessioni, passkey, parentele, inviti, registro, schede] = r.map((x) => x.results);
+  const [utente, consensi, famiglie, sessioni, passkey, parentele, inviti, registro, schede, accessi] = r.map((x) => x.results);
   await registra(db, { utenteId: io.id, azione: 'esportazione', risorsa: 'utenti/' + io.id });
-  return c.json({ formato: FORMATO, creato: new Date().toISOString(), account: utente![0], consensi, famiglie, sessioni, passkey, parentele, inviti, registro,
+  return c.json({ formato: FORMATO, creato: new Date().toISOString(), account: utente![0], consensi, famiglie, accessi, sessioni, passkey, parentele, inviti, registro,
     schede_di_cui_sei_responsabile: schede });
 });

@@ -24,6 +24,7 @@ import { accessoPersona, leggiJson, primoErrore } from './comuni';
 import { inviaEmail } from './email';
 import { registra, voceRegistro } from './registro';
 import { sha256Byte, tipoDaiByte } from './eventi';
+import { conEmail, emailNote } from './permessi';
 
 export const consenso = new Hono<Contesto>();
 consenso.use('/persone/:id/consenso', richiediUtente);
@@ -150,12 +151,16 @@ consenso.get('/persone/:id/consenso', async (c) => {
   ]);
   await registra(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'lettura', risorsa: `persone/${acc.personaId}/consenso` });
   const valido = prove.find((x) => !x.revocato);
+  const note = await emailNote(db, c.get('utente').id);
+  const delegato = m.some((x) => x.utente_id === c.get('utente').id && x.ruolo === 'titolare');
+  const emailDi = new Set(m.filter((x) => note.has(x.utente_id)).map((x) => x.email));
+  const vede = (e: string) => delegato || emailDi.has(e);
   return c.json({
     stato: p?.stato ?? 'attiva', base_giuridica: p?.base_giuridica ?? null, relazione: p?.relazione ?? '',
     da_completare: p?.stato === 'attiva' && !valido,
     informativa: { versione: INFORMATIVA_ASSISTITO.versione, sha256: await sha256(testoInformativa(false)), sha256_rappresentante: await sha256(testoInformativa(true)) },
-    membri: m.map((x) => ({ utente_id: x.utente_id, nome: x.nome, email: x.email, ruolo: x.ruolo })),
-    prove,
+    membri: m.map((x) => ({ utente_id: x.utente_id, ruolo: x.ruolo, ...conEmail(x, vede(x.email)) })),
+    prove: prove.map((x) => { const e = (x as Record<string, unknown>).raccolto_da_email; return typeof e === 'string' && !vede(e) ? { ...x, raccolto_da_email: '' } : x; }),
   });
 });
 

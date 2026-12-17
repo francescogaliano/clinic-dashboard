@@ -21,7 +21,7 @@ const aggiungi = async (c: C, corpo: Record<string, unknown>) => {
   if (r.status !== 201) throw new Error(`${r.status} ${await r.text()}`);
   return Persona.parse(await r.json());
 };
-const famigliaDi = (p: { spazio_id: string }) => (b.sqlite.prepare('SELECT famiglia_id AS f FROM spazi WHERE id = ?').get(p.spazio_id) as { f: string }).f;
+const famigliaDi = (p: { spazio_id: string }) => (b.sqlite.prepare('SELECT famiglia_id AS f FROM spazi_famiglie WHERE spazio_id = ?').get(p.spazio_id) as { f: string }).f;
 const conta = (sql: string, ...v: unknown[]) => (b.sqlite.prepare(sql).get(...(v as string[])) as { n: number }).n;
 
 describe('parentele: le parole', () => {
@@ -64,7 +64,7 @@ describe('famiglie e gruppi', () => {
     // il codice fiscale si vede mascherato
     expect(f[0]!.persone[0]!.codice_fiscale).toBe('BNC•••••••••205G');
     const el = PersonaSeguita.array().parse(await (await anna.get('/api/persone')).json());
-    expect(el.map((p) => [p.nome, p.famiglia, p.relazione])).toEqual([['Giulio', 'Famiglia Bianchi', 'padre'], ['Maria', 'Famiglia Bianchi', 'madre'], ['Anna', 'Casa nostra', 'io']]);
+    expect(el.map((p) => [p.nome, p.famiglie[0]?.nome, p.relazione])).toEqual([['Giulio', 'Famiglia Bianchi', 'padre'], ['Maria', 'Famiglia Bianchi', 'madre'], ['Anna', 'Casa nostra', 'io']]);
   });
 
   it('il proprio profilo e\' uno solo; la parentela deve tornare con il sesso del codice fiscale', async () => {

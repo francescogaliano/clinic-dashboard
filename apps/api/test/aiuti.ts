@@ -72,7 +72,7 @@ export function client(b: Banco, cookie?: string) {
     const m = /^\/api\/spazi\/([^/]+)\/(persone|inviti)$/.exec(p);
     if (p === '/api/spazi') return ['/api/famiglie', corpo];
     const x = /^\/api\/spazi\/([^/]+)\/membri\/([^/]+)$/.exec(p);
-    const di = (id: string) => b.sqlite.prepare('SELECT p.id, s.famiglia_id AS f FROM persone p JOIN spazi s ON s.id = p.spazio_id WHERE s.id = ? OR s.famiglia_id = ? ORDER BY p.creato').all(id, id) as { id: string; f: string }[];
+    const di = (id: string) => b.sqlite.prepare('SELECT p.id, (SELECT MIN(x.famiglia_id) FROM spazi_famiglie x WHERE x.spazio_id = s.id) AS f FROM persone p JOIN spazi s ON s.id = p.spazio_id WHERE s.id = ? OR ? IN (SELECT x.famiglia_id FROM spazi_famiglie x WHERE x.spazio_id = s.id) ORDER BY p.creato').all(id, id) as { id: string; f: string }[];
     if (x) { const { ruolo, ...y } = (corpo ?? {}) as { ruolo?: string }; return [`/api/persone/${di(x[1]!)[0]?.id}/accessi/${x[2]}`, { ...y, ...(ruolo ? { livello: ruolo } : {}) }]; }
     if (!m) return [p, corpo];
     const schede = di(m[1]!);

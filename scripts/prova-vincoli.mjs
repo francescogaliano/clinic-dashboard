@@ -189,6 +189,8 @@ const casi = [
   ['ricetta chiesta su un passo che non è una ricetta (0048)', "INSERT INTO scadenze(id,persona_id,tit) VALUES('s48','p','x'); INSERT INTO passaggi(id,persona_id,scadenza_id,chiave,chiesto_il) VALUES('pa48','p','s48','referto','2026-12-10')"],
   ['ricetta chiesta con una data scritta male (0048)', "INSERT INTO scadenze(id,persona_id,tit) VALUES('s49','p','x'); INSERT INTO passaggi(id,persona_id,scadenza_id,chiave,chiesto_il) VALUES('pa49','p','s49','impegnativa','10/12/2026')"],
   ['due famiglie inventate per la stessa persona (0047)', "INSERT INTO utenti(id,email,creato) VALUES('uf','f@x.it'," + T + "); INSERT INTO spazi(id,nome,creato,creato_da,prova) VALUES('sf1','Inventata'," + T + ",'uf',1); INSERT INTO spazi(id,nome,creato,creato_da,prova) VALUES('sf2','Inventata'," + T + ",'uf',1)"],
+  ['la stessa scheda due volte nella stessa famiglia (0050)', "INSERT INTO utenti(id,email,creato) VALUES('ufv','fv@x.it'," + T + "); INSERT INTO famiglie(id,nome,creato,creato_da) VALUES('fv','F'," + T + ",'ufv'); INSERT INTO spazi_famiglie(spazio_id,famiglia_id) SELECT id,'fv' FROM spazi LIMIT 1; INSERT INTO spazi_famiglie(spazio_id,famiglia_id) SELECT id,'fv' FROM spazi LIMIT 1"],
+  ['scheda in una famiglia che non esiste (0050)', "INSERT INTO spazi_famiglie(spazio_id,famiglia_id) SELECT id,'boh' FROM spazi LIMIT 1"],
   ['data del documento scritta male', "INSERT INTO allegati(id,persona_id,data_doc) VALUES('al7','p','16/11/2026')"],
 ];
 let ko = 0;

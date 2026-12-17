@@ -166,7 +166,7 @@ export async function eseguiRichiesta(env: Env, r: RigaRichiesta): Promise<void>
     }
   } else if (r.tipo === 'sposta_persona' && r.persona_id && r.spazio_id && dati.verso) {
     /* 0049: richieste di prima. Il gruppo era `verso`, adesso è la famiglia con lo stesso nome: cambia solo l'etichetta, non chi vede la scheda */
-    await db.prepare("UPDATE spazi SET famiglia_id = 'fam_' || ?1 WHERE id = ?2 AND EXISTS (SELECT 1 FROM famiglie WHERE id = 'fam_' || ?1)").bind(dati.verso, r.spazio_id).run();
+    await db.prepare("INSERT INTO spazi_famiglie (spazio_id, famiglia_id) SELECT ?2, id FROM famiglie WHERE id = 'fam_' || ?1 ON CONFLICT DO NOTHING").bind(dati.verso, r.spazio_id).run();
   } else if (r.tipo === 'account') {
     await eseguiCancellaAccount(env, r.richiesto_da);
   }
@@ -243,13 +243,11 @@ decisioni.get('/richieste-gestione', async (c) => {
   const db = c.env.DB;
   const io = c.get('utente');
   const adesso = Date.now();
-  const r = (await db.prepare(`SELECT r.*, COALESCE(f.nome, '') AS spazio_nome, p.di_utente, p.nome AS persona_nome, p.cognome AS persona_cognome,
+  const r = (await db.prepare(`SELECT r.*, '' AS spazio_nome, p.di_utente, p.nome AS persona_nome, p.cognome AS persona_cognome,
       ur.nome AS richiesto_nome, ub.nome AS bersaglio_nome, uc.nome AS confermato_nome, uh.nome AS chiuso_nome,
       m.ruolo AS mio_ruolo, m.titolare_dal AS mio_titolare_dal
     FROM richieste_gestione r
     LEFT JOIN membri m ON m.spazio_id = r.spazio_id AND m.utente_id = ?1 AND m.solo_emergenze = 0
-    LEFT JOIN spazi s ON s.id = r.spazio_id
-    LEFT JOIN famiglie f ON f.id = s.famiglia_id
     LEFT JOIN persone p ON p.id = COALESCE(r.persona_id, (SELECT q.id FROM persone q WHERE q.spazio_id = r.spazio_id ORDER BY q.creato LIMIT 1))
     LEFT JOIN utenti ur ON ur.id = r.richiesto_da
     LEFT JOIN utenti ub ON ub.id = r.bersaglio_id

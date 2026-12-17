@@ -10,7 +10,7 @@ import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import {
-  AccettaInvito, CambiaAccesso, InvitoSchede, RinominaSpazio, SpostaPersona, VERSIONI_CON_DELEGA, inversa, leggiCodiceFiscale,
+  AccettaInvito, CambiaAccesso, InvitoSchede, RinominaSpazio, FamiglieDellaScheda, VERSIONI_CON_DELEGA, inversa, leggiCodiceFiscale,
   type Emergenza, type Famiglia, type InvitoCreato, type Livello, type SchedaInFamiglia, type Sesso,
 } from '@quadro/shared';
 import type { Contesto, Env } from './env';
@@ -22,8 +22,8 @@ import { casuale, codiceSeiCifre, impronta, nuovoId, sha256 } from './cripto';
 import { avvisa, chiSei, nuovaRichiesta, Prova, richiestaApertaNelloSpazio } from './decisioni';
 import { inviaEmail } from './email';
 import { caricaFarmaci } from './farmaci';
-import { decideLei, farEntrare, type FarEntrare } from './permessi';
-import { E_DI_PROVA, inProva } from './prova';
+import { conEmail, decideLei, farEntrare, type FarEntrare } from './permessi';
+import { E_DI_PROVA, famigliaInProva, inProva } from './prova';
 import { registra, voceRegistro } from './registro';
 import { rispostaSospesa, sospesa, type Sospesa } from './sospensioni';
 import { motivoAccountNonValido } from './spazi';
@@ -37,7 +37,7 @@ const iso = (t = Date.now()) => new Date(t).toISOString();
 
 export const accessi = new Hono<Contesto>();
 for (const p of ['/famiglie', '/famiglie/*', '/inviti', '/inviti/*', '/richieste/*', '/scheda-mia', '/scheda-mia/*', '/persone/:id/accessi/*', '/persone/:id/delega',
-  '/persone/:id/sposta', '/persone/:id/emergenza', '/amministrazione/riconosci']) {
+  '/persone/:id/famiglie', '/persone/:id/emergenza', '/amministrazione/riconosci']) {
   accessi.use(p, bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ errore: 'Richiesta troppo grande' }, 413) }));
   accessi.use(p, richiediUtente);
 }
@@ -52,16 +52,19 @@ const livelloDi = (m: { ruolo: string; solo_emergenze: number }) => (m.solo_emer
 const colonne = (l: Livello) => (l === 'emergenze' ? (['lettore', 1] as const) : ([l, 0] as const));
 const PESO: Record<Livello, number> = { emergenze: 1, lettore: 2, caregiver: 3, titolare: 4 };
 
-type Scheda = { id: string; spazio_id: string; famiglia_id: string | null; di_utente: string | null; delega_libera: number; stato: string; base_giuridica: string | null; email_avvisi: string };
+type Scheda = { id: string; spazio_id: string; di_utente: string | null; delega_libera: number; stato: string; base_giuridica: string | null; email_avvisi: string };
 const scheda = (db: D1Database, id: string) =>
-  db.prepare(`SELECT p.id, p.spazio_id, s.famiglia_id, p.di_utente, p.delega_libera, p.stato, p.base_giuridica, p.email_avvisi
-    FROM persone p JOIN spazi s ON s.id = p.spazio_id WHERE p.id = ?`).bind(id).first<Scheda>();
+  db.prepare(`SELECT p.id, p.spazio_id, p.di_utente, p.delega_libera, p.stato, p.base_giuridica, p.email_avvisi FROM persone p WHERE p.id = ?`).bind(id).first<Scheda>();
 const accesso = async (db: D1Database, spazioId: string, utenteId: string): Promise<Livello | null> => {
   const m = await db.prepare('SELECT ruolo, solo_emergenze FROM membri WHERE spazio_id = ? AND utente_id = ?').bind(spazioId, utenteId).first<{ ruolo: string; solo_emergenze: number }>();
   return m ? livelloDi(m) : null;
 };
 const inFamiglia = async (db: D1Database, famigliaId: string, utenteId: string) =>
   Boolean(await db.prepare('SELECT 1 FROM famiglie_membri WHERE famiglia_id = ? AND utente_id = ?').bind(famigliaId, utenteId).first());
+
+/** Una famiglia in cui sta la scheda e di cui fanno parte tutti e due: senza, chi non vede la scheda si invita. */
+const insieme = async (db: D1Database, spazioId: string, a: string, b: string) => Boolean(await db.prepare(`SELECT 1 FROM spazi_famiglie x JOIN famiglie_membri m ON m.famiglia_id = x.famiglia_id AND m.utente_id = ?
+    JOIN famiglie_membri n ON n.famiglia_id = x.famiglia_id AND n.utente_id = ? WHERE x.spazio_id = ? LIMIT 1`).bind(a, b, spazioId).first());
 
 const dai = (db: D1Database, spazioId: string, utenteId: string, l: Livello, da: string | null) => {
   const [ruolo, em] = colonne(l);
@@ -112,7 +115,6 @@ async function diventaTitolare(env: Env, s: Scheda, utenteId: string, da: string
     db.prepare('DELETE FROM richieste_accesso WHERE persona_id = ? AND utente_id = ?').bind(s.id, utenteId),
     // un'eliminazione chiesta da altri si ferma: adesso decide lei
     db.prepare("UPDATE richieste_gestione SET stato = 'fermata', chiuso_da = ?, chiuso = ? WHERE persona_id = ? AND tipo = 'elimina_persona' AND stato IN ('attesa_conferma','in_attesa')").bind(utenteId, iso(), s.id),
-    ...entraInFamiglia(db, s.famiglia_id, utenteId),
     voceRegistro(db, { utenteId, spazioId: s.spazio_id, personaId: s.id, azione: 'modifica', risorsa: `persone/${s.id}/accessi`, dettaglio: { titolare: true, come } }),
   ]);
   if (!r[0]!.meta.changes) return 'Questa scheda ha già il suo titolare';
@@ -129,11 +131,12 @@ accessi.get('/famiglie', async (c) => {
   const ora = iso();
   const MIE = 'SELECT spazio_id FROM membri WHERE utente_id = ?1';
   const PIENE = `${MIE} AND solo_emergenze = 0`;
-  const [fam, famM, pers, mem, par, inv, invS, ric] = await db.batch([
+  const [fam, famM, eti, pers, mem, par, inv, invS, ric] = await db.batch([
     db.prepare('SELECT f.id, f.nome FROM famiglie f JOIN famiglie_membri m ON m.famiglia_id = f.id AND m.utente_id = ?1 ORDER BY f.creato').bind(io.id),
     db.prepare(`SELECT m.famiglia_id, u.id AS utente_id, u.nome, u.email FROM famiglie_membri m JOIN utenti u ON u.id = m.utente_id
       WHERE m.famiglia_id IN (SELECT famiglia_id FROM famiglie_membri WHERE utente_id = ?1) ORDER BY m.aggiunto`).bind(io.id),
-    db.prepare(`SELECT p.id, p.spazio_id, s.famiglia_id, s.prova, p.nome, p.cognome, p.nato, p.sesso, p.codice_fiscale, COALESCE(pa.relazione, '') AS relazione,
+    db.prepare('SELECT x.spazio_id, x.famiglia_id FROM spazi_famiglie x JOIN famiglie_membri m ON m.famiglia_id = x.famiglia_id AND m.utente_id = ?1').bind(io.id),
+    db.prepare(`SELECT p.id, p.spazio_id, s.prova, p.nome, p.cognome, p.nato, p.sesso, p.codice_fiscale, COALESCE(pa.relazione, '') AS relazione,
         p.di_utente, p.delega_libera, p.base_giuridica = 'rappresentante_legale' AS rappresentata, m.ruolo, m.solo_emergenze,
         (SELECT so.dal FROM sospensioni so WHERE so.persona_id = p.id AND so.chiusa IS NULL) AS sosp_dal,
         (SELECT so.motivo FROM sospensioni so WHERE so.persona_id = p.id AND so.chiusa IS NULL) AS sosp_motivo
@@ -142,7 +145,7 @@ accessi.get('/famiglie', async (c) => {
     db.prepare(`SELECT m.spazio_id, m.utente_id, u.nome, u.email, m.ruolo, m.solo_emergenze, m.aggiunto, m.titolare_dal, COALESCE(d.nome, '') AS fatto_entrare_da
       FROM membri m JOIN utenti u ON u.id = m.utente_id LEFT JOIN utenti d ON d.id = m.aggiunto_da WHERE m.spazio_id IN (${PIENE}) ORDER BY m.aggiunto`).bind(io.id),
     db.prepare(`SELECT pa.persona_id, pa.utente_id, pa.inversa FROM parentele pa JOIN persone p ON p.id = pa.persona_id WHERE pa.inversa <> '' AND p.spazio_id IN (${PIENE})`).bind(io.id),
-    db.prepare(`SELECT id, famiglia_id, email, creato, scade FROM inviti WHERE creato_da = ?1 AND accettato IS NULL AND revocato IS NULL AND scade > ?2 ORDER BY creato`).bind(io.id, ora),
+    db.prepare(`SELECT id, famiglia_id, email, creato, scade FROM inviti WHERE creato_da = ?1 AND famiglia_id IS NOT NULL AND accettato IS NULL AND revocato IS NULL AND scade > ?2 ORDER BY creato`).bind(io.id, ora),
     db.prepare(`SELECT x.invito_id, p.id AS persona_id, p.spazio_id, x.ruolo, x.solo_emergenze, x.e_lei, i.email, i.creato, i.scade, i.creato_da FROM inviti_schede x JOIN inviti i ON i.id = x.invito_id
       JOIN persone p ON p.spazio_id = x.spazio_id WHERE i.accettato IS NULL AND i.revocato IS NULL AND i.scade > ?2
       AND (i.creato_da = ?1 OR x.spazio_id IN (${PIENE} AND ruolo = 'titolare')) ORDER BY i.creato`).bind(io.id, ora),
@@ -152,45 +155,47 @@ accessi.get('/famiglie', async (c) => {
       WHERE r.ignorata IS NULL AND u.stato = 'attivo' AND p.spazio_id IN (${PIENE} AND ruolo = 'titolare') AND (p.delega_libera = 1 OR p.di_utente = ?1)
       AND NOT EXISTS (SELECT 1 FROM membri m2 WHERE m2.spazio_id = p.spazio_id AND m2.utente_id = r.utente_id) ORDER BY r.creato DESC`).bind(io.id),
   ]);
-  type Riga = Omit<SchedaInFamiglia, 'accessi' | 'inviti' | 'richieste' | 'mio' | 'mia' | 'decido' | 'rappresentata' | 'delega_libera' | 'far_entrare' | 'sospesa'> &
-    { famiglia_id: string | null; prova: number; rappresentata: number | null; delega_libera: number; ruolo: string; solo_emergenze: number; sosp_dal: string | null; sosp_motivo: Sospesa['motivo'] | null };
+  type Riga = Omit<SchedaInFamiglia, 'famiglie' | 'accessi' | 'inviti' | 'richieste' | 'mio' | 'mia' | 'decido' | 'rappresentata' | 'delega_libera' | 'far_entrare' | 'sospesa'> &
+    { prova: number; rappresentata: number | null; delega_libera: number; ruolo: string; solo_emergenze: number; sosp_dal: string | null; sosp_motivo: Sospesa['motivo'] | null };
   type M = { spazio_id: string; utente_id: string; nome: string; email: string; ruolo: string; solo_emergenze: number; aggiunto: string; titolare_dal: string | null; fatto_entrare_da: string };
   type IS = { invito_id: string; persona_id: string; spazio_id: string; ruolo: string; solo_emergenze: number; e_lei: number; email: string; creato: string; scade: string; creato_da: string };
   const legami = new Map((par!.results as { persona_id: string; utente_id: string; inversa: string }[]).map((r) => [r.persona_id + '|' + r.utente_id, r.inversa]));
   const inviti = invS!.results as IS[];
-  const schede: (SchedaInFamiglia & { famiglia_id: string | null; prova: number })[] = [];
+  const schede: (SchedaInFamiglia & { prova: number })[] = [];
+  /* le etichette delle sole famiglie di cui faccio parte */
+  const etichette = eti!.results as { spazio_id: string; famiglia_id: string }[];
+  const note = new Set([io.id, ...(famM!.results as { utente_id: string }[]).map((m) => m.utente_id)]);
   for (const { sosp_dal, sosp_motivo, ruolo, solo_emergenze, ...x } of pers!.results as Riga[]) {
     const mio = livelloDi({ ruolo, solo_emergenze });
     const pieno = mio !== 'emergenze';
     const resp = mio === 'titolare';
     schede.push({
-      ...x, mio, mia: x.di_utente === io.id, decido: x.di_utente === io.id && (await decideLei(db, x.spazio_id, io.id)), rappresentata: Boolean(x.rappresentata), di_utente: pieno ? x.di_utente : null, delega_libera: Boolean(x.delega_libera),
+      ...x, famiglie: etichette.filter((e) => e.spazio_id === x.spazio_id).map((e) => e.famiglia_id), mio, mia: x.di_utente === io.id, decido: x.di_utente === io.id && (await decideLei(db, x.spazio_id, io.id)), rappresentata: Boolean(x.rappresentata), di_utente: pieno ? x.di_utente : null, delega_libera: Boolean(x.delega_libera),
       ...(sosp_dal && sosp_motivo ? { sospesa: { dal: sosp_dal, motivo: sosp_motivo } } : {}),
       // il codice fiscale si mostra mascherato, e solo a chi può modificare
       codice_fiscale: !pieno || mio === 'lettore' || !x.codice_fiscale ? '' : `${x.codice_fiscale.slice(0, 3)}•••••••••${x.codice_fiscale.slice(-4)}`,
       far_entrare: resp ? await farEntrare(db, x.id, io.id, VERSIONI_CON_DELEGA) : 'no',
       accessi: pieno ? (mem!.results as M[]).filter((m) => m.spazio_id === x.spazio_id).map((m) => ({
-        utente_id: m.utente_id, nome: m.nome, email: m.email, livello: livelloDi(m), aggiunto: m.aggiunto, titolare_dal: m.titolare_dal, fatto_entrare_da: m.fatto_entrare_da,
+        utente_id: m.utente_id, ...conEmail(m, resp || note.has(m.utente_id)), livello: livelloDi(m), aggiunto: m.aggiunto, titolare_dal: m.titolare_dal, fatto_entrare_da: m.fatto_entrare_da,
         parentela: legami.get(x.id + '|' + m.utente_id) ?? '',
       })) : [],
-      inviti: resp ? inviti.filter((i) => i.persona_id === x.id).map((i) => ({ id: i.invito_id, email: i.email, livello: livelloDi(i), e_lei: Boolean(i.e_lei), creato: i.creato, scade: i.scade })) : [],
+      inviti: resp ? inviti.filter((i) => i.persona_id === x.id).map((i) => ({ id: i.invito_id, email: i.email, livello: livelloDi(i), e_lei: Boolean(i.e_lei), mio: i.creato_da === io.id, creato: i.creato, scade: i.scade })) : [],
       richieste: (ric!.results as (SchedaInFamiglia['richieste'][number] & { e_lei: unknown })[]).filter((r) => r.persona_id === x.id).map((r) => ({ ...r, e_lei: Boolean(r.e_lei) })),
     });
   }
-  const togli = ({ famiglia_id: _f, prova: _p, ...x }: (typeof schede)[number]): SchedaInFamiglia => x;
+  const togli = ({ prova: _p, ...x }: (typeof schede)[number]): SchedaInFamiglia => x;
   const mie = fam!.results as { id: string; nome: string }[];
-  const ids = new Set(mie.map((f) => f.id));
   const invitabili = new Set<string>();
   for (const f of mie) if (await invitaInFamiglia(db, f.id, io.id)) invitabili.add(f.id);
   const lista: Famiglia[] = mie.map((f) => ({
-    ...f, invito_io: invitabili.has(f.id), prova: schede.some((x) => x.famiglia_id === f.id && x.prova),
-    persone: schede.filter((x) => x.famiglia_id === f.id).map(togli),
+    ...f, invito_io: invitabili.has(f.id), prova: schede.some((x) => x.famiglie.includes(f.id) && x.prova),
+    persone: schede.filter((x) => x.famiglie.includes(f.id)).map(togli),
     membri: (famM!.results as { famiglia_id: string; utente_id: string; nome: string; email: string }[]).filter((m) => m.famiglia_id === f.id).map(({ famiglia_id: _, ...m }) => m),
     inviti: (inv!.results as { id: string; famiglia_id: string; email: string; creato: string; scade: string }[]).filter((i) => i.famiglia_id === f.id)
       .map(({ famiglia_id: _, ...i }) => ({ ...i, schede: inviti.filter((s) => s.invito_id === i.id).map((s) => s.persona_id) })),
   }));
-  const fuori = schede.filter((x) => !x.famiglia_id || !ids.has(x.famiglia_id)).map(togli);
-  if (fuori.length) lista.push({ id: '', nome: 'Senza famiglia', invito_io: false, prova: false, persone: fuori, membri: [], inviti: [] });
+  const fuori = schede.filter((x) => !x.famiglie.length).map(togli);
+  if (fuori.length) lista.push({ id: '', nome: 'Schede che segui', invito_io: false, prova: false, persone: fuori, membri: [], inviti: [] });
   await registra(db, { utenteId: io.id, azione: 'lettura', risorsa: 'famiglie', dettaglio: { gruppi: lista.length } });
   return c.json(lista);
 });
@@ -225,7 +230,7 @@ accessi.patch('/famiglie/:id', async (c) => {
 /** Può invitare in famiglia (e togliere qualcuno dall'elenco) chi l'ha creata o è delegato di una sua scheda: chi guarda soltanto no. */
 const invitaInFamiglia = async (db: D1Database, famigliaId: string, utenteId: string) => Boolean(await db.prepare(`SELECT 1 FROM famiglie f WHERE f.id = ?1
     AND EXISTS (SELECT 1 FROM famiglie_membri x WHERE x.famiglia_id = ?1 AND x.utente_id = ?2)
-    AND (f.creato_da = ?2 OR EXISTS (SELECT 1 FROM spazi s JOIN membri m ON m.spazio_id = s.id AND m.utente_id = ?2 AND m.ruolo = 'titolare' JOIN persone p ON p.spazio_id = s.id WHERE s.famiglia_id = ?1 AND s.prova = 0))`)
+    AND (f.creato_da = ?2 OR EXISTS (SELECT 1 FROM spazi_famiglie y JOIN spazi s ON s.id = y.spazio_id JOIN membri m ON m.spazio_id = s.id AND m.utente_id = ?2 AND m.ruolo = 'titolare' JOIN persone p ON p.spazio_id = s.id WHERE y.famiglia_id = ?1 AND s.prova = 0))`)
   .bind(famigliaId, utenteId).first());
 
 /** Uscire da una famiglia, o togliere qualcuno dal suo elenco. Gli accessi alle schede non cambiano: si tolgono scheda per scheda. */
@@ -236,28 +241,31 @@ accessi.delete('/famiglie/:id/membri/:utente', async (c) => {
   await db.batch([
     db.prepare('DELETE FROM famiglie_membri WHERE famiglia_id = ? AND utente_id = ?').bind(id, altro),
     // l'ultimo che esce chiude la famiglia: le schede restano, senza etichetta
-    db.prepare('UPDATE spazi SET famiglia_id = NULL WHERE famiglia_id = ?1 AND NOT EXISTS (SELECT 1 FROM famiglie_membri WHERE famiglia_id = ?1)').bind(id),
     db.prepare('DELETE FROM famiglie WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM famiglie_membri WHERE famiglia_id = ?1)').bind(id),
     voceRegistro(db, { utenteId: io.id, azione: 'eliminazione', risorsa: `famiglie/${id}/membri/${altro}` }),
   ]);
   return c.json({ rimosso: true });
 });
 
-/** Cambiare l'etichetta di una scheda. Chi la vede resta lo stesso. */
-accessi.post('/persone/:id/sposta', async (c) => {
+/** In quali delle mie famiglie compare una scheda. È un'etichetta: chi la vede resta lo stesso. Quelle di cui non faccio parte non si toccano. */
+accessi.put('/persone/:id/famiglie', async (c) => {
   const io = c.get('utente'), db = c.env.DB;
   const g = await gestisco(c);
   if (g instanceof Response) return g;
-  const d = SpostaPersona.safeParse(await leggiJson(c.req.raw));
+  const d = FamiglieDellaScheda.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
-  if (!(await inFamiglia(db, d.data.famiglia_id, io.id))) return c.json(NON_TROVATO, 404);
-  if (await db.prepare('SELECT 1 FROM spazi WHERE famiglia_id = ? AND prova = 1').bind(d.data.famiglia_id).first()) return c.json(E_DI_PROVA, 409);
-  if (g.s.famiglia_id === d.data.famiglia_id) return c.json({ errore: 'È già in questa famiglia' }, 409);
+  const nuove = [...new Set(d.data.famiglie)];
+  for (const f of nuove) {
+    if (!(await inFamiglia(db, f, io.id))) return c.json(NON_TROVATO, 404);
+    if (await famigliaInProva(db, f)) return c.json(E_DI_PROVA, 409);
+  }
   await db.batch([
-    db.prepare('UPDATE spazi SET famiglia_id = ? WHERE id = ?').bind(d.data.famiglia_id, g.s.spazio_id),
-    voceRegistro(db, { utenteId: io.id, spazioId: g.s.spazio_id, personaId: g.s.id, azione: 'modifica', risorsa: 'persone/' + g.s.id, dettaglio: { famiglia: d.data.famiglia_id } }),
+    db.prepare('DELETE FROM spazi_famiglie WHERE spazio_id = ? AND famiglia_id IN (SELECT famiglia_id FROM famiglie_membri WHERE utente_id = ?)').bind(g.s.spazio_id, io.id),
+    ...nuove.map((f) => db.prepare('INSERT INTO spazi_famiglie (spazio_id, famiglia_id) VALUES (?, ?)').bind(g.s.spazio_id, f)),
+    voceRegistro(db, { utenteId: io.id, spazioId: g.s.spazio_id, personaId: g.s.id, azione: 'modifica', risorsa: 'persone/' + g.s.id, dettaglio: { famiglie: nuove.length } }),
   ]);
-  return c.json({ id: g.s.id, famiglia_id: (await scheda(db, g.s.id))!.famiglia_id });
+  const r = (await db.prepare('SELECT x.famiglia_id AS f FROM spazi_famiglie x JOIN famiglie_membri m ON m.famiglia_id = x.famiglia_id AND m.utente_id = ? WHERE x.spazio_id = ?').bind(io.id, g.s.spazio_id).all<{ f: string }>()).results;
+  return c.json({ id: g.s.id, famiglie: r.map((x) => x.f) });
 });
 
 /* ============================================================ accessi a una scheda */
@@ -304,7 +312,7 @@ accessi.put('/persone/:id/accessi/:utente', async (c) => {
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const verso = d.data.livello;
   const prima = await accesso(db, s.spazio_id, altro);
-  if (!prima && !(s.famiglia_id && (await inFamiglia(db, s.famiglia_id, altro)) && (await inFamiglia(db, s.famiglia_id, io.id)))) return c.json(NON_TROVATO, 404);
+  if (!prima && !(await insieme(db, s.spazio_id, altro, io.id))) return c.json(NON_TROVATO, 404);
   if (altro === s.di_utente) return c.json({ errore: altro === io.id ? 'È la tua scheda: la vedi sempre tutta' : 'È la sua scheda: la vede sempre tutta' }, 409);
   if (prima === verso) return c.json({ utente_id: altro, livello: prima });
   const sale = !prima || PESO[verso] > PESO[prima];
@@ -418,10 +426,13 @@ accessi.post('/inviti', async (c) => {
   const env = c.env, db = env.DB, io = c.get('utente');
   const d = InvitoSchede.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
-  const { famiglia_id } = d.data;
-  if (!(await inFamiglia(db, famiglia_id, io.id))) return c.json(NON_TROVATO, 404);
-  if (await db.prepare('SELECT 1 FROM spazi WHERE famiglia_id = ? AND prova = 1').bind(famiglia_id).first()) return c.json(E_DI_PROVA, 409);
-  if (!(await invitaInFamiglia(db, famiglia_id, io.id))) return c.json({ errore: 'Per invitare devi essere delegato di almeno una scheda' }, 403);
+  /* con una famiglia l'invitato entra anche lì; senza, vede solo le schede scelte e non sa chi c'è in famiglia */
+  const famiglia_id = d.data.famiglia_id ?? null;
+  if (famiglia_id) {
+    if (!(await inFamiglia(db, famiglia_id, io.id))) return c.json(NON_TROVATO, 404);
+    if (await famigliaInProva(db, famiglia_id)) return c.json(E_DI_PROVA, 409);
+    if (!(await invitaInFamiglia(db, famiglia_id, io.id))) return c.json({ errore: 'Per invitare devi essere delegato di almeno una scheda' }, 403);
+  }
   if (d.data.email === io.email) return c.json({ errore: 'È la tua email: scrivi quella di chi vuoi invitare' }, 400);
   const schede: { s: Scheda; livello: Livello; e_lei: boolean }[] = [];
   for (const x of d.data.schede) {
@@ -429,7 +440,7 @@ accessi.post('/inviti', async (c) => {
     if (!s || schede.some((y) => y.s.id === s.id)) return c.json(NON_TROVATO, 404);
     const mio = await accesso(db, s.spazio_id, io.id);
     if (!mio || mio === 'emergenze') return c.json(NON_TROVATO, 404);
-    if (s.famiglia_id !== famiglia_id) return c.json({ errore: 'Una delle schede non è di questa famiglia' }, 400);
+    if (await inProva(db, s.spazio_id)) return c.json(E_DI_PROVA, 409);
     if (await sospesa(db, s.id)) return c.json({ errore: 'Una delle schede è sospesa: per ora non si apre ad altri' }, 409);
     if (x.e_lei) {
       // l'invito alla persona stessa non fa entrare un estraneo: basta essere delegato
@@ -452,12 +463,15 @@ accessi.post('/inviti', async (c) => {
   const parentele = Object.fromEntries(Object.entries(d.data.parentele).filter(([k, v]) => scelte.has(k) && v && v !== 'io'));
   const token = casuale(32), id = nuovoId('inv'), adesso = Date.now(), scade = iso(adesso + INVITO_GIORNI * GIORNO);
   await db.batch([
-    // un nuovo invito alla stessa email sostituisce quello che avevo mandato io, non quelli di altri
-    db.prepare('UPDATE inviti SET revocato = ? WHERE famiglia_id = ? AND creato_da = ? AND email = ? AND accettato IS NULL AND revocato IS NULL').bind(iso(adesso), famiglia_id, io.id, d.data.email),
-    db.prepare("INSERT INTO inviti (id, famiglia_id, email, ruolo, token_hash, creato, creato_da, scade, parentele) VALUES (?, ?, ?, 'lettore', ?, ?, ?, ?, ?)")
-      .bind(id, famiglia_id, d.data.email, await sha256(token), iso(adesso), io.id, scade, JSON.stringify(parentele)),
+    // un nuovo invito alla stessa email sostituisce il mio di prima per le stesse schede (o per la sola famiglia), non quelli di altri
+    ...schede.map((x) => db.prepare('UPDATE inviti SET revocato = ? WHERE creato_da = ? AND email = ? AND accettato IS NULL AND revocato IS NULL AND id IN (SELECT invito_id FROM inviti_schede WHERE spazio_id = ?)')
+      .bind(iso(adesso), io.id, d.data.email, x.s.spazio_id)),
+    db.prepare('UPDATE inviti SET revocato = ? WHERE creato_da = ? AND email = ? AND famiglia_id = ? AND accettato IS NULL AND revocato IS NULL AND NOT EXISTS (SELECT 1 FROM inviti_schede x WHERE x.invito_id = inviti.id)')
+      .bind(iso(adesso), io.id, d.data.email, famiglia_id),
+    db.prepare("INSERT INTO inviti (id, famiglia_id, spazio_id, email, ruolo, token_hash, creato, creato_da, scade, parentele) VALUES (?, ?, ?, ?, 'lettore', ?, ?, ?, ?, ?)")
+      .bind(id, famiglia_id, famiglia_id ? null : schede[0]!.s.spazio_id, d.data.email, await sha256(token), iso(adesso), io.id, scade, JSON.stringify(parentele)),
     ...schede.map((x) => db.prepare('INSERT INTO inviti_schede (invito_id, spazio_id, ruolo, solo_emergenze, e_lei) VALUES (?, ?, ?, ?, ?)').bind(id, x.s.spazio_id, ...colonne(x.livello), x.e_lei ? 1 : 0)),
-    voceRegistro(db, { utenteId: io.id, azione: 'invito', risorsa: 'inviti/' + id, dettaglio: { schede: schede.length } }),
+    voceRegistro(db, { utenteId: io.id, azione: 'invito', risorsa: 'inviti/' + id, dettaglio: { schede: schede.length, famiglia: Boolean(famiglia_id) } }),
     ...schede.map((x) => voceRegistro(db, { utenteId: io.id, spazioId: x.s.spazio_id, personaId: x.s.id, azione: 'invito', risorsa: 'inviti/' + id, dettaglio: { livello: x.livello, e_lei: x.e_lei } })),
   ]);
   // il token sta dopo il #: non arriva ai server ne' compare nei log o nel Referer
@@ -506,7 +520,8 @@ accessi.post('/inviti/accetta', async (c) => {
   let dette: Record<string, string> = {};
   try { dette = JSON.parse(inv.parentele) as Record<string, string>; } catch { /* nessuna */ }
   await db.batch([
-    ...entraInFamiglia(db, inv.famiglia_id, io.id),
+    // in famiglia si entra solo se chi ha invitato può ancora farlo adesso
+    ...entraInFamiglia(db, inv.famiglia_id && (await invitaInFamiglia(db, inv.famiglia_id, inv.creato_da)) ? inv.famiglia_id : null, io.id),
     voceRegistro(db, { utenteId: io.id, azione: 'invito', risorsa: 'inviti/' + inv.id, dettaglio: { fase: 'accettato' } }),
   ]);
   const aperte: string[] = [];
@@ -557,13 +572,15 @@ accessi.post('/richieste/:id/accetta', async (c) => {
     const no = await diventaTitolare(env, s, r.utente_id, io.id, 'conferma di un delegato');
     return no ? c.json({ errore: no }, 409) : c.json({ accettata: true });
   }
-  const d = z.object({ livello: z.enum(['caregiver', 'lettore', 'emergenze']) }).safeParse(await leggiJson(c.req.raw));
+  const d = z.object({ livello: z.enum(['caregiver', 'lettore', 'emergenze']), famiglia_id: z.string().max(64).optional() }).safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: 'Scegli cosa può fare' }, 400);
   const f = await farEntrare(db, s.id, io.id, VERSIONI_CON_DELEGA);
   if (f !== 'si') return noFarEntrare(c, f);
+  const dove = d.data.famiglia_id ?? null;
+  if (dove && (!(await invitaInFamiglia(db, dove, io.id)) || (await famigliaInProva(db, dove)))) return c.json(NON_TROVATO, 404);
   await db.batch([
     ...((await accesso(db, s.spazio_id, r.utente_id)) ? [] : [dai(db, s.spazio_id, r.utente_id, d.data.livello, io.id)]),
-    ...entraInFamiglia(db, s.famiglia_id, r.utente_id),
+    ...entraInFamiglia(db, dove, r.utente_id),
     db.prepare('DELETE FROM richieste_accesso WHERE persona_id = ? AND utente_id = ?').bind(s.id, r.utente_id),
     voceRegistro(db, { utenteId: io.id, spazioId: s.spazio_id, personaId: s.id, azione: 'modifica', risorsa: `persone/${s.id}/accessi/${r.utente_id}`, dettaglio: { livello: d.data.livello, da: 'richiesta' } }),
   ]);
@@ -600,7 +617,7 @@ async function troppiTentativi(c: Context<Contesto>) {
 const LIBERE = `FROM persone p JOIN spazi s ON s.id = p.spazio_id WHERE p.codice_fiscale = ?1 AND p.di_utente IS NULL AND s.prova = 0 AND COALESCE(p.base_giuridica, '') <> 'rappresentante_legale'
   AND NOT EXISTS (SELECT 1 FROM sospensioni so WHERE so.persona_id = p.id AND so.chiusa IS NULL)`;
 
-async function conEmail(env: Env, cf: string, posta: string) {
+async function conLaSuaEmail(env: Env, cf: string, posta: string) {
   const hmac = await impronta(env.AUTH_SEGRETO!, 'consenso:' + posta);
   return env.DB.prepare(`SELECT p.id ${LIBERE} AND EXISTS (SELECT 1 FROM consensi k WHERE k.persona_id = p.id AND k.prova = 'otp_email' AND k.firmatario = 'persona' AND k.revocato IS NULL AND k.destinatario_hmac = ?2)
     ORDER BY p.creato LIMIT 1`).bind(cf, hmac).first<{ id: string }>();
@@ -613,7 +630,7 @@ accessi.post('/scheda-mia/codice', async (c) => {
   const cf = d.success ? leggiCodiceFiscale(d.data.codice_fiscale)?.cf : null;
   if (!d.success || !cf) return c.json({ errore: d.success ? 'Codice fiscale non valido: controlla lettere e cifre (sono 16)' : primoErrore(d.error) }, 400);
   if (await troppiTentativi(c)) return c.json({ errore: 'Troppe richieste: riprova fra un’ora' }, 429);
-  const p = await conEmail(env, cf, d.data.email);
+  const p = await conLaSuaEmail(env, cf, d.data.email);
   if (p) {
     const codice = codiceSeiCifre(), id = nuovoId('cc');
     await db.batch([
@@ -634,7 +651,7 @@ accessi.post('/scheda-mia/conferma', async (c) => {
   const cf = d.success ? leggiCodiceFiscale(d.data.codice_fiscale)?.cf : null;
   if (!d.success || !cf) return c.json({ errore: d.success ? 'Codice fiscale non valido' : primoErrore(d.error) }, 400);
   const NO = { errore: 'Codice sbagliato o scaduto: chiedine un altro' };
-  const p = await conEmail(env, cf, d.data.email);
+  const p = await conLaSuaEmail(env, cf, d.data.email);
   const r = p ? await db.prepare("SELECT id, codice_hash, tentativi FROM consenso_codici WHERE persona_id = ? AND usato = 0 AND scade > ? AND json_extract(dati, '$.riconosci') = ? ORDER BY creato DESC LIMIT 1")
     .bind(p.id, iso(), io.id).first<{ id: string; codice_hash: string; tentativi: number }>() : null;
   if (!p || !r) return c.json(NO, 400);

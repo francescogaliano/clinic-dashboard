@@ -130,7 +130,6 @@ export async function eseguiCancellaAccount(env: Env, utenteId: string) {
     db.prepare('DELETE FROM membri WHERE utente_id = ?').bind(utenteId),
     db.prepare('UPDATE persone SET di_utente = NULL, delega_libera = 1 WHERE di_utente = ?').bind(utenteId),
     db.prepare('DELETE FROM famiglie_membri WHERE utente_id = ?').bind(utenteId),
-    db.prepare('UPDATE spazi SET famiglia_id = NULL WHERE famiglia_id IS NOT NULL AND famiglia_id NOT IN (SELECT famiglia_id FROM famiglie_membri)'),
     db.prepare('DELETE FROM famiglie WHERE id NOT IN (SELECT famiglia_id FROM famiglie_membri)'),
     db.prepare('DELETE FROM sessioni WHERE utente_id = ?').bind(utenteId),
     db.prepare('DELETE FROM passkey WHERE utente_id = ?').bind(utenteId),
