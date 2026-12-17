@@ -1,7 +1,7 @@
 /* Chi ha chiesto un esame, chi l'ha guardato: logica pura dell'app. Il caso vero: il sangue chiesto da due medici, in due percorsi. */
 import { describe, expect, it } from 'vitest';
 import type { Evento, Impegno } from '@quadro/shared';
-import { applica, dopoDi, forseGuardato, guardatoDa, ospite, pezzi, primaDi, vieneDa, type Filo } from '../../web/src/clinica/legami';
+import { applica, dopoDi, chiGuarda, guardatoDa, ospite, pezzi, primaDi, vieneDa, type Filo } from '../../web/src/clinica/legami';
 
 const ev = (id: string, data: string, origine_id: string | null, anche_da: string[] = [], tipo = id.startsWith('v') ? 'visita' : 'esame') => ({ id, data, tit: id, tipo, genere: '', origine_id, anche_da, aree: [] }) as unknown as Evento;
 const im = (id: string, entro: string, x: Partial<Impegno> = {}) => ({ id, tit: id, data: null, entro, tipo: id.startsWith('v') ? 'visita' : 'esame', genere: '', origine_id: null, anche_da: [], per_id: null, anche_per: [], fatto: false, evento_id: null, aree: [], ...x }) as unknown as Impegno;
@@ -18,13 +18,14 @@ describe('i fili fra esami e visite', () => {
     expect(guardatoDa(x, 'sangue').sort()).toEqual(['vbusta', 'vreuma2']); expect(vieneDa(x, e(x, 'sangue'))).toEqual(['vreuma', 'v2']);
     expect(applica(x, p.map((q) => ({ ...q, corpo: q.prima })))).toEqual(d);   // «Annulla» rimette tutto
   });
-  it('la proposta: la visita che ha guardato gli altri esami chiesti insieme, non la prima venuta dopo', () => {
-    const qui = d.eventi.filter((x) => !x.id.startsWith('vreuma'));
-    expect(forseGuardato(d, e(d, 'sangue'), qui)?.id).toBe('vbusta');
-    expect(forseGuardato(d, e(d, 'cuore'), qui)).toBeNull();   // già guardato
-    expect(forseGuardato(d, e(d, 'sangue'), d.eventi.filter((x) => x.id.startsWith('vreuma') || x.id === 'sangue'))).toBeNull();   // nell'altro percorso l'ha guardato il reumatologo
-    const soli = { ...d, eventi: d.eventi.map((x) => (x.id === 'vbusta' ? { ...x, anche_da: [] } : x)) };
-    expect(forseGuardato(soli, e(soli, 'sangue'), qui)?.id).toBe('v3');   // senza indizi, la prima dopo
+  it('chi l’ha guardato: ogni proposta col suo perché, e nessuna se lo si sa già', () => {
+    const qui = d.eventi.filter((x) => !x.id.startsWith('vreuma')), p = (x: { eventi: Evento[]; agenda: Impegno[] }, id: string, passi: (Evento | Impegno)[]) => chiGuarda(x, e(x, id), passi).map((q) => [q.v.id, q.perche]);
+    expect(p(d, 'sangue', qui)).toEqual([['vbusta', 'insieme'], ['v3', 'dopo']]);   // prima chi ha guardato gli altri esami, poi la prima visita venuta dopo
+    expect(p(d, 'cuore', qui)).toEqual([]);   // già guardato
+    expect(p(d, 'sangue', d.eventi.filter((x) => x.id.startsWith('vreuma') || x.id === 'sangue'))).toEqual([]);   // nell'altro percorso l'ha guardato il reumatologo
+    const soli = { ...d, eventi: d.eventi.map((x) => (x.id === 'vbusta' ? { ...x, anche_da: [] } : x)), agenda: [im('vdopo', '2027-03-01'), im('vpoi', '2027-02-01')] };
+    expect(p(soli, 'sangue', [...qui, ...soli.agenda])).toEqual([['v3', 'dopo'], ['vpoi', 'agenda']]);   // senza indizi: la prima dopo, e la prossima in agenda
+    expect(p(soli, 'sangue', [e(soli, 'v2'), e(soli, 'sangue'), ...soli.agenda])).toEqual([['vpoi', 'agenda']]);   // dopo non c'è ancora stata nessuna visita
   });
   it('chi ha solo guardato un esame in comune non entra nell’altro percorso; l’esame sì', () => {
     const x = fai(d, [{ da: 'sangue', a: 'vbusta' }]), reuma = new Set(['vreuma', 'sangue', 'vreuma2']), mente = new Set(['v1', 'v2', 'cuore', 'orecchio', 'v3', 'vbusta']);

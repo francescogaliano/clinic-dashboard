@@ -22,7 +22,7 @@ import { inBreve } from './cartellina';
 import { DomandeMedico } from './QuadroClinico';
 import { TIPI_EVENTO, corto, gg, oggiIso, cortoEv, delEv, ilEv } from './comuni';
 import type { Farmaco } from '@quadro/shared';
-import { comeSiPrende, faseIl } from './scorte';
+import { comeSiPrende, faseIl, icoCura } from './scorte';
 import type { Comuni } from './Quadro';
 import { esitoAtteso } from './Esito';
 import { albero, iconaNodo, passi, type Nodo, type Percorso } from './Percorsi';
@@ -38,7 +38,10 @@ type Riga = {
   quando: string;          // per ordinare
   futuro: boolean;
   corsia: number;          // 0 = strada principale
+  fino: Riga[];            // le visite che l'hanno guardato: il ramo rientra nella linea lì
 };
+/** Chi sta sulla linea, chi l'ha chiesto, chi l'ha guardato: gli stessi legami del disegno in orizzontale (`dividi` di rami.ts). */
+export type Legame = { id: string; linea: boolean; da: string[]; a: string[] };
 
 const PASSO = 30;          // distanza fra le corsie
 const X0 = 18;             // centro della corsia principale
@@ -55,16 +58,22 @@ function quando(n: Nodo, padre: Riga | null): { q: string; futuro: boolean } {
 }
 
 /** Le righe in ordine e la corsia di ciascuna. Esportata per le prove. */
-export function righeBinario(radice: Nodo): { righe: Riga[]; corsie: number } {
+export function righeBinario(radice: Nodo, legami: Legame[] = []): { righe: Riga[]; corsie: number } {
   const tutte: Riga[] = [];
   const giro = (n: Nodo, padre: Riga | null) => {
     const { q, futuro } = quando(n, padre);
-    const r: Riga = { k: n.k, n, padre, quando: q, futuro, corsia: -1 };
+    const r: Riga = { k: n.k, n, padre, quando: q, futuro, corsia: -1, fino: [] };
     tutte.push(r);
     // le cure nate da un passo sono rami anche loro; condizioni e altre etichette no
     for (const f of n.figli) if (f.tipo === 'evento' || f.tipo === 'impegno' || f.tipo === 'terapia') giro(f, r);
   };
   giro(radice, null);
+  /* un passo scende da chi l'ha chiesto, non dall'ultimo passo a cui è legato; un esame chiesto altrove e guardato qui non ha un inizio qui */
+  const perId = new Map(tutte.flatMap((r) => (r.n?.tipo === 'evento' ? [[r.n.ev.id, r] as const] : r.n?.tipo === 'impegno' ? [[r.n.s.id, r] as const] : [])));
+  const sali = (x: Riga | null, r: Riga): boolean => { for (let y = x, i = 0; y && i < 999; y = y.padre, i++) if (y === r) return true; return false; };
+  for (const l of legami) { const r = perId.get(l.id); if (!r || l.linea) continue;
+    const su = l.da.map((x) => perId.get(x)).find((x) => x && !sali(x, r)); if (su) r.padre = su; else if (l.a.length) r.padre = null;
+    r.fino = l.a.map((x) => perId.get(x)).filter((x): x is Riga => Boolean(x) && x !== r); }
   // in ordine di tempo; a pari giorno il genitore prima del figlio (l'ordine della visita lo garantisce)
   const pos = new Map(tutte.map((r, i) => [r, i]));
   const ordinate = [...tutte].sort((a, b) => (a.quando < b.quando ? -1 : a.quando > b.quando ? 1 : pos.get(a)! - pos.get(b)!));
@@ -76,11 +85,13 @@ export function righeBinario(radice: Nodo): { righe: Riga[]; corsie: number } {
   // la strada principale: dalla radice al prossimo passo da fare (o all'ultimo passo, se non c'è niente da fare)
   const meta = ordinate.find((r) => r.n?.tipo === 'impegno') ?? ordinate.at(-1)!;
   const principale = new Set<Riga>();
-  for (let x: Riga | null = meta; x; x = x.padre) principale.add(x);
+  /* sulla linea solo le visite, come nel disegno in orizzontale; senza legami vale la strada verso il prossimo passo */
+  if (legami.some((l) => l.linea)) { for (const l of legami) { const r = perId.get(l.id); if (r && l.linea) principale.add(r); } }
+  else for (let x: Riga | null = meta; x; x = x.padre) principale.add(x);
   // la riga «oggi», prima del primo passo futuro
   const primoFuturo = ordinate.findIndex((r) => r.futuro);
   const righe: Riga[] = primoFuturo >= 0 && primoFuturo > 0
-    ? [...ordinate.slice(0, primoFuturo), { k: 'oggi', n: null, padre: null, quando: oggiIso(), futuro: false, corsia: -1 }, ...ordinate.slice(primoFuturo)]
+    ? [...ordinate.slice(0, primoFuturo), { k: 'oggi', n: null, padre: null, quando: oggiIso(), futuro: false, corsia: -1, fino: [] }, ...ordinate.slice(primoFuturo)]
     : ordinate;
   // corsie: la principale è la 0; ogni ramo occupa la sua corsia dal genitore fino a sé
   const occupate: { corsia: number; da: number; a: number }[] = [];
@@ -88,13 +99,13 @@ export function righeBinario(radice: Nodo): { righe: Riga[]; corsie: number } {
   righe.forEach((r, i) => {
     if (!r.n) return;
     if (principale.has(r)) { r.corsia = 0; return; }
-    const da = r.padre ? righe.indexOf(r.padre) : i;
+    const da = r.padre ? righe.indexOf(r.padre) : i, a = Math.max(i, ...r.fino.map((x) => righe.indexOf(x)));
     // la stessa corsia del genitore, se è libera fino a qui (un ramo che continua dritto)
-    const libera = (c: number) => c > 0 && !occupate.some((o) => o.corsia === c && o.a > da && o.da < i);
+    const libera = (c: number) => c > 0 && !occupate.some((o) => o.corsia === c && o.a > da && o.da < a);
     let c = r.padre && r.padre.corsia > 0 && libera(r.padre.corsia) ? r.padre.corsia : 1;
     while (!libera(c)) c++;
     r.corsia = c;
-    occupate.push({ corsia: c, da, a: i });
+    occupate.push({ corsia: c, da, a });
     corsie = Math.max(corsie, c + 1);
   });
   return { righe, corsie };
@@ -202,7 +213,7 @@ function FoglioPasso({ r, catena, visita, chiesti, c, scegli, apri, chiudi, azio
       <div className="tf-maniglia" aria-hidden="true" />
       {/* chi è: colore e icona del tipo, poi giorno, posto e stato in etichette */}
       <div className="bin-f-testa">
-        <span className="bin-f-pal" aria-hidden="true">{n.tipo === 'terapia' ? '💊' : iconaNodo(n, c)}</span>
+        <span className="bin-f-pal" aria-hidden="true">{n.tipo === 'terapia' ? (n.cure?.length ?? 1) > 1 ? '💊' : icoCura((n.cure ?? [n])[0]!.f) : iconaNodo(n, c)}</span>
         <span className="bin-f-tt"><small>{s.testo.split(' · ')[0]}</small><h2>{titolo(n)}</h2></span>
         <button type="button" className="icon bin-f-x" onClick={chiudi} aria-label="chiudi">✕</button>
       </div>
@@ -260,7 +271,7 @@ function FoglioPasso({ r, catena, visita, chiesti, c, scegli, apri, chiudi, azio
       <div className="bin-f-az"><button type="button" className="bin-f-apri" onClick={() => apri(n)}>{nomeApri}</button></div>
       {az && (
         <div className="bin-rapide" role="group" aria-label="Azioni">
-          <button type="button" style={{ ['--a' as string]: 'var(--imaging)' } as CSSProperties} onClick={az.sposta}><i aria-hidden="true">↪</i>Cambia da dove nasce</button>
+          <button type="button" style={{ ['--a' as string]: 'var(--imaging)' } as CSSProperties} onClick={az.sposta}><i aria-hidden="true">{n.tipo === 'terapia' ? '↪' : '🔗'}</i>{n.tipo === 'terapia' ? 'Cambia da dove nasce' : 'Collega, sposta o stacca'}</button>
           <button type="button" style={{ ['--a' as string]: 'var(--visita)' } as CSSProperties} onClick={() => (n.tipo === 'terapia' ? (chiudi(), modificaNodo(n, c)) : (chiudi(), n.tipo === 'impegno' ? c.modifica('agenda:quando', n.s.id) : n.tipo === 'evento' && c.modifica('eventi:quando', n.ev.id)))}><i aria-hidden="true">✎</i>{n.tipo === 'terapia' ? 'Modifica' : 'Quando e dove'}</button>
           {n.tipo === 'impegno' && !n.s.fatto ? <button type="button" style={{ ['--a' as string]: 'var(--esame)' } as CSSProperties} onClick={() => { chiudi(); c.nuovo(`andata:${n.s.id}`); }}><i aria-hidden="true">✓</i>Com’è andata?</button>
             : n.tipo === 'evento' ? <button type="button" style={{ ['--a' as string]: 'var(--terapia)' } as CSSProperties} onClick={() => { void chiedi('Torna da fare?', `«${n.ev.tit || 'Questo passo'}» torna da fare in agenda: la registrazione si toglie dall'archivio.`, { si: 'Sì, torna da fare' }).then((ok) => { if (ok) fai(azioni.daFare(n.ev.id)); }); }}><i aria-hidden="true">↺</i>Segna da fare</button>
@@ -273,7 +284,7 @@ function FoglioPasso({ r, catena, visita, chiesti, c, scegli, apri, chiudi, azio
   );
 }
 
-export function Binario({ p, c }: { p: Percorso; c: Comuni }) {
+export function Binario({ p, c, legami }: { p: Percorso; c: Comuni; legami?: Legame[] }) {
   const [scelto, setScelto] = useState<string | null>(null);
   /* tenendo premuto un passo: il menu delle azioni; «Sposta»: da quale passo nasce */
   const [menu, setMenu] = useState<string | null>(null);
@@ -289,7 +300,7 @@ export function Binario({ p, c }: { p: Percorso; c: Comuni }) {
   }, [scelto]);
   const radice = albero(c.d, p.radice);
   if (!passi(radice).length && !radice.figli.some((f) => f.tipo === 'terapia')) return null;
-  const { righe, corsie } = righeBinario(radice);
+  const { righe, corsie } = righeBinario(radice, legami);
   const passo = Math.min(PASSO, Math.floor(96 / Math.max(1, corsie - 1)));
   const xDi = (corsia: number) => X0 + corsia * passo;
   const larga = xDi(corsie - 1) + 18;
@@ -304,6 +315,8 @@ export function Binario({ p, c }: { p: Percorso; c: Comuni }) {
   const { visita, chiesti } = sel && eVisita(sel) ? daPortare(righe, sel, eVisita, ePasso) : { visita: null, chiesti: [] as Riga[] };
   /* la strada principale è accesa fino all'ultimo passo della catena che ci sta sopra */
   const selI = Math.max(-1, ...catena.filter((r) => r.corsia === 0).map((r) => righe.indexOf(r)));
+  /* una porta sola per cambiare prima e dopo; le medicine hanno solo la visita che le ha decise */
+  const muovi = (r: Riga) => { const n = r.n!; if (n.tipo === 'evento' || n.tipo === 'impegno') { setScelto(null); c.modifica('collega', `${n.tipo === 'evento' ? `e:${n.ev.id}` : `s:${n.s.id}`}:${p.radice.id}`); } else setSposta(r.k); };
   const apri = (n: Nodo) => {
     if (n.tipo === 'evento') c.vai('storia', n.ev.id);
     else if (n.tipo === 'impegno') c.vai('agenda', n.s.id);
@@ -329,12 +342,19 @@ export function Binario({ p, c }: { p: Percorso; c: Comuni }) {
         }
         // i rami: chi passa di qui, chi nasce qui, chi arriva qui
         righe.forEach((b, j) => {
-          if (!b.n || b.corsia <= 0 || !b.padre) return;
-          const da = righe.indexOf(b.padre);
+          if (!b.n || b.corsia <= 0) return;
+          const da = b.padre ? righe.indexOf(b.padre) : j;
           const col = b.n.tipo === 'terapia' ? 'var(--terapia)' : colTipo(b.n.tipo === 'evento' ? b.n.ev.tipo : b.n.tipo === 'impegno' ? b.n.s.tipo : '');
           const buio = sel && !dentro.has(b) ? ' bin-buio' : '';
           const cls = `bin-v${b.futuro ? ' futuro' : ''}${buio}`;
           const st = { ['--col' as string]: col } as CSSProperties;
+          /* dopo di lui il ramo va avanti fino a chi l'ha guardato, e rientra nella linea */
+          const mete = b.fino.map((x) => righe.indexOf(x)).filter((x) => x > j), ult = Math.max(-1, ...mete);
+          if (ult > 0 && i >= j && i <= ult) { const f2 = b.futuro || righe.slice(0, i + 1).some((x) => x.n === null), cl2 = `${f2 ? ' futuro' : ''}${buio}`, x1 = xDi(b.corsia);
+            if (i === j) pezzi.push(<i key={'d' + b.k} className={`bin-v${cl2}`} style={{ ...st, left: x1, top: DOT_Y, bottom: 0 }} />);
+            else { if (i < ult) pezzi.push(<i key={'d' + b.k} className={`bin-v${cl2}`} style={{ ...st, left: x1, top: 0, bottom: 0 }} />);
+              if (mete.includes(i)) pezzi.push(<i key={'r' + b.k} className={`bin-rientro${cl2}`} style={{ ...st, left: xDi(0), width: x1 - xDi(0), top: 0, height: DOT_Y }} />); } }
+          if (!b.padre) return;
           if (i === da) {
             const x0 = xDi(b.padre.corsia), x1 = xDi(b.corsia);
             if (x1 === x0) pezzi.push(<i key={'n' + b.k} className={cls} style={{ ...st, left: x1, top: DOT_Y, bottom: 0 }} />);
@@ -362,7 +382,7 @@ export function Binario({ p, c }: { p: Percorso; c: Comuni }) {
               <span className="bin-rotaia" aria-hidden="true">
                 {pezzi}
                 <span className={`bin-pallino${aperto ? ' aperto' : ''}${ilProssimo ? ' grande' : ''}`} style={{ left: xDi(r.corsia), ['--col' as string]: ilProssimo ? 'var(--terapia)' : col } as CSSProperties}>
-                  {n.tipo === 'terapia' ? '💊' : iconaNodo(n, c)}
+                  {n.tipo === 'terapia' ? (n.cure?.length ?? 1) > 1 ? '💊' : icoCura((n.cure ?? [n])[0]!.f) : iconaNodo(n, c)}
                 </span>
               </span>
               <span className="bin-t">
@@ -382,9 +402,9 @@ export function Binario({ p, c }: { p: Percorso; c: Comuni }) {
       })}
     </ol>
     {sel && !menu && !sposta && <FoglioPasso r={sel} catena={catena} visita={visita} chiesti={chiesti} c={c} scegli={setScelto} apri={apri} chiudi={() => setScelto(null)}
-      azioni={c.puoScrivere ? { menu: () => setMenu(sel.k), sposta: () => setSposta(sel.k) } : null} />}
+      azioni={c.puoScrivere ? { menu: () => setMenu(sel.k), sposta: () => muovi(sel) } : null} />}
     {menuR?.n && <MenuAzioni n={menuR.n} c={c} chiudi={() => setMenu(null)} apri={() => { setMenu(null); apri(menuR.n!); }}
-      sposta={() => { setMenu(null); setSposta(menuR.k); }} />}
+      sposta={() => { setMenu(null); muovi(menuR); }} />}
     {spostaR?.n && <Sposta r={spostaR} p={p} c={c} chiudi={() => setSposta(null)} />}
     </>
   );
@@ -410,7 +430,7 @@ function MenuAzioni({ n, c, chiudi, apri, sposta }: { n: Nodo; c: Comuni; chiudi
   const x = percorsoApi(n);
   const fai = (p: Promise<unknown>) => { chiudi(); void c.esegui(p); };
   const voci: { ico: string; t: string; s?: string; f: () => void; rosso?: boolean }[] = [
-    { ico: '↪', t: 'Da dove nasce', s: 'spostalo sotto un altro passo, anche di più percorsi', f: sposta },
+    n.tipo === 'terapia' ? { ico: '↪', t: 'Da dove nasce', s: 'la visita che l’ha decisa', f: sposta } : { ico: '🔗', t: 'Collega, sposta o stacca', s: 'cosa c’è prima e cosa c’è dopo, anche in altri percorsi', f: sposta },
     { ico: '✎', t: 'Modifica tutto', s: 'rivedi ogni risposta, una per una', f: () => { chiudi(); modificaNodo(n, c); } },
     ...(n.tipo === 'impegno' && !n.s.fatto ? [{ ico: '✓', t: 'Segna fatto', s: 'oggi', f: () => fai(azioni.fatto(n.s.id)) }] : []),
     ...(n.tipo === 'evento' ? [{ ico: '↩', t: n.ev.tipo === 'visita' ? 'Non è stata fatta' : 'Non è stato fatto', s: 'torna da fare, in agenda',

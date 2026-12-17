@@ -7,6 +7,8 @@
  * cosa già salvata resta nel modulo generico.
  * Regola 5: si scrive ciò che è stampato o detto (priorità della ricetta compresa), nessun giudizio.
  */
+import { CureUsate } from './CureUsate';
+import { chiudi as chiudiUsate, nomiUsate, usateVuote, type Usate } from './usate';
 import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { z } from 'zod';
 import { NOMI_MODALITA, giorniPriorita, type Priorita, type VoceCartellina } from '@quadro/shared';
@@ -48,7 +50,7 @@ type S = {
   /* lo stesso medico ha già un percorso: lo si continua ('' = sì, proposto) o no; il controllo nuovo sostituisce quello in agenda? */
   percorso: string; sostituisce: string;
   /* secondo blocco: promemoria (cosa, medicina, documento), sintomo (durata, cosa è stato fatto), risposte alle domande aperte */
-  ricorda: string; farmaco: string; documento: string; durata: string; fatto: string[]; farmacoPreso: string; link: string; risposte: Record<string, string>;
+  ricorda: string; farmaco: string; documento: string; durata: string; fatto: string[]; usate: Usate; rimedio: string; link: string; risposte: Record<string, string>;
   /* 16/12/2026: un passo in mezzo alla linea: chi ha chiesto ciò che veniva dopo */
   poi: Record<string, string>;
 };
@@ -57,7 +59,7 @@ const VUOTO: S = {
   dove: '', indirizzo: '', telefono: '', canale: '', codice: '', medico: '', accompagna: '',
   cartellina: [], portaOgg: [], prep: [], prepAltro: '', domande: '', aperte: [], origine: '', anche: [], aspetta: [], note: '', modalita: '',
   programmati: [], giorno: '', dataF: '', oraF: '', testo: '', nonAncora: false, decisioni: [], mesi: '', appunti: '', diagnosi: [], sc: { scopo: '', segue: [], nome: '', certezza: '', area: '', motivo: '', disturbo: '' }, esameTit: '', esameEntro: '', visitaTit: '', visitaEntro: '', percorso: '', sostituisce: '',
-  ricorda: '', farmaco: '', documento: '', durata: '', fatto: [], farmacoPreso: '', link: '', risposte: {}, poi: {},
+  ricorda: '', farmaco: '', documento: '', durata: '', fatto: [], usate: usateVuote(), rimedio: '', link: '', risposte: {}, poi: {},
 };
 
 const piu = (giorni: number, da = oggiIso()) => { const t = new Date(`${da}T12:00:00`); t.setDate(t.getDate() + giorni); return t.toISOString().slice(0, 10); };
@@ -448,14 +450,12 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
   const DURATA: Opz[] = [{ k: 'Meno di un’ora', t: 'Meno di un’ora' }, { k: 'Qualche ora', t: 'Qualche ora' }, { k: 'Tutto il giorno', t: 'Tutto il giorno' }, { k: 'Più giorni', t: 'Più giorni' }, { k: 'È ancora in corso', t: 'È ancora in corso' }];
   P.durata = { k: 'durata', w: 'Quanto è durato', ico: 'quando', domanda: 'Quanto è durato?', vuoto: 'Se lo sai', se: true,
     val: s.durata || null, corpo: <Scelte nome="Durata" val={s.durata} scegli={(k) => metti({ durata: s.durata === k ? '' : k })} opz={DURATA} /> };
-  const alBisogno = inCorso.filter((f) => !f.orari.length);
   P.fattoN = { k: 'fattoN', w: 'Cosa è stato fatto', ico: 'serve', domanda: 'Cosa è stato fatto?', vuoto: 'Una medicina, il medico…', se: true,
-    val: s.fatto.map((k) => (k === 'medicina' && s.farmacoPreso ? d.farmaci.find((f) => f.id === s.farmacoPreso)?.nome ?? nomeNuovo(s.farmacoPreso) : ({ medicina: 'Una medicina', medico: 'Sentito il medico', niente: 'Niente' } as Record<string, string>)[k])).filter(Boolean).join(' · ') || null,
+    val: s.fatto.map((k) => (k === 'medicina' ? nomiUsate(s.usate, d.farmaci).join(', ') || 'Una medicina' : k === 'rimedio' ? s.rimedio.trim() || 'Un rimedio' : ({ medico: 'Sentito il medico', niente: 'Niente' } as Record<string, string>)[k])).filter(Boolean).join(' · ') || null,
     corpo: <><Scelte multi nome="Cosa è stato fatto" val={s.fatto} scegli={(k) => metti({ fatto: k === 'niente' ? ['niente'] : tog(s.fatto.filter((x) => x !== 'niente'), k) })}
-      opz={[{ k: 'medicina', t: 'Preso una medicina', s: 'si segna anche la dose' }, { k: 'medico', t: 'Sentito il medico', s: 'dopo il salvataggio lo registri' }, { k: 'niente', t: 'Niente' }]} />
-      {s.fatto.includes('medicina') && <Scelte nome="Quale medicina" val={s.farmacoPreso} scegli={(k) => metti({ farmacoPreso: s.farmacoPreso === k ? '' : k })}
-        nuovo={{ eti: 'Un’altra medicina', ph: 'per esempio Tachipirina 1000', nota: 'nuova: entra nelle cure come «al bisogno»' }}
-        opz={[...alBisogno, ...inCorso.filter((f) => f.orari.length)].map((f) => ({ k: f.id, t: f.nome, s: f.orari.length ? `una dose in più · di solito ${f.freq || f.orari.join(', ')}` : f.freq || (f.modo === 'bisogno' ? 'al bisogno' : 'senza orario scritto') }))} />}
+      opz={[{ k: 'medicina', t: 'Una medicina o una medicazione', s: 'compresse, gocce, pomata, garza, cerotto…' }, { k: 'rimedio', t: 'Un rimedio senza medicine', s: 'ghiaccio, impacco, riposo, massaggio', ico: '🧊' }, { k: 'medico', t: 'Sentito il medico', s: 'dopo il salvataggio lo registri' }, { k: 'niente', t: 'Niente' }]} />
+      {s.fatto.includes('medicina') && <CureUsate farmaci={d.farmaci} val={s.usate} metti={(usate) => metti({ usate })} />}
+      {s.fatto.includes('rimedio') && <Testo eti="Quale rimedio" val={s.rimedio} metti={(x) => metti({ rimedio: x })} ph="per esempio ghiaccio per 10 minuti" />}
       <Testo lungo eti="Con parole tue" val={s.testo} metti={(x) => metti({ testo: x })} ph="cosa è successo, come è andata" /></> };
   P.diagnosiN = { k: 'diagnosiN', w: 'Di quale diagnosi', ico: 'chi', domanda: 'Di quale diagnosi?', vuoto: 'Se lo sai', se: true,
     val: s.diagnosi.length ? attive.find((p) => p.id === s.diagnosi[0])?.nome ?? nomeNuovo(s.diagnosi[0]!) : null,
@@ -533,7 +533,10 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
       const crea = async (cosa: string, corpo: Record<string, unknown>) => (await chiama(Id, `/api/persone/${personaId}/${cosa}`, post(corpo))).id;
       const risolto: Partial<typeof st> = {};
       if (nomeNuovo(st.medico)) { risolto.medico = await crea('medici', { nome: nomeNuovo(st.medico) }); metti({ medico: risolto.medico }); }
-      if (nomeNuovo(st.farmacoPreso)) { risolto.farmacoPreso = await crea('farmaci', { nome: nomeNuovo(st.farmacoPreso), dal: dataFatto || oggi, orari: [] }); metti({ farmacoPreso: risolto.farmacoPreso }); }
+      /* le cose usate che non c'erano entrano nelle cure, al bisogno, ognuna con ciò che è (pomata, medicazione…) */
+      if (genere === 'nota' && st.fatto.includes('medicina')) { const tutte = chiudiUsate(st.usate, d.farmaci), u: Usate = { ...tutte, gia: [...tutte.gia] };
+        for (const n of tutte.nuove) { const id = await crea('farmaci', { nome: n.nome, unita: n.unita, modo: 'bisogno', dal: dataFatto || oggi, orari: [] }); u.gia.push(id); u.nomi = { ...u.nomi, [id]: n.nome }; u.nuove = u.nuove.filter((x) => x !== n); metti({ usate: { ...u, gia: [...u.gia] } }); }
+        risolto.usate = u; }
       if (nomeNuovo(st.farmaco)) { risolto.farmaco = await crea('farmaci', { nome: nomeNuovo(st.farmaco), dal: oggi }); metti({ farmaco: risolto.farmaco }); }
       if (st.diagnosi.some((k) => nomeNuovo(k))) {
         const ids: string[] = [];
@@ -542,7 +545,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
         for (const k of st.diagnosi) { ids.push(nomeNuovo(k) ? await crea('condizioni', { nome: nomeNuovo(k), area: prima, dal: dataFatto || '' }) : k); metti({ diagnosi: [...ids, ...st.diagnosi.slice(ids.length)] }); }
         risolto.diagnosi = ids;
       }
-      const s = { ...st, ...risolto };
+      const s = { ...st, ...risolto }, usati = nomiUsate(risolto.usate ?? st.usate, d.farmaci);
       /* aspetta solo cose ancora da fare: nasce da chi le ha chieste */
       const daAspetta = d.agenda.find((a) => s.aspetta.includes(a.id) && a.origine_id)?.origine_id ?? null;
       const daEv = s.origine || daAspetta, origineEv = daEv ? d.eventi.find((e) => e.id === daEv) : null;
@@ -569,7 +572,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
           tipo: s.tipo, data: dataFatto, data_precisa: s.giorno === 'mese' ? 'mese' : 'giorno', ora: s.giorno === 'mese' ? '' : s.oraF, tit: s.tit.trim(), dove: s.dove.trim(), medico_id: s.medico || null,
           /* 0042: si chiedevano anche per una cosa già fatta, ma non si salvavano */
           accompagna: s.accompagna.trim(), canale: s.canale, indirizzo: s.indirizzo.trim(), telefono: s.telefono.trim(), codice: s.codice.trim(),
-          testo: [genere === 'nota' && s.durata ? `Durata: ${s.durata.toLowerCase()}.` : '', s.testo.trim(), genere === 'imaging' && s.link.trim() ? `Immagini: ${s.link.trim()}` : ''].filter(Boolean).join('\n'),
+          testo: [genere === 'nota' && s.durata ? `Durata: ${s.durata.toLowerCase()}.` : '', genere === 'nota' && s.fatto.includes('medicina') && usati.length ? `Usato: ${usati.join(', ')}.` : '', genere === 'nota' && s.fatto.includes('rimedio') && s.rimedio.trim() ? `Rimedio: ${s.rimedio.trim().replace(/\.$/, '')}.` : '', s.testo.trim(), genere === 'imaging' && s.link.trim() ? `Immagini: ${s.link.trim()}` : ''].filter(Boolean).join('\n'),
           modalita: genere === 'visita' ? 'presenza' : genere === 'sentito' ? s.modalita || modoDalTitolo(s.tit) : '', aree: aree.length ? aree : passoDopo?.aree.length ? passoDopo.aree : s.diagnosi[0] && genere === 'nota' ? [attive.find((p) => p.id === s.diagnosi[0])?.area ?? ''].filter(Boolean) : [],
           origine_id: prog[0]?.origine_id ?? (s.origine || null) ?? dopoPasso, ...(s.origine && s.anche.length ? { anche_da: s.anche } : {}),
           ...(ordine.includes('scopo') ? campiScopo(s.sc) : {}),
@@ -597,7 +600,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
         if (s.decisioni.includes('diagnosi')) coda.push({ cosa: `condizioni:da:${id}`, id: null });
         if (s.decisioni.includes('cure')) coda.push({ cosa: 'prescrizioni', id });
         for (const [f, r] of Object.entries(s.risposte)) if (r && r !== 'no') await azioni.curaPer(f, r);
-        if (genere === 'nota' && s.fatto.includes('medicina') && s.farmacoPreso) { const quando = await una('quando', async () => `bisogno${Date.now()}`); await una('presa', () => azioni.presa(s.farmacoPreso, dataFatto, quando)); }
+        if (genere === 'nota' && s.fatto.includes('medicina')) { const quando = await una('quando', async () => `bisogno${Date.now()}`); for (const f of s.usate.gia) await una(`presa:${f}`, () => azioni.presaMuta(f, dataFatto, quando)); }
         if (genere === 'nota' && s.fatto.includes('medico')) coda.push({ cosa: 'sentito', id: null });
       }
       if (coda.length && ricarica) { await ricarica(); cambia({ ...coda[0]!, dopo: [...coda.slice(1), ...(richiesta.dopo ?? [])] }); return; }

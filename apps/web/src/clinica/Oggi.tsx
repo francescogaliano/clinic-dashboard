@@ -18,7 +18,7 @@ import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from
 import type { Farmaco, Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto, gg, oggiIso, delEv, ilEv } from './comuni';
 import { azioni } from './dati';
-import { autonomia, comeIl, comeSiPrende, doseAllOra, doseIl, previsteIl, residuo } from './scorte';
+import { autonomia, comeIl, comeSiPrende, doseAllOra, doseIl, previsteIl, residuo, icoCura } from './scorte';
 import { titoloDoc } from './Documenti';
 import { ORIZZONTE, inFila, type Cosa, type Stato } from './oggi';
 import type { Comuni } from './Quadro';
@@ -163,7 +163,7 @@ function QuadroInCima({ d, aree, vai }: Props) {
 function aspetto(x: Cosa, c: Comuni): { ico: string; tipo: string; tit: string; eti: string } {
   if (x.tipo === 'dose') {
     const f = c.d.farmaci.find((y) => y.id === x.farmaco);
-    return { ico: f?.aree[0] ? c.aree.icona(f.aree[0]) : '💊', tipo: 'terapia', tit: f?.nome ?? 'Medicina', eti: 'medicina' };
+    return { ico: f?.aree[0] ? c.aree.icona(f.aree[0]) : f ? icoCura(f) : '💊', tipo: 'terapia', tit: f?.nome ?? 'Medicina', eti: 'medicina' };
   }
   const s = c.d.agenda.find((y) => y.id === x.id);
   const area = s?.aree[0];

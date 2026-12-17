@@ -105,12 +105,13 @@ export const UNITA: { k: string; uno: string; t: string; s?: string; ico: string
   { k: 'ml', uno: 'ml', t: 'Millilitri (ml)', s: 'sciroppi, soluzioni', ico: '🧪', gruppo: 'Liquidi', passo: 0.5 },
   { k: 'flaconcini', uno: 'flaconcino', t: 'Flaconcini', s: 'monodose, da bere', ico: '🧴', gruppo: 'Liquidi', passo: 1 },
   { k: 'misurini', uno: 'misurino', t: 'Misurini o cucchiaini', s: 'come dice il foglietto', ico: '🥄', gruppo: 'Liquidi', passo: 0.5 },
+  { k: 'applicazioni', uno: 'applicazione', t: 'Pomate, creme e gel', s: 'si conta ogni volta che si mette', ico: '🧴', gruppo: 'Sulla pelle', passo: 1 },
+  { k: 'medicazioni', uno: 'medicazione', t: 'Medicazioni', s: 'garze, bende, disinfettante', ico: '🩹', gruppo: 'Sulla pelle', passo: 1 },
+  { k: 'cerotti', uno: 'cerotto', t: 'Cerotti', s: 'con la medicina dentro', ico: '🩹', gruppo: 'Sulla pelle', passo: 1 },
   { k: 'unità', uno: 'unità', t: 'Unità', s: 'per esempio l’insulina', ico: '💉', gruppo: 'Iniezioni', passo: 1 },
   { k: 'fiale', uno: 'fiala', t: 'Fiale o siringhe', ico: '💉', gruppo: 'Iniezioni', passo: 1 },
   { k: 'spruzzi', uno: 'spruzzo', t: 'Spruzzi o inalazioni', s: 'spray e inalatori', ico: '🌬️', gruppo: 'Altro', passo: 1 },
-  { k: 'cerotti', uno: 'cerotto', t: 'Cerotti', ico: '🩹', gruppo: 'Altro', passo: 1 },
   { k: 'supposte', uno: 'supposta', t: 'Supposte', ico: '💊', gruppo: 'Altro', passo: 1 },
-  { k: 'applicazioni', uno: 'applicazione', t: 'Applicazioni', s: 'creme e pomate', ico: '🧴', gruppo: 'Altro', passo: 1 },
 ];
 /** L'unità di una medicina fra quelle note (anche scritta al singolare o con le maiuscole). */
 export const unitaNota = (u: string) => { const x = u.trim().toLowerCase(); return UNITA.find((y) => y.k === x || y.uno === x || (x === 'compressa' && y.k === 'compresse')); };
@@ -118,10 +119,16 @@ export const unitaNota = (u: string) => { const x = u.trim().toLowerCase(); retu
 export function unitaDalNome(t: string): string | undefined {
   const x = t.toLowerCase();
   const p: [RegExp, string][] = [[/gocc/, 'gocce'], [/compress|cpr\b/, 'compresse'], [/capsul|cps\b/, 'capsule'], [/bustin|granulato|polvere/, 'bustine'],
-    [/sciropp|sospensione orale|soluzione orale/, 'ml'], [/flacon/, 'flaconcini'], [/iniett|fial|siring|penna/, 'fiale'], [/spray|inalat|aerosol/, 'spruzzi'], [/cerott/, 'cerotti'],
-    [/supposte/, 'supposte'], [/crema|pomata|gel\b|unguento/, 'applicazioni']];
+    [/sciropp|sospensione orale|soluzione orale/, 'ml'], [/flacon/, 'flaconcini'], [/iniett|iniezion|fial|siring|penna/, 'fiale'], [/spray|inalat|aerosol/, 'spruzzi'], [/cerott/, 'cerotti'],
+    [/supposte/, 'supposte'], [/garz|bend[ae]|medicazion|disinfett|acqua ossigenata|betadine|connettivina garze/, 'medicazioni'], [/crema|pomata|\bgel\b|unguento|lozione|emulgel/, 'applicazioni'], [/collirio/, 'gocce']];
   return p.find(([r]) => r.test(x))?.[1];
 }
+/** Che cos'è una cura: dall'unità scritta, altrimenti dal nome e dalla dose. «Medicina» vale anche per pomate, cerotti e medicazioni. */
+export const unitaDi = (f: { nome: string; unita: string; dose?: string }) => unitaNota(f.unita) ?? unitaNota(unitaDalNome(`${f.unita} ${f.dose ?? ''}`) ?? '') ?? unitaNota(unitaDalNome(f.nome) ?? '');
+export const icoCura = (f: { nome: string; unita: string; dose?: string }) => unitaDi(f)?.ico ?? '💊';
+/** Da prendere, sulla pelle, iniezioni, da respirare: l'ordine in cui si cercano in un elenco. */
+export const FAMIGLIE = ['Da prendere', 'Sulla pelle', 'Iniezioni', 'Altro'];
+export const famigliaCura = (f: { nome: string; unita: string; dose?: string }) => { const g = unitaDi(f)?.gruppo; return g === 'Sulla pelle' || g === 'Iniezioni' || g === 'Altro' ? g : 'Da prendere'; };
 /** 0,25 → ¼, 1,5 → 1½ (nell'unità della medicina) */
 export const numero = (q: number) => { const i = Math.floor(q), r = Math.round((q - i) * 100) / 100;
   const fr = ({ 0.25: '¼', 0.5: '½', 0.75: '¾' } as Record<number, string>)[r];

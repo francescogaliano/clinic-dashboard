@@ -19,7 +19,7 @@ import { nomeDi, percorsi } from './Percorsi';
 import { Barra, Cerca, Frase, Lista, Linea, Riga, ScegliMese, Sezione, Testata, type Fermata, type Opz } from './PezziVisita';
 import { percorsoPer, vociCose } from './cose';
 import { cerca, type Prestazione } from './prestazioni';
-import { comeSiPrende } from './scorte';
+import { comeSiPrende, icoCura } from './scorte';
 import { aggancio, bozzaVuota, candidatiAgenda, controlloIncompleto, corpoVisita, dataDi, dataOrdine, domandeDi, nomeControllo, NOMI_PASSI, passiDi, passiDopo, piuMesi, quanteNascono, risposto, titoloDi, voceIncompleta,
   type Bozza, type Contesto, type Controllo, type Decisione, type Genere, type Gruppo, type PassoK, type Voce } from './racconto';
 
@@ -310,7 +310,7 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
     piede: m ? <button type="button" className="pv-basta" onClick={() => { metti({ medicine: b.medicine.filter((y) => y.k !== m.k) }); setSotto(null); }}>Togli questa medicina</button> : <div className="pv-sotto"><button type="button" onClick={() => setSotto(null)}>‹ torna alle cose decise</button></div> });
   }
   if (sotto?.k === 'cambio') return cornice({ ico: '🔁', tit: 'Quale medicina cambia?', sub: 'fra quelle che prende', corpo: <Lista nome="Quale medicina" val="" scegli={(k) => setSotto({ k: 'cambia', id: k })}
-    opz={attive.filter((f) => !b.cambi.some((x) => x.farmaco_id === f.id)).map((f) => ({ k: f.id, t: f.nome, s: comeSiPrende(f, d.farmaci), ico: '💊' }))} />, piede: <div className="pv-sotto"><button type="button" onClick={() => setSotto(null)}>‹ torna alle cose decise</button></div> });
+    opz={attive.filter((f) => !b.cambi.some((x) => x.farmaco_id === f.id)).map((f) => ({ k: f.id, t: f.nome, s: comeSiPrende(f, d.farmaci), ico: icoCura(f) }))} />, piede: <div className="pv-sotto"><button type="button" onClick={() => setSotto(null)}>‹ torna alle cose decise</button></div> });
   if (sotto?.k === 'cambia') {
     const f = d.farmaci.find((x) => x.id === sotto.id)!, gia0 = b.cambi.find((x) => x.farmaco_id === f.id);
     return cornice({ ico: '🔁', tit: f.nome, sub: 'cambia da questa visita', corpo: <>
@@ -321,7 +321,7 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
   }
   if (sotto?.k === 'smesse') return cornice({ ico: '⏸', tit: 'Quali medicine smette?', sub: 'anche più di una', corpo: <>
     <Lista nome="Medicine da smettere" multi val={b.smesse.map((x) => x.farmaco_id)} scegli={(k) => metti({ smesse: b.smesse.some((x) => x.farmaco_id === k) ? b.smesse.filter((x) => x.farmaco_id !== k) : [...b.smesse, { farmaco_id: k, data: b.quandoK === 'mese' ? '' : giorno, motivo: '' }] })}
-      opz={attive.map((f) => ({ k: f.id, t: f.nome, s: comeSiPrende(f, d.farmaci), ico: '💊' }))} />
+      opz={attive.map((f) => ({ k: f.id, t: f.nome, s: comeSiPrende(f, d.farmaci), ico: icoCura(f) }))} />
     {b.smesse.map((x) => <Sezione key={x.farmaco_id} eti={d.farmaci.find((f) => f.id === x.farmaco_id)?.nome ?? ''}><div className="pv-dentro">
       <Testo eti="Da quando" tipo="date" val={x.data} metti={(v) => metti({ smesse: b.smesse.map((y) => (y === x ? { ...y, data: v } : y)) })} />
       <Testo eti="Perché · se l’ha detto" val={x.motivo} metti={(v) => metti({ smesse: b.smesse.map((y) => (y === x ? { ...y, motivo: v } : y)) })} ph="con le parole del medico" /></div></Sezione>)}</>, piede: fatto() });

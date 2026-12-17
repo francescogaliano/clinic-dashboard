@@ -146,6 +146,8 @@ async function legami(l: Pezzo[], tit: string) {
 
 export const azioni = {
   ...base,
+  /** una dose segnata insieme ad altro (un sintomo): senza un «Annulla» suo, che toglierebbe solo quella */
+  presaMuta: base.presa,
   legami,
   fatto: conAnnulla(base.fatto, (id) => [`Segnato fatto «${nome('agenda', id)}»`, `agenda/${id}`, async () => {
     const ev = (datiOra()?.agenda.find((x) => x.id === id))?.evento_id;

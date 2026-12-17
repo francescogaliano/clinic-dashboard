@@ -27,7 +27,7 @@ export function Aggiungi({ richiesta, chiudi, cambia, passaA }: Props) {
   const primo: Opz[] = [
     { k: 'fatto', t: 'È già successo', s: giorno && giorno > oggi ? 'oggi o prima: questa data non vale' : 'visita, esame, ricovero, un sintomo…', ico: '✅' },
     { k: 'dafare', t: 'C’è da fare', s: giorno && giorno < oggi ? 'da oggi in poi: questa data non vale' : 'prenotato o da prenotare, un promemoria…', ico: '📅' },
-    { k: 'farmaci', t: 'Una medicina', s: giorno ? `che comincia ${quando}` : 'come si prende, da quando, la scorta', ico: '💊' },
+    { k: 'farmaci', t: 'Una medicina o una medicazione', s: giorno ? `che comincia ${quando}` : 'compresse, gocce, pomate, cerotti, garze: come, da quando', ico: '💊' },
     { k: 'scheda', t: 'Qualcosa per la sua scheda', s: 'un documento, un valore, un medico, una diagnosi…', ico: '🗂️' }];
   return (
     <div className="pv">

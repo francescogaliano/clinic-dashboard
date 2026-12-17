@@ -17,7 +17,7 @@ import { FoglioNasceDa } from './Origini';
 import { percorsi, percorsoDi } from './Percorsi';
 import { Cerca, Lista, Riga, Sezione, type Opz } from './PezziVisita';
 import { piuMesi } from './racconto';
-import { comeSiPrende, doseIl } from './scorte';
+import { comeSiPrende, doseIl, icoCura } from './scorte';
 import { servePer } from './rami';
 const tog = (a: string[], k: string) => (a.includes(k) ? a.filter((x) => x !== k) : [...a, k]);
 
@@ -192,7 +192,7 @@ export function CambiaMedicina({ richiesta, d, chiudi, salvato, uscita, ricarica
     if (v.prende === 'si' && f.sospeso) await una('ripresa', () => chiama(z.unknown(), `/api/farmaci/${f.id}/riprendi`, post()));
     await salvato();
   }
-  return <APassi ico="💊" col="var(--terapia)" tit={f.nome} sub={unisci(doseIl(f, oggi).dose, comeSiPrende(f, d.farmaci))} passi={passi} cambia da={richiesta.cosa.split(':')[1]} sporco={diverso(v, prima)} salva={salva} chiudi={chiudi} uscita={uscita}
+  return <APassi ico={icoCura(f)} col="var(--terapia)" tit={f.nome} sub={unisci(doseIl(f, oggi).dose, comeSiPrende(f, d.farmaci))} passi={passi} cambia da={richiesta.cosa.split(':')[1]} sporco={diverso(v, prima)} salva={salva} chiudi={chiudi} uscita={uscita}
     fondo={<Sezione eti="Se è sbagliata"><Riga ico="🗑️" t="Eliminala" s="solo se è stata inserita per errore; se ha smesso, usa «La prende ancora?»" apri={() => void chiedi(`Eliminare «${f.nome}»?`, 'Si toglie anche la storia delle dosi. La trovi per 30 giorni nel cestino.', { si: 'Elimina', rosso: true }).then(async (ok) => { if (ok) { await azioni.elimina('farmaci', f.id); await salvato(); } })} /></Sezione>} />;
 }
 

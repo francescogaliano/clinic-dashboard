@@ -12,6 +12,7 @@
  *   → dettagli chiusi: modifiche a pezzi, ognuna con i suoi controlli; il modulo intero solo come link.
  * Regola 5: i valori si mostrano come stampati, senza colori o giudizi; l'intervallo è quello del referto.
  */
+import { icoCura } from './scorte';
 import { eEsame, guardatoDa } from './legami';
 import { testoElimina } from './elimina';
 import { mancaDaScrivere, nonServe, nonMancaPiu, restaDaCompletare } from './DaScrivere';
@@ -218,7 +219,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
       {puoScrivere && !visita && segnato && <button type="button" className="tf-link im-nonfatta" onClick={() => setFoglio('esito')}>📄 Esito segnato «{segnato.stato === 'non_arriva' ? 'non arriverà' : 'arrivato, niente da caricare'}» · cambia</button>}
 
       {/* 16/12/2026 (canvas NE1): il percorso a vista, sopra; poi cosa manca, compatto */}
-      <DoveSta perc={perc ? { nome: nomeDi(perc, d), apri: () => vai('percorso', perc.radice.id) } : null} prima={nasceDa.map((x) => nodoEvento(x, c))}
+      <DoveSta perc={perc ? { nome: nomeDi(perc, d), apri: () => vai('percorso', perc.radice.id) } : null} prima={[...nasceDa].sort((a, b) => a.data.localeCompare(b.data)).map((x) => nodoEvento(x, c))}
         qui={{ t: e.tit || t.eti, s: cortoEv(e), ico: misura(e) ? '📊' : t.icona, col: t.colore }} vuoto={semplice ? 'non è legata a nessun altro passo' : 'è l’inizio del percorso'}
         dopo={[...n.prescritti.map((x) => nodoImpegno(x, c)), ...n.figli.map((x) => nodoEvento(x, c)), ...n.terapie.map((f) => nodoCura(f, c))]} cambia={puoScrivere ? () => modifica('collega', `e:${e.id}`) : null} etiCambia={'collega, sposta o stacca'} />
       <CosaManca voci={manca} />
@@ -270,7 +271,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
               dopo={x.non_si_fa ? <span className="ml-chip">non si farà</span> : <span className={`ml-chip ${x.data && gg(x.data) < 0 ? 'tardi' : 'attesa'}`}>da fare</span>} onClick={() => vai('agenda', x.id)} />),
             ...n.figli.map((x) => <Riga key={x.id} ico={TIPI_EVENTO[x.tipo]?.icona ?? '•'} tit={x.tit || TIPI_EVENTO[x.tipo]?.eti} sotto={`${TIPI_EVENTO[x.tipo]?.eti ?? ''} · fatto ${cortoEv(x)}`}
               dopo={<span className="ml-chip ok">fatto</span>} onClick={() => vai('storia', x.id)} />),
-            ...n.terapie.map((f) => <Riga key={f.id} ico="💊" tit={f.nome} sotto={[f.dose, f.freq].filter(Boolean).join(' · ') || 'terapia'}
+            ...n.terapie.map((f) => <Riga key={f.id} ico={icoCura(f)} tit={f.nome} sotto={[f.dose, f.freq].filter(Boolean).join(' · ') || 'terapia'}
               dopo={<span className={`ml-chip ${f.sospeso ? '' : 'ok'}`}>{f.sospeso ? 'sospesa' : 'in corso'}</span>} onClick={() => vai('farmaco', f.id)} />),
             ...n.condizioni.map((x) => <Riga key={x.id} ico="⚕" tit={x.nome} sotto="diagnosi indicata qui · nel quadro clinico" onClick={() => vai('condizione', x.id)} />),
           ]} />

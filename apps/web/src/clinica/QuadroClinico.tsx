@@ -7,6 +7,7 @@
  * da seguire di una condizione lo sceglie l'utente (0023); se non l'ha scelto si mostra l'ultimo
  * referto dell'area.
  */
+import { icoCura } from './scorte';
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Condizione, Evento, Farmaco } from '@quadro/shared';
 import { TIPI_EVENTO, corto, oggiIso, cortoEv } from './comuni';
@@ -171,7 +172,7 @@ function Scheda({ p, c }: { p: Condizione; c: Comuni }) {
         <span className="qc-sc-corpo">
           <span className="qc-sc-sx">
             <small className="qc-lab">Si cura con</small>
-            {x.cure.length ? <span className="qc-chips">{x.cure.map((f) => <span key={f.id} className="qc-chip"><i aria-hidden="true">💊</i>{f.nome}</span>)}</span>
+            {x.cure.length ? <span className="qc-chips">{x.cure.map((f) => <span key={f.id} className="qc-chip"><i aria-hidden="true">{icoCura(f)}</i>{f.nome}</span>)}</span>
               : <span className="qc-vuoto">{x.propCure.length ? 'da confermare' : 'nessuna cura collegata'}</span>}
             {p.note && <span className="qc-nota-m">«{p.note}»</span>}
           </span>
@@ -266,13 +267,13 @@ export function CondizionePagina({ p, c }: { p: Condizione; c: Comuni }) {
         vuoto={x.propCure.length ? undefined : 'Nessuna cura collegata a questa diagnosi.'}
         voci={x.cure.map((f) => (
           <button key={f.id} type="button" className="qc-riga" onClick={() => vai('farmaco', f.id)}>
-            <i className="qc-pal-m" aria-hidden="true" style={{ borderColor: 'var(--terapia)' }}>💊</i>
+            <i className="qc-pal-m" aria-hidden="true" style={{ borderColor: 'var(--terapia)' }}>{icoCura(f)}</i>
             <span><b>{[f.nome, f.dose].filter(Boolean).join(' ')}</b><small>{[f.freq, f.dal && `dal ${corto(f.dal)}`].filter(Boolean).join(' · ')}</small></span>
             <span aria-hidden="true">›</span>
           </button>))}
         dopo={<>
           <InFila titolo={`Cure da confermare per «${p.nome}»`} voci={x.propCure.map(({ f, perche }) => (
-            <Proposta key={f.id} ico="💊" col="var(--terapia)" tit={`${f.nome} è per ${p.nome.toLowerCase()}?`}
+            <Proposta key={f.id} ico={icoCura(f)} col="var(--terapia)" tit={`${f.nome} è per ${p.nome.toLowerCase()}?`}
               perche={perche} puo={puoScrivere}
               si={() => esegui(azioni.curaPer(f.id, p.id))} no={() => esegui(azioni.scarta(p.id, f.id))}
               nonSo={() => esegui(azioni.curaPer(f.id, null, true))} />))} />

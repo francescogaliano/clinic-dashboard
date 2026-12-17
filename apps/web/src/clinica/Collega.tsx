@@ -3,18 +3,20 @@
  * controlla. Da una parte e dall'altra possono starci più passi, di più percorsi, e quello che c'è già è già scelto. In cima resta sempre lo
  * stesso schema, prima · questo · dopo, che cambia a ogni tocco; sotto si sceglie sulla linea vera dei percorsi, o dall'elenco con i nomi.
  */
-import { useMemo, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { messaggio } from '../api';
+import type { Evento } from '@quadro/shared';
+import { esitoAtteso } from './Esito';
 import { DisegnoLegami, passiDi } from './Cammino';
 import { cortoEv, corto, TIPI_EVENTO } from './comuni';
 import { azioni } from './dati';
-import { applica, dopoDi, eEsame, eTappa, pezzi, primaDi, type Cosa, type Filo } from './legami';
+import { applica, chiGuarda, dopoDi, eEsame, eTappa, pezzi, primaDi, type Cosa, type Filo } from './legami';
 import type { Props } from './Modulo';
 import { discendenti } from './Origini';
 import { coloreDi, iconaDi, nomeDi, percorsi, type Percorso } from './Percorsi';
 import { Barra, Cerca, Lista, Testata } from './PezziVisita';
 import type { Comuni } from './Quadro';
-import { usePasso } from './ritorno';
+import { ContestoRitorno, usePasso } from './ritorno';
 
 type Modo = 'collega' | 'sposta' | 'stacca';
 type Lato = 'prima' | 'dopo';
@@ -23,16 +25,16 @@ const tog = (l: string[], k: string) => (l.includes(k) ? l.filter((x) => x !== k
 const uguali = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 const NOMI: Record<Passo, string> = { cosa: 'Cosa vuoi fare', prima: 'Prima', dopo: 'Dopo', controlla: 'Controlla' };
 
-/** `id` = «e:ID» un passo già fatto, «s:ID» una cosa da fare; dopo un altro «:» il percorso da cui si arriva. */
-export function Collega({ richiesta, d, aree, chiudi, salvato }: Props) {
+/** `id` = «e:ID» un passo già fatto, «s:ID» una cosa da fare; poi il percorso da cui si arriva. Niente è salvato finché non si conferma. */
+export function Collega({ richiesta, d, aree, chiudi, salvato, uscita }: Props) {
   const [gen, id, da] = (richiesta.id ?? '').split(':') as [string, string, string | undefined];
   const x: Cosa | undefined = gen === 'e' ? d.eventi.find((y) => y.id === id) : d.agenda.find((y) => y.id === id), futuro = gen === 's';
   const prima0 = useMemo(() => (x ? primaDi(d, x) : []), [d, x]), dopo0 = useMemo(() => (x ? dopoDi(d, x.id) : []), [d, x]);
   const solo = !prima0.length && !dopo0.length;
   const [modo, setModo] = useState<Modo | null>(solo ? 'sposta' : null), [vai, setPasso] = useState<Passo>(solo ? 'prima' : 'cosa');
-  const [prima, setPrima] = useState(prima0), [dopo, setDopo] = useState(dopo0);
+  const [prima, setPrima] = useState(prima0), [dopo, setDopo] = useState(dopo0), [chiedi, setChiedi] = useState(false);
   const [giu, setGiu] = useState<Record<string, boolean>>({}), [tutti, setTutti] = useState(false), [invio, setInvio] = useState(false), [errore, setErrore] = useState('');
-  const ps = useMemo(() => percorsi(d), [d]), tutte = useMemo(() => new Map<string, Cosa>([...d.eventi, ...d.agenda].map((y) => [y.id, y])), [d]);
+  const r = useContext(ContestoRitorno), ps = useMemo(() => percorsi(d), [d]), tutte = useMemo(() => new Map<string, Cosa>([...d.eventi, ...d.agenda].map((y) => [y.id, y])), [d]);
   const sotto = useMemo(() => (gen === 'e' ? discendenti(d, id) : new Set<string>()), [d, gen, id]);
   const sopra = useMemo(() => { const v = new Set<string>(), coda = [id]; while (coda.length) { const y = tutte.get(coda.pop()!); if (y) for (const k of primaDi(d, y)) if (!v.has(k)) { v.add(k); coda.push(k); } } return v; }, [d, tutte, id]);
   const fili = useMemo(() => {
@@ -59,14 +61,18 @@ export function Collega({ richiesta, d, aree, chiudi, salvato }: Props) {
   const conDopo = dopo0.length > 0 || (modo !== 'stacca' && ps.some((p) => candidati(p, 'dopo').length > 0));
   const giro: Passo[] = [...(solo ? [] : ['cosa' as const]), ...(conPrima ? ['prima' as const] : []), ...(conDopo ? ['dopo' as const] : []), 'controlla'];
   const passo: Passo = giro.includes(vai) ? vai : vai === 'prima' && conDopo ? 'dopo' : 'controlla', n = giro.indexOf(passo);
-  usePasso(() => { if (n <= 0) return false; setErrore(''); setPasso(giro[n - 1]!); return true; });
+  const cambiato = modo !== null && (!uguali(prima, prima0) || !uguali(dopo, dopo0));
+  /* uscire (✕, fuori, Esc, indietro dal primo passo) con qualcosa di cambiato prima chiede: niente si salva e niente si butta da solo */
+  const esci = () => { if (cambiato && !chiedi) setChiedi(true); else chiudi(); };
+  useEffect(() => { if (!uscita) return; uscita.current = esci; return () => { uscita.current = null; }; });
+  const torna = () => { setErrore(''); if (chiedi) { setChiedi(false); return true; } if (n <= 0) return false; setPasso(giro[n - 1]!); return true; };
+  usePasso(torna);
   if (!x) return <><Testata ico="🔗" tit="Non lo trovo più" chiudi={chiudi} cima="x" /><div className="mbody"><p className="pv-nota">Questo passo non c’è più.</p></div></>;
 
   const c = { d, aree } as unknown as Comuni, c2 = { ...c, d: d2 } as Comuni, t = TIPI_EVENTO[x.tipo] ?? TIPI_EVENTO.altro!, nome = x.tit || t.eti, esame = eEsame(x);
   const tit = (k: string) => tutte.get(k)?.tit || TIPI_EVENTO[tutte.get(k)?.tipo ?? '']?.eti || 'un passo';
-  const cambiato = !uguali(prima, prima0) || !uguali(dopo, dopo0);
   const perde = !futuro && d.richieste.some((r) => r.evento_id === id && prima0.includes(r.da_id) && !prima.includes(r.da_id));
-  const scegliModo = (m: Modo) => { setModo(m); setPrima(m === 'stacca' ? [] : prima0); setDopo(dopo0); setGiu({}); setTutti(false); setPasso('prima'); };
+  const scegliModo = (m: Modo) => { if (m === modo) { setPasso('prima'); return; } setModo(m); setPrima(m === 'stacca' ? [] : prima0); setDopo(dopo0); setGiu({}); setTutti(false); setPasso('prima'); };
   const tocca = (lato: Lato, k: string) => {
     setErrore('');
     if (lato === 'dopo') { setDopo(tog(dopo, k)); return; }
@@ -124,10 +130,18 @@ export function Collega({ richiesta, d, aree, chiudi, salvato }: Props) {
       {!con.length && <p className="pv-nota">Non c’è ancora niente che possa stare {lato === 'prima' ? 'prima' : 'dopo'}: vai avanti.</p>}
     </>;
   };
+  /* un esame fatto che in un percorso non risulta guardato: chi può averlo guardato, col perché. Toccarne una porta al controllo, non salva */
+  const proposte = futuro || !esame || esitoAtteso(x as Evento, d) ? [] : ps.filter(dentro).sort((a, b) => Number(b.radice.id === da) - Number(a.radice.id === da))
+    .map((p) => { const { eventi, aperti } = passiDi(p, d); return { p, l: chiGuarda(d, x as Evento, [...eventi, ...aperti]) }; }).filter((y) => y.l.length > 0);
+  const verso = (k: string | null) => { setModo('collega'); setPrima(prima0); setDopo(k ? [...dopo0, k] : dopo0); setPasso(k ? 'controlla' : 'dopo'); };
+  const PERCHE = { insieme: 'ha guardato gli esami chiesti insieme', dopo: 'la prima visita dopo l’esame', agenda: 'deve ancora venire' };
   const finali = ps2.filter((p) => { const { eventi, aperti } = passiDi(p, d2); return [...eventi, ...aperti].some((y) => y.id === id); });
   const corpo: Record<Passo, () => ReactNode> = {
     cosa: () => <>
       {schema(prima0, dopo0, { eti: 'Adesso' })}
+      {proposte.map(({ p, l }) => <section key={p.radice.id} className="cl-chi" aria-label="Suggerimento"><p><small>💡 Suggerimento</small><b>{l.every((y) => y.perche === 'agenda') ? 'Chi lo guarderà?' : 'Chi l’ha guardato?'}</b><span>In «{nomeDi(p, d)}» non è ancora scritto</span></p>
+        {l.map(({ v, perche }) => <button key={v.id} type="button" onClick={() => verso(v.id)}><i aria-hidden="true">{TIPI_EVENTO[v.tipo]?.icona ?? '•'}</i><span><b>{v.tit || TIPI_EVENTO[v.tipo]?.eti}</b><small>{quando(v)} · {PERCHE[perche]}</small></span><em aria-hidden="true">›</em></button>)}
+        <button type="button" className="altra" onClick={() => verso(null)}>un’altra visita ›</button></section>)}
       <Lista nome="Cosa vuoi fare" eti="Cosa vuoi fare?" val="" scegli={(k) => scegliModo(k as Modo)} opz={[
         { k: 'collega', t: 'Collegarlo', s: 'resta dov’è, e aggiungi o togli ciò che c’è prima e dopo', ico: '🔗' },
         ...(conPrima ? [{ k: 'sposta', t: 'Spostarlo', s: 'è nel posto sbagliato: va dopo un altro passo, o in un altro percorso', ico: '↪️' }] : []),
@@ -139,20 +153,23 @@ export function Collega({ richiesta, d, aree, chiudi, salvato }: Props) {
       {finali.map((p) => <section key={p.radice.id} className="sp-p aperta" style={{ ['--c' as string]: coloreDi(p, c2) }}><div className="sp-testa"><span className="ml-area" aria-hidden="true">{iconaDi(p, c2)}</span><span className="sp-t"><b>{nomeDi(p, d2)}</b><small>{finali.length > 1 ? 'è uno solo, e si vede in tutti e due i percorsi'.replace('tutti e due i', finali.length > 2 ? `tutti e ${finali.length} i` : 'tutti e due i') : 'come si vedrà'}</small></span></div>
         <DisegnoLegami p={p} c={c2} qui={id} accese={[...prima, ...dopo]} /></section>)}
       {perde && <p className="pv-nota">Su questo esame c’è scritto quali valori chiedeva la visita da cui lo stacchi: quell’appunto si toglie.</p>}
-      <p className="pv-nota">Referto, valori e note restano suoi. Dopo aver salvato puoi annullare.</p></>
+      <p className="pv-nota">Non è ancora salvato: lo salvi con il bottone qui sotto. Referto, valori e note restano suoi.</p></>
       : <>{schema(prima, dopo, { eti: 'Com’è' })}<p className="pv-nota">Non hai cambiato niente. Tocca «prima» o «dopo» per scegliere.</p></>,
   };
   return (
     <div className="pv">
-      <Testata ico={t.icona} tit={passo === 'cosa' ? 'Collega, sposta o stacca' : modo === 'stacca' ? 'Stacca' : modo === 'sposta' ? solo ? 'Metti in un percorso' : 'Sposta' : 'Collega'} sub={`${nome} · ${quando(x)}`} indietro={n > 0} chiudi={chiudi} cima={passo} />
-      <div className="mbody pv-corpo sp">
+      <Testata ico={t.icona} tit={chiedi ? 'Vuoi uscire?' : passo === 'cosa' ? 'Collega, sposta o stacca' : modo === 'stacca' ? 'Stacca' : modo === 'sposta' ? solo ? 'Metti in un percorso' : 'Sposta' : 'Collega'} sub={`${nome} · ${quando(x)}`} indietro chiudi={esci} cima={`${passo}${chiedi}`} />
+      {chiedi ? <div className="mbody pv-corpo"><div className="pv-uscita"><Lista nome="Uscire" eti="Non è ancora salvato" val="" scegli={(k) => { if (k === 'butta') chiudi(); else { setChiedi(false); if (k === 'salva') setPasso('controlla'); } }} opz={[
+        { k: 'continua', t: 'Continua', s: 'torni dove eri', ico: '▶️' }, { k: 'salva', t: 'Controlla e salva', s: 'vedi com’era e come diventa, poi confermi', ico: '💾' }, { k: 'butta', t: 'Esci senza salvare', s: 'resta tutto com’era', ico: '🗑️' }]} /></div></div>
+      : <div className="mbody pv-corpo sp">
         {passo !== 'cosa' && <Barra nomi={giro.map((k) => NOMI[k])} n={n} aggiunto={-1} />}
         {(passo === 'prima' || passo === 'dopo') && <div className="cl-fisso">{schema(prima, dopo, { acceso: passo, vie: modo === 'stacca' })}</div>}
         {corpo[passo]()}
-      </div>
-      {passo !== 'cosa' && <div className="mfoot pv-piede">{errore && <p className="pv-err" role="alert">{errore}</p>}
+      </div>}
+      {passo !== 'cosa' && !chiedi && <div className="mfoot pv-piede">{errore && <p className="pv-err" role="alert">{errore}</p>}
         <button type="button" className="pv-avanti" disabled={invio} onClick={() => { if (passo === 'controlla') void salva(); else setPasso(giro[n + 1]!); }}>
-          {passo !== 'controlla' ? 'Avanti' : invio ? 'Salvo…' : !cambiato ? 'Chiudi' : 'Salva'}</button></div>}
+          {passo !== 'controlla' ? 'Avanti' : invio ? 'Salvo…' : !cambiato ? 'Chiudi' : 'Conferma e salva'}</button>
+        <div className="pv-sotto"><button type="button" onClick={() => r?.indietro()}>‹ indietro</button>{passo !== 'controlla' && cambiato && <small>non ancora salvato</small>}</div></div>}
     </div>);
 }
 

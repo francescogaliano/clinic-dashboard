@@ -22,7 +22,7 @@ import type { Fase } from '@quadro/shared';
 import { Scalini } from './Binario';
 import { Asse, BarraCura, finestra } from './Tempo';
 import { MedicineDiOggi } from './Oggi';
-import { autonomia, comeIl, comeSiPrende, dosiPreviste, faseIl, giorniIndietro, previsteIl, residuo } from './scorte';
+import { autonomia, comeIl, comeSiPrende, dosiPreviste, faseIl, giorniIndietro, previsteIl, residuo, icoCura } from './scorte';
 
 /** Dose in vigore OGGI: lo scalino con data fino a oggi (quelli futuri di un programma a scalare non ancora), o quella iniziale. */
 function doseCorrente(f: Farmaco) {
@@ -178,7 +178,7 @@ export function bandaFarmaco(f: Farmaco, c: Comuni): { titolo: string; sotto: st
   const aut = autonomia(f, c.d.dosi);
   const chip: NonNullable<Banda['chip']> = f.sospeso ? { t: 'Sospesa', cl: 'chiuso' } : aut !== null && aut <= 7 ? { t: 'Scorta bassa', cl: 'tardi' } : { t: 'In corso', cl: 'ok' };
   return { titolo: f.nome, sotto: f.sospeso ? `Medicina · sospesa ${ilEv(f.sospeso)}` : f.dal ? `Medicina · dal ${corto(f.dal)}` : 'Medicina',
-    banda: { colore: 'var(--terapia)', icona: '💊', chip, ...(f.aree[0] ? { area: `${c.aree.icona(f.aree[0])} ${c.aree.nome(f.aree[0]).split(',')[0]!}` } : {}) } };
+    banda: { colore: 'var(--terapia)', icona: icoCura(f), chip, ...(f.aree[0] ? { area: `${c.aree.icona(f.aree[0])} ${c.aree.nome(f.aree[0]).split(',')[0]!}` } : {}) } };
 }
 
 /**
@@ -260,7 +260,7 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
 
       {/* da quale visita viene e per quale diagnosi si prende: la stessa linea delle altre schede */}
       <DoveSta perc={percM ? { nome: nomeDi(percM, d), apri: () => c.vai('percorso', percM.radice.id) } : null} prima={origine ? [nodoEvento(origine, c)] : []}
-        qui={{ t: f.nome, s: f.sospeso ? 'sospesa' : f.dal ? `dal ${corto(f.dal)}` : 'in corso', ico: '💊', col: 'var(--terapia)' }} vuoto="non è scritto chi l’ha prescritta"
+        qui={{ t: f.nome, s: f.sospeso ? 'sospesa' : f.dal ? `dal ${corto(f.dal)}` : 'in corso', ico: icoCura(f), col: 'var(--terapia)' }} vuoto="non è scritto chi l’ha prescritta"
         dopo={condM ? [{ k: condM.id, t: condM.nome, s: 'la diagnosi per cui si prende', ico: c.aree.icona(condM.area), col: 'var(--diagnosi)', nato: false, vai: () => c.vai('condizione', condM.id) }] : []} cambia={puoScrivere ? () => modifica('farmaci', f.id) : null} />
       <CosaManca voci={manca} />
 
@@ -374,7 +374,7 @@ function Scheda({ f, c, aperta, apri, nelPannello, w }: { f: Farmaco; c: Comuni;
   return (
     <div className={`fcard${f.sospeso ? ' sosp' : ''}`}>
       <button type="button" className="fcard-head" onClick={apri} aria-expanded={nelPannello ? undefined : aperta} disabled={nelPannello} style={{ width: '100%', textAlign: 'left' }}>
-        <div className="fcard-ico">💊{f.aree[0] && <i title={aree.nome(f.aree[0])}>{aree.icona(f.aree[0])}</i>}</div>
+        <div className="fcard-ico">{icoCura(f)}{f.aree[0] && <i title={aree.nome(f.aree[0])}>{aree.icona(f.aree[0])}</i>}</div>
         <div className="fcard-main"><h3>{f.nome}</h3>{sotto && <div className="fcard-sub">{sotto}</div>}</div>
         {f.sospeso ? <span className="fcard-bdg" style={{ background: 'var(--line-soft)', color: 'var(--ink-3)' }}>sospesa</span>
           : bassa && <span className="fcard-bdg" style={{ background: 'var(--male-bg)', color: 'var(--male)' }}>scorta bassa</span>}

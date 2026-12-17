@@ -5,6 +5,7 @@
  * altrimenti finiscono nel riquadro «Diario». Si contano e si mettono in ordine: nessun giudizio
  * (regola 5).
  */
+import { icoCura } from './scorte';
 import type { Comuni } from './Quadro';
 import type { Dati } from './dati';
 import { percorsi, percorsoDi, type Percorso } from './Percorsi';
@@ -22,8 +23,8 @@ function tutte(d: Dati, c: Comuni): (Voce & { area: string | null; fid?: string 
   const ep = d.eventi.filter((e) => { const q = nei.get(e.id); return e.tipo === 'nota' && !(q && q.membri.length > 1); })
     .map((e) => ({ k: 'e' + e.id, data: e.data, ico: '⚡', tit: e.tit, tipo: 'episodio' as const, area: e.aree[0] ?? null, vai: () => c.vai('storia', e.id) }));
   const ter = d.farmaci.flatMap((f) => [
-    ...(f.dal ? [{ k: 'fi' + f.id, data: f.dal, ico: '💊', tit: `Inizia ${f.nome}`, tipo: 'terapia' as const, area: f.aree[0] ?? null, fid: f.id, vai: () => c.vai('farmaco', f.id) }] : []),
-    ...(f.sospeso?.data ? [{ k: 'fs' + f.id, data: f.sospeso.data, ico: '💊', tit: `Sospeso ${f.nome}`, tipo: 'terapia' as const, area: f.aree[0] ?? null, fid: f.id, vai: () => c.vai('farmaco', f.id) }] : []),
+    ...(f.dal ? [{ k: 'fi' + f.id, data: f.dal, ico: icoCura(f), tit: `Inizia ${f.nome}`, tipo: 'terapia' as const, area: f.aree[0] ?? null, fid: f.id, vai: () => c.vai('farmaco', f.id) }] : []),
+    ...(f.sospeso?.data ? [{ k: 'fs' + f.id, data: f.sospeso.data, ico: icoCura(f), tit: `Sospeso ${f.nome}`, tipo: 'terapia' as const, area: f.aree[0] ?? null, fid: f.id, vai: () => c.vai('farmaco', f.id) }] : []),
   ]);
   return [...ep, ...ter].filter((v) => /^\d{4}-\d{2}-\d{2}/.test(v.data) && v.data <= oggiIso()).sort((a, b) => (a.data < b.data ? -1 : 1));
 }

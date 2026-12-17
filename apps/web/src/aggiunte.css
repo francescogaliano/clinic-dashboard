@@ -3151,9 +3151,6 @@ button.dc-r{cursor:pointer}
 .ml-fumetto{flex-wrap:wrap}
 .ml-f-fili{flex-basis:100%; display:flex; flex-direction:column; gap:3px; font-size:13.5px; line-height:1.35; color:var(--ink)}
 .ml-f-fili small{color:var(--ink-3); font-size:12.5px; margin-right:3px}
-.ml-f-forse{flex-basis:100%; display:flex; align-items:center; gap:10px; padding:9px 11px; border-radius:11px; border:1px solid #E9B949; background:color-mix(in srgb, #E9B949 12%, var(--panel)); font-size:13.5px; line-height:1.35; box-sizing:border-box}
-.ml-f-forse > span{flex:1}
-.ml-f-forse button{flex:none; min-height:40px; padding:0 14px; border:0; border-radius:10px; background:#E9B949; color:#141817; font:inherit; font-weight:700; cursor:pointer}
 .lg-rete{margin:0 4px}
 .lg-rete > i.io{width:28px; height:28px; border:3px solid #E9B949; background:var(--paper); box-shadow:0 0 0 3px var(--paper), 0 0 0 7px color-mix(in srgb, #E9B949 35%, transparent)}
 .lg-rete > i.on{box-shadow:0 0 0 3px var(--paper), 0 0 0 5px #E9B949}
@@ -3194,3 +3191,53 @@ button.cl-l{cursor:pointer}
 .cl-d p{margin:0 2px; font-size:13.5px; line-height:1.4; color:var(--ink-2)}
 .lg-rete > i.si{box-shadow:0 0 0 3px var(--paper), 0 0 0 4.5px color-mix(in srgb, var(--ink) 34%, transparent)}
 .lg-rete > i.era{border-style:dashed; background:var(--paper); box-shadow:0 0 0 3px var(--paper), 0 0 0 4.5px color-mix(in srgb, #E9B949 60%, transparent)}
+
+/* ---- 17/12/2026 · dove sta: più passi dallo stesso lato stanno alla pari, ognuno con il suo filo */
+.ds li{position:relative}
+.ds li > button, .ds li > div{gap:12px; padding:6px 8px 6px 0}
+.ds .ds-p{position:relative; z-index:1; flex:none; width:30px; height:30px; box-sizing:border-box; border-radius:50%; border:2.5px solid var(--pc); background:var(--paper); display:flex; align-items:center; justify-content:center; font-style:normal; font-size:14px; line-height:1}
+.ds .futuro .ds-p{border-style:dashed}
+.ds .ds-qui .ds-p{width:34px; height:34px; margin:0 -2px; border:3px solid var(--terapia); box-shadow:0 0 0 4px color-mix(in srgb, var(--terapia) 22%, transparent)}
+.ds .ds-qui b{font-weight:700}
+.ds .pari > button{padding-left:38px}
+.ds li::before, .ds li::after{content:none; position:absolute; box-sizing:border-box; left:14px; border:0 solid var(--rotaia)}
+.ds .fila::before, .ds .ds-qui.da::before, .ds .ds-qui.a::after, .ds .ds-eti.tra::before, .ds .pari::before, .ds .pari::after{content:''}
+.ds .fila.su::before{top:50%; bottom:0; border-left-width:2px}
+.ds .fila.giu::before{top:0; bottom:50%; border-left-width:2px}
+.ds .ds-qui.da::before{top:0; bottom:50%; border-left-width:2px}
+.ds .ds-qui.a::after{top:50%; bottom:0; border-left-width:2px}
+.ds .ds-eti.tra::before{top:0; bottom:0; border-left-width:2px}
+/* il binario che raccoglie (prima) o distribuisce (dopo), e il gomito di ogni passo */
+.ds .pari::before{top:0; bottom:0; border-left-width:2px}
+.ds .pari.su.primo::before{top:calc(50% + 10px)}
+.ds .pari.giu.ultimo::before{bottom:calc(50% + 10px)}
+.ds .pari.su::after{top:50%; width:26px; height:12px; border-left-width:2px; border-top-width:2px; border-top-left-radius:11px}
+.ds .pari.giu::after{bottom:50%; width:26px; height:12px; border-left-width:2px; border-bottom-width:2px; border-bottom-left-radius:11px}
+.ds .futuro::before, .ds .futuro::after{border-style:dashed}
+.ds .ds-eti{display:flex; align-items:center}
+.ds .ds-eti > small{min-height:0; padding:4px 2px}
+.ds .ds-eti.tra > small{padding:6px 2px}
+.ds .ds-eti small{font-size:11px; letter-spacing:.06em; text-transform:uppercase; font-weight:600; color:var(--ink-3)}
+.ds .ds-eti.tra > small{padding-left:42px}
+/* chi l'ha guardato: le proposte, dentro «collega, sposta o stacca» */
+.cl-chi{display:flex; flex-direction:column; border:1px solid #E9B949; border-radius:12px; overflow:hidden; background:color-mix(in srgb, #E9B949 9%, var(--panel))}
+.cl-chi > p{margin:0; padding:10px 12px 8px; display:flex; flex-direction:column; gap:2px}
+.cl-chi > p small{font-size:11px; letter-spacing:.05em; text-transform:uppercase; font-weight:650; color:var(--ink-2)}
+.cl-chi > p b{font-size:15.5px; line-height:1.3}
+.cl-chi > p span{font-size:13px; color:var(--ink-2)}
+.cl-chi button{display:flex; align-items:center; gap:10px; width:100%; min-height:52px; padding:8px 12px; border:0; border-top:1px solid color-mix(in srgb, #E9B949 35%, transparent); background:none; color:var(--ink); font:inherit; text-align:left; cursor:pointer}
+.cl-chi button > i{flex:none; width:28px; height:28px; box-sizing:border-box; border-radius:50%; border:2px solid var(--visita); display:flex; align-items:center; justify-content:center; font-style:normal; font-size:13px}
+.cl-chi button > span{flex:1; min-width:0}
+.cl-chi button b{display:block; font-size:14px; font-weight:600; line-height:1.25}
+.cl-chi button small{display:block; font-size:12.5px; line-height:1.3; color:var(--ink-2)}
+.cl-chi button em{font-style:normal; color:var(--ink-3); font-size:17px}
+.cl-chi button.altra{min-height:44px; color:var(--visita); font-size:13.5px}
+.pv-sotto small{color:var(--ink-2); font-size:13px}
+.bin-rientro{position:absolute; border-bottom:2px solid var(--col); border-right:2px solid var(--col); border-bottom-right-radius:12px; box-sizing:border-box; transform:translate(1px, 1px)}
+.bin-rientro.futuro{border-style:dashed; border-top-style:none; border-left-style:none}
+.bin-rientro.bin-buio{opacity:.2}
+/* cosa è stato usato per un sintomo: se ne aggiunge una nuova dicendo che cos'è */
+.cu-agg{border:1px dashed var(--line); border-radius:14px; width:100%}
+.cu-nuova{display:flex; flex-direction:column; gap:12px; padding:14px; border-radius:16px; border:1px solid color-mix(in srgb, var(--visita) 50%, var(--line)); background:var(--panel)}
+.cu-az{display:flex; align-items:center; justify-content:space-between; gap:12px}
+.cu-az .pv-avanti{min-width:150px; min-height:46px}

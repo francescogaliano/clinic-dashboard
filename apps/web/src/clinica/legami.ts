@@ -99,14 +99,20 @@ export function applica<T extends D>(d: T, l: Pezzo[]): T {
 }
 
 /**
- * Chi l'avrà guardato? Per un esame fatto che in questo percorso non risulta visto da nessuno: la visita che ha guardato gli altri
- * esami chiesti insieme, altrimenti la prima venuta dopo. È una proposta: la conferma chi scrive.
+ * Chi l'ha guardato, o lo guarderà? Per un esame fatto che in questo percorso non risulta visto da nessuno: al massimo tre visite, dalla più
+ * probabile, ognuna con il suo perché. Prima chi ha già guardato gli altri esami chiesti insieme, poi la prima visita venuta dopo, poi la
+ * prossima in agenda. Sono proposte: sceglie chi scrive, e niente si salva da solo.
  */
-export function forseGuardato(d: D, e: Evento, passi: Cosa[]): Cosa | null {
+export type Proposta = { v: Cosa; perche: 'insieme' | 'dopo' | 'agenda' };
+export function chiGuarda(d: D, e: Evento, passi: Cosa[]): Proposta[] {
   const qui = new Set(passi.map((x) => x.id));
-  if (!eEsame(e) || guardatoDa(d, e.id).some((x) => qui.has(x))) return null;
-  const quando = (x: Cosa) => x.data ?? ('entro' in x ? x.entro : null) ?? '9999', dopo = passi.filter((x) => eTappa(x) && quando(x) >= e.data && !origini(e).includes(x.id)).sort((a, b) => quando(a).localeCompare(quando(b)));
+  if (!eEsame(e) || guardatoDa(d, e.id).some((x) => qui.has(x))) return [];
+  const quando = (x: Cosa) => x.data ?? ('entro' in x ? x.entro : null) ?? '9999', inAgenda = (x: Cosa) => d.agenda.some((a) => a.id === x.id);
+  const dopo = passi.filter((x) => eTappa(x) && quando(x) >= e.data && !origini(e).includes(x.id)).sort((a, b) => Number(inAgenda(a)) - Number(inAgenda(b)) || quando(a).localeCompare(quando(b)));
   const insieme = d.eventi.filter((x) => x.id !== e.id && eEsame(x) && qui.has(x.id) && origini(x).some((o) => origini(e).includes(o)));
   const voti = (v: Cosa) => insieme.filter((x) => guardatoDa(d, x.id).includes(v.id)).length;
-  return dopo.reduce<Cosa | null>((m, v) => (!m || voti(v) > voti(m) ? v : m), null);
+  const meglio = dopo.reduce<Cosa | null>((m, v) => (voti(v) > (m ? voti(m) : 0) ? v : m), null), prima = dopo.find((v) => !inAgenda(v)), agenda = dopo.find(inAgenda);
+  const out: Proposta[] = [];
+  for (const [v, perche] of [[meglio, 'insieme'], [prima, 'dopo'], [agenda, 'agenda']] as const) if (v && !out.some((x) => x.v.id === v.id)) out.push({ v, perche });
+  return out;
 }

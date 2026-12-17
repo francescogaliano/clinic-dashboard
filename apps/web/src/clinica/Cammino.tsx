@@ -22,7 +22,7 @@ import { azioni, type Dati } from './dati';
 import { Percorsi, albero, nomeDi, percorsi, percorsoDi, tutti, coloreDi, type Percorso } from './Percorsi';
 import { passoBreve } from './Agenda';
 import { disponi, dividi, servePer, type PassoR } from './rami';
-import { eEsame, eTappa, forseGuardato, guardatoDa, ospite, pezzi, vieneDa } from './legami';
+import { eEsame, eTappa, guardatoDa, ospite, vieneDa } from './legami';
 import { staSotto } from './racconto';
 import { etichetta, prossimaMossa } from './Passaggi';
 import { Binario } from './Binario';
@@ -219,11 +219,9 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
             <span className="ml-f-ico" aria-hidden="true">{ico(x as Evento)}</span>
             <span className="ml-f-t"><b>{x.tit || t.eti}</b><small>{t.eti} · {quandoF}{(x as Evento).dove ? ` · ${(x as Evento).dove}` : ''}</small></span>
             <button type="button" className="tf-link" onClick={(e) => { e.stopPropagation(); setFumetto(null); c.vai(fumetto.futuro ? 'agenda' : 'storia', x.id); }}>apri ›</button>
-            {/* 17/12/2026 (canvas LG): di un esame si legge chi l'ha chiesto e chi l'ha guardato; se qui non l'ha guardato nessuno, la proposta */}
+            {/* 17/12/2026 (canvas LG): di un esame si legge chi l'ha chiesto e chi l'ha guardato; le proposte stanno in «collega, sposta o stacca» */}
             {!eTappa(x) && eEsame(x) && (() => { const nomi = (l: string[]) => l.map((k) => `«${(d.eventi.find((y) => y.id === k) ?? d.agenda.find((y) => y.id === k))?.tit ?? ''}»`).join(' e '), da = vieneDa(d, x), a = guardatoDa(d, x.id);
-              const forse = puoAggiungere && !fumetto.futuro && !esitoAtteso(x as Evento, d) ? forseGuardato(d, x as Evento, [...passo.values()]) : null;
-              return <><span className="ml-f-fili"><span><small>{fumetto.futuro ? 'lo chiede' : 'chiesto da'}</small> {da.length ? nomi(da) : 'non si sa'}</span><span><small>{fumetto.futuro ? 'serve a' : 'guardato da'}</small> {a.length ? nomi(a) : 'nessuno, per ora'}</span></span>
-                {forse && <span className="ml-f-forse"><span>L’ha guardato «{forse.tit}»{forse.data ? ` ${delEv(forse as Evento)}` : ''}?</span><button type="button" onClick={(e) => { e.stopPropagation(); setFumetto(null); void c.esegui(azioni.legami(pezzi(d, [{ da: x.id, a: forse.id }], []), `«${x.tit}» collegato`)); }}>Sì, collega</button></span>}</>; })()}
+              return <><span className="ml-f-fili"><span><small>{fumetto.futuro ? 'lo chiede' : 'chiesto da'}</small> {da.length ? nomi(da) : 'non si sa'}</span><span><small>{fumetto.futuro ? 'serve a' : 'guardato da'}</small> {a.length ? nomi(a) : 'nessuno, per ora'}</span></span></>; })()}
             {puoAggiungere && <button type="button" className="ml-f-dopo" onClick={(e) => { e.stopPropagation(); setFumetto(null); c.modifica('collega', `${fumetto.futuro ? 's' : 'e'}:${x.id}:${p.radice.id}`); }}>🔗 collega, sposta o stacca ›</button>}
             {/* PI1: da una fermata già fatta si aggiunge un passo, anche in mezzo alla linea */}
             {puoAggiungere && !fumetto.futuro && <button type="button" className="ml-f-dopo" onClick={(e) => { e.stopPropagation(); setFumetto(null); c.nuovo(`racconta:${x.id}`); }}>＋ un passo dopo questo ›</button>}
@@ -499,7 +497,7 @@ export function PercorsoPagina({ c, radice, chiudi, nelPannello }: { c: Comuni; 
           </button>
         );
       })()}
-      <Binario p={p} c={c} />
+      <Binario p={p} c={c} legami={dividi(nodiDi(p, c.d).nodi)} />
       <DiarioElenco voci={diarioDi(p, c)} dal={p.dal} />
       {puoScrivere && <button type="button" className="tf-riga perc-piu" onClick={() => modifica('riunisci:' + p.radice.id, ultimo?.id ?? '')}>
         <span className="tf-ico" aria-hidden="true">＋</span><span className="tf-t"><b>Prossimo passo</b><small>una visita, un esame, «ho sentito il medico»…</small></span>
