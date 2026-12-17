@@ -9,7 +9,7 @@ import { icoCura } from './scorte';
 import { Modifichi } from './Apri';
 import { useMemo, useState } from 'react';
 import { TIPI_DOCUMENTO, type Evento, type TipoDocumento } from '@quadro/shared';
-import { TIPI_EVENTO, corto, numero, cortoEv, delEv, ilEv } from './comuni';
+import { TIPI_EVENTO, corto, numero, cortoEv, delEv, ilEv, daFissare } from './comuni';
 import { azioni, type Cosa, type Dati } from './dati';
 import { ICONA_DOC, quandoDoc } from './Documenti';
 import { nomeDi, percorsi, percorsoDi } from './Percorsi';
@@ -165,7 +165,7 @@ function voci(d: Dati): Voce[] {
     ...[...d.agenda].sort((a, b) => ((a.data ?? a.entro ?? '') < (b.data ?? b.entro ?? '') ? 1 : -1)).map((s): Voce => {
       const t = TIPI_EVENTO[s.tipo] ?? TIPI_EVENTO.altro!;
       return { k: `impegno:${s.id}`, cosa: { tipo: 'impegno', id: s.id }, tit: s.tit, ico: t.icona, col: t.colore, gruppo: 'impegni',
-        sotto: [s.fatto ? `fatto${s.data ? ` ${ilEv(s)}` : ''}` : s.data ? cortoEv(s) : 'da prenotare', t.eti].join(' · ') };
+        sotto: [s.fatto ? `fatto${s.data ? ` ${ilEv(s)}` : ''}` : s.data ? cortoEv(s) : daFissare(s), t.eti].join(' · ') };
     }),
     ...[...d.documenti].sort((a, b) => (quandoDoc(a) < quandoDoc(b) ? 1 : -1)).map((x): Voce => ({
       k: `documento:${x.id}`, cosa: { tipo: 'documento', id: x.id }, tit: x.etichetta || TIPI_DOCUMENTO[x.tipo_doc as TipoDocumento], ico: ICONA_DOC[x.tipo_doc as TipoDocumento] ?? '📄',

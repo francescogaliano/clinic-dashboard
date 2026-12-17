@@ -12,7 +12,7 @@ import { Punti } from './Passaggi';
 import { useEffect, useRef, useState } from 'react';
 import { prossimaMossa } from './Passaggi';
 import { ICONE_MODALITA, NOMI_MODALITA, type Condizione, type Evento, type Farmaco, type Impegno } from '@quadro/shared';
-import { TIPI_EVENTO, corto, oggiIso, cortoEv } from './comuni';
+import { TIPI_EVENTO, corto, oggiIso, cortoEv, daFissare } from './comuni';
 import type { Comuni } from './Quadro';
 import type { Dati } from './dati';
 
@@ -48,7 +48,7 @@ export function albero(d: Dati, radice: Evento): Nodo {
       /* un cambio di dose della stessa visita, per una medicina che nasce qui, sta dentro la medicina: non è un'altra cura */
       else if (f.fasi.some((fa) => fa.origine_id === ev.id)) { const fa = f.fasi.find((x) => x.origine_id === ev.id)!; cure.push({ f, come: 'variazione', testo: [fa.dose, fa.freq].filter(Boolean).join(' ') }); }
     });
-    if (cure.length) figli.push({ k: cure.length === 1 ? 'f' + cure[0]!.f.id : 'cure' + ev.id, tipo: 'terapia', ...cure[0]!, cure, figli: [] });
+    if (cure.length) figli.push({ k: cure.length === 1 ? `f${cure[0]!.f.id}${cure[0]!.come === 'variazione' ? `:${ev.id}` : ''}` : 'cure' + ev.id, tipo: 'terapia', ...cure[0]!, cure, figli: [] });
     d.condizioni.filter((c) => c.origine_id === ev.id).forEach((c) => figli.push({ k: 'c' + c.id, tipo: 'condizione', c, figli: [] }));
     return { k: 'e' + ev.id, tipo: 'evento', ev, figli };
   };
@@ -295,7 +295,7 @@ function Passo({ n, c, primo = false }: { n: Nodo; c: Comuni; primo?: boolean })
     return (
       <button className="casc-st fut" style={{ ['--t' as string]: t?.colore ?? 'var(--terapia)' }} onClick={() => vai('agenda', s.id)}>
         <span className="casc-pin" aria-hidden="true">{iconaNodo(n, c)}</span>
-        <span className="q"><b>{t?.eti ?? 'Impegno'}</b> · {s.data ? cortoEv(s) : s.entro ? `entro ${corto(s.entro)}` : 'da prenotare'}{s.priorita && ` · priorità ${s.priorita}`}</span>
+        <span className="q"><b>{t?.eti ?? 'Impegno'}</b> · {s.data ? cortoEv(s) : s.entro ? `entro ${corto(s.entro)}` : daFissare(s)}{s.priorita && ` · priorità ${s.priorita}`}</span>
         <span className="tt">{s.tit}</span>
         {n.ospite ? <span className="casc-anche comune">⇄ in comune con «{inComune(s.id, s.origine_id, c)}»</span>
           : s.anche_da.length > 0 && <span className="casc-anche">⤚ nasce anche da {s.anche_da.map((id) => d.eventi.find((x) => x.id === id)?.tit).filter(Boolean).join(', ')}</span>}
@@ -416,7 +416,7 @@ function Metro({ p, c }: { p: Percorso; c: Comuni }) {
           {f.map((x) => {
             const n = x.n;
             const tit = n.tipo === 'evento' ? n.ev.tit : n.tipo === 'impegno' ? n.s.tit : '';
-            const dt = n.tipo === 'evento' ? cortoEv(n.ev) : n.tipo === 'impegno' ? (n.s.data ? cortoEv(n.s) : 'da prenotare') : '';
+            const dt = n.tipo === 'evento' ? cortoEv(n.ev) : n.tipo === 'impegno' ? (n.s.data ? cortoEv(n.s) : daFissare(n.s)) : '';
             const et = n.figli.filter((y) => y.tipo === 'terapia' || y.tipo === 'condizione');
             const apri = () => (n.tipo === 'evento' ? c.vai('storia', n.ev.id) : n.tipo === 'impegno' ? c.vai('agenda', n.s.id) : undefined);
             return (

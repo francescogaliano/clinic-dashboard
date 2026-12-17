@@ -5,7 +5,7 @@
 import { inBreve } from './cartellina';
 import { useEffect, useState } from 'react';
 import { type Evento, type Impegno } from '@quadro/shared';
-import { TIPI_EVENTO, corto, gg, giorno, mappaAree, type Aree, oggiIso, cortoEv, delEv } from './comuni';
+import { TIPI_EVENTO, corto, gg, giorno, mappaAree, type Aree, oggiIso, cortoEv, delEv, daFissare } from './comuni';
 import { FoglioPasso } from './ScegliPasso';
 import { chiedi as chiediConferma } from './Conferma';
 import type { Comuni } from './Quadro';
@@ -260,7 +260,7 @@ function Catena({ e, d, vai, modifica }: { e: Evento; d: Dati } & Pick<Comuni, '
       {figli.length > 0 && <div style={fila}>{eti('↓ ha portato a')}{figli.map(pill)}</div>}
       {prescritti.length > 0 && <div style={fila}>{eti('⏳ prescritti')}{prescritti.map((s) => (
         <button key={s.id} className="icon" onClick={() => modifica('agenda', s.id)} style={{ fontSize: 12, color: 'var(--ink-2)', background: 'var(--panel)', border: '1px dashed var(--line)', borderRadius: 20, padding: '2px 9px' }}>
-          {s.tit} <span style={{ color: 'var(--ink-3)' }}>{s.data ? cortoEv(s) : `da prenotare${s.entro ? `, entro ${corto(s.entro)}` : ''}`}</span></button>))}</div>}
+          {s.tit} <span style={{ color: 'var(--ink-3)' }}>{s.data ? cortoEv(s) : `${daFissare(s)}${s.entro ? `, entro ${corto(s.entro)}` : ''}`}</span></button>))}</div>}
       {terapie.length > 0 && <div style={fila}>{eti('💊 terapia')}{terapie.map((f) => (
         <button key={f.id} className="icon" onClick={() => vai('cure', f.id)} style={{ fontSize: 12, color: 'var(--terapia)', background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 20, padding: '2px 9px' }}>
           {f.nome} <span style={{ color: 'var(--ink-3)', fontWeight: 400 }}>{[f.dose, f.freq].filter(Boolean).join(' ')}</span></button>))}</div>}

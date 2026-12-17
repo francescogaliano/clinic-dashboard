@@ -10,16 +10,26 @@ import { useState, type CSSProperties } from 'react';
 import type { Condizione, Evento } from '@quadro/shared';
 import { z } from 'zod';
 import { chiama, post } from '../api';
-import { corto, type Aree, ilEv } from './comuni';
+import { corto, delEv, type Aree, ilEv } from './comuni';
 import { azioni, type Dati } from './dati';
 import { NUOVO, nomeNuovo } from './Guidato';
 import { nomeDi, type Percorso } from './Percorsi';
+import { eTappa } from './legami';
+import { eTornata, passoPrima, posto, riprende } from './passato';
 import { percorsiVeri, gruppoDi } from './Cammino';
 import { FoglioBasso } from './Telefono';
 
 export type Contesto = { data: string; aree: string[]; medico_id: string | null; escludi?: string | null };
 type Proposta = { k: string; t: string; s: string; perche: string; ico: string; col: string };
 
+const passiDiP = (p: Percorso) => p.membri.map(({ ev }) => ({ ...ev, tappa: eTappa(ev) }));
+/** Per una cosa vecchia: dopo quale passo va. Vuoto se va in fondo, come le cose di adesso. */
+const inMezzo = (p: Percorso, data: string) => { const x = passoPrima(passiDiP(p), data); return data && ultimoDi(p).data > data ? (x ? `va dopo «${x.tit}» ${delEv(x)}` : 'è venuta prima di tutti i suoi passi') : ''; };
+/** Dove si attacca una cosa di quel giorno, scelto «p:<passo>». */
+export function postoIn(d: Dati, scelto: string, data: string, escludi?: string | null) {
+  const p = percorsiVeri(d).find((q) => q.membri.some((m) => m.ev.id === scelto));
+  return p ? posto(passiDiP(p), p.radice.id, scelto, data, escludi) : { origine_id: scelto };
+}
 const ultimoDi = (p: Percorso) => [...p.membri].map((m) => m.ev).sort((a, b) => (a.data < b.data ? 1 : -1))[0]!;
 const nomeChi = (d: Dati, id: string | null) => (id ? d.medici.find((m) => m.id === id)?.nome ?? '' : '');
 
@@ -33,8 +43,8 @@ export function proposte(d: Dati, aree: Aree, x: Contesto): Proposta[] {
     const area = x.aree.find((a) => p.radice.aree.includes(a));
     const perche = [medico ? `stesso medico: ${nomeChi(d, x.medico_id)}` : '', area ? `stessa parte del corpo (${aree.nome(area).split(',')[0]!.toLowerCase()})` : ''].filter(Boolean);
     if (!perche.length) continue;
-    out.push({ k: `p:${ult.id}`, t: nomeDi(p, d), s: g === 'chiuso' ? `percorso · chiuso · l’ultimo passo ${ilEv(ult)}` : `percorso · l’ultimo passo ${ilEv(ult)}`,
-      perche: g === 'chiuso' ? `${perche.join(', ')}: «riprende»` : perche.join(', '), ico: aree.icona(p.radice.aree[0]), col: aree.colore(p.radice.aree[0]), peso: (medico ? 2 : 0) + (area ? 1 : 0) });
+    out.push({ k: `p:${ult.id}`, t: nomeDi(p, d), s: ['percorso', g === 'chiuso' && 'chiuso', inMezzo(p, x.data) || `l’ultimo passo ${ilEv(ult)}`].filter(Boolean).join(' · '),
+      perche: riprende(d.statoPercorsi.conclusi, p.radice.id, x.data) ? `${perche.join(', ')}: «riprende»` : perche.join(', '), ico: aree.icona(p.radice.aree[0]), col: aree.colore(p.radice.aree[0]), peso: (medico ? 2 : 0) + (area ? 1 : 0) });
   }
   for (const c of d.condizioni) {
     const nata = c.origine_id ? d.eventi.find((e) => e.id === c.origine_id) : undefined;
@@ -43,21 +53,21 @@ export function proposte(d: Dati, aree: Aree, x: Contesto): Proposta[] {
     if (!medico && !area) continue;
     const perche = [medico ? 'stesso medico' : '', area ? 'stessa parte del corpo' : ''].filter(Boolean).join(', ');
     out.push({ k: `c:${c.id}`, t: c.nome, s: c.stato === 'risolto' ? `diagnosi · risolta${c.risolta_il ? ` il ${corto(c.risolta_il)}` : ''}` : 'diagnosi · in corso',
-      perche: c.stato === 'risolto' ? `già successa: «è tornata»` : perche, ico: '⚕', col: 'var(--diagnosi, #E58FA8)', peso: (medico ? 2 : 0) + (area ? 1 : 0) - (c.stato === 'risolto' ? 0.5 : 0) });
+      perche: eTornata(c, x.data, d.eventi) ? 'già successa: «è tornata»' : perche, ico: '⚕', col: 'var(--diagnosi, #E58FA8)', peso: (medico ? 2 : 0) + (area ? 1 : 0) - (c.stato === 'risolto' ? 0.5 : 0) });
   }
   return out.sort((a, b) => b.peso - a.peso).slice(0, 3);
 }
 
 /** Il testo della scelta, per la riga del modulo. */
-export function testoParte(k: string, d: Dati): string | null {
+export function testoParte(k: string, d: Dati, data: string): string | null {
   if (!k) return null;
   if (k === 'se') return 'Una cosa a sé';
   if (k.startsWith(NUOVO)) return `Diagnosi nuova: ${nomeNuovo(k)}`;
-  if (k.startsWith('c:')) { const c = d.condizioni.find((x) => x.id === k.slice(2)); return c ? `${c.nome}${c.stato === 'risolto' ? ' (è tornata)' : ''}` : null; }
+  if (k.startsWith('c:')) { const c = d.condizioni.find((x) => x.id === k.slice(2)); return c ? `${c.nome}${eTornata(c, data, d.eventi) ? ' (è tornata)' : ''}` : null; }
   if (k.startsWith('p:')) {
     const p = percorsiVeri(d).find((q) => q.membri.some((m) => m.ev.id === k.slice(2)));
     const e = d.eventi.find((x) => x.id === k.slice(2));
-    if (p) return `Percorso «${nomeDi(p, d)}»${gruppoDi(p, d).g === 'chiuso' ? ' (riprende)' : ''}`;
+    if (p) return `Percorso «${nomeDi(p, d)}»${riprende(d.statoPercorsi.conclusi, p.radice.id, data) ? ' (riprende)' : ''}`;
     return e ? `Dopo «${e.tit}»` : null;
   }
   return null;
@@ -71,15 +81,17 @@ export async function applicaParte(k: string, ev: Pick<Evento, 'id' | 'data' | '
   if (!k || k === 'se') return;
   if (k.startsWith('p:')) {
     const dopo = k.slice(2);
-    if (giaSalvato) await azioni.modifica('eventi', ev.id, { origine_id: dopo });
     const p = percorsiVeri(d).find((q) => q.membri.some((m) => m.ev.id === dopo));
-    if (p && d.statoPercorsi.conclusi.some((x) => x.radice_id === p.radice.id)) await azioni.concludiPercorso(personaId, p.radice.id, false);
+    /* una cosa vecchia va al suo posto nel tempo, e non fa riprendere un percorso chiuso dopo di lei */
+    if (giaSalvato) await azioni.modifica('eventi', ev.id, { ...postoIn(d, dopo, ev.data, ev.id), ...('percorso_suo' in ev && ev.percorso_suo ? { percorso_suo: false } : {}) });
+    if (p && riprende(d.statoPercorsi.conclusi, p.radice.id, ev.data)) await azioni.concludiPercorso(personaId, p.radice.id, false);
     return;
   }
   if (k.startsWith('c:')) {
     const c = d.condizioni.find((x) => x.id === k.slice(2));
     if (!c) return;
-    if (c.stato === 'risolto') await azioni.tornata(c.id, ev.data >= (c.risolta_il ?? '') ? ev.data : undefined);
+    /* una visita vecchia di una cosa già passata si collega e basta: non la fa tornare */
+    if (eTornata(c, ev.data, d.eventi)) await azioni.tornata(c.id, ev.data);
     if (!c.referti.includes(ev.id)) await azioni.collegaReferto(c.id, ev.id);
     return;
   }
@@ -117,10 +129,10 @@ export function FoglioFaParte({ d, aree, ctx, val, titolo, chiudi, scegli, senza
         {!q && prop.length > 0 && <><p className="sp-lab">Probabilmente</p>{prop.map((x) => riga(x.k, x.ico, x.col, x.t, x.s, x.perche))}</>}
         {ps.length > 0 && <p className="sp-lab">Percorsi</p>}
         {ps.map(({ p, g }) => { const u = ultimoDi(p); return riga(`p:${u.id}`, aree.icona(p.radice.aree[0]), aree.colore(p.radice.aree[0]), nomeDi(p, d),
-          `${g === 'chiuso' ? 'chiuso · riprende' : g === 'continuo' ? 'sempre aperto' : g === 'fermo' ? 'fermo' : 'in corso'} · l’ultimo passo ${ilEv(u)}`); })}
+          `${g === 'chiuso' ? (riprende(d.statoPercorsi.conclusi, p.radice.id, ctx.data) ? 'chiuso · riprende' : 'chiuso') : g === 'continuo' ? 'sempre aperto' : g === 'fermo' ? 'fermo' : 'in corso'} · ${inMezzo(p, ctx.data) || `l’ultimo passo ${ilEv(u)}`}`); })}
         {cs.length > 0 && <p className="sp-lab">Diagnosi</p>}
         {cs.map((c: Condizione) => riga(`c:${c.id}`, '⚕', 'var(--diagnosi, #E58FA8)', c.nome,
-          c.stato === 'risolto' ? `risolta${c.risolta_il ? ` il ${corto(c.risolta_il)}` : ''} · «è tornata»` : `in corso${c.dal ? ` dal ${corto(c.dal)}` : ''}`))}
+          c.stato === 'risolto' ? `risolta${c.risolta_il ? ` il ${corto(c.risolta_il)}` : ''}${eTornata(c, ctx.data, d.eventi) ? ' · «è tornata»' : ''}` : `in corso${c.dal ? ` dal ${corto(c.dal)}` : ''}`))}
         <p className="sp-lab">Oppure</p>
         {!senzaNuova && <div className={`sp-voce nuova${nuovaK ? ' on' : ''}`}>
           <span className="ev-tile" aria-hidden="true" style={{ ['--c' as string]: 'var(--diagnosi, #E58FA8)' } as CSSProperties}>⚕</span>
@@ -129,7 +141,7 @@ export function FoglioFaParte({ d, aree, ctx, val, titolo, chiudi, scegli, senza
               onChange={(e) => { setNome(e.target.value); setK(e.target.value.trim() ? NUOVO + e.target.value.trim() : ''); }} /></span></span></div>}
         {riga('se', '📓', 'var(--ink-3)', 'Una cosa a sé', 'va nel diario: si collega quando vuoi')}
         <p className="sp-nota">Una telefonata o un sintomo da soli non fanno un percorso: stanno in una diagnosi o nel diario.</p>
-        <button type="button" className="ds-salva" onClick={() => scegli(k)}>{k ? `Va bene: ${testoParte(k, d) ?? ''}` : 'Va bene'}</button>
+        <button type="button" className="ds-salva" onClick={() => scegli(k)}>{k ? `Va bene: ${testoParte(k, d, ctx.data) ?? ''}` : 'Va bene'}</button>
       </div>
     </FoglioBasso>
   );

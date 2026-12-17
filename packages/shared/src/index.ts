@@ -234,6 +234,8 @@ export const PersonaSeguita = Persona.extend({
   relazione: z.string().default(''),
   /** il nome della famiglia o del gruppo in cui sta */
   famiglia: z.string().default(''),
+  /** 0047: persona inventata, della famiglia di prova */
+  prova: z.boolean().default(false),
   /** scheda sospesa dall'amministratore (si vede solo il nome e l'avviso); assente se non lo è */
   sospesa: z.object({ dal: z.string(), motivo: z.enum(['consenso_negato', 'conflitto', 'rappresentante']) }).optional(),
 });
@@ -1099,6 +1101,8 @@ const CampiCondizione = z.object({
   deciso_da: z.string().max(60).nullable(),
   /** 0029: «Non ancora»: «È passata?» non si chiede prima di questo giorno */
   chiedi_dal: DataIso.nullable(),
+  /** il giorno in cui è passata: null = non si sa; non mandato = oggi, se la si segna passata adesso */
+  risolta_il: DataIso.nullable().optional(),
 });
 /** «È tornata» (0029): da quando, se non da oggi */
 export const CondizioneTornata = z.object({ dal: DataIso.optional() });
@@ -1410,6 +1414,8 @@ export const RichiestaAiuto = z.object({
 });
 export const Famiglia = z.object({
   id: z.string(), nome: z.string(), ruolo: Ruolo,
+  /** 0047: la famiglia inventata, per provare */
+  prova: z.boolean().default(false),
   persone: z.array(PersonaInFamiglia),
   membri: z.array(MembroFamiglia),
   /** solo per il responsabile */
@@ -1459,7 +1465,8 @@ export const StatoPercorsi = z.object({
   riaperti: z.array(z.object({ radice_id: z.string(), concluso: z.string(), riaperto: z.string() })),
 });
 export type StatoPercorsi = z.infer<typeof StatoPercorsi>;
-export const PercorsoConcluso = z.object({ concluso: z.boolean() });
+/** `il`: il giorno in cui è finito davvero (di solito l'ultimo passo). Senza, vale oggi. */
+export const PercorsoConcluso = z.object({ concluso: z.boolean(), il: DataIso.optional() });
 export const PercorsoContinuo = z.object({ continuo: z.boolean() });
 /** Esito chiuso a mano; null = di nuovo da ricevere. */
 export const EsitoEvento = z.object({ stato: z.enum(STATI_ESITO).nullable() });

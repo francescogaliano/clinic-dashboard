@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Impegno, VoceCartellina } from '@quadro/shared';
 import { ancoraDaFare, chiave, dettaglio, forse, oggetti, proposte, righeOggetti, scriviOggetti, type PerCosa, type Voce } from './cartellina';
-import { corto, cortoEv, oggiIso, TIPI_EVENTO } from './comuni';
+import { corto, cortoEv, oggiIso, TIPI_EVENTO, daFissare, siPrenota } from './comuni';
 import { azioni, type Dati } from './dati';
 import { Testo } from './Guidato';
 import type { Props } from './Modulo';
@@ -53,7 +53,7 @@ export function SceltaCartellina({ x, d, voci, ogg, metti }: { x: PerCosa; d: Da
       const trovate = archivio.filter((v) => !proposti.has(chiave(v)) && `${dettaglio(v, d)?.t ?? ''} ${dettaglio(v, d)?.s ?? ''}`.toLowerCase().includes(q)).slice(0, 8);
       return trovate.length ? <Lista multi nome="Trovati" val={scelte} scegli={tocca} opz={trovate.map((v) => opzDi(v, d))} /> : <p className="pv-nota">Niente con queste parole. Se è una cosa di carta, scrivila fra gli oggetti.</p>; }}</Cerca>
     {attesa.length > 0 && <div className="pv-sez"><p className="pv-eti">Chiesti e ancora da fare</p><div className="pv-l">{attesa.map((s) => <div key={s.id} className="pv-r piana pr-ferma">
-      <span className="pv-ico nuda" aria-hidden="true">{TIPI_EVENTO[s.tipo]?.icona ?? '⏳'}</span><span className="pv-t"><b>{s.tit}</b><small>{s.data ? `prenotato il ${corto(s.data)}` : s.entro ? `da prenotare entro il ${corto(s.entro)}` : 'da prenotare'}{x.id ? ' · quando c’è il referto, lo aggiungi qui' : ''}</small></span></div>)}</div></div>}
+      <span className="pv-ico nuda" aria-hidden="true">{TIPI_EVENTO[s.tipo]?.icona ?? '⏳'}</span><span className="pv-t"><b>{s.tit}</b><small>{s.data ? `${siPrenota(s) ? 'prenotato il' : 'il'} ${corto(s.data)}` : s.entro ? `${daFissare(s)} entro il ${corto(s.entro)}` : daFissare(s)}{x.id ? ' · quando c’è il referto, lo aggiungi qui' : ''}</small></span></div>)}</div></div>}
     {(cose.length > 0 || extra.length > 0) && <Lista multi nome="Oggetti" eti="Nella borsa" val={ogg.map((o) => o.t)} scegli={toccaO} opz={[...extra.map((o) => ({ k: o.t, t: o.t, ico: '🎒' })), ...cose.map((o) => ({ k: o.t, t: o.t, ico: o.ico }))]} />}
     <div className="pr-altro"><Testo eti={cose.length || extra.length ? 'Un’altra cosa' : 'Una cosa da avere sottomano'} val={altro} metti={setAltro} ph="per esempio: occhiali, diario della pressione" />
       <button type="button" className="tf-link" disabled={!altro.trim()} onClick={aggiungi}>＋ aggiungi</button></div>

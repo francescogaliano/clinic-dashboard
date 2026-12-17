@@ -12,13 +12,21 @@ export function catenaDi<R extends Legata<R>>(r: R): R[] {
   return c;
 }
 
+/** Tutti i passi da cui si arriva qui, non solo il primo filo: un controllo può nascere da due esami e da un'altra visita (17/12/2026). */
+export function antenati<R>(r: R, origini: (x: R) => R[]): Set<R> {
+  const visti = new Set<R>(), coda = [...origini(r)];
+  for (let x = coda.pop(); x !== undefined; x = coda.pop()) { if (x === r || visti.has(x)) continue; visti.add(x); coda.push(...origini(x)); }
+  return visti;
+}
+
 /**
- * Cosa portare a una visita: i passi chiesti dalla visita precedente lungo la catena (i suoi figli
- * diretti, tranne la visita stessa). `visita` è null se prima non c'è nessuna visita.
+ * Cosa portare a una visita: i passi chiesti dalla visita precedente lungo la catena (i suoi figli diretti, tranne la visita
+ * stessa). Se in mezzo c'è un altro specialista (`altro`: si sa che il medico è diverso), si risale anche a chi l'aveva mandato:
+ * gli esami chiesti insieme a quella visita non li ha ancora visti chi li ha chiesti. `visite` è vuoto se prima non ce n'è nessuna.
  */
-export function daPortare<R extends Legata<R>>(righe: R[], r: R, eVisita: (x: R) => boolean, ePasso: (x: R) => boolean): { visita: R | null; chiesti: R[] } {
-  const prima = catenaDi(r).slice(0, -1).reverse();
-  const visita = prima.find(eVisita) ?? null;
-  if (!visita) return { visita: null, chiesti: [] };
-  return { visita, chiesti: righe.filter((x) => x.padre === visita && x !== r && ePasso(x)) };
+export function daPortare<R extends Legata<R>>(righe: R[], r: R, eVisita: (x: R) => boolean, ePasso: (x: R) => boolean,
+  altro: (a: R, b: R) => boolean = () => false, guardato: (x: R, prima: R) => boolean = () => false): { visite: R[]; chiesti: R[] } {
+  const catena = catenaDi(r).slice(0, -1).reverse(), visite: R[] = [];
+  for (const v of catena.filter(eVisita)) { if (visite.length && !altro(visite.at(-1)!, v)) break; visite.push(v); }
+  return { visite, chiesti: righe.filter((x) => x.padre && visite.includes(x.padre) && x !== r && ePasso(x) && !(eVisita(x) && catena.includes(x)) && !guardato(x, r)) };
 }

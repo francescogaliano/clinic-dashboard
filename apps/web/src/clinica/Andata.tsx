@@ -48,9 +48,11 @@ export function Andata({ richiesta, d, personaId, chiudi, salvato, uscita, cambi
   const archivio = d.eventi.filter((e) => (visita || esame) && gruppo(e.tipo) === gruppo(s.tipo) && e.data <= oggi && e.data >= prescritto && vicino(e.data))
     .sort((x, y) => Number(usata(x.id)) - Number(usata(y.id)) || y.data.localeCompare(x.data)).slice(0, 5);
   const a = f(s);
+  /* 17/12: un esame si chiude spesso quando arriva l'esito: il giorno che conta è quello in cui è stato fatto, mai quello dell'esito */
+  const diEsame = esame ? { oggi: 'è andato a farlo oggi', prima: 'anche se l’esito è arrivato adesso: conta il giorno dell’esame' } : null;
   const opz: Opz[] = [
-    { k: 'previsto', t: passata ? (passata === oggi ? `Fatt${a} oggi, come previsto` : `Fatt${a} ${giornoLungo(passata)}, come previsto`) : `Fatt${a} oggi`, ico: '✅', gruppo: `È stat${a} fatt${a}` },
-    { k: 'altro_giorno', t: `Fatt${a} un altro giorno`, ico: '📅', gruppo: `È stat${a} fatt${a}` },
+    { k: 'previsto', t: passata ? (passata === oggi ? `Fatt${a} oggi, come previsto` : `Fatt${a} ${giornoLungo(passata)}, come previsto`) : `Fatt${a} oggi`, ...(diEsame && !passata ? { s: diEsame.oggi } : {}), ico: '✅', gruppo: `È stat${a} fatt${a}` },
+    { k: 'altro_giorno', t: passata ? `Fatt${a} un altro giorno` : `Fatt${a} nei giorni scorsi`, ...(diEsame ? { s: diEsame.prima } : {}), ico: '📅', gruppo: `È stat${a} fatt${a}` },
     ...(archivio.length ? [{ k: 'archivio', t: 'È già scritta nell’archivio', s: 'la colleghi, così non nasce un doppione', ico: '🗂️', gruppo: `È stat${a} fatt${a}` }] : []),
     { k: 'rimandata', t: s.data ? `È rimandat${a}` : `Si fa più avanti`, s: 'ha un giorno nuovo, o va fissata di nuovo', ico: '⏭️', gruppo: `Non è stat${a} fatt${a}` },
     { k: 'no', t: 'Non si farà più', s: 'resta nella storia, con il motivo', ico: '⊘', gruppo: `Non è stat${a} fatt${a}` }];
@@ -82,13 +84,14 @@ export function Andata({ richiesta, d, personaId, chiudi, salvato, uscita, cambi
       <div className="mbody pv-corpo">
         <Frase t={frase} />
         {!come && <Lista nome="Com’è andata" val="" scegli={(k) => setCome(k as Come)} opz={opz} />}
-        {come === 'altro_giorno' && <><Lista nome="Quando" chiude val={giorno} scegli={(k) => { setErrore(''); setGiorno(k); }} opz={[{ k: oggi, t: 'Oggi', ico: '📍' }, { k: ieri(), t: 'Ieri', ico: '⏪' }, { k: 'altro', t: 'Un altro giorno', s: 'dal calendario', ico: '📅' }]} />
+        {come === 'altro_giorno' && <><Lista nome="Quando" chiude val={giorno} scegli={(k) => { setErrore(''); setGiorno(k); }} opz={[...(passata ? [{ k: oggi, t: 'Oggi', ico: '📍' }] : []), { k: ieri(), t: 'Ieri', ico: '⏪' }, { k: 'altro', t: 'Un altro giorno', s: 'dal calendario', ico: '📅' }]} />
           {giorno === 'altro' && <label className="gd-campo"><span>Che giorno</span><input type="date" max={oggi} value={altro} onChange={(e) => setAltro(e.target.value)} /></label>}
           {giorno === 'altro' && altro > oggi && <p className="pv-err" role="alert">È nel futuro: se non è ancora stat{a} fatt{a}, torna indietro e scegli «rimandat{a}».</p>}</>}
         {come === 'archivio' && <Lista nome="Quale" eti="Le più vicine" val="" scegli={(k) => void fai(() => azioni.fatto(s.id, k))} opz={archivio.map((e) => { const gia = d.agenda.find((x) => x.evento_id === e.id && x.id !== s.id); return { k: e.id, t: e.tit || 'Senza titolo', s: [cortoEv(e), e.dove, gia ? `chiude già «${gia.tit}»` : ''].filter(Boolean).join(' · '), ico: TIPI_EVENTO[e.tipo]?.icona ?? '•' }; })} />}
         {pronta && (raccontabile || esame) && <Lista nome="Adesso o dopo" val="" scegli={(k) => (k === 'ora' ? racconta() : soloFatta())} opz={raccontabile
           ? [{ k: 'ora', t: 'Sì, adesso', s: 'cosa ha detto e cosa ha deciso: il resto è già scritto', ico: '✍️' }, { k: 'dopo', t: 'No, più tardi', s: `segno solo che è stat${a} fatt${a}; il resto te lo ricorda la scheda`, ico: '⏳' }]
           : [{ k: 'ora', t: 'Sì, lo metto adesso', s: 'la foto, i valori, la conclusione', ico: '📄' }, { k: 'dopo', t: 'Non ancora', s: 'segno che è stato fatto e resta «esito da ricevere»', ico: '⏳' }]} />}
+        {pronta && esame && <p className="pv-nota">L’esame resta scritto al giorno in cui è stato fatto, {fattaIl === oggi ? 'oggi' : giornoLungo(fattaIl)}, anche quando arriva l’esito.</p>}
         {come === 'rimandata' && <><Lista nome="Il nuovo giorno" chiude val={nuovo} scegli={(k) => { setErrore(''); setNuovo(k); }} opz={[{ k: 'fissata', t: 'Ho già il giorno nuovo', ico: '📅' }, { k: 'dafissare', t: s.data ? 'È da fissare di nuovo' : 'Non so ancora quando', s: s.data ? 'torna fra le cose da prenotare; il resto non si perde' : 'resta com’è adesso', ico: '⏳' }]} />
           {nuovo === 'fissata' && <div className="gd-due"><label className="gd-campo"><span>Giorno</span><input type="date" min={oggi} value={data} onChange={(e) => { setErrore(''); setData(e.target.value); }} /></label><label className="gd-campo"><span>Ora · se c’è</span><input type="time" value={ora} onChange={(e) => setOra(e.target.value)} /></label></div>}</>}
         {come === 'no' && <><Lista nome="Il motivo" chiude val={motivo} scegli={(k) => { setErrore(''); setMotivo(k); }} opz={/referto/i.test(s.tit) ? [MOTIVI[2]!, MOTIVI[0]!, MOTIVI[1]!, MOTIVI[3]!] : esame || esameDi ? MOTIVI : MOTIVI.filter((m) => m.k !== 'referto_perso')} />

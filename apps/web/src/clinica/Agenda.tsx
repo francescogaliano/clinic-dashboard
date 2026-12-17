@@ -7,7 +7,7 @@ import { CollegatoA } from './Legami';
 import { LinkDoc } from './Documenti';
 import { useEffect, useState } from 'react';
 import type { Impegno } from '@quadro/shared';
-import { TIPI_EVENTO, corto, fraQuanto, gg, mese, oggiIso, cortoEv, delEv } from './comuni';
+import { TIPI_EVENTO, corto, fraQuanto, gg, mese, oggiIso, cortoEv, delEv, daFissare } from './comuni';
 import type { Comuni } from './Quadro';
 import { Premibile } from './MenuCosa';
 import { azioni } from './dati';
@@ -204,7 +204,7 @@ export function Carta({ s, cl, c, figlio = false }: { s: Impegno; cl: string; c:
   const medico = s.medico_id ? d.medici.find((m) => m.id === s.medico_id)?.nome : s.chi;
   const noData = !s.data;
   const g = gg(s.data);
-  const q1 = noData ? <b>da prenotare</b> : <>{cortoEv(s)}{s.ora && ` · ore ${s.ora}`}</>;
+  const q1 = noData ? <b>{daFissare(s)}</b> : <>{cortoEv(s)}{s.ora && ` · ore ${s.ora}`}</>;
   const q2 = noData ? (s.entro ? `entro ${mese(s.entro)} · ${fraQuanto(s.entro)}` : 'quando non indicato') : g < 0 ? `in ritardo di ${-g} gg` : fraQuanto(s.data);
   const parti = [s.dove, medico, s.note].filter(Boolean) as string[];
   return (
@@ -260,7 +260,7 @@ export function DettaglioImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni
   const medico = s.medico_id ? d.medici.find((m) => m.id === s.medico_id)?.nome : s.chi;
   const g = gg(s.data);
   const quando = s.fatto ? `fatto${s.data ? ` · ${cortoEv(s)}` : ''}`
-    : !s.data ? (s.entro ? `da prenotare · entro ${mese(s.entro)} · ${fraQuanto(s.entro)}` : 'da prenotare')
+    : !s.data ? (s.entro ? `${daFissare(s)} · entro ${mese(s.entro)} · ${fraQuanto(s.entro)}` : daFissare(s))
     : `${cortoEv(s)}${s.ora ? ` · ore ${s.ora}` : ''} · ${g < 0 ? `in ritardo di ${-g} gg` : fraQuanto(s.data)}`;
   const origine = s.origine_id ? d.eventi.find((e) => e.id === s.origine_id) : null;
   const prepara = s.per_id ? d.agenda.find((x) => x.id === s.per_id) : null;

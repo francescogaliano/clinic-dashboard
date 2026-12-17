@@ -17,6 +17,7 @@ import { richiediUtente } from './accesso';
 import { casuale, nuovoId, sha256 } from './cripto';
 import { inviaEmail } from './email';
 import { puo, ruoloNelloSpazio, ruoloSullaPersona } from './permessi';
+import { E_DI_PROVA, inProva } from './prova';
 import { registra, voceRegistro } from './registro';
 import { eliminaPersona } from './cancellazioni';
 import { avvisa, chiSei, nuovaRichiesta, Prova, richiestaApertaNelloSpazio } from './decisioni';
@@ -186,9 +187,9 @@ spazi.get('/persone', async (c) => {
   const db = c.env.DB;
   const [pers, altri] = await db.batch([
     db.prepare(
-      `SELECT p.id, p.spazio_id, p.nome, p.cognome, p.nato, p.base_giuridica, p.sesso, m.ruolo, s.nome AS famiglia, p.stato,
+      `SELECT p.id, p.spazio_id, p.nome, p.cognome, p.nato, p.base_giuridica, p.sesso, m.ruolo, s.nome AS famiglia, p.stato, s.prova,
               COALESCE(pa.relazione, '') AS relazione,
-              (p.stato = 'attiva' AND NOT EXISTS (SELECT 1 FROM consensi k WHERE k.persona_id = p.id AND k.prova <> '' AND k.revocato IS NULL)) AS consenso_da_completare,
+              (p.stato = 'attiva' AND s.prova = 0 AND NOT EXISTS (SELECT 1 FROM consensi k WHERE k.persona_id = p.id AND k.prova <> '' AND k.revocato IS NULL)) AS consenso_da_completare,
               so.dal AS sosp_dal, so.motivo AS sosp_motivo
        FROM persone p LEFT JOIN sospensioni so ON so.persona_id = p.id AND so.chiusa IS NULL JOIN membri m ON m.spazio_id = p.spazio_id AND m.utente_id = ?1
        JOIN spazi s ON s.id = p.spazio_id
@@ -204,8 +205,8 @@ spazi.get('/persone', async (c) => {
   for (const a of (altri!.results as { spazio_id: string; nome: string; email: string; ruolo: Ruolo }[])) {
     perGruppo.set(a.spazio_id, [...(perGruppo.get(a.spazio_id) ?? []), { nome: a.nome, email: a.email, ruolo: a.ruolo }]);
   }
-  const lista: PersonaSeguita[] = (pers!.results as (Persona & { ruolo: Ruolo; sesso: Sesso; relazione: string; famiglia: string; sosp_dal: string | null; sosp_motivo: Sospesa['motivo'] | null })[])
-    .map(({ sosp_dal, sosp_motivo, ...p }) => ({ ...p, consenso_da_completare: Boolean(p.consenso_da_completare), aiutanti: perGruppo.get(p.spazio_id) ?? [],
+  const lista: PersonaSeguita[] = (pers!.results as (Persona & { ruolo: Ruolo; sesso: Sesso; relazione: string; famiglia: string; prova: number; sosp_dal: string | null; sosp_motivo: Sospesa['motivo'] | null })[])
+    .map(({ sosp_dal, sosp_motivo, ...p }) => ({ ...p, prova: Boolean(p.prova), consenso_da_completare: Boolean(p.consenso_da_completare), aiutanti: perGruppo.get(p.spazio_id) ?? [],
       ...(sosp_dal && sosp_motivo ? { sospesa: { dal: sosp_dal, motivo: sosp_motivo } } : {}) }));
   await registra(db, { utenteId: io.id, azione: 'lettura', risorsa: 'persone', dettaglio: { righe: lista.length } });
   return c.json(lista);
@@ -228,6 +229,7 @@ async function creaPersona(c: Context<Contesto>, corpo: unknown) {
     const ruolo = await ruoloNelloSpazio(c.env.DB, p.spazio_id, io.id);
     if (!puo(ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
     if (!puo(ruolo, 'scrivere')) return c.json({ errore: 'Il tuo ruolo permette solo di leggere' }, 403);
+    if (await inProva(c.env.DB, p.spazio_id)) return c.json(E_DI_PROVA, 409);
     spazioEsistente = p.spazio_id;
   } else { const motivo = await motivoAccountNonValido(c.env.DB, io.id); if (motivo) return c.json({ errore: motivo, riaccettare: true }, 403);
   }
@@ -348,6 +350,7 @@ spazi.delete('/persone/:id', async (c) => {
   if (!acc || !puo(acc.ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
   { const s = await sospesa(c.env.DB, personaId); if (s) return rispostaSospesa(c, s); }
   if (!puo(acc.ruolo, 'gestire')) return c.json({ errore: 'Solo il responsabile può eliminare una persona' }, 403);
+  if (await inProva(c.env.DB, acc.spazioId)) return c.json({ errore: 'È inventata: la famiglia di prova si toglie tutta insieme, con «Togli la prova»' }, 409);
   const p = await c.env.DB.prepare('SELECT nome, stato FROM persone WHERE id = ?').bind(personaId).first<{ nome: string; stato: string }>();
   const corpo = await leggiJson(c.req.raw).catch(() => null) as { conferma?: unknown; prova?: unknown } | null;
   /* una scheda in bozza ha solo l'anagrafica: si toglie subito, riscrivendo il nome (19 · blocco 2.1: nel corpo) */
@@ -445,6 +448,7 @@ spazi.post('/spazi/:id/inviti', async (c) => {
   const ruolo = await ruoloNelloSpazio(c.env.DB, spazioId, io.id);
   if (!puo(ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
   if (!puo(ruolo, 'gestire')) return c.json({ errore: 'Solo il titolare può invitare' }, 403);
+  if (await inProva(c.env.DB, spazioId)) return c.json(E_DI_PROVA, 409);
   const d = NuovoInvito.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
 
@@ -561,7 +565,7 @@ spazi.get('/famiglie', async (c) => {
   const db = c.env.DB;
   const adesso = new Date().toISOString();
   const [gruppi, pers, mem, par, inv, ric] = await db.batch([
-    db.prepare('SELECT s.id, s.nome, m.ruolo FROM spazi s JOIN membri m ON m.spazio_id = s.id AND m.utente_id = ? ORDER BY s.creato').bind(io.id),
+    db.prepare('SELECT s.id, s.nome, m.ruolo, s.prova FROM spazi s JOIN membri m ON m.spazio_id = s.id AND m.utente_id = ? ORDER BY s.creato').bind(io.id),
     db.prepare(
       `SELECT p.spazio_id, p.id, p.nome, p.cognome, p.nato, p.sesso, p.codice_fiscale, COALESCE(pa.relazione, '') AS relazione,
               (SELECT so.dal FROM sospensioni so WHERE so.persona_id = p.id AND so.chiusa IS NULL) AS sosp_dal,
@@ -597,11 +601,11 @@ spazi.get('/famiglie', async (c) => {
   for (const r of par!.results as { persona_id: string; utente_id: string; inversa: string }[]) {
     inverse.set(r.utente_id, { ...(inverse.get(r.utente_id) ?? {}), [r.persona_id]: r.inversa });
   }
-  const lista: Famiglia[] = (gruppi!.results as { id: string; nome: string; ruolo: Ruolo }[]).map((g) => {
+  const lista: Famiglia[] = (gruppi!.results as { id: string; nome: string; ruolo: Ruolo; prova: number }[]).map((g) => {
     const persone = per<Famiglia['persone'][number] & { sosp_dal: string | null; sosp_motivo: Sospesa['motivo'] | null }>(pers!.results, g.id);
     const ids = new Set(persone.map((x) => x.id));
     return {
-      ...g,
+      ...g, prova: Boolean(g.prova),
       // il codice fiscale si mostra mascherato, e solo a chi può modificare
       persone: persone.map(({ sosp_dal, sosp_motivo, ...x }) => ({ ...x, ...(sosp_dal && sosp_motivo ? { sospesa: { dal: sosp_dal, motivo: sosp_motivo } } : {}), codice_fiscale: g.ruolo === 'lettore' || !x.codice_fiscale ? '' : `${x.codice_fiscale.slice(0, 3)}•••••••••${x.codice_fiscale.slice(12)}` })),
       membri: per<Membro>(mem!.results, g.id).map((m) => ({
@@ -747,6 +751,7 @@ spazi.post('/persone/:id/sposta', async (c) => {
   if (!puo(verso, 'leggere')) return c.json(NON_TROVATO, 404);
   if (!puo(acc.ruolo, 'gestire') || !puo(verso, 'gestire')) return c.json({ errore: 'Serve essere responsabile di tutti e due i gruppi' }, 403);
   if (d.data.spazio_id === acc.spazioId) return c.json({ errore: "È già in questo gruppo" }, 409);
+  if (await inProva(c.env.DB, d.data.spazio_id) || await inProva(c.env.DB, acc.spazioId)) return c.json(E_DI_PROVA, 409);
   /* 19 · blocco 2 bis: portarla via da un gruppo con altri responsabili è una richiesta (come eliminarla da lì) */
   const altri = await c.env.DB.prepare("SELECT 1 FROM membri WHERE spazio_id = ? AND ruolo = 'titolare' AND utente_id <> ? LIMIT 1").bind(acc.spazioId, io.id).first();
   if (altri) {

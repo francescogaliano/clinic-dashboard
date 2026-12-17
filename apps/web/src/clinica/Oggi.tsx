@@ -16,7 +16,7 @@ import { TondoMedico, areaMedico } from './Medico';
 import { CalendarioMese } from './Mese';
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Farmaco, Impegno } from '@quadro/shared';
-import { TIPI_EVENTO, corto, gg, oggiIso, delEv, ilEv } from './comuni';
+import { TIPI_EVENTO, corto, gg, oggiIso, delEv, ilEv, siPrenota } from './comuni';
 import { azioni } from './dati';
 import { autonomia, comeIl, comeSiPrende, doseAllOra, doseIl, icoCura, inRitardo, paroleCura, previsteIl, quanteFatte, residuo } from './scorte';
 import { titoloDoc } from './Documenti';
@@ -218,7 +218,7 @@ function Scheda({ cosa, pos, n, c, fatto, prima, dopo }: { cosa: Cosa; pos: numb
     : (() => { const s = c.d.agenda.find((x) => x.id === cosa.id); return s ? <Impegno5W s={s} c={c} cosa={cosa} /> : null; })();
   const s = cosa.tipo === 'impegno' ? c.d.agenda.find((x) => x.id === cosa.id) : null;
   const f = cosa.tipo === 'dose' ? c.d.farmaci.find((x) => x.id === cosa.farmaco) : null;
-  const daPrenotare = s && !s.data && FUORI.has(s.tipo);
+  const daPrenotare = s && !s.data && siPrenota(s);
   return (
     <section id="og-scheda" className="og-scheda" aria-label="Da fare" style={{ ['--col' as string]: cosa.stato === 'poi' ? TIPI_EVENTO[aspetto(cosa, c).tipo]?.colore ?? 'var(--ink-2)' : col } as CSSProperties}>
       <div className="og-sc-testa">
@@ -271,7 +271,7 @@ function Impegno5W({ s, c, cosa }: { s: Impegno; c: Props; cosa: Cosa }) {
   const prepara = (k: string) => () => c.nuovo(`prepararsi:${s.id}${k}`);
   const quando = s.data
     ? <>{cosa.stato === 'ritardo' ? 'Era ' : ''}{lungo(s.data)}{s.ora && ` alle ${s.ora}`}</>
-    : s.entro ? <>Da prenotare, entro {lungo(s.entro)}</> : <>Da prenotare</>;
+    : s.entro ? <>{siPrenota(s) ? 'Da prenotare' : 'Da fare'}, entro {lungo(s.entro)}</> : <>{siPrenota(s) ? 'Da prenotare' : 'Da fare'}</>;
   const perche = origine ? <>Chiesto da «{origine.tit || TIPI_EVENTO[origine.tipo]?.eti}» {delEv(origine)}</>
     : per ? <>Serve per «{per.tit}»</> : s.note ? <>{s.note}</> : null;
   return (

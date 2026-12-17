@@ -7,7 +7,7 @@ import { chiave, dettaglio, righeOggetti } from './cartellina';
 import { nomeDiagnosi } from './DaScrivere';
 import { titoloDoc } from './Documenti';
 import type { Impegno, Misura } from '@quadro/shared';
-import { corto, mese, numero, cortoEv } from './comuni';
+import { corto, mese, numero, cortoEv, daFissare } from './comuni';
 import type { Dati } from './dati';
 
 const diverso = (a: string, b: string) => Boolean(a) && a.trim().toLowerCase() !== b.trim().toLowerCase();
@@ -34,7 +34,7 @@ export function FoglioVisita({ s, d }: { s: Impegno; d: Dati }) {
     <div className="sheet">
       <div className="hd">
         <h2 style={{ fontSize: 23 }}>{s.tit}</h2>
-        <p style={{ color: 'var(--ink-3)', fontSize: 13.5 }}>{[nomeCompleto(d), s.data ? `${cortoEv(s)}${s.ora ? ` ore ${s.ora}` : ''}` : `da prenotare${s.entro ? ` — entro ${mese(s.entro)}` : ''}`, s.dove].filter(Boolean).join(' · ')}</p>
+        <p style={{ color: 'var(--ink-3)', fontSize: 13.5 }}>{[nomeCompleto(d), s.data ? `${cortoEv(s)}${s.ora ? ` ore ${s.ora}` : ''}` : `${daFissare(s)}${s.entro ? ` — entro ${mese(s.entro)}` : ''}`, s.dove].filter(Boolean).join(' · ')}</p>
       </div>
       <h3>Allergie</h3><ul><li>{d.profilo.allergie || 'non indicate'}</li></ul>
       <h3>Problemi in corso</h3><ul>{condizioni.length ? condizioni.map((p) => <li key={p.id}>{nomeDiagnosi(p)}{p.dal && ` — dal ${corto(p.dal)}`}</li>) : <li>nessuno registrato</li>}</ul>

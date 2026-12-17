@@ -4,6 +4,7 @@ import { CONSENSI_ACCOUNT, PersonaSeguita, oggiRoma, versioneInVigore, type Ante
 import { api, chiama, messaggio } from './api';
 import { Accesso } from './Accesso';
 import { Guscio, Passi, Piede } from './accesso/Guscio';
+import { ProvaInventata } from './clinica/FamigliaProva';
 import { ModuloPersona } from './accesso/Persona';
 import { DOCUMENTI } from './documenti';
 import { Quadro } from './clinica/Quadro';
@@ -228,6 +229,7 @@ function Dentro({ io, avviso, invitato, onEsci, onIo }: { io: Io; avviso?: strin
           <p className="acc-sub">La persona di cui vuoi tenere in ordine la storia clinica: un genitore, un figlio, te stesso. Potrai aggiungerne altre, in famiglie o gruppi diversi, e invitare chi ti aiuta.
             Se qualcuno ti ha mandato un invito, apri il suo link.</p>
           {avviso && <p className="acc-err" role="status">{avviso}</p>}
+          <ProvaInventata apri={async (id) => { await ricarica(); scegli(id); }} />
           <ModuloPersona dopo={async (p) => { await ricarica(); scegli(p.id); }} />
           <p className="acc-nota" style={{ textAlign: 'center', marginTop: 14 }}>Hai già la sua storia nella vecchia app? Potrai importarla subito dopo.</p>
           <p className="acc-piede"><span>{io.email}</span><button className="acc-link" onClick={onEsci}>Esci</button></p>

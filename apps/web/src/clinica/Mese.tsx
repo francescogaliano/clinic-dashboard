@@ -6,7 +6,7 @@
  * foglio in Calendario e in Oggi. Niente giudizi sui valori (regola 5): solo cosa, quando, se è fatto.
  */
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
-import { TIPI_EVENTO, oggiIso } from './comuni';
+import { TIPI_EVENTO, oggiIso, daFissare } from './comuni';
 import type { Comuni } from './Quadro';
 import { Premibile } from './MenuCosa';
 import { FoglioBasso } from './Telefono';
@@ -48,7 +48,7 @@ export function vociCalendario(c: Pick<Comuni, 'd'>, area = 'tutte'): Map<string
     const nonsifa = Boolean(s.non_si_fa);
     const stato: VoceGiorno['stato'] = nonsifa ? 'nonsifa' : quando < oggi ? 'ritardo' : s.data ? 'fissato' : 'entro';
     metti({ k: `s${s.id}`, tipo: 'impegno', gen: s.tipo, id: s.id, giorno: quando, ora: s.data ? s.ora : '', tit: s.tit, ico: t?.icona ?? '📌', col: t?.colore ?? 'var(--nota)',
-      sotto: s.data ? [medico(s.medico_id) || s.chi, s.dove].filter(Boolean).join(' · ') : `da prenotare: ${quando < oggi ? 'scadeva' : 'scade'} questo giorno`, area: s.aree[0] ?? '', stato }, s.aree);
+      sotto: s.data ? [medico(s.medico_id) || s.chi, s.dove].filter(Boolean).join(' · ') : `${daFissare(s)}: ${quando < oggi ? 'scadeva' : 'scade'} questo giorno`, area: s.aree[0] ?? '', stato }, s.aree);
   }
   for (const l of out.values()) l.sort((a, b) => (a.ora || '99').localeCompare(b.ora || '99') || a.tit.localeCompare(b.tit));
   return out;
@@ -66,7 +66,7 @@ function settimane(mese: string): (string | null)[][] {
 }
 
 const STATO_ETI: Record<VoceGiorno['stato'], [string, string]> = {
-  fatto: ['fatto', 'var(--esame)'], ritardo: ['in ritardo', 'var(--male)'], fissato: ['prenotato', 'var(--visita)'], entro: ['da prenotare', 'var(--terapia)'], nonsifa: ['non si farà', 'var(--ink-3)'],
+  fatto: ['fatto', 'var(--esame)'], ritardo: ['in ritardo', 'var(--male)'], fissato: ['prenotato', 'var(--visita)'], entro: ['entro quel giorno', 'var(--terapia)'], nonsifa: ['non si farà', 'var(--ink-3)'],
 };
 
 /** Il calendario del mese; `compatto` per Oggi (dentro un riquadro). */

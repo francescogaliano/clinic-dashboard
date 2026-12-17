@@ -15,7 +15,7 @@ import { Avatar, Chi, COSE_CHI } from './Chi';
 import { Gestione } from './Gestione';
 import { Scambia } from './Scambia';
 import { api, messaggio } from '../api';
-import { mappaAree, cortoEv } from './comuni';
+import { mappaAree, cortoEv, daFissare } from './comuni';
 import { ritornoAperto } from './ritorno';
 import { caricaTutto, type Dati } from './dati';
 import { caricaDemo, demoDisponibile } from './demo';
@@ -38,6 +38,7 @@ import { TIPI_EVENTO, corto } from './comuni';
 import { NoteSviluppo, noteDisponibili } from './NoteSviluppo';
 import { AvvisoPermesso, Permesso } from './Permesso';
 import { AvvisoRichiesta } from './Decisioni';
+import { FasciaProva } from './FamigliaProva';
 
 /* Cinque sezioni, sempre visibili (sul telefono in una barra in basso). «Percorsi» tiene insieme cio'
    che succede e cosa viene dopo (percorsi, mappa, agenda, cronologia); «Archivio» cio' che si conserva
@@ -262,6 +263,8 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
   return (
     <>
       <header>
+        {persona.prova && <FasciaProva haVere={seguite.some((x) => !x.prova)} comincia={() => apri({ cosa: 'gestione:nuova-persona', id: null })} errore={setErrore}
+          tolta={async () => { const vera = seguite.find((x) => !x.prova); if (vera) scegliPersona(vera.id); await ricaricaSeguite(); }} />}
         <div className="hrow hrow1">
           {/* il nome apre il cambio di persona (per famiglia); l'iniziale apre il tuo account */}
           <button className="hchi" onClick={() => setScambia(!scambia)} aria-expanded={scambia} aria-haspopup="true" aria-label={`${nomeCompleto}: cambia persona`}>
@@ -342,7 +345,7 @@ function testaVoce(v: Voce | null, c: Comuni): { titolo: string; sotto?: string;
   if (!v) return { titolo: '' };
   if (v.cosa === 'impegno') { const s = trovaImpegno(d, v.id); if (s) return bandaImpegno(s, c); }
   if (v.cosa === 'evento') { const e = d.eventi.find((x) => x.id === v.id); return e ? bandaEvento(e, c) : { titolo: 'Non c’è più' }; }
-  if (v.cosa === 'impegno') { const s = trovaImpegno(d, v.id); return { titolo: s ? `${TIPI_EVENTO[s.tipo]?.eti ?? 'Impegno'} · ${s.non_si_fa ? 'non si farà' : s.fatto ? 'fatto' : s.data ? cortoEv(s) : 'da prenotare'}` : 'Impegno' }; }
+  if (v.cosa === 'impegno') { const s = trovaImpegno(d, v.id); return { titolo: s ? `${TIPI_EVENTO[s.tipo]?.eti ?? 'Impegno'} · ${s.non_si_fa ? 'non si farà' : s.fatto ? 'fatto' : s.data ? cortoEv(s) : daFissare(s)}` : 'Impegno' }; }
   const nomeP = d.nomiPercorso.get(v.id) ?? d.eventi.find((x) => x.id === v.id)?.tit ?? '';
   if (v.cosa === 'percorso') {
     const p = percorsi(d).find((x) => x.radice.id === v.id);

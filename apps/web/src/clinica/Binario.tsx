@@ -17,10 +17,10 @@ import { testoElimina } from './elimina';
 import { chiedi } from './Conferma';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { catenaDi, daPortare } from './catena';
+import { antenati, daPortare } from './catena';
 import { inBreve } from './cartellina';
 import { DomandeMedico } from './QuadroClinico';
-import { TIPI_EVENTO, corto, gg, oggiIso, cortoEv, delEv, ilEv } from './comuni';
+import { TIPI_EVENTO, corto, daFissare, gg, oggiIso, cortoEv, delEv, ilEv } from './comuni';
 import type { Farmaco } from '@quadro/shared';
 import { comeSiPrende, faseIl, icoCura } from './scorte';
 import type { Comuni } from './Quadro';
@@ -77,10 +77,12 @@ export function righeBinario(radice: Nodo, legami: Legame[] = []): { righe: Riga
   // in ordine di tempo; a pari giorno il genitore prima del figlio (l'ordine della visita lo garantisce)
   const pos = new Map(tutte.map((r, i) => [r, i]));
   const ordinate = [...tutte].sort((a, b) => (a.quando < b.quando ? -1 : a.quando > b.quando ? 1 : pos.get(a)! - pos.get(b)!));
-  // un figlio non sta mai sopra il genitore (date sbagliate): lo si sposta subito sotto
+  // un figlio non sta mai sopra il genitore (date sbagliate): lo si sposta subito sotto. Fra due visite sulla linea vale la data: una
+  // visita scritta dopo può essere venuta prima di quella che apre il percorso (17/12/2026), come nel disegno in orizzontale
+  const inLinea = new Set(legami.filter((l) => l.linea).map((l) => perId.get(l.id)));
   for (let i = 0; i < ordinate.length; i++) {
     const r = ordinate[i]!, pi = r.padre ? ordinate.indexOf(r.padre) : -1;
-    if (pi > i) { ordinate.splice(i, 1); ordinate.splice(pi, 0, r); i = -1; }
+    if (pi > i && !(inLinea.has(r) && inLinea.has(r.padre!))) { ordinate.splice(i, 1); ordinate.splice(pi, 0, r); i = -1; }
   }
   // la strada principale: dalla radice al prossimo passo da fare (o all'ultimo passo, se non c'è niente da fare)
   const meta = ordinate.find((r) => r.n?.tipo === 'impegno') ?? ordinate.at(-1)!;
@@ -139,13 +141,22 @@ function titolo(n: Nodo): string {
   return '';
 }
 
-/** La riga sotto il nome: tipo, giorno, stato, e da dove viene se è un ramo. */
+const nomi = (l: string[]) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} e ${l.at(-1)!}`);
+/** Da dove nasce, con il nome di tutti i passi: «dalla visita del…» non diceva quale, e ne diceva uno solo (17/12/2026). */
+function daDove(r: Riga, c: Comuni): string | undefined {
+  const n = r.n!, pn = r.padre?.n, ids = originiDi(n);
+  const l = ids.map((id) => c.d.eventi.find((x) => x.id === id)).filter((x): x is NonNullable<typeof x> => Boolean(x));
+  if (l.length === 1) return `da «${l[0]!.tit}» ${delEv(l[0]!)}`;
+  if (l.length) return `da ${nomi(l.map((x) => `«${x.tit}»`))}`;
+  return pn?.tipo === 'evento' ? `da «${pn.ev.tit}» ${delEv(pn.ev)}` : pn?.tipo === 'impegno' ? `da «${pn.s.tit}»` : undefined;
+}
+const originiDi = (n: Nodo): string[] => (n.tipo === 'evento' ? [n.ev.origine_id, ...n.ev.anche_da] : n.tipo === 'impegno' ? [n.s.origine_id, ...n.s.anche_da] : n.tipo === 'terapia' ? [n.f.origine_id] : [])
+  .filter((x, i, a): x is string => Boolean(x) && a.indexOf(x) === i);
+
+/** La riga sotto il nome: tipo, giorno, stato, e da dove viene. */
 function sotto(r: Riga, c: Comuni): { testo: string; da?: string; stato?: string } {
   const n = r.n!;
-  const pn = r.corsia > 0 ? r.padre?.n : undefined;
-  const da = !pn ? undefined
-    : pn.tipo === 'evento' ? (pn.ev.tipo === 'visita' ? `dalla visita ${delEv(pn.ev)}` : `da «${pn.ev.tit}» ${delEv(pn.ev)}`)
-    : pn.tipo === 'impegno' ? `da «${pn.s.tit}»` : undefined;
+  const da = daDove(r, c);
   if (n.tipo === 'evento') {
     const t = TIPI_EVENTO[n.ev.tipo]?.eti.toLowerCase() ?? '';
     const att = esitoAtteso(n.ev, c.d);
@@ -153,7 +164,7 @@ function sotto(r: Riga, c: Comuni): { testo: string; da?: string; stato?: string
   }
   if (n.tipo === 'impegno') {
     const s = n.s, t = TIPI_EVENTO[s.tipo]?.eti.toLowerCase() ?? '';
-    const q = s.data ? `${gg(s.data) < 0 ? 'era il' : 'il'} ${cortoEv(s)}` : s.entro ? `entro il ${corto(s.entro)}` : 'da prenotare';
+    const q = s.data ? `${gg(s.data) < 0 ? 'era il' : 'il'} ${cortoEv(s)}` : s.entro ? `entro il ${corto(s.entro)}` : daFissare(s);
     return { testo: `${t} · ${q}`, da, stato: s.data && gg(s.data) < 0 ? 'in ritardo' : undefined };
   }
   if (n.tipo === 'terapia') return { testo: 'cura', da };
@@ -167,7 +178,7 @@ const colNodo = (n: Nodo) => (n.tipo === 'terapia' ? 'var(--terapia)' : colTipo(
 
 /** L'esito di un passo chiesto, così com'è registrato: mai un giudizio (regola 5). */
 function esitoDi(n: Nodo, c: Comuni): { testo?: string; nota: string; aperto?: boolean } {
-  if (n.tipo === 'impegno') return { nota: n.s.data ? `ancora da fare · ${ilEv(n.s)}` : n.s.entro ? `ancora da fare · entro il ${corto(n.s.entro)}` : 'ancora da fare · da prenotare', aperto: true };
+  if (n.tipo === 'impegno') return { nota: n.s.data ? `ancora da fare · ${ilEv(n.s)}` : n.s.entro ? `ancora da fare · entro il ${corto(n.s.entro)}` : daFissare(n.s) === 'da fare' ? 'ancora da fare' : 'ancora da fare · da prenotare', aperto: true };
   if (n.tipo !== 'evento') return { nota: '' };
   const e = n.ev, d = c.d;
   if (e.data > oggiIso()) return { nota: 'data nel futuro', aperto: true };
@@ -182,8 +193,8 @@ function esitoDi(n: Nodo, c: Comuni): { testo?: string; nota: string; aperto?: b
 }
 
 /** Il foglio del passo: basso e senza velo, così la catena accesa sul binario si vede ancora. */
-function FoglioPasso({ r, catena, visita, chiesti, c, scegli, apri, chiudi, azioni: az }: {
-  r: Riga; catena: Riga[]; visita: Riga | null; chiesti: Riga[]; c: Comuni;
+function FoglioPasso({ r, catena, diretti, visite, chiesti, c, scegli, apri, chiudi, azioni: az }: {
+  r: Riga; catena: Riga[]; /** da chi nasce proprio lui */ diretti: Riga[]; visite: Riga[]; chiesti: Riga[]; c: Comuni;
   scegli: (k: string) => void; apri: (n: Nodo) => void; chiudi: () => void;
   azioni: { menu: () => void; sposta: () => void } | null;
 }) {
@@ -200,8 +211,8 @@ function FoglioPasso({ r, catena, visita, chiesti, c, scegli, apri, chiudi, azio
   const imp = n.tipo === 'impegno' ? n.s : n.tipo === 'evento' ? c.d.agenda.find((x) => x.evento_id === n.ev.id) : undefined;
   const tuoi = imp ? [inBreve(imp, c.d)].filter(Boolean) : [];
   const daFare = n.tipo === 'impegno' || r.futuro;
-  const pn = visita?.n?.tipo === 'evento' ? visita.n.ev : null;
-  const portare = eVisita(r) && (visita !== null || tuoi.length > 0);
+  const prima = nomi(visite.map((x) => `«${titolo(x.n!)}»${x.n!.tipo === 'evento' ? ` ${delEv(x.n!.ev)}` : ''}`));
+  const portare = eVisita(r) && (visite.length > 0 || tuoi.length > 0);
   /* i gesti del pannello sotto (di lato, giù) non partono da qui */
   const ferma = (e: { stopPropagation: () => void }) => e.stopPropagation();
   const api = percorsoApi(n);
@@ -241,7 +252,7 @@ function FoglioPasso({ r, catena, visita, chiesti, c, scegli, apri, chiudi, azio
               <li key={x.k} className={ult ? 'qui' : undefined} style={{ ['--col' as string]: colNodo(x.n!) } as CSSProperties}>
                 <button type="button" onClick={() => scegli(x.k)} aria-current={ult ? 'step' : undefined}>
                   <i aria-hidden="true" />
-                  <span><b>{titolo(x.n!)}</b><small>{sotto(x, c).testo}{ult ? ' · questo passo' : ' · ha chiesto il passo dopo'}</small></span>
+                  <span><b>{titolo(x.n!)}</b><small>{sotto(x, c).testo}{ult ? ' · questo passo' : diretti.length < 2 ? '' : diretti.includes(x) ? ' · porta qui' : ' · prima ancora'}</small></span>
                 </button>
               </li>); })}
           </ol>)}
@@ -250,7 +261,7 @@ function FoglioPasso({ r, catena, visita, chiesti, c, scegli, apri, chiudi, azio
       {portare && (
         <section className="bin-f-sez">
           <span className="tf-lab">{daFare ? 'Cosa portare al medico' : 'Cosa c\'era da portare'}</span>
-          {pn && <p className="bin-f-nota">Gli esiti dei passi chiesti {pn.tipo === 'visita' ? 'alla visita' : `da «${pn.tit}»`} {delEv(pn)}</p>}
+          {prima && chiesti.length > 0 && <p className="bin-f-nota">Gli esiti dei passi chiesti da {prima}</p>}
           {chiesti.map((x) => { const e = esitoDi(x.n!, c); return (
             <button type="button" key={x.k} className="bin-port" onClick={() => apri(x.n!)}>
               <span className="bin-port-t"><b>{titolo(x.n!)}</b>
@@ -258,7 +269,7 @@ function FoglioPasso({ r, catena, visita, chiesti, c, scegli, apri, chiudi, azio
                 {e.nota && <small className={e.aperto ? 'bin-stato' : undefined}>{e.nota}</small>}</span>
               <span className="tf-vai" aria-hidden="true">›</span>
             </button>); })}
-          {pn && !chiesti.length && <p className="bin-f-nota">Da quella visita non è nato nessun altro passo.</p>}
+          {prima && !chiesti.length && <p className="bin-f-nota">Da {prima} non è nato nessun altro passo.</p>}
           {tuoi.length > 0 && <p className="bin-f-tuoi"><small>Scritto da te</small>{tuoi.join(' · ')}</p>}
           {daFare && <DomandeMedico c={c} chiudi={chiudi} />}
           {daFare && <button type="button" className="bin-port" onClick={() => { chiudi(); c.vai('riepilogo'); }}>
@@ -310,9 +321,15 @@ export function Binario({ p, c, legami }: { p: Percorso; c: Comuni; legami?: Leg
   const sel = scelto ? righe.find((r) => r.k === scelto && r.n !== null) ?? null : null;
   const menuR = menu ? righe.find((r) => r.k === menu) ?? null : null;
   const spostaR = sposta ? righe.find((r) => r.k === sposta) ?? null : null;
-  const catena = sel ? catenaDi(sel) : [];
+  const perId = new Map(righe.flatMap((r) => (r.n?.tipo === 'evento' ? [[r.n.ev.id, r] as const] : r.n?.tipo === 'impegno' ? [[r.n.s.id, r] as const] : [])));
+  const su = (r: Riga): Riga[] => { const l = originiDi(r.n!).map((x) => perId.get(x)).filter((x): x is Riga => Boolean(x)); return l.length ? l : r.padre ? [r.padre] : []; };
+  const avi = sel ? antenati(sel, su) : new Set<Riga>();
+  const catena = sel ? [...righe.filter((r) => avi.has(r)), sel] : [];
   const dentro = new Set(catena);
-  const { visita, chiesti } = sel && eVisita(sel) ? daPortare(righe, sel, eVisita, ePasso) : { visita: null, chiesti: [] as Riga[] };
+  /* un altro medico solo se si sa: senza il nome vale la visita prima */
+  const chi = (r: Riga) => (r.n?.tipo === 'evento' ? r.n.ev : r.n?.tipo === 'impegno' ? r.n.s : null);
+  const altro = (a: Riga, b: Riga) => { const x = chi(a), y = chi(b); return Boolean(x && y && ((x.medico_id && y.medico_id && x.medico_id !== y.medico_id) || (x.disciplina && y.disciplina && x.disciplina !== y.disciplina))); };
+  const { visite, chiesti } = sel && eVisita(sel) ? daPortare(righe, sel, eVisita, ePasso, altro, (x, r) => x.fino.some((y) => y !== r && righe.indexOf(y) < righe.indexOf(r))) : { visite: [] as Riga[], chiesti: [] as Riga[] };
   /* la strada principale è accesa fino all'ultimo passo della catena che ci sta sopra */
   const selI = Math.max(-1, ...catena.filter((r) => r.corsia === 0).map((r) => righe.indexOf(r)));
   /* una porta sola per cambiare prima e dopo; le medicine hanno solo la visita che le ha decise */
@@ -401,7 +418,7 @@ export function Binario({ p, c, legami }: { p: Percorso; c: Comuni; legami?: Leg
         );
       })}
     </ol>
-    {sel && !menu && !sposta && <FoglioPasso r={sel} catena={catena} visita={visita} chiesti={chiesti} c={c} scegli={setScelto} apri={apri} chiudi={() => setScelto(null)}
+    {sel && !menu && !sposta && <FoglioPasso r={sel} catena={catena} diretti={su(sel)} visite={visite} chiesti={chiesti} c={c} scegli={setScelto} apri={apri} chiudi={() => setScelto(null)}
       azioni={c.puoScrivere ? { menu: () => setMenu(sel.k), sposta: () => muovi(sel) } : null} />}
     {menuR?.n && <MenuAzioni n={menuR.n} c={c} chiudi={() => setMenu(null)} apri={() => { setMenu(null); apri(menuR.n!); }}
       sposta={() => { setMenu(null); muovi(menuR); }} />}
@@ -432,7 +449,7 @@ function MenuAzioni({ n, c, chiudi, apri, sposta }: { n: Nodo; c: Comuni; chiudi
   const voci: { ico: string; t: string; s?: string; f: () => void; rosso?: boolean }[] = [
     n.tipo === 'terapia' ? { ico: '↪', t: 'Da dove nasce', s: 'la visita che l’ha decisa', f: sposta } : { ico: '🔗', t: 'Collega, sposta o stacca', s: 'cosa c’è prima e cosa c’è dopo, anche in altri percorsi', f: sposta },
     { ico: '✎', t: 'Modifica tutto', s: 'rivedi ogni risposta, una per una', f: () => { chiudi(); modificaNodo(n, c); } },
-    ...(n.tipo === 'impegno' && !n.s.fatto ? [{ ico: '✓', t: 'Segna fatto', s: 'oggi', f: () => fai(azioni.fatto(n.s.id)) }] : []),
+    ...(n.tipo === 'impegno' && !n.s.fatto ? [{ ico: '✓', t: 'Com’è andata?', s: 'quando è stato fatto, rimandato, non si farà più', f: () => { chiudi(); c.nuovo(`andata:${n.s.id}`); } }] : []),
     ...(n.tipo === 'evento' ? [{ ico: '↩', t: n.ev.tipo === 'visita' ? 'Non è stata fatta' : 'Non è stato fatto', s: 'torna da fare, in agenda',
       f: () => { void chiedi('Torna da fare?', `«${n.ev.tit || 'Questo passo'}» torna da fare in agenda: la registrazione si toglie dall'archivio.`, { si: 'Sì, torna da fare' }).then((ok) => { if (ok) fai(azioni.daFare(n.ev.id)); }); } }] : []),
     { ico: '›', t: 'Apri il passo', s: 'tutto quello che c’è, anche «è un doppione»', f: apri },

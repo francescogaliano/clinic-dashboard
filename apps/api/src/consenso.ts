@@ -10,6 +10,7 @@
  * chi l'ha raccolto, impronta HMAC del destinatario del codice, allegati, persone autorizzate col ruolo.
  * Nelle email mai il nome della persona e mai dati sanitari.
  */
+import { E_DI_PROVA, inProva } from './prova';
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
@@ -27,6 +28,13 @@ import { sha256Byte, tipoDaiByte } from './eventi';
 export const consenso = new Hono<Contesto>();
 consenso.use('/persone/:id/consenso', richiediUtente);
 consenso.use('/persone/:id/consenso/*', richiediUtente);
+/* 0047: una persona inventata non dà permessi. Prima si controlla che chi chiede la segua, così agli altri non si rivela niente */
+consenso.use('/persone/:id/consenso/*', async (c, avanti) => {
+  const acc = await accessoPersona(c, c.req.param('id'), 'leggere', { anagrafica: true });
+  if (acc instanceof Response) return acc;
+  if (c.req.method !== 'GET' && await inProva(c.env.DB, acc.spazioId)) return c.json(E_DI_PROVA, 409);
+  await avanti();
+});
 
 const MAX_CODICI_PERSONA_ORA = 5;
 const MINUTO = 60_000;

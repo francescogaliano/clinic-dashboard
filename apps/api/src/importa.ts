@@ -23,6 +23,7 @@ import { richiediUtente } from './accesso';
 import { NON_TROVATO, accessoPersona, oggiRoma } from './comuni';
 import { nuovoId } from './cripto';
 import { medicoDiBaseInRubrica } from './medicobase';
+import { E_DI_PROVA, inProva } from './prova';
 import { voceRegistro, registra } from './registro';
 import { TIPI_AMMESSI, sha256Byte, tipoDaiByte } from './eventi';
 
@@ -285,6 +286,7 @@ importa.post('/persone/:id/importa', limiteImport, async (c) => {
   const acc = await accessoPersona(c, personaId, 'gestire');
   if (acc instanceof Response) return acc;
   const db = c.env.DB;
+  if (await inProva(db, acc.spazioId)) return c.json(E_DI_PROVA, 409);
 
   const conti = await db.batch(DATI.map((t) => db.prepare(`SELECT COUNT(*) AS n FROM ${t} WHERE persona_id = ?`).bind(personaId)));
   if (conti.some((r) => ((r.results[0] as { n: number } | undefined)?.n ?? 0) > 0)) {

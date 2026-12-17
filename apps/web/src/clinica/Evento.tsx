@@ -20,7 +20,7 @@ import { MOTIVO_ETI } from './NonSiFa';
 import { chiedi } from './Conferma';
 import { useState, type ReactNode } from 'react';
 import type { Evento } from '@quadro/shared';
-import { mese, TIPI_EVENTO, corto, gg, numero, oggiIso, giornoDi, cortoEv, delEv, ilEv } from './comuni';
+import { mese, TIPI_EVENTO, corto, gg, numero, oggiIso, giornoDi, cortoEv, delEv, ilEv, daFissare } from './comuni';
 import { azioni } from './dati';
 import { messaggio } from '../api';
 import type { Comuni } from './Quadro';
@@ -156,7 +156,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
       btn: ['📄 Carica il referto', carica], altri: [['arrivato, niente da caricare', () => void esegui(azioni.esito(d.profilo.id, e.id, 'ricevuto'))], ['non arriverà', () => void esegui(azioni.esito(d.profilo.id, e.id, 'non_arriva'))]] }
     : st.esitoStato === 'non_arriva' ? { cl: 'verde', tit: "L'esito non arriverà", nota: 'segnato così; se invece arriva, caricalo',
       btn: ['📄 È arrivato: carica il referto', carica], altri: [["↩ non è vero: l'esito è ancora da ricevere", () => void esegui(azioni.esito(d.profilo.id, e.id, null))]] }
-    : !st.portato && visitaDopo ? { cl: 'verde', tit: `Esito arrivato: portalo alla visita ${visitaDopo.data ? `di ${giorno(visitaDopo.data)}` : 'da prenotare'}`,
+    : !st.portato && visitaDopo ? { cl: 'verde', tit: `Esito arrivato: portalo alla visita ${visitaDopo.data ? `di ${giorno(visitaDopo.data)}` : daFissare(visitaDopo)}`,
       nota: `«${visitaDopo.tit}»${visitaDopo.dove ? `, ${visitaDopo.dove}` : ''}`,
       btn: ['Apri la visita', () => vai('agenda', visitaDopo.id)], altri: [['l\'ha già visto un medico: segna il passo', prossimo]] }
     : null;
@@ -199,7 +199,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
     { ico: '📄', t: visita ? 'Foto del referto o della lettera' : 'Il documento', s: 'così lo ritrovi quando serve', ok: semplice || docs.length > 0, az: ['＋ Foto', carica] as [string, () => void], col: 'var(--nota)' },
   ] : [];
 
-  const statoImpegno = (s: (typeof n.prescritti)[number]) => (s.non_si_fa ? `non si farà · ${MOTIVO_ETI[s.non_si_fa_motivo]?.toLowerCase() ?? ''}` : s.data ? (gg(s.data) < 0 ? 'passato: fatto?' : `fissato ${cortoEv(s)}`) : `da prenotare${s.entro ? ` entro ${corto(s.entro)}` : ''}`);
+  const statoImpegno = (s: (typeof n.prescritti)[number]) => (s.non_si_fa ? `non si farà · ${MOTIVO_ETI[s.non_si_fa_motivo]?.toLowerCase() ?? ''}` : s.data ? (gg(s.data) < 0 ? 'passato: fatto?' : `fissato ${cortoEv(s)}`) : `${daFissare(s)}${s.entro ? ` entro ${corto(s.entro)}` : ''}`);
 
   return (
     <div className="im sn" style={{ ['--t' as string]: t.colore }}>

@@ -698,3 +698,24 @@ describe('agenda: «non si farà più» (0026)', () => {
     expect((await cb.post(`/api/agenda/${i.id}/si-fa`)).status).toBe(404);
   });
 });
+
+/* 17/12/2026: registrando l'esito un esame si era ritrovato con la data in cui l'esito è arrivato */
+describe("l'esito non sposta mai il giorno dell'esame", () => {
+  it('segnato arrivato, referto con un\'altra data, valori, promemoria chiuso: l\'esame resta dov\'era', async () => {
+    const a = await prepara(await entraConConsensi(b, 'anna@esempio.it'));
+    const P = a.persona.id, quando = '2026-12-02';
+    const es = Evento.parse(await (await a.c.post(`/api/persone/${P}/eventi`, { data: quando, tipo: 'esame', tit: 'Emocromo' })).json());
+    const giorno = async () => Evento.array().parse(await (await a.c.get(`/api/persone/${P}/eventi`)).json()).find((x) => x.id === es.id)!.data;
+    expect((await a.c.put(`/api/persone/${P}/esiti/${es.id}`, { stato: 'ricevuto' })).status).toBe(200);
+    expect(await giorno()).toBe(quando);
+    expect((await a.c.put(`/api/persone/${P}/esiti/${es.id}`, { stato: null })).status).toBe(200);
+    expect((await a.c.carica(`/api/eventi/${es.id}/allegati?nome=referto.pdf&tipo_doc=referto&data_doc=2026-12-09`, PDF)).status).toBe(201);
+    expect(await giorno()).toBe(quando);
+    const an = (await (await a.c.post(`/api/persone/${P}/analiti`, { nome: 'Emoglobina', aree: ['sangue'] })).json()) as { id: string };
+    expect((await a.c.post(`/api/persone/${P}/misure`, { misure: [{ analita_id: an.id, evento_id: es.id, data: '2026-12-09', valore: 13 }] })).status).toBe(201);
+    expect(await giorno()).toBe(quando);
+    const rit = await a.nuovo({ tit: 'Ritirare il referto: Emocromo', tipo: 'altro', origine_id: es.id });
+    expect((await a.c.post(`/api/agenda/${rit.id}/fatto`, { evento_id: es.id })).status).toBe(200);
+    expect(await giorno()).toBe(quando);
+  });
+});

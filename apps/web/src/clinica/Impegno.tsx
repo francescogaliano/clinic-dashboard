@@ -11,7 +11,7 @@
  */
 import { useState, type ReactNode } from 'react';
 import { Impegno, type Evento } from '@quadro/shared';
-import { TIPI_EVENTO, corto, euro, fraQuanto, gg, oggiIso, cortoEv, delEv } from './comuni';
+import { TIPI_EVENTO, corto, euro, fraQuanto, gg, oggiIso, cortoEv, delEv, daFissare } from './comuni';
 import { azioni } from './dati';
 import { messaggio } from '../api';
 import type { Comuni } from './Quadro';
@@ -258,7 +258,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
           {!s.fatto && <Riga ico="🖨" tit="Il foglio da portare" sotto="da stampare: dove, quando, cosa portare, domande" onClick={() => c.nuovo(`foglio:${s.id}`)} />}
         </section>
         <section className="im-sez"><h3>Se è cambiato qualcosa</h3>
-          {!s.fatto && s.data && <Riga ico="✕" tit="L'appuntamento è saltato" sotto="togli la data: torna da prenotare" onClick={() => void esegui(azioni.sfissa(s.id))} />}
+          {!s.fatto && s.data && <Riga ico="✕" tit={prenotabile ? "L'appuntamento è saltato" : "Non più quel giorno"} sotto={`togli la data: torna ${daFissare(s)}`} onClick={() => void esegui(azioni.sfissa(s.id))} />}
           {s.fatto && <Riga ico="↩" tit="Non è stato fatto" sotto="rimettilo da fare" onClick={() => setFoglio('fattoGia')} />}
           {!s.fatto && <Riga ico="⊘" tit="Non si farà più" sotto="resta nello storico, barrato, con il motivo (non si cancella)" onClick={() => c.nuovo(`andata:${s.id}:no`)} />}
           <Riga ico="🗑" tit="Elimina" sotto="solo se è stato inserito per errore: non si può annullare" onClick={() => {

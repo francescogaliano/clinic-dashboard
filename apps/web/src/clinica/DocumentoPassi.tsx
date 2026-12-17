@@ -72,6 +72,7 @@ export function PassiDocumento({ richiesta, d, personaId, chiudi, salvato, uscit
     { k: 'dati', nome: 'I suoi dati', tit: 'Cosa c’è scritto?', ico: '🗓️', val: [titolo, data && `del ${corto(data)}`, v.valido_fino && `vale fino al ${corto(v.valido_fino)}`].filter(Boolean).join(' · '), manca: !titolo && 'Dagli un nome: è quello che leggerai nell’archivio.', corpo: <>
       <Testo eti="Come lo chiami" val={v.etichetta || titolo} metti={(t) => metti({ etichetta: t })} ph="per esempio: referto ecografia addome" />
       <Testo eti="La data scritta sul documento" tipo="date" val={data} metti={(t) => metti({ data_doc: t })} />{!v.data_doc && data && <p className="pv-nota">Ho messo il giorno {ev ? `di «${ev.tit}»` : 'del passo'}: cambialo se sul foglio c’è un’altra data.</p>}
+      {ev && !x && <p className="pv-nota">È solo la data del foglio: «{ev.tit}» resta al {corto(ev.data)}.</p>}
       {(SCADE.has(v.tipo_doc) || v.valido_fino) && <Testo eti="Vale fino al · se c’è scritto" tipo="date" val={v.valido_fino} metti={(t) => metti({ valido_fino: t })} />}</> },
     { k: 'chi', nome: 'Chi l’ha fatto', tit: 'Chi l’ha fatto?', ico: '🏥', val: [v.emesso_da, nomeMedicoDi(d, v.medico_id)].filter(Boolean).join(' · '), corpo: <>
       <ScegliPosto d={d} eti="Il centro o l’ufficio" prima={[ev?.dove ?? '', impPadre?.dove ?? '', ...d.documenti.map((y) => y.emesso_da)]} val={v.emesso_da} metti={(t) => metti({ emesso_da: t })} />

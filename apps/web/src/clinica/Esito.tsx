@@ -111,8 +111,8 @@ export function FoglioEsito({ a, c, chiudi }: { a: Attesa; c: Comuni; chiudi: ()
     <FoglioBasso titolo="Esito da ricevere" chiudi={chiudi}>
       <p className="tf-foglio-sotto"><b>{a.e.tit}</b> {delEv(a.e)}{a.e.dove ? `, ${a.e.dove}` : ''}<br />{testoAttesa(a).replace(/^f/, 'F')}.<br /><small className="esito-fonte">{fonteAttesa(a)}</small></p>
       <div className="esito-scelte">
-        <button type="button" className="tf-riga" onClick={() => { chiudi(); c.modifica('eventi', a.e.id); }}>
-          <span className="tf-ico" aria-hidden="true">📄</span><span className="tf-t"><b>È arrivato: carico il referto</b><small>valori e documento finiscono sotto questo esame</small></span><span className="tf-vai" aria-hidden="true">›</span>
+        <button type="button" className="tf-riga" onClick={() => { chiudi(); c.nuovo(`documento:referto:e:${a.e.id}`); }}>
+          <span className="tf-ico" aria-hidden="true">📄</span><span className="tf-t"><b>È arrivato: carico il referto</b><small>finisce sotto questo esame, che resta nel suo giorno</small></span><span className="tf-vai" aria-hidden="true">›</span>
         </button>
         <button type="button" className="tf-riga" disabled={!c.puoScrivere} onClick={() => { chiudi(); void c.esegui(azioni.esito(c.d.profilo.id, a.e.id, 'ricevuto')); }}>
           <span className="tf-ico" aria-hidden="true">✓</span><span className="tf-t"><b>Arrivato, niente da caricare</b><small>il passo sparisce</small></span>

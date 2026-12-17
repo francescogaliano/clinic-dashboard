@@ -185,13 +185,14 @@ const STATI: (Opz & { k: (typeof STATI_CONDIZIONE)[number] })[] = [{ k: 'attivo'
 export function PassiDiagnosi({ richiesta, d, personaId, chiudi, salvato, uscita, apriDopo }: Props) {
   const p = richiesta.id ? d.condizioni.find((x) => x.id === richiesta.id) ?? null : null;
   const daEv = richiesta.cosa.startsWith('condizioni:da:') ? d.eventi.find((e) => e.id === richiesta.cosa.split(':')[2]) ?? null : null;
-  const prima = useMemo(() => ({ nome: p?.nome ?? '', certezza: (p?.certezza ?? '') as Condizione['certezza'], origine_id: p ? p.origine_id : daEv?.id ?? null, dal: p?.dal ?? (daEv?.data ?? ''), area: p?.area ?? daEv?.aree[0] ?? '', stato: (p?.stato ?? 'attivo') as Condizione['stato'], tipo_esito: p?.tipo_esito ?? '', note: p?.note ?? '' }), [p, daEv]);
+  const prima = useMemo(() => ({ nome: p?.nome ?? '', certezza: (p?.certezza ?? '') as Condizione['certezza'], origine_id: p ? p.origine_id : daEv?.id ?? null, dal: p?.dal ?? (daEv?.data ?? ''), area: p?.area ?? daEv?.aree[0] ?? '', stato: (p?.stato ?? 'attivo') as Condizione['stato'], tipo_esito: p?.tipo_esito ?? '', note: p?.note ?? '', risolta_il: p?.risolta_il ?? null as string | null }), [p, daEv]);
   const [v, setV] = useState(prima);
   const metti = (x: Partial<typeof v>) => setV((y) => ({ ...y, ...x }));
   const una = useUna();
   const ev = d.eventi.find((e) => e.id === v.origine_id);
   const [quando, setQuando] = useState(ev && v.dal === ev.data ? 'visita' : v.dal ? 'data' : p ? 'nonso' : '');
   const [nota, setNota] = useState(Boolean(p && !p.origine_id));
+  const [fine, setFine] = useState(p?.stato === 'risolto' ? (p.risolta_il ? 'data' : 'nonso') : '');
   const curePrima = d.farmaci.filter((f) => p && f.condizione_id === p.id).map((f) => f.id);
   const [cure, setCure] = useState<string[]>(curePrima);
   const cureOpz = d.farmaci.filter((f) => curePrima.includes(f.id) || (!f.sospeso && (!f.condizione_id || f.condizione_da_chiedere)));
@@ -215,15 +216,21 @@ export function PassiDiagnosi({ richiesta, d, personaId, chiudi, salvato, uscita
       <Lista nome="Da quando" chiude val={quando} scegli={setQuando} opz={[...(ev ? [{ k: 'visita', t: 'Da quella visita', s: cortoEv(ev), ico: '🩺' }] : []), { k: 'data', t: ev ? 'Da prima: so la data' : 'So la data', ico: '📅' }, { k: 'nonso', t: 'Non lo so', ico: '🤷' }]} />
       {quando === 'data' && <Testo eti="Da quando, anche più o meno" tipo="date" val={v.dal} metti={(x) => metti({ dal: x })} />}</> },
     { k: 'area', nome: 'Parte del corpo', tit: 'Che parte del corpo?', ico: '🫀', val: v.area ? nomiAree(d, [v.area]) : '', manca: !v.area && 'Scegli di che parte del corpo è: serve a metterla al suo posto.', corpo: <ScegliAree d={d} una val={v.area ? [v.area] : []} prima={ev?.aree ?? []} metti={(a) => metti({ area: a[0] ?? '' })} /> },
-    { k: 'adesso', nome: 'Com’è adesso', tit: 'Com’è adesso?', ico: '🧭', val: STATI.find((x) => x.k === v.stato)?.t ?? '', corpo: <><Lista nome="Com’è adesso" val={v.stato} scegli={(k) => metti({ stato: k as 'attivo', ...(k !== 'esito' ? { tipo_esito: '' } : {}) })} opz={STATI} />
+    { k: 'adesso', nome: 'Com’è adesso', tit: 'Com’è adesso?', ico: '🧭', val: unisci(STATI.find((x) => x.k === v.stato)?.t, v.stato === 'risolto' && v.risolta_il && `dal ${corto(v.risolta_il)}`),
+      manca: v.stato === 'risolto' && (!fine || (fine === 'data' && !v.risolta_il)) && 'Scegli quando è passata: anche «non lo so» va bene.',
+      errore: v.stato === 'risolto' && v.risolta_il ? (v.risolta_il > oggiIso() ? 'È passata nel futuro? Controlla il giorno.' : giorno && v.risolta_il < giorno ? 'È passata prima di cominciare: controlla i due giorni.' : false) : false, corpo: <><Lista nome="Com’è adesso" val={v.stato} scegli={(k) => metti({ stato: k as 'attivo', ...(k !== 'esito' ? { tipo_esito: '' } : {}) })} opz={STATI} />
+      {v.stato === 'risolto' && <Lista nome="Quando è passata" eti="Quando è passata" chiude val={fine} scegli={(k) => { setFine(k); metti({ risolta_il: k === 'oggi' ? oggiIso() : k === 'data' ? p?.risolta_il ?? null : null }); }}
+        opz={[{ k: 'data', t: 'So il giorno', s: 'anche più o meno', ico: '📅' }, { k: 'oggi', t: 'Adesso', s: 'me l’ha detto oggi il medico', ico: '✔️' }, { k: 'nonso', t: 'Non lo so', ico: '🤷' }]} />}
+      {v.stato === 'risolto' && fine === 'data' && <Testo eti="Il giorno, anche più o meno" tipo="date" val={v.risolta_il ?? ''} metti={(x) => metti({ risolta_il: x || null })} />}
       {v.stato === 'esito' && <Lista nome="Cosa ha lasciato" eti="Che cosa ha lasciato · se lo sai" chiude val={v.tipo_esito} scegli={(k) => metti({ tipo_esito: v.tipo_esito === k ? '' : k })} opz={TIPI_ESITO.map((t) => ({ k: t, t: t.replace(/^./, (l) => l.toUpperCase()), ico: '🧩' }))} />}</> },
     ...(cureOpz.length ? [{ k: 'cure', nome: 'Le sue medicine', tit: 'Quali medicine sono per questa?', ico: '💊', val: cure.map((id) => d.farmaci.find((f) => f.id === id)?.nome).filter(Boolean).join(', '), corpo: <><Lista multi nome="Medicine" val={cure} scegli={(k) => setCure(cure.includes(k) ? cure.filter((x) => x !== k) : [...cure, k])} opz={cureOpz.map((f) => ({ k: f.id, t: f.nome, s: unisci(f.dose, f.perche), ico: '💊' }))} /><p className="pv-nota">Ci sono solo quelle non ancora legate a un’altra diagnosi. Se non sei sicuro, salta: è una buona domanda per il medico.</p></> }] : []),
     { k: 'note', nome: 'Note', tit: 'Cosa ha detto il medico?', ico: '✎', val: v.note.trim(), corpo: <Testo lungo eti="In breve, con parole tue" val={v.note} metti={(x) => metti({ note: x })} /> },
   ];
-  const corpo = { ...v, nome: v.nome.trim(), note: v.note.trim(), dal: giorno };
+  const { risolta_il, ...resto } = v;
+  const corpo = { ...resto, nome: v.nome.trim(), note: v.note.trim(), dal: giorno, ...(v.stato === 'risolto' ? { risolta_il } : {}) };
   async function salva() {
     let id = p?.id;
-    if (p) { const c = cambiati(prima, corpo); if (Object.keys(c).length) await azioni.modifica('condizioni', p.id, c); }
+    if (p) { const c = { ...cambiati(prima, corpo), ...(v.stato === 'risolto' && (prima.stato !== 'risolto' || prima.risolta_il !== risolta_il) ? { risolta_il } : {}) }; if (Object.keys(c).length) await azioni.modifica('condizioni', p.id, c); }
     else id = (await una('diagnosi', () => chiama(Id, `/api/persone/${personaId}/condizioni`, post({ ...corpo, disciplina: ev?.disciplina ?? '' })))).id;
     for (const f of cure.filter((x) => !curePrima.includes(x))) await una(`cura${f}`, () => azioni.curaPer(f, id!));
     for (const f of curePrima.filter((x) => !cure.includes(x))) await una(`via${f}`, () => azioni.curaPer(f, null));

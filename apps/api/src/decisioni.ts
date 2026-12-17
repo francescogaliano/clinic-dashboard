@@ -194,10 +194,11 @@ export async function lavoriProgrammati(env: Env, ora = Date.now(), max = 2): Pr
   const sigilli = await cons.sigilla(env, ora);
   const pulite = await cons.pulizia(env, ora);
   const inattivi = await cons.inattivi(env, ora);
+  const prove = await (await import('./prova')).togliProveVecchie(env, ora);   // 0047: le famiglie inventate dimenticate
   const controlli = await cons.controlliPeriodici(env, ora);
-  if (scadute || pronte.length || cestino || copia || recuperate || sigilli || Object.keys(pulite).length || inattivi.avvisati || inattivi.cancellati || controlli.verifica?.length) {
+  if (scadute || pronte.length || cestino || copia || recuperate || sigilli || Object.keys(pulite).length || inattivi.avvisati || inattivi.cancellati || prove || controlli.verifica?.length) {
     await registra(db, { utenteId: null, azione: 'modifica', risorsa: 'lavori_programmati',
-      dettaglio: { scadute, eseguite: pronte.length, cestino, copia: Boolean(copia), recuperate, sigilli, pulite, ...inattivi, ...(controlli.verifica?.length ? { registro_non_torna: controlli.verifica.join(',') } : {}) } });
+      dettaglio: { scadute, eseguite: pronte.length, cestino, copia: Boolean(copia), recuperate, sigilli, pulite, ...(prove ? { prove_tolte: prove } : {}), ...inattivi, ...(controlli.verifica?.length ? { registro_non_torna: controlli.verifica.join(',') } : {}) } });
   }
   return { scadute, eseguite: pronte.length, cestino, copia, sigilli, pulite, inattivi, controlli };
 }

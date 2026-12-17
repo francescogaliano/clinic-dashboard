@@ -24,6 +24,11 @@ export const TIPI_EVENTO: Record<string, { eti: string; colore: string; icona: s
   altro: { eti: 'Altro', colore: 'var(--nota)', icona: '📌' },
 };
 
+/** Visite, esami e vaccini si prenotano; una telefonata al medico, un certificato o un promemoria si fanno e basta. */
+export const siPrenota = (x: { tipo: string; genere?: string }) => ['visita', 'esame', 'imaging', 'vaccino'].includes(x.tipo) || (x.tipo !== 'sentire' && Boolean(x.genere));
+/** Come si dice quando non c'è ancora un giorno. */
+export const daFissare = (x: { tipo: string; genere?: string }) => (siPrenota(x) ? 'da prenotare' : 'da fare');
+
 /** Mezzanotte locale di una data AAAA-MM-GG (o null). */
 export function giorno(s: string | null | undefined): Date | null {
   if (!s || !/^\d{4}-\d{2}-\d{2}/.test(s)) return null;

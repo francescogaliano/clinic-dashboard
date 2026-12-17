@@ -51,7 +51,7 @@ export function Scambia({ io, seguite, persona, chiudi, scegli, gestisci, scheda
         <div className="scambia-piede">
           <button type="button" role="menuitem" onClick={scheda}>🪪 Scheda di {persona.nome}</button>
           {!persona.sospesa && <button type="button" role="menuitem" onClick={emergenza}>🚨 Foglio d’emergenza</button>}
-          {persona.ruolo !== 'lettore' && <button type="button" role="menuitem" onClick={() => gestisci(`nuova-persona:${persona.spazio_id}`)}>＋ Aggiungi una persona</button>}
+          {persona.ruolo !== 'lettore' && <button type="button" role="menuitem" onClick={() => gestisci(persona.prova ? 'nuova-persona' : `nuova-persona:${persona.spazio_id}`)}>＋ Aggiungi una persona</button>}
           <button type="button" role="menuitem" onClick={() => gestisci('famiglie')}>👥 Famiglie, persone e inviti</button>
           <button type="button" role="menuitem" onClick={esci} title={`Sei entrato come ${io.email}`}>↺ Cambia account <small>{io.email}</small></button>
         </div>

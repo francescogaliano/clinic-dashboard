@@ -5,11 +5,12 @@
  * La logica sta in racconto.ts; qui ci sono solo le schermate.
  * Regola 5: si ricopia ciò che ha detto il medico, nessun giudizio e nessuna proposta che venga dal contenuto clinico.
  */
+import { eTornata, riprende } from './passato';
 import { inviaFile } from '../invio';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { VisitaSalvata, type Evento, type TipoDocumento } from '@quadro/shared';
 import { chiama, messaggio, post } from '../api';
-import { corto, oggiIso, TIPI_EVENTO } from './comuni';
+import { corto, oggiIso, TIPI_EVENTO, daFissare } from './comuni';
 import { Testo } from './Guidato';
 import type { Props } from './Modulo';
 import { PercorsoMedicina } from './PercorsoMedicina';
@@ -162,8 +163,8 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
     const cond = g.parte.startsWith('c:') ? d.condizioni.find((c) => c.id === g.parte.slice(2)) : undefined;
     const aree = scelto?.passi.find((e) => e.id === scelto.id)?.aree ?? origine?.aree ?? (cond ? [cond.area] : d.agenda.find((a) => a.id === g.chiude[0])?.aree ?? []);
     const corpo = corpoVisita(chiave.current, { ...b, controllo: { ...b.controllo, sostituisce } }, ctx, g, {
-      aree, areaDiagnosi: aree[0] ?? d.aree.find((a) => a.id === 'generale')?.id ?? d.aree[0]?.id ?? 'generale', nomeIo, domande, riprende: scelto?.chiuso ? scelto.id : null,
-      condizioniRisolte: new Set(d.condizioni.filter((c) => c.stato === 'risolto').map((c) => c.id)), controlloGia: controlloGia?.id ?? null }, new Set([...visti, passo]), file.length);
+      aree, areaDiagnosi: aree[0] ?? d.aree.find((a) => a.id === 'generale')?.id ?? d.aree[0]?.id ?? 'generale', nomeIo, domande, riprende: scelto && riprende(d.statoPercorsi.conclusi, scelto.id, giornoOrd) ? scelto.id : null,
+      condizioniRisolte: new Set(d.condizioni.filter((c) => eTornata(c, giornoOrd, d.eventi)).map((c) => c.id)), controlloGia: controlloGia?.id ?? null }, new Set([...visti, passo]), file.length);
     try {
       const r = await chiama(VisitaSalvata, `/api/persone/${personaId}/visite`, post(corpo));
       await mandaFile(r.evento.id, file);
@@ -265,12 +266,12 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
   if (sotto?.k === 'parte') {
     const delMedico = new Set(b.medici[0] ? ctx.percorsi.filter((p) => p.passi.some((e) => e.medico_id === b.medici[0] || e.altri_medici.includes(b.medici[0]!))).map((p) => p.id) : []);
     const riga = (p: (typeof ctx.percorsi)[number], gruppo: string): Opz => ({ k: `p:${p.id}`, t: p.nome, ico: '🚇', gruppo,
-      s: [delMedico.has(p.id) ? 'stesso medico' : '', p.chiuso ? 'concluso: riprende da qui' : `${p.passi.length} ${p.passi.length === 1 ? 'passo' : 'passi'}`, `l’ultimo il ${corto(p.passi.at(-1)?.data)}`].filter(Boolean).join(' · ') });
+      s: [delMedico.has(p.id) ? 'stesso medico' : '', p.chiuso ? (riprende(d.statoPercorsi.conclusi, p.id, giornoOrd) ? 'concluso: riprende da qui' : 'concluso, e resta concluso') : `${p.passi.length} ${p.passi.length === 1 ? 'passo' : 'passi'}`, `l’ultimo il ${corto(p.passi.at(-1)?.data)}`].filter(Boolean).join(' · ') });
     const prop = ctx.percorsi.filter((p) => delMedico.has(p.id) || `p:${p.id}` === g.parte), altri = ctx.percorsi.filter((p) => !prop.includes(p) && vero(p));
     return cornice({ ico: '🚇', tit: 'In quale percorso?', sub: titolo, corpo: <>
       <Lista nome="In quale percorso" val={g.parte} scegli={(k) => metti({ parte: k, /* la fermata toccata, o scelta a mano, non si perde cambiando percorso */ nasce: k === 'se' ? [] : daEvento || b.nasce?.length ? g.nasce : null, nonSoNasce: false, poi: {} })} opz={[
         ...prop.map((p) => riga(p, 'Proposti, con il perché')), ...altri.map((p) => riga(p, 'Gli altri percorsi')),
-        ...d.condizioni.map((c) => ({ k: `c:${c.id}`, t: c.nome, s: c.stato === 'risolto' ? 'risolta: è tornata' : 'in corso', ico: '🏷️', gruppo: 'Una diagnosi già nota' })),
+        ...d.condizioni.map((c) => ({ k: `c:${c.id}`, t: c.nome, s: c.stato === 'risolto' ? (eTornata(c, giornoOrd, d.eventi) ? 'risolta: è tornata' : 'poi è passata') : 'in corso', ico: '🏷️', gruppo: 'Una diagnosi già nota' })),
         { k: 'nuovo', t: 'Un percorso nuovo', s: 'gli dai un nome, se vuoi', ico: '＋', gruppo: 'Oppure' }, { k: 'se', t: 'Una cosa a sé', s: 'non fa parte di un percorso', ico: '•', gruppo: 'Oppure' }, { k: 'nonso', t: 'Non lo so', s: 'resta «da completare»', ico: '🤷', gruppo: 'Oppure' }]} />
       {g.parte === 'nuovo' && <Testo eti="Il nome del percorso · se vuoi" val={b.percorsoNome} metti={(x) => metti({ percorsoNome: x })} ph="per esempio: Ginocchio" />}
     </>, piede: fatto() });
@@ -287,7 +288,7 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
   }
   if (sotto?.k === 'chiude') {
     const cand = candidatiAgenda(b, ctx), ids = new Set(cand.map((c) => c.a.id));
-    const opz = (a: (typeof d.agenda)[number], perche = ''): Opz => ({ k: a.id, t: a.tit, s: [a.data ? `fissata per il ${giornoMese(a.data)}` : a.entro ? `entro il ${giornoMese(a.entro)}` : 'da prenotare', perche].filter(Boolean).join(' · '), ico: TIPI_EVENTO[a.tipo]?.icona ?? '📅' });
+    const opz = (a: (typeof d.agenda)[number], perche = ''): Opz => ({ k: a.id, t: a.tit, s: [a.data ? `fissata per il ${giornoMese(a.data)}` : a.entro ? `entro il ${giornoMese(a.entro)}` : daFissare(a), perche].filter(Boolean).join(' · '), ico: TIPI_EVENTO[a.tipo]?.icona ?? '📅' });
     const altre = d.agenda.filter((a) => !a.fatto && !ids.has(a.id));
     return cornice({ ico: '🔁', tit: 'Era una cosa in agenda?', sub: 'anche più di una', corpo: <>
       {cand.length > 0 && <Lista nome="In agenda" eti="In agenda, le più vicine prima" multi val={g.chiude} scegli={(k) => metti({ chiude: tog(g.chiude, k) })} opz={cand.slice(0, 8).map((c) => opz(c.a, c.perche))} />}
@@ -360,7 +361,7 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
       <Lista nome="Quando il controllo" chiude val={c.k} scegli={(k) => met({ k: k as Controllo['k'] })} opz={[...MESI_OPZ(giornoDa, 'Tra '), { k: 'fissata', t: 'In un giorno preciso', s: 'già fissato', ico: '📍' },
         ...(ha('esami') ? [{ k: 'esami', t: 'Dopo gli esami', s: elenco(b.voci.filter((v) => v.gruppo === 'esami').map((v) => v.tit)) || 'quelli chiesti adesso', ico: '🧪', gruppo: 'Dipende da altro' }] : []), ...(aspetta.length ? [{ k: 'passo', t: 'Dopo un’altra cosa in agenda', ico: '↳', gruppo: 'Dipende da altro' }] : []), { k: 'nonso', t: 'Non lo so', s: 'resta «da completare»', ico: '🤷', gruppo: 'Dipende da altro' }]} />
       {c.k === 'fissata' && <div className="gd-due"><Testo eti="Giorno" tipo="date" val={c.data} metti={(x) => met({ data: x })} /><Testo eti="Ora" tipo="time" val={c.ora} metti={(x) => met({ ora: x })} /></div>}
-      {c.k === 'passo' && <Lista nome="Dopo quale cosa" eti="Dopo quale" chiude val={c.passo} scegli={(k) => met({ passo: k })} opz={aspetta.map((a) => ({ k: a.id, t: a.tit, s: a.data ? giornoMese(a.data) : a.entro ? `entro il ${giornoMese(a.entro)}` : 'da prenotare', ico: TIPI_EVENTO[a.tipo]?.icona ?? '📅' }))} />}
+      {c.k === 'passo' && <Lista nome="Dopo quale cosa" eti="Dopo quale" chiude val={c.passo} scegli={(k) => met({ passo: k })} opz={aspetta.map((a) => ({ k: a.id, t: a.tit, s: a.data ? giornoMese(a.data) : a.entro ? `entro il ${giornoMese(a.entro)}` : daFissare(a), ico: TIPI_EVENTO[a.tipo]?.icona ?? '📅' }))} />}
       {controlloGia && <Lista nome="Il controllo già in agenda" eti={`C’è già «${controlloGia.tit}», ${controlloGia.data ? `il ${giornoMese(controlloGia.data)}` : controlloGia.entro ? `entro il ${giornoMese(controlloGia.entro)}` : 'da prenotare'}`} chiude val={sostituisce} scegli={(k) => met({ sostituisce: k as 'si' })} opz={[{ k: 'si', t: 'Questo prende il suo posto', s: 'l’altro esce dall’agenda', ico: '🔁' }, { k: 'no', t: 'Si fanno tutti e due', ico: '＋' }]} />}
       <Testo eti="Come si chiama" val={c.tit || nomeControllo(titolo)} metti={(x) => met({ tit: x })} />
       <Testo lungo eti="Da ricordare per il controllo · se vuoi" val={c.appunti} metti={(x) => met({ appunti: x })} ph="per esempio: portare il diario della pressione" />
@@ -371,7 +372,7 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
     const stato = (id: string) => (b.annulla.some((x) => x.id === id) ? 'annulla' : b.sposta.some((x) => x.id === id) ? 'sposta' : '');
     return cornice({ ico: '🗓️', tit: 'Cosa cambia in agenda?', sub: 'tocca quelle che cambiano', corpo: <>
       <Lista nome="Cose in agenda" multi val={cose.filter((a) => stato(a.id)).map((a) => a.id)} scegli={(k) => metti(stato(k) ? { annulla: b.annulla.filter((x) => x.id !== k), sposta: b.sposta.filter((x) => x.id !== k) } : { annulla: [...b.annulla, { id: k, motivo: 'non_serve' }] })}
-        opz={cose.map((a) => ({ k: a.id, t: a.tit, s: a.data ? giornoMese(a.data) : a.entro ? `entro il ${giornoMese(a.entro)}` : 'da prenotare', ico: TIPI_EVENTO[a.tipo]?.icona ?? '📅' }))} />
+        opz={cose.map((a) => ({ k: a.id, t: a.tit, s: a.data ? giornoMese(a.data) : a.entro ? `entro il ${giornoMese(a.entro)}` : daFissare(a), ico: TIPI_EVENTO[a.tipo]?.icona ?? '📅' }))} />
       {cose.filter((a) => stato(a.id)).map((a) => { const sp = b.sposta.find((x) => x.id === a.id), an = b.annulla.find((x) => x.id === a.id); return <div key={a.id} className="pv-sez" style={{ gap: 10 }}>
         <Lista nome={a.tit} eti={a.tit} val={sp ? 'sposta' : an!.motivo} scegli={(k) => metti(k === 'sposta' ? { annulla: b.annulla.filter((x) => x.id !== a.id), sposta: [...b.sposta, { id: a.id, k: a.data ? 'fissata' : 'entro', data: '', ora: '' }] } : { sposta: b.sposta.filter((x) => x.id !== a.id), annulla: [...b.annulla.filter((x) => x.id !== a.id), { id: a.id, motivo: k as 'non_serve' }] })} opz={[{ k: 'sposta', t: 'Si sposta', ico: '📅' }, ...MOTIVI]} />
         {sp && <><Lista nome="Sposta a" chiude val={sp.k} scegli={(k) => metti({ sposta: b.sposta.map((x) => (x === sp ? { ...x, k: k as 'entro' } : x)) })} opz={[{ k: 'fissata', t: 'A un giorno preciso', ico: '📍' }, { k: 'entro', t: 'Entro una data', ico: '🗓️' }]} />
@@ -379,7 +380,7 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
     piede: fatto(b.sposta.every((x) => x.data), 'Scrivi la data nuova, o togli la spunta.') });
   }
   if (sotto?.k === 'diagnosi') return cornice({ ico: '🏷️', tit: 'Quali diagnosi ha detto?', sub: 'come le ha dette, anche più di una', corpo: <>
-    {d.condizioni.length > 0 && <Lista nome="Già nel quadro clinico" eti="Già nel quadro clinico · quelle di cui ha parlato" multi val={b.nominate} scegli={(k) => metti({ nominate: tog(b.nominate, k) })} opz={d.condizioni.map((c) => ({ k: c.id, t: c.nome, s: c.stato === 'risolto' ? 'era risolta: è tornata' : c.dal ? `dal ${c.dal.slice(0, 4)}` : 'in corso', ico: '🏷️' }))} />}
+    {d.condizioni.length > 0 && <Lista nome="Già nel quadro clinico" eti="Già nel quadro clinico · quelle di cui ha parlato" multi val={b.nominate} scegli={(k) => metti({ nominate: tog(b.nominate, k) })} opz={d.condizioni.map((c) => ({ k: c.id, t: c.nome, s: c.stato === 'risolto' ? (eTornata(c, giornoOrd, d.eventi) ? 'era risolta: è tornata' : 'poi è passata') : c.dal ? `dal ${c.dal.slice(0, 4)}` : 'in corso', ico: '🏷️' }))} />}
     <Aggiungi g="altro" ph="Una nuova, come l’ha detta" gia={[]} presi={[]} aggiungi={(nome) => metti({ diagnosi: [...b.diagnosi, { k: nuovoK(), nome, area: '', certezza: '', decisoDa: '' }] })} />
     {b.diagnosi.map((x) => { const met = (y: Partial<typeof x>) => metti({ diagnosi: b.diagnosi.map((z) => (z.k === x.k ? { ...z, ...y } : z)) }); return <div key={x.k} className="pv-sez" style={{ gap: 10 }}>
       <Testo eti="Diagnosi nuova" val={x.nome} metti={(v) => met({ nome: v })} />
@@ -447,7 +448,7 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
   const domandaPoi = dopo.map((q) => { const padre = perEvento.get(q.da); return <div key={q.id} className="pv-sez"><p className="pv-domanda">{q.tipo === 'impegno' ? `In agenda c’è «${q.tit}».` : `Dopo c’è «${q.tit}», del ${giornoMese(q.data)}.`} <b>Chi l’ha chiesto?</b></p><Lista nome={`Chi ha chiesto ${q.tit}`} chiude val={b.poi[q.id] ?? ''} scegli={(k) => metti({ poi: { ...b.poi, [q.id]: k as 'questa' } })} opz={[
     { k: 'questa', t: 'Questa visita', s: 'la visita si mette in mezzo', ico: '🩺' }, { k: 'prima', t: `«${padre?.tit ?? ''}»${padre ? ` ${padre.data_precisa === 'mese' ? 'di' : 'del'} ${quandoEv(padre)}` : ''}`, s: 'resta dov’è adesso', ico: '↳' }, { k: 'nonso', t: 'Non lo so', s: 'resta dov’è adesso', ico: '🤷' }]} /></div>; });
   const agganci = <Sezione eti="Come si aggancia">
-    <Riga ico="🚇" sopra={`Percorso${g.perche ? ` · ${b.parte === null && g.parte !== 'se' ? 'proposto: ' : ''}${g.perche}` : ''}`} t={parteT.replace(/^./, (c) => c.toUpperCase())} s={scelto?.chiuso ? 'era concluso: riprende da qui' : undefined} az="cambia" apri={() => setSotto({ k: 'parte' })} />
+    <Riga ico="🚇" sopra={`Percorso${g.perche ? ` · ${b.parte === null && g.parte !== 'se' ? 'proposto: ' : ''}${g.perche}` : ''}`} t={parteT.replace(/^./, (c) => c.toUpperCase())} s={scelto?.chiuso ? (riprende(d.statoPercorsi.conclusi, scelto.id, giornoOrd) ? 'era concluso: riprende da qui' : 'concluso, e resta concluso') : undefined} az="cambia" apri={() => setSotto({ k: 'parte' })} />
     {g.parte !== 'se' && <Riga ico="↳" sopra={`Nasce da${g.percheNasce ? ` · proposto: ${g.percheNasce}` : ''}`} t={b.nonSoNasce ? 'Non lo so' : g.nasce.length > 1 ? `${g.nasce.length} passi insieme` : nasceT || 'Da niente: è l’inizio'} az="cambia" apri={() => setSotto({ k: 'nasce' })} />}
     <Riga ico="🔁" sopra={`Prende il posto di${g.percheChiude ? ` · in agenda: ${g.percheChiude}` : ''}`} t={chiudeT || 'Niente: è una visita in più'} az="cambia" apri={() => setSotto({ k: 'chiude' })} /></Sezione>;
   if (passo === 'percorso') return schermo('🚇', 'Dove va nella storia?', [titolo, ...b.medici.map(nomeMedico)].join(' · '), <>

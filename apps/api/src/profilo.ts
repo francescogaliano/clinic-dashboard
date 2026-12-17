@@ -8,6 +8,7 @@ import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { nuovoId } from './cripto';
 import { accessoPersona, IN_BOZZA, leggiJson, limiteJson, primoErrore } from './comuni';
+import { E_DI_PROVA, inProva } from './prova';
 import { registra, voceRegistro } from './registro';
 import { svuotaTestoBase } from './medicobase';
 
@@ -50,6 +51,8 @@ profilo.patch('/persone/:id/profilo', limiteJson, async (c) => {
   const campi = CAMPI.filter((k) => m[k] !== undefined);
   /* in bozza solo l'anagrafica: gruppo sanguigno, allergie e sintesi sono dati sulla salute (doc 19, blocco 1) */
   if (acc.stato === 'bozza' && campi.some((k) => SANITARI.includes(k))) return c.json(IN_BOZZA, 403);
+  /* chi è una persona inventata non si cambia: se no diventerebbe una scheda vera senza il permesso di nessuno */
+  if (campi.some((k) => ['nome', 'cognome', 'nato', 'luogo_nascita', 'codice_fiscale'].includes(k)) && await inProva(db, acc.spazioId)) return c.json(E_DI_PROVA, 409);
   const istr: D1PreparedStatement[] = [
     db.prepare(`UPDATE persone SET ${[...campi.map((k) => `${k} = ?`), 'modificato = ?'].join(', ')} WHERE id = ?`)
       .bind(...campi.map((k) => m[k] ?? null), new Date().toISOString(), acc.personaId),

@@ -50,7 +50,7 @@ in `infra/README.md`. Tutto vive su un account Cloudflare dedicato, con il piano
 | Famiglie e permessi | `spazi.ts` (famiglie, persone, membri, ruoli, inviti, spostamenti), `permessi.ts` (`ruoloSullaPersona`, `puo`), `comuni.ts` (`accessoPersona`: ruolo, bozza, sospensione) |
 | Dati clinici | `eventi.ts` (visite, esami, referti, allegati), `misure.ts` (valori), `farmaci.ts`, `agenda.ts` (impegni e scadenze), `passaggi.ts`, `percorsi.ts`, `legami.ts`, `schede.ts`, `pannelli.ts`, `profilo.ts`, `documenti.ts`, `provenienze.ts`, `cronologia.ts`, `importa.ts` |
 | Privacy | `consenso.ts` (permesso della persona assistita), `decisioni.ts` (decisioni condivise, lavoro programmato), `cestino.ts`, `cancellazioni.ts` (unica strada per togliere una persona o un account), `esporta.ts`, `chivisto.ts`, `conservazione.ts` (pulizia, inattivi, sigilli, controlli periodici), `copie.ts` (copie cifrate), `sospensioni.ts`, `registro.ts` |
-| Servizio | `email.ts` (Resend), `ambiente.ts`, `env.ts`, `sviluppo.ts` (note di sviluppo, solo fuori da prod) |
+| Servizio | `email.ts` (Resend), `ambiente.ts`, `env.ts`, `sviluppo.ts` (note di sviluppo, solo fuori da prod), `prova.ts` e `famiglia-inventata.ts` (la famiglia per provare) |
 
 ## 3. I dati
 
@@ -70,6 +70,7 @@ errore di vincolo.
 | Percorsi oltre «nasce da» | `percorso_suo` = nasce da un passo ma apre un percorso suo; `percorso_id` = nasce altrove ma sta in quel percorso; `scadenze.percorso_nome` = il percorso che aprirà quando sarà fatto. Li legge `staSotto` (`racconto.ts`), usata da `albero` e `percorsi` | 0042 |
 | Cosa prepara cosa | `scadenze.per_id` (la prima) e `preparativi` (le altre): un esame da fare può servire a più visite. Niente giri: lo controlla l'API (`creaCiclo`) | 0046 |
 | Domande per il medico | `domande`: aperta, risposta (con la visita in cui è arrivata) o chiusa. Prima della visita restano in `scadenze.domande` | 0042 |
+| La famiglia inventata | `spazi.prova` (0/1, una per utente): `inProva()` in `prova.ts` la riconosce. **Una rotta nuova che fa entrare file, persone o identità vere deve controllarla** e rispondere 409 | 0047 |
 | Valori «da seguire» | `analiti.seguito` (0/1): lo sceglie chi segue la persona, mai l'app | 0040 |
 | Catalogo e parametri | il catalogo di riferimento è codice (`packages/shared/src/catalogo.ts`: nomi, LOINC, grandezza, unità; mai intervalli né giudizi); nel database le unioni annullabili (`fusioni`) e le `provenienze` | 0010-0012 |
 | Privacy | `registro_accessi`, `registro_sigilli`, `richieste_gestione`, `cestino`, `avvisi_cestino`, `sospensioni`, `chiamate_ai` (vuota: regola 6) | 0001, 0036, 0038, 0039 |

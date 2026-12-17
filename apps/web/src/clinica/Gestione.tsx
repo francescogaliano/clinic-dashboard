@@ -16,6 +16,8 @@ import {
 import { api, chiama, messaggio, post } from '../api';
 import { z } from 'zod';
 import { ModuloPersona } from '../accesso/Persona';
+import { Conferma } from './Conferma';
+import { ProvaInventata, togliFamigliaProva } from './FamigliaProva';
 import * as passkey from '../accesso/passkey';
 import '../accesso/accesso.css';
 import { Avatar } from './Chi';
@@ -74,7 +76,7 @@ export function Gestione(p: Props) {
   const richieste = famiglie?.reduce((n, f) => n + f.richieste.length, 0) ?? 0;
   const conti: Record<string, number> = { inviti, richieste };
   const attiva = sez === 'permesso' || sez === 'registro' ? 'privacy' : sez === 'invita' ? 'inviti' : sez === 'nuova-persona' || sez === 'nuovo-gruppo' ? 'famiglie' : sez;
-  const c: Comune = { ...p, famiglie: famiglie ?? [], esegui, fatto, setErrore };
+  const c: Comune = { ...p, famiglie: (famiglie ?? []).filter((f) => !f.prova), esegui, fatto, setErrore };
 
   let corpo: ReactNode;
   if (!famiglie) corpo = <p className="acc-sub">{errore ? '' : 'Carico…'}</p>;
@@ -118,6 +120,7 @@ export function Gestione(p: Props) {
         {errore && <p role="alert" className="acc-err">{errore}</p>}
         {corpo}
       </main>
+      <Conferma />
     </div>
   );
 }
@@ -150,6 +153,12 @@ function Famiglie({ c }: { c: Comune }) {
       <Bottone primario onClick={() => c.cambia('nuova-persona')}>＋ Aggiungi una persona</Bottone>
       <Bottone onClick={() => c.cambia('nuovo-gruppo')}>＋ Nuovo gruppo o famiglia</Bottone>
     </div>
+    <p className="ges-sez">Per provare</p>
+    {c.seguite.some((x) => x.prova)
+      ? <div className="ges-righe"><div className="ges-riga"><span className="ges-ico" aria-hidden="true">👵🧒</span><span className="ges-t"><b>Famiglia inventata</b><span>Ada e Leo: non esistono. Si toglie da sola dopo 14 giorni</span></span>
+        <span className="ges-azioni ges-dx"><Bottone onClick={() => { const a = c.seguite.find((x) => x.prova)!; c.scegli(a.id); c.chiudi(); }}>Apri</Bottone>
+          <Bottone onClick={() => void togliFamigliaProva().then(async (si) => { if (!si) return; const v = c.seguite.find((x) => !x.prova); if (c.persona.prova && v) c.scegli(v.id); await c.fatto('Famiglia inventata tolta'); }).catch((x) => c.setErrore(messaggio(x)))}>Togli</Bottone></span></div></div>
+      : <ProvaInventata apri={async (id) => { await c.fatto(); c.scegli(id); c.chiudi(); }} />}
   </>;
 }
 

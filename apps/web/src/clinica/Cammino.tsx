@@ -15,9 +15,10 @@ const lungo = (x: string | null | undefined) => { if (!x) return ''; const d = n
 import { inCima } from './Pannello';
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { ICONE_MODALITA, type Condizione, type Evento, type Impegno } from '@quadro/shared';
-import { TIPI_EVENTO, corto, fraQuanto, gg, mese, oggiIso, cortoEv, delEv, ilEv } from './comuni';
+import { TIPI_EVENTO, corto, fraQuanto, gg, mese, oggiIso, cortoEv, delEv, ilEv, daFissare } from './comuni';
 import type { Comuni } from './Quadro';
 import { Premibile, useMenuCosa } from './MenuCosa';
+import { ultimoGiorno } from './passato';
 import { azioni, type Dati } from './dati';
 import { Percorsi, albero, nomeDi, percorsi, percorsoDi, tutti, coloreDi, type Percorso } from './Percorsi';
 import { passoBreve } from './Agenda';
@@ -88,6 +89,8 @@ export function gruppoDi(p: Percorso, d: Dati): { g: Gruppo; mesi: number } {
   return mesi >= MESI_FERMO ? { g: 'fermo', mesi } : { g: 'corso', mesi };
 }
 
+/** Quando è finito un percorso: il giorno del suo ultimo passo fatto, non quello in cui lo si chiude nell'app. */
+export const finitoIl = (p: Percorso) => ultimoGiorno([...p.membri.map((m) => m.ev.data), ...p.ter.map(({ f }) => f.sospeso?.data ?? f.fine ?? f.dal)], oggiIso());
 /** I passi di un percorso come li vuole rami.ts: chi è una tappa, da dove viene ognuno, cosa è ancora da fare. */
 function nodiDi(p: Percorso, d: Dati) {
   const { eventi, aperti } = passiDi(p, d), oggi = oggiIso(), perEv = new Map(d.eventi.map((e) => [e.id, e]));
@@ -156,7 +159,7 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
   for (const e of eventi) for (const o of [e.origine_id, ...e.anche_da]) { const q = o ? di.get(o) : undefined; if (altro(q)) incroci.add(nomeDi(q, d)); }
   for (const x of d.eventi) if (eventi.some((e) => x.anche_da.includes(e.id))) { const q = di.get(x.id); if (altro(q)) incroci.add(nomeDi(q, d)); }
   const quando = (x: Impegno) => (x.data ? `${cortoEv(x)} · ${gg(x.data) < 0 ? `in ritardo di ${-gg(x.data)} ${-gg(x.data) === 1 ? 'giorno' : 'giorni'}` : fraQuanto(x.data)}`
-    : x.entro ? `entro ${corto(x.entro)} · da prenotare` : 'da prenotare');
+    : x.entro ? `entro ${corto(x.entro)} · ${daFissare(x)}` : daFissare(x));
   const colTipo = (t: string) => TIPI_EVENTO[t]?.colore ?? 'var(--ink-3)';
   const diario = diarioDi(p, c);
   const attese = eventi.map((e) => esitoAtteso(e, d)).filter((x): x is NonNullable<typeof x> => x !== null);
@@ -245,7 +248,7 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
           <em>da {lungo(cure.map((f) => f.dal).filter(Boolean).sort()[0])}</em></span>}
         {gr.g === 'fermo' && !spento && c.puoScrivere ? <DomandaFermo p={p} c={c} mesi={gr.mesi} />
         : prossimo ? <span className={`ml-r prossimo${tardi ? ' tardi' : ''}`}><i aria-hidden="true">{tardi ? '!' : '→'}</i><span><small>Prossimo</small><b>{prossimo.tit}</b></span>
-          <em>{prossimo.data ? (tardi ? `in ritardo di ${-gg(prossimo.data)} gg` : <>{lungo(prossimo.data)}<br />{fraQuanto(prossimo.data)}</>) : prossimo.entro ? <>da prenotare<br />entro {lungo(prossimo.entro)}</> : 'da prenotare'}</em></span>
+          <em>{prossimo.data ? (tardi ? `in ritardo di ${-gg(prossimo.data)} gg` : <>{lungo(prossimo.data)}<br />{fraQuanto(prossimo.data)}</>) : prossimo.entro ? <>{daFissare(prossimo)}<br />entro {lungo(prossimo.entro)}</> : daFissare(prossimo)}</em></span>
           : st.tipo === 'concluso' ? <span className="ml-r chiuso"><i aria-hidden="true">■</i><span><small>Concluso</small><b>{lungo(st.concluso)}</b></span></span>
           : <span className="ml-r vuoto"><i aria-hidden="true">·</i><span><small>Prossimo</small><b>niente in programma</b></span></span>}
       </span>
@@ -284,7 +287,7 @@ function DomandaFermo({ p, c, mesi }: { p: Percorso; c: Comuni; mesi: number }) 
   return <span className="ml-r fermo" onClick={ferma} role="group" aria-label="È finito?"><i aria-hidden="true">?</i>
     <span><small>Niente di nuovo da {mesi} mesi</small><b>È finito?</b>
       <span className="ml-dom">
-        <button type="button" onClick={(e) => { ferma(e); void c.esegui(azioni.concludiPercorso(c.personaId, p.radice.id, true)); }}>Sì, è finito</button>
+        <button type="button" onClick={(e) => { ferma(e); void c.esegui(azioni.concludiPercorso(c.personaId, p.radice.id, true, finitoIl(p))); }}>Sì, è finito</button>
         <button type="button" onClick={(e) => { ferma(e); c.nuovo(`agenda:da:${ultimo?.id ?? p.radice.id}`); }}>C’è un controllo</button>
         <button type="button" onClick={(e) => { ferma(e); void c.esegui(azioni.continuoPercorso(c.personaId, p.radice.id, true)); }}>Continua nel tempo</button>
       </span></span></span>;
@@ -296,7 +299,7 @@ function RigaImpegno({ s, c }: { s: Impegno; c: Comuni }) {
   const g = s.data ? gg(s.data) : null;
   const passo = passoBreve(s);
   const quando = s.data ? (g! < 0 ? `in ritardo di ${-g!} ${g === -1 ? 'giorno' : 'giorni'}` : [s.ora, s.dove].filter(Boolean).join(' · ') || fraQuanto(s.data))
-    : s.entro ? `da prenotare, entro ${corto(s.entro)}` : 'da prenotare';
+    : s.entro ? `${daFissare(s)}, entro ${corto(s.entro)}` : daFissare(s);
   return (
     <Premibile cosa={{ tipo: 'impegno', id: s.id }} c={c} className="tf-riga" style={{ ['--c' as string]: g !== null && g < 0 ? 'var(--male)' : t.colore }} onClick={() => c.vai('agenda', s.id)}>
       {s.data ? <Data iso={s.data} rosso={g! < 0} /> : <span className="tf-ico" aria-hidden="true">{t.icona}</span>}
@@ -443,7 +446,7 @@ export function PercorsoPagina({ c, radice, chiudi, nelPannello }: { c: Comuni; 
     setNome(null);
   }
   const ultimo = eventi.at(-1);
-  const st = statoDi(p, d);
+  const st = statoDi(p, d), chiusoIl = st.tipo === 'concluso' ? (st.concluso ?? '').slice(0, 10) : '';
   /* unioni ancora separabili in cui questo percorso è il tronco */
   const unioni = d.statoPercorsi.unioni.filter((u) => u.tronco_id === p.radice.id && u.separabile);
   const titoloDi = (id: string) => d.nomiPercorso.get(id) ?? d.eventi.find((e) => e.id === id)?.tit ?? '?';
@@ -491,7 +494,7 @@ export function PercorsoPagina({ c, radice, chiudi, nelPannello }: { c: Comuni; 
           <button type="button" className="bin-adesso" onClick={() => vai('agenda', s.id)}>
             <span className="tf-lab">Adesso</span>
             <b>{s.tit}</b>
-            <small>{s.data ? `${ilEv(s)}` : s.entro ? `entro il ${corto(s.entro)}` : 'da prenotare'}{da ? ` · chiesto ${da.tipo === 'visita' ? 'alla visita' : `da «${da.tit}»`} ${delEv(da)}` : ''}</small>
+            <small>{s.data ? `${ilEv(s)}` : s.entro ? `entro il ${corto(s.entro)}` : daFissare(s)}{da ? ` · chiesto ${da.tipo === 'visita' ? 'alla visita' : `da «${da.tit}»`} ${delEv(da)}` : ''}</small>
             {m && !m.titolo.startsWith('«') && <small className="bin-adesso-m">{m.titolo}</small>}
             <span className="tf-vai" aria-hidden="true">›</span>
           </button>
@@ -515,11 +518,13 @@ export function PercorsoPagina({ c, radice, chiudi, nelPannello }: { c: Comuni; 
             <span className="tf-ico" aria-hidden="true">↶</span><span className="tf-t"><b>Separa di nuovo «{titoloDi(u.ramo_id)}»</b><small>unito il {corto(u.creato)}; si può separare per 30 giorni</small></span><span className="tf-vai" aria-hidden="true">›</span>
           </button>
         ))}
+        {chiusoIl && <label className="tf-riga perc-fine"><span className="tf-ico" aria-hidden="true">📅</span><span className="tf-t"><b>Finito il</b><small>se è un altro giorno, cambialo qui</small></span>
+          <input type="date" aria-label="Il giorno in cui è finito" key={chiusoIl} defaultValue={chiusoIl} max={oggiIso()} onBlur={(e) => { const il = e.target.value; if (il && il <= oggiIso() && il !== chiusoIl) void esegui(azioni.concludiPercorso(d.profilo.id, p.radice.id, true, il)); }} /></label>}
         {st.tipo === 'concluso'
           ? <button type="button" className="tf-riga" onClick={() => void esegui(azioni.concludiPercorso(d.profilo.id, p.radice.id, false))}>
               <span className="tf-ico" aria-hidden="true">↺</span><span className="tf-t"><b>Riapri il percorso</b><small>torna fra quelli aperti</small></span></button>
-          : st.tipo === 'attesa' && <button type="button" className="tf-riga" onClick={() => void esegui(azioni.concludiPercorso(d.profilo.id, p.radice.id, true))}>
-              <span className="tf-ico" aria-hidden="true">✓</span><span className="tf-t"><b>Il percorso è concluso</b><small>non c'è più niente da fare; si potrà riaprire</small></span></button>}
+          : st.tipo === 'attesa' && <button type="button" className="tf-riga" onClick={() => void esegui(azioni.concludiPercorso(d.profilo.id, p.radice.id, true, finitoIl(p)))}>
+              <span className="tf-ico" aria-hidden="true">✓</span><span className="tf-t"><b>Il percorso è concluso</b><small>finito {ilGiorno(finitoIl(p))}, con l'ultimo passo; si potrà riaprire</small></span></button>}
       </section>}
     </div>
   );

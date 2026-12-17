@@ -91,11 +91,14 @@ percorsi.put('/persone/:id/percorsi/:radice/concluso', limiteJson, async (c) => 
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const db = c.env.DB;
   const ora = new Date().toISOString();
+  /* 17/12/2026: un percorso finito nel 2023 e chiuso oggi è finito nel 2023 */
+  if (d.data.il && d.data.il > oggiRoma()) return c.json({ errore: 'Non può essere finito nel futuro' }, 400);
+  const quando = d.data.il && d.data.il < ora.slice(0, 10) ? `${d.data.il}T00:00:00.000Z` : ora;
   /* 0029: riaprire un percorso chiuso lascia la pausa (da quando era chiuso a oggi); chiuderlo toglie «continua nel tempo» */
   const era = d.data.concluso ? null : await db.prepare('SELECT concluso FROM percorsi_conclusi WHERE radice_id = ? AND persona_id = ?').bind(radice, acc.personaId).first<{ concluso: string }>();
   await db.batch([
     d.data.concluso
-      ? db.prepare('INSERT INTO percorsi_conclusi (radice_id, persona_id, concluso) VALUES (?, ?, ?) ON CONFLICT (radice_id) DO NOTHING').bind(radice, acc.personaId, ora)
+      ? db.prepare('INSERT INTO percorsi_conclusi (radice_id, persona_id, concluso) VALUES (?, ?, ?) ON CONFLICT (radice_id) DO ' + (d.data.il ? 'UPDATE SET concluso = excluded.concluso' : 'NOTHING')).bind(radice, acc.personaId, quando)
       : db.prepare('DELETE FROM percorsi_conclusi WHERE radice_id = ? AND persona_id = ?').bind(radice, acc.personaId),
     ...(d.data.concluso ? [db.prepare('DELETE FROM percorsi_continui WHERE radice_id = ? AND persona_id = ?').bind(radice, acc.personaId)] : []),
     ...(era ? [db.prepare('INSERT INTO percorsi_riaperti (id, radice_id, persona_id, concluso, riaperto) VALUES (?, ?, ?, ?, ?)').bind(nuovoId('pr'), radice, acc.personaId, era.concluso, ora)] : []),

@@ -10,7 +10,7 @@ import {
 } from '@quadro/shared';
 import { z } from 'zod';
 import { chiama, post } from '../api';
-import { oggiIso, isoLocale } from './comuni';
+import { oggiIso, isoLocale, daFissare } from './comuni';
 
 export type Dati = {
   profilo: Profilo; aree: Area[]; eventi: Evento[]; agenda: Impegno[];
@@ -88,7 +88,7 @@ const base = {
   elimina: (cosa: string, id: string) => chiama(Ok, `/api/${cosa}/${id}`, del),
   collega: (a: string, b: string) => chiama(Ok, `/api/eventi/${a}/collegamenti`, post({ altro: b })),
   scollega: (a: string, b: string) => chiama(Ok, `/api/eventi/${a}/collegamenti/${b}`, del),
-  concludiPercorso: (personaId: string, radice: string, concluso: boolean) => chiama(Ok, `/api/persone/${personaId}/percorsi/${radice}/concluso`, { method: 'PUT', body: JSON.stringify({ concluso }) }),
+  concludiPercorso: (personaId: string, radice: string, concluso: boolean, il?: string) => chiama(Ok, `/api/persone/${personaId}/percorsi/${radice}/concluso`, { method: 'PUT', body: JSON.stringify({ concluso, ...(il ? { il } : {}) }) }),
   continuoPercorso: (personaId: string, radice: string, continuo: boolean) => chiama(Ok, `/api/persone/${personaId}/percorsi/${radice}/continuo`, { method: 'PUT', body: JSON.stringify({ continuo }) }),
   tornata: (cond: string, dal?: string) => chiama(Ok, `/api/condizioni/${cond}/tornata`, post(dal ? { dal } : {})),
   unisciPercorsi: (personaId: string, a: string, b: string, nome?: string) => chiama(Ok, `/api/persone/${personaId}/percorsi/unisci`, post({ a, b, ...(nome !== undefined ? { nome } : {}) })),
@@ -154,7 +154,7 @@ export const azioni = {
     return ev ? base.daFare(ev) : base.riapri(id);
   }]),
   fissa: conAnnulla(base.fissa, (id) => { const r = riga('agenda', id); return r ? [`Fissato il giorno di «${nome('agenda', id)}»`, `agenda/${id}`, () => ripristinaPrenotazione(id, r)] : null; }),
-  sfissa: conAnnulla(base.sfissa, (id) => { const r = riga('agenda', id); return r ? [`«${nome('agenda', id)}» torna da prenotare`, `agenda/${id}`, () => ripristinaPrenotazione(id, r)] : null; }),
+  sfissa: conAnnulla(base.sfissa, (id) => { const r = riga('agenda', id); return r ? [`«${nome('agenda', id)}» torna ${daFissare({ tipo: String(r.tipo), genere: String(r.genere ?? '') })}`, `agenda/${id}`, () => ripristinaPrenotazione(id, r)] : null; }),
   modifica: conAnnulla(base.modifica, (cosa, id, corpo) => {
     const r = riga(cosa, id);
     if (!r || !corpo || typeof corpo !== 'object') return null;

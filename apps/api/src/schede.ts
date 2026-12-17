@@ -75,6 +75,9 @@ export async function caricaCondizioni(db: D1Database, personaId: string, opz: {
   return ((base?.results ?? []) as Omit<Condizione, 'referti' | 'scartati' | 'volte'>[]).map((p) => ({ ...p, referti: referti.get(p.id) ?? [], scartati: scartati.get(p.id) ?? [], volte: volte.get(p.id) ?? [] }));
 }
 
+/** Il giorno in cui è passata: non nel futuro, non prima che cominciasse. */
+const passataMale = (dal: string, il: string) => (il > oggiRoma() ? 'Non può essere passata nel futuro' : dal && il < dal ? 'È passata prima di cominciare: controlla i due giorni' : '');
+
 async function verificaCondizione(db: D1Database, personaId: string, m: { area?: string | undefined; origine_id?: string | null | undefined; analita_id?: string | null | undefined; deciso_da?: string | null | undefined }): Promise<string | null> {
   if (m.area !== undefined && !(await areaDellaPersona(db, personaId, m.area))) return 'Area non valida';
   if (m.origine_id && !(await dellaPersona(db, 'eventi', m.origine_id, personaId))) return 'Referto di origine non valido';
@@ -98,7 +101,7 @@ schede.get('/persone/:id/condizioni', async (c) => {
 export function inserisciCondizione(db: D1Database, personaId: string, id: string, m: z.output<typeof NuovaCondizione>): D1PreparedStatement[] {
   return [
     db.prepare('INSERT INTO problemi (id, persona_id, nome, area_id, disciplina, dal, stato, tipo_esito, note, font_id, analita_id, certezza, chiedi_dal, risolta_il, deciso_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(id, personaId, m.nome, m.area, m.disciplina, m.dal, m.stato, m.tipo_esito, m.note, m.origine_id, m.analita_id, m.certezza, m.chiedi_dal, m.stato === 'risolto' ? oggiRoma() : null, m.deciso_da),
+      .bind(id, personaId, m.nome, m.area, m.disciplina, m.dal, m.stato, m.tipo_esito, m.note, m.origine_id, m.analita_id, m.certezza, m.chiedi_dal, m.stato === 'risolto' ? (m.risolta_il === undefined ? oggiRoma() : m.risolta_il) : null, m.deciso_da),
     // la visita in cui è stata indicata è il suo primo referto (0024)
     ...(m.origine_id ? [db.prepare('INSERT INTO problemi_eventi (persona_id, problema_id, evento_id) VALUES (?, ?, ?)').bind(personaId, id, m.origine_id)] : []),
   ];
@@ -107,7 +110,7 @@ export function inserisciCondizione(db: D1Database, personaId: string, id: strin
 export async function istruzioniTornata(db: D1Database, personaId: string, id: string, dal: string): Promise<{ errore: string; stato: 400 | 409 } | D1PreparedStatement[]> {
   const p = await db.prepare('SELECT stato, dal, risolta_il FROM problemi WHERE id = ?').bind(id).first<{ stato: string; dal: string; risolta_il: string | null }>();
   if (p?.stato !== 'risolto') return { errore: 'Può tornare solo una diagnosi risolta', stato: 409 };
-  const al = p.risolta_il ?? oggiRoma();
+  const al = p.risolta_il ?? dal;   // non si sa quando era passata: fino al giorno in cui è tornata
   if (dal < al) return { errore: 'È tornata prima di essere passata: controlla le date', stato: 400 };
   return [
     db.prepare('INSERT INTO problemi_volte (id, problema_id, persona_id, dal, al) VALUES (?, ?, ?, ?, ?)').bind(nuovoId('pv'), id, personaId, p.dal && p.dal <= al ? p.dal : '', al),
@@ -121,7 +124,7 @@ schede.post('/persone/:id/condizioni', limiteJson, async (c) => {
   const d = NuovaCondizione.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const m = d.data;
-  const err = await verificaCondizione(c.env.DB, acc.personaId, m);
+  const err = (m.risolta_il && passataMale(m.dal, m.risolta_il)) || await verificaCondizione(c.env.DB, acc.personaId, m);
   if (err) return c.json({ errore: err }, 400);
   /* «il referto è un documento» (13/12/2026): una diagnosi nuova nasce da una visita, mai da un esame o da un'immagine.
      Solo alla creazione: le diagnosi già nate da un esame restano come sono. */
@@ -146,11 +149,17 @@ schede.patch('/condizioni/:id', limiteJson, async (c) => {
   if (acc instanceof Response) return acc;
   const d = ModificaCondizione.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  if (d.data.risolta_il) {
+    const era = await c.env.DB.prepare('SELECT dal FROM problemi WHERE id = ?').bind(id).first<{ dal: string }>();
+    const no = passataMale(d.data.dal ?? era?.dal ?? '', d.data.risolta_il);
+    if (no) return c.json({ errore: no }, 400);
+  }
   const err = await verificaCondizione(c.env.DB, acc.personaId, d.data);
   if (err) return c.json({ errore: err }, 400);
   await c.env.DB.batch([...aggiorna(c.env.DB, 'problemi', id, COLONNE_CONDIZIONE, d.data),
     /* 0029: risolta → il giorno in cui è passata (se non c'era); di nuovo in corso → niente giorno */
-    ...(d.data.stato === 'risolto' ? [c.env.DB.prepare('UPDATE problemi SET risolta_il = COALESCE(risolta_il, ?) WHERE id = ?').bind(oggiRoma(), id)]
+    ...(d.data.risolta_il !== undefined && (d.data.stato === undefined || d.data.stato === 'risolto') ? [c.env.DB.prepare("UPDATE problemi SET risolta_il = ? WHERE id = ? AND stato = 'risolto'").bind(d.data.risolta_il, id)]
+      : d.data.stato === 'risolto' ? [c.env.DB.prepare('UPDATE problemi SET risolta_il = COALESCE(risolta_il, ?) WHERE id = ?').bind(oggiRoma(), id)]
       : d.data.stato ? [c.env.DB.prepare('UPDATE problemi SET risolta_il = NULL WHERE id = ?').bind(id)] : []),
     // una nuova visita d'origine entra fra i referti (se non c'era e non era stata scartata), come alla creazione
     ...(d.data.origine_id ? [c.env.DB.prepare(`INSERT INTO problemi_eventi (persona_id, problema_id, evento_id) SELECT ?, ?, ?

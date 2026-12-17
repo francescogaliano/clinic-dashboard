@@ -9,6 +9,7 @@
  * database. Nessun URL del fornitore viene mai salvato: il file si scarica
  * sempre da /api/allegati/<id>, che controlla i permessi e registra la lettura.
  */
+import { E_DI_PROVA, inProva } from './prova';
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import {
@@ -554,6 +555,7 @@ export async function salvaAllegato(
   let q: Record<string, string> = {};
   try { const h = c.req.header('x-descrizione'); if (h) q = JSON.parse(decodeURIComponent(h)) as Record<string, string>; } catch { return c.json({ errore: 'Descrizione del file non leggibile' }, 400); }
   if (Object.keys(c.req.query()).length) return c.json({ errore: 'La descrizione del file va nell’intestazione, non nell’indirizzo' }, 400);
+  if (await inProva(c.env.DB, acc.spazioId)) return c.json(E_DI_PROVA, 409);
   const desc = DescrizioneCaricamento.safeParse(Object.fromEntries(Object.entries(q).filter(([k]) => k !== 'nome').map(([k, v]) => [k, v === '' && (k === 'data_doc' || k === 'valido_fino' || k === 'medico_id') ? null : v])));
   if (!desc.success) return c.json({ errore: primoErrore(desc.error) }, 400);
   const m = desc.data;

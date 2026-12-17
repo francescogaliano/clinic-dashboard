@@ -37,6 +37,7 @@ import { bedrock } from './bedrock';
 import { provaai } from './provaai';
 import { esporta } from './esporta';
 import { chivisto } from './chivisto';
+import { prova } from './prova';
 import { stessaOrigine } from './sicurezza';
 
 export const app = new Hono<Contesto>();
@@ -124,6 +125,7 @@ app.route('/api', passaggi);
 app.route('/api', cronologia);
 app.route('/api', sviluppo);
 app.route('/api', consenso);
+app.route('/api', prova);
 app.route('/api', cancellazioni);
 app.route('/api', decisioni);
 app.route('/api', cestino);

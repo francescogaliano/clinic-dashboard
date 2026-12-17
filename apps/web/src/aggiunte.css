@@ -705,7 +705,7 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 .tf-ov{position:fixed; inset:0; z-index:200; background:rgba(0,0,0,.5); display:flex; align-items:flex-end; animation:tf-fondo .15s ease-out}
 .tf-foglio{width:100%; max-height:82vh; overflow:auto; background:var(--panel); color:var(--ink); border-radius:20px 20px 0 0; border-top:1px solid var(--line);
   padding:8px 0 calc(18px + env(safe-area-inset-bottom)); animation:tf-sale .18s ease-out}
-@media (min-width:641px){ .tf-ov{align-items:center; justify-content:center} .tf-foglio{max-width:480px; border-radius:16px; border:1px solid var(--line)} }
+@media (min-width:641px){ .tf-ov{align-items:center; justify-content:center} .tf-foglio{max-width:640px; border-radius:16px; border:1px solid var(--line)} }
 @keyframes tf-fondo{from{opacity:0}}
 @keyframes tf-sale{from{transform:translateY(24px); opacity:.6}}
 @media (prefers-reduced-motion:reduce){ .tf-ov, .tf-foglio{animation:none} }
@@ -964,6 +964,7 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 .perc-az{margin-top:22px; border-top:1px solid var(--line)}
 .perc-az > .tf-lab{display:block; padding:14px 0 4px}
 .perc-az .tf-riga{padding-left:0; padding-right:0}
+.perc-fine input{flex:none; width:auto; min-height:44px; font:inherit; color:inherit; background:transparent; border:0; border-bottom:1px solid var(--line)}
 .conclusi-btn{margin-top:14px; border-top:1px solid var(--line-soft)}
 .cp .tf-titolo{margin-top:4px}
 .cp-modi{display:flex; flex-direction:column; gap:8px; margin:6px 0 4px}
@@ -1434,7 +1435,8 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .bin-v.principale{border-left:3px solid var(--c, var(--male)); transform:translateX(-1.5px)}
 .bin-v.futuro{border-left-style:dashed}
 .bin-gomito{position:absolute; border-top:2px solid var(--col); border-right:2px solid var(--col); border-top-right-radius:14px; transform:translate(0, -1px)}
-.bin-gomito.futuro{border-style:dashed; border-top-style:dashed}
+/* solo i due lati della curva: con «border-style» su tutti, gli altri due si disegnavano bianchi (17/12/2026) */
+.bin-gomito.futuro{border-top-style:dashed; border-right-style:dashed}
 /* pallini con l'icona, come nel resto dell'app */
 .bin-pallino{position:absolute; top:5px; width:26px; height:26px; margin-left:-13px; box-sizing:border-box; border-radius:50%;
   border:2px solid var(--col); background:var(--paper); box-shadow:0 0 0 3px var(--paper);
@@ -1481,8 +1483,19 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .bin-f-az{padding:12px 18px 0}
 .bin-f-apri{width:100%; min-height:46px; border:1px solid var(--line); border-radius:12px; text-align:center; font-size:14.5px; font-weight:500}
 .bin-f-apri:hover{border-color:var(--ink-3)}
-@media (min-width:641px){ .bin-foglio{left:auto; right:16px; bottom:16px; width:420px; max-height:70vh; box-shadow:var(--shadow), 0 10px 40px -18px rgba(0,0,0,.5)}
-  .bin.bin-sel{padding-bottom:0} .bin.bin-sel .bin-r{scroll-margin:12px 0} }
+/* 17/12/2026 (nota di sviluppo): sul computer era un riquadro di 420px nell'angolo a destra. Adesso prende tutta la larghezza del pannello,
+   come sul telefono, e quello che c'è dentro si mette su due colonne */
+@media (min-width:900px){
+  .bin-foglio{left:auto; right:0; width:min(62vw, 900px); max-width:none; max-height:56vh; border-radius:18px 18px 0 0; border-left:0; border-right:0; border-bottom:0}
+  body:has(.pn.largo) .bin-foglio{width:100vw}
+  .bin-foglio{display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); align-content:start; column-gap:8px}
+  .bin-foglio > *{grid-column:1 / -1}
+  .bin-foglio > .bin-f-sez{grid-column:auto; align-self:start}
+  .bin-foglio > .bin-f-sez:only-of-type{grid-column:1 / -1}
+  .bin-foglio > .tf-maniglia{display:none}
+  .bin-foglio > .bin-f-az{grid-column:1; align-self:center; padding-bottom:4px}
+  .bin-foglio > .bin-rapide{grid-column:2}
+}
 
 /* ----- Percorsi: una vista sola. «Vedi la mappa» dalle linee, «‹ Linee» dalla mappa */
 .ml-vista{min-height:44px; white-space:nowrap}
@@ -3243,3 +3256,14 @@ button.cl-l{cursor:pointer}
 .cu-az .pv-avanti{min-width:150px; min-height:46px}
 /* una pomata non ha la scorta: «come si mette» prende tutta la riga */
 .md-top > .md-come:only-child{grid-column:1 / -1; flex:1 1 100%}
+
+/* ---- 17/12/2026 · la famiglia inventata, per provare */
+.fp-porta{display:flex; align-items:center; gap:12px; width:100%; min-height:64px; margin:14px 0 4px; padding:10px 0; text-align:left; font:inherit; color:inherit; background:none; border:0; border-top:1px solid var(--a-line, var(--line)); border-bottom:1px solid var(--a-line, var(--line)); cursor:pointer}
+.fp-porta > span:nth-child(2){flex:1; min-width:0; display:flex; flex-direction:column; gap:2px}
+.fp-porta b{font-size:15.5px; font-weight:600; line-height:1.3}
+.fp-porta small{font-size:13px; line-height:1.4; color:var(--a-ink2, var(--ink-2))}
+.fp-ico{flex:none; font-size:21px; letter-spacing:-4px; padding-right:4px}
+.fp-fascia{display:flex; flex-wrap:wrap; align-items:center; gap:0 18px; padding:0 16px; min-height:40px; justify-content:space-between; font-size:13px; line-height:1.4; color:var(--ink); border-bottom:1px solid var(--line); border-left:4px solid var(--terapia)}
+.fp-az{display:flex; gap:18px}
+.fp-az button{min-height:40px; padding:0; border:0; background:none; font:inherit; font-weight:600; color:var(--terapia); text-decoration:underline; text-underline-offset:3px; cursor:pointer}
+@media (max-width:760px){ .fp-lungo{display:none} }

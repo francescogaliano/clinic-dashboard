@@ -9,7 +9,7 @@ import { Impegno, type Evento } from '@quadro/shared';
 import { chiama, post } from '../api';
 import { APassi, nomeMedicoDi, nomiAree, ScegliAree, ScegliGiorno, ScegliMedico, ScegliPosto, useUna, type PassoA } from './APassi';
 import { chiedi } from './Conferma';
-import { corto, cortoEv, delEv, mese, oggiIso, TIPI_EVENTO } from './comuni';
+import { corto, cortoEv, delEv, mese, oggiIso, TIPI_EVENTO, siPrenota } from './comuni';
 import { azioni, type Dati } from './dati';
 import { nomeNuovo, Testo } from './Guidato';
 import { RigaCome, rigaVuota, salvaValori, testoAmbigui, valoriAmbigui, ValoriReferto, type Props, type RigaValore } from './Modulo';
@@ -69,6 +69,7 @@ export function CambiaEvento({ richiesta, d, personaId, chiudi, salvato, uscita,
       {visita && <Lista nome="Come" eti="Come" chiude val={v.modalita} scegli={(k) => metti({ modalita: k })} opz={MODI} />}</> },
     { k: 'quando', nome: 'Quando', tit: `Quando è ${nota ? 'successo' : `stat${a} fatt${a}`}?`, ico: '📅', val: quandoT, manca: !v.data && 'Manca il giorno, o almeno il mese.', errore: (v.data > oggi && `È nel futuro: una cosa fatta ha una data passata. Se è ancora da fare, torna indietro e scegli «Non è stat${a} fatt${a}».`) || (!oraOk(v.ora) && 'L’ora va scritta come 08:30.') || (v.fine !== '' && v.fine < v.data && 'Finisce prima di cominciare: controlla le due date.'), corpo: <>
       <ScegliGiorno conMese val={{ data: v.data, mese: v.mese }} metti={(g) => metti({ data: g.data, mese: g.mese, ...(g.mese ? { ora: '', momento: '', fine: '' } : {}) })} />
+      {esito && <p className="pv-nota">Il giorno in cui è stato fatto, non quello in cui è arrivato l’esito.</p>}
       {lungo && !v.mese && <Testo eti="Fino al · se è durato più giorni" tipo="date" val={v.fine} metti={(x) => metti({ fine: x })} />}
       {!v.mese && <Testo eti="A che ora · se lo ricordi" tipo="time" val={v.ora} metti={(x) => metti({ ora: x, momento: '' })} />}
       {!v.mese && !v.ora && <Lista nome="Momento" eti="O più o meno" chiude val={v.momento} scegli={(k) => metti({ momento: v.momento === k ? '' : k })} opz={[{ k: 'mattina', t: 'Di mattina', ico: '🌅' }, { k: 'pomeriggio', t: 'Di pomeriggio', ico: '☀️' }, { k: 'sera', t: 'Di sera', ico: '🌙' }]} />}</> },
@@ -119,7 +120,7 @@ export function CambiaImpegno({ richiesta, d, personaId, chiudi, salvato, uscita
   const [v, setV] = useState({ ...prima, ...(gia === 'giorno' && !s.data ? { modo: 'giorno' } : {}) });
   const metti = (x: Partial<typeof v>) => setV((y) => ({ ...y, ...x }));
   const una = useUna();
-  const oggi = oggiIso(), posto = ['visita', 'esame', 'imaging', 'vaccino'].includes(v.tipo) || Boolean(s.genere), pratica = !posto && v.tipo !== 'sentire';
+  const oggi = oggiIso(), posto = siPrenota({ tipo: v.tipo, genere: s.genere }), pratica = !posto && v.tipo !== 'sentire';
   const quandoT = v.modo === 'giorno' ? (v.data ? unisci(corto(v.data), v.ora && `ore ${v.ora}`) : '') : v.entro ? `${posto ? 'da prenotare' : 'da fare'} entro il ${corto(v.entro)}` : posto ? 'da prenotare' : 'senza un giorno';
   /* prima ciò che è già scelto, poi lo stesso percorso, poi visite, esami e il resto */
   const di = percorsoDi(percorsi(d)), perc = (x: Impegno) => (x.origine_id ? di.get(x.origine_id)?.radice.id : undefined), mio = perc(s), giaPer = servePer(s);
@@ -129,7 +130,7 @@ export function CambiaImpegno({ richiesta, d, personaId, chiudi, salvato, uscita
   const passi: PassoA[] = [
     { k: 'cosa', nome: 'Cosa', tit: 'Che cosa è?', ico: TIPI_EVENTO[v.tipo]?.icona ?? '🏷️', val: unisci(v.tit.trim(), v.tit.trim() !== TIPI_EVENTO[v.tipo]?.eti && TIPI_EVENTO[v.tipo]?.eti), manca: !v.tit.trim() && 'Serve un nome, per esempio «Ecocardiogramma».', corpo: <><Testo eti="Come si chiama" val={v.tit} metti={(x) => metti({ tit: x })} />
       {!s.fatto && <Lista nome="Che cosa è" eti="Che cosa è" chiude val={v.tipo} scegli={(k) => metti({ tipo: k as 'visita' })} opz={tipiOpz(['visita', 'sentire', 'esame', 'imaging', 'vaccino', 'certificato', 'terapia', 'altro'], s.tipo)} />}</> },
-    ...(!s.fatto ? [{ k: 'quando', nome: 'Quando', tit: 'Quando?', ico: '📅', val: quandoT, manca: v.modo === 'giorno' && !v.data && 'Scegli il giorno, o segna che è ancora da prenotare.', errore: (v.modo === 'giorno' && v.data !== '' && v.data !== s.data && v.data < oggi && 'Quel giorno è già passato: se è stata fatta, torna alla scheda e tocca «Com’è andata?».') || (!oraOk(v.ora) && 'L’ora va scritta come 08:30.'), corpo: <>
+    ...(!s.fatto ? [{ k: 'quando', nome: 'Quando', tit: 'Quando?', ico: '📅', val: quandoT, manca: v.modo === 'giorno' && !v.data && `Scegli il giorno, o segna che ${posto ? 'è ancora da prenotare' : 'non c’è ancora'}.`, errore: (v.modo === 'giorno' && v.data !== '' && v.data !== s.data && v.data < oggi && 'Quel giorno è già passato: se è stata fatta, torna alla scheda e tocca «Com’è andata?».') || (!oraOk(v.ora) && 'L’ora va scritta come 08:30.'), corpo: <>
       <Lista nome="Com’è adesso" chiude val={v.modo} scegli={(k) => metti({ modo: k })} opz={[{ k: 'giorno', t: posto ? 'È prenotata, so il giorno' : 'C’è un giorno preciso', ico: '📅' }, { k: 'senza', t: posto ? 'È ancora da prenotare' : 'Non ha un giorno preciso', s: 'con una scadenza, o senza', ico: '⏳' }]} />
       {v.modo === 'giorno' ? <div className="gd-due"><label className="gd-campo"><span>Giorno</span><input type="date" min={oggi} value={v.data} onChange={(x) => metti({ data: x.target.value })} /></label><label className="gd-campo"><span>Ora · se c’è</span><input type="time" value={v.ora} onChange={(x) => metti({ ora: x.target.value })} /></label></div> : <ScegliEntro dal={oggi} val={v.entro} metti={(x) => metti({ entro: x })} />}
       {posto && v.modo === 'giorno' && <Testo eti="Codice della prenotazione · se ce l’hai" val={v.codice} metti={(x) => metti({ codice: x })} />}</> }] : []),
@@ -140,7 +141,7 @@ export function CambiaImpegno({ richiesta, d, personaId, chiudi, salvato, uscita
       {v.ricetta === 'nre' && <div className="gd-due"><Testo eti="Numero (NRE) · se l’hai" val={v.nre} metti={(x) => metti({ nre: x })} ph="0801A4 12345" /><Testo eti="Vale fino al" tipo="date" val={v.nre_scade} metti={(x) => metti({ nre_scade: x })} /></div>}
       {(v.ricetta === 'nre' || v.ricetta === 'carta') && <Lista nome="Priorità" eti="La lettera della priorità · se c’è" chiude val={v.priorita} scegli={(k) => metti({ priorita: v.priorita === k ? '' : k })} opz={[{ k: 'U', t: 'U · urgente', s: 'entro 72 ore', ico: '🔴' }, { k: 'B', t: 'B · breve', s: 'entro 10 giorni', ico: '🟠' }, { k: 'D', t: 'D · differibile', s: 'entro 30 giorni le visite, 60 gli esami', ico: '🟡' }, { k: 'P', t: 'P · programmata', s: 'entro 120 giorni', ico: '🟢' }]} />}</> }] : []),
     { k: 'nasce', nome: 'Da dove nasce', tit: 'Da dove nasce?', ico: '🚇', val: nasceT(d, v.origini) || 'è l’inizio', corpo: <NasceDa d={d} nome={v.tit || 'questa cosa'} ico={TIPI_EVENTO[v.tipo]?.icona ?? '📌'} val={v.origini} metti={(x) => metti({ origini: x })} escludi={null} data={null} /> },
-    ...(serve.length ? [{ k: 'per', nome: 'Serve per', tit: 'Prepara un’altra cosa?', ico: '⬅️', val: d.agenda.filter((x) => v.per.includes(x.id)).map((x) => x.tit).join(', '), corpo: <Cerca ph="Cerca in agenda" eti="Va fatta prima di" mostra={serve.length > 5}>{(q) => <Lista nome="Va fatta prima di" multi val={v.per.length ? v.per : ['no']} scegli={(k) => metti({ per: k === 'no' ? [] : tog(v.per, k) })} opz={[...serve.filter((x) => v.per.includes(x.id) || !q || x.tit.toLowerCase().includes(q)).slice(0, 6).map((x) => ({ k: x.id, t: x.tit, s: x.data ? corto(x.data) : 'da prenotare', ico: TIPI_EVENTO[x.tipo]?.icona ?? '📌' })), { k: 'no', t: 'Di niente', ico: '➖' }]} />}</Cerca> }] : []),
+    ...(serve.length ? [{ k: 'per', nome: 'Serve per', tit: 'Prepara un’altra cosa?', ico: '⬅️', val: d.agenda.filter((x) => v.per.includes(x.id)).map((x) => x.tit).join(', '), corpo: <Cerca ph="Cerca in agenda" eti="Va fatta prima di" mostra={serve.length > 5}>{(q) => <Lista nome="Va fatta prima di" multi val={v.per.length ? v.per : ['no']} scegli={(k) => metti({ per: k === 'no' ? [] : tog(v.per, k) })} opz={[...serve.filter((x) => v.per.includes(x.id) || !q || x.tit.toLowerCase().includes(q)).slice(0, 6).map((x) => ({ k: x.id, t: x.tit, s: x.data ? corto(x.data) : siPrenota(x) ? 'da prenotare' : 'da fare', ico: TIPI_EVENTO[x.tipo]?.icona ?? '📌' })), { k: 'no', t: 'Di niente', ico: '➖' }]} />}</Cerca> }] : []),
     { k: 'aree', nome: 'Parti del corpo', tit: 'Che parte del corpo?', ico: '🫀', val: nomiAree(d, v.aree), corpo: <ScegliAree d={d} val={v.aree} metti={(x) => metti({ aree: x })} /> },
   ];
   async function salva() {
