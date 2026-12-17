@@ -113,3 +113,15 @@ export type Aree = ReturnType<typeof mappaAree>;
 
 /** 100050 → «1.000,50 €» (in italiano anche le migliaia di quattro cifre hanno il punto) */
 export const euro = (cent: number) => `${Math.trunc(cent / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${String(cent % 100).padStart(2, '0')} €`;
+
+/** «ieri», «3 giorni fa», «21 mesi fa», «3 anni fa»: quanto tempo è passato, sempre per difetto (3 anni e 8 mesi non sono «4 anni»). */
+export function quantoFa(iso: string, oggi = oggiIso()): string {
+  const g = Math.round((Date.parse(oggi) - Date.parse(iso)) / 86_400_000);
+  if (g <= 0) return 'oggi';
+  if (g === 1) return 'ieri';
+  const [a, m, d] = iso.split('-').map(Number) as [number, number, number], [a2, m2, d2] = oggi.split('-').map(Number) as [number, number, number];
+  const mesi = (a2 - a) * 12 + m2 - m - (d2 < d ? 1 : 0);
+  if (mesi < 1) return `${g} giorni fa`;
+  if (mesi < 24) return mesi === 1 ? 'un mese fa' : mesi === 12 ? 'un anno fa' : `${mesi} mesi fa`;
+  return `${Math.floor(mesi / 12)} anni fa`;
+}

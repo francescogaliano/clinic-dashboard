@@ -84,9 +84,20 @@ export function gruppoDi(p: Percorso, d: Dati): { g: Gruppo; mesi: number } {
   if (st.tipo === 'concluso') return { g: 'chiuso', mesi: 0 };
   if (d.statoPercorsi.continui?.some((x) => x.radice_id === p.radice.id) || cureInCorso(p).length) return { g: 'continuo', mesi: 0 };
   if (st.tipo === 'corso' || (st.tipo === 'attesa' && st.motivo !== 'niente in programma')) return { g: 'corso', mesi: 0 };
-  const ultima = [...p.membri.map((m) => m.ev.data), ...p.ter.map(({ f }) => f.sospeso?.data ?? f.fine ?? f.dal)].filter((x) => x && x <= oggiIso()).sort().at(-1);
+  /* riaprirlo è una cosa nuova: per sei mesi non si richiede «È finito?» a chi ha appena detto di no */
+  const riaperti = (d.statoPercorsi.riaperti ?? []).filter((x) => x.radice_id === p.radice.id).map((x) => x.riaperto.slice(0, 10));
+  const ultima = [...p.membri.map((m) => m.ev.data), ...p.ter.map(({ f }) => f.sospeso?.data ?? f.fine ?? f.dal), ...riaperti].filter((x) => x && x <= oggiIso()).sort().at(-1);
   const mesi = ultima ? Math.floor(-gg(ultima) / 30.4) : 0;
   return mesi >= MESI_FERMO ? { g: 'fermo', mesi } : { g: 'corso', mesi };
+}
+
+/** Lo stato a parole nella pagina del percorso: lo stesso dell'etichetta nelle Linee, mai «in attesa» se là è «Fermo». */
+export function statoInParole(p: Percorso, d: Dati): { cl: string; t: string } | null {
+  const st = statoDi(p, d), gr = gruppoDi(p, d);
+  if (st.tipo === 'concluso') return { cl: 'concluso', t: `✓ Concluso il ${corto(st.concluso)}` };
+  if (gr.g === 'continuo') return { cl: 'continuo', t: '∞ Sempre aperto' };
+  if (gr.g === 'fermo') return { cl: 'attesa', t: `Fermo: niente di nuovo da ${gr.mesi} mesi` };
+  return st.tipo === 'corso' ? null : { cl: 'attesa', t: `⏳ In attesa: ${st.motivo}` };
 }
 
 /** Quando è finito un percorso: il giorno del suo ultimo passo fatto, non quello in cui lo si chiude nell'app. */
@@ -246,7 +257,7 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
             <em>{r.ultimo ? <>l'ultimo<br />{lungo(r.ultimo.data)}</> : null}</em></span>); })()}
         {cure.length > 0 && <span className="ml-r cura"><i aria-hidden="true">💊</i><span><small>In corso</small><b>{cure.map((f) => f.nome).join(', ')}</b></span>
           <em>da {lungo(cure.map((f) => f.dal).filter(Boolean).sort()[0])}</em></span>}
-        {gr.g === 'fermo' && !spento && c.puoScrivere ? <DomandaFermo p={p} c={c} mesi={gr.mesi} />
+        {gr.g === 'fermo' && !spento && !scelta && c.puoScrivere ? <DomandaFermo p={p} c={c} mesi={gr.mesi} />
         : prossimo ? <span className={`ml-r prossimo${tardi ? ' tardi' : ''}`}><i aria-hidden="true">{tardi ? '!' : '→'}</i><span><small>Prossimo</small><b>{prossimo.tit}</b></span>
           <em>{prossimo.data ? (tardi ? `in ritardo di ${-gg(prossimo.data)} gg` : <>{lungo(prossimo.data)}<br />{fraQuanto(prossimo.data)}</>) : prossimo.entro ? <>{daFissare(prossimo)}<br />entro {lungo(prossimo.entro)}</> : daFissare(prossimo)}</em></span>
           : st.tipo === 'concluso' ? <span className="ml-r chiuso"><i aria-hidden="true">■</i><span><small>Concluso</small><b>{lungo(st.concluso)}</b></span></span>
@@ -446,7 +457,7 @@ export function PercorsoPagina({ c, radice, chiudi, nelPannello }: { c: Comuni; 
     setNome(null);
   }
   const ultimo = eventi.at(-1);
-  const st = statoDi(p, d), chiusoIl = st.tipo === 'concluso' ? (st.concluso ?? '').slice(0, 10) : '';
+  const detto = statoInParole(p, d), st = statoDi(p, d), chiusoIl = st.tipo === 'concluso' ? (st.concluso ?? '').slice(0, 10) : '';
   /* unioni ancora separabili in cui questo percorso è il tronco */
   const unioni = d.statoPercorsi.unioni.filter((u) => u.tronco_id === p.radice.id && u.separabile);
   const titoloDi = (id: string) => d.nomiPercorso.get(id) ?? d.eventi.find((e) => e.id === id)?.tit ?? '?';
@@ -454,7 +465,7 @@ export function PercorsoPagina({ c, radice, chiudi, nelPannello }: { c: Comuni; 
   return (
     <div className="tf tf-pagina perc-pag" style={{ ['--c' as string]: col }}>
       {nelPannello ? (nome === null && <div className="pp-meta">
-        {st.tipo !== 'corso' ? <span className={`perc-stato ${st.tipo}`}>{st.tipo === 'concluso' ? `✓ Concluso il ${corto(st.concluso)}` : `⏳ In attesa: ${st.motivo}`}</span> : <span />}
+        {detto ? <span className={`perc-stato ${detto.cl}`}>{detto.t}</span> : <span />}
         <span className="pp-meta-az">
           {puoScrivere && <button type="button" className="tf-link" onClick={() => setNome(dato ?? '')}>✎ {dato ? 'nome' : 'dai un nome'}</button>}
           <button type="button" className="tf-link tf-grigio" onClick={() => vai('percorsi', 'vista:mappa')}>🗺 mappa</button>
@@ -482,7 +493,7 @@ export function PercorsoPagina({ c, radice, chiudi, nelPannello }: { c: Comuni; 
         <input id="perc-nome" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={80} placeholder={`es. Spalla destra, Memoria — se vuoto: «${p.radice.tit}»`} autoFocus />
         <div className="perc-nome-az"><button className="mini primary">Salva</button><button type="button" className="mini" onClick={() => setNome(null)}>Annulla</button></div>
       </form>}
-      {!nelPannello && st.tipo !== 'corso' && <p className={`perc-stato ${st.tipo}`}>{st.tipo === 'concluso' ? `✓ Concluso il ${corto(st.concluso)}` : `⏳ In attesa: ${st.motivo}`}</p>}
+      {!nelPannello && detto && <p className={`perc-stato ${detto.cl}`}>{detto.t}</p>}
 
       {(() => {
         /* in cima, sempre: cosa c'è da fare adesso e chi l'ha chiesto */

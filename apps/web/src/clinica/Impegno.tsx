@@ -12,6 +12,7 @@
 import { useState, type ReactNode } from 'react';
 import { Impegno, type Evento } from '@quadro/shared';
 import { TIPI_EVENTO, corto, euro, fraQuanto, gg, oggiIso, cortoEv, delEv, daFissare } from './comuni';
+import { NEI_TOLTI } from './elimina';
 import { azioni } from './dati';
 import { messaggio } from '../api';
 import type { Comuni } from './Quadro';
@@ -266,8 +267,8 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
           {!s.fatto && s.data && <Riga ico="✕" tit={prenotabile ? "L'appuntamento è saltato" : "Non più quel giorno"} sotto={`togli la data: torna ${daFissare(s)}`} onClick={() => void esegui(azioni.sfissa(s.id))} />}
           {s.fatto && <Riga ico="↩" tit="Non è stato fatto" sotto="rimettilo da fare" onClick={() => setFoglio('fattoGia')} />}
           {!s.fatto && <Riga ico="⊘" tit="Non si farà più" sotto="resta nello storico, barrato, con il motivo (non si cancella)" onClick={() => c.nuovo(`andata:${s.id}:no`)} />}
-          <Riga ico="🗑" tit="Elimina" sotto="solo se è stato inserito per errore: non si può annullare" onClick={() => {
-            void chiedi(`Eliminare «${s.tit}»?`, 'Non si può annullare. Usalo solo per una cosa inserita per errore; se non si farà più, scegli «Non si farà più»: resta nello storico.', { si: 'Elimina', rosso: true, alternativa: s.fatto ? undefined : ['⊘ Non si farà più', () => c.nuovo(`andata:${s.id}:no`)] })
+          <Riga ico="🗑" tit="Elimina" sotto="solo se è stato inserito per errore: per 30 giorni si può rimettere" onClick={() => {
+            void chiedi(`Eliminare «${s.tit}»?`, `Usalo solo per una cosa inserita per errore; se non si farà più, scegli «Non si farà più»: resta nello storico. ${NEI_TOLTI}`, { si: 'Elimina', rosso: true, alternativa: s.fatto ? undefined : ['⊘ Non si farà più', () => c.nuovo(`andata:${s.id}:no`)] })
               .then((ok) => { if (ok) void esegui(azioni.elimina('agenda', s.id)); });
           }} />
         </section>

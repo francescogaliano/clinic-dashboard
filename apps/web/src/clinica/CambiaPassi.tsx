@@ -207,7 +207,7 @@ export function CambiaMedicina({ richiesta, d, chiudi, salvato, uscita, ricarica
     await salvato();
   }
   return <APassi ico={icoCura(f)} col="var(--terapia)" tit={f.nome} sub={unisci(doseIl(f, oggi).dose, comeSiPrende(f, d.farmaci))} passi={passi} cambia da={richiesta.cosa.split(':')[1]} sporco={diverso(v, prima)} salva={salva} chiudi={chiudi} uscita={uscita}
-    fondo={<Sezione eti="Se è sbagliata"><Riga ico="🗑️" t="Eliminala" s={`solo se è stata inserita per errore; se ha smesso, usa «${w.ancora}»`} apri={() => void chiedi(`Eliminare «${f.nome}»?`, 'Si toglie anche la storia delle dosi. La trovi per 30 giorni nel cestino.', { si: 'Elimina', rosso: true }).then(async (ok) => { if (ok) { await azioni.elimina('farmaci', f.id); await salvato(); } })} /></Sezione>} />;
+    fondo={<Sezione eti="Se è sbagliata"><Riga ico="🗑️" t="Eliminala" s={`solo se è stata inserita per errore; se ha smesso, usa «${w.ancora}»`} apri={() => void chiedi(`Eliminare «${f.nome}»?`, 'Si toglie anche la storia delle dosi. La trovi per 30 giorni in «Tolti di recente».', { si: 'Elimina', rosso: true }).then(async (ok) => { if (ok) { await azioni.elimina('farmaci', f.id); await salvato(); } })} /></Sezione>} />;
 }
 
 /* ---------------------------------------------------------------- un parametro, un gruppo di valori */

@@ -20,7 +20,7 @@ import { MOTIVO_ETI } from './NonSiFa';
 import { chiedi } from './Conferma';
 import { useState, type ReactNode } from 'react';
 import type { Evento } from '@quadro/shared';
-import { mese, TIPI_EVENTO, corto, gg, numero, oggiIso, giornoDi, cortoEv, delEv, ilEv, daFissare, eReferto, haReferto } from './comuni';
+import { mese, TIPI_EVENTO, corto, gg, numero, oggiIso, giornoDi, cortoEv, delEv, ilEv, quantoFa, daFissare, eReferto, haReferto } from './comuni';
 import { azioni } from './dati';
 import { messaggio } from '../api';
 import type { Comuni } from './Quadro';
@@ -211,7 +211,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
           <small className="im-q-eti">{nomeFattoEvento(e)}</small>
           <b>{e.data_precisa === 'mese' ? `A ${mese(e.data)}` : e.data_fine ? `${giorno(e.data)} – ${giorno(e.data_fine)}` : gg(e.data) === 0 ? 'Oggi' : gg(e.data) === -1 ? 'Ieri' : giorno(e.data)}{e.ora ? ` alle ${e.ora}` : e.momento ? `, di ${e.momento}` : ''}</b>
           {!visita && (e.dove || chi) && <span>{[e.dove, chi].filter(Boolean).join(' · ')}</span>}
-          {visita && <span>{e.data > oggiIso() ? 'segnata fatta' : `visita fatta · ${fa(e.data)}`}</span>}
+          {visita && <span>{e.data > oggiIso() ? 'segnata fatta' : `visita fatta · ${quantoFa(e.data)}`}</span>}
           {!visita && !semplice && arrivo && <span className="im-q-esito">esito arrivato il {corto(arrivo)}</span>}
         </button>
         {puoScrivere && <button type="button" className="im-mod" onClick={() => modifica('eventi:quando', e.id)} aria-label="Cambia giorno, posto o medico">cambia</button>}
@@ -325,7 +325,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
         <section className="im-sez"><h3>Se è sbagliato</h3>
           {!semplice && <Riga ico="↩" tit={visita ? 'Non è stata fatta' : 'Non è stato fatto'} sotto="rimettila da fare, in agenda" onClick={() => setFoglio('fatto')} />}
           <Riga ico="⧉" tit="È un doppione" sotto="c'è già un'altra registrazione della stessa cosa: uniscile" onClick={() => setFoglio('doppione')} />
-          <Riga ico="🗑" tit="Elimina" sotto="solo se è stata inserita per errore: non si può annullare" onClick={() => {
+          <Riga ico="🗑" tit="Elimina" sotto="solo se è stata inserita per errore: per 30 giorni si può rimettere" onClick={() => {
             void chiedi(`Eliminare «${e.tit || t.eti}»?`, testoElimina(e, d), { si: 'Elimina', rosso: true })
               .then((ok) => { if (ok) void esegui(azioni.elimina('eventi', e.id)); });
           }} />
@@ -339,18 +339,6 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
       {foglio === 'esito' && <FoglioEsitoFatto e={e} c={c} segnato={segnato?.stato ?? null} carica={carica} chiudi={() => setFoglio(null)} />}
     </div>
   );
-}
-
-/** «2 mesi fa», «3 giorni fa»: quanto tempo è passato. */
-function fa(iso: string) {
-  const g = -gg(iso);
-  if (g <= 0) return 'oggi';
-  if (g === 1) return 'ieri';
-  if (g < 31) return `${g} giorni fa`;
-  const m = Math.round(g / 30.4);
-  if (m < 12) return `${m} ${m === 1 ? 'mese' : 'mesi'} fa`;
-  const a = Math.round(m / 12);
-  return `${a} ${a === 1 ? 'anno' : 'anni'} fa`;
 }
 
 /* ------------------------------------------------------------------ fogli: un pezzo per volta, con i controlli */

@@ -29,7 +29,7 @@ export function SchedaNonSiFa({ s, c }: { s: Impegno; c: Comuni }) {
         {puoScrivere && <button type="button" className="im-btn" onClick={() => void c.esegui(azioni.siFa(s.id))}>↩ Rimettilo da fare</button>}</div>
       <DoveSta perc={p ? { nome: nomeDi(p, d), apri: () => vai('percorso', p.radice.id) } : null} prima={origine ? [nodoEvento(origine, c)] : []} qui={{ t: s.tit, s: 'non si farà', ico: '⊘', col: 'var(--nota)', futuro: true }} dopo={[]} cambia={null} vuoto="non nasceva da nessun passo" />
       {s.non_si_fa_nota && <section className="im-sez"><h3>Perché</h3><p className="ev-testo">{s.non_si_fa_nota}</p></section>}
-      {puoScrivere && <Fondo><button type="button" className="sn-sec" onClick={() => { void chiedi(`Eliminare «${s.tit}»?`, 'Solo se è stata inserita per errore. La trovi per 30 giorni nel cestino.', { si: 'Elimina', rosso: true }).then((ok) => { if (ok) void c.esegui(azioni.elimina('agenda', s.id)); }); }}>Inserito per errore? Eliminalo</button></Fondo>}
+      {puoScrivere && <Fondo><button type="button" className="sn-sec" onClick={() => { void chiedi(`Eliminare «${s.tit}»?`, 'Solo se è stata inserita per errore. La trovi per 30 giorni in «Tolti di recente».', { si: 'Elimina', rosso: true }).then((ok) => { if (ok) void c.esegui(azioni.elimina('agenda', s.id)); }); }}>Inserito per errore? Eliminalo</button></Fondo>}
     </div>
   );
 }

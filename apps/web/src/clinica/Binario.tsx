@@ -13,7 +13,7 @@
  * si spegne; un passo da portare resta acceso anche se sta su un ramo. Il pannello del passo si apre
  * dal foglio («Apri il passo»).
  */
-import { testoElimina } from './elimina';
+import { NEI_TOLTI, testoElimina } from './elimina';
 import { chiedi } from './Conferma';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -287,7 +287,7 @@ function FoglioPasso({ r, catena, diretti, visite, chiesti, c, scegli, apri, chi
           {n.tipo === 'impegno' && !n.s.fatto ? <button type="button" style={{ ['--a' as string]: 'var(--esame)' } as CSSProperties} onClick={() => { chiudi(); c.nuovo(`andata:${n.s.id}`); }}><i aria-hidden="true">✓</i>Com’è andata?</button>
             : n.tipo === 'evento' ? <button type="button" style={{ ['--a' as string]: 'var(--terapia)' } as CSSProperties} onClick={() => { void chiedi('Torna da fare?', `«${n.ev.tit || 'Questo passo'}» torna da fare in agenda: la registrazione si toglie dall'archivio.`, { si: 'Sì, torna da fare' }).then((ok) => { if (ok) fai(azioni.daFare(n.ev.id)); }); }}><i aria-hidden="true">↺</i>Segna da fare</button>
             : <button type="button" style={{ ['--a' as string]: 'var(--nota)' } as CSSProperties} onClick={az.menu}><i aria-hidden="true">⋯</i>Altro</button>}
-          {api ? <button type="button" style={{ ['--a' as string]: 'var(--male, #DE8168)' } as CSSProperties} onClick={() => { void chiedi(`Eliminare «${titolo(n)}»?`, n.tipo === 'evento' ? testoElimina(n.ev, c.d) : 'Non si può annullare. Usalo solo per una cosa inserita per errore.', { si: 'Elimina', rosso: true }).then((ok) => { if (ok) fai(azioni.elimina(api[0]!, api[1]!)); }); }}><i aria-hidden="true">🗑</i>Elimina</button>
+          {api ? <button type="button" style={{ ['--a' as string]: 'var(--male, #DE8168)' } as CSSProperties} onClick={() => { void chiedi(`Eliminare «${titolo(n)}»?`, n.tipo === 'evento' ? testoElimina(n.ev, c.d) : `Usalo solo per una cosa inserita per errore. ${NEI_TOLTI}`, { si: 'Elimina', rosso: true }).then((ok) => { if (ok) fai(azioni.elimina(api[0]!, api[1]!)); }); }}><i aria-hidden="true">🗑</i>Elimina</button>
             : <button type="button" style={{ ['--a' as string]: 'var(--nota)' } as CSSProperties} onClick={az.menu}><i aria-hidden="true">⋯</i>Altro</button>}
         </div>)}
     </div>,
@@ -453,7 +453,7 @@ function MenuAzioni({ n, c, chiudi, apri, sposta }: { n: Nodo; c: Comuni; chiudi
     ...(n.tipo === 'evento' ? [{ ico: '↩', t: n.ev.tipo === 'visita' ? 'Non è stata fatta' : 'Non è stato fatto', s: 'torna da fare, in agenda',
       f: () => { void chiedi('Torna da fare?', `«${n.ev.tit || 'Questo passo'}» torna da fare in agenda: la registrazione si toglie dall'archivio.`, { si: 'Sì, torna da fare' }).then((ok) => { if (ok) fai(azioni.daFare(n.ev.id)); }); } }] : []),
     { ico: '›', t: 'Apri il passo', s: 'tutto quello che c’è, anche «è un doppione»', f: apri },
-    ...(x ? [{ ico: '🗑', t: 'Elimina', s: 'chiede conferma', rosso: true, f: () => { void chiedi(`Eliminare «${titolo(n)}»?`, n.tipo === 'evento' ? testoElimina(n.ev, c.d) : 'Non si può annullare. Usalo solo per una cosa inserita per errore.', { si: 'Elimina', rosso: true }).then((ok) => { if (ok) fai(azioni.elimina(x[0]!, x[1]!)); }); } }] : []),
+    ...(x ? [{ ico: '🗑', t: 'Elimina', s: 'chiede conferma', rosso: true, f: () => { void chiedi(`Eliminare «${titolo(n)}»?`, n.tipo === 'evento' ? testoElimina(n.ev, c.d) : `Usalo solo per una cosa inserita per errore. ${NEI_TOLTI}`, { si: 'Elimina', rosso: true }).then((ok) => { if (ok) fai(azioni.elimina(x[0]!, x[1]!)); }); } }] : []),
   ];
   return (
     <FoglioBasso titolo={titolo(n)} chiudi={chiudi}>

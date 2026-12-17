@@ -238,5 +238,5 @@ export function PassiDiagnosi({ richiesta, d, personaId, chiudi, salvato, uscita
   }
   return <APassi ico="🏷️" col="var(--diagnosi)" tit={p ? p.nome : 'Una diagnosi'} sub={p ? nomiAree(d, [p.area]) : undefined} passi={passi} cambia={Boolean(p)} da={p ? richiesta.cosa.split(':')[1] : undefined} frase={unisci(v.nome.trim(), giorno && `dal ${corto(giorno)}`, v.area && nomiAree(d, [v.area]))}
     sporco={p ? diverso(corpo, prima) || diverso(cure, curePrima) : diverso(v, prima) || cure.length > 0} salva={salva} chiudi={chiudi} uscita={uscita}
-    fondo={p && <Togli t="Eliminala" s="solo se è stata inserita per errore; se è passata, cambia «Com’è adesso»" fai={() => void chiedi(`Eliminare «${p.nome}»?`, 'Le visite, i referti e le medicine restano, senza il collegamento. La trovi per 30 giorni nel cestino.', { si: 'Elimina', rosso: true }).then(async (ok) => { if (ok) { await azioni.elimina('condizioni', p.id); await salvato(); } })} />} />;
+    fondo={p && <Togli t="Eliminala" s="solo se è stata inserita per errore; se è passata, cambia «Com’è adesso»" fai={() => void chiedi(`Eliminare «${p.nome}»?`, 'Le visite, i referti e le medicine restano, senza il collegamento. La trovi per 30 giorni in «Tolti di recente».', { si: 'Elimina', rosso: true }).then(async (ok) => { if (ok) { await azioni.elimina('condizioni', p.id); await salvato(); } })} />} />;
 }

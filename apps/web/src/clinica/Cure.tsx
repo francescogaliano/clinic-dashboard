@@ -258,6 +258,12 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
         </div>
       )}
 
+      {/* al bisogno: segnare che l'ha presa è il motivo per cui si apre la scheda, quindi sta in cima con la regola scritta dal medico */}
+      {!f.sospeso && !fisso && <div className="md-adesso">
+        {(comeIl(f).modo === 'bisogno' || comeIl(f).bisogno_max != null) && <RegolaBisogno f={comeIl(f)} mie={mie} />}
+        {puoScrivere && !fisso && <button type="button" className="og-prim md-segna" onClick={() => void esegui(azioni.presa(f.id, oggiIso(), `bisogno${Date.now()}`))}>＋ {paroleCura(f).adesso}</button>}
+      </div>}
+
       {/* da quale visita viene e per quale diagnosi si prende: la stessa linea delle altre schede */}
       <DoveSta perc={percM ? { nome: nomeDi(percM, d), apri: () => c.vai('percorso', percM.radice.id) } : null} prima={origine ? [nodoEvento(origine, c)] : []}
         qui={{ t: f.nome, s: f.sospeso ? 'sospesa' : f.dal ? `dal ${corto(f.dal)}` : 'in corso', ico: icoCura(f), col: 'var(--terapia)' }} vuoto="non è scritto chi l’ha prescritta"
@@ -285,8 +291,6 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
               : <i key={x.g} style={{ height: `${x.prese ? 20 + (x.prese / maxUsi) * 80 : 6}%` }} className={x.prese ? 'si' : ''} title={`${corto(x.g)}: ${x.prese}`} />)}
           </div>
           <div className="md-30-leg">{fisso ? <><span><i className="si" /> tutte segnate</span><span><i className="meta" /> in parte</span><span><i /> nessuna</span></> : <span>un’asta per giorno: più è alta, più volte è stata {paroleCura(f).fatta}</span>}</div>
-          {!fisso && (comeIl(f).modo === 'bisogno' || comeIl(f).bisogno_max != null) && <RegolaBisogno f={comeIl(f)} mie={mie} />}
-          {puoScrivere && !fisso && <button type="button" className="og-prim md-segna" onClick={() => void esegui(azioni.presa(f.id, oggiIso(), `bisogno${Date.now()}`))}>＋ {paroleCura(f).adesso}</button>}
         </section>
       )}
 

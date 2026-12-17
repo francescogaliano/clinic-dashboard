@@ -48,7 +48,8 @@ export function comeStaAndando(d: Dati): string[] {
   const prev = dosiPreviste(d.farmaci, 30);
   if (prev > 0) {
     const prese = d.dosi.filter((x) => !x.slot.startsWith('bisogno') && x.giorno >= giorniIndietro(30)[0]!).length;
-    out.push(`Dosi segnate come prese negli ultimi 30 giorni: ${Math.min(prese, prev)} di ${prev} previste.`);
+    /* chi non segna le dosi non deve far leggere al medico «0 di 47»: sembrerebbe che non le abbia prese */
+    if (prese > 0) out.push(`Dosi segnate come prese negli ultimi 30 giorni: ${Math.min(prese, prev)} di ${prev} previste.`);
   }
   const ap = impegniAperti(d.agenda);
   const late = ap.filter((s) => s.data && gg(s.data) < 0);

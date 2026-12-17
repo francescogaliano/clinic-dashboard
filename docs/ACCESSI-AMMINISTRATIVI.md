@@ -61,7 +61,7 @@ fuori posto.
 3. **Decidere** (entro 48 ore), e scriverlo nel registro con il motivo:
    - **notifica al Garante** (art. 33) se è probabile un rischio per le persone: con dati sanitari quasi sempre sì,
      salvo che i dati fossero cifrati e la chiave al sicuro. Modulo online sul sito del Garante;
-   - **avviso alle persone** (art. 34) se il rischio è elevato: email ai responsabili delle schede coinvolte, senza
+   - **avviso alle persone** (art. 34) se il rischio è elevato: email ai delegati delle schede coinvolte, senza
      il nome della persona assistita né dati sanitari, con cosa è successo, cosa abbiamo fatto, cosa possono fare.
 4. **Notificare** entro 72 ore dall'ora 0. Se qualcosa non è ancora chiaro si notifica comunque e si integra dopo.
 5. **Chiudere**: una riga nella tabella delle violazioni (sotto) e, se la causa è un errore che il database può

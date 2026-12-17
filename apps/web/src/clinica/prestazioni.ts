@@ -57,3 +57,7 @@ export function cerca(testo: string, gia: Prestazione[], tipi: Prestazione['tipo
     return true;
   }).slice(0, quanti);
 }
+
+/** Cosa si sa di un nome: già fatto, o per ora solo in agenda (prima diceva «già fatto» anche di un esame ancora da fare). */
+export const giaVisto = (d: { eventi: { tit: string }[]; agenda: { tit: string; fatto: boolean }[] }, nome: string): string | undefined =>
+  d.eventi.some((x) => x.tit === nome) ? 'già fatto altre volte' : d.agenda.some((x) => x.tit === nome && !x.fatto) ? 'è in agenda, da fare' : undefined;

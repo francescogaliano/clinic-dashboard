@@ -22,7 +22,7 @@ import { Barra, Cerca, Frase, Linea, Lista, NelPercorso, Riga, ScegliMese, Sezio
 import { COSE } from './cose';
 import { I } from './Oggi';
 import { carica, rigaVuota, salvaValori, testoAmbigui, valoriAmbigui, ValoriReferto, type Props, type RigaValore } from './Modulo';
-import { cerca, type Prestazione } from './prestazioni';
+import { cerca, giaVisto, type Prestazione } from './prestazioni';
 import { daChiedere } from './legamiCondizione';
 import { autonomia, residuo } from './scorte';
 import { FoglioFaParte, applicaParte, opzioniParte, postoIn, testoParte } from './FaParte';
@@ -653,7 +653,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
           {g.k === 'cosa' && <>
             {g.ps.map((k) => <div key={k} className="pv-blocco">{k === 'programmato' && <p className="pv-domanda"><b>Era già in agenda?</b> Se sì, toccala: si segna fatta.</p>}{P[k]!.corpo}</div>)}
             <Testo eti={cosaPh.replace(/\?$/, ' · scrivi o scegli')} val={s.tit} metti={(x) => { setErrore(undefined); metti({ tit: x }); }} ph={variante === 'vaccino' ? 'per esempio: vaccino contro l’influenza' : variante === 'intervento' ? 'per esempio: cataratta, occhio destro' : genere === 'nota' ? 'per esempio: mal di testa forte' : genere.endsWith('esame') ? 'per esempio: esami del sangue' : 'con parole tue'} />
-            {sugg.length > 0 && <Lista nome="Suggeriti" val="" scegli={(k) => { const p = sugg.find((x) => x.nome === k); metti({ tit: k, ...(genere.endsWith('esame') && p ? { tipo: p.tipo } : {}) }); }} opz={sugg.map((p) => ({ k: p.nome, t: p.nome, s: gia.some((x) => x.nome === p.nome) ? 'già fatto altre volte' : undefined, ico: p.tipo === 'visita' ? '🩺' : p.tipo === 'imaging' ? '📡' : '🧪' }))} />}</>}
+            {sugg.length > 0 && <Lista nome="Suggeriti" val="" scegli={(k) => { const p = sugg.find((x) => x.nome === k); metti({ tit: k, ...(genere.endsWith('esame') && p ? { tipo: p.tipo } : {}) }); }} opz={sugg.map((p) => ({ k: p.nome, t: p.nome, s: giaVisto(d, p.nome), ico: p.tipo === 'visita' ? '🩺' : p.tipo === 'imaging' ? '📡' : '🧪' }))} />}</>}
           {g.k !== 'cosa' && !ultimo && g.ps.map((k) => <div key={k} className="pv-blocco">{g.ps.length > 1 && k !== 'perche' && k !== 'poi' && <p className="pv-domanda"><b>{P[k]!.domanda}</b></p>}{corpoDi(k)}</div>)}
           {ultimo && <>
             {perE && <Linea eti={`${nomeDi(perE, d)} · come diventa`} filoOn={piu} fermate={linea} />}

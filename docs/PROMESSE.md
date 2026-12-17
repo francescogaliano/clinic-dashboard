@@ -27,7 +27,7 @@ Prove: file in `apps/api/test/`, salvo dove indicato.
 | Ogni lettura e modifica resta nel registro; mai contenuti clinici (Inf. «Come proteggiamo») | `registro.ts` | `accesso.test.ts`, `eventi.test.ts`, `schede.test.ts` e le altre prove di rotta che leggono `registro_accessi` |
 | «Chi ha visto cosa»: la persona può chiederlo; resta scritto chi ha aperto la scheda (Inf. diritti, Inf. assistito) | `chivisto.ts`, pagina «Chi ha visto cosa»; incluso nell'esportazione | `chivisto.test.ts`, `esporta.test.ts` |
 | Copia completa in formato leggibile (JSON + documenti originali) (Inf. portabilità, Termini §7) | `esporta.ts`, `Scarica.tsx` (ZIP nel browser) | `esporta.test.ts` |
-| Chiudendo l'account si cancellano i tuoi dati e le schede di cui sei l'unico responsabile; con altri responsabili resta a loro (Termini §7) | `cancellazioni.ts` `eseguiCancellaAccount` | `cancellazioni.test.ts`, `decisioni.test.ts` |
+| Chiudendo l'account si cancellano i tuoi dati e le schede di cui sei l'unico delegato; con altri delegati resta a loro (Termini §7) | `cancellazioni.ts` `eseguiCancellaAccount` | `cancellazioni.test.ts`, `decisioni.test.ts` |
 | Eliminata una scheda, si cancella subito (Inf. «Quanto conserviamo») | `cancellazioni.ts`, R2 sotto `persone/<id>/` | `cancellazioni.test.ts` |
 | Account inattivo: avviso dopo 24 mesi, cancellazione 60 giorni dopo (Inf.) | `conservazione.ts` `inattivi` | `conservazione.test.ts` |
 | Codici cancellati entro 30 giorni (Inf.) | `conservazione.ts` `pulizia` | `conservazione.test.ts` |
@@ -51,7 +51,7 @@ Prove: file in `apps/api/test/`, salvo dove indicato.
 | Resend riceve anche l'email della persona assistita (codice e ricevuta) (doc 24 §1.3) | `consenso.ts` | `consenso.test.ts` |
 | Scheda sospesa: nessuno la apre, modifica o scarica; richieste e cestino fermi; la persona può chiedere la cancellazione (doc 24 §1.3) | `sospensioni.ts`, `comuni.ts`, `cancellazioni.ts` | `sospensioni.test.ts` |
 | Un controllo settimanale segnala se qualcuno altera il registro (informativa) | `controlliPeriodici` in `conservazione.ts` | `conservazione.test.ts` |
-| Eliminare una scheda o togliere un responsabile lo conferma un altro responsabile, se c'è (informativa) | `decisioni.ts` | `decisioni.test.ts` |
+| Eliminare una scheda o togliere un delegato lo conferma un altro delegato, se c'è (informativa) | `decisioni.ts` | `decisioni.test.ts` |
 | L'elenco dei fornitori su richiesta (informativa) | procedura in `docs/ACCESSI-AMMINISTRATIVI.md` §4 bis | procedura (manuale) |
 
 ## 2. Promesse non mantenute o da correggere nei testi
@@ -65,7 +65,7 @@ Prove: file in `apps/api/test/`, salvo dove indicato.
 | 5 | Inf., «Come proteggiamo» | Account di amministrazione con autenticazione a due fattori | Non verificabile dal codice: riguarda Cloudflare, GitHub, Resend, Register.it | **Cloudflare verificato il 14/12 (attivo)**; per ora la frase si limita a Cloudflare |
 | 6 | Inf., «Quanto conserviamo» → Messaggi al supporto | 24 mesi dalla chiusura | La casella è su Register.it: nessuna cancellazione automatica | **Fatto il 14/12**: promemoria mensile via email agli amministratori (`conservazione.ts`) |
 | 7 | Termini §4.5, Inf. «La persona che assisti» | Possiamo sospendere una scheda in caso di dubbio sul consenso | Non c'è un modo di sospendere una scheda | **Fatto il 14/12** (`sospensioni.ts`, prova `sospensioni.test.ts`) |
-| 8 | Termini §4.6 | Se la persona muore, dati al responsabile per 12 mesi, poi cancellati | Non implementato: non si registra il decesso | **Deciso 14/12: al legale** |
+| 8 | Termini §4.6 | Se la persona muore, dati al delegato per 12 mesi, poi cancellati | Non implementato: non si registra il decesso | **Deciso 14/12: al legale** |
 | 9 | Termini §3, Inf. «Minori» | Almeno 18 anni per creare un account | Non si chiede né si dichiara | **Fatto il 14/12**: dichiarazione obbligatoria, senza documenti (prova `maggiorenni.test.ts`) |
 | 10 | Termini §1 | Si accede solo su invito | Dal 14/12 la registrazione è aperta, per tua scelta | **Deciso 14/12: si toglie dal testo** |
 | 11 | Termini §7, Inf. diritti | Copia dei dati entro 30 giorni / un mese | Dall'app è immediata; su richiesta via email resta manuale | Va bene così; si può dire «subito dall'app, oppure entro un mese su richiesta» |
@@ -74,4 +74,4 @@ Prove: file in `apps/api/test/`, salvo dove indicato.
 | 14 | Mod. C | Chi ha visto la scheda negli ultimi ____ mesi | Il registro tiene 24 mesi | Mettere «al massimo 24» accanto allo spazio |
 | 15 | Inf. «Dove sono» | Registri tecnici di Cloudflare per 7 giorni | Corretto per Workers Logs; in più il registro delle attività dell'app (24 mesi) è già nella tabella | Nessuna correzione |
 | 16 | Nessun testo | — | Il registro è sigillato ogni giorno (impronte a catena): un'alterazione si vede | Si può aggiungere in «Come proteggiamo», se vuoi |
-| 17 | Termini §7 | «Quando chiudi l'account… per 7 giorni chi è coinvolto può ancora scaricare le schede» | Durante i 7 giorni scarica le schede solo chi chiude l'account (è il responsabile); gli altri membri della famiglia (Aiuta, Guarda) non possono scaricare | Scrivere «puoi ancora scaricare le schede», oppure decidere se far scaricare anche gli altri membri (è un allargamento: oggi scarica solo un responsabile) |
+| 17 | Termini §7 | «Quando chiudi l'account… per 7 giorni chi è coinvolto può ancora scaricare le schede» | Durante i 7 giorni scarica le schede solo chi chiude l'account (è il delegato); gli altri membri della famiglia (Aiuta, Guarda) non possono scaricare | Scrivere «puoi ancora scaricare le schede», oppure decidere se far scaricare anche gli altri membri (è un allargamento: oggi scarica solo un delegato) |

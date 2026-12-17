@@ -7,7 +7,7 @@
 import { guardatoDa, ospite } from './legami';
 import { staSotto } from './racconto';
 import { PassoEsito, esitoAtteso } from './Esito';
-import { statoDi } from './Cammino';
+import { statoDi, statoInParole } from './Cammino';
 import { Punti } from './Passaggi';
 import { useEffect, useRef, useState } from 'react';
 import { prossimaMossa } from './Passaggi';
@@ -112,8 +112,7 @@ const VISTA_P = 'quadro-vista-percorsi';
 /** Lo stato in parole, per le testate di schede e mappa. */
 function testoStato(p: Percorso, d: Dati, daFare: number): string {
   if (daFare) return `${daFare} da fare`;
-  const st = statoDi(p, d);
-  return st.tipo === 'concluso' ? `concluso il ${corto(st.concluso)}` : `⏳ in attesa${st.motivo && st.motivo !== 'niente in programma' ? `: ${st.motivo}` : ''}`;
+  return (statoInParole(p, d)?.t ?? 'in corso');
 }
 
 export function Percorsi(c: Comuni & { modo?: VistaP }) {

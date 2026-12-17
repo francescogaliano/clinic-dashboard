@@ -26,7 +26,7 @@ import { CosaManca, Info, Parte, TestoLungo, type Voce } from './Parti';
 import { FoglioBasso } from './Telefono';
 
 const numero = (v: number) => v.toLocaleString('it-IT', { maximumFractionDigits: 2 });
-const breve = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }).replace('.', '');
+const breve = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', ...(iso.slice(0, 4) === oggiIso().slice(0, 4) ? {} : { year: 'numeric' }) }).replace('.', '');
 function daQuanto(dal: string): string {
   if (!dal) return '';
   const [a, m] = dal.split('-').map(Number) as [number, number];

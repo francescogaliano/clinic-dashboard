@@ -959,7 +959,7 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 .ml-cap .ml-niente{color:var(--ink-3) !important; font-weight:400}
 .ml.scelto{background:color-mix(in srgb, var(--visita) 10%, transparent); box-shadow:inset 0 0 0 2px var(--visita)}
 .perc-stato{margin:10px 0 0; font-size:14px}
-.perc-stato.attesa{color:#D9A33A}
+.perc-stato.attesa,.perc-stato.continuo{color:#D9A33A}
 .perc-stato.concluso{color:var(--esame)}
 .perc-az{margin-top:22px; border-top:1px solid var(--line)}
 .perc-az > .tf-lab{display:block; padding:14px 0 4px}
@@ -2169,7 +2169,9 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .dr{border-radius:14px; background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--c, var(--visita)); padding:10px 12px 12px 14px; margin:0 0 8px; display:flex; flex-direction:column; gap:4px}
 .dr-testa{display:flex; align-items:center; gap:8px; min-height:28px}
 .dr-spec{align-self:flex-start; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--c, var(--visita)); background:color-mix(in srgb, var(--c, var(--visita)) 16%, var(--panel)); border-radius:8px; padding:2px 8px}
-.dr-conta{font-size:12px; color:var(--ink-3)}
+.dr-conta{display:flex; width:100%; align-items:center; justify-content:space-between; min-height:44px; padding:0; border:0; background:none; font-size:13px; color:var(--visita); text-align:left}
+.dr-sue button{display:grid; grid-template-columns:24px 1fr 14px; gap:8px; align-items:center; width:100%; min-height:48px; padding:6px 0; border:0; border-top:1px solid var(--line); background:none; text-align:left; color:var(--ink)}
+.dr-sue b{display:block; font-size:14px; font-weight:600} .dr-sue small{color:var(--ink-3); font-size:12.5px}
 .dr-mod{margin-left:auto; width:34px; height:34px; border-radius:50%; border:1px solid var(--line); background:none; color:var(--ink-2)}
 .dr-nome{font-size:16px; font-weight:650}
 .dr-dove{font-size:13px; color:var(--ink-2); overflow-wrap:anywhere}
@@ -3315,3 +3317,6 @@ button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align
 /* «Chiedi il permesso» nella pagina di gestione aveva perso lo sfondo (.acc button lo azzera) */
 .acc .cs-cta{border:0; background:var(--ink); color:var(--paper); font-size:16px; font-weight:700}
 .acc .cs-cta.verde{background:var(--esame); color:#141817}
+
+/* al bisogno, in cima alla scheda */
+.md-adesso{margin:12px 0 4px}

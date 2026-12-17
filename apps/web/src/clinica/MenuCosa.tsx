@@ -3,6 +3,7 @@
  * binario (13/12/2026). Un tocco normale resta «apri». Le azioni sono quelle che servono più spesso;
  * tutto il resto è nel pannello che si apre con «Apri».
  */
+import { NEI_TOLTI, testoElimina } from './elimina';
 import { chiedi } from './Conferma';
 import { useRef, useState, type ReactNode } from 'react';
 import { azioni } from './dati';
@@ -27,7 +28,7 @@ export function MenuCosa({ cosa, c, chiudi }: { cosa: QualeCosa; c: Comuni; chiu
       ...(s && !s.fatto ? [{ ico: '✓', t: 'Com’è andata?', s: 'fatta, rimandata, non si farà più', f: () => { chiudi(); c.nuovo(`andata:${s.id}`); } }] : []),
       ...(ev ? [{ ico: '↩', t: ev.tipo === 'visita' ? 'Non è stata fatta' : 'Non è stato fatto', s: 'torna da fare, in agenda',
         f: () => { void chiedi('Torna da fare?', `«${tit}» torna da fare in agenda: la registrazione si toglie dall'archivio.`, { si: 'Sì, torna da fare' }).then((ok) => { if (ok) fai(azioni.daFare(ev.id)); }); } }] : []),
-      { ico: '🗑', t: 'Elimina', s: 'chiede conferma', rosso: true, f: () => { void chiedi(`Eliminare «${tit}»?`, ev ? 'Non si può annullare. Usalo solo per una cosa inserita per errore.' : 'Non si può annullare. Usalo solo per una cosa inserita per errore; se non si farà più, aprila e scegli «Non si farà più»: resta nello storico.', { si: 'Elimina', rosso: true }).then((ok) => { if (ok) fai(azioni.elimina(ev ? 'eventi' : 'agenda', cosa.id)); }); } },
+      { ico: '🗑', t: 'Elimina', s: 'chiede conferma', rosso: true, f: () => { void chiedi(`Eliminare «${tit}»?`, ev ? testoElimina(ev, c.d) : `Usalo solo per una cosa inserita per errore; se non si farà più, aprila e scegli «Non si farà più»: resta nello storico. ${NEI_TOLTI}`, { si: 'Elimina', rosso: true }).then((ok) => { if (ok) fai(azioni.elimina(ev ? 'eventi' : 'agenda', cosa.id)); }); } },
     ] : []),
   ];
   return (

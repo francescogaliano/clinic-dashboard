@@ -681,12 +681,14 @@ function GraficoTempo({ s, c, sel, scegli, portati, rifDa }: { s: Serie; c: Comu
   const X = (t: number) => pl + ((t - t0) / (t1 - t0)) * (W - pl - pr);
   const Y = (v: number) => pt + ((hi - v) / (hi - lo)) * (H - pt - pb);
   const tacche = [lo + (hi - lo) * 0.15, (lo + hi) / 2, hi - (hi - lo) * 0.15].map((v) => Math.round(v * (Math.abs(v) < 10 ? 10 : 1)) / (Math.abs(v) < 10 ? 10 : 1));
+  /* oltre un anno, o a cavallo di due, un mese senza l'anno non dice quale */
+  const conAnno = new Date(t0).getFullYear() !== new Date(t1).getFullYear();
   const mesi: { x: number; t: string }[] = [];
   for (let d = new Date(t0); d.getTime() <= t1; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
     const inizio = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
-    if (inizio >= t0) mesi.push({ x: X(inizio), t: MESI[d.getMonth()]! });
+    if (inizio >= t0) mesi.push({ x: X(inizio), t: MESI[d.getMonth()]! + (conAnno ? ` ${String(d.getFullYear()).slice(2)}` : '') });
   }
-  const passo = Math.max(1, Math.ceil(mesi.length / Math.max(1, Math.floor((W - 40) / 44))));
+  const passo = Math.max(1, Math.ceil(mesi.length / Math.max(1, Math.floor((W - 40) / (conAnno ? 54 : 44)))));
   const iSel = ms.findIndex((m) => m.id === sel);
   /* sotto: le medicine e le visite dello stesso periodo */
   const cure = c.d.farmaci.map((f) => {

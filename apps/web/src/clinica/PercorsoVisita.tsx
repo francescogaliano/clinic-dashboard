@@ -19,7 +19,7 @@ import { usePasso } from './ritorno';
 import { nomeDi, percorsi } from './Percorsi';
 import { Barra, Cerca, Frase, Lista, Linea, Riga, ScegliMese, Sezione, Testata, type Fermata, type Opz } from './PezziVisita';
 import { percorsoPer, vociCose, tipoEsame } from './cose';
-import { cerca, type Prestazione } from './prestazioni';
+import { cerca, giaVisto, type Prestazione } from './prestazioni';
 import { comeSiPrende, icoCura } from './scorte';
 import { aggancio, bozzaVuota, candidatiAgenda, controlloIncompleto, corpoVisita, dataDi, dataOrdine, domandeDi, nomeControllo, NOMI_PASSI, passiDi, passiDopo, piuMesi, quanteNascono, risposto, titoloDi, voceIncompleta,
   type Bozza, type Contesto, type Controllo, type Decisione, type Genere, type Gruppo, type PassoK, type Voce } from './racconto';
@@ -340,7 +340,7 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
     const unite = sotto.g === 'esami' && voci.length > 1 ? voci.filter((v) => b.stessaRicetta === 'insieme' || (b.stessaRicetta === 'alcune' && !b.perConto.includes(v.k))) : [];
     const blocchi = [...(unite.length ? [unite] : []), ...voci.filter((v) => !unite.includes(v)).map((v) => [v])];
     return cornice({ ico: G.ico, tit: G.tit, sub: `${sotto.g === 'visite' || sotto.g === 'terapie' || sotto.g === 'altro' ? 'chieste' : 'chiesti'} in questa visita${voci.length ? ` · ${voci.length}` : ''}`, corpo: <>
-      <Aggiungi g={sotto.g} ph={G.ph} gia={gia} presi={voci.map((v) => v.tit)} aggiungi={(tit, tipo) => metti({ voci: [...b.voci, nuovaVoce(sotto.g, tit, tipo)] })} />
+      <Aggiungi d={d} g={sotto.g} ph={G.ph} gia={gia} presi={voci.map((v) => v.tit)} aggiungi={(tit, tipo) => metti({ voci: [...b.voci, nuovaVoce(sotto.g, tit, tipo)] })} />
       {voci.length > 0 && <Lista nome="Scelti" eti="Scelti · tocca per togliere" multi val={voci.map((v) => v.k)} scegli={(k) => metti({ voci: b.voci.filter((v) => v.k !== k), perConto: b.perConto.filter((y) => y !== k) })} opz={voci.map((v) => ({ k: v.k, t: v.tit, ico: G.ico }))} />}
       {sotto.g === 'esami' && voci.length > 1 && <Lista nome="Insieme o separati" eti="Insieme o separati?" chiude val={b.stessaRicetta} scegli={(k) => metti({ stessaRicetta: k as 'insieme' })} opz={[{ k: 'insieme', t: 'Tutti insieme', s: 'stessa ricetta, stessa scadenza', ico: '📋' }, ...(voci.length > 2 ? [{ k: 'alcune', t: 'Qualcuno per conto suo', s: 'gli altri restano insieme', ico: '✂️' }] : []), { k: 'separate', t: 'Tutti separati', s: 'ognuno con la sua scadenza', ico: '↔️' }]} />}
       {sotto.g === 'esami' && b.stessaRicetta === 'alcune' && voci.length > 2 && <Lista nome="Per conto suo" eti="Quali per conto loro" multi val={b.perConto} scegli={(k) => metti({ perConto: tog(b.perConto, k) })} opz={voci.map((v) => ({ k: v.k, t: v.tit, ico: '🧪' }))} />}
@@ -381,7 +381,7 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
   }
   if (sotto?.k === 'diagnosi') return cornice({ ico: '🏷️', tit: 'Quali diagnosi ha detto?', sub: 'come le ha dette, anche più di una', corpo: <>
     {d.condizioni.length > 0 && <Lista nome="Già nel quadro clinico" eti="Già nel quadro clinico · quelle di cui ha parlato" multi val={b.nominate} scegli={(k) => metti({ nominate: tog(b.nominate, k) })} opz={d.condizioni.map((c) => ({ k: c.id, t: c.nome, s: c.stato === 'risolto' ? (eTornata(c, giornoOrd, d.eventi) ? 'era risolta: è tornata' : 'poi è passata') : c.dal ? `dal ${c.dal.slice(0, 4)}` : 'in corso', ico: '🏷️' }))} />}
-    <Aggiungi g="altro" ph="Una nuova, come l’ha detta" gia={[]} presi={[]} aggiungi={(nome) => metti({ diagnosi: [...b.diagnosi, { k: nuovoK(), nome, area: '', certezza: '', decisoDa: '' }] })} />
+    <Aggiungi d={d} g="altro" ph="Una nuova, come l’ha detta" gia={[]} presi={[]} aggiungi={(nome) => metti({ diagnosi: [...b.diagnosi, { k: nuovoK(), nome, area: '', certezza: '', decisoDa: '' }] })} />
     {b.diagnosi.map((x) => { const met = (y: Partial<typeof x>) => metti({ diagnosi: b.diagnosi.map((z) => (z.k === x.k ? { ...z, ...y } : z)) }); return <div key={x.k} className="pv-sez" style={{ gap: 10 }}>
       <Testo eti="Diagnosi nuova" val={x.nome} metti={(v) => met({ nome: v })} />
       <Lista nome={`Come ha detto ${x.nome}`} eti={`${x.nome} · come l’ha detta`} chiude val={x.certezza || ''} scegli={(k) => met({ certezza: k === 'nonso' ? '' : k as 'certo' })} opz={[{ k: 'certo', t: 'L’ha detta come certa', ico: '✔️' }, { k: 'da_confermare', t: 'È un sospetto', s: '«da valutare»', ico: '❔' }, { k: 'da_escludere', t: 'È da escludere', s: 'si controlla che non ci sia', ico: '✖️' }, { k: 'nonso', t: 'Non lo so', ico: '🤷' }]} />
@@ -523,7 +523,7 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
 
 /* ---------------------------------------------------------------- pezzi con un po' di memoria loro */
 /** Scrivi o scegli, anche più volte: il campo si svuota e resta pronto. */
-function Aggiungi({ g, ph, gia, presi, aggiungi }: { g: Gruppo; ph: string; gia: Prestazione[]; presi: string[]; aggiungi: (tit: string, tipo?: Voce['tipo']) => void }) {
+function Aggiungi({ d, g, ph, gia, presi, aggiungi }: { d: Parameters<typeof giaVisto>[0]; g: Gruppo; ph: string; gia: Prestazione[]; presi: string[]; aggiungi: (tit: string, tipo?: Voce['tipo']) => void }) {
   const [q, setQ] = useState('');
   const tipi: Prestazione['tipo'][] = g === 'esami' ? ['esame', 'imaging'] : g === 'visite' ? ['visita'] : [];
   const sugg = tipi.length ? cerca(q, gia, tipi, q ? 6 : 4).filter((p) => !presi.includes(p.nome)) : [];
@@ -531,7 +531,7 @@ function Aggiungi({ g, ph, gia, presi, aggiungi }: { g: Gruppo; ph: string; gia:
   const uguale = sugg.some((p) => p.nome.toLowerCase() === q.trim().toLowerCase());
   return <div className="pv-sez" style={{ gap: 8 }}>
     <input className="pv-cerca" value={q} placeholder={ph} aria-label={ph} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); metti(q, sugg.find((p) => p.nome.toLowerCase() === q.trim().toLowerCase())?.tipo ?? (g === 'esami' ? tipoEsame(q) : undefined)); } }} />
-    {(sugg.length > 0 || q.trim()) && <Lista nome="Scegli" val="" scegli={(k) => (k === '=' ? metti(q, g === 'esami' ? tipoEsame(q) : undefined) : metti(k, sugg.find((p) => p.nome === k)?.tipo))} opz={[...sugg.map((p) => ({ k: p.nome, t: p.nome, s: gia.some((x) => x.nome === p.nome) ? 'già fatto altre volte' : undefined, ico: p.tipo === 'visita' ? '🩺' : p.tipo === 'imaging' ? '📡' : '🧪' })),
+    {(sugg.length > 0 || q.trim()) && <Lista nome="Scegli" val="" scegli={(k) => (k === '=' ? metti(q, g === 'esami' ? tipoEsame(q) : undefined) : metti(k, sugg.find((p) => p.nome === k)?.tipo))} opz={[...sugg.map((p) => ({ k: p.nome, t: p.nome, s: giaVisto(d, p.nome), ico: p.tipo === 'visita' ? '🩺' : p.tipo === 'imaging' ? '📡' : '🧪' })),
       ...(q.trim() && !uguale ? [{ k: '=', t: `Aggiungi «${q.trim()}»`, s: tipi.length ? 'così come l’hai scritto' : undefined, ico: '✎' }] : [])]} />}</div>;
 }
 /** Testi uno sotto l'altro: scritto uno, si aggiunge il prossimo. */

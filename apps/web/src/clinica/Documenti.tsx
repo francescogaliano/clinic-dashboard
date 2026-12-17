@@ -156,7 +156,7 @@ export function FoglioDoc({ doc, c, chiudi, inScheda }: { doc: Documento; c: Com
         <span aria-hidden="true">↪</span>{ev ? `${TIPI_EVENTO[ev.tipo]?.eti ?? 'Evento'} «${ev.tit}» ${delEv(ev)}` : `Impegno «${imp!.tit}»`}</button>}
       {puoScrivere && <button type="button" className="tf-az dv-nuova" onClick={() => { chiudi(); modifica('documento', doc.id); }}><span aria-hidden="true">✎</span><span className="dv-t"><b>Cambia nome, tipo o data</b><small>anche a cosa appartiene, chi l’ha fatto e le note</small></span></button>}
       <Versioni doc={doc} c={c} chiudi={chiudi} />
-      {puoScrivere && <button type="button" className="tf-az rosso" onClick={() => void chiedi('Eliminare questo documento?', 'Lo trovi per 30 giorni nel cestino, poi il file si cancella davvero.', { si: 'Elimina', rosso: true })
+      {puoScrivere && <button type="button" className="tf-az rosso" onClick={() => void chiedi('Eliminare questo documento?', 'Lo trovi per 30 giorni in «Tolti di recente», poi il file si cancella davvero.', { si: 'Elimina', rosso: true })
         .then((ok) => { if (ok) { chiudi(); void c.esegui(chiama(z.unknown(), `/api/allegati/${doc.id}`, { method: 'DELETE' })); } })}><span aria-hidden="true">🗑️</span>Elimina il documento</button>}
     </FoglioBasso>
   );
@@ -229,7 +229,7 @@ function Versioni({ doc, c, chiudi }: { doc: Documento; c: Comuni; chiudi: () =>
         ))}
         {c.puoScrivere && (togli
           ? <div className="dv-azioni"><button type="button" className="ges-bt" disabled={lavoro} onClick={() => void toglila()}>Sì, togli la versione {doc.versione}</button><button type="button" className="ges-bt" onClick={() => setTogli(false)}>No</button></div>
-          : <button type="button" className="tf-link dv-togli" onClick={() => setTogli(true)}>Togli questa versione: torna in uso quella di prima (va nel cestino per 30 giorni)</button>)}
+          : <button type="button" className="tf-link dv-togli" onClick={() => setTogli(true)}>Togli questa versione: torna in uso quella di prima (resta 30 giorni in «Tolti di recente»)</button>)}
         {errore && !file && <p className="err">{errore}</p>}
       </section>
     )}
