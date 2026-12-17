@@ -16,6 +16,7 @@ const base = { base_giuridica: 'consenso_interessato', versione_documento: VERSI
 type C = ReturnType<typeof client>;
 const famiglie = async (c: C) => Famiglia.array().parse(await (await c.get('/api/famiglie')).json());
 const aggiungi = async (c: C, corpo: Record<string, unknown>) => {
+  vi.setSystemTime(Date.now() + 1000);   // l'orologio è fermo: un secondo fra una scheda e l'altra, o l'ordine sarebbe a caso
   const r = await c.post('/api/persone', { ...base, ...corpo });
   if (r.status !== 201) throw new Error(`${r.status} ${await r.text()}`);
   return Persona.parse(await r.json());

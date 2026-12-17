@@ -19,6 +19,7 @@ const entra = async (nome: string): Promise<U> => {
   return { c, id: u.io.id, email };
 };
 const crea = async (u: U, corpo: Record<string, unknown>) => {
+  vi.setSystemTime(Date.now() + 1000);   // l'orologio è fermo: un secondo fra una scheda e l'altra, o l'ordine sarebbe a caso
   const r = await u.c.post('/api/persone', { ...base, ...corpo });
   if (r.status !== 201) throw new Error(await r.text());
   return Persona.parse(await r.json());
