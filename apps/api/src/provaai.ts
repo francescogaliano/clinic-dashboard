@@ -73,17 +73,17 @@ function pseudonimizza(t: string, nome: string): string {
   return s;
 }
 
-export async function leggiConAi(k: string, modello: string, contenuto: unknown[]): Promise<{ letto: Letto | null; ingresso: number; uscita: number; ms: number; errore?: string }> {
+export async function leggiConAi<T = Letto>(k: string, modello: string, contenuto: unknown[], istruzioni = ISTRUZIONI, strumento: { name: string } & Record<string, unknown> = STRUMENTO, maxTokens = 4000): Promise<{ letto: T | null; ingresso: number; uscita: number; ms: number; errore?: string }> {
   const t0 = Date.now();
   const r = await fetch(`https://bedrock-runtime.${REGION_PARTENZA}.amazonaws.com/model/${encodeURIComponent(modello)}/converse`, {
     method: 'POST', headers: { Authorization: `Bearer ${k}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      system: [{ text: ISTRUZIONI }], messages: [{ role: 'user', content: contenuto }],
-      toolConfig: { tools: [{ toolSpec: STRUMENTO }], toolChoice: { tool: { name: 'trascrizione' } } },
-      inferenceConfig: { maxTokens: 4000, temperature: 0 },
+      system: [{ text: istruzioni }], messages: [{ role: 'user', content: contenuto }],
+      toolConfig: { tools: [{ toolSpec: strumento }], toolChoice: { tool: { name: strumento.name } } },
+      inferenceConfig: { maxTokens, temperature: 0 },
     }),
   });
-  const j = await r.json() as { output?: { message?: { content?: { toolUse?: { input: Letto } }[] } }; usage?: { inputTokens: number; outputTokens: number }; message?: string };
+  const j = await r.json() as { output?: { message?: { content?: { toolUse?: { input: T } }[] } }; usage?: { inputTokens: number; outputTokens: number }; message?: string };
   const letto = j.output?.message?.content?.find((x) => x.toolUse)?.toolUse?.input ?? null;
   return { letto, ingresso: j.usage?.inputTokens ?? 0, uscita: j.usage?.outputTokens ?? 0, ms: Date.now() - t0, ...(r.ok ? {} : { errore: `${r.status} ${j.message ?? ''}`.slice(0, 300) }) };
 }

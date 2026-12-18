@@ -17,8 +17,8 @@ beforeEach(() => {
     if (!String(url).includes('amazonaws.com')) return vero(url, o);
     if (String(url).endsWith('/data-retention')) return new Response(JSON.stringify({ mode: 'none' }));
     inviati.push(String(o?.body ?? ''));
-    return new Response(JSON.stringify({ output: { message: { content: [{ toolUse: { input: { tipo_doc: 'referto', tipo_evento: 'esame', data: '2026-11-15',
-      valori: [{ stampa: 'Emoglobina', valore: 12.7, um: 'g/dL', min: 13.5, max: 17.5 }], diagnosi: [], farmaci: [], controlli: [] } } }] } }, usage: { inputTokens: 900, outputTokens: 200 } }));
+    return new Response(JSON.stringify({ output: { message: { content: [{ toolUse: { input: { documento: { tipo: 'esami', data: '2026-11-15' },
+      valori: [{ stampa: 'Emoglobina', valore: 12.7, um: 'g/dL', min: 13.5, max: 17.5 }], diagnosi: [], medicine: [], da_fare: [] } } }] } }, usage: { inputTokens: 900, outputTokens: 200 } }));
   });
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -62,5 +62,29 @@ describe('lettura con AI dalla Prova lettura', () => {
     await c.del(`/api/persone/${p.id}/consenso-ai`);
     expect((await c.post(`/api/persone/${p.id}/lettura-ai`, { testo: referto })).status).toBe(403);
     expect(inviati).toHaveLength(1);
+  });
+});
+
+describe('i controlli sulla risposta, senza modello', () => {
+  it('toglie codice fiscale e segnaposto, scarta un NRE che non è un NRE, segnala chi firma se non è nel foglio', async () => {
+    const { controlla } = await import('../src/strutturaai');
+    const foglio = 'Visita cardiologica del 10/12/2026\nPaziente [PAZIENTE]\nEmocromo, creatinina e TSH tra 3 mesi\nIl medico Dott.ssa Anna Verdi';
+    const { letto, avvisi } = controlla({
+      documento: { tipo: 'visita', data: '2026-12-10', medico_firma: 'Luisa Neri' },
+      diagnosi: [{ nome: '[PAZIENTE]' }], medicine: [], valori: [],
+      da_fare: [{ tipo: 'esami_sangue', cosa: 'Esami del sangue', parametri: ['emocromo', 'creatinina', 'TSH'], quando_testo: 'tra 3 mesi', entro: '2027-03-10' }],
+      ricetta: { nre: 'BNCGLI50B01H501X' },
+    }, foglio);
+    expect(letto.ricetta?.nre).toBe('');
+    expect(letto.diagnosi[0]!.nome).toBe('');
+    expect(letto.da_fare[0]!.parametri).toEqual(['emocromo', 'creatinina', 'TSH']);
+    expect(avvisi.map((a) => a.campo)).toEqual(expect.arrayContaining(['ricetta.nre', 'diagnosi[0].nome', 'documento.medico_firma']));
+    expect(avvisi.find((a) => a.campo === 'documento.data')).toBeUndefined();
+  });
+  it('un NRE vero su una ricetta resta', async () => {
+    const { controlla } = await import('../src/strutturaai');
+    const { letto, avvisi } = controlla({ documento: { tipo: 'ricetta', data: '2026-12-02' }, diagnosi: [], medicine: [], da_fare: [], valori: [], ricetta: { nre: '1200A4012345678' } }, 'NRE 1200A4012345678 del 02/12/2026');
+    expect(letto.ricetta?.nre).toBe('1200A4012345678');
+    expect(avvisi).toEqual([]);
   });
 });

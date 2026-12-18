@@ -10,9 +10,16 @@ import { normalizza, VOCE } from '@quadro/shared/normalizzazione';
 import type { DocumentoLetto } from '@quadro/shared/lettura';
 
 type Riga = { stampa: string; valore?: number | null; testo?: string; um?: string; min?: number | null; max?: number | null };
-type Letto = { tipo_doc?: string; tipo_evento?: string; data?: string; disciplina?: string; struttura?: string; medico?: string; conclusione?: string;
-  valori?: Riga[]; diagnosi?: { nome: string; certezza?: string }[]; farmaci?: { nome: string; dose?: string }[]; controlli?: { tipo: string; entro?: string | null }[];
-  nre?: string; priorita?: string; esenzione?: string; quesito?: string; prestazioni?: { codice: string; descrizione?: string }[] };
+type Letto = {
+  documento: { tipo?: string; data?: string; struttura?: string; disciplina?: string; medico_firma?: string; altri_medici?: { nome: string; ruolo?: string }[] };
+  visita?: { motivo?: string; storia?: string; esame_obiettivo?: string; conclusione?: string; indicazioni?: string[] };
+  diagnosi: { nome: string; certezza?: string; gia_nota?: boolean }[];
+  medicine: { nome: string; dose?: string; forma?: string; schema?: string; momenti?: string[]; al_bisogno?: boolean; durata?: string; azione?: string; prima?: string }[];
+  da_fare: { tipo: string; cosa: string; parametri?: string[]; disciplina?: string; quando_testo?: string; entro?: string | null; preparazione?: string; note?: string }[];
+  valori: Riga[];
+  ricetta?: { nre?: string; priorita?: string; esenzione?: string; quesito?: string; prestazioni?: { codice?: string; descrizione?: string }[] };
+};
+type Avviso = { campo: string; messaggio: string; tolto: boolean };
 type Persona = { id: string; nome: string; cognome: string };
 
 const num = (n: number | null | undefined) => (n == null ? '' : String(n).replace('.', ','));
@@ -45,19 +52,19 @@ export default function LetturaAi({ doc, pagine, persona, valoriRegole }: { doc:
 function Lettore({ doc, pagine, persona, valoriRegole }: { doc: DocumentoLetto; pagine: HTMLCanvasElement[]; persona: Persona; valoriRegole: number }) {
   const [stato, setStato] = useState<'fermo' | 'leggo' | 'consenso' | 'fatto' | 'errore'>('fermo');
   const [errore, setErrore] = useState('');
-  const [r, setR] = useState<{ letto: Letto; secondi: number; modo: string } | null>(null);
+  const [r, setR] = useState<{ letto: Letto; avvisi: Avviso[]; secondi: number; modo: string } | null>(null);
   const testo = doc.fonte === 'pdf_testo' ? doc.righe.map((x) => x.testo).join('\n') : '';
   const chi = persona.nome || 'la persona';
 
   const leggi = async () => {
     setStato('leggo'); setErrore('');
     try {
-      const corpo = testo ? { testo } : { immagini: pagineCoperte(doc, pagine, persona) };
+      const corpo = testo ? { testo } : { immagini: pagineCoperte(doc, pagine, persona), testo_ocr: doc.righe.map((x) => x.testo).join('\n') };
       const x = await fetch(`/api/persone/${persona.id}/lettura-ai`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
-      const j = await x.json() as { letto?: Letto; secondi?: number; modo?: string; errore?: string; serve_consenso?: boolean };
+      const j = await x.json() as { letto?: Letto; avvisi?: Avviso[]; secondi?: number; modo?: string; errore?: string; serve_consenso?: boolean };
       if (j.serve_consenso) { setStato('consenso'); return; }
       if (!x.ok || !j.letto) throw new Error(j.errore ?? `Errore ${x.status}`);
-      setR({ letto: j.letto, secondi: j.secondi ?? 0, modo: j.modo ?? '' }); setStato('fatto');
+      setR({ letto: j.letto, avvisi: j.avvisi ?? [], secondi: j.secondi ?? 0, modo: j.modo ?? '' }); setStato('fatto');
     } catch (e) { setErrore(e instanceof Error ? e.message : String(e)); setStato('errore'); }
   };
   const registraConsenso = async () => {
@@ -70,8 +77,6 @@ function Lettore({ doc, pagine, persona, valoriRegole }: { doc: DocumentoLetto; 
   };
 
   const l = r?.letto;
-  /* per i PDF con testo: un numero che non si ritrova nel foglio va guardato */
-  const nelTesto = (v: Riga) => !testo || v.valore == null || [num(v.valore), String(v.valore)].some((s) => testo.includes(s));
 
   return (
     <section className="pl-parte pl-p-viola">
@@ -87,33 +92,88 @@ function Lettore({ doc, pagine, persona, valoriRegole }: { doc: DocumentoLetto; 
           : <button className="pl-azione pl-confronta" onClick={() => void leggi()}>✨ Leggi con AI</button>}
         {errore && <p className="pl-avviso pl-rosso">{errore}</p>}
       </div>}
-      {l && <>
-        <p className="pl-avviso pl-confronto-via">{(l.valori ?? []).length} valori letti dall'AI, {valoriRegole} dalle regole · {r!.secondi} s</p>
-        {[['Tipo', [l.tipo_doc, l.tipo_evento].filter(Boolean).join(' · ')], ['Data', l.data], ['Dove', [l.struttura, l.disciplina].filter(Boolean).join(' · ')], ['Chi firma', l.medico],
-          ['NRE', l.nre], ['Priorità', l.priorita], ['Esenzione', l.esenzione], ['Quesito', l.quesito]].filter(([, v]) => v).map(([k, v]) => (
-          <div key={k} className="pl-ai-campo"><small>{k}</small><span>{v}</span></div>
-        ))}
-        {(l.valori ?? []).map((v, i) => {
-          const e = normalizza({ nome: v.stampa, um: v.um ?? '' }, { fuzzy: true, sogliaFuzzy: 0.81, margine: 0 });
-          const voce = e.stato === 'EXACT_MATCH' && e.voce ? VOCE.get(e.voce)?.it : null;
-          return (
-            <div key={i} className="pl-ai-valore">
-              <span className="pl-cresce"><b>{voce ? '✓ ' : ''}{v.stampa}</b><small>{voce && voce.toLowerCase() !== v.stampa.toLowerCase() ? `è ${voce} · ` : ''}{rif(v) ? `rif. ${rif(v)}` : 'senza intervallo'}</small>
-                {!nelTesto(v) && <small className="pl-giallo">⚠ non ritrovo «{num(v.valore)}» nel testo del foglio: guardalo</small>}</span>
-              <b className="pl-ai-numero">{v.valore != null ? num(v.valore) : v.testo}</b><small className="pl-ai-um">{v.um}</small>
-            </div>
-          );
-        })}
-        {l.conclusione && <div className="pl-ai-campo pl-ai-lungo"><small>Conclusione</small><span>{l.conclusione}</span></div>}
-        {(l.diagnosi ?? []).map((d, i) => <div key={'d' + i} className="pl-ai-campo"><small>Diagnosi</small><span>{d.nome}{d.certezza === 'sospetto' ? ' (sospetta)' : ''}</span></div>)}
-        {(l.farmaci ?? []).map((f, i) => <div key={'f' + i} className="pl-ai-campo"><small>Medicina</small><span>{f.nome} {f.dose ?? ''}</span></div>)}
-        {(l.controlli ?? []).map((x, i) => <div key={'c' + i} className="pl-ai-campo"><small>Da fare</small><span>{x.tipo}{x.entro ? ` entro ${x.entro}` : ''}</span></div>)}
-        {(l.prestazioni ?? []).map((x, i) => <div key={'p' + i} className="pl-ai-campo"><small>Prestazione</small><span>{x.codice} {x.descrizione ?? ''}</span></div>)}
-        <div className="pl-confronto-via pl-ai-piede">
-          <button className="pl-link" onClick={() => void leggi()}>Rileggi</button>
-          <button className="pl-link" onClick={() => void togliConsenso()}>Togli il permesso di {chi}</button>
-        </div>
-      </>}
+      {l && <Percorso l={l} avvisi={r!.avvisi} secondi={r!.secondi} valoriRegole={valoriRegole} />}
+      {l && <div className="pl-confronto-via pl-ai-piede">
+        <button className="pl-link" onClick={() => void leggi()}>Rileggi</button>
+        <button className="pl-link" onClick={() => void togliConsenso()}>Togli il permesso di {chi}</button>
+      </div>}
     </section>
   );
+}
+
+/* ------------------------------------------------ i passi che il percorso guidato creerebbe */
+
+const TIPI_DOC: Record<string, string> = { visita: '🩺 Visita', esami: '🧪 Esami di laboratorio', imaging: '🩻 Immagini', dimissione: '🏥 Dimissione',
+  pronto_soccorso: '🚑 Pronto soccorso', ricetta: '🧾 Ricetta', impegnativa: '🧾 Impegnativa', certificato: '📄 Certificato', altro: '📄 Documento' };
+const TIPI_FARE: Record<string, string> = { esami_sangue: '🩸', esami_urine: '🧪', altro_esame: '🔬', imaging: '🩻', visita: '🩺', controllo: '🔁', procedura: '🏥', altro: '📌' };
+const AZIONI: Record<string, string> = { inizia: 'nuova', continua: 'continua', cambia: 'cambia', sospende: 'da smettere' };
+const dataIt = (d?: string | null) => (d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(d + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+
+function Percorso({ l, avvisi, secondi, valoriRegole }: { l: Letto; avvisi: Avviso[]; secondi: number; valoriRegole: number }) {
+  const av = (prefisso: string) => avvisi.filter((a) => a.campo === prefisso || a.campo.startsWith(prefisso + '.') || a.campo.startsWith(prefisso + '['));
+  const Av = ({ k }: { k: string }) => <>{av(k).map((a, i) => <small key={i} className={a.tolto ? 'pl-rosso' : 'pl-giallo'}>{a.tolto ? '✂︎' : '⚠'} {a.messaggio}</small>)}</>;
+  const d = l.documento, v = l.visita ?? {};
+  const Gruppo = ({ ico, titolo, n, children }: { ico: string; titolo: string; n?: number; children: React.ReactNode }) => (
+    <div className="pl-ai-gruppo"><div className="pl-ai-gtesta"><span aria-hidden="true">{ico}</span><b>{titolo}</b>{n != null && <span className="pl-conta">{n}</span>}</div>{children}</div>
+  );
+  const Campo = ({ k, v, av: a }: { k: string; v?: string | null; av?: string }) => (v ? <div className="pl-ai-campo"><small>{k}</small><span>{v}{a && <Av k={a} />}</span></div> : null);
+  return <>
+    <p className="pl-avviso pl-confronto-via">Letto in {secondi} s · {l.valori.length} valori (le regole ne trovavano {valoriRegole}){avvisi.length ? ` · ${avvisi.length} controlli da guardare` : ''}</p>
+
+    <Gruppo ico="📄" titolo={TIPI_DOC[d.tipo ?? ''] ?? 'Documento'}>
+      <Campo k="Data" v={dataIt(d.data) || d.data} av="documento.data" />
+      <Campo k="Dove" v={[d.struttura, d.disciplina].filter(Boolean).join(' · ')} />
+      <Campo k="Chi firma" v={d.medico_firma} av="documento.medico_firma" />
+      {(d.altri_medici ?? []).map((m, i) => <Campo key={i} k="Citato" v={`${m.nome}${m.ruolo ? ` · ${m.ruolo}` : ''}`} />)}
+      {!d.medico_firma && <Av k="documento.medico_firma" />}
+    </Gruppo>
+
+    {(v.motivo || v.storia || v.esame_obiettivo || v.conclusione) && <Gruppo ico="💬" titolo="Cosa dice il medico">
+      <Campo k="Motivo" v={v.motivo} />
+      <Campo k="Storia" v={v.storia} />
+      <Campo k="Esame obiettivo" v={v.esame_obiettivo} />
+      <Campo k="Conclusione" v={v.conclusione} />
+    </Gruppo>}
+
+    {l.diagnosi.length > 0 && <Gruppo ico="🩺" titolo="Diagnosi" n={l.diagnosi.length}>
+      {l.diagnosi.map((x, i) => <div key={i} className="pl-ai-riga"><span className="pl-cresce"><b>{x.nome}</b>
+        <small>{x.certezza === 'sospetta' ? 'sospetta' : x.certezza === 'esclusa' ? 'esclusa' : 'scritta come certa'} · {x.gia_nota ? 'già nota' : 'nuova in questo documento'}</small><Av k={`diagnosi[${i}]`} /></span></div>)}
+    </Gruppo>}
+
+    {l.medicine.length > 0 && <Gruppo ico="💊" titolo="Medicine" n={l.medicine.length}>
+      {l.medicine.map((x, i) => <div key={i} className="pl-ai-riga"><span className="pl-cresce"><b>{x.nome} {x.dose ?? ''}</b>
+        <small>{[x.schema, x.al_bisogno ? 'al bisogno' : '', x.durata, x.forma].filter(Boolean).join(' · ') || 'schema non scritto'}</small>
+        {x.prima && <small>prima: {x.prima}</small>}<Av k={`medicine[${i}]`} /></span>
+        {x.azione && AZIONI[x.azione] && <span className={`pl-ai-etichetta pl-ai-${x.azione}`}>{AZIONI[x.azione]}</span>}</div>)}
+    </Gruppo>}
+
+    {l.da_fare.length > 0 && <Gruppo ico="📋" titolo="Da fare" n={l.da_fare.length}>
+      {l.da_fare.map((x, i) => <div key={i} className="pl-ai-riga"><span aria-hidden="true" className="pl-ai-ico">{TIPI_FARE[x.tipo] ?? '📌'}</span><span className="pl-cresce"><b>{x.cosa}</b>
+        <small>{[x.disciplina, x.entro ? `entro il ${dataIt(x.entro)}` : '', x.quando_testo ? `«${x.quando_testo}»` : ''].filter(Boolean).join(' · ') || 'senza tempi scritti'}</small>
+        {(x.parametri ?? []).length > 0 && <span className="pl-ai-parametri">{x.parametri!.join(' · ')}</span>}
+        {x.preparazione && <small>🍽️ {x.preparazione}</small>}{x.note && <small>📝 {x.note}</small>}<Av k={`da_fare[${i}]`} /></span></div>)}
+    </Gruppo>}
+
+    {(v.indicazioni ?? []).length > 0 && <Gruppo ico="🧭" titolo="Indicazioni" n={v.indicazioni!.length}>
+      {v.indicazioni!.map((x, i) => <div key={i} className="pl-ai-riga"><span className="pl-cresce">{x}</span></div>)}
+    </Gruppo>}
+
+    {l.valori.length > 0 && <Gruppo ico="📊" titolo="Valori · come stampati" n={l.valori.length}>
+      {l.valori.map((x, i) => {
+        const e = normalizza({ nome: x.stampa, um: x.um ?? '' }, { fuzzy: true, sogliaFuzzy: 0.81, margine: 0 });
+        const voce = e.stato === 'EXACT_MATCH' && e.voce ? VOCE.get(e.voce)?.it : null;
+        return <div key={i} className="pl-ai-valore"><span className="pl-cresce"><b>{voce ? '✓ ' : ''}{x.stampa}</b>
+          <small>{voce && voce.toLowerCase() !== x.stampa.toLowerCase() ? `è ${voce} · ` : ''}{rif(x) ? `rif. ${rif(x)}` : 'senza intervallo'}</small><Av k={`valori[${i}]`} /></span>
+          <b className="pl-ai-numero">{x.valore != null ? num(x.valore) : x.testo}</b><small className="pl-ai-um">{x.um}</small></div>;
+      })}
+    </Gruppo>}
+
+    {l.ricetta && (l.ricetta.nre || l.ricetta.prestazioni?.length || l.ricetta.quesito || av('ricetta').length > 0) && <Gruppo ico="🧾" titolo="Ricetta">
+      <Campo k="NRE" v={l.ricetta.nre} />{!l.ricetta.nre && <div className="pl-ai-campo"><small>NRE</small><span>—<Av k="ricetta.nre" /></span></div>}
+      <Campo k="Priorità" v={l.ricetta.priorita} />
+      <Campo k="Esenzione" v={l.ricetta.esenzione} />
+      <Campo k="Quesito" v={l.ricetta.quesito} />
+      {(l.ricetta.prestazioni ?? []).map((p, i) => <Campo key={i} k={p.codice || 'Prestazione'} v={p.descrizione} />)}
+    </Gruppo>}
+  </>;
 }

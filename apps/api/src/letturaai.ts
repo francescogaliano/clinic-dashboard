@@ -14,6 +14,7 @@ import { accessoPersona, leggiJson } from './comuni';
 import { nuovoId } from './cripto';
 import { REGION_PROFILO_UE } from './bedrock';
 import { leggiConAi, MODELLO_LETTURA } from './provaai';
+import { controlla, ISTRUZIONI_QUADRO, STRUMENTO_QUADRO, type LettoQuadro } from './strutturaai';
 
 export const letturaai = new Hono<Contesto>();
 letturaai.use('/persone/:id/lettura-ai', richiediUtente);
@@ -96,7 +97,7 @@ letturaai.post('/persone/:id/lettura-ai', limite, async (c) => {
   if (!k) return c.json({ errore: 'La lettura con AI non è attiva in questo ambiente' }, 409);
   const consenso = await consensoAi(c.env.DB, acc.personaId);
   if (!consenso) return c.json({ errore: 'Serve il permesso della persona alla trascrizione con AI', serve_consenso: true }, 403);
-  const d = await leggiJson(c.req.raw) as { testo?: unknown; immagini?: unknown } | null;
+  const d = await leggiJson(c.req.raw) as { testo?: unknown; immagini?: unknown; testo_ocr?: unknown } | null;
   const testo = typeof d?.testo === 'string' ? d.testo.slice(0, 60_000) : '';
   const immagini = Array.isArray(d?.immagini) ? d.immagini.filter((x): x is string => typeof x === 'string' && /^[A-Za-z0-9+/=]+$/.test(x)).slice(0, MAX_PAGINE) : [];
   if (!testo.trim() && !immagini.length) return c.json({ errore: 'Niente da leggere' }, 400);
@@ -106,19 +107,22 @@ letturaai.post('/persone/:id/lettura-ai', limite, async (c) => {
   const p = await c.env.DB.prepare('SELECT nome, cognome, codice_fiscale, nato FROM persone WHERE id = ?').bind(acc.personaId)
     .first<{ nome: string; cognome: string; codice_fiscale: string; nato: string | null }>();
   const pulito = testo ? pseudonimizzaPersona(testo, p!) : '';
+  /* per le scansioni il testo letto nel telefono serve solo ai controlli: non va al modello */
+  const ocr = !testo && typeof d?.testo_ocr === 'string' ? pseudonimizzaPersona(d.testo_ocr.slice(0, 60_000), p!) : '';
   const contenuto: unknown[] = pulito
     ? [{ text: `Documento (testo estratto dal PDF):\n\n${pulito}` }]
     : [{ text: 'Documento (scansione, le zone con i dati del paziente sono coperte). Il nome del paziente non va trascritto.' },
       ...immagini.map((b) => ({ image: { format: 'jpeg', source: { bytes: b } } }))];
   const byte = pulito ? new TextEncoder().encode(pulito).length : immagini.reduce((n, b) => n + Math.floor(b.length * 3 / 4), 0);
 
-  let l: Awaited<ReturnType<typeof leggiConAi>>;
-  try { l = await leggiConAi(k, MODELLO_LETTURA, contenuto); }
+  let l: Awaited<ReturnType<typeof leggiConAi<LettoQuadro>>>;
+  try { l = await leggiConAi<LettoQuadro>(k, MODELLO_LETTURA, contenuto, ISTRUZIONI_QUADRO, STRUMENTO_QUADRO, 8000); }
   catch (e) { l = { letto: null, ingresso: 0, uscita: 0, ms: 0, errore: String(e).slice(0, 200) }; }
   const esito = l.letto ? 'ok' : 'errore';
   await c.env.DB.prepare(`INSERT INTO chiamate_ai (id, quando, utente_id, spazio_id, persona_id, consenso_id, fornitore, modello, scopo, byte_inviati, pseudonimizzato, esito)
     VALUES (?, ?, ?, ?, ?, ?, 'bedrock-ue', ?, 'estrazione_referto', ?, 1, ?)`)
     .bind(nuovoId('ai'), new Date().toISOString(), c.get('utente').id, acc.spazioId, acc.personaId, consenso, MODELLO_LETTURA, byte, esito).run();
   if (!l.letto) return c.json({ errore: `Il modello non ha risposto: ${l.errore ?? 'risposta vuota'}` }, 502);
-  return c.json({ letto: l.letto, modo: pulito ? 'testo' : 'immagini', secondi: Math.round(l.ms / 100) / 10, token: [l.ingresso, l.uscita] });
+  const { letto, avvisi } = controlla(l.letto, pulito || ocr);
+  return c.json({ letto, avvisi, controllato_su: pulito ? 'testo' : ocr ? 'testo_ocr' : 'niente', modo: pulito ? 'testo' : 'immagini', secondi: Math.round(l.ms / 100) / 10, token: [l.ingresso, l.uscita] });
 });
