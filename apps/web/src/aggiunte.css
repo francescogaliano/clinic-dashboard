@@ -3344,3 +3344,23 @@ button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align
 .pv-doc-anteprima img{display:block; width:100%; max-height:220px; object-fit:cover; object-position:top}
 .pv-doc-anteprima>span{display:block; padding:28px 14px; text-align:center; color:var(--ink-3); font-size:13px}
 .pv-doc-anteprima p{display:flex; justify-content:space-between; margin:0; padding:6px 14px} .pv-doc-anteprima a,.pv-doc-anteprima button{color:var(--visita); font-size:13.5px; min-height:40px; display:flex; align-items:center}
+/* 18/12/2026 (canvas RL8–RL9): la lettura con AI spiegata, con l'animazione e «Come trattiamo i dati» */
+.ai-pro{display:flex; flex-direction:column; gap:12px}
+.ai-scena{display:flex; align-items:center; gap:10px; padding:16px 12px; border-radius:16px; background:var(--panel); border:1px solid var(--line, #333A38)}
+.ai-foglio{position:relative; flex:none; width:96px; height:128px; border-radius:8px; background:#EDEBE6; overflow:hidden}
+.ai-foglio i{position:absolute; left:10px; height:5px; border-radius:3px; background:#B9B4AA}
+.ai-scan{position:absolute; left:0; right:0; top:8%; height:3px; background:var(--imaging); box-shadow:0 0 12px var(--imaging); animation:ai-scan 3.2s ease-in-out infinite}
+.ai-freccia{color:var(--imaging); font-size:20px}
+.ai-passi{flex:1; min-width:0; display:flex; flex-direction:column; gap:6px}
+.ai-p{display:flex; align-items:center; gap:8px; padding:7px 9px; border-radius:10px; background:var(--paper); border:1px solid var(--line, #333A38); font-size:12.5px; font-weight:600}
+.ai-p em{font-style:normal; flex:none; width:26px; height:26px; box-sizing:border-box; border-radius:50%; border:2px solid var(--c); display:flex; align-items:center; justify-content:center; font-size:12px}
+.ai-p1{animation:ai-p1 3.2s ease-out infinite} .ai-p2{animation:ai-p2 3.2s ease-out infinite} .ai-p3{animation:ai-p3 3.2s ease-out infinite}
+@keyframes ai-scan{0%{top:8%}50%{top:78%}100%{top:8%}}
+@keyframes ai-p1{0%,30%{opacity:0;transform:translateX(-10px)}45%,100%{opacity:1;transform:none}}
+@keyframes ai-p2{0%,45%{opacity:0;transform:translateX(-10px)}60%,100%{opacity:1;transform:none}}
+@keyframes ai-p3{0%,60%{opacity:0;transform:translateX(-10px)}75%,100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.ai-scan,.ai-p1,.ai-p2,.ai-p3{animation:none}}
+.ai-tre{list-style:none; margin:0; padding:0 4px; display:flex; flex-direction:column; gap:10px; font-size:14.5px} .ai-tre li{display:flex; gap:10px}
+.ai-dati{border-radius:16px; background:var(--panel); border:1px solid var(--line, #333A38)}
+.ai-dati-btn{display:flex; align-items:center; gap:10px; width:100%; min-height:48px; padding:0 14px; text-align:left} .ai-dati-btn b{flex:1; font-size:14.5px} .ai-dati-btn i{font-style:normal; color:var(--ink-3)}
+.ai-dati ul{margin:0; padding:0 16px 14px 34px; display:flex; flex-direction:column; gap:8px; font-size:13.5px; color:var(--ink-2)} .ai-dati li b{color:var(--ink)} .ai-dati a{color:var(--visita)}

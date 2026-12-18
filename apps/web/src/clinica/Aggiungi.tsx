@@ -2,7 +2,8 @@
  * Il ＋, uguale da ogni schermata (16/12/2026): prima che genere di cosa è (è già successo, c'è da fare, una medicina, la sua
  * scheda), poi quale. Le voci e i percorsi sono gli stessi delle Linee (cose.ts). Da un giorno del calendario, la data va già scritta.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { DatiAi, ScenaAi } from './InfoAi';
 import { oggiIso } from './comuni';
 import { percorsoPer, vociCose } from './cose';
 import type { Props } from './Modulo';
@@ -15,15 +16,19 @@ const SCHEDA: Opz[] = [
   { k: 'medici', t: 'Un medico', s: 'nella rubrica', ico: '👨‍⚕️', gruppo: 'Persone' }, { k: 'profilo', t: 'Profilo e sintesi', s: 'allergie, gruppo sanguigno, medico di base', ico: '👤', gruppo: 'Persone' },
   { k: 'aree', t: 'Le parti del corpo', s: 'nomi e colori', ico: '🗂️', gruppo: 'Persone' },
 ];
-type Tempo = '' | 'fatto' | 'dafare' | 'scheda';
+type Tempo = '' | 'fatto' | 'dafare' | 'scheda' | 'ai';
 
 export function Aggiungi({ richiesta, chiudi, cambia, passaA }: Props) {
   const [tempo, setTempo] = useState<Tempo>(richiesta.tempo ?? '');
+  /* doc 26: la lettura con AI per ora solo per l'amministratore; gli altri vedono cosa fa e che arriva con Pro */
+  const [amm, setAmm] = useState(false);
+  useEffect(() => { void fetch('/api/ammessi/io').then((r) => (r.ok ? r.json() : null)).then((x: { amministratore?: boolean } | null) => setAmm(Boolean(x?.amministratore))).catch(() => undefined); }, []);
+  const conAi = () => { if (amm) { chiudi(); location.hash = '#/prova-lettura'; } else setTempo('ai'); };
   const giorno = richiesta.giorno, oggi = oggiIso();
   const quando = giorno ? new Date(`${giorno}T12:00:00`).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
   usePasso(() => { if (!tempo) return false; setTempo(''); return true; });
   const apri = (cosa: string, conData: boolean) => { const r = { cosa, id: null, ...(conData && giorno ? { giorno } : {}) };
-    if (passaA) passaA(r, { ...richiesta, ...(tempo ? { tempo } : {}) }); else cambia(r); };
+    if (passaA) passaA(r, { ...richiesta, ...(tempo && tempo !== 'ai' ? { tempo } : {}) }); else cambia(r); };
   const primo: Opz[] = [
     { k: 'fatto', t: 'È già successo', s: giorno && giorno > oggi ? 'oggi o prima: questa data non vale' : 'visita, esame, ricovero, un sintomo…', ico: '✅' },
     { k: 'dafare', t: 'C’è da fare', s: giorno && giorno < oggi ? 'da oggi in poi: questa data non vale' : 'prenotato o da prenotare, un promemoria…', ico: '📅' },
@@ -31,10 +36,18 @@ export function Aggiungi({ richiesta, chiudi, cambia, passaA }: Props) {
     { k: 'scheda', t: 'Qualcosa per la sua scheda', s: 'un documento, un valore, un medico, una diagnosi…', ico: '🗂️' }];
   return (
     <div className="pv">
-      <Testata ico={tempo === 'fatto' ? '✅' : tempo === 'dafare' ? '📅' : tempo === 'scheda' ? '🗂️' : '＋'} tit={tempo === 'fatto' ? 'Cosa è successo?' : tempo === 'dafare' ? 'Cosa c’è da fare?' : tempo === 'scheda' ? 'Cosa aggiungi alla scheda?' : 'Cosa vuoi aggiungere?'}
-        sub={quando || undefined} indietro={Boolean(tempo)} chiudi={chiudi} cima={tempo} />
+      <Testata ico={tempo === 'ai' ? '✨' : tempo === 'fatto' ? '✅' : tempo === 'dafare' ? '📅' : tempo === 'scheda' ? '🗂️' : '＋'} tit={tempo === 'ai' ? 'Leggere un documento con l’AI' : tempo === 'fatto' ? 'Cosa è successo?' : tempo === 'dafare' ? 'Cosa c’è da fare?' : tempo === 'scheda' ? 'Cosa aggiungi alla scheda?' : 'Cosa vuoi aggiungere?'}
+        sub={tempo === 'ai' ? 'arriva con Quadro Pro' : quando || undefined} indietro={Boolean(tempo)} chiudi={chiudi} cima={tempo} />
       <div className="mbody pv-corpo">
-        {!tempo ? <Lista nome="Cosa vuoi aggiungere" val="" scegli={(k) => (k === 'farmaci' ? apri('farmaci', true) : setTempo(k as Tempo))} opz={primo} />
+        {tempo === 'ai' ? <div className="ai-pro">
+            <ScenaAi />
+            <ul className="ai-tre"><li><span aria-hidden="true">📸</span>Fai una foto o scegli il PDF del referto.</li><li><span aria-hidden="true">✨</span>L’AI lo legge e prepara il percorso: visita, esami, medicine, cose da fare.</li><li><span aria-hidden="true">✅</span>Tu controlli passo per passo e salvi. Niente entra senza di te.</li></ul>
+            <DatiAi />
+            <button type="button" className="pv-avanti" onClick={() => setTempo('')}>Ho capito</button>
+            <div className="pv-sotto"><button type="button" onClick={() => setTempo('fatto')}>intanto scrivilo a mano: «È già successo»</button></div></div>
+        : !tempo ? <><Lista nome="Il modo più veloce" val="" scegli={conAi} gruppi={{ 'Il modo più veloce': { col: 'var(--imaging)', ico: '✨' } }}
+            opz={[{ k: 'ai', t: 'Da un documento, con l’AI', s: amm ? 'foto o PDF: leggo e preparo il percorso già compilato' : 'arriva con Quadro Pro · scopri cosa fa', ico: '✨', gruppo: 'Il modo più veloce' }]} />
+          <Lista nome="Cosa vuoi aggiungere" val="" gruppi={{ 'Oppure, a mano': { col: 'var(--ink-3)', ico: '✎' } }} scegli={(k) => (k === 'farmaci' ? apri('farmaci', true) : setTempo(k as Tempo))} opz={primo.map((o) => ({ ...o, gruppo: 'Oppure, a mano' }))} /></>
           : tempo === 'scheda' ? <Lista nome="La sua scheda" val="" scegli={(k) => apri(k, false)} opz={SCHEDA} />
           : <Lista nome="Che cosa" val="" scegli={(k) => apri(percorsoPer(tempo, k), tempo === 'fatto' ? !giorno || giorno <= oggi : !giorno || giorno >= oggi)} opz={vociCose(tempo)} />}
       </div>

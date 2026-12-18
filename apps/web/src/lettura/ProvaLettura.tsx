@@ -9,6 +9,7 @@
  */
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { lasciaDaLettura } from '../clinica/daLettura';
+import { DatiAi } from '../clinica/InfoAi';
 import { NOMI_PRIORITA, type PersonaSeguita } from '@quadro/shared';
 import {
   bozza, confrontaDocumento, confrontaMisure, estrai, leggiImmagini, leggiPdf, testoPerImpronta,
@@ -222,6 +223,7 @@ export default function ProvaLettura({ persona, onChiudi }: { persona: PersonaSe
           ? <div><b>Cosa esce dal telefono</b><span>Solo il testo del referto, senza nome, codice fiscale e data di nascita (per le foto, le pagine con il nome coperto), verso Claude su server in Europa che non conservano niente. Ogni lettura resta registrata, senza contenuto.</span></div>
           : <div><b>Il documento resta qui</b><span>La lettura avviene nel telefono. Nessun file, nessun valore va su internet.</span></div>}
       </section>
+      {amm && <DatiAi />}
       {stato ? <div className="pl-attesa" role="status" aria-live="polite"><span className="pl-giro" aria-hidden="true" />{stato}</div> : <>
         <button className="pl-grande" onClick={() => file.current?.click()}>📄 Scegli un referto</button>
         <div className="pl-link-fila"><button onClick={() => foto.current?.click()}>📷 Fai una foto</button><span aria-hidden="true">·</span><button onClick={() => void esempio('esami-scansione.pdf')}>Un esempio</button><span aria-hidden="true">·</span><button onClick={() => void esempio('ricetta.pdf')}>Una ricetta di prova</button></div>
