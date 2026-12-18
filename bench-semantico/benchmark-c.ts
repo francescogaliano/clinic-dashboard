@@ -8,7 +8,7 @@ import { preparaSemantico, type IndiceSemantico, type Opzioni } from '../package
 import { misura, type Metriche } from '../packages/shared/bench/benchmark';
 import type { Caso } from '../packages/shared/bench/genera-dataset';
 import { existsSync } from 'node:fs';
-import { MODELLI, SCELTI, embedder } from './comune';
+import { MODELLI, SCELTI, conUnita, embedder } from './comune';
 
 const leggi = <T>(p: string) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8')) as T;
 const sviluppo = leggi<Caso[]>('../packages/shared/bench/dataset-sviluppo.json');
@@ -28,14 +28,14 @@ for (const m of SCELTI) {
   if (indice.sha256Modello !== e.sha256) throw new Error('indice calcolato con un altro modello');
 
   /* tempo di un referto tipico: 40 nomi in un solo passaggio */
-  const referto = validazione.slice(0, 40).map((c) => ({ nome: c.nome, sezione: c.sezione }));
+  const referto = validazione.slice(0, 40).map((c) => ({ nome: c.nome, um: c.um, sezione: c.sezione }));
   const t1 = performance.now();
-  await preparaSemantico(indice, e.incorpora, referto);
+  await preparaSemantico(indice, e.incorpora, referto, 5, conUnita(m));
   const msReferto = performance.now() - t1;
 
-  const tutti = [...sviluppo, ...validazione].map((c) => ({ nome: c.nome, sezione: c.sezione }));
+  const tutti = [...sviluppo, ...validazione].map((c) => ({ nome: c.nome, um: c.um, sezione: c.sezione }));
   const t2 = performance.now();
-  const sem = await preparaSemantico(indice, e.incorpora, tutti);
+  const sem = await preparaSemantico(indice, e.incorpora, tutti, 5, conUnita(m));
   const msPerNome = (performance.now() - t2) / tutti.length;
   const rssPicco = process.memoryUsage().rss - rss0;
 
