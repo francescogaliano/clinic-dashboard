@@ -168,3 +168,16 @@ describe('dalla lettura con AI al modulo guidato di un esame (doc 26)', () => {
     expect(campiDaLettura(letto as never, { medici: [], condizioni: [], farmaci: [] })).toMatchObject({ tit: 'Esami del sangue', giorno: 'altro', dataF: '2026-11-15', dove: 'Laboratorio Inventato' });
   });
 });
+
+describe('dalla lettura con AI di una ricetta alle cose da fare (doc 26)', () => {
+  it('ogni prestazione diventa una cosa da fare, con NRE, priorità e la data dalla priorità e dal giorno della ricetta', async () => {
+    const { campiDaRicetta, moduloPer, prestazioni, tipoPrestazione } = await import('../../web/src/clinica/daLettura');
+    const letto = { documento: { tipo: 'ricetta', data: '2026-12-02' }, diagnosi: [], medicine: [], da_fare: [], valori: [],
+      ricetta: { nre: '1200A4012345678', priorita: 'D', quesito: 'controllo steatosi', prestazioni: [{ codice: '88.74.1', descrizione: 'ECOGRAFIA DELL ADDOME SUPERIORE' }, { codice: '89.7', descrizione: 'Visita generale' }] } };
+    expect(moduloPer(letto as never)).toBe('da-esame');
+    expect(prestazioni(letto as never).map(tipoPrestazione)).toEqual(['imaging', 'visita']);
+    expect(campiDaRicetta(letto as never, 0)).toMatchObject({ tit: 'Ecografia dell addome superiore', tipo: 'imaging', nre: '1200A4012345678', priorita: 'D', entroK: 'data', entro: '2027-01-31' });
+    expect(campiDaRicetta(letto as never, 1)).toMatchObject({ tipo: 'visita', entro: '2027-01-01' });
+    expect(campiDaRicetta(letto as never, 0).note).toContain('Sulla stessa ricetta anche: Visita generale');
+  });
+});

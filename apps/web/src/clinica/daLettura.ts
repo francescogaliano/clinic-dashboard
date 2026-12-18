@@ -4,7 +4,7 @@
  * racconto della visita con la bozza piena, e chi scrive controlla e corregge passo per passo prima di salvare.
  * Niente si salva da solo (regola 6: conferma dell'utente). Regola 5: si ricopia, nessun giudizio.
  */
-import { NuovoFarmaco } from '@quadro/shared';
+import { giorniPriorita, NuovoFarmaco, type Priorita } from '@quadro/shared';
 import type { Letto } from '../lettura/letto';
 import type { Bozza, Decisione, DiagnosiNuova, Genere, MedNuova, Voce } from './racconto';
 
@@ -22,10 +22,36 @@ export const prendiDaLettura = (personaId: string): DaLettura | null => {
 };
 /** Quali documenti diventano il racconto di una visita */
 export const comeVisita = (l: Letto) => ['visita', 'dimissione', 'pronto_soccorso', 'certificato', 'altro', ''].includes(l.documento.tipo ?? '');
+/** Ricette e impegnative: ogni prestazione diventa una cosa da fare, una dopo l'altra */
+export const eRicetta = (l: Letto) => ['ricetta', 'impegnativa'].includes(l.documento.tipo ?? '');
+export const prestazioni = (l: Letto) => (l.ricetta?.prestazioni ?? []).filter((p) => (p.descrizione ?? p.codice ?? '').trim());
+const IMMAGINI = /\b(eco|ecografi|ecocardio|ecocolor|doppler|rx|radiograf|tac|tc\b|rm\b|risonanza|rmn|tomograf|scintigraf|mammograf|densitometri|moc\b|pet\b)/i;
+export const tipoPrestazione = (p: { descrizione?: string; codice?: string }) => {
+  const t = `${p.descrizione ?? ''}`;
+  return /\bvisita\b|\bcontrollo\b|\bconsulenza\b/i.test(t) ? 'visita' : IMMAGINI.test(t) ? 'imaging' : 'esame';
+};
+const piuGiorniIso = (da: string, n: number) => { const t = new Date(`${da}T12:00:00`); t.setDate(t.getDate() + n); return t.toISOString().slice(0, 10); };
+/** I campi del modulo «da fare» per la prestazione `i` della ricetta: titolo, ricetta, NRE, priorità e la data entro cui farla. */
+export function campiDaRicetta(l: Letto, i: number) {
+  const p = prestazioni(l)[i]!, tipo = tipoPrestazione(p), r = l.ricetta ?? {};
+  const prio = (['U', 'B', 'D', 'P'] as const).find((x) => x === (r.priorita ?? '').trim().toUpperCase());
+  const entro = prio && l.documento.data ? piuGiorniIso(l.documento.data, giorniPriorita(prio as Priorita, tipo === 'visita' ? 'visita' : 'esame')) : '';
+  const altre = prestazioni(l).filter((_, j) => j !== i).map((x) => x.descrizione || x.codice);
+  const titolo = (p.descrizione ?? p.codice ?? '').trim();
+  return {
+    tit: titolo.charAt(0).toUpperCase() + titolo.slice(1).toLowerCase(), tipo,
+    ricetta: 'si', canale: 'pubblico', nre: r.nre ?? '', ...(prio ? { priorita: prio } : {}),
+    ...(entro ? { quando: 'entro', entroK: 'data', entro } : {}),
+    note: [r.quesito ? `Quesito: ${r.quesito}` : '', p.codice ? `Codice prestazione: ${p.codice}` : '', r.esenzione ? `Esenzione: ${r.esenzione}` : '',
+      altre.length ? `Sulla stessa ricetta anche: ${altre.join(', ')}` : ''].filter(Boolean).join('\n').slice(0, 2000),
+  };
+}
+
 /** Esami e immagini aprono il loro modulo guidato «fatto» */
 export const comeEsame = (l: Letto) => ['esami', 'imaging'].includes(l.documento.tipo ?? '');
 /** Il modulo da aprire per il documento letto (null: ancora nessuno) */
 export function moduloPer(l: Letto, genere?: string): string | null {
+  if (eRicetta(l)) return prestazioni(l).length ? (tipoPrestazione(prestazioni(l)[0]!) === 'visita' ? 'da-visita' : 'da-esame') : null;
   if (comeEsame(l)) return l.documento.tipo === 'imaging' ? 'imaging' : 'esame';
   if (comeVisita(l)) return genere && genere !== 'visita' ? `fatta-${genere}` : 'visita';
   return null;

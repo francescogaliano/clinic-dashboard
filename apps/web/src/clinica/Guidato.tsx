@@ -8,7 +8,7 @@
  * Regola 5: si scrive ciò che è stampato o detto (priorità della ricetta compresa), nessun giudizio.
  */
 import { CureUsate } from './CureUsate';
-import { campiDaLettura, righeDaLettura } from './daLettura';
+import { campiDaLettura, campiDaRicetta, eRicetta, righeDaLettura } from './daLettura';
 import { chiudi as chiudiUsate, nomiUsate, usateVuote, type Usate } from './usate';
 import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { z } from 'zod';
@@ -166,7 +166,9 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
   }), [genere, daEvento, fatto, richiesta.giorno, variante]);
   /* doc 26: un esame o un'immagine letti con AI partono già compilati (data, dove, conclusione, valori, file) */
   const letto = richiesta.lettura && (genere === 'esame' || genere === 'imaging') ? richiesta.lettura : null;
-  const [s, setS] = useState<S>(() => (letto ? { ...partenza, ...campiDaLettura(letto.letto, d) } : partenza));
+  /* una ricetta letta con AI: ogni prestazione è una cosa da fare, con NRE, priorità e data entro cui farla */
+  const daRicetta = richiesta.lettura && (genere === 'da-esame' || genere === 'da-visita') && eRicetta(richiesta.lettura.letto) ? richiesta.lettura : null;
+  const [s, setS] = useState<S>(() => (letto ? { ...partenza, ...campiDaLettura(letto.letto, d) } : daRicetta ? { ...partenza, ...campiDaRicetta(daRicetta.letto, daRicetta.indice ?? 0) } : partenza));
   const metti = (x: Partial<S>) => { setErrore(undefined); setS((v) => ({ ...v, ...x })); };
   const [righe, setRighe] = useState<RigaValore[]>(() => (letto && letto.letto.valori.length ? righeDaLettura(letto.letto) : [rigaVuota()]));
   const [file, setFile] = useState<File | null>(letto?.file ?? null);

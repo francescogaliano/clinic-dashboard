@@ -10,7 +10,7 @@ import { Conferma } from './Conferma';
 import { impostaDati } from './annulla';
 import { ImportaVecchiaApp } from './Importa';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { bozzaDaLettura, moduloPer, prendiDaLettura } from './daLettura';
+import { bozzaDaLettura, eRicetta, moduloPer, prendiDaLettura, prestazioni, tipoPrestazione } from './daLettura';
 import { tuo, type Io, type PersonaSeguita } from '@quadro/shared';
 import { Avatar, Chi, COSE_CHI } from './Chi';
 import { Gestione } from './Gestione';
@@ -96,6 +96,12 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
     if (!d) return;
     const x = prendiDaLettura(persona.id);
     if (!x) return;
+    if (eRicetta(x.letto)) {
+      /* ogni prestazione della ricetta, una dopo l'altra: si salva una e si apre la successiva */
+      const coda = prestazioni(x.letto).map((p, i) => ({ cosa: tipoPrestazione(p) === 'visita' ? 'da-visita' : 'da-esame', id: null, lettura: { letto: x.letto, file: x.file, indice: i } }));
+      if (coda.length) setModulo({ ...coda[0]!, dopo: coda.slice(1) });
+      return;
+    }
     const cosa = moduloPer(x.letto, bozzaDaLettura(x.letto, d).genere);
     if (cosa) setModulo({ cosa, id: null, tempo: 'fatto', lettura: { letto: x.letto, file: x.file } });
   }, [d, persona.id]);

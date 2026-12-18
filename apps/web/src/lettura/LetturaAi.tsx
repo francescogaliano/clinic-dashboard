@@ -88,8 +88,8 @@ function Lettore({ doc, pagine, persona, valoriRegole, subito, apri }: PropsAi) 
         {errore && <p className="pl-avviso pl-rosso">{errore}</p>}
       </div>}
       {l && apri && (moduloPer(l)
-        ? <button className="pl-azione pl-confronta pl-apri-percorso" onClick={() => apri(l)}>Apri il percorso guidato ›</button>
-        : <p className="pl-avviso pl-confronta">Per {l.documento.tipo === 'ricetta' || l.documento.tipo === 'impegnativa' ? 'ricette e impegnative' : 'questo tipo di documento'} il percorso guidato già compilato arriva nel prossimo passo: intanto qui vedi cosa ho letto.</p>)}
+        ? <button className="pl-azione pl-confronta pl-apri-percorso" onClick={() => apri(l)}>{['ricetta', 'impegnativa'].includes(l.documento.tipo ?? '') ? `Metti in agenda ${(l.ricetta?.prestazioni ?? []).length > 1 ? `le ${(l.ricetta?.prestazioni ?? []).length} prestazioni` : 'la prestazione'} ›` : 'Apri il percorso guidato ›'}</button>
+        : <p className="pl-avviso pl-confronta">Per questo documento non c'è ancora un percorso guidato già compilato: qui vedi cosa ho letto.</p>)}
       {l && <Percorso l={l} avvisi={r!.avvisi} secondi={r!.secondi} valoriRegole={valoriRegole} />}
       {l && <div className="pl-confronto-via pl-ai-piede">
         <button className="pl-link" onClick={() => void leggi()}>Rileggi</button>
