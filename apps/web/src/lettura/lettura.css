@@ -94,3 +94,12 @@
 /* bilancio */
 .pl-numeri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .pl-numeri>div{border-radius:14px;background:var(--pannello);border:1px solid var(--bordo);padding:12px} .pl-numeri b{display:block;font-size:26px} .pl-numeri span{font-size:12px;color:var(--t3)}
+/* doc 33 · confronto dei nomi (solo amministratore) */
+.pl-confronto-via{padding:8px 12px 12px}
+.pl-scelta{display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer} .pl-scelta input{width:20px;height:20px}
+.pl-confronta{width:100%;min-height:46px;margin-top:6px}
+.pl-confronto{padding:10px 12px;border-top:1px solid var(--bordo)} .pl-confronto.diverso{box-shadow:inset 3px 0 var(--cure)}
+.pl-c-nome{display:block;font-size:14px;margin-bottom:4px}
+.pl-c-riga{display:grid;grid-template-columns:22px 74px 16px 1fr auto;align-items:baseline;gap:6px;font-size:13.5px;min-height:24px}
+.pl-c-riga>small{font-size:12px;color:var(--t3)} .pl-c-p{font-variant-numeric:tabular-nums}
+.pl-c-riga .ok{color:var(--esame)} .pl-c-riga .forse{color:var(--cure)} .pl-c-riga .scegli{color:var(--visita)} .pl-c-riga .nuovo{color:var(--t3)}

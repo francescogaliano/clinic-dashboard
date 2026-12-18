@@ -7,7 +7,7 @@
  * il bilancio contiene solo conteggi (nessun nome, valore o testo).
  * Specifica: docs/17-LETTURA-DOCUMENTI.md; mockup nel canvas «Quadro: prova lettura referti».
  */
-import { useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { NOMI_PRIORITA, type PersonaSeguita } from '@quadro/shared';
 import {
   bozza, confrontaDocumento, confrontaMisure, estrai, leggiImmagini, leggiPdf, testoPerImpronta,
@@ -15,6 +15,9 @@ import {
 } from '@quadro/shared/lettura';
 import { VOCE } from '@quadro/shared/normalizzazione';
 import './lettura.css';
+
+/* doc 33: confronto dei nomi con i modelli, solo per l'amministratore; si carica a parte */
+const ConfrontoNomi = lazy(() => import('./ConfrontoNomi'));
 
 const BASE = '/prova-lettura';
 type Fonte = DocumentoLetto['fonte'];
@@ -284,6 +287,8 @@ function Risultato({ l, persona, sbagliati, segna, apriRiga, tutti, mostraTutti,
             {!tutti && e.valori.length > 6 && <button className="pl-tutti" onClick={mostraTutti}>Vedi tutti i {e.valori.length} ›</button>}
           </section>
         )}
+
+        <Suspense fallback={null}><ConfrontoNomi valori={e.valori} /></Suspense>
 
         {b.condizioni.length > 0 && (
           <section className="pl-parte pl-p-rosa">

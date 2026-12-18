@@ -61,3 +61,14 @@ describe('solo su invito', () => {
     expect((await prova('giulia@esempio.it')).status).toBe(403);
   });
 });
+
+describe('chi amministra (doc 33, confronto dei nomi)', () => {
+  it('/api/ammessi/io dice solo se chi chiede amministra', async () => {
+    b.env.REGISTRAZIONE = 'libera';
+    const admin = await entraConConsensi(b, 'admin@esempio.it');
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    expect(await (await client(b, admin.cookie).get('/api/ammessi/io')).json()).toEqual({ amministratore: true });
+    expect(await (await client(b, anna.cookie).get('/api/ammessi/io')).json()).toEqual({ amministratore: false });
+    expect((await client(b).get('/api/ammessi/io')).status).toBe(401);
+  });
+});

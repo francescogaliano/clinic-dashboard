@@ -20,6 +20,9 @@ export function amministra(c: Context<Contesto>): boolean {
 }
 const NO = { errore: 'Non trovato' } as const;
 
+/** Se chi chiede amministra: serve solo a mostrare le prove riservate (doc 33). Non dice chi altro amministra. */
+ammessi.get('/ammessi/io', (c) => c.json({ amministratore: amministra(c) }));
+
 ammessi.get('/ammessi', async (c) => {
   /* con la registrazione aperta la lista non serve: la sezione non si mostra */
   if (!amministra(c) || c.env.REGISTRAZIONE === 'libera') return c.json(NO, 404);

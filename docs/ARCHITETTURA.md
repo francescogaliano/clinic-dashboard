@@ -34,6 +34,7 @@ in `infra/README.md`. Tutto vive su un account Cloudflare dedicato, con il piano
 | `apps/web` | app React + Vite | `App.tsx` (ingresso e accesso), `accesso/` (codice, passkey), `clinica/` (tutte le schermate) |
 | `packages/shared` | contratti Zod comuni ad API e app | `index.ts` (tipi), `catalogo.ts`, `unita.ts`, `informativa.ts` (testi e versioni dei consensi), `codiceFiscale.ts` |
 | `packages/shared/src/lettura`, `normalizzazione` | lettura dei referti nel telefono e riconoscimento dei parametri | dietro feature flag; doc 17 |
+| `apps/web/src/lettura/ConfrontoNomi.tsx`, `modelli.ts` | confronto regole / modelli di embedding nella Prova lettura, solo amministratore (`GET /api/ammessi/io`); pesi da Hugging Face nella cache del browser | doc 33 |
 | `packages/import-legacy` | ponte dal JSON della vecchia app | usato una volta per i dati del padre |
 | `apps/ponte` | progetto Pages che inoltra al Worker | nessuna logica, risponde solo su `HOST_PUBBLICO` |
 | `sito/` | sito di presentazione | nasce dai mockup con `scripts/sito-da-mockup.py`; `noindex` finché mancano i testi legali |
