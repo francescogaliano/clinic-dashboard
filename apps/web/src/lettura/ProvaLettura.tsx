@@ -23,7 +23,9 @@ const BASE = '/prova-lettura';
 type Fonte = DocumentoLetto['fonte'];
 type Letto = {
   nome: string; fonte: Fonte; ms: number; sha256: string; e: Estrazione; b: Bozza;
-  pagine: HTMLCanvasElement[]; doppio: EsitoDocumento; cambiati: { nome: string; prima: string; ora: string }[]; uguali: number;
+  pagine: HTMLCanvasElement[];
+  /** le pagine come immagini, per guardare il foglio accanto a quello che ho letto */
+  immagini: string[]; doppio: EsitoDocumento; cambiati: { nome: string; prima: string; ora: string }[]; uguali: number;
 };
 type Provato = { titolo: string; data: string | null; fonte: Fonte; proposte: number; correzioni: number; ms: number; noto: DocumentoNoto; valori: ValoreProposto[] };
 
@@ -140,7 +142,11 @@ export default function ProvaLettura({ persona, onChiudi }: { persona: PersonaSe
           if (x.tipo === 'rettificata') { const v = e.valori[Number(k)]!; cambiati.push({ nome: STATI.EXACT_MATCH!.testo(v), prima: x.prima.replace(/(\d)\.(\d)/, '$1,$2'), ora: `${scrivi(v)} ${v.um}` }); }
         });
       }
-      const nuovo: Letto = { nome: f.name, fonte: doc.fonte, ms: performance.now() - t0, sha256: sha, e, b, pagine, doppio, cambiati, uguali };
+      const ms = performance.now() - t0;
+      setStato('Preparo il foglio da guardare…');
+      const viste = pagine.length ? pagine : f.type === 'application/pdf' ? await pagineDaPdf(new Uint8Array(await f.arrayBuffer())) : [];
+      const immagini = viste.map((c) => c.toDataURL('image/jpeg', 0.85));
+      const nuovo: Letto = { nome: f.name, fonte: doc.fonte, ms, sha256: sha, e, b, pagine, immagini, doppio, cambiati, uguali };
       ricordaRighe(nuovo, doc);
       setLetto(nuovo);
       setVista('letto');
@@ -169,13 +175,14 @@ export default function ProvaLettura({ persona, onChiudi }: { persona: PersonaSe
 
   if (vista === 'bilancio') return <Bilancio provati={provati} indietro={() => setVista('inizio')} />;
   if (vista === 'letto' && letto) {
-    return <>
+    return <div className={letto.immagini.length ? 'pl-affianco' : undefined}>
+      <Foglio immagini={letto.immagini} />
       <Risultato l={letto} persona={persona} sbagliati={sbagliati} segna={segna} apriRiga={setRiga} tutti={tutti} mostraTutti={() => setTutti(true)}
         chiudi={() => { setLetto(null); setVista('inizio'); }} controllato={controllato} />
       {riga !== null && letto.e.valori[riga] && <FoglioRiga l={letto} i={riga} sbagliato={sbagliati.has('v' + riga)}
         segna={(s) => segna('v' + riga, s)} chiudi={() => setRiga(null)}
         prossimo={() => { const da = letto.e.valori.findIndex((v, i) => i > riga && v.da_verificare); setRiga(da >= 0 ? da : null); }} />}
-    </>;
+    </div>;
   }
 
   return (
@@ -185,7 +192,7 @@ export default function ProvaLettura({ persona, onChiudi }: { persona: PersonaSe
       <p className="pl-sub">Scegli un referto{persona.nome ? ` di ${persona.nome}` : ''}: ti mostro cosa riesco a capirne. <b>Non salvo niente.</b></p>
       <section className="pl-scheda pl-riga-info">
         <span className="pl-tondo pl-tondo-verde" aria-hidden="true">🔒</span>
-        <div><b>Il documento resta qui</b><span>La lettura avviene nel telefono. Nessun file, nessun valore va su internet.</span></div>
+        <div><b>Il documento resta qui</b><span>La lettura avviene nel telefono. Nessun file, nessun valore va su internet. Solo il confronto dei nomi, se lo usi, scarica i modelli da Hugging Face: il documento resta qui.</span></div>
       </section>
       {stato ? <div className="pl-attesa" role="status" aria-live="polite"><span className="pl-giro" aria-hidden="true" />{stato}</div> : <>
         <button className="pl-grande" onClick={() => file.current?.click()}>📄 Scegli un referto</button>
@@ -332,6 +339,23 @@ function Risultato({ l, persona, sbagliati, segna, apriRiga, tutti, mostraTutti,
       </div>
     </div>
   );
+}
+
+/* ------------------------------------------------ il foglio, accanto o a tutto schermo */
+
+/** Sul computer il foglio sta a sinistra, fermo mentre scorri; sul telefono si apre col bottone in basso. */
+function Foglio({ immagini }: { immagini: string[] }) {
+  const [aperto, setAperto] = useState(false);
+  if (!immagini.length) return null;
+  const pagine = immagini.map((src, i) => <img key={i} src={src} alt={`Pagina ${i + 1} del documento`} className="pl-foglio-pagina" />);
+  return <>
+    <aside className="pl-doc-lato" aria-label="Il documento">{pagine}</aside>
+    <button className="pl-apri-foglio" onClick={() => setAperto(true)}>📄 Guarda il foglio</button>
+    {aperto && <div className="pl pl-velo pl-foglio-intero" role="dialog" aria-modal="true" aria-label="Il documento">
+      <div className="pl-foglio-barra"><b>Il documento · {immagini.length} {immagini.length === 1 ? 'pagina' : 'pagine'}</b><button className="pl-x" onClick={() => setAperto(false)} aria-label="Chiudi">✕</button></div>
+      <div className="pl-foglio-scorre">{pagine}</div>
+    </div>}
+  </>;
 }
 
 /* ----------------------------------------------------- una riga, com'era sul foglio */

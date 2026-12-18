@@ -36,18 +36,25 @@ function Confronto({ valori }: { valori: ValoreProposto[] }) {
 
   const via = async () => {
     setStato('carico'); setErrore('');
-    try {
-      const fatti: typeof sem = {};
-      for (const k of scelti) {
-        const m = MODELLI[k];
+    const fatti: typeof sem = {}, errori: string[] = [];
+    /* un modello alla volta: se uno non si scarica, l'altro si confronta lo stesso */
+    for (const k of scelti) {
+      const m = MODELLI[k];
+      try {
         const incorpora = await m.carica((parte, f, t) => setAvanti(`${parte}: ${mb(f)}${t ? ` di ${mb(t)}` : ''} MB`));
         setAvanti(`${m.nome}: calcolo i ${ing.length} nomi…`);
         const t0 = performance.now();
         fatti[k] = { s: await preparaSemantico(await m.indice(), incorpora, ing, 5, true), ms: Math.round(performance.now() - t0) };
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        errori.push(`${m.nome}: ${/fetch|network|load failed/i.test(msg) ? 'il download da Hugging Face si è interrotto (rete o blocco della rete aziendale). Riprova, meglio col wifi di casa' : msg}`);
       }
-      setSem(fatti); setStato('pronto');
-    } catch (e) { setErrore(e instanceof Error ? e.message : String(e)); setStato('errore'); }
+    }
+    setErrore(errori.join(' · '));
+    setSem(fatti);
+    setStato(Object.keys(fatti).length ? 'pronto' : 'errore');
   };
+  const pronti = scelti.filter((k) => sem[k]);
 
   return (
     <section className="pl-parte pl-p-blu">
@@ -65,9 +72,10 @@ function Confronto({ valori }: { valori: ValoreProposto[] }) {
         {errore && <p className="pl-avviso pl-rosso">{errore}</p>}
       </div>}
       {stato === 'pronto' && <>
-        <p className="pl-avviso pl-confronto-via">{scelti.map((k) => `${MODELLI[k].nome}: ${sem[k]!.ms} ms per ${ing.length} nomi`).join(' · ')}</p>
+        {errore && <p className="pl-avviso pl-confronto-via pl-rosso">{errore}</p>}
+        <p className="pl-avviso pl-confronto-via">{pronti.map((k) => `${MODELLI[k].nome}: ${sem[k]!.ms} ms per ${ing.length} nomi`).join(' · ')}</p>
         {ing.map((x, i) => {
-          const righe: [string, string, Esito][] = [['📏', 'Regole', normalizza(x, B)], ...scelti.map((k) => [MODELLI[k].ico, MODELLI[k].nome, normalizza(x, { ...B, semantico: sem[k]!.s, sogliaSemantica: MODELLI[k].soglia, margineSemantico: 0 })] as [string, string, Esito])];
+          const righe: [string, string, Esito][] = [['📏', 'Regole', normalizza(x, B)], ...pronti.map((k) => [MODELLI[k].ico, MODELLI[k].nome, normalizza(x, { ...B, semantico: sem[k]!.s, sogliaSemantica: MODELLI[k].soglia, margineSemantico: 0 })] as [string, string, Esito])];
           const diversi = new Set(righe.map((r) => `${r[2].stato}:${r[2].voce}`)).size > 1;
           return (
             <div key={i} className={`pl-confronto ${diversi ? 'diverso' : ''}`}>
