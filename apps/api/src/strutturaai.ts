@@ -35,7 +35,7 @@ diagnosi: quelle SCRITTE dal medico. certezza: certa | sospetta | esclusa. gia_n
 (in anamnesi, «nota», «in trattamento per»), false se nasce in questo documento.
 
 medicine: OGNI farmaco nominato in terapia, una voce per farmaco.
-- nome come scritto (commerciale o principio attivo), dose (es. «5 mg», «1 cp»), forma (compresse, gocce, cerotto, pomata, fiala…)
+- nome come scritto (commerciale o principio attivo); principio: il principio attivo in italiano se lo sai con certezza (ASA → acido acetilsalicilico, Cardioaspirin → acido acetilsalicilico), altrimenti vuoto; dose (es. «5 mg», «1 cp»), forma (compresse, gocce, cerotto, pomata, fiala…)
 - schema: quando si prende, come scritto («1 cp al mattino», «8 gocce la sera», «ogni 12 ore»); momenti: mattina | pranzo | sera | notte se si ricavano
 - al_bisogno: true se «al bisogno», «se dolore»
 - durata: come scritta («per 10 giorni», «per 3 mesi», «a vita»)
@@ -76,7 +76,7 @@ export const STRUMENTO_QUADRO = {
       }, required: ['tipo', 'data'] },
       visita: { type: 'object', properties: { motivo: testo, storia: testo, esame_obiettivo: testo, conclusione: testo, indicazioni: { type: 'array', items: testo } } },
       diagnosi: elenco({ nome: testo, certezza: testo, gia_nota: { type: 'boolean' } }, ['nome']),
-      medicine: elenco({ nome: testo, dose: testo, forma: testo, schema: testo, momenti: { type: 'array', items: testo }, al_bisogno: { type: 'boolean' },
+      medicine: elenco({ nome: testo, principio: testo, dose: testo, forma: testo, schema: testo, momenti: { type: 'array', items: testo }, al_bisogno: { type: 'boolean' },
         durata: testo, azione: testo, prima: testo }, ['nome']),
       da_fare: elenco({ tipo: testo, cosa: testo, parametri: { type: 'array', items: testo }, disciplina: testo, quando_testo: testo,
         entro: { type: ['string', 'null'] }, preparazione: testo, note: testo }, ['tipo', 'cosa']),
@@ -93,7 +93,7 @@ export type LettoQuadro = {
   documento: { tipo?: string; data?: string; struttura?: string; disciplina?: string; medico_firma?: string; altri_medici?: { nome: string; ruolo?: string }[] };
   visita?: { motivo?: string; storia?: string; esame_obiettivo?: string; conclusione?: string; indicazioni?: string[] };
   diagnosi: { nome: string; certezza?: string; gia_nota?: boolean }[];
-  medicine: { nome: string; dose?: string; forma?: string; schema?: string; momenti?: string[]; al_bisogno?: boolean; durata?: string; azione?: string; prima?: string }[];
+  medicine: { nome: string; principio?: string; dose?: string; forma?: string; schema?: string; momenti?: string[]; al_bisogno?: boolean; durata?: string; azione?: string; prima?: string }[];
   da_fare: { tipo: string; cosa: string; parametri?: string[]; disciplina?: string; quando_testo?: string; entro?: string | null; preparazione?: string; note?: string }[];
   valori: { stampa: string; valore?: number | null; testo?: string; um?: string; min?: number | null; max?: number | null }[];
   ricetta?: { nre?: string; priorita?: string; esenzione?: string; quesito?: string; prestazioni?: { codice?: string; descrizione?: string }[] };

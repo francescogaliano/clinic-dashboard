@@ -28,7 +28,7 @@ import { aggancio, bozzaVuota, candidatiAgenda, controlloIncompleto, corpoVisita
 /** Le richieste che apre questo percorso. «racconta:ID» = un passo dopo quella fermata, fatto o da fare. */
 export const RACCONTO = /^(visita|sentito|visita-fatta-da:.+|racconta(:.+)?|fatta-[a-z_]+(:.+)?)$/;
 
-type Sotto = null | { k: 'parte' | 'nasce' | 'chiude' | 'contatti' | 'controllo' | 'smesse' | 'agenda' | 'diagnosi' | 'mednuova' | 'cambio' | 'uscita' } | { k: 'medicina'; id: string | null } | { k: 'cambia'; id: string } | { k: 'gruppo'; g: Gruppo };
+type Sotto = null | { k: 'parte' | 'nasce' | 'chiude' | 'contatti' | 'controllo' | 'smesse' | 'agenda' | 'diagnosi' | 'mednuova' | 'cambio' | 'uscita' } | { k: 'medicina'; id: string | null } | { k: 'cambia'; id: string } | { k: 'gruppo'; g: Gruppo } | { k: 'letta'; id: string; gia?: string };
 type FileDi = { k: string; f: File; tipo: TipoDocumento };
 
 const nuovoK = () => Math.random().toString(36).slice(2, 10);
@@ -323,6 +323,31 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
           metti({ medicine: m ? b.medicine.map((y) => (y.k === m.k ? v : y)) : [...b.medicine, v] }); setSotto(null); }} /></>,
     piede: m ? <button type="button" className="pv-basta" onClick={() => { metti({ medicine: b.medicine.filter((y) => y.k !== m.k) }); setSotto(null); }}>Togli questa medicina</button> : <div className="pv-sotto"><button type="button" onClick={() => setSotto(null)}>‹ torna alle cose decise</button></div> });
   }
+  /* 18/12/2026 (canvas RL5): una medicina letta dal documento. Prima: è una di quelle che prende? Poi: cosa cambia */
+  const mLetta = sotto?.k === 'letta' ? b.medicine.find((x) => x.k === sotto.id && x.letta) : undefined;
+  if (sotto?.k === 'letta' && mLetta?.letta) {
+    const m = mLetta as typeof mLetta & { letta: NonNullable<typeof mLetta.letta> };
+    const togli = () => b.medicine.filter((y) => y.k !== m.k);
+    const scelta = sotto.gia ?? m.letta.proposta ?? '';
+    const f = attive.find((x) => x.id === scelta);
+    const altre = attive.filter((x) => x.id !== m.letta!.proposta);
+    return cornice({ ico: '💊', tit: m.corpo.nome, sub: 'dal documento · da decidere', corpo: <>
+      <Sezione eti="Sul documento" g={{ col: 'var(--imaging)', ico: '✨' }}><p className="pv-citazione">«{m.letta.testo}»</p></Sezione>
+      <Lista nome="È una di quelle che prende?" val={scelta} scegli={(k) => setSotto({ k: 'letta', id: m.k, gia: k })}
+        gruppi={{ 'È una di quelle che prende?': { col: 'var(--terapia)', ico: '🔎', perche: 'stesso principio attivo o stesso nome, scritta in un altro modo' }, 'Le altre che prende': { col: 'var(--ink-2)', ico: '💊' } }}
+        opz={[...(m.letta.proposta ? attive.filter((x) => x.id === m.letta!.proposta).map((x) => ({ k: x.id, t: `Sì: ${x.nome}`, s: comeSiPrende(x, d.farmaci), ico: icoCura(x), gruppo: 'È una di quelle che prende?' })) : []),
+          ...altre.map((x) => ({ k: x.id, t: x.nome, s: comeSiPrende(x, d.farmaci), ico: icoCura(x), gruppo: m.letta!.proposta ? 'Le altre che prende' : 'È una di quelle che prende?' }))]} />
+      {f && <Lista nome="E cosa cambia?" gruppi={{ 'E cosa cambia?': { col: 'var(--visita)', ico: '❔', perche: m.letta.azione === 'continua' ? 'il documento dice che prosegue' : m.letta.azione === 'sospende' ? 'il documento dice di smetterla' : m.letta.azione === 'cambia' ? 'il documento parla di un cambio' : '' } }} val=""
+        scegli={(k) => {
+          if (k === 'uguale') { metti({ medicine: togli() }); setSotto(null); }
+          else if (k === 'smette') { metti({ medicine: togli(), smesse: [...b.smesse.filter((y) => y.farmaco_id !== f.id), { farmaco_id: f.id, data: giorno || oggi, motivo: '' }], deciso: b.deciso.includes('smesse') ? b.deciso : [...b.deciso, 'smesse'] }); setSotto(null); }
+          else { metti({ medicine: togli(), deciso: b.deciso.includes('cambi') ? b.deciso : [...b.deciso, 'cambi'] }); setSotto({ k: 'cambia', id: f.id }); }
+        }}
+        opz={[{ k: 'uguale', t: 'Continua uguale', s: 'niente da cambiare', ico: '▶️', gruppo: 'E cosa cambia?' }, { k: 'cambia', t: 'Cambia dose o orari', ico: '🔁', gruppo: 'E cosa cambia?' }, { k: 'smette', t: 'La smette', ico: '⏸', gruppo: 'E cosa cambia?' }]} />}
+      <Lista nome="Oppure" gruppi={{ Oppure: { col: 'var(--ink-3)', ico: '•' } }} val="" scegli={() => { metti({ medicine: b.medicine.map((y) => (y.k === m.k ? { ...y, letta: undefined, frase: `${y.corpo.nome} · da completare` } : y)) }); setSotto({ k: 'medicina', id: m.k }); }}
+        opz={[{ k: 'nuova', t: 'È una medicina nuova', s: 'la completi nel suo percorso', ico: '＋', gruppo: 'Oppure' }]} />
+      <p className="pv-nota">La proposta nasce dal principio attivo: decidi tu.</p></>, piede: <><button type="button" className="pv-avanti" onClick={() => setSotto(null)}>Decido dopo</button><div className="pv-sotto"><span>{torna}</span></div></> });
+  }
   if (sotto?.k === 'cambio') return cornice({ ico: '🔁', tit: 'Quale medicina cambia?', sub: 'fra quelle che prende', corpo: <Lista nome="Quale medicina" val="" scegli={(k) => setSotto({ k: 'cambia', id: k })}
     opz={attive.filter((f) => !b.cambi.some((x) => x.farmaco_id === f.id)).map((f) => ({ k: f.id, t: f.nome, s: comeSiPrende(f, d.farmaci), ico: icoCura(f) }))} />, piede: <div className="pv-sotto"><button type="button" onClick={() => setSotto(null)}>‹ torna alle cose decise</button></div> });
   if (sotto?.k === 'cambia') {
@@ -397,9 +422,17 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
     piede: fatto(b.sposta.every((x) => x.data), 'Scrivi la data nuova, o togli la spunta.') });
   }
   if (sotto?.k === 'diagnosi') return cornice({ ico: '🏷️', tit: 'Quali diagnosi ha detto?', sub: 'come le ha dette, anche più di una', corpo: <>
+    {/* 18/12/2026 (canvas RL6): dalla lettura, le diagnosi in tre gruppi */}
+    {richiesta.lettura && b.nominate.length > 0 && <Sezione eti="Già in scheda" g={{ col: 'var(--diagnosi)', ico: '🗂️', perche: 'il medico le nomina: confermate in questa visita' }}>
+      {b.nominate.map((id) => { const c = d.condizioni.find((x) => x.id === id); return c ? <Riga key={id} ico="🏷️" t={c.nome} s="✓ confermata in questa visita" az="non è la stessa" col="blu"
+        apri={() => metti({ nominate: b.nominate.filter((x) => x !== id), diagnosi: [...b.diagnosi, { k: nuovoK(), nome: c.nome, area: '', certezza: 'certo', decisoDa: '' }] })} /> : null; })}</Sezione>}
+    {b.diagnosi.some((x) => x.storia) && <Sezione eti="Storia passata" g={{ col: 'var(--ink-2)', ico: '📜', perche: 'scritte nell’anamnesi, non ancora in scheda' }}>
+      {b.diagnosi.filter((x) => x.storia).map((x) => <div key={x.k} className="pv-storia"><Riga ico="📜" t={x.nome} s="«in anamnesi»" apri={() => undefined} />
+        <div className="pv-storia-az"><button type="button" onClick={() => metti({ diagnosi: b.diagnosi.map((z) => (z.k === x.k ? { ...z, storia: false } : z)) })}>Mettila in scheda</button>
+          <button type="button" className="tenue" onClick={() => metti({ diagnosi: b.diagnosi.filter((z) => z.k !== x.k), testo: `${b.testo}${b.testo ? '\n' : ''}In anamnesi: ${x.nome}` })}>lascia solo nel racconto</button></div></div>)}</Sezione>}
     {d.condizioni.length > 0 && <Lista nome="Già nel quadro clinico" eti="Già nel quadro clinico · quelle di cui ha parlato" multi val={b.nominate} scegli={(k) => metti({ nominate: tog(b.nominate, k) })} opz={d.condizioni.map((c) => ({ k: c.id, t: c.nome, s: c.stato === 'risolto' ? (eTornata(c, giornoOrd, d.eventi) ? 'era risolta: è tornata' : 'poi è passata') : c.dal ? `dal ${c.dal.slice(0, 4)}` : 'in corso', ico: '🏷️' }))} />}
     <Aggiungi d={d} g="altro" ph="Una nuova, come l’ha detta" gia={[]} presi={[]} aggiungi={(nome) => metti({ diagnosi: [...b.diagnosi, { k: nuovoK(), nome, area: '', certezza: '', decisoDa: '' }] })} />
-    {b.diagnosi.map((x) => { const met = (y: Partial<typeof x>) => metti({ diagnosi: b.diagnosi.map((z) => (z.k === x.k ? { ...z, ...y } : z)) }); return <div key={x.k} className="pv-sez" style={{ gap: 10 }}>
+    {b.diagnosi.filter((x) => !x.storia).map((x) => { const met = (y: Partial<typeof x>) => metti({ diagnosi: b.diagnosi.map((z) => (z.k === x.k ? { ...z, ...y } : z)) }); return <div key={x.k} className="pv-sez" style={{ gap: 10 }}>
       <Testo eti="Diagnosi nuova" val={x.nome} metti={(v) => met({ nome: v })} />
       <Lista nome={`Come ha detto ${x.nome}`} eti={`${x.nome} · come l’ha detta`} chiude val={x.certezza || ''} scegli={(k) => met({ certezza: k === 'nonso' ? '' : k as 'certo' })} opz={[{ k: 'certo', t: 'L’ha detta come certa', ico: '✔️' }, { k: 'da_confermare', t: 'È un sospetto', s: '«da valutare»', ico: '❔' }, { k: 'da_escludere', t: 'È da escludere', s: 'si controlla che non ci sia', ico: '✖️' }, { k: 'nonso', t: 'Non lo so', ico: '🤷' }]} />
       {decisoDa(x.decisoDa, (k) => met({ decisoDa: k === 'x' ? '' : k }))}
@@ -501,13 +534,13 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
   const controlloT = c.k === 'fatto' ? 'già fatto dopo la visita' : c.k === 'fissata' ? (c.data ? `${giornoMese(c.data)}${c.ora ? ` alle ${c.ora}` : ''}` : 'manca il giorno') : c.k === 'esami' ? 'dopo gli esami' : c.k === 'passo' ? `dopo «${d.agenda.find((a) => a.id === c.passo)?.tit ?? '…'}»` : c.k === 'nonso' ? 'non si sa quando' : c.k ? `tra ${c.k === '1' ? 'un mese' : c.k === '12' ? 'un anno' : `${c.k} mesi`}` : 'manca quando';
   const controlloOk = !controlloIncompleto(c) && c.k !== 'nonso' && !(controlloGia && !sostituisce);
   if (passo === 'cose') return schermo('📋', 'Le cose decise', 'si completano una per volta', <>
-    {ha('medicine') && <Sezione eti="Medicine nuove">{b.medicine.map((m) => <Riga key={m.k} ico="💊" t={m.corpo.nome} s={m.frase} {...pronta(!m.incompleta)} apri={() => setSotto({ k: 'medicina', id: m.k })} />)}{agg(b.medicine.length ? 'un’altra medicina' : 'scrivi quale medicina', () => setSotto({ k: 'medicina', id: null }))}</Sezione>}
+    {ha('medicine') && <Sezione eti="Medicine nuove">{b.medicine.map((m) => <Riga key={m.k} ico="💊" t={m.corpo.nome} s={m.frase} {...(m.letta ? { az: 'da decidere ›', col: 'manca' as const } : pronta(!m.incompleta))} apri={() => setSotto(m.letta ? { k: 'letta', id: m.k } : { k: 'medicina', id: m.k })} />)}{agg(b.medicine.length ? 'un’altra medicina' : 'scrivi quale medicina', () => setSotto({ k: 'medicina', id: null }))}</Sezione>}
     {ha('cambi') && <Sezione eti="Medicine che cambiano">{b.cambi.map((m) => <Riga key={m.k} ico="🔁" t={m.nome} s={m.frase} {...pronta(true)} apri={() => setSotto({ k: 'cambia', id: m.farmaco_id })} />)}{b.cambi.length < attive.length && agg(b.cambi.length ? 'un’altra che cambia' : 'scegli quale cambia', () => setSotto({ k: 'cambio' }))}</Sezione>}
     {ha('smesse') && <Sezione eti="Medicine da smettere">{b.smesse.map((m) => <Riga key={m.farmaco_id} ico="⏸" t={d.farmaci.find((f) => f.id === m.farmaco_id)?.nome ?? ''} s={[m.data ? `dal ${giornoMese(m.data)}` : '', m.motivo].filter(Boolean).join(' · ')} {...pronta(true)} apri={() => setSotto({ k: 'smesse' })} />)}{agg(b.smesse.length ? 'un’altra' : 'scegli quali', () => setSotto({ k: 'smesse' }))}</Sezione>}
     {(Object.keys(GRUPPI) as Gruppo[]).filter((x) => x !== 'certificati' && x !== 'altro').filter((x) => ha(GRUPPI[x].dec)).map((x) => gruppo(x))}
     {ha('controllo') && <Sezione eti="Il controllo"><Riga ico="🔁" t={c.tit || nomeControllo(titolo)} s={controlloT} {...pronta(controlloOk)} apri={() => setSotto({ k: 'controllo' })} /></Sezione>}
     {ha('agenda') && <Sezione eti="Cose già in agenda">{[...b.annulla.map((x) => [x.id, x.motivo === 'deciso' ? 'si è deciso di non farla' : 'non serve più'] as const), ...b.sposta.map((x) => [x.id, x.data ? `${x.k === 'entro' ? 'entro il' : 'si sposta al'} ${giornoMese(x.data)}` : 'manca la data'] as const)].map(([id, s]) => <Riga key={id} ico="🗓️" t={d.agenda.find((a) => a.id === id)?.tit ?? ''} s={s} {...pronta(s !== 'manca la data')} apri={() => setSotto({ k: 'agenda' })} />)}{agg('scegli quali', () => setSotto({ k: 'agenda' }))}</Sezione>}
-    {ha('diagnosi') && <Sezione eti="Diagnosi">{[...b.nominate.map((id) => [id, d.condizioni.find((x) => x.id === id)?.nome ?? '', 'ne ha parlato'] as const), ...b.diagnosi.map((x) => [x.k, x.nome, x.certezza === 'certo' ? 'certa' : x.certezza === 'da_confermare' ? 'è un sospetto' : x.certezza === 'da_escludere' ? 'da escludere' : 'non si sa quanto è certa'] as const)].map(([k, t, s]) => <Riga key={k} ico="🏷️" t={t} s={s} {...pronta(true)} apri={() => setSotto({ k: 'diagnosi' })} />)}{agg('scegli o scrivi', () => setSotto({ k: 'diagnosi' }))}</Sezione>}
+    {ha('diagnosi') && <Sezione eti="Diagnosi">{[...b.nominate.map((id) => [id, d.condizioni.find((x) => x.id === id)?.nome ?? '', 'ne ha parlato'] as const), ...b.diagnosi.map((x) => [x.k, x.nome, x.storia ? 'storia passata · da decidere' : x.certezza === 'certo' ? 'certa' : x.certezza === 'da_confermare' ? 'è un sospetto' : x.certezza === 'da_escludere' ? 'da escludere' : 'non si sa quanto è certa'] as const)].map(([k, t, s]) => <Riga key={k} ico="🏷️" t={t} s={s} {...pronta(true)} apri={() => setSotto({ k: 'diagnosi' })} />)}{agg('scegli o scrivi', () => setSotto({ k: 'diagnosi' }))}</Sezione>}
     {(['certificati', 'altro'] as const).filter((x) => ha(GRUPPI[x].dec)).map((x) => gruppo(x))}
     <p className="pv-nota">Si può andare avanti anche con qualcosa da completare: resta segnato.</p></>);
   function gruppo(x: Gruppo) {

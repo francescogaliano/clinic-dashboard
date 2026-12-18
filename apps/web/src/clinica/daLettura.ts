@@ -9,7 +9,7 @@ import type { Letto } from '../lettura/letto';
 import type { Bozza, Decisione, DiagnosiNuova, Genere, MedNuova, Voce } from './racconto';
 
 /** Solo quello che serve dei dati della persona (senza dipendere dal caricamento) */
-type Dati = { medici: { id: string; nome: string }[]; condizioni: { id: string; nome: string }[]; farmaci: { id: string; nome: string; sospeso: unknown }[] };
+type Dati = { medici: { id: string; nome: string }[]; condizioni: { id: string; nome: string }[]; farmaci: { id: string; nome: string; principio?: string; sospeso: unknown }[] };
 
 export type DaLettura = { personaId: string; letto: Letto; file: File };
 
@@ -96,25 +96,34 @@ export function bozzaDaLettura(l: Letto, d: Dati): Partial<Bozza> {
   /* quello che ha detto: conclusione e indicazioni, con le parole del documento */
   const testo = [v.motivo && `Motivo: ${v.motivo}`, v.conclusione, ...(v.indicazioni ?? []).map((x) => `- ${x}`)].filter(Boolean).join('\n\n');
 
-  /* diagnosi: quelle già note e in scheda diventano «nominate», le altre nuove */
+  /* diagnosi: quelle già in scheda (stesso nome, o un nome che contiene l'altro) diventano «nominate», cioè confermate
+     in questa visita; quelle scritte come già note ma non in scheda sono «storia passata»; le altre nascono qui */
   const diagnosi: DiagnosiNuova[] = [], nominate: string[] = [];
+  const stessaDiagnosi = (a: string, b: string) => { const x = sempl(a), y = sempl(b); return x === y || (y.length > 4 && x.startsWith(y + ' ')) || (x.length > 4 && y.startsWith(x + ' ')); };
   for (const x of l.diagnosi.filter((y) => y.nome?.trim())) {
-    const nota = d.condizioni.find((c) => sempl(c.nome) === sempl(x.nome));
-    if (nota) { nominate.push(nota.id); continue; }
-    diagnosi.push({ k: k(), nome: x.nome.trim(), area: '', certezza: x.certezza === 'sospetta' ? 'da_confermare' : x.certezza === 'esclusa' ? 'da_escludere' : 'certo', decisoDa: '' });
+    const nota = d.condizioni.find((c) => stessaDiagnosi(x.nome, c.nome));
+    if (nota) { if (!nominate.includes(nota.id)) nominate.push(nota.id); continue; }
+    diagnosi.push({ k: k(), nome: x.nome.trim(), area: '', certezza: x.certezza === 'sospetta' ? 'da_confermare' : x.certezza === 'esclusa' ? 'da_escludere' : 'certo', decisoDa: '', ...(x.gia_nota ? { storia: true } : {}) });
   }
 
-  /* medicine: nuove (da completare nel loro percorso), cambi e sospensioni di quelle che prende */
+  /* medicine: ognuna resta «da decidere»: è una di quelle che prende (stesso principio attivo o stesso nome)? */
   const attive = d.farmaci.filter((f) => !f.sospeso);
-  const trova = (nome: string) => attive.find((f) => { const a = sempl(f.nome).split(' ')[0]!, b = sempl(nome).split(' ')[0]!; return a.length > 2 && a === b; });
+  const parola = (s: string) => sempl(s).split(' ')[0] ?? '';
+  const trova = (m: { nome: string; principio?: string }) => attive.find((f) => {
+    const pf = sempl(f.principio ?? ''), pm = sempl(m.principio ?? '');
+    if (pm && pf && pm === pf) return true;
+    if (pm && pm === sempl(f.nome)) return true;
+    return parola(f.nome).length > 2 && parola(f.nome) === parola(m.nome);
+  });
   const medicine: MedNuova[] = [], smesse: Bozza['smesse'] = [];
   for (const m of l.medicine.filter((y) => y.nome?.trim())) {
-    const gia = trova(m.nome);
-    if (m.azione === 'sospende' && gia) { smesse.push({ farmaco_id: gia.id, data: doc.data ?? '', motivo: '' }); continue; }
-    if (gia && (m.azione === 'continua' || m.azione === 'non_indicato')) continue;   // la prende già: niente da cambiare
-    const nota = [m.schema, m.al_bisogno ? 'al bisogno' : '', m.durata, m.forma, m.azione === 'cambia' ? `cambio${m.prima ? ` (prima: ${m.prima})` : ''}${gia ? '' : ': non trovata fra le medicine che prende'}` : ''].filter(Boolean).join(' · ');
-    const corpo = NuovoFarmaco.omit({ origine_id: true }).safeParse({ nome: m.nome.trim(), dose: m.dose ?? '', freq: m.al_bisogno ? 'al bisogno' : (m.schema ?? ''), nota, da_completare: ['quando'] });
-    if (corpo.success) medicine.push({ k: k(), corpo: corpo.data as MedNuova['corpo'], frase: `${m.nome}${m.dose ? ` ${m.dose}` : ''}${nota ? `, ${nota}` : ''} · da completare`, incompleta: true, bozza: undefined, decisoDa: '' });
+    const gia = trova(m);
+    const nota = [m.schema, m.al_bisogno ? 'al bisogno' : '', m.durata, m.forma].filter(Boolean).join(' · ');
+    const corpo = NuovoFarmaco.omit({ origine_id: true }).safeParse({ nome: m.nome.trim(), principio: m.principio ?? '', dose: m.dose ?? '', freq: m.al_bisogno ? 'al bisogno' : (m.schema ?? ''), nota, da_completare: ['quando'] });
+    if (!corpo.success) continue;
+    const testo = [m.nome, m.dose, m.schema, m.durata].filter(Boolean).join(' ');
+    medicine.push({ k: k(), corpo: corpo.data as MedNuova['corpo'], frase: gia ? `forse è ${gia.nome} · da decidere` : 'da decidere', incompleta: true, bozza: undefined, decisoDa: '',
+      letta: { testo, proposta: gia?.id ?? null, azione: m.azione ?? '' } });
   }
 
   /* le cose da fare, con tutti i dettagli nelle note */

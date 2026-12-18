@@ -181,3 +181,17 @@ describe('dalla lettura con AI di una ricetta alle cose da fare (doc 26)', () =>
     expect(campiDaRicetta(letto as never, 0).note).toContain('Sulla stessa ricetta anche: Visita generale');
   });
 });
+
+describe('medicine e diagnosi lette: si propone, non si decide (canvas RL5, RL6)', () => {
+  it('ASA si propone come la Cardioaspirin che prende (stesso principio attivo); la diagnosi in scheda è confermata, quella in anamnesi è storia passata', async () => {
+    const { bozzaDaLettura } = await import('../../web/src/clinica/daLettura');
+    const letto = { documento: { tipo: 'visita', data: '2026-02-09' }, da_fare: [], valori: [],
+      medicine: [{ nome: 'ASA', principio: 'acido acetilsalicilico', dose: '100 mg', schema: '1 cp a pranzo', azione: 'continua' }],
+      diagnosi: [{ nome: 'Ictus ischemico emisferico sottocorticale', certezza: 'certa' }, { nome: 'Peggioramento cognitivo', gia_nota: true }, { nome: 'Deficit mnestico', certezza: 'certa' }] };
+    const d = { medici: [], farmaci: [{ id: 'f1', nome: 'Cardioaspirin', principio: 'Acido acetilsalicilico', sospeso: null }], condizioni: [{ id: 'c1', nome: 'Ictus ischemico' }] };
+    const x = bozzaDaLettura(letto as never, d);
+    expect(x.medicine![0]!.letta).toMatchObject({ proposta: 'f1', azione: 'continua' });
+    expect(x.nominate).toEqual(['c1']);
+    expect(x.diagnosi!.map((y) => [y.nome, Boolean(y.storia)])).toEqual([['Peggioramento cognitivo', true], ['Deficit mnestico', false]]);
+  });
+});

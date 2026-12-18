@@ -25,9 +25,12 @@ export type Voce = { k: string; gruppo: Gruppo; tit: string; tipo: 'esame' | 'im
 export type Controllo = { tit: string; k: '' | '1' | '3' | '6' | '12' | 'fissata' | 'esami' | 'passo' | 'nonso' | 'fatto'; data: string; ora: string; passo: string; appunti: string; sostituisce: '' | 'si' | 'no'; decisoDa: string };
 type FarmacoNuovo = NonNullable<NonNullable<NuovaVisita['medicine']>['nuove']>[number]['farmaco'];
 type FaseNuova = NonNullable<NonNullable<NuovaVisita['medicine']>['cambi']>[number]['fase'];
-export type MedNuova = { k: string; corpo: FarmacoNuovo; frase: string; incompleta: boolean; bozza: unknown; decisoDa: string };
+/** `letta`: nata dalla lettura con AI (doc 26): prima di completarla si chiede se è una di quelle che prende già */
+export type Letta = { testo: string; proposta: string | null; azione: string };
+export type MedNuova = { k: string; corpo: FarmacoNuovo; frase: string; incompleta: boolean; bozza: unknown; decisoDa: string; letta?: Letta };
 export type MedCambio = { k: string; farmaco_id: string; nome: string; unita?: string; fase: FaseNuova; frase: string; decisoDa: string };
-export type DiagnosiNuova = { k: string; nome: string; area: string; certezza: '' | 'certo' | 'da_confermare' | 'da_escludere'; decisoDa: string };
+/** `storia`: dalla lettura con AI, scritta nell'anamnesi e non ancora in scheda: si chiede se metterla in scheda */
+export type DiagnosiNuova = { k: string; nome: string; area: string; certezza: '' | 'certo' | 'da_confermare' | 'da_escludere'; decisoDa: string; storia?: boolean };
 export type Risposta = { stato: 'aperta' | 'risposta' | 'chiusa'; testo: string };
 export const DECISIONI = ['medicine', 'cambi', 'smesse', 'esami', 'visite', 'controllo', 'interventi', 'terapie', 'agenda', 'diagnosi', 'certificati', 'altro', 'niente'] as const;
 export type Decisione = (typeof DECISIONI)[number];
