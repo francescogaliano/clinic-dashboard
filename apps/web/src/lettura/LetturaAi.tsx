@@ -120,7 +120,7 @@ function Percorso({ l, avvisi, secondi, valoriRegole }: { l: Letto; avvisi: Avvi
   return <>
     <p className="pl-avviso pl-confronto-via">Letto in {secondi} s · {l.valori.length} valori (le regole ne trovavano {valoriRegole}){avvisi.length ? ` · ${avvisi.length} controlli da guardare` : ''}</p>
 
-    <Gruppo ico="📄" titolo={TIPI_DOC[d.tipo ?? ''] ?? 'Documento'}>
+    <Gruppo ico={(TIPI_DOC[d.tipo ?? ''] ?? '📄 Documento').split(' ')[0]!} titolo={(TIPI_DOC[d.tipo ?? ''] ?? '📄 Documento').split(' ').slice(1).join(' ')}>
       <Campo k="Data" v={dataIt(d.data) || d.data} av="documento.data" />
       <Campo k="Dove" v={[d.struttura, d.disciplina].filter(Boolean).join(' · ')} />
       <Campo k="Chi firma" v={d.medico_firma} av="documento.medico_firma" />

@@ -133,3 +133,4 @@
 .pl-ai-etichetta{flex:none;font-size:11.5px;padding:2px 8px;border-radius:6px;border:1px solid var(--bordo);color:var(--t2)}
 .pl-ai-inizia{border-color:var(--esame);color:var(--esame)} .pl-ai-cambia{border-color:var(--cure);color:var(--cure)} .pl-ai-sospende{border-color:var(--rosso);color:var(--rosso)}
 .pl-ai-campo span small{display:block;margin-top:2px}
+.pl-ai-gtesta .pl-conta{background:var(--imaging);color:#1b1720}
