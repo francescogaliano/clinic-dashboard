@@ -21,7 +21,11 @@ export type EntroK = '' | '1' | '3' | '6' | '12' | 'data' | 'fissata' | 'ricetta
 export type Gruppo = 'esami' | 'visite' | 'interventi' | 'terapie' | 'certificati' | 'altro';
 /** Una cosa da fare decisa in visita. */
 export type Voce = { k: string; gruppo: Gruppo; tit: string; tipo: 'esame' | 'imaging' | 'visita' | 'terapia' | 'certificato' | 'altro'; genere: '' | 'intervento' | 'ricovero';
-  entroK: EntroK; data: string; ora: string; priorita: '' | Priorita; percorsoNome: string; note: string; decisoDa: string };
+  entroK: EntroK; data: string; ora: string; priorita: '' | Priorita; percorsoNome: string; note: string; decisoDa: string;
+  /** 18/12/2026 (canvas RL4): cosa si misura, come prepararsi e la frase del documento, se c'è */
+  parametri?: string[]; prep?: string; citazione?: string };
+/** Le note che vanno all'impegno: le proprie, poi cosa si misura e come prepararsi */
+export const notaDi = (v: Voce) => [v.note.trim(), v.parametri?.some((p) => p.trim()) ? `Da misurare: ${v.parametri.filter((p) => p.trim()).join(', ')}` : '', v.prep?.trim() ? `Preparazione: ${v.prep.trim()}` : ''].filter(Boolean).join('\n').slice(0, 2000);
 export type Controllo = { tit: string; k: '' | '1' | '3' | '6' | '12' | 'fissata' | 'esami' | 'passo' | 'nonso' | 'fatto'; data: string; ora: string; passo: string; appunti: string; sostituisce: '' | 'si' | 'no'; decisoDa: string };
 type FarmacoNuovo = NonNullable<NonNullable<NuovaVisita['medicine']>['nuove']>[number]['farmaco'];
 type FaseNuova = NonNullable<NonNullable<NuovaVisita['medicine']>['cambi']>[number]['fase'];
@@ -237,7 +241,7 @@ export function corpoVisita(chiave: string, b: Bozza, x: Contesto, g: Aggancio, 
       const primaDelControllo = !fatto && ha('controllo') && b.controllo.k !== 'fatto' && gruppo === 'esami' && (v.entroK === 'controllo' || b.controllo.k === 'esami');
       const ric = gruppoRicetta(v) ? chiaveRicetta : '';
       daFare.push({ k: v.k, gia_fatto: fatto, impegno: {
-        tit: v.tit.trim(), tipo: v.tipo, genere: v.genere, ...entroDi(v, giornoDa), ora: v.entroK === 'fissata' ? v.ora : '', priorita: v.entroK === 'ricetta' ? v.priorita : '', note: v.note.trim(),
+        tit: v.tit.trim(), tipo: v.tipo, genere: v.genere, ...entroDi(v, giornoDa), ora: v.entroK === 'fissata' ? v.ora : '', priorita: v.entroK === 'ricetta' ? v.priorita : '', note: notaDi(v),
         aree: v.percorsoNome ? [] : e.aree, percorso_nome: v.percorsoNome.trim(), deciso_da: v.decisoDa || null, ricetta_gruppo: ric,
         per_id: primaDelControllo ? 'n:controllo' : null, da_completare: !fatto && (voceIncompleta(v) || v.entroK === 'nonso') ? ['quando'] : [],
       } });

@@ -18,7 +18,7 @@ import { PercorsoMedicina } from './PercorsoMedicina';
 import { chiedi } from './Conferma';
 import { usePasso } from './ritorno';
 import { nomeDi, percorsi } from './Percorsi';
-import { Barra, Cerca, Frase, Lista, Linea, Riga, ScegliMese, Sezione, Testata, type Fermata, type Opz } from './PezziVisita';
+import { Barra, Cerca, Frase, Lista, Linea, Riga, ScegliMese, Sezione, TestaGruppo, Testata, type Fermata, type Opz } from './PezziVisita';
 import { percorsoPer, vociCose, tipoEsame } from './cose';
 import { cerca, giaVisto, type Prestazione } from './prestazioni';
 import { comeSiPrende, icoCura } from './scorte';
@@ -28,8 +28,9 @@ import { aggancio, bozzaVuota, candidatiAgenda, controlloIncompleto, corpoVisita
 /** Le richieste che apre questo percorso. «racconta:ID» = un passo dopo quella fermata, fatto o da fare. */
 export const RACCONTO = /^(visita|sentito|visita-fatta-da:.+|racconta(:.+)?|fatta-[a-z_]+(:.+)?)$/;
 
-type Sotto = null | { k: 'parte' | 'nasce' | 'chiude' | 'contatti' | 'controllo' | 'smesse' | 'agenda' | 'diagnosi' | 'mednuova' | 'cambio' | 'uscita' } | { k: 'medicina'; id: string | null } | { k: 'cambia'; id: string } | { k: 'gruppo'; g: Gruppo } | { k: 'letta'; id: string; gia?: string };
-type FileDi = { k: string; f: File; tipo: TipoDocumento };
+type Sotto = null | { k: 'parte' | 'nasce' | 'chiude' | 'contatti' | 'controllo' | 'smesse' | 'agenda' | 'diagnosi' | 'mednuova' | 'cambio' | 'uscita' } | { k: 'medicina'; id: string | null } | { k: 'cambia'; id: string } | { k: 'gruppo'; g: Gruppo } | { k: 'letta'; id: string; gia?: string } | { k: 'voce'; id: string };
+/** `dati`: titolo, data, chi l'ha emesso e note del documento (canvas RL2), mandati col file */
+type FileDi = { k: string; f: File; tipo: TipoDocumento; dati?: { etichetta: string; data_doc: string; emesso_da: string; note: string } };
 
 const nuovoK = () => Math.random().toString(36).slice(2, 10);
 const tog = <T,>(a: T[], x: T) => (a.includes(x) ? a.filter((y) => y !== x) : [...a, x]);
@@ -61,7 +62,7 @@ const quandoVoce = (v: Voce) => v.entroK === 'fissata' ? (v.data ? `${giornoMese
   : v.entroK === 'controllo' ? 'prima del controllo' : v.entroK === 'fatto' ? 'già fatto dopo la visita' : v.entroK === 'nonso' ? 'non si sa quando' : v.entroK ? `entro ${v.entroK === '1' ? 'un mese' : v.entroK === '12' ? 'un anno' : `${v.entroK} mesi`}` : 'manca entro quando';
 
 /** Carica un file della visita: nome e tipo nell'intestazione, mai nell'indirizzo. */
-async function caricaFile(evento: string, x: FileDi) { await inviaFile(`/api/eventi/${evento}/allegati`, { nome: x.f.name, tipo_doc: x.tipo }, x.f); }
+async function caricaFile(evento: string, x: FileDi) { await inviaFile(`/api/eventi/${evento}/allegati`, { nome: x.f.name, tipo_doc: x.tipo, ...(x.dati ? Object.fromEntries(Object.entries(x.dati).filter(([, v]) => v.trim())) : {}) }, x.f); }
 
 export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscita, cambia: senzaRitorno, passaA, apriDopo, nomeIo = '' }: Props) {
   const oggi = oggiIso();
@@ -82,7 +83,8 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
   const [passo, setPasso] = useState<PassoK>(!imp ? 'cosa' : imp.medico_id ? 'detto' : 'chi');
   const [visti, setVisti] = useState<ReadonlySet<PassoK>>(new Set());
   const [sotto, setSotto] = useState<Sotto>(null);
-  const [file, setFile] = useState<FileDi[]>(() => (richiesta.lettura ? [{ k: 'letto', f: richiesta.lettura.file, tipo: richiesta.lettura.letto.documento.tipo === 'dimissione' ? 'lettera_dimissione' : 'referto' }] : []));
+  const [file, setFile] = useState<FileDi[]>(() => { const l = richiesta.lettura?.letto; return l ? [{ k: 'letto', f: richiesta.lettura!.file, tipo: l.documento.tipo === 'dimissione' ? 'lettera_dimissione' : 'referto',
+    dati: { etichetta: titoloDi({ ...bozzaVuota(), ...bozzaDaLettura(l, d) }).slice(0, 200), data_doc: l.documento.data ?? '', emesso_da: (l.documento.medico_firma || l.documento.struttura || '').slice(0, 200), note: '' } }] : []; });
   const [errore, setErrore] = useState('');
   const [tutteDiag, setTutteDiag] = useState(false);
   const [invio, setInvio] = useState(false);
@@ -383,10 +385,14 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
     const blocchi = [...(unite.length ? [unite] : []), ...voci.filter((v) => !unite.includes(v)).map((v) => [v])];
     return cornice({ ico: G.ico, tit: G.tit, sub: `${sotto.g === 'visite' || sotto.g === 'terapie' || sotto.g === 'altro' ? 'chieste' : 'chiesti'} in questa visita${voci.length ? ` · ${voci.length}` : ''}`, corpo: <>
       <Aggiungi d={d} g={sotto.g} ph={G.ph} gia={gia} presi={voci.map((v) => v.tit)} aggiungi={(tit, tipo) => metti({ voci: [...b.voci, nuovaVoce(sotto.g, tit, tipo)] })} />
-      {voci.length > 0 && <Lista nome="Scelti" eti="Scelti · tocca per togliere" multi val={voci.map((v) => v.k)} scegli={(k) => metti({ voci: b.voci.filter((v) => v.k !== k), perConto: b.perConto.filter((y) => y !== k) })} opz={voci.map((v) => ({ k: v.k, t: v.tit, ico: G.ico }))} />}
-      {sotto.g === 'esami' && voci.length > 1 && <Lista nome="Insieme o separati" eti="Insieme o separati?" chiude val={b.stessaRicetta} scegli={(k) => metti({ stessaRicetta: k as 'insieme' })} opz={[{ k: 'insieme', t: 'Tutti insieme', s: 'stessa ricetta, stessa scadenza', ico: '📋' }, ...(voci.length > 2 ? [{ k: 'alcune', t: 'Qualcuno per conto suo', s: 'gli altri restano insieme', ico: '✂️' }] : []), { k: 'separate', t: 'Tutti separati', s: 'ognuno con la sua scadenza', ico: '↔️' }]} />}
+      {voci.length > 0 && <Lista nome={`${G.tit} chiesti`} val="" scegli={(k) => setSotto({ k: 'voce', id: k })}
+        gruppi={{ [`${G.tit} · ${voci.length}`]: { col: sotto.g === 'esami' ? 'var(--esame)' : sotto.g === 'visite' ? 'var(--visita)' : 'var(--ink-2)', ico: G.ico, perche: 'tocca per vedere o cambiare i dettagli di ognuno' } }}
+        opz={voci.map((v) => ({ k: v.k, t: v.tit, ico: v.tipo === 'imaging' ? '🩻' : G.ico, gruppo: `${G.tit} · ${voci.length}`,
+          s: [v.parametri?.length ? v.parametri.join(', ') : '', v.prep, voci.length > 1 && blocchi.length > 1 || voci.length === 1 ? quandoVoce(v) : ''].filter(Boolean).join(' · ') || undefined }))} />}
+      {sotto.g === 'esami' && voci.length > 1 && <Lista nome="Insieme o separati" gruppi={{ 'Si fanno insieme?': { col: 'var(--visita)', ico: '📋', perche: 'una ricetta e una scadenza per tutti, o una per ognuno' } }} chiude val={b.stessaRicetta} scegli={(k) => metti({ stessaRicetta: k as 'insieme' })} opz={[{ k: 'insieme', t: 'Tutti insieme', s: 'stessa ricetta, stessa scadenza', ico: '📋', gruppo: 'Si fanno insieme?' }, ...(voci.length > 2 ? [{ k: 'alcune', t: 'Qualcuno per conto suo', s: 'gli altri restano insieme', ico: '✂️', gruppo: 'Si fanno insieme?' }] : []), { k: 'separate', t: 'Tutti separati', s: 'ognuno con la sua scadenza', ico: '↔️', gruppo: 'Si fanno insieme?' }]} />}
       {sotto.g === 'esami' && b.stessaRicetta === 'alcune' && voci.length > 2 && <Lista nome="Per conto suo" eti="Quali per conto loro" multi val={b.perConto} scegli={(k) => metti({ perConto: tog(b.perConto, k) })} opz={voci.map((v) => ({ k: v.k, t: v.tit, ico: '🧪' }))} />}
-      {blocchi.map((bl) => { const v = bl[0]!, nomi = elenco(bl.map((x) => x.tit)); return <div key={v.k} className="pv-sez" style={{ gap: 10 }}>
+      {blocchi.map((bl) => { const v = bl[0]!, nomi = elenco(bl.map((x) => x.tit)); return <div key={v.k} className="pv-sez pv-gruppo" style={{ gap: 10 }}>
+        <TestaGruppo t={bl.length > 1 ? `Uguale per tutti e ${bl.length}` : v.tit} g={bl.length > 1 ? { col: 'var(--terapia)', ico: '🗓️', perche: 'scadenza, ricetta e note valgono per tutti' } : { col: sotto.g === 'esami' ? 'var(--esame)' : 'var(--visita)', ico: G.ico, perche: 'solo per questo' }} />
         {entro(bl.map((x) => x.k), v, `Entro quando · ${nomi}`)}
         {sotto.g === 'interventi' && <Lista nome="Che cosa è" chiude val={v.genere} scegli={(k) => voce(v.k, { genere: k as 'intervento' })} opz={[{ k: 'intervento', t: 'Un intervento', ico: '🔧' }, { k: 'ricovero', t: 'Un ricovero', ico: '🏥' }]} />}
         {sotto.g === 'visite' && <><Lista nome="In quale percorso" eti={`In quale percorso · ${nomi}`} val={v.percorsoNome ? 'nuovo' : 'stesso'} scegli={(k) => voce(v.k, { percorsoNome: k === 'nuovo' ? v.percorsoNome || v.tit.replace(/^visita\s+/i, '').replace(/^./, (c) => c.toUpperCase()) : '' })}
@@ -394,7 +400,27 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
           {v.percorsoNome && <Testo eti="Il nome del percorso nuovo" val={v.percorsoNome} metti={(x) => voce(v.k, { percorsoNome: x || ' ' })} />}</>}
         <Testo eti={`Da ricordare · ${nomi} · se vuoi`} val={v.note} metti={(x) => setB((w) => ({ ...w, voci: w.voci.map((y) => (bl.some((z) => z.k === y.k) ? { ...y, note: x } : y)) }))} ph="per esempio: a digiuno, portare l’eco" />
         {decisoDa(v.decisoDa, (k) => bl.forEach((y) => voce(y.k, { decisoDa: k === 'x' ? '' : k })))}</div>; })}
+      {unite.length > 1 && <p className="pv-nota">Cosa si misura, la preparazione e la frase del documento restano di ogni esame anche quando si fanno insieme: tocca l’esame per vederli.</p>}
     </>, piede: fatto() });
+  }
+  /* 18/12/2026 (canvas RL4): una cosa decisa, a gruppi: cosa si misura, quando, come prepararsi, la frase del documento */
+  const vSel = sotto?.k === 'voce' ? b.voci.find((x) => x.k === sotto.id) : undefined;
+  if (sotto?.k === 'voce' && vSel) {
+    const v = vSel, G = GRUPPI[v.gruppo];
+    const met = (x: Partial<Voce>) => voce(v.k, x);
+    const insieme = v.gruppo === 'esami' && b.voci.filter((y) => y.gruppo === 'esami').length > 1 && (b.stessaRicetta === 'insieme' || (b.stessaRicetta === 'alcune' && !b.perConto.includes(v.k)));
+    return cornice({ ico: v.tipo === 'imaging' ? '🩻' : G.ico, tit: v.tit || G.uno, sub: `uno ${v.gruppo === 'visite' ? 'delle visite' : 'degli esami'} di questa visita`, corpo: <>
+      <Frase t={[v.tit, v.prep, quandoVoce(v)].filter(Boolean).join(', ')} />
+      <Testo eti="Come si chiama" val={v.tit} metti={(x) => met({ tit: x })} />
+      {(v.tipo === 'esame' || (v.parametri?.length ?? 0) > 0) && <div className="pv-gruppo"><TestaGruppo t="Cosa si misura" g={{ col: 'var(--esame)', ico: '🔬', perche: 'uno per riga: togli o aggiungi' }} />
+        <Righe eti="I parametri" val={v.parametri ?? []} metti={(x) => met({ parametri: x })} ph="per esempio: TSH" /></div>}
+      {insieme ? <Sezione eti="Quando" g={{ col: 'var(--terapia)', ico: '🗓️', perche: 'insieme agli altri esami: si cambia nella pagina degli esami' }}><Riga ico="🗓️" t={quandoVoce(v)} apri={() => setSotto({ k: 'gruppo', g: v.gruppo })} az="cambia" col="blu" /></Sezione>
+        : <div className="pv-gruppo"><TestaGruppo t="Quando" g={{ col: 'var(--terapia)', ico: '🗓️' }} />{entro([v.k], v, 'Entro quando')}</div>}
+      <Sezione eti="Come prepararsi" g={{ col: 'var(--visita)', ico: '🎒' }}><div className="pv-dentro"><Testo eti="Preparazione · se c’è" val={v.prep ?? ''} metti={(x) => met({ prep: x })} ph="per esempio: a digiuno dalla sera prima" /></div></Sezione>
+      <Testo eti="Da ricordare · se vuoi" val={v.note} metti={(x) => met({ note: x })} />
+      {v.citazione && <Sezione eti="Dal documento" g={{ col: 'var(--imaging)', ico: '✨', perche: 'le parole del medico, per controllare' }}><p className="pv-citazione">«{v.citazione}»</p></Sezione>}
+    </>, piede: <><button type="button" className="pv-avanti" onClick={() => setSotto({ k: 'gruppo', g: v.gruppo })}>Fatto</button>
+      <div className="pv-sotto"><button type="button" onClick={() => { metti({ voci: b.voci.filter((y) => y.k !== v.k), perConto: b.perConto.filter((y) => y !== v.k) }); setSotto({ k: 'gruppo', g: v.gruppo }); }}>Togli questo</button><span>torna a {G.tit.toLowerCase()}</span></div></> });
   }
   if (sotto?.k === 'controllo') {
     const c = b.controllo, met = (x: Partial<Controllo>) => metti({ controllo: { ...c, ...x } });
@@ -589,15 +615,37 @@ export function Righe({ eti, val, metti, ph }: { eti: string; val: string[]; met
   const v = [...val, ''];
   return <div className="pv-sez" style={{ gap: 8 }}><p className="pv-eti" style={{ marginBottom: 0 }}>{eti}</p>{v.map((t, i) => <input key={i} className="pv-cerca" value={t} placeholder={i ? 'un’altra' : ph} aria-label={`${eti} ${i + 1}`} onChange={(e) => metti(v.map((x, j) => (j === i ? e.target.value : x)).filter((x, j) => x || j < v.length - 1 && j !== i))} />)}</div>;
 }
+/** Un documento della visita, tutto modificabile prima di salvare (canvas RL2): anteprima, file, tipo, titolo, data, chi, note. */
+function FoglioDoc({ x, cambia, togli, chiudi }: { x: FileDi; cambia: (y: FileDi) => void; togli: () => void; chiudi: () => void }) {
+  const sost = useRef<HTMLInputElement>(null);
+  const url = useMemo(() => URL.createObjectURL(x.f), [x.f]);
+  useEffect(() => () => URL.revokeObjectURL(url), [url]);
+  const dati = x.dati ?? { etichetta: '', data_doc: '', emesso_da: '', note: '' };
+  const met = (y: Partial<typeof dati>) => cambia({ ...x, dati: { ...dati, ...y } });
+  return <div className="pv-sez pv-doc" style={{ gap: 10 }}>
+    <input ref={sost} type="file" hidden accept=".pdf,.doc,.docx,image/*" aria-label="Il file nuovo" onChange={(e) => { const f = e.target.files?.[0]; if (f) cambia({ ...x, f }); e.target.value = ''; }} />
+    <div className="pv-doc-anteprima">{x.f.type.startsWith('image/') ? <img src={url} alt={`Anteprima di ${x.f.name}`} /> : <span>📄 {x.f.name}</span>}
+      <p><a href={url} target="_blank" rel="noreferrer">👁 Apri a tutto schermo</a><button type="button" onClick={() => sost.current?.click()}>⇄ Sostituisci il file</button></p></div>
+    <Lista nome="Che documento è" gruppi={{ 'Cos’è': { col: 'var(--visita)', ico: '📄' } }} chiude val={x.tipo} scegli={(k) => cambia({ ...x, tipo: k as TipoDocumento })} opz={DOC_OPZ.map(([k, t, ico]) => ({ k, t, ico, gruppo: 'Cos’è' }))} />
+    <Testo eti="Titolo" val={dati.etichetta} metti={(v) => met({ etichetta: v })} ph="per esempio: Visita neurologica" />
+    <Testo eti="Del" tipo="date" val={dati.data_doc} metti={(v) => met({ data_doc: v })} />
+    <Testo eti="Chi l’ha firmato o emesso" val={dati.emesso_da} metti={(v) => met({ emesso_da: v })} ph="il medico o la struttura" />
+    <Testo lungo eti="Note · se vuoi" val={dati.note} metti={(v) => met({ note: v })} />
+    <button type="button" className="pv-avanti" onClick={chiudi}>Fatto, torna ai documenti</button>
+    <div className="pv-sotto"><button type="button" onClick={togli}>Togli questo documento</button><span>il percorso resta dov’era</span></div>
+  </div>;
+}
+
 /** I documenti della visita, ognuno con il suo tipo (PV16). Si caricano dopo aver salvato. */
 function Documenti({ file, setFile, referto, metti }: { file: FileDi[]; setFile: (f: FileDi[]) => void; referto: Bozza['referto']; metti: (r: Bozza['referto']) => void }) {
   const scegli = useRef<HTMLInputElement>(null);
   const [cambio, setCambio] = useState('');
   return <div className="pv-sez" style={{ gap: 10 }}>
     <input ref={scegli} type="file" multiple hidden accept=".pdf,.doc,.docx,image/*" aria-label="Scegli i documenti" onChange={(e) => { const nuovi = [...(e.target.files ?? [])].map((f, i) => ({ k: nuovoK(), f, tipo: (file.length + i === 0 ? 'referto' : 'altro') as TipoDocumento })); if (nuovi.length) { setFile([...file, ...nuovi]); metti(''); } e.target.value = ''; }} />
-    <Sezione eti="I documenti di questa visita">
-      {file.map((x) => <Riga key={x.k} ico={DOC_OPZ.find((o) => o[0] === x.tipo)?.[2] ?? '📄'} t={DOC_OPZ.find((o) => o[0] === x.tipo)?.[1] ?? 'Documento'} s={x.f.name} az="cambia" apri={() => setCambio(cambio === x.k ? '' : x.k)} />)}
-      <button type="button" className="pv-r piana pv-agg" onClick={() => scegli.current?.click()}><span className="pv-ico nuda" aria-hidden="true">＋</span><span className="pv-t"><b>{file.length ? 'Un altro documento' : 'Foto o file'}</b>{!file.length && <small>il referto, la ricetta, una lettera</small>}</span></button></Sezione>
-    {file.filter((x) => x.k === cambio).map((x) => <Lista key={x.k} nome="Che documento è" eti={`${x.f.name} · che documento è`} val={x.tipo} scegli={(k) => { setFile(k === 'togli' ? file.filter((y) => y !== x) : file.map((y) => (y === x ? { ...y, tipo: k as TipoDocumento } : y))); setCambio(''); }} opz={[...DOC_OPZ.map(([k, t, ico]) => ({ k, t, ico })), { k: 'togli', t: 'Toglilo', ico: '🗑️' }]} />)}
+    {/* 18/12/2026 (canvas RL2): «cambia» apre il documento intero, qui dentro: il percorso resta dov'è */}
+    {file.filter((x) => x.k === cambio).map((x) => <FoglioDoc key={x.k} x={x} cambia={(y) => setFile(file.map((z) => (z === x ? y : z)))} togli={() => { setFile(file.filter((z) => z !== x)); setCambio(''); }} chiudi={() => setCambio('')} />)}
+    {!cambio && <Sezione eti="I documenti di questa visita">
+      {file.map((x) => <Riga key={x.k} ico={DOC_OPZ.find((o) => o[0] === x.tipo)?.[2] ?? '📄'} t={x.dati?.etichetta || (DOC_OPZ.find((o) => o[0] === x.tipo)?.[1] ?? 'Documento')} s={[DOC_OPZ.find((o) => o[0] === x.tipo)?.[1], x.dati?.data_doc && corto(x.dati.data_doc), x.f.name].filter(Boolean).join(' · ')} az="cambia" apri={() => setCambio(x.k)} />)}
+      <button type="button" className="pv-r piana pv-agg" onClick={() => scegli.current?.click()}><span className="pv-ico nuda" aria-hidden="true">＋</span><span className="pv-t"><b>{file.length ? 'Un altro documento' : 'Foto o file'}</b>{!file.length && <small>il referto, la ricetta, una lettera</small>}</span></button></Sezione>}
     {!file.length && <Lista nome="Il referto" val={referto} scegli={(k) => metti(referto === k ? '' : k as 'dopo')} opz={[{ k: 'dopo', t: 'Il referto me lo danno dopo', s: 'resta un promemoria', ico: '⏳' }, { k: 'niente', t: 'Non c’è un referto', ico: '➖' }]} />}</div>;
 }

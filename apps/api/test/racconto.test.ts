@@ -148,13 +148,15 @@ describe('dalla lettura con AI al racconto già compilato (doc 26, tappa 2)', ()
       valori: [] };
     const d = { medici: [], condizioni: [], farmaci: [] } as never;
     const x = bozzaDaLettura(letto as never, d);
-    expect(x.voci![0]!.note).toContain('Parametri: emocromo, creatinina, TSH');
+    expect(x.voci![0]!.parametri).toEqual(['emocromo', 'creatinina', 'TSH']);
+    expect(x.voci![0]!.prep).toBe('a digiuno');
     expect(x.voci!.map((v) => [v.gruppo, v.entroK, v.data])).toEqual([['esami', 'data', '2027-03-10'], ['visite', 'data', '2027-06-10']]);
     expect(x.mediciNuovi![0]!.nome).toBe('Luisa Neri');
     expect(x.deciso).toEqual(expect.arrayContaining(['medicine', 'esami', 'visite', 'diagnosi']));
     const z = { ...b(), ...x };
     const corpo = corpoVisita('chiave-di-prova-0002', z, ctx(), aggancio(z, ctx()), EXTRA, new Set(passiDi(z)), 1);
     expect(NuovaVisita.safeParse(corpo).success).toBe(true);
+    expect(NuovaVisita.parse(corpo).da_fare[0]!.impegno.note).toContain('Da misurare: emocromo, creatinina, TSH');
   });
 });
 

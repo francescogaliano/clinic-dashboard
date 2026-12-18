@@ -130,9 +130,10 @@ export function bozzaDaLettura(l: Letto, d: Dati): Partial<Bozza> {
   const voci: Voce[] = l.da_fare.filter((x) => x.cosa?.trim()).map((x) => {
     const esame = ['esami_sangue', 'esami_urine', 'altro_esame'].includes(x.tipo);
     const gruppo: Voce['gruppo'] = esame || x.tipo === 'imaging' ? 'esami' : x.tipo === 'visita' || x.tipo === 'controllo' ? 'visite' : x.tipo === 'procedura' ? 'interventi' : 'altro';
-    const note = [(x.parametri ?? []).length ? `Parametri: ${x.parametri!.join(', ')}` : '', x.quando_testo ? `Scritto: «${x.quando_testo}»` : '', x.preparazione, x.note].filter(Boolean).join('\n');
+    const note = [x.note, x.quando_testo && !x.entro ? `Scritto: «${x.quando_testo}»` : ''].filter(Boolean).join('\n');
     return { k: k(), gruppo, tit: x.cosa.trim().slice(0, 120), tipo: x.tipo === 'imaging' ? 'imaging' : esame ? 'esame' : gruppo === 'visite' ? 'visita' : 'altro', genere: x.tipo === 'procedura' ? 'intervento' : '',
-      entroK: x.entro ? 'data' : x.quando_testo ? 'nonso' : '', data: x.entro ?? '', ora: '', priorita: '', percorsoNome: '', note: note.slice(0, 2000), decisoDa: '' };
+      entroK: x.entro ? 'data' : x.quando_testo ? 'nonso' : '', data: x.entro ?? '', ora: '', priorita: '', percorsoNome: '', note: note.slice(0, 2000), decisoDa: '',
+      parametri: (x.parametri ?? []).map((p) => p.trim()).filter(Boolean), prep: x.preparazione ?? '', citazione: x.frase ?? (x.quando_testo ? `${x.cosa} ${x.quando_testo}` : '') };
   });
 
   const deciso: Decisione[] = [

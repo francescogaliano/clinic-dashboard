@@ -3340,3 +3340,7 @@ button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align
 .sc-collega{flex:none; min-height:44px; padding:0 8px; color:var(--visita); font-size:13px}
 .pv-citazione{margin:10px 14px 12px; font-size:14px; font-style:italic; color:var(--ink-2)}
 .pv-storia-az{display:flex; gap:16px; padding:0 14px 10px 58px; font-size:13.5px} .pv-storia-az button{color:var(--visita); min-height:36px} .pv-storia-az .tenue{color:var(--ink-3)}
+.pv-doc-anteprima{border-radius:16px; overflow:hidden; border:1px solid var(--line, #333A38); background:var(--panel)}
+.pv-doc-anteprima img{display:block; width:100%; max-height:220px; object-fit:cover; object-position:top}
+.pv-doc-anteprima>span{display:block; padding:28px 14px; text-align:center; color:var(--ink-3); font-size:13px}
+.pv-doc-anteprima p{display:flex; justify-content:space-between; margin:0; padding:6px 14px} .pv-doc-anteprima a,.pv-doc-anteprima button{color:var(--visita); font-size:13.5px; min-height:40px; display:flex; align-items:center}

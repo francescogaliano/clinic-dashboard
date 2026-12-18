@@ -52,6 +52,7 @@ da_fare: OGNI esame, visita, controllo, terapia o procedura prescritta o consigl
 - entro: la data AAAA-MM-GG SOLO se scritta, oppure se si ricava dal tempo scritto e dalla data del documento («tra 3 mesi»)
 - preparazione: digiuno, sospensioni, cosa portare, come scritto
 - note: ogni altro dettaglio utile scritto (dove farlo, con impegnativa, urgente, «portare in visione»)
+- frase: la frase del documento da cui viene questa voce, parola per parola
 
 valori: SOLO risultati misurati (analisi, pressione, peso, saturazione…), una riga per risultato stampato; nome come stampato in «stampa»,
 numero in «valore» (punto decimale) oppure testo in «testo» («Negativo», «<0,5»); unità come stampata; intervallo in min/max.
@@ -79,7 +80,7 @@ export const STRUMENTO_QUADRO = {
       medicine: elenco({ nome: testo, principio: testo, dose: testo, forma: testo, schema: testo, momenti: { type: 'array', items: testo }, al_bisogno: { type: 'boolean' },
         durata: testo, azione: testo, prima: testo }, ['nome']),
       da_fare: elenco({ tipo: testo, cosa: testo, parametri: { type: 'array', items: testo }, disciplina: testo, quando_testo: testo,
-        entro: { type: ['string', 'null'] }, preparazione: testo, note: testo }, ['tipo', 'cosa']),
+        entro: { type: ['string', 'null'] }, preparazione: testo, note: testo, frase: testo }, ['tipo', 'cosa']),
       valori: elenco({ stampa: testo, valore: { type: ['number', 'null'] }, testo, um: testo, min: { type: ['number', 'null'] }, max: { type: ['number', 'null'] } }, ['stampa']),
       ricetta: { type: 'object', properties: { nre: testo, priorita: testo, esenzione: testo, quesito: testo,
         prestazioni: elenco({ codice: testo, descrizione: testo }) } },
@@ -94,7 +95,7 @@ export type LettoQuadro = {
   visita?: { motivo?: string; storia?: string; esame_obiettivo?: string; conclusione?: string; indicazioni?: string[] };
   diagnosi: { nome: string; certezza?: string; gia_nota?: boolean }[];
   medicine: { nome: string; principio?: string; dose?: string; forma?: string; schema?: string; momenti?: string[]; al_bisogno?: boolean; durata?: string; azione?: string; prima?: string }[];
-  da_fare: { tipo: string; cosa: string; parametri?: string[]; disciplina?: string; quando_testo?: string; entro?: string | null; preparazione?: string; note?: string }[];
+  da_fare: { tipo: string; cosa: string; parametri?: string[]; disciplina?: string; quando_testo?: string; entro?: string | null; preparazione?: string; note?: string; frase?: string }[];
   valori: { stampa: string; valore?: number | null; testo?: string; um?: string; min?: number | null; max?: number | null }[];
   ricetta?: { nre?: string; priorita?: string; esenzione?: string; quesito?: string; prestazioni?: { codice?: string; descrizione?: string }[] };
   rettifica?: boolean;
