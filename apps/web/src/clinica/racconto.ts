@@ -16,12 +16,13 @@ export const NOME_GENERE: Record<Exclude<Genere, ''>, string> = {
   visita: 'Visita', sentito: 'Sentito il medico', pronto_soccorso: 'Pronto soccorso', ricovero: 'Ricovero', intervento: 'Intervento', fisioterapia: 'Fisioterapia',
   vaccino: 'Vaccino', certificato: 'Certificato', altro: '',
 };
-export type EntroK = '' | '1' | '3' | '6' | '12' | 'data' | 'fissata' | 'ricetta' | 'controllo' | 'nonso';
+/** «fatto»: scrivendo una visita di tempo fa, è già stato fatto dopo di lei */
+export type EntroK = '' | '1' | '3' | '6' | '12' | 'data' | 'fissata' | 'ricetta' | 'controllo' | 'nonso' | 'fatto';
 export type Gruppo = 'esami' | 'visite' | 'interventi' | 'terapie' | 'certificati' | 'altro';
 /** Una cosa da fare decisa in visita. */
 export type Voce = { k: string; gruppo: Gruppo; tit: string; tipo: 'esame' | 'imaging' | 'visita' | 'terapia' | 'certificato' | 'altro'; genere: '' | 'intervento' | 'ricovero';
   entroK: EntroK; data: string; ora: string; priorita: '' | Priorita; percorsoNome: string; note: string; decisoDa: string };
-export type Controllo = { tit: string; k: '' | '1' | '3' | '6' | '12' | 'fissata' | 'esami' | 'passo' | 'nonso'; data: string; ora: string; passo: string; appunti: string; sostituisce: '' | 'si' | 'no'; decisoDa: string };
+export type Controllo = { tit: string; k: '' | '1' | '3' | '6' | '12' | 'fissata' | 'esami' | 'passo' | 'nonso' | 'fatto'; data: string; ora: string; passo: string; appunti: string; sostituisce: '' | 'si' | 'no'; decisoDa: string };
 type FarmacoNuovo = NonNullable<NonNullable<NuovaVisita['medicine']>['nuove']>[number]['farmaco'];
 type FaseNuova = NonNullable<NonNullable<NuovaVisita['medicine']>['cambi']>[number]['fase'];
 export type MedNuova = { k: string; corpo: FarmacoNuovo; frase: string; incompleta: boolean; bozza: unknown; decisoDa: string };
@@ -229,21 +230,23 @@ export function corpoVisita(chiave: string, b: Bozza, x: Contesto, g: Aggancio, 
     /* spuntata ma senza dire quale: la decisione non si perde, resta da completare */
     if (!voci.length) { daFare.push({ k: `${gruppo}-vuoto`, impegno: { tit: `${nome}: ${titoloDi(b)}`.slice(0, 200), tipo, aree: e.aree, da_completare: ['cosa', 'quando'] } }); continue; }
     for (const v of voci) {
-      const primaDelControllo = ha('controllo') && gruppo === 'esami' && (v.entroK === 'controllo' || b.controllo.k === 'esami');
+      const fatto = v.entroK === 'fatto' && giorno < x.oggi;
+      const primaDelControllo = !fatto && ha('controllo') && b.controllo.k !== 'fatto' && gruppo === 'esami' && (v.entroK === 'controllo' || b.controllo.k === 'esami');
       const ric = gruppoRicetta(v) ? chiaveRicetta : '';
-      daFare.push({ k: v.k, impegno: {
+      daFare.push({ k: v.k, gia_fatto: fatto, impegno: {
         tit: v.tit.trim(), tipo: v.tipo, genere: v.genere, ...entroDi(v, giornoDa), ora: v.entroK === 'fissata' ? v.ora : '', priorita: v.entroK === 'ricetta' ? v.priorita : '', note: v.note.trim(),
         aree: v.percorsoNome ? [] : e.aree, percorso_nome: v.percorsoNome.trim(), deciso_da: v.decisoDa || null, ricetta_gruppo: ric,
-        per_id: primaDelControllo ? 'n:controllo' : null, da_completare: voceIncompleta(v) || v.entroK === 'nonso' ? ['quando'] : [],
+        per_id: primaDelControllo ? 'n:controllo' : null, da_completare: !fatto && (voceIncompleta(v) || v.entroK === 'nonso') ? ['quando'] : [],
       } });
     }
   }
   if (b.referto === 'dopo') daFare.push({ k: 'referto', impegno: { tit: `Ritirare il referto: ${titoloDi(b)}`.slice(0, 200), tipo: 'altro', entro: piuGiorni(14, x.oggi), dove: b.dove.trim(), aree: e.aree } });
   const c = b.controllo;
-  if (ha('controllo')) daFare.push({ k: 'controllo', impegno: {
+  const controlloFatto = c.k === 'fatto' && giorno < x.oggi;
+  if (ha('controllo')) daFare.push({ k: 'controllo', gia_fatto: controlloFatto, impegno: {
     tit: (c.tit.trim() || nomeControllo(titoloDi(b))).slice(0, 200), tipo: 'visita', medico_id: b.medici[0] ?? null, aree: e.aree, note: c.appunti.trim(), deciso_da: c.decisoDa || null,
     data: c.k === 'fissata' ? c.data || null : null, ora: c.k === 'fissata' ? c.ora : '', entro: ['1', '3', '6', '12'].includes(c.k) ? piuMesi(Number(c.k), giornoDa) : null,
-    da_completare: controlloIncompleto(c) || c.k === 'nonso' ? ['quando'] : [],
+    da_completare: !controlloFatto && (controlloIncompleto(c) || c.k === 'nonso') ? ['quando'] : [],
   } });
 
   const accompagna = b.conChi === 'me' ? e.nomeIo || 'Con chi scrive' : b.conChi === 'solo' ? 'Nessuno: da solo' : b.conChi === 'altro' ? b.accompagna.trim() || 'Un altro familiare' : '';
@@ -292,7 +295,7 @@ export function corpoVisita(chiave: string, b: Bozza, x: Contesto, g: Aggancio, 
           ? [{ id: e.controlloGia, motivo: 'non_serve' as const, nota: 'sostituito dal controllo deciso in visita' }] : []),
       ],
       sposta: ha('agenda') ? b.sposta.filter((s) => s.data && !g.chiude.includes(s.id)).map((s) => ({ id: s.id, data: s.k === 'fissata' ? s.data : null, entro: s.k === 'entro' ? s.data : null, ora: s.k === 'fissata' ? s.ora : '' })) : [],
-      prepara: ha('controllo') && c.k === 'passo' && c.passo ? [{ id: c.passo, per_id: 'n:controllo' }] : [],
+      prepara: ha('controllo') && !controlloFatto && c.k === 'passo' && c.passo ? [{ id: c.passo, per_id: 'n:controllo' }] : [],
     },
     poi: { eventi: dopo.filter((q) => q.tipo === 'evento').map((q) => q.id), impegni: dopo.filter((q) => q.tipo === 'impegno').map((q) => q.id) },
   };

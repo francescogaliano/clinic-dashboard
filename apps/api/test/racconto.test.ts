@@ -94,6 +94,14 @@ describe('ogni cosa chiesta ha un posto dove si salva', () => {
     expect(di('referto').tit).toContain('Ritirare il referto');
     expect(v.domande).toEqual([expect.objectContaining({ testo: 'Sport?', stato: 'aperta' })]);
   });
+  it('una visita di tempo fa: «già fatto» entra fatto e non aspetta il controllo; per una visita di oggi non vale', () => {
+    const z = b({ quandoK: 'altro', data: '2023-06-20', deciso: ['esami', 'controllo'], voci: [{ ...voce('holter', 'esami'), entroK: 'fatto' }, { ...voce('eco', 'esami'), entroK: '3' }],
+      controllo: { ...bozzaVuota().controllo, k: 'fatto' } });
+    const v = valido(corpo(z));
+    expect(v.da_fare!.map((x) => [x.k, x.gia_fatto, x.impegno.entro ?? null, x.impegno.per_id ?? null, x.impegno.da_completare ?? []])).toEqual([
+      ['holter', true, null, null, []], ['eco', false, '2023-09-20', null, []], ['controllo', true, null, null, []]]);
+    expect(valido(corpo(b({ deciso: ['esami'], voci: [{ ...voce('holter', 'esami'), entroK: 'fatto' }] }))).da_fare![0]!.gia_fatto).toBe(false);
+  });
   it('una decisione tolta non lascia dietro le sue voci', () => expect(valido(corpo(b({ deciso: ['niente'], voci: [voce('holter', 'esami')], diagnosi: [{ k: 'd', nome: 'x', area: '', certezza: '', decisoDa: '' }] }))).da_fare).toEqual([]));
   it('ogni genere passa dal contratto', () => {
     for (const g of ['visita', 'sentito', 'pronto_soccorso', 'ricovero', 'intervento', 'fisioterapia', 'vaccino', 'certificato', 'altro'] as const)

@@ -1222,7 +1222,9 @@ export const NuovaVisita = z.object({
     cambi: z.array(z.object({ farmaco_id: Id60, unita: Testo(40).optional(), fase: NuovaFase.omit(SENZA_ORIGINE) })).max(40).default([]),
     smesse: z.array(z.object({ farmaco_id: Id60, data: DataIso, motivo: Testo(300).default('') })).max(40).default([]),
   }).default({ nuove: [], cambi: [], smesse: [] }),
-  da_fare: z.array(z.object({ k: K, impegno: ImpegnoNuovo })).max(40).default([]),
+  /** `gia_fatto` (17/12/2026): scrivendo una visita di tempo fa, una cosa decisa allora può essere già stata fatta. Entra fatta, senza giorno
+      se non lo si sa, e non finisce fra le cose da fare in ritardo. Solo per una visita di prima di oggi */
+  da_fare: z.array(z.object({ k: K, impegno: ImpegnoNuovo, gia_fatto: z.boolean().default(false) })).max(40).default([]),
   agenda: z.object({
     non_si_fa: z.array(z.object({ id: Id60, motivo: z.enum(MOTIVI_NON_SI_FA), nota: Testo(2000).default('') })).max(40).default([]),
     sposta: z.array(z.object({ id: Id60, data: DataIso.nullable(), entro: DataIso.nullable(), ora: CampiImpegno.shape.ora.default('') })

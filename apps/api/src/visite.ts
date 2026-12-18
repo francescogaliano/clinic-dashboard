@@ -167,7 +167,7 @@ async function prepara(db: D1Database, P: string, v: ReturnType<typeof NuovaVisi
   const medici = v.medici.map((x) => ({ id: nuovo('medico', 'med', x.k), m: x.medico }));
   const diagnosi = v.diagnosi.nuove.map((x) => ({ id: nuovo('diagnosi', 'cond', x.k), m: x.condizione }));
   const medicine = v.medicine.nuove.map((x) => ({ id: nuovo('medicina', 'fa', x.k), m: x.farmaco }));
-  const impegni = v.da_fare.map((x) => ({ id: nuovo('impegno', 'ag', x.k), m: x.impegno }));
+  const impegni = v.da_fare.map((x) => ({ id: nuovo('impegno', 'ag', x.k), m: x.impegno, fatto: x.gia_fatto }));
   const mediciNuovi = new Set(medici.map((x) => x.id));
   const natiQui = new Set(nomi.values());
   const esistenti = (ids: (string | null)[]) => ids.filter((x): x is string => Boolean(x) && !natiQui.has(x!));
@@ -270,8 +270,11 @@ async function prepara(db: D1Database, P: string, v: ReturnType<typeof NuovaVisi
     const senzaNuovi = (id: string | null) => (id && natiQui.has(id) ? null : id);
     esigi(await riferimenti(db, P, { ...m, origine_id: null, medico_id: senzaNuovi(m.medico_id), deciso_da: senzaNuovi(m.deciso_da), per_id: senzaNuovi(m.per_id) }));
     if (m.per_id && natiQui.has(m.per_id)) { prepara_.set(x.id, m.per_id); dopo.push(db.prepare('UPDATE scadenze SET per_id = ? WHERE id = ?').bind(m.per_id, x.id)); }
+    if (x.fatto && (ev.data >= oggi || m.data || m.entro || m.per_id)) throw new Rifiuto('«Già fatto» vale solo per una visita di prima di oggi, senza date né attese');
     lista.push(...await inserisciImpegno(db, P, x.id, { ...m, per_id: senzaNuovi(m.per_id) }));
-    registro.push({ azione: 'creazione', risorsa: 'agenda/' + x.id });
+    /* già fatto allora: il giorno non lo sappiamo, e non si inventa */
+    if (x.fatto) lista.push(...istruzioniFatto(db, x.id, null, null));
+    registro.push({ azione: 'creazione', risorsa: 'agenda/' + x.id, ...(x.fatto ? { dettaglio: { fatto: true } } : {}) });
   }
   for (const id of prepara_.keys()) {
     const visti = new Set<string>();

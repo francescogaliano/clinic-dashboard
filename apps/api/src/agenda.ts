@@ -197,7 +197,7 @@ export async function verificaChiusura(db: D1Database, id: string, ev: { data: s
 }
 
 /** «Fatto», nel giorno detto: l'impegno si chiude e ricetta, prenotazione e ticket ancora da fare si chiudono con lui. */
-export function istruzioniFatto(db: D1Database, id: string, eventoId: string | null, giorno: string): D1PreparedStatement[] {
+export function istruzioniFatto(db: D1Database, id: string, eventoId: string | null, giorno: string | null): D1PreparedStatement[] {
   return [
     // il giorno in cui è stato fatto sta sull'impegno; «data» (il giorno prenotato) non si tocca
     db.prepare('UPDATE scadenze SET fatto = 1, evento_id = ?, fatto_il = ? WHERE id = ?').bind(eventoId, giorno, id),

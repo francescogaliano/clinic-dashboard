@@ -137,6 +137,21 @@ describe('entra tutto', () => {
     expect((await s.c.post(`${s.P}/visite`, corpo('2026-05-01', CHIAVE + 'b'))).status).toBe(400);
   });
 
+  it('una visita di tempo fa: ciò che è già stato fatto allora entra fatto, senza giorno inventato, e non va fra le cose da fare', async () => {
+    const { c, P } = await prepara();
+    const r = await c.post(`${P}/visite`, { chiave: 'gia-fatto-allora-0001', evento: { tipo: 'visita', data: '2023-06-20', tit: 'Visita cardiologica' }, da_fare: [
+      { k: 'holter', gia_fatto: true, impegno: { tit: 'Holter', tipo: 'esame' } },
+      { k: 'eco', impegno: { tit: 'Ecocardiogramma', tipo: 'esame', entro: '2023-09-20' } },
+    ] });
+    expect(r.status).toBe(201);
+    const ag = await json<Impegno[]>(c.get(`${P}/agenda?stato=tutti`));
+    expect(ag.map((x) => [x.tit, x.fatto, x.fatto_il, x.entro]).sort()).toEqual([['Ecocardiogramma', false, null, '2023-09-20'], ['Holter', true, null, null]]);
+    /* «già fatto» non vale per una visita di oggi, né con una data o un'attesa: lì il giorno c'è */
+    const oggi = oggiRoma();
+    for (const [i, x] of [[{ data: oggi }, {}], [{ data: '2023-06-20' }, { entro: '2023-09-20' }]].entries())
+      expect((await c.post(`${P}/visite`, { chiave: `gia-fatto-no-000${i}`, evento: { tipo: 'visita', tit: 'x', ...x[0] }, da_fare: [{ k: 'a', gia_fatto: true, impegno: { tit: 'Holter', tipo: 'esame', ...x[1] } }] })).status).toBe(400);
+  });
+
   it('un percorso nuovo prende il suo nome, anche quando nasce da un altro; altrimenti il nome è rifiutato', async () => {
     const s = await storia();
     const corpo = (suo: boolean, chiave: string) => ({ chiave, percorso_nome: 'Reni', evento: { tipo: 'visita', data: '2026-12-10', tit: 'Visita nefrologica', origine_id: s.eco.id, percorso_suo: suo } });
