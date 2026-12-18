@@ -22,6 +22,30 @@ export const prendiDaLettura = (personaId: string): DaLettura | null => {
 };
 /** Quali documenti diventano il racconto di una visita */
 export const comeVisita = (l: Letto) => ['visita', 'dimissione', 'pronto_soccorso', 'certificato', 'altro', ''].includes(l.documento.tipo ?? '');
+/** Esami e immagini aprono il loro modulo guidato «fatto» */
+export const comeEsame = (l: Letto) => ['esami', 'imaging'].includes(l.documento.tipo ?? '');
+/** Il modulo da aprire per il documento letto (null: ancora nessuno) */
+export function moduloPer(l: Letto, genere?: string): string | null {
+  if (comeEsame(l)) return l.documento.tipo === 'imaging' ? 'imaging' : 'esame';
+  if (comeVisita(l)) return genere && genere !== 'visita' ? `fatta-${genere}` : 'visita';
+  return null;
+}
+
+const virgola = (n: number | null | undefined) => (n == null ? '' : String(n).replace('.', ','));
+/** I valori del referto come righe del modulo dell'esame: come stampati. */
+export const righeDaLettura = (l: Letto) => l.valori.filter((v) => v.stampa?.trim()).map((v) => ({
+  nome: v.stampa.trim(), valore: v.valore != null ? virgola(v.valore) : (v.testo ?? ''), um: v.um ?? '', min: virgola(v.min), max: virgola(v.max) }));
+/** Data, dove, medico e conclusione per il modulo guidato di un esame o di un'immagine. */
+export function campiDaLettura(l: Letto, d: Dati) {
+  const doc = l.documento, c = doc.medico_firma ? cognome(doc.medico_firma) : '';
+  const medico = c ? d.medici.find((m) => cognome(m.nome) === c)?.id ?? '' : '';
+  return {
+    tit: doc.tipo === 'imaging' ? (doc.disciplina?.trim() || 'Esame strumentale') : 'Esami del sangue',
+    ...(doc.data ? { giorno: 'altro', dataF: doc.data } : {}),
+    dove: (doc.struttura ?? '').slice(0, 200), ...(medico ? { medico } : {}),
+    testo: [l.visita?.conclusione, l.visita?.indicazioni?.length ? l.visita.indicazioni.map((x) => `- ${x}`).join('\n') : ''].filter(Boolean).join('\n\n').slice(0, 4000),
+  };
+}
 
 const k = () => Math.random().toString(36).slice(2, 10);
 const sempl = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();

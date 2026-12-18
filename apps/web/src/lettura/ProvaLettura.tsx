@@ -213,10 +213,14 @@ export default function ProvaLettura({ persona, onChiudi }: { persona: PersonaSe
     <div className="pl pl-pagina">
       <div className="pl-alto"><button className="pl-indietro" onClick={onChiudi} aria-label="Torna al quadro">‹</button><span className="pl-etichetta">Pagina di prova · non nei menu</span></div>
       <h1 className="pl-titolo">Prova lettura</h1>
-      <p className="pl-sub">Scegli un referto{persona.nome ? ` di ${persona.nome}` : ''}: ti mostro cosa riesco a capirne. <b>Non salvo niente.</b></p>
+      <p className="pl-sub">{amm
+        ? <>Scegli un referto{persona.nome ? ` di ${persona.nome}` : ''}: lo leggo con AI e ti preparo il percorso guidato già compilato. <b>Si salva solo quando confermi.</b></>
+        : <>Scegli un referto{persona.nome ? ` di ${persona.nome}` : ''}: ti mostro cosa riesco a capirne. <b>Non salvo niente.</b></>}</p>
       <section className="pl-scheda pl-riga-info">
         <span className="pl-tondo pl-tondo-verde" aria-hidden="true">🔒</span>
-        <div><b>Il documento resta qui</b><span>La lettura avviene nel telefono. Nessun file, nessun valore va su internet. Solo il confronto dei nomi, se lo usi, scarica i modelli da Hugging Face: il documento resta qui.</span></div>
+        {amm
+          ? <div><b>Cosa esce dal telefono</b><span>Solo il testo del referto, senza nome, codice fiscale e data di nascita (per le foto, le pagine con il nome coperto), verso Claude su server in Europa che non conservano niente. Ogni lettura resta registrata, senza contenuto.</span></div>
+          : <div><b>Il documento resta qui</b><span>La lettura avviene nel telefono. Nessun file, nessun valore va su internet.</span></div>}
       </section>
       {stato ? <div className="pl-attesa" role="status" aria-live="polite"><span className="pl-giro" aria-hidden="true" />{stato}</div> : <>
         <button className="pl-grande" onClick={() => file.current?.click()}>📄 Scegli un referto</button>

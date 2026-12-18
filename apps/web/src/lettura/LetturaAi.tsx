@@ -6,7 +6,7 @@
  * Regola 5: niente giudizi sui valori, si mostra solo cio' che e' stampato.
  */
 import { useEffect, useRef, useState } from 'react';
-import { comeVisita } from '../clinica/daLettura';
+import { moduloPer } from '../clinica/daLettura';
 import { normalizza, VOCE } from '@quadro/shared/normalizzazione';
 import type { DocumentoLetto } from '@quadro/shared/lettura';
 
@@ -87,9 +87,9 @@ function Lettore({ doc, pagine, persona, valoriRegole, subito, apri }: PropsAi) 
           : <button className="pl-azione pl-confronta" onClick={() => void leggi()}>✨ Leggi con AI</button>}
         {errore && <p className="pl-avviso pl-rosso">{errore}</p>}
       </div>}
-      {l && apri && (comeVisita(l)
+      {l && apri && (moduloPer(l)
         ? <button className="pl-azione pl-confronta pl-apri-percorso" onClick={() => apri(l)}>Apri il percorso guidato ›</button>
-        : <p className="pl-avviso pl-confronta">Per {l.documento.tipo === 'esami' ? 'gli esami di laboratorio' : 'questo tipo di documento'} il percorso guidato già compilato arriva nel prossimo passo: intanto qui vedi cosa ho letto.</p>)}
+        : <p className="pl-avviso pl-confronta">Per {l.documento.tipo === 'ricetta' || l.documento.tipo === 'impegnativa' ? 'ricette e impegnative' : 'questo tipo di documento'} il percorso guidato già compilato arriva nel prossimo passo: intanto qui vedi cosa ho letto.</p>)}
       {l && <Percorso l={l} avvisi={r!.avvisi} secondi={r!.secondi} valoriRegole={valoriRegole} />}
       {l && <div className="pl-confronto-via pl-ai-piede">
         <button className="pl-link" onClick={() => void leggi()}>Rileggi</button>

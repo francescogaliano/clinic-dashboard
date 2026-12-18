@@ -157,3 +157,14 @@ describe('dalla lettura con AI al racconto già compilato (doc 26, tappa 2)', ()
     expect(NuovaVisita.safeParse(corpo).success).toBe(true);
   });
 });
+
+describe('dalla lettura con AI al modulo guidato di un esame (doc 26)', () => {
+  it('i valori diventano righe come stampate, con la virgola; data e dove compilati', async () => {
+    const { righeDaLettura, campiDaLettura, moduloPer } = await import('../../web/src/clinica/daLettura');
+    const letto = { documento: { tipo: 'esami', data: '2026-11-15', struttura: 'Laboratorio Inventato' }, diagnosi: [], medicine: [], da_fare: [],
+      valori: [{ stampa: 'Emoglobina', valore: 12.7, um: 'g/dL', min: 13.5, max: 17.5 }, { stampa: 'Glucosio urine', testo: 'Negativo' }] };
+    expect(moduloPer(letto as never)).toBe('esame');
+    expect(righeDaLettura(letto as never)).toEqual([{ nome: 'Emoglobina', valore: '12,7', um: 'g/dL', min: '13,5', max: '17,5' }, { nome: 'Glucosio urine', valore: 'Negativo', um: '', min: '', max: '' }]);
+    expect(campiDaLettura(letto as never, { medici: [], condizioni: [], farmaci: [] })).toMatchObject({ tit: 'Esami del sangue', giorno: 'altro', dataF: '2026-11-15', dove: 'Laboratorio Inventato' });
+  });
+});

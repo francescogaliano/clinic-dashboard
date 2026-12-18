@@ -10,7 +10,7 @@ import { Conferma } from './Conferma';
 import { impostaDati } from './annulla';
 import { ImportaVecchiaApp } from './Importa';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { bozzaDaLettura, prendiDaLettura } from './daLettura';
+import { bozzaDaLettura, moduloPer, prendiDaLettura } from './daLettura';
 import { tuo, type Io, type PersonaSeguita } from '@quadro/shared';
 import { Avatar, Chi, COSE_CHI } from './Chi';
 import { Gestione } from './Gestione';
@@ -96,8 +96,8 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
     if (!d) return;
     const x = prendiDaLettura(persona.id);
     if (!x) return;
-    const g = bozzaDaLettura(x.letto, d).genere;
-    setModulo({ cosa: g && g !== 'visita' ? `fatta-${g}` : 'visita', id: null, tempo: 'fatto', lettura: { letto: x.letto, file: x.file } });
+    const cosa = moduloPer(x.letto, bozzaDaLettura(x.letto, d).genere);
+    if (cosa) setModulo({ cosa, id: null, tempo: 'fatto', lettura: { letto: x.letto, file: x.file } });
   }, [d, persona.id]);
   const esegui = useCallback(async (p: Promise<unknown>) => {
     try { await p; await ricarica(); } catch (x) {
