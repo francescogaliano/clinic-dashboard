@@ -343,6 +343,47 @@ function controlliDa(r: Riga, frase: string, base: string | null): ControlloProp
  * Il valore di un'etichetta di modulo: dopo l'etichetta nella stessa cella («PRIORITA': B»),
  * oppure nella riga sotto, nella colonna dell'etichetta (promemoria della ricetta elettronica).
  */
+/* ---------------------------------------------------------------- il paziente */
+
+/** Le etichette con cui i referti scrivono di chi sono (18/12: «Nome Cognome:» non era riconosciuta). */
+const ETICHETTA_PAZIENTE = /\b(?:nome\s+e\s+cognome|nome\s*[/,]?\s*cognome|cognome\s+e\s+nome|cognome\s*[/,]?\s*nome|nominativo|paziente|assistit[oa]|intestatari[oa]|sig\.?\s?(?:ra)?)\b(?!\s+del\s+medico)\s*[:.\-–]?\s*/i;
+/** Dove finisce il nome: un'altra etichetta, un numero, una virgola, uno spazio largo. */
+const DOPO_IL_NOME = /\s*(?:[,;(]|\s{2,}|\d|\b(?:nat[oa]|data|sesso|codice|c\.?\s?f\b|cf|et[aà]|nascita|indirizzo|residen\w*|tel\w*|n\.|nr|id|reparto|cartella|anni|sesso)\b)/i;
+const PAROLA_NOME = /^(?:[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ'’-]+|d[aei]|del(?:la)?|la|lo|van|von)$/;
+
+/** Le parole del nome all'inizio di un testo: da 2 a 4, altrimenti niente. */
+export function nomeInTesta(testo: string): string | null {
+  const fine = DOPO_IL_NOME.exec(testo);
+  const parole = (fine ? testo.slice(0, fine.index) : testo).trim().split(/\s+/).filter(Boolean);
+  if (parole.length < 2 || parole.length > 4 || !parole.every((p) => PAROLA_NOME.test(p))) return null;
+  return parole.join(' ');
+}
+
+/** Il nome del paziente: dopo l'etichetta nella stessa cella, nella cella accanto o nella riga sotto; oppure «Cognome:» e «Nome:» separati. */
+export function trovaPaziente(righe: Riga[]): string | null {
+  for (let i = 0; i < righe.length; i++) {
+    const r = righe[i]!;
+    const celle = r.celle.length ? r.celle : [{ testo: r.testo, x: 0, x2: 1 }];
+    for (let k = 0; k < celle.length; k++) {
+      const m = ETICHETTA_PAZIENTE.exec(celle[k]!.testo);
+      if (!m) continue;
+      const candidati = [celle[k]!.testo.slice(m.index + m[0].length), celle[k + 1]?.testo ?? '',
+        ...righe.slice(i + 1, i + 2).flatMap((s) => s.celle.filter((c) => Math.abs(c.x - celle[k]!.x) < 0.04).map((c) => c.testo))];
+      for (const c of candidati) { const n = nomeInTesta(c.trim()); if (n) return n; }
+    }
+  }
+  /* «Cognome: ROSSI» e «Nome: MARIO» in due posti diversi */
+  const solo = (re: RegExp) => {
+    for (const r of righe) {
+      const m = re.exec(r.testo);
+      if (m) { const p = m[1]!.trim().split(/\s+/)[0]; if (p && /^[A-ZÀ-ÖØ-Þ]/.test(p)) return p; }
+    }
+    return null;
+  };
+  const cognome = solo(/\bcognome\s*[:.]\s*([A-Za-zÀ-ÿ'’-]+)/i), nome = solo(/(?<!cog)\bnome\s*[:.]\s*([A-Za-zÀ-ÿ'’-]+)/i);
+  return cognome && nome ? `${nome} ${cognome}` : null;
+}
+
 export function valoreEtichetta(righe: Riga[], re: RegExp): { testo: string; riga: Riga } | null {
   for (let i = 0; i < righe.length; i++) {
     const r = righe[i]!;
@@ -391,11 +432,8 @@ export function estrai(doc: DocumentoLetto): Estrazione {
   const testoMin = minuscolo(testoDi(doc));
 
   /* paziente: solo per il controllo «e' davvero di questa persona?» */
-  let paziente: Estrazione['paziente'] = null;
-  for (const r of righe) {
-    const m = /(?:paziente|sig\.?(?:ra)?|cognome e nome|assistito)\s*:?\s*([A-ZÀ-Ýa-zà-ÿ']+(?:\s+[A-ZÀ-Ýa-zà-ÿ']+){1,2}?)(?=\s*(?:,|\s{2}|nat[oa]|$))/i.exec(r.testo);
-    if (m) { paziente = { nome: maiuscoleGiuste(m[1]!.trim()), nascita: '' }; break; }
-  }
+  const trovato = trovaPaziente(righe);
+  let paziente: Estrazione['paziente'] = trovato ? { nome: maiuscoleGiuste(trovato), nascita: '' } : null;
   const eRicetta = /ricetta elettronica|promemoria per l.assistito|\bimpegnativa\b|\bnre\b|codice nre|ricetta dematerializzata/.test(testoMin);
   /* sulla ricetta l'assistito ha la sua etichetta: vale piu' della ricerca generica */
   if (eRicetta) {

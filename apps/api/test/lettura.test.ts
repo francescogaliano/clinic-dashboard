@@ -119,3 +119,24 @@ describe('deduplicazione', () => {
     expect([...esiti.values()].every((x) => x.tipo === 'stesso_giorno' || x.tipo === 'nuova')).toBe(true);
   });
 });
+
+describe('di chi è il referto (18/12: «Nome Cognome:» non era riconosciuto)', () => {
+  /* nomi inventati */
+  const riga = (testo: string, celle?: string[], y = 0) => ({ id: 'p1r' + y, pagina: 1, y, h: 0.01, testo, conf: null,
+    celle: (celle ?? [testo]).map((c, i) => ({ testo: c, x: i * 0.3, x2: i * 0.3 + 0.2 })) });
+  it('con le etichette e le impaginazioni che si vedono nei referti', async () => {
+    const { trovaPaziente } = await import('@quadro/shared/lettura');
+    expect(trovaPaziente([riga('Nome Cognome: Mario Bianchi Data di nascita: 01/02/1950')])).toBe('Mario Bianchi');
+    expect(trovaPaziente([riga('NOME E COGNOME: MARIO BIANCHI  Sesso: M')])).toBe('MARIO BIANCHI');
+    expect(trovaPaziente([riga('Cognome Nome: Bianchi Mario nato il 01/02/1950')])).toBe('Bianchi Mario');
+    expect(trovaPaziente([riga('Paziente Bianchi Mario', ['Paziente', 'Bianchi Mario'])])).toBe('Bianchi Mario');
+    expect(trovaPaziente([riga('Nominativo:', ['Nominativo:'], 0), riga('ROSSI ANNA MARIA', ['ROSSI ANNA MARIA'], 1)])).toBe('ROSSI ANNA MARIA');
+    expect(trovaPaziente([riga('Sig.ra Anna De Luca, nata a Roma')])).toBe('Anna De Luca');
+    expect(trovaPaziente([riga('Cognome: VERDI', undefined, 0), riga('Nome: LUCA', undefined, 1)])).toBe('LUCA VERDI');
+  });
+  it('non prende una frase per un nome', async () => {
+    const { trovaPaziente } = await import('@quadro/shared/lettura');
+    expect(trovaPaziente([riga('Il paziente riferisce dolore toracico')])).toBeNull();
+    expect(trovaPaziente([riga('Cognome e nome del medico: Rossi Lucia')])).toBeNull();
+  });
+});
