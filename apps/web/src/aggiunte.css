@@ -3320,3 +3320,21 @@ button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align
 
 /* al bisogno, in cima alla scheda */
 .md-adesso{margin:12px 0 4px}
+/* 18/12/2026 (canvas RL1–RL7): i gruppi delle liste si distinguono per colore, segno e perché, senza scatole in più */
+.pv-gruppo{margin-top:10px}
+.pv-eti.g{display:flex; align-items:flex-start; gap:9px; text-transform:none; letter-spacing:0; margin:2px 4px 8px}
+.pv-eti.g>span:last-child{flex:1; min-width:0}
+.pv-eti.g b{display:block; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--g, var(--ink-3)); font-weight:700}
+.pv-eti.g small{display:block; font-size:12.5px; color:var(--ink-2); font-weight:400; margin-top:1px}
+.pv-g-segno{flex:none; width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px;
+  background:color-mix(in srgb, var(--g, var(--ink-3)) 22%, transparent)}
+.pv-piu{display:block; width:100%; min-height:44px; padding:0 14px; text-align:left; color:var(--visita); font-size:14px}
+/* 18/12/2026 (canvas RL7): «Senza percorso», una linea tratteggiata grigia con le sue fermate */
+.gr-sciolti .sc-perche{margin:-2px 4px 8px; font-size:12.5px; color:var(--ink-2)}
+.sc-linea{position:relative; padding:2px 0}
+.sc-linea::before{content:""; position:absolute; left:21px; top:24px; bottom:24px; border-left:3px dashed var(--ink-3); opacity:.7}
+.sc-fermata{position:relative; display:flex; align-items:center; gap:6px; min-height:52px}
+.sc-apri{flex:1; min-width:0; display:flex; align-items:center; gap:12px; min-height:48px; padding:4px 4px 4px 4px; text-align:left}
+.sc-ico{flex:none; width:34px; height:34px; box-sizing:border-box; border-radius:50%; background:var(--paper); border:2px solid var(--c, var(--ink-3)); display:flex; align-items:center; justify-content:center; font-size:15px; position:relative}
+.sc-t{flex:1; min-width:0} .sc-t b{display:block; font-size:14.5px; font-weight:600} .sc-t small{display:block; font-size:12.5px; color:var(--ink-2)}
+.sc-collega{flex:none; min-height:44px; padding:0 8px; color:var(--visita); font-size:13px}

@@ -84,6 +84,7 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
   const [sotto, setSotto] = useState<Sotto>(null);
   const [file, setFile] = useState<FileDi[]>(() => (richiesta.lettura ? [{ k: 'letto', f: richiesta.lettura.file, tipo: richiesta.lettura.letto.documento.tipo === 'dimissione' ? 'lettera_dimissione' : 'referto' }] : []));
   const [errore, setErrore] = useState('');
+  const [tutteDiag, setTutteDiag] = useState(false);
   const [invio, setInvio] = useState(false);
   /** la visita è salvata ma qualche file no: si riprovano solo i file */
   const [rimasti, setRimasti] = useState<{ evento: string; file: FileDi[]; perche: string } | null>(null);
@@ -270,13 +271,23 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
     const riga = (p: (typeof ctx.percorsi)[number], gruppo: string): Opz => ({ k: `p:${p.id}`, t: p.nome, ico: '🚇', gruppo,
       s: [delMedico.has(p.id) ? 'stesso medico' : '', p.chiuso ? (riprende(d.statoPercorsi.conclusi, p.id, giornoOrd) ? 'concluso: riprende da qui' : 'concluso, e resta concluso') : `${p.passi.length} ${p.passi.length === 1 ? 'passo' : 'passi'}`, `l’ultimo il ${corto(p.passi.at(-1)?.data)}`].filter(Boolean).join(' · ') });
     const prop = ctx.percorsi.filter((p) => delMedico.has(p.id) || `p:${p.id}` === g.parte), altri = ctx.percorsi.filter((p) => !prop.includes(p) && vero(p));
+    /* le diagnosi: si vede la prima (o quella scelta), le altre dietro «vedi le altre» */
+    const diagScelta = d.condizioni.find((c) => `c:${c.id}` === g.parte);
+    const diagVis = tutteDiag ? d.condizioni : [...(diagScelta ? [diagScelta] : []), ...d.condizioni.filter((c) => c !== diagScelta && c.stato !== 'risolto').slice(0, diagScelta ? 0 : 1)];
+    const nomeScelta = g.parte.startsWith('p:') ? ctx.percorsi.find((p) => `p:${p.id}` === g.parte)?.nome : g.parte.startsWith('c:') ? d.condizioni.find((c) => `c:${c.id}` === g.parte)?.nome : g.parte === 'nuovo' ? 'un percorso nuovo' : g.parte === 'se' ? 'una cosa a sé' : g.parte === 'nonso' ? 'non lo so' : '';
     return cornice({ ico: '🚇', tit: 'In quale percorso?', sub: titolo, corpo: <>
-      <Lista nome="In quale percorso" val={g.parte} scegli={(k) => metti({ parte: k, /* la fermata toccata, o scelta a mano, non si perde cambiando percorso */ nasce: k === 'se' ? [] : daEvento || b.nasce?.length ? g.nasce : null, nonSoNasce: false, poi: {} })} opz={[
+      <Lista nome="In quale percorso" gruppi={{
+        'Proposti, con il perché': { col: 'var(--visita)', ico: '⭐', perche: b.medici[0] ? 'stesso medico di questa visita' : 'quello scelto' },
+        'Gli altri percorsi': { col: 'var(--ink-2)', ico: '🗂️', perche: 'se questa visita continua un’altra storia' },
+        'Parte da una diagnosi': { col: 'var(--diagnosi)', ico: '🏷️', perche: 'la visita apre un percorso dentro quella diagnosi' },
+        Oppure: { col: 'var(--ink-3)', ico: '•' } }}
+        piede={!tutteDiag && d.condizioni.length > diagVis.length ? <button type="button" className="pv-piu" onClick={() => setTutteDiag(true)}>Vedi le altre {d.condizioni.length - diagVis.length} diagnosi ›</button> : undefined}
+        val={g.parte} scegli={(k) => metti({ parte: k, /* la fermata toccata, o scelta a mano, non si perde cambiando percorso */ nasce: k === 'se' ? [] : daEvento || b.nasce?.length ? g.nasce : null, nonSoNasce: false, poi: {} })} opz={[
         ...prop.map((p) => riga(p, 'Proposti, con il perché')), ...altri.map((p) => riga(p, 'Gli altri percorsi')),
-        ...d.condizioni.map((c) => ({ k: `c:${c.id}`, t: c.nome, s: c.stato === 'risolto' ? (eTornata(c, giornoOrd, d.eventi) ? 'risolta: è tornata' : 'poi è passata') : 'in corso', ico: '🏷️', gruppo: 'Una diagnosi già nota' })),
+        ...diagVis.map((c) => ({ k: `c:${c.id}`, t: c.nome, s: c.stato === 'risolto' ? (eTornata(c, giornoOrd, d.eventi) ? 'risolta: è tornata' : 'poi è passata') : 'in corso', ico: '🏷️', gruppo: 'Parte da una diagnosi' })),
         { k: 'nuovo', t: 'Un percorso nuovo', s: 'gli dai un nome, se vuoi', ico: '＋', gruppo: 'Oppure' }, { k: 'se', t: 'Una cosa a sé', s: 'non fa parte di un percorso', ico: '•', gruppo: 'Oppure' }, { k: 'nonso', t: 'Non lo so', s: 'resta «da completare»', ico: '🤷', gruppo: 'Oppure' }]} />
       {g.parte === 'nuovo' && <Testo eti="Il nome del percorso · se vuoi" val={b.percorsoNome} metti={(x) => metti({ percorsoNome: x })} ph="per esempio: Ginocchio" />}
-    </>, piede: fatto() });
+    </>, piede: <><button type="button" className="pv-avanti" onClick={() => { setErrore(''); setSotto(null); }}>{nomeScelta ? `Continua con «${nomeScelta}» ›` : 'Continua ›'}</button><div className="pv-sotto"><span>{torna}</span></div></> });
   }
   if (sotto?.k === 'nasce') {
     const { fer, tocca, piu } = daDoveLinea();

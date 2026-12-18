@@ -14,8 +14,15 @@ export type { Opz } from './cose';
  * Una lista in cui si sceglie. Con `chiude`, fatta la scelta resta solo quella, con «cambia»: così compare subito la domanda
  * che viene dopo, invece di finire sotto lo schermo.
  */
-export function Lista({ nome, eti, opz, val, multi, scegli, chiude, piede }: {
+/** 18/12/2026 (canvas RL1–RL7): un gruppo si riconosce dal suo colore, dal suo segno e dalla riga del perché, non da una scatola. */
+export type InfoGruppo = { col?: string; ico?: string; perche?: string };
+export const TestaGruppo = ({ t, g }: { t: string; g?: InfoGruppo | undefined }) => (g
+  ? <p className="pv-eti g" style={g.col ? { ['--g' as string]: g.col } : undefined}><span className="pv-g-segno" aria-hidden="true">{g.ico ?? ''}</span><span><b>{t}</b>{g.perche && <small>{g.perche}</small>}</span></p>
+  : <p className="pv-eti">{t}</p>);
+
+export function Lista({ nome, eti, opz, val, multi, scegli, chiude, piede, gruppi: info }: {
   nome: string; eti?: string | undefined; opz: Opz[]; val: string | string[]; multi?: boolean; scegli: (k: string) => void; chiude?: boolean; piede?: ReactNode;
+  gruppi?: Record<string, InfoGruppo>;
 }) {
   const on = (k: string) => (Array.isArray(val) ? val.includes(k) : val === k);
   const [aperta, setAperta] = useState(false);
@@ -32,7 +39,7 @@ export function Lista({ nome, eti, opz, val, multi, scegli, chiude, piede }: {
   return (
     <div className="pv-sez" role={multi ? 'group' : 'radiogroup'} aria-label={nome}>
       {eti && <p className="pv-eti">{eti}</p>}
-      {gruppi.map((g, i) => <div key={g || i}>{g && <p className="pv-eti">{g}</p>}
+      {gruppi.map((g, i) => <div key={g || i} className={info?.[g] ? 'pv-gruppo' : undefined}>{g && <TestaGruppo t={g} g={info?.[g]} />}
         <div className={`pv-l${multi ? ' multi' : ''}`}>{opz.filter((o) => (o.gruppo ?? '') === g).map((o) => riga(o))}{i === gruppi.length - 1 && piede}</div></div>)}
     </div>
   );
@@ -47,7 +54,7 @@ export function Riga({ ico, sopra, t, s, az, col, apri }: { ico: string; sopra?:
       {az && <em className={col}>{az}</em>}
     </button>);
 }
-export const Sezione = ({ eti, children }: { eti?: string; children: ReactNode }) => <div className="pv-sez">{eti && <p className="pv-eti">{eti}</p>}<div className="pv-l">{children}</div></div>;
+export const Sezione = ({ eti, children, g }: { eti?: string; children: ReactNode; g?: InfoGruppo }) => <div className={`pv-sez${g ? ' pv-gruppo' : ''}`}>{eti && <TestaGruppo t={eti} g={g} />}<div className="pv-l">{children}</div></div>;
 export const Frase = ({ t, eti = 'Stai scrivendo' }: { t: string; eti?: string }) => (t ? <div className="pv-frase" aria-live="polite"><small>{eti}</small><b>{t}</b></div> : null);
 
 export function Barra({ nomi, n, aggiunto }: { nomi: string[]; n: number; aggiunto: number }) {

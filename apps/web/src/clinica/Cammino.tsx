@@ -328,6 +328,7 @@ export function PercorsiElenco({ c, apri, modo, scegli }: { c: Comuni; apri: (ra
   const { d } = c;
   const [aperta, setAperta] = useState<null | 'chiusi' | 'passate'>(null);
   const [tuttiFuori, setTuttiFuori] = useState(false);
+  const [tuttiSciolti, setTuttiSciolti] = useState(false);
   /* 13/12/2026: un percorso è una catena. Un passo da solo (anche con le sue cure) non è un percorso:
      sta in una diagnosi o fra le cose a sé (diario) */
   const ps = percorsiVeri(d);
@@ -358,6 +359,20 @@ export function PercorsiElenco({ c, apri, modo, scegli }: { c: Comuni; apri: (ra
         {fermi.map((p) => <LineaMetro key={p.radice.id} p={p} c={c} apri={apri} />)}</section>}
       {diag.length > 0 && <section>{sez('Diagnosi attive', diag.length, 'diagnosi')}
         {diag.map((x) => <CartaDiagnosi key={x.id} cond={x} c={c} />)}</section>}
+      {/* 18/12/2026 (canvas RL7): le cose senza percorso hanno la loro linea tratteggiata, con «collega» su ognuna */}
+      {aSe.length > 0 && <section className="gr-sciolti">{sez('Senza percorso', aSe.length, 'sciolti')}
+        <p className="sc-perche">esami, visite e chiamate che non nascono da nient’altro: stanno qui finché non li colleghi</p>
+        <div className="sc-linea">
+          {aSe.slice(0, tuttiSciolti ? undefined : 5).map((e) => (
+            <div key={e.id} className="sc-fermata" style={{ ['--c' as string]: TIPI_EVENTO[e.tipo]?.colore }}>
+              <button type="button" className="sc-apri" onClick={() => c.vai('storia', e.id)}>
+                <span className="sc-ico" aria-hidden="true">{TIPI_EVENTO[e.tipo]?.icona ?? '•'}</span>
+                <span className="sc-t"><b>{e.tit || TIPI_EVENTO[e.tipo]?.eti}</b><small>{[cortoEv(e), e.dove].filter(Boolean).join(' · ')}</small></span></button>
+              {c.puoScrivere && <button type="button" className="sc-collega" onClick={() => c.modifica('eventi', e.id)}>collega ›</button>}
+            </div>))}
+        </div>
+        {aSe.length > 5 && !tuttiSciolti && <button type="button" className="tf-riga tf-fatti" onClick={() => setTuttiSciolti(true)}><span className="tf-t"><b>Mostra le altre {aSe.length - 5}</b></span><span className="tf-vai" aria-hidden="true">▾</span></button>}
+      </section>}
       <section className="gr-raccolte">
         {chiusi.length > 0 && <>
           <button type="button" className="tf-riga tf-fatti" aria-expanded={aperta === 'chiusi'} onClick={() => setAperta(aperta === 'chiusi' ? null : 'chiusi')}>
