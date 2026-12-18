@@ -7,7 +7,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { preparaSemantico, type IndiceSemantico, type Opzioni } from '../packages/shared/src/normalizzazione';
 import { misura, type Metriche } from '../packages/shared/bench/benchmark';
 import type { Caso } from '../packages/shared/bench/genera-dataset';
-import { MODELLI, embedder, type Modello } from './comune';
+import { existsSync } from 'node:fs';
+import { MODELLI, SCELTI, embedder } from './comune';
 
 const leggi = <T>(p: string) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8')) as T;
 const sviluppo = leggi<Caso[]>('../packages/shared/bench/dataset-sviluppo.json');
@@ -15,8 +16,9 @@ const validazione = leggi<Caso[]>('../packages/shared/bench/dataset-validazione.
 const B = leggi<{ taratura: { sogliaFuzzy: number; margine: number } }>('../packages/shared/bench/risultati.json').taratura;
 const mb = (x: number) => Math.round(x / 1e5) / 10;
 
-const out: Record<string, unknown> = {};
-for (const m of Object.keys(MODELLI) as Modello[]) {
+const PRIMA = new URL('../packages/shared/bench/risultati-semantico.json', import.meta.url);
+const out: Record<string, unknown> = existsSync(PRIMA) ? JSON.parse(readFileSync(PRIMA, 'utf8')) : {};
+for (const m of SCELTI) {
   const rss0 = process.memoryUsage().rss;
   const t0 = performance.now();
   const e = await embedder(m);
