@@ -134,3 +134,26 @@ describe('i passi e le linee', () => {
     expect(staSotto(ev('a', OGGI, { origine_id: 'luglio', percorso_id: 'sparito' }), per)).toBe('luglio');
   });
 });
+
+describe('dalla lettura con AI al racconto già compilato (doc 26, tappa 2)', () => {
+  it('la bozza nata da un documento letto si salva come una visita valida, con tutti i dettagli nelle note', async () => {
+    const { bozzaDaLettura } = await import('../../web/src/clinica/daLettura');
+    /* documento inventato */
+    const letto = { documento: { tipo: 'visita', data: '2026-12-10', struttura: 'Ambulatorio Inventato', disciplina: 'Cardiologia', medico_firma: 'Luisa Neri' },
+      visita: { motivo: 'Controllo', conclusione: 'Quadro stabile.', indicazioni: ['Misurare la pressione a casa'] },
+      diagnosi: [{ nome: 'Ipertensione arteriosa', certezza: 'certa', gia_nota: true }],
+      medicine: [{ nome: 'Ramipril', dose: '5 mg', schema: '1 cp al mattino', azione: 'inizia' }],
+      da_fare: [{ tipo: 'esami_sangue', cosa: 'Esami del sangue', parametri: ['emocromo', 'creatinina', 'TSH'], quando_testo: 'tra 3 mesi', entro: '2027-03-10', preparazione: 'a digiuno' },
+        { tipo: 'visita', cosa: 'Visita cardiologica di controllo', quando_testo: 'tra 6 mesi', entro: '2027-06-10' }],
+      valori: [] };
+    const d = { medici: [], condizioni: [], farmaci: [] } as never;
+    const x = bozzaDaLettura(letto as never, d);
+    expect(x.voci![0]!.note).toContain('Parametri: emocromo, creatinina, TSH');
+    expect(x.voci!.map((v) => [v.gruppo, v.entroK, v.data])).toEqual([['esami', 'data', '2027-03-10'], ['visite', 'data', '2027-06-10']]);
+    expect(x.mediciNuovi![0]!.nome).toBe('Luisa Neri');
+    expect(x.deciso).toEqual(expect.arrayContaining(['medicine', 'esami', 'visite', 'diagnosi']));
+    const z = { ...b(), ...x };
+    const corpo = corpoVisita('chiave-di-prova-0002', z, ctx(), aggancio(z, ctx()), EXTRA, new Set(passiDi(z)), 1);
+    expect(NuovaVisita.safeParse(corpo).success).toBe(true);
+  });
+});

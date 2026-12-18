@@ -33,7 +33,8 @@ import { FoglioEmergenza, FoglioVisita } from './Fogli';
 /** `dopo`: i moduli da aprire in fila dopo questo (le decisioni di una visita: diagnosi, cure, esami). */
 /** `giorno`: aggiunto dal calendario per quel giorno (la data va già scritta dove ha senso) */
 /** `tempo`: tornando alla scelta dalla linea, «È già successo» o «C'è da fare» è quello di prima */
-export type Richiesta = { cosa: string; id: string | null; dopo?: Richiesta[]; giorno?: string; /** le altre origini, quando nasce da più passi */ anche?: string[]; /** racconta questo impegno: giorno, medico e posto sono già scritti */ impegno?: string; tempo?: 'fatto' | 'dafare' | 'scheda' };
+export type Richiesta = { /** doc 26: il documento letto con AI, per aprire il racconto già compilato */ lettura?: { letto: import('../lettura/letto').Letto; file: File };
+  cosa: string; id: string | null; dopo?: Richiesta[]; giorno?: string; /** le altre origini, quando nasce da più passi */ anche?: string[]; /** racconta questo impegno: giorno, medico e posto sono già scritti */ impegno?: string; tempo?: 'fatto' | 'dafare' | 'scheda' };
 const IdRisposta = z.object({ id: z.string() }).passthrough();
 
 /** `uscita`: un modulo con dati non salvati la riempie, così chiudere da fuori passa da lui e chiede cosa fare. */

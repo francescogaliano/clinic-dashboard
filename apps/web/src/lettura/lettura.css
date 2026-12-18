@@ -134,3 +134,4 @@
 .pl-ai-inizia{border-color:var(--esame);color:var(--esame)} .pl-ai-cambia{border-color:var(--cure);color:var(--cure)} .pl-ai-sospende{border-color:var(--rosso);color:var(--rosso)}
 .pl-ai-campo span small{display:block;margin-top:2px}
 .pl-ai-gtesta .pl-conta{background:var(--imaging);color:#1b1720}
+.pl-apri-percorso{margin:10px 12px;width:calc(100% - 24px)!important;min-height:50px;font-size:15px}

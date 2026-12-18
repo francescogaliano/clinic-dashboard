@@ -5,21 +5,12 @@
  * foglio e NON si salva. Serve il permesso della persona (consenso `ai_estrazione`).
  * Regola 5: niente giudizi sui valori, si mostra solo cio' che e' stampato.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { comeVisita } from '../clinica/daLettura';
 import { normalizza, VOCE } from '@quadro/shared/normalizzazione';
 import type { DocumentoLetto } from '@quadro/shared/lettura';
 
-type Riga = { stampa: string; valore?: number | null; testo?: string; um?: string; min?: number | null; max?: number | null };
-type Letto = {
-  documento: { tipo?: string; data?: string; struttura?: string; disciplina?: string; medico_firma?: string; altri_medici?: { nome: string; ruolo?: string }[] };
-  visita?: { motivo?: string; storia?: string; esame_obiettivo?: string; conclusione?: string; indicazioni?: string[] };
-  diagnosi: { nome: string; certezza?: string; gia_nota?: boolean }[];
-  medicine: { nome: string; dose?: string; forma?: string; schema?: string; momenti?: string[]; al_bisogno?: boolean; durata?: string; azione?: string; prima?: string }[];
-  da_fare: { tipo: string; cosa: string; parametri?: string[]; disciplina?: string; quando_testo?: string; entro?: string | null; preparazione?: string; note?: string }[];
-  valori: Riga[];
-  ricetta?: { nre?: string; priorita?: string; esenzione?: string; quesito?: string; prestazioni?: { codice?: string; descrizione?: string }[] };
-};
-type Avviso = { campo: string; messaggio: string; tolto: boolean };
+import type { Avviso, Letto, Riga } from './letto';
 type Persona = { id: string; nome: string; cognome: string };
 
 const num = (n: number | null | undefined) => (n == null ? '' : String(n).replace('.', ','));
@@ -43,13 +34,15 @@ function pagineCoperte(doc: DocumentoLetto, pagine: HTMLCanvasElement[], p: Pers
   });
 }
 
-export default function LetturaAi({ doc, pagine, persona, valoriRegole }: { doc: DocumentoLetto; pagine: HTMLCanvasElement[]; persona: Persona; valoriRegole: number }) {
+type PropsAi = { doc: DocumentoLetto; pagine: HTMLCanvasElement[]; persona: Persona; valoriRegole: number; /** parte da sola */ subito?: boolean; /** apre il percorso guidato già compilato */ apri?: (l: Letto) => void };
+export default function LetturaAi(p: PropsAi) {
+  const { doc, pagine, persona, valoriRegole } = p;
   const [amm, setAmm] = useState(false);
   useEffect(() => { void fetch('/api/ammessi/io').then((r) => (r.ok ? r.json() : null)).then((x: { amministratore?: boolean } | null) => setAmm(Boolean(x?.amministratore))).catch(() => undefined); }, []);
-  return amm ? <Lettore doc={doc} pagine={pagine} persona={persona} valoriRegole={valoriRegole} /> : null;
+  return amm || p.subito ? <Lettore {...p} doc={doc} pagine={pagine} persona={persona} valoriRegole={valoriRegole} /> : null;
 }
 
-function Lettore({ doc, pagine, persona, valoriRegole }: { doc: DocumentoLetto; pagine: HTMLCanvasElement[]; persona: Persona; valoriRegole: number }) {
+function Lettore({ doc, pagine, persona, valoriRegole, subito, apri }: PropsAi) {
   const [stato, setStato] = useState<'fermo' | 'leggo' | 'consenso' | 'fatto' | 'errore'>('fermo');
   const [errore, setErrore] = useState('');
   const [r, setR] = useState<{ letto: Letto; avvisi: Avviso[]; secondi: number; modo: string } | null>(null);
@@ -71,6 +64,8 @@ function Lettore({ doc, pagine, persona, valoriRegole }: { doc: DocumentoLetto; 
     const x = await fetch(`/api/persone/${persona.id}/consenso-ai`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
     if (x.ok) await leggi(); else { setErrore('Non sono riuscito a registrare il permesso'); setStato('errore'); }
   };
+  const partito = useRef(false);
+  useEffect(() => { if (subito && !partito.current) { partito.current = true; void leggi(); } });
   const togliConsenso = async () => {
     await fetch(`/api/persone/${persona.id}/consenso-ai`, { method: 'DELETE' });
     setR(null); setStato('fermo');
@@ -92,6 +87,9 @@ function Lettore({ doc, pagine, persona, valoriRegole }: { doc: DocumentoLetto; 
           : <button className="pl-azione pl-confronta" onClick={() => void leggi()}>✨ Leggi con AI</button>}
         {errore && <p className="pl-avviso pl-rosso">{errore}</p>}
       </div>}
+      {l && apri && (comeVisita(l)
+        ? <button className="pl-azione pl-confronta pl-apri-percorso" onClick={() => apri(l)}>Apri il percorso guidato ›</button>
+        : <p className="pl-avviso pl-confronta">Per {l.documento.tipo === 'esami' ? 'gli esami di laboratorio' : 'questo tipo di documento'} il percorso guidato già compilato arriva nel prossimo passo: intanto qui vedi cosa ho letto.</p>)}
       {l && <Percorso l={l} avvisi={r!.avvisi} secondi={r!.secondi} valoriRegole={valoriRegole} />}
       {l && <div className="pl-confronto-via pl-ai-piede">
         <button className="pl-link" onClick={() => void leggi()}>Rileggi</button>

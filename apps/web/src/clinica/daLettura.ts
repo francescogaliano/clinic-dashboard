@@ -1,0 +1,90 @@
+/*
+ * Doc 26, tappa 2 (18/12/2026): dalla lettura con AI al percorso guidato della visita, già compilato.
+ * La Prova lettura lascia qui il documento e quello che Claude ha letto; il Quadro della stessa persona apre il
+ * racconto della visita con la bozza piena, e chi scrive controlla e corregge passo per passo prima di salvare.
+ * Niente si salva da solo (regola 6: conferma dell'utente). Regola 5: si ricopia, nessun giudizio.
+ */
+import { NuovoFarmaco } from '@quadro/shared';
+import type { Letto } from '../lettura/letto';
+import type { Bozza, Decisione, DiagnosiNuova, Genere, MedNuova, Voce } from './racconto';
+
+/** Solo quello che serve dei dati della persona (senza dipendere dal caricamento) */
+type Dati = { medici: { id: string; nome: string }[]; condizioni: { id: string; nome: string }[]; farmaci: { id: string; nome: string; sospeso: unknown }[] };
+
+export type DaLettura = { personaId: string; letto: Letto; file: File };
+
+/** Il passaggio fra le due pagine: vive solo in memoria, il tempo di aprire il Quadro. */
+let consegna: DaLettura | null = null;
+export const lasciaDaLettura = (x: DaLettura) => { consegna = x; };
+export const prendiDaLettura = (personaId: string): DaLettura | null => {
+  if (consegna?.personaId !== personaId) return null;
+  const x = consegna; consegna = null; return x;
+};
+/** Quali documenti diventano il racconto di una visita */
+export const comeVisita = (l: Letto) => ['visita', 'dimissione', 'pronto_soccorso', 'certificato', 'altro', ''].includes(l.documento.tipo ?? '');
+
+const k = () => Math.random().toString(36).slice(2, 10);
+const sempl = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const cognome = (n: string) => sempl(n).split(' ').filter((p) => p.length > 2).pop() ?? '';
+
+/** La bozza del racconto che corrisponde al documento letto. */
+export function bozzaDaLettura(l: Letto, d: Dati): Partial<Bozza> {
+  const doc = l.documento, v = l.visita ?? {};
+  const genere: Genere = doc.tipo === 'pronto_soccorso' ? 'pronto_soccorso' : doc.tipo === 'dimissione' ? 'ricovero' : doc.tipo === 'certificato' ? 'certificato' : 'visita';
+  const disciplina = (doc.disciplina ?? '').trim();
+  const tit = genere === 'visita' ? (disciplina ? `Visita ${disciplina.toLowerCase()}` : 'Visita') : genere === 'ricovero' ? `Ricovero${disciplina ? ` in ${disciplina.toLowerCase()}` : ''}` : '';
+
+  /* il medico: quello della rubrica con lo stesso cognome, altrimenti uno nuovo da confermare */
+  const medici: string[] = [], mediciNuovi: Bozza['mediciNuovi'] = [];
+  if (doc.medico_firma?.trim()) {
+    const c = cognome(doc.medico_firma);
+    const noto = d.medici.find((m) => cognome(m.nome) === c);
+    if (noto) medici.push(noto.id);
+    else { const kk = k(); mediciNuovi.push({ k: kk, nome: doc.medico_firma.trim(), specialita: disciplina, tel: '' }); medici.push(`n:${kk}`); }
+  }
+
+  /* quello che ha detto: conclusione e indicazioni, con le parole del documento */
+  const testo = [v.motivo && `Motivo: ${v.motivo}`, v.conclusione, ...(v.indicazioni ?? []).map((x) => `- ${x}`)].filter(Boolean).join('\n\n');
+
+  /* diagnosi: quelle già note e in scheda diventano «nominate», le altre nuove */
+  const diagnosi: DiagnosiNuova[] = [], nominate: string[] = [];
+  for (const x of l.diagnosi.filter((y) => y.nome?.trim())) {
+    const nota = d.condizioni.find((c) => sempl(c.nome) === sempl(x.nome));
+    if (nota) { nominate.push(nota.id); continue; }
+    diagnosi.push({ k: k(), nome: x.nome.trim(), area: '', certezza: x.certezza === 'sospetta' ? 'da_confermare' : x.certezza === 'esclusa' ? 'da_escludere' : 'certo', decisoDa: '' });
+  }
+
+  /* medicine: nuove (da completare nel loro percorso), cambi e sospensioni di quelle che prende */
+  const attive = d.farmaci.filter((f) => !f.sospeso);
+  const trova = (nome: string) => attive.find((f) => { const a = sempl(f.nome).split(' ')[0]!, b = sempl(nome).split(' ')[0]!; return a.length > 2 && a === b; });
+  const medicine: MedNuova[] = [], smesse: Bozza['smesse'] = [];
+  for (const m of l.medicine.filter((y) => y.nome?.trim())) {
+    const gia = trova(m.nome);
+    if (m.azione === 'sospende' && gia) { smesse.push({ farmaco_id: gia.id, data: doc.data ?? '', motivo: '' }); continue; }
+    if (gia && (m.azione === 'continua' || m.azione === 'non_indicato')) continue;   // la prende già: niente da cambiare
+    const nota = [m.schema, m.al_bisogno ? 'al bisogno' : '', m.durata, m.forma, m.azione === 'cambia' ? `cambio${m.prima ? ` (prima: ${m.prima})` : ''}${gia ? '' : ': non trovata fra le medicine che prende'}` : ''].filter(Boolean).join(' · ');
+    const corpo = NuovoFarmaco.omit({ origine_id: true }).safeParse({ nome: m.nome.trim(), dose: m.dose ?? '', freq: m.al_bisogno ? 'al bisogno' : (m.schema ?? ''), nota, da_completare: ['quando'] });
+    if (corpo.success) medicine.push({ k: k(), corpo: corpo.data as MedNuova['corpo'], frase: `${m.nome}${m.dose ? ` ${m.dose}` : ''}${nota ? `, ${nota}` : ''} · da completare`, incompleta: true, bozza: undefined, decisoDa: '' });
+  }
+
+  /* le cose da fare, con tutti i dettagli nelle note */
+  const voci: Voce[] = l.da_fare.filter((x) => x.cosa?.trim()).map((x) => {
+    const esame = ['esami_sangue', 'esami_urine', 'altro_esame'].includes(x.tipo);
+    const gruppo: Voce['gruppo'] = esame || x.tipo === 'imaging' ? 'esami' : x.tipo === 'visita' || x.tipo === 'controllo' ? 'visite' : x.tipo === 'procedura' ? 'interventi' : 'altro';
+    const note = [(x.parametri ?? []).length ? `Parametri: ${x.parametri!.join(', ')}` : '', x.quando_testo ? `Scritto: «${x.quando_testo}»` : '', x.preparazione, x.note].filter(Boolean).join('\n');
+    return { k: k(), gruppo, tit: x.cosa.trim().slice(0, 120), tipo: x.tipo === 'imaging' ? 'imaging' : esame ? 'esame' : gruppo === 'visite' ? 'visita' : 'altro', genere: x.tipo === 'procedura' ? 'intervento' : '',
+      entroK: x.entro ? 'data' : x.quando_testo ? 'nonso' : '', data: x.entro ?? '', ora: '', priorita: '', percorsoNome: '', note: note.slice(0, 2000), decisoDa: '' };
+  });
+
+  const deciso: Decisione[] = [
+    ...(medicine.length ? ['medicine' as const] : []), ...(smesse.length ? ['smesse' as const] : []),
+    ...(voci.some((x) => x.gruppo === 'esami') ? ['esami' as const] : []), ...(voci.some((x) => x.gruppo === 'visite') ? ['visite' as const] : []),
+    ...(voci.some((x) => x.gruppo === 'interventi') ? ['interventi' as const] : []), ...(voci.some((x) => x.gruppo === 'altro') ? ['altro' as const] : []),
+    ...(diagnosi.length || nominate.length ? ['diagnosi' as const] : []),
+  ];
+  return {
+    genere, tit, ...(doc.data ? { quandoK: 'altro' as const, data: doc.data } : {}),
+    medici, mediciNuovi, dove: (doc.struttura ?? '').slice(0, 200), testo: testo.slice(0, 4000),
+    deciso: deciso.length ? deciso : ['niente'], medicine, smesse, voci, diagnosi, nominate,
+  };
+}

@@ -7,7 +7,8 @@
  * il bilancio contiene solo conteggi (nessun nome, valore o testo).
  * Specifica: docs/17-LETTURA-DOCUMENTI.md; mockup nel canvas «Quadro: prova lettura referti».
  */
-import { lazy, Suspense, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lasciaDaLettura } from '../clinica/daLettura';
 import { NOMI_PRIORITA, type PersonaSeguita } from '@quadro/shared';
 import {
   bozza, confrontaDocumento, confrontaMisure, estrai, leggiImmagini, leggiPdf, testoPerImpronta,
@@ -123,9 +124,14 @@ export default function ProvaLettura({ persona, onChiudi }: { persona: PersonaSe
   const [riga, setRiga] = useState<number | null>(null);
   const [tutti, setTutti] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  /* doc 26: per l'amministratore il referto va subito alla lettura con AI e da lì al percorso guidato */
+  const [amm, setAmm] = useState(false);
+  useEffect(() => { void fetch('/api/ammessi/io').then((r) => (r.ok ? r.json() : null)).then((x: { amministratore?: boolean } | null) => setAmm(Boolean(x?.amministratore))).catch(() => undefined); }, []);
+  const ultimo = useRef<File | null>(null);
   const foto = useRef<HTMLInputElement>(null);
 
   async function apri(f: File) {
+    ultimo.current = f;
     setErrore(null); setSbagliati(new Set()); setTutti(false);
     const t0 = performance.now();
     try {
@@ -178,6 +184,20 @@ export default function ProvaLettura({ persona, onChiudi }: { persona: PersonaSe
   const segna = (k: string, sbagliato: boolean) => setSbagliati((s) => { const n = new Set(s); if (sbagliato) n.add(k); else n.delete(k); return n; });
 
   if (vista === 'bilancio') return <Bilancio provati={provati} indietro={() => setVista('inizio')} />;
+  if (vista === 'letto' && letto && amm) {
+    return <div className={letto.immagini.length ? 'pl-affianco' : undefined}>
+      <Foglio immagini={letto.immagini} />
+      <div className="pl pl-foglio">
+        <header className="pl-testata"><span className="pl-icona" aria-hidden="true">✨</span>
+          <div className="pl-cresce"><div className="pl-tipo">Lettura con AI</div><div className="pl-nome">{letto.nome}</div></div>
+          <button className="pl-x" onClick={() => { setLetto(null); setVista('inizio'); }} aria-label="Chiudi">✕</button></header>
+        <div className="pl-corpo">
+          <Suspense fallback={null}><LetturaAi doc={letto.doc} pagine={letto.pagine} persona={persona} valoriRegole={letto.e.valori.length} subito
+            apri={(l) => { if (!ultimo.current) return; lasciaDaLettura({ personaId: persona.id, letto: l, file: ultimo.current }); onChiudi(); }} /></Suspense>
+        </div>
+      </div>
+    </div>;
+  }
   if (vista === 'letto' && letto) {
     return <div className={letto.immagini.length ? 'pl-affianco' : undefined}>
       <Foglio immagini={letto.immagini} />
@@ -339,7 +359,6 @@ function Risultato({ l, persona, sbagliati, segna, apriRiga, tutti, mostraTutti,
         </details>
 
         <div className="pl-fondo">
-          <button className="pl-grande" onClick={controllato}>{sbagliati.size ? `Ho controllato: ${sbagliati.size} da correggere` : 'Ho controllato: tutto giusto'}</button>
           <p className="pl-nota">Non salvo niente: conto solo quante correzioni servono · letto in {(l.ms / 1000).toFixed(1).replace('.', ',')} s</p>
         </div>
       </div>

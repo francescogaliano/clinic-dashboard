@@ -6,6 +6,7 @@
  * Regola 5: si ricopia ciò che ha detto il medico, nessun giudizio e nessuna proposta che venga dal contenuto clinico.
  */
 import { eTornata, riprende } from './passato';
+import { bozzaDaLettura } from './daLettura';
 import { inviaFile } from '../invio';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { VisitaSalvata, type Evento, type TipoDocumento } from '@quadro/shared';
@@ -70,7 +71,8 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
   const partenza = useMemo<Bozza>(() => ({ ...bozzaVuota(), ...(daEvento && richiesta.anche?.length ? { nasce: [daEvento.id, ...richiesta.anche] } : {}), ...(imp ? { tit: imp.tit, chiude: [imp.id], medici: imp.medico_id ? [imp.medico_id] : [], dove: imp.dove, canale: imp.canale, indirizzo: imp.indirizzo, telefono: imp.telefono, codice: imp.codice,
       ora: imp.data === richiesta.giorno ? imp.ora : '', ...(imp.accompagna ? (nomeIo && imp.accompagna === nomeIo ? { conChi: 'me' as const } : { conChi: 'altro' as const, accompagna: imp.accompagna }) : {}) } : {}), genere: cosa.startsWith('fatta-') ? cosa.slice(6) as Genere : cosa === 'visita' ? 'visita' : cosa === 'sentito' ? 'sentito' : '',
     ...(richiesta.giorno && richiesta.giorno <= oggi ? (richiesta.giorno === oggi ? { quandoK: 'oggi' as const } : { quandoK: 'altro' as const, data: richiesta.giorno }) : {}) }), [cosa, richiesta.giorno, richiesta.impegno, oggi]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [b, setB] = useState<Bozza>(partenza);
+  /* doc 26: dal documento letto con AI la bozza parte già compilata; si controlla passo per passo */
+  const [b, setB] = useState<Bozza>(() => (richiesta.lettura ? { ...partenza, ...bozzaDaLettura(richiesta.lettura.letto, d) } : partenza));
   const metti = (x: Partial<Bozza>) => { setErrore(''); setB((v) => ({ ...v, ...x })); };
   /** dalla linea si comincia da qui: è già successo, o c'è da fare? */
   const [tempo, setTempo] = useState<'' | 'fatto' | 'dafare'>(richiesta.tempo === 'fatto' || richiesta.tempo === 'dafare' ? richiesta.tempo : (cosa === 'racconta' ? '' : 'fatto'));
@@ -80,7 +82,7 @@ export function PercorsoVisita({ richiesta, d, personaId, chiudi, salvato, uscit
   const [passo, setPasso] = useState<PassoK>(!imp ? 'cosa' : imp.medico_id ? 'detto' : 'chi');
   const [visti, setVisti] = useState<ReadonlySet<PassoK>>(new Set());
   const [sotto, setSotto] = useState<Sotto>(null);
-  const [file, setFile] = useState<FileDi[]>([]);
+  const [file, setFile] = useState<FileDi[]>(() => (richiesta.lettura ? [{ k: 'letto', f: richiesta.lettura.file, tipo: richiesta.lettura.letto.documento.tipo === 'dimissione' ? 'lettera_dimissione' : 'referto' }] : []));
   const [errore, setErrore] = useState('');
   const [invio, setInvio] = useState(false);
   /** la visita è salvata ma qualche file no: si riprovano solo i file */
