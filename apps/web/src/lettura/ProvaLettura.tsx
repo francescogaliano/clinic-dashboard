@@ -18,6 +18,8 @@ import './lettura.css';
 
 /* doc 33: confronto dei nomi con i modelli, solo per l'amministratore; si carica a parte */
 const ConfrontoNomi = lazy(() => import('./ConfrontoNomi'));
+/* doc 26: lettura con AI, solo per l'amministratore; si carica a parte */
+const LetturaAi = lazy(() => import('./LetturaAi'));
 
 const BASE = '/prova-lettura';
 type Fonte = DocumentoLetto['fonte'];
@@ -25,7 +27,9 @@ type Letto = {
   nome: string; fonte: Fonte; ms: number; sha256: string; e: Estrazione; b: Bozza;
   pagine: HTMLCanvasElement[];
   /** le pagine come immagini, per guardare il foglio accanto a quello che ho letto */
-  immagini: string[]; doppio: EsitoDocumento; cambiati: { nome: string; prima: string; ora: string }[]; uguali: number;
+  immagini: string[];
+  /** quello che ho letto riga per riga: serve alla lettura con AI */
+  doc: DocumentoLetto; doppio: EsitoDocumento; cambiati: { nome: string; prima: string; ora: string }[]; uguali: number;
 };
 type Provato = { titolo: string; data: string | null; fonte: Fonte; proposte: number; correzioni: number; ms: number; noto: DocumentoNoto; valori: ValoreProposto[] };
 
@@ -146,7 +150,7 @@ export default function ProvaLettura({ persona, onChiudi }: { persona: PersonaSe
       setStato('Preparo il foglio da guardare…');
       const viste = pagine.length ? pagine : f.type === 'application/pdf' ? await pagineDaPdf(new Uint8Array(await f.arrayBuffer())) : [];
       const immagini = viste.map((c) => c.toDataURL('image/jpeg', 0.85));
-      const nuovo: Letto = { nome: f.name, fonte: doc.fonte, ms, sha256: sha, e, b, pagine, immagini, doppio, cambiati, uguali };
+      const nuovo: Letto = { nome: f.name, fonte: doc.fonte, ms, sha256: sha, e, b, pagine, immagini, doc, doppio, cambiati, uguali };
       ricordaRighe(nuovo, doc);
       setLetto(nuovo);
       setVista('letto');
@@ -275,6 +279,8 @@ function Risultato({ l, persona, sbagliati, segna, apriRiga, tutti, mostraTutti,
             {e.identificativo && <div><dt>Numero</dt><dd className="pl-mono">{e.identificativo}</dd></div>}
           </dl>
         </section>
+
+        <Suspense fallback={null}><LetturaAi doc={l.doc} pagine={l.pagine} persona={persona} valoriRegole={e.valori.length} /></Suspense>
 
         {e.valori.length > 0 && (
           <section className="pl-parte pl-p-verde">

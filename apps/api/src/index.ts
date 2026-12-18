@@ -36,6 +36,7 @@ import { ammessi } from './ammessi';
 import { sospensioni } from './sospensioni';
 import { bedrock } from './bedrock';
 import { provaai } from './provaai';
+import { letturaai } from './letturaai';
 import { esporta } from './esporta';
 import { chivisto } from './chivisto';
 import { prova } from './prova';
@@ -135,6 +136,7 @@ app.route('/api', ammessi);
 app.route('/api', sospensioni);
 app.route('/api', bedrock);
 app.route('/api', provaai);
+app.route('/api', letturaai);
 app.route('/api', esporta);
 app.route('/api', chivisto);
 

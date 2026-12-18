@@ -21,7 +21,7 @@ const MODELLI: Record<string, { id: string; prezzo: { ingresso: number; uscita: 
   'sonnet-5-5': { id: 'eu.anthropic.claude-sonnet-5-5', prezzo: { ingresso: 3.3 / 1e6, uscita: 16.5 / 1e6 } },
 };
 
-const ISTRUZIONI = `Sei un trascrittore di documenti sanitari italiani. Trascrivi SOLO ciò che è scritto, senza interpretare,
+export const ISTRUZIONI = `Sei un trascrittore di documenti sanitari italiani. Trascrivi SOLO ciò che è scritto, senza interpretare,
 senza dedurre diagnosi, senza giudicare i valori. Se un dato non c'è, lascia vuoto o null. I dati del paziente sono stati tolti.
 - tipo_doc: referto | lettera_dimissione | impegnativa | ricetta | certificato | altro
 - tipo_evento: esame (analisi di laboratorio) | imaging (ecografia, RX, TAC, RM) | visita (visita, pronto soccorso, dimissione) | nota (ricette e impegnative)
@@ -38,7 +38,7 @@ senza dedurre diagnosi, senza giudicare i valori. Se un dato non c'è, lascia vu
 - per ricette e impegnative: nre, priorita (U, B, D, P), esenzione, quesito, prestazioni (codice, tipo visita|esame|imaging, descrizione)
 - rettifica: true se il documento dichiara di sostituire o rettificare un referto precedente`;
 
-const STRUMENTO = {
+export const STRUMENTO = {
   name: 'trascrizione', description: 'La trascrizione strutturata del documento',
   inputSchema: { json: {
     type: 'object',
@@ -57,7 +57,7 @@ const STRUMENTO = {
 };
 
 type Riga = { stampa: string; valore?: number | null; testo?: string; um?: string; min?: number | null; max?: number | null };
-type Letto = { tipo_doc?: string; tipo_evento?: string; data?: string; disciplina?: string; struttura?: string; medico?: string; rettifica?: boolean;
+export type Letto = { tipo_doc?: string; tipo_evento?: string; data?: string; disciplina?: string; struttura?: string; medico?: string; rettifica?: boolean;
   valori?: Riga[]; diagnosi?: { nome: string }[]; farmaci?: { nome: string; dose?: string }[]; controlli?: { tipo: string; entro?: string | null }[];
   nre?: string; priorita?: string; esenzione?: string; prestazioni?: { codice: string }[] };
 type Atteso = Letto & { paziente?: string; valori: Riga[]; diagnosi: { nome: string }[]; farmaci: { nome: string }[]; controlli: { tipo: string; entro: string | null }[] };
@@ -73,7 +73,7 @@ function pseudonimizza(t: string, nome: string): string {
   return s;
 }
 
-async function leggiConAi(k: string, modello: string, contenuto: unknown[]): Promise<{ letto: Letto | null; ingresso: number; uscita: number; ms: number; errore?: string }> {
+export async function leggiConAi(k: string, modello: string, contenuto: unknown[]): Promise<{ letto: Letto | null; ingresso: number; uscita: number; ms: number; errore?: string }> {
   const t0 = Date.now();
   const r = await fetch(`https://bedrock-runtime.${REGION_PARTENZA}.amazonaws.com/model/${encodeURIComponent(modello)}/converse`, {
     method: 'POST', headers: { Authorization: `Bearer ${k}`, 'Content-Type': 'application/json' },
@@ -128,7 +128,7 @@ function confronta(e: Letto, a: Atteso, testoSorgente: string | null) {
   };
 }
 
-const b64 = (buf: ArrayBuffer) => { let s = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
+export const b64 = (buf: ArrayBuffer) => { let s = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
 
 provaai.get('/amministrazione/bedrock/prova-lettura', async (c) => {
   if (c.env.AMBIENTE === 'prod' || !amministra(c)) return c.json({ errore: 'Non trovato' }, 404);

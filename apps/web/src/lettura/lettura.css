@@ -118,3 +118,10 @@
 }
 .pl-velo.pl-foglio-intero{align-items:stretch;justify-content:flex-start}
 @media (max-width:999px){.pl-affianco .pl-corpo{padding-bottom:84px}}
+/* doc 26 · lettura con AI (solo amministratore) */
+.pl-p-viola{background:#27232d;border-color:#5a4a6e} .pl-p-viola .pl-parte-testa{background:#332c3c} .pl-p-viola .pl-parte-testa>b{color:var(--imaging)} .pl-p-viola .pl-quadratino{background:#5a4a6e}
+.pl-ai-campo{display:grid;grid-template-columns:86px 1fr;gap:10px;padding:9px 12px;border-top:1px solid var(--bordo);font-size:14px} .pl-ai-campo>small{color:var(--t3);font-size:12.5px;padding-top:1px}
+.pl-ai-lungo>span{white-space:pre-wrap}
+.pl-ai-valore{display:flex;align-items:baseline;gap:8px;padding:9px 12px;border-top:1px solid var(--bordo)} .pl-ai-valore b{font-size:14px;font-weight:600}
+.pl-ai-numero{font-size:17px!important;font-variant-numeric:tabular-nums} .pl-ai-um{min-width:48px;color:var(--t3);font-size:12.5px}
+.pl-ai-piede{display:flex;gap:8px;border-top:1px solid var(--bordo)}
