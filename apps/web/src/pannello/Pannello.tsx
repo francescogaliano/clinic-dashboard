@@ -22,11 +22,11 @@ const quando = (s: string | null) => (s ? new Date(s).toLocaleString('it-IT', { 
 const giorniDa = (s: string | null) => (s ? Math.floor((Date.now() - Date.parse(s)) / 86_400_000) : Infinity);
 
 function Kpi({ t, v, s, d, col }: { t: string; v: string | number; s?: string; d?: number; col?: string }) {
-  return <div className="pn-kpi"><span><b>{t}</b>{s && <small>{s}</small>}</span><em style={col ? { color: col } : undefined}>{v}</em>
+  return <div className="amm-kpi"><span><b>{t}</b>{s && <small>{s}</small>}</span><em style={col ? { color: col } : undefined}>{v}</em>
     <i className={d === undefined ? '' : d > 0 ? 'su' : d < 0 ? 'giu' : ''}>{d === undefined ? '' : d > 0 ? `+${d}` : d < 0 ? `−${-d}` : '='}</i></div>;
 }
 function Riga({ ico, t, s, col }: { ico: string; t: string; s: string; col?: string }) {
-  return <div className="pn-riga"><span className="pn-ico" style={col ? { borderColor: col } : undefined} aria-hidden="true">{ico}</span><span><b>{t}</b><small>{s}</small></span></div>;
+  return <div className="amm-riga"><span className="amm-ico" style={col ? { borderColor: col } : undefined} aria-hidden="true">{ico}</span><span><b>{t}</b><small>{s}</small></span></div>;
 }
 
 /** Entrata: passkey; se persa, codice di recupero; in ultima istanza la chiave d'emergenza. */
@@ -39,22 +39,22 @@ function Entrata({ stato, aperto }: { stato: z.infer<typeof Stato>; aperto: () =
     setErrore(''); setInvio(true);
     try { await f(); aperto(); } catch (x) { setErrore(x instanceof Error && x.name === 'NotAllowedError' ? 'Annullato' : messaggio(x)); } finally { setInvio(false); }
   };
-  return <div className="pn-entrata">
+  return <div className="amm-entrata">
     <h1>Pannello di Quadro</h1>
-    <p className="pn-nota">Solo per chi amministra. Si chiude dopo 30 minuti senza usarlo; ogni ingresso va nel registro.</p>
-    {modo === 'passkey' && <button type="button" className="pn-cta" disabled={invio} onClick={() => void prova(async () => {
+    <p className="amm-nota">Solo per chi amministra. Si chiude dopo 30 minuti senza usarlo; ogni ingresso va nel registro.</p>
+    {modo === 'passkey' && <button type="button" className="amm-cta" disabled={invio} onClick={() => void prova(async () => {
       const o = await chiama(Opz, '/api/pannello/apri/opzioni', post());
       await chiama(Ok, '/api/pannello/apri', post({ passkey: { sfida: o.sfida, risposta: await startAuthentication({ optionsJSON: o.opzioni as never }) } }));
     })}>{invio ? 'Attendo…' : '🔐 Conferma con la passkey'}</button>}
     {modo !== 'passkey' && <>
-      <label className="pn-eti" htmlFor="pn-k">{modo === 'codice' ? 'Un codice di recupero (quelli stampati)' : 'La chiave d’emergenza (dai segreti del Worker)'}</label>
-      <input id="pn-k" className="pn-campo" value={testo} onChange={(e) => setTesto(e.target.value)} autoComplete="off" spellCheck={false}
+      <label className="amm-eti" htmlFor="amm-k">{modo === 'codice' ? 'Un codice di recupero (quelli stampati)' : 'La chiave d’emergenza (dai segreti del Worker)'}</label>
+      <input id="amm-k" className="amm-campo" value={testo} onChange={(e) => setTesto(e.target.value)} autoComplete="off" spellCheck={false}
         placeholder={modo === 'codice' ? 'XXXX-XXXX-XXXX' : ''} type={modo === 'emergenza' ? 'password' : 'text'} />
-      <button type="button" className="pn-cta" disabled={invio || !testo.trim()} onClick={() => void prova(() => chiama(Ok, '/api/pannello/apri', post(modo === 'codice' ? { codice: testo } : { emergenza: testo })))}>{invio ? 'Attendo…' : 'Apri il pannello'}</button>
-      <p className="pn-nota">Ti arriva un’email ogni volta che il pannello si apre senza passkey.</p>
+      <button type="button" className="amm-cta" disabled={invio || !testo.trim()} onClick={() => void prova(() => chiama(Ok, '/api/pannello/apri', post(modo === 'codice' ? { codice: testo } : { emergenza: testo })))}>{invio ? 'Attendo…' : 'Apri il pannello'}</button>
+      <p className="amm-nota">Ti arriva un’email ogni volta che il pannello si apre senza passkey.</p>
     </>}
     {errore && <p className="im-err" role="alert">{errore}</p>}
-    <div className="pn-altri">
+    <div className="amm-altri">
       {modo !== 'passkey' && stato.passkey > 0 && <button type="button" onClick={() => setModo('passkey')}>Usa la passkey</button>}
       {modo !== 'codice' && <button type="button" onClick={() => { setModo('codice'); setTesto(''); }}>Ho perso la passkey: codice di recupero</button>}
       {modo !== 'emergenza' && stato.emergenza_impostata && <button type="button" onClick={() => { setModo('emergenza'); setTesto(''); }}>Ho perso anche i codici: chiave d’emergenza</button>}
@@ -66,33 +66,33 @@ function VistaPanoramica() {
   const [p, setP] = useState<z.infer<typeof Panoramica> | null>(null);
   const [errore, setErrore] = useState('');
   useEffect(() => { chiama(Panoramica, '/api/pannello/panoramica').then(setP, (x) => setErrore(messaggio(x))); }, []);
-  if (!p) return <p className="pn-nota">{errore || 'Carico…'}</p>;
+  if (!p) return <p className="amm-nota">{errore || 'Carico…'}</p>;
   const { uso, funzioni: f, servizio: s } = p;
   const pr = giorniDa(s.ultima_prova_ripristino), cp = giorniDa(s.ultima_copia);
   return <>
-    <p className="pn-sez">Uso · ultimi 7 giorni</p>
-    <div className="pn-box">
+    <p className="amm-sez">Uso · ultimi 7 giorni</p>
+    <div className="amm-box">
       <Kpi t="Utenti attivi" s={`entrati almeno una volta · su ${uso.utenti} iscritti`} v={uso.attivi} d={uso.attivi - uso.attivi_prima} />
       <Kpi t="Schede seguite" s="con qualcosa scritto negli ultimi 30 giorni" v={uso.schede} />
       <Kpi t="Nuove registrazioni" s={uso.nuovi_senza_scheda ? `${uso.nuovi_senza_scheda} ancora senza scheda` : 'tutte con una scheda'} v={uso.nuovi} />
       <Kpi t="Partono davvero" s={`scrivono qualcosa nei primi 7 giorni · su ${uso.partono_su}`} v={uso.partono === null ? '—' : `${uso.partono}%`} />
       <Kpi t="Tornano" s={`ancora attivi dopo 2 settimane · su ${uso.tornano_su}`} v={uso.tornano === null ? '—' : `${uso.tornano}%`} />
     </div>
-    <p className="pn-sez">Cosa usano · 7 giorni</p>
-    <div className="pn-box">
+    <p className="amm-sez">Cosa usano · 7 giorni</p>
+    <div className="amm-box">
       <Kpi t="Dosi segnate" v={f.dosi} col="var(--terapia)" />
       <Kpi t="Visite, esami e altro scritti" v={f.eventi} col="var(--visita)" />
       <Kpi t="Documenti caricati" v={f.documenti} col="var(--esame)" />
       <Kpi t="Letture con l’AI" v={f.letture_ai} col="var(--imaging)" />
     </div>
-    <p className="pn-sez">Il servizio · {s.ambiente} {s.versione}</p>
-    <div className="pn-box">
+    <p className="amm-sez">Il servizio · {s.ambiente} {s.versione}</p>
+    <div className="amm-box">
       <Riga ico={cp <= 1 ? '✅' : '⚠️'} col={cp <= 1 ? 'var(--esame)' : 'var(--terapia)'} t="Ultima copia" s={s.ultima_copia ? quando(s.ultima_copia) : 'nessuna copia trovata'} />
       <Riga ico={pr <= 31 ? '✅' : '⚠️'} col={pr <= 31 ? 'var(--esame)' : 'var(--terapia)'} t="Prova di ripristino" s={s.ultima_prova_ripristino ? `l’ultima annotata qui: ${quando(s.ultima_prova_ripristino)}` : 'mai annotata qui: si segna da «Sistema»'} />
       <Riga ico={s.errori_ieri ? '🧩' : '✅'} t="Errori ieri" s={s.errori_ieri ? `${s.errori_ieri}: il dettaglio è nell’email del mattino` : 'nessuno'} />
       <Riga ico={s.accessi_negati_24h >= 30 ? '🚨' : '🚪'} t="Accessi rifiutati · 24 ore" s={String(s.accessi_negati_24h)} />
     </div>
-    <p className="pn-nota">Solo conteggi: niente schede, niente dati sanitari. Le famiglie inventate non contano.</p>
+    <p className="amm-nota">Solo conteggi: niente schede, niente dati sanitari. Le famiglie inventate non contano.</p>
   </>;
 }
 
@@ -105,23 +105,23 @@ function VistaSistema({ stato, ricarica }: { stato: z.infer<typeof Stato>; ricar
     try { setCodici((await chiama(z.object({ codici: z.array(z.string()) }), '/api/pannello/codici', post())).codici); ricarica(); } catch (x) { setErrore(messaggio(x)); }
   };
   return <>
-    <p className="pn-sez">Se perdi la passkey</p>
-    <div className="pn-box">
+    <p className="amm-sez">Se perdi la passkey</p>
+    <div className="amm-box">
       <Riga ico="🔐" t="Passkey su questo account" s={stato.passkey ? `${stato.passkey} · meglio averne due (telefono e computer, o una chiavetta)` : 'nessuna: aggiungila da «Il tuo account»'} col={stato.passkey >= 2 ? 'var(--esame)' : 'var(--terapia)'} />
       <Riga ico="🧾" t="Codici di recupero" s={stato.codici_rimasti ? `${stato.codici_rimasti} ancora validi su 10` : 'nessuno: generali e stampali'} col={stato.codici_rimasti ? 'var(--esame)' : 'var(--terapia)'} />
       <Riga ico="🗝️" t="Chiave d’emergenza" s={stato.emergenza_impostata ? 'impostata nei segreti del Worker: toglila se non serve più' : 'non impostata (normale): si mette a mano solo se servono passkey e codici persi'} />
     </div>
-    {codici ? <div className="pn-codici" role="status">
+    {codici ? <div className="amm-codici" role="status">
       <p><b>Ecco i tuoi 10 codici.</b> Si vedono solo adesso: stampali o scrivili e tienili lontano dal telefono. Ognuno vale una volta.</p>
       <ol>{codici.map((k) => <li key={k}>{k}</li>)}</ol>
-      <button type="button" className="pn-cta" onClick={() => window.print()}>Stampa</button>
-    </div> : <button type="button" className="pn-cta" onClick={() => void nuovi()}>{stato.codici_rimasti ? 'Genera codici nuovi' : 'Genera i codici di recupero'}</button>}
-    <p className="pn-sez">Copie</p>
-    <div className="pn-box">
+      <button type="button" className="amm-cta" onClick={() => window.print()}>Stampa</button>
+    </div> : <button type="button" className="amm-cta" onClick={() => void nuovi()}>{stato.codici_rimasti ? 'Genera codici nuovi' : 'Genera i codici di recupero'}</button>}
+    <p className="amm-sez">Copie</p>
+    <div className="amm-box">
       <Riga ico="🧪" t="Prova di ripristino del mese" s="si fa dal tuo computer (docs/RIPRISTINO.md); poi segnala qui" />
     </div>
-    <button type="button" className="pn-cta chiaro" onClick={() => void chiama(Ok, '/api/pannello/ripristino-provato', post({ nota: '' })).then(() => setFatto('Annotata: la Panoramica la conta da adesso'), (x) => setErrore(messaggio(x)))}>Ho fatto la prova di ripristino</button>
-    {fatto && <p className="pn-ok" role="status">✓ {fatto}</p>}
+    <button type="button" className="amm-cta chiaro" onClick={() => void chiama(Ok, '/api/pannello/ripristino-provato', post({ nota: '' })).then(() => setFatto('Annotata: la Panoramica la conta da adesso'), (x) => setErrore(messaggio(x)))}>Ho fatto la prova di ripristino</button>
+    {fatto && <p className="amm-ok" role="status">✓ {fatto}</p>}
     {errore && <p className="im-err" role="alert">{errore}</p>}
   </>;
 }
@@ -144,18 +144,18 @@ function VistaUtenti() {
   useEffect(() => { const t = setTimeout(carica, 250); return () => clearTimeout(t); }, [carica]);
   if (aperto) return <UnUtente id={aperto} indietro={() => { setAperto(null); carica(); }} />;
   return <>
-    <input className="pn-campo pn-cerca" placeholder="🔍 Cerca per email o nome (almeno 3 lettere)" value={q} onChange={(e) => setQ(e.target.value)} />
-    <div className="pn-filtri">{(['tutti', 'attivi', 'fermi', 'sospesi'] as const).map((f) =>
+    <input className="amm-campo amm-cerca" placeholder="🔍 Cerca per email o nome (almeno 3 lettere)" value={q} onChange={(e) => setQ(e.target.value)} />
+    <div className="amm-filtri">{(['tutti', 'attivi', 'fermi', 'sospesi'] as const).map((f) =>
       <button key={f} type="button" aria-current={filtro === f ? 'true' : undefined} onClick={() => setFiltro(f)}>{f[0]!.toUpperCase() + f.slice(1)} {u?.conti[f] ?? ''}</button>)}</div>
     {errore && <p className="im-err" role="alert">{errore}</p>}
-    <div className="pn-box">{u?.utenti.map((x) => (
-      <button key={x.id} type="button" className="pn-riga pn-tocca" onClick={() => setAperto(x.id)}>
-        <span className="pn-ico" aria-hidden="true">{(x.nome || x.email)[0]!.toUpperCase()}</span>
+    <div className="amm-box">{u?.utenti.map((x) => (
+      <button key={x.id} type="button" className="amm-riga amm-tocca" onClick={() => setAperto(x.id)}>
+        <span className="amm-ico" aria-hidden="true">{(x.nome || x.email)[0]!.toUpperCase()}</span>
         <span><b>{x.email}{x.stato === 'sospeso' ? ' · sospeso' : ''}</b><small>dal {quando(x.creato).split(',')[0]} · {x.ultimo ? `ultimo accesso ${quando(x.ultimo)}` : 'mai rientrato'} · {x.schede} {x.schede === 1 ? 'scheda' : 'schede'}{x.passkey ? ' · passkey' : ''}</small></span>
       </button>))}
-      {u && !u.utenti.length && <p className="pn-nota" style={{ padding: 12 }}>Nessuno.</p>}
+      {u && !u.utenti.length && <p className="amm-nota" style={{ padding: 12 }}>Nessuno.</p>}
     </div>
-    <p className="pn-nota">Le email si vedono intere solo aprendo l’account, e l’apertura va nel registro.</p>
+    <p className="amm-nota">Le email si vedono intere solo aprendo l’account, e l’apertura va nel registro.</p>
   </>;
 }
 
@@ -169,27 +169,27 @@ function UnUtente({ id, indietro }: { id: string; indietro: () => void }) {
     if (chiedi && !confirm(chiedi)) return;
     setErrore(''); chiama(Ok, url, post(corpo)).then(() => { setEsito(ok); carica(); }, (x) => setErrore(messaggio(x)));
   };
-  if (!d) return <p className="pn-nota">{errore || 'Carico…'}</p>;
+  if (!d) return <p className="amm-nota">{errore || 'Carico…'}</p>;
   return <>
-    <button type="button" className="pn-indietro" onClick={indietro}>‹ Utenti</button>
-    <h2 className="pn-tit">{d.email}</h2>
-    <div className="pn-box">
+    <button type="button" className="amm-indietro" onClick={indietro}>‹ Utenti</button>
+    <h2 className="amm-tit">{d.email}</h2>
+    <div className="amm-box">
       <Riga ico="👤" t={d.nome || 'Senza nome'} s={`iscritto il ${quando(d.creato).split(',')[0]} · ${d.stato}`} />
       <Riga ico="🔐" t="Accesso" s={`${d.passkey ? `${d.passkey} passkey` : 'solo codice via email'} · ${d.sessioni_aperte} sessioni aperte · ultimo ${quando(d.ultimo)}`} />
       <Riga ico="🗂️" t="Schede" s={d.ruoli.length ? d.ruoli.map((r) => `${r.n} da ${r.solo_emergenze ? 'solo emergenze' : RUOLI[r.ruolo] ?? r.ruolo}`).join(' · ') : 'nessuna'} />
       <Riga ico="📜" t="Consensi" s={d.consensi.map((k) => `${k.tipo} ${k.versione}`).join(' · ') || 'nessuno'} />
     </div>
-    <p className="pn-sez">Azioni</p>
-    <div className="pn-box">
-      {d.stato === 'attivo' && <button type="button" className="pn-riga pn-tocca" onClick={() => fai(`/api/pannello/utenti/${id}/come-entrare`, {}, 'Email mandata')}><span className="pn-ico" aria-hidden="true">✉️</span><span><b>Mandagli come entrare</b><small>se il codice non arriva o non sa come fare</small></span></button>}
-      <button type="button" className="pn-riga pn-tocca" onClick={() => fai(`/api/pannello/utenti/${id}/sessioni-chiudi`, {}, 'Sessioni chiuse', 'Dovrà rientrare su ogni dispositivo. Continuo?')}><span className="pn-ico" aria-hidden="true">🚪</span><span><b>Chiudi tutte le sessioni</b><small>deve rientrare su ogni dispositivo</small></span></button>
+    <p className="amm-sez">Azioni</p>
+    <div className="amm-box">
+      {d.stato === 'attivo' && <button type="button" className="amm-riga amm-tocca" onClick={() => fai(`/api/pannello/utenti/${id}/come-entrare`, {}, 'Email mandata')}><span className="amm-ico" aria-hidden="true">✉️</span><span><b>Mandagli come entrare</b><small>se il codice non arriva o non sa come fare</small></span></button>}
+      <button type="button" className="amm-riga amm-tocca" onClick={() => fai(`/api/pannello/utenti/${id}/sessioni-chiudi`, {}, 'Sessioni chiuse', 'Dovrà rientrare su ogni dispositivo. Continuo?')}><span className="amm-ico" aria-hidden="true">🚪</span><span><b>Chiudi tutte le sessioni</b><small>deve rientrare su ogni dispositivo</small></span></button>
       {!d.sei_tu && (d.stato === 'attivo'
-        ? <button type="button" className="pn-riga pn-tocca" onClick={() => fai(`/api/pannello/utenti/${id}/stato`, { stato: 'sospeso' }, 'Account sospeso', 'Non potrà entrare finché non lo riattivi. Continuo?')}><span className="pn-ico" style={{ borderColor: 'var(--terapia)' }} aria-hidden="true">⏸</span><span><b>Sospendi l’account</b><small>non entra finché non lo riattivi; le sue schede restano</small></span></button>
-        : <button type="button" className="pn-riga pn-tocca" onClick={() => fai(`/api/pannello/utenti/${id}/stato`, { stato: 'attivo' }, 'Account riattivato')}><span className="pn-ico" aria-hidden="true">▶️</span><span><b>Riattiva l’account</b><small>può entrare di nuovo</small></span></button>)}
+        ? <button type="button" className="amm-riga amm-tocca" onClick={() => fai(`/api/pannello/utenti/${id}/stato`, { stato: 'sospeso' }, 'Account sospeso', 'Non potrà entrare finché non lo riattivi. Continuo?')}><span className="amm-ico" style={{ borderColor: 'var(--terapia)' }} aria-hidden="true">⏸</span><span><b>Sospendi l’account</b><small>non entra finché non lo riattivi; le sue schede restano</small></span></button>
+        : <button type="button" className="amm-riga amm-tocca" onClick={() => fai(`/api/pannello/utenti/${id}/stato`, { stato: 'attivo' }, 'Account riattivato')}><span className="amm-ico" aria-hidden="true">▶️</span><span><b>Riattiva l’account</b><small>può entrare di nuovo</small></span></button>)}
     </div>
-    {esito && <p className="pn-ok" role="status">✓ {esito}</p>}
+    {esito && <p className="amm-ok" role="status">✓ {esito}</p>}
     {errore && <p className="im-err" role="alert">{errore}</p>}
-    <p className="pn-nota">Esportazione e cancellazione dell’account le fa l’utente dal suo account («Scarica tutto» in Privacy, «Cancella il mio account»), con la sua conferma: se lo chiede a te, mandagli la risposta pronta dal service desk. Qui non vedi le schede né dati sanitari.</p>
+    <p className="amm-nota">Esportazione e cancellazione dell’account le fa l’utente dal suo account («Scarica tutto» in Privacy, «Cancella il mio account»), con la sua conferma: se lo chiede a te, mandagli la risposta pronta dal service desk. Qui non vedi le schede né dati sanitari.</p>
   </>;
 }
 
@@ -216,20 +216,20 @@ function VistaDesk() {
   const s = l?.find((x) => x.id === aperta);
   const cambia = (corpo: unknown) => chiama(Seg, `/api/pannello/segnalazioni/${aperta}`, { method: 'PATCH', body: JSON.stringify(corpo) }).then(() => { setRisp(''); carica(); }, (x) => setErrore(messaggio(x)));
   if (s) return <>
-    <button type="button" className="pn-indietro" onClick={() => { setAperta(null); setErrore(''); }}>‹ Service desk</button>
-    <h2 className="pn-tit">{TIPO[s.tipo]?.[0]} {TIPO[s.tipo]?.[1]}</h2>
-    <div className="pn-box">
+    <button type="button" className="amm-indietro" onClick={() => { setAperta(null); setErrore(''); }}>‹ Service desk</button>
+    <h2 className="amm-tit">{TIPO[s.tipo]?.[0]} {TIPO[s.tipo]?.[1]}</h2>
+    <div className="amm-box">
       <Riga ico="✉️" t={s.email} s={`${s.fonte === 'app' ? 'dall’app' : 'email al supporto'} · ${quando(s.creato)}${s.dispositivo ? ` · ${s.dispositivo}` : ''}${s.dove ? ` · ${s.dove}` : ''}`} />
       {s.scadenza && <Riga ico="⏳" col="var(--male, #c0392b)" t={`Rispondere entro il ${new Date(s.scadenza).toLocaleDateString('it-IT')}`} s="richiesta sui diritti: 30 giorni (art. 12 GDPR)" />}
     </div>
-    <p className="pn-testo">{s.testo}</p>
-    {s.risposta && <><p className="pn-sez">Risposta {s.risposto ? `mandata il ${quando(s.risposto)}` : 'in bozza'}</p><p className="pn-testo">{s.risposta}</p></>}
+    <p className="amm-testo">{s.testo}</p>
+    {s.risposta && <><p className="amm-sez">Risposta {s.risposto ? `mandata il ${quando(s.risposto)}` : 'in bozza'}</p><p className="amm-testo">{s.risposta}</p></>}
     {s.stato !== 'chiusa' && <>
-      <p className="pn-sez">Rispondi</p>
-      <div className="pn-pronte">{PRONTE.map(([t, x]) => <button key={t} type="button" onClick={() => setRisp(x)}>{t}</button>)}</div>
-      <textarea className="pn-campo pn-area" rows={6} value={risp} onChange={(e) => setRisp(e.target.value)} placeholder="La risposta arriva per email a chi ha scritto" />
-      <button type="button" className="pn-cta" disabled={!risp.trim()} onClick={() => void cambia({ risposta: risp, invia: true })}>Manda la risposta</button>
-      <div className="pn-altri">
+      <p className="amm-sez">Rispondi</p>
+      <div className="amm-pronte">{PRONTE.map(([t, x]) => <button key={t} type="button" onClick={() => setRisp(x)}>{t}</button>)}</div>
+      <textarea className="amm-campo amm-area" rows={6} value={risp} onChange={(e) => setRisp(e.target.value)} placeholder="La risposta arriva per email a chi ha scritto" />
+      <button type="button" className="amm-cta" disabled={!risp.trim()} onClick={() => void cambia({ risposta: risp, invia: true })}>Manda la risposta</button>
+      <div className="amm-altri">
         {s.stato === 'nuova' && <button type="button" onClick={() => void cambia({ stato: 'in_corso' })}>Segna «in corso»</button>}
         <button type="button" onClick={() => void cambia({ stato: 'chiusa' })}>Chiudi</button>
       </div>
@@ -237,15 +237,15 @@ function VistaDesk() {
     {errore && <p className="im-err" role="alert">{errore}</p>}
   </>;
   return <>
-    <div className="pn-filtri"><button type="button" aria-current={!chiuse ? 'true' : undefined} onClick={() => setChiuse(false)}>Aperte {chiuse ? '' : l?.length ?? ''}</button><button type="button" aria-current={chiuse ? 'true' : undefined} onClick={() => setChiuse(true)}>Chiuse</button></div>
+    <div className="amm-filtri"><button type="button" aria-current={!chiuse ? 'true' : undefined} onClick={() => setChiuse(false)}>Aperte {chiuse ? '' : l?.length ?? ''}</button><button type="button" aria-current={chiuse ? 'true' : undefined} onClick={() => setChiuse(true)}>Chiuse</button></div>
     {errore && <p className="im-err" role="alert">{errore}</p>}
-    <div className="pn-box">{l?.map((x) => {
+    <div className="amm-box">{l?.map((x) => {
       const gg = x.scadenza ? Math.ceil((Date.parse(x.scadenza) - Date.now()) / 86_400_000) : null;
-      return <button key={x.id} type="button" className="pn-riga pn-tocca" onClick={() => setAperta(x.id)}>
-        <span className="pn-ico" style={x.tipo === 'diritti' ? { borderColor: 'var(--male, #c0392b)' } : undefined} aria-hidden="true">{TIPO[x.tipo]?.[0]}</span>
+      return <button key={x.id} type="button" className="amm-riga amm-tocca" onClick={() => setAperta(x.id)}>
+        <span className="amm-ico" style={x.tipo === 'diritti' ? { borderColor: 'var(--male, #c0392b)' } : undefined} aria-hidden="true">{TIPO[x.tipo]?.[0]}</span>
         <span><b>«{x.testo.slice(0, 60)}{x.testo.length > 60 ? '…' : ''}»</b><small>{x.email} · {x.fonte === 'app' ? 'dall’app' : 'email'} · {quando(x.creato)} · {STATO[x.stato]}{gg !== null ? ` · scade fra ${gg} gg` : ''}</small></span>
       </button>; })}
-      {l && !l.length && <p className="pn-nota" style={{ padding: 12 }}>{chiuse ? 'Nessuna chiusa.' : 'Niente da fare.'}</p>}
+      {l && !l.length && <p className="amm-nota" style={{ padding: 12 }}>{chiuse ? 'Nessuna chiusa.' : 'Niente da fare.'}</p>}
     </div>
     <AnnotaEmail fatto={carica} />
   </>;
@@ -255,12 +255,12 @@ function AnnotaEmail({ fatto }: { fatto: () => void }) {
   const [aperto, setAperto] = useState(false);
   const [email, setEmail] = useState(''); const [tipo, setTipo] = useState('domanda'); const [testo, setTesto] = useState('');
   const [errore, setErrore] = useState('');
-  if (!aperto) return <button type="button" className="pn-cta chiaro" onClick={() => setAperto(true)}>✉️ Annota un’email arrivata al supporto</button>;
-  return <div className="pn-annota">
-    <input className="pn-campo" type="email" placeholder="email di chi ha scritto" value={email} onChange={(e) => setEmail(e.target.value)} />
-    <select className="pn-campo" value={tipo} onChange={(e) => setTipo(e.target.value)}>{Object.entries(TIPO).map(([k, [, t]]) => <option key={k} value={k}>{t}</option>)}</select>
-    <textarea className="pn-campo pn-area" rows={4} placeholder="cosa chiede, in breve (niente dati sanitari)" value={testo} onChange={(e) => setTesto(e.target.value)} />
-    <button type="button" className="pn-cta" onClick={() => chiama(Ok, '/api/pannello/segnalazioni', post({ email, tipo, testo })).then(() => { setAperto(false); setEmail(''); setTesto(''); fatto(); }, (x) => setErrore(messaggio(x)))}>Annota</button>
+  if (!aperto) return <button type="button" className="amm-cta chiaro" onClick={() => setAperto(true)}>✉️ Annota un’email arrivata al supporto</button>;
+  return <div className="amm-annota">
+    <input className="amm-campo" type="email" placeholder="email di chi ha scritto" value={email} onChange={(e) => setEmail(e.target.value)} />
+    <select className="amm-campo" value={tipo} onChange={(e) => setTipo(e.target.value)}>{Object.entries(TIPO).map(([k, [, t]]) => <option key={k} value={k}>{t}</option>)}</select>
+    <textarea className="amm-campo amm-area" rows={4} placeholder="cosa chiede, in breve (niente dati sanitari)" value={testo} onChange={(e) => setTesto(e.target.value)} />
+    <button type="button" className="amm-cta" onClick={() => chiama(Ok, '/api/pannello/segnalazioni', post({ email, tipo, testo })).then(() => { setAperto(false); setEmail(''); setTesto(''); fatto(); }, (x) => setErrore(messaggio(x)))}>Annota</button>
     {errore && <p className="im-err" role="alert">{errore}</p>}
   </div>;
 }
@@ -274,13 +274,13 @@ export default function Pannello({ onChiudi }: { onChiudi: () => void }) {
   }, []);
   useEffect(carica, [carica]);
   const chiudi = async () => { await chiama(Ok, '/api/pannello/chiudi', post()).catch(() => undefined); onChiudi(); };
-  return <div className="pn">
-    <div className="pn-testa"><b>🛡️ Pannello</b><button type="button" onClick={() => void (stato?.aperto ? chiudi() : onChiudi())}>{stato?.aperto ? 'Chiudi ed esci' : '‹ Torna a Quadro'}</button></div>
-    {errore && <p className="pn-nota" role="alert">{errore}</p>}
+  return <div className="amm">
+    <div className="amm-testa"><b>🛡️ Pannello</b><button type="button" onClick={() => void (stato?.aperto ? chiudi() : onChiudi())}>{stato?.aperto ? 'Chiudi ed esci' : '‹ Torna a Quadro'}</button></div>
+    {errore && <p className="amm-nota" role="alert">{errore}</p>}
     {stato && !stato.aperto && <Entrata stato={stato} aperto={carica} />}
     {stato?.aperto && <>
-      {stato.modo !== 'passkey' && <p className="pn-avviso">Aperto {stato.modo === 'emergenza' ? 'con la chiave d’emergenza' : 'con un codice di recupero'}: aggiungi una passkey nuova e genera codici nuovi{stato.modo === 'emergenza' ? ', poi togli la chiave dai segreti del Worker' : ''}.</p>}
-      <nav className="pn-schede" aria-label="Viste del pannello">
+      {stato.modo !== 'passkey' && <p className="amm-avviso">Aperto {stato.modo === 'emergenza' ? 'con la chiave d’emergenza' : 'con un codice di recupero'}: aggiungi una passkey nuova e genera codici nuovi{stato.modo === 'emergenza' ? ', poi togli la chiave dai segreti del Worker' : ''}.</p>}
+      <nav className="amm-schede" aria-label="Viste del pannello">
         {([['panoramica', 'Panoramica'], ['utenti', 'Utenti'], ['desk', 'Service desk'], ['sistema', 'Sistema']] as const).map(([k, t]) =>
           <button key={k} type="button" aria-current={vista === k ? 'page' : undefined} onClick={() => setVista(k)}>{t}</button>)}
       </nav>

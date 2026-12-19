@@ -3425,49 +3425,49 @@ button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align
 @media (prefers-reduced-motion:reduce){.gu-anim-schermo, .gu-img.grande{animation:none}}
 
 /* ---- Pannello dell'amministratore (19/12/2026, canvas AD0-AD5) */
-.pn{max-width:640px; margin:0 auto; padding:0 16px 48px; font-family:var(--sans); color:var(--ink)}
-.pn-testa{position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:space-between; min-height:56px; background:var(--paper, #fff); border-bottom:1px solid var(--line)}
-.pn-testa b{font:600 18px var(--serif)}
-.pn-testa button{min-height:44px; border:0; background:none; color:var(--visita); font:inherit; font-weight:600}
-.pn-entrata{display:flex; flex-direction:column; gap:12px; padding-top:28px}
-.pn-entrata h1{margin:0; font:600 28px/1.2 var(--serif)}
-.pn-nota{margin:4px 2px; font-size:13.5px; line-height:1.5; color:var(--ink-3)}
-.pn-eti{font-size:13px; font-weight:600; color:var(--ink-3)}
-.pn-campo{min-height:48px; padding:0 14px; border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--ink); font:500 17px var(--mono, monospace); letter-spacing:.04em}
-.pn-cta{min-height:52px; border:0; border-radius:14px; background:var(--ink); color:var(--paper, #fff); font:inherit; font-weight:600; font-size:16px; margin:6px 0}
-.pn-cta.chiaro{background:none; border:1px solid var(--line); color:var(--ink)}
-.pn-cta:disabled{opacity:.55}
-.pn-altri{display:flex; flex-direction:column; align-items:flex-start; gap:2px; margin-top:10px}
-.pn-altri button{min-height:44px; border:0; background:none; color:var(--visita); font:inherit; font-size:14px; text-align:left; padding:0}
-.pn-avviso{margin:12px 0 0; padding:10px 12px; border-left:3px solid var(--terapia); font-size:14px; line-height:1.45}
-.pn-schede{display:flex; gap:18px; margin:14px 0 4px; border-bottom:1px solid var(--line); overflow-x:auto}
-.pn-schede button{flex:none; min-height:44px; border:0; background:none; color:var(--ink-3); font:inherit; font-size:15px; padding:0; border-bottom:2px solid transparent}
-.pn-schede button[aria-current]{color:var(--ink); font-weight:700; border-bottom-color:var(--visita)}
-.pn-sez{margin:18px 4px 6px; font-size:11px; letter-spacing:.06em; text-transform:uppercase; font-weight:600; color:var(--ink-3)}
-.pn-box{display:flex; flex-direction:column; border:1px solid var(--line); border-radius:16px; background:var(--panel); padding:2px 0}
-.pn-kpi, .pn-riga{display:flex; align-items:center; gap:12px; min-height:54px; padding:8px 14px}
-.pn-kpi + .pn-kpi, .pn-riga + .pn-riga{border-top:1px solid var(--line-soft, var(--line))}
-.pn-kpi > span, .pn-riga > span:last-child{flex:1; min-width:0; display:flex; flex-direction:column}
-.pn-kpi b, .pn-riga b{font-size:15px; font-weight:600}
-.pn-kpi small, .pn-riga small{font-size:12.5px; color:var(--ink-3)}
-.pn-kpi em{font:600 24px/1 var(--serif); font-style:normal; font-variant-numeric:tabular-nums}
-.pn-kpi i{width:40px; text-align:right; font-size:12px; font-style:normal; color:var(--ink-3)}
-.pn-kpi i.su{color:var(--esame)} .pn-kpi i.giu{color:var(--male, #c0392b)}
-.pn-ico{flex:none; width:34px; height:34px; border-radius:50%; border:2px solid var(--line); display:flex; align-items:center; justify-content:center; font-size:15px}
-.pn-codici{margin:10px 0; padding:12px 14px; border:2px dashed var(--terapia); border-radius:14px}
-.pn-codici ol{margin:8px 0; padding-left:26px; font:600 16px/1.9 var(--mono, monospace); letter-spacing:.04em}
-.pn-ok{margin:6px 2px; color:var(--esame); font-weight:600}
-@media print{.pn-testa, .pn-schede, .pn-box, .pn-sez, .pn-cta, .pn-nota, .pn-altri{display:none !important} .pn-codici{border:0}}
-.pn-cerca{width:100%; box-sizing:border-box; margin:10px 0 6px; font-family:var(--sans); font-size:15px; letter-spacing:0}
-.pn-filtri{display:flex; gap:16px; margin:6px 4px 10px; overflow-x:auto}
-.pn-filtri button{flex:none; min-height:40px; border:0; background:none; color:var(--ink-3); font:inherit; font-size:14px; padding:0; border-bottom:2px solid transparent}
-.pn-filtri button[aria-current]{color:var(--ink); font-weight:700; border-bottom-color:var(--visita)}
-.pn-tocca{width:100%; border:0; background:none; color:inherit; font:inherit; text-align:left}
-.pn-indietro{min-height:44px; margin-top:8px; border:0; background:none; color:var(--visita); font:inherit; font-weight:600; padding:0}
-.pn-tit{margin:4px 2px 10px; font:600 22px/1.25 var(--serif); word-break:break-word}
-.pn-testo{margin:8px 2px; padding:12px 14px; border-left:3px solid var(--line); font-size:15px; line-height:1.5; white-space:pre-wrap}
-.pn-pronte{display:flex; flex-direction:column; align-items:flex-start; gap:2px}
-.pn-pronte button{min-height:40px; border:0; background:none; color:var(--visita); font:inherit; font-size:14px; padding:0}
-.pn-area{width:100%; box-sizing:border-box; padding:10px 14px; font-family:var(--sans); font-size:15px; letter-spacing:0; line-height:1.45; min-height:110px}
-.pn-annota{display:flex; flex-direction:column; gap:8px; margin-top:10px}
-.pn-annota .pn-campo{font-family:var(--sans); font-size:15px; letter-spacing:0}
+.amm{max-width:640px; margin:0 auto; padding:0 16px 48px; font-family:var(--sans); color:var(--ink)}
+.amm-testa{position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:space-between; min-height:56px; background:var(--paper, #fff); border-bottom:1px solid var(--line)}
+.amm-testa b{font:600 18px var(--serif)}
+.amm-testa button{min-height:44px; border:0; background:none; color:var(--visita); font:inherit; font-weight:600}
+.amm-entrata{display:flex; flex-direction:column; gap:12px; padding-top:28px}
+.amm-entrata h1{margin:0; font:600 28px/1.2 var(--serif)}
+.amm-nota{margin:4px 2px; font-size:13.5px; line-height:1.5; color:var(--ink-3)}
+.amm-eti{font-size:13px; font-weight:600; color:var(--ink-3)}
+.amm-campo{min-height:48px; padding:0 14px; border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--ink); font:500 17px var(--mono, monospace); letter-spacing:.04em}
+.amm-cta{min-height:52px; border:0; border-radius:14px; background:var(--ink); color:var(--paper, #fff); font:inherit; font-weight:600; font-size:16px; margin:6px 0}
+.amm-cta.chiaro{background:none; border:1px solid var(--line); color:var(--ink)}
+.amm-cta:disabled{opacity:.55}
+.amm-altri{display:flex; flex-direction:column; align-items:flex-start; gap:2px; margin-top:10px}
+.amm-altri button{min-height:44px; border:0; background:none; color:var(--visita); font:inherit; font-size:14px; text-align:left; padding:0}
+.amm-avviso{margin:12px 0 0; padding:10px 12px; border-left:3px solid var(--terapia); font-size:14px; line-height:1.45}
+.amm-schede{display:flex; gap:18px; margin:14px 0 4px; border-bottom:1px solid var(--line); overflow-x:auto}
+.amm-schede button{flex:none; min-height:44px; border:0; background:none; color:var(--ink-3); font:inherit; font-size:15px; padding:0; border-bottom:2px solid transparent}
+.amm-schede button[aria-current]{color:var(--ink); font-weight:700; border-bottom-color:var(--visita)}
+.amm-sez{margin:18px 4px 6px; font-size:11px; letter-spacing:.06em; text-transform:uppercase; font-weight:600; color:var(--ink-3)}
+.amm-box{display:flex; flex-direction:column; border:1px solid var(--line); border-radius:16px; background:var(--panel); padding:2px 0}
+.amm-kpi, .amm-riga{display:flex; align-items:center; gap:12px; min-height:54px; padding:8px 14px}
+.amm-kpi + .amm-kpi, .amm-riga + .amm-riga{border-top:1px solid var(--line-soft, var(--line))}
+.amm-kpi > span, .amm-riga > span:last-child{flex:1; min-width:0; display:flex; flex-direction:column}
+.amm-kpi b, .amm-riga b{font-size:15px; font-weight:600}
+.amm-kpi small, .amm-riga small{font-size:12.5px; color:var(--ink-3)}
+.amm-kpi em{font:600 24px/1 var(--serif); font-style:normal; font-variant-numeric:tabular-nums}
+.amm-kpi i{width:40px; text-align:right; font-size:12px; font-style:normal; color:var(--ink-3)}
+.amm-kpi i.su{color:var(--esame)} .amm-kpi i.giu{color:var(--male, #c0392b)}
+.amm-ico{flex:none; width:34px; height:34px; border-radius:50%; border:2px solid var(--line); display:flex; align-items:center; justify-content:center; font-size:15px}
+.amm-codici{margin:10px 0; padding:12px 14px; border:2px dashed var(--terapia); border-radius:14px}
+.amm-codici ol{margin:8px 0; padding-left:26px; font:600 16px/1.9 var(--mono, monospace); letter-spacing:.04em}
+.amm-ok{margin:6px 2px; color:var(--esame); font-weight:600}
+@media print{.amm-testa, .amm-schede, .amm-box, .amm-sez, .amm-cta, .amm-nota, .amm-altri{display:none !important} .amm-codici{border:0}}
+.amm-cerca{width:100%; box-sizing:border-box; margin:10px 0 6px; font-family:var(--sans); font-size:15px; letter-spacing:0}
+.amm-filtri{display:flex; gap:16px; margin:6px 4px 10px; overflow-x:auto}
+.amm-filtri button{flex:none; min-height:40px; border:0; background:none; color:var(--ink-3); font:inherit; font-size:14px; padding:0; border-bottom:2px solid transparent}
+.amm-filtri button[aria-current]{color:var(--ink); font-weight:700; border-bottom-color:var(--visita)}
+.amm-tocca{width:100%; border:0; background:none; color:inherit; font:inherit; text-align:left}
+.amm-indietro{min-height:44px; margin-top:8px; border:0; background:none; color:var(--visita); font:inherit; font-weight:600; padding:0}
+.amm-tit{margin:4px 2px 10px; font:600 22px/1.25 var(--serif); word-break:break-word}
+.amm-testo{margin:8px 2px; padding:12px 14px; border-left:3px solid var(--line); font-size:15px; line-height:1.5; white-space:pre-wrap}
+.amm-pronte{display:flex; flex-direction:column; align-items:flex-start; gap:2px}
+.amm-pronte button{min-height:40px; border:0; background:none; color:var(--visita); font:inherit; font-size:14px; padding:0}
+.amm-area{width:100%; box-sizing:border-box; padding:10px 14px; font-family:var(--sans); font-size:15px; letter-spacing:0; line-height:1.45; min-height:110px}
+.amm-annota{display:flex; flex-direction:column; gap:8px; margin-top:10px}
+.amm-annota .amm-campo{font-family:var(--sans); font-size:15px; letter-spacing:0}
