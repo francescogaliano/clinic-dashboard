@@ -76,8 +76,8 @@ export function Storia(c: Comuni & { gruppo: Gruppo }) {
     </div>
   );
   if (vista === 'elenco' || vista === 'mappa') {
-    return <>{scambio}<PercorsiElenco c={c} apri={(id) => vai('percorso', id)} modo={vista === 'elenco' ? 'linee' : 'metro'}
-      scegli={(m) => { if (m === 'linee') setVista('elenco'); else setVista('mappa'); }} /></>;
+    /* 19/12/2026: la Mappa non c'è più da nessuna parte (Francesco); un vecchio «vista:mappa» apre le Linee */
+    return <>{scambio}<PercorsiElenco c={c} apri={(id) => vai('percorso', id)} modo="linee" scegli={() => setVista('elenco')} /></>;
   }
   if (vista === 'esami') return <>{scambio}<Esami {...c} /></>;
   if (vista === 'documenti') return <>{scambio}<Documenti {...c} fuoco={fuoco?.startsWith('doc:') ? fuoco.slice(4) : undefined} /></>;

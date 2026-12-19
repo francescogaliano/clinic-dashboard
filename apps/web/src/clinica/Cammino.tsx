@@ -483,12 +483,10 @@ export function PercorsoPagina({ c, radice, chiudi, nelPannello }: { c: Comuni; 
         {detto ? <span className={`perc-stato ${detto.cl}`}>{detto.t}</span> : <span />}
         <span className="pp-meta-az">
           {puoScrivere && <button type="button" className="tf-link" onClick={() => setNome(dato ?? '')}>✎ {dato ? 'nome' : 'dai un nome'}</button>}
-          <button type="button" className="tf-link tf-grigio" onClick={() => vai('percorsi', 'vista:mappa')}>🗺 mappa</button>
         </span>
       </div>) : <>
         <div className="tf-pagina-testa">
         {!nelPannello && <button type="button" className="tf-link" onClick={chiudi}>‹ Percorsi</button>}
-        <button type="button" className="tf-link tf-grigio" onClick={() => vai('percorsi', 'vista:mappa')}>sulla mappa</button>
       </div>
       <span className="tf-lab">Percorso · {eventi.length + aperti.length} passi · dal {corto(p.dal)}</span>
       {nome === null ? <>
@@ -687,7 +685,7 @@ export function CollegaPercorso({ c, radice, chiudi }: { c: Comuni; radice: stri
   );
 }
 
-/** Che cosa vogliono dire colori, icone e segni delle Linee e della Mappa: un link piccolo, un foglio dal basso. */
+/** Che cosa vogliono dire colori, icone e segni delle Linee: un link piccolo, un foglio dal basso. */
 function Legenda({ c }: { c: Comuni }) {
   const [aperta, setAperta] = useState(false);
   /* solo le aree che compaiono davvero nei percorsi */
@@ -702,7 +700,7 @@ function Legenda({ c }: { c: Comuni }) {
         <div className="leg">
           <h4>Il riquadro</h4>
           <div className="leg-r"><span className="leg-banda" style={{ ['--c' as string]: area0 ? c.aree.colore(area0.id) : 'var(--visita)' }}>{area0 ? c.aree.icona(area0.id) : '🧭'}</span>
-            <span>La <b>banda in alto</b> ha il colore dell'area del percorso, con la sua icona. Ogni percorso ha sempre lo stesso colore, anche nella Mappa.</span></div>
+            <span>La <b>banda in alto</b> ha il colore dell'area del percorso, con la sua icona. Ogni percorso ha sempre lo stesso colore.</span></div>
 
           <h4>Lo stato, a destra della banda</h4>
           <div className="leg-r"><span className="ml-chip ok">In corso</span><span>c'è un prossimo passo e niente è in ritardo</span></div>
