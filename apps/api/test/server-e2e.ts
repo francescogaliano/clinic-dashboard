@@ -30,6 +30,7 @@ const env: Env = {
   RESEND_API_KEY: 're_e2e',
   REGISTRAZIONE: (process.env.REGISTRAZIONE as 'invito' | 'libera' | undefined) ?? 'libera',
   AMMINISTRATORI: process.env.AMMINISTRATORI ?? '',
+  CHIAVE_EMERGENZA_PANNELLO: process.env.CHIAVE_EMERGENZA_PANNELLO,
 };
 
 const porta = Number(process.env.PORTA ?? 8787);

@@ -24,7 +24,7 @@ Fotografia del 19/12/2026, produzione `69b98e8`. Ogni misura indica dove sta; ci
 - Permessi per scheda (`ruoloSullaPersona`): chi non è nella lista riceve 404 e non sa che la scheda esiste.
 - Riferimenti fra dati: il database ne controlla l'esistenza, l'API che appartengano alla stessa persona.
 - Azioni gravi con doppia conferma e 7 giorni per fermarle (`richieste_gestione`).
-- Amministratore: elenco nel secret `AMMINISTRATORI`; vede configurazione e conteggi, mai dati delle persone (regola 9).
+- Amministratore: elenco nel secret `AMMINISTRATORI`; vede configurazione e conteggi, mai dati delle persone (regola 9). Il pannello (`#/pannello`) si apre con la passkey a ogni ingresso, si chiude dopo 30 minuti; senza passkey: codici di recupero monouso o chiave d’emergenza nei segreti del Worker, con email a ogni uso; 5 tentativi l’ora.
 
 ## 3. Applicazione web
 - Anti-CSRF: ogni richiesta che modifica deve venire dalla stessa origine (`stessaOrigine`), in aggiunta a SameSite=Strict.
@@ -61,6 +61,6 @@ Fotografia del 19/12/2026, produzione `69b98e8`. Ogni misura indica dove sta; ci
 |---|---|---|---|---|
 | S1 | ~~Mancano intestazioni di sicurezza globali sull'app~~ | — | **fatto il 19/12/2026**: CSP (solo file nostri; Hugging Face solo per scaricare i modelli), HSTS, nosniff, X-Frame-Options, Referrer-Policy, Permissions-Policy, COOP sulle pagine (`apps/api/src/intestazioni.ts`, prova in `test/intestazioni.test.ts`) | — |
 | S2 | Nessun test di penetrazione esterno | medio | uno prima dell'apertura al pubblico pagante | prima del lancio Pro |
-| S3 | Una sola persona con accesso amministrativo (rischio persona chiave) | medio | procedura di emergenza scritta (QD-O02) e chiave privata delle copie custodita in due posti: la seconda custodia la decide il titolare | subito |
+| S3 | Una sola persona con accesso amministrativo (rischio persona chiave) | medio | procedura di emergenza scritta (QD-O02) e chiave privata delle copie custodita in due posti: la seconda custodia la decide il titolare. Per il pannello: codici di recupero e chiave d’emergenza (19/12/2026) | subito |
 | S4 | Errori: ~~nessun avviso~~ **fatto il 19/12/2026**: errori dell'app e del server contati per giorno senza utenti né dati (tabella `errori`, 30 giorni) e riepilogo quotidiano via email agli amministratori; e un avviso quando in un'ora si superano 30 accessi rifiutati (al massimo uno ogni 6 ore) | — | — | — |
 | S5 | ~~Dipendenze npm non controllate~~ **fatto il 19/12/2026**: `npm audit` nella pipeline (blocca le falle alte nelle librerie che vanno in produzione) e Dependabot ogni settimana. Strumenti di prova aggiornati (vitest 5): nessuna falla nota | — | — | — |

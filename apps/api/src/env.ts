@@ -22,6 +22,8 @@ export interface Env {
   AMMINISTRATORI?: string;
   /** Bucket delle copie di sicurezza (blocco 6): manca dove le copie non servono (staging, prove). */
   COPIE?: R2Bucket;
+  /** Pannello: la chiave d'emergenza se la passkey e i codici di recupero sono persi (la mette il titolare, a mano; poi la toglie) */
+  CHIAVE_EMERGENZA_PANNELLO?: string;
   /** Segreto: chiave PUBBLICA RSA (PEM) con cui si cifrano le copie. La privata non sta mai qui. */
   BACKUP_CHIAVE_PUBBLICA?: string;
   /** Segreto: chiave API di Amazon Bedrock (doc 26). Solo dove si prova la lettura con l'AI. Mai nel repo. */

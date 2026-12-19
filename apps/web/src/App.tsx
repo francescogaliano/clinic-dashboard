@@ -15,6 +15,17 @@ const ULTIMA = 'quadro-persona-aperta';
 
 /* «Prova lettura» (sperimentale, sola lettura): solo da #/prova-lettura, caricata a parte (docs/17-LETTURA-DOCUMENTI.md) */
 const ProvaLettura = lazy(() => import('./lettura/ProvaLettura'));
+/* Il pannello dell'amministratore: solo da #/pannello, caricato a parte; il server decide chi lo vede (404 agli altri) */
+const Pannello = lazy(() => import('./pannello/Pannello'));
+function useHash(h: string) {
+  const [si, setSi] = useState(() => location.hash === h);
+  useEffect(() => {
+    const f = () => setSi(location.hash === h);
+    addEventListener('hashchange', f);
+    return () => removeEventListener('hashchange', f);
+  }, [h]);
+  return si;
+}
 function useProvaLettura() {
   const [si, setSi] = useState(() => location.hash === '#/prova-lettura');
   useEffect(() => {
@@ -208,6 +219,12 @@ function Dentro({ io, avviso, invitato, onEsci, onIo }: { io: Io; avviso?: strin
 
   const persona = seguite?.find((p) => p.id === personaId) ?? seguite?.[0] ?? null;
   const provaLettura = useProvaLettura();
+  const pannello = useHash('#/pannello');
+  if (pannello) {
+    return <Suspense fallback={<p className="acc-sub" aria-live="polite" style={{ padding: 16 }}>Un momento…</p>}>
+      <Pannello onChiudi={() => { location.replace('/'); }} />
+    </Suspense>;
+  }
   if (seguite && persona && provaLettura) {
     return <Suspense fallback={<p className="acc-sub" aria-live="polite" style={{ padding: 16 }}>Un momento…</p>}>
       <ProvaLettura persona={persona} onChiudi={() => { location.hash = ''; }} />

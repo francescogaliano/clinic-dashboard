@@ -321,6 +321,8 @@ function Aspetto() {
 
 function Account({ c }: { c: Comune }) {
   const [nome, setNome] = useState<string | null>(null);
+  const [amm, setAmm] = useState(false);
+  useEffect(() => { void fetch('/api/ammessi/io', { credentials: 'same-origin' }).then((r) => r.json()).then((x: { amministratore?: boolean }) => setAmm(Boolean(x.amministratore))).catch(() => undefined); }, []);
   const profilo = c.famiglie.flatMap((f) => f.persone).find((x) => x.mia || x.relazione === 'io');
   async function salva(ev: FormEvent) {
     ev.preventDefault();
@@ -353,6 +355,12 @@ function Account({ c }: { c: Comune }) {
           <span className="ges-dx"><Bottone onClick={() => c.cambia('nuova-persona')}>Aggiungi</Bottone></span></div>}
       {!profilo && <button type="button" className="ges-riga" onClick={() => c.cambia('scheda-mia')}><span className="ges-ico" aria-hidden="true">🙋</span><span className="ges-t"><b>Qualcuno ti segue già su Quadro?</b><span>trova la tua scheda e decidi tu chi la vede</span></span><span aria-hidden="true">›</span></button>}
     </div>
+
+    {amm && <><p className="ges-sez">Amministrazione</p>
+    <div className="ges-righe">
+      <button type="button" className="ges-riga" onClick={() => { location.replace('/?pannello#/pannello'); /* ricarica: l'app non riscrive l'indirizzo */ }}><span className="ges-ico" aria-hidden="true">🛡️</span>
+        <span className="ges-t"><b>Pannello di Quadro</b><span>uso, utenti, service desk, sistema · si apre con la passkey</span></span><span aria-hidden="true">›</span></button>
+    </div></>}
 
     <p className="ges-sez">Aiuto</p>
     <div className="ges-righe">

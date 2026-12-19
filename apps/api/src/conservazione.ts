@@ -119,7 +119,7 @@ export async function verificaRegistro(env: Env, dal = '0000') {
 }
 
 const amministratori = (env: Env) => (env.AMMINISTRATORI ?? '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
-async function scriviAgliAmministratori(env: Env, oggetto: string, testo: string) {
+export async function scriviAgliAmministratori(env: Env, oggetto: string, testo: string) {
   if (!env.RESEND_API_KEY) return;
   for (const a of amministratori(env)) {
     try { await inviaEmail(env.RESEND_API_KEY, env.MITTENTE_EMAIL ?? 'Quadro <onboarding@resend.dev>', { a, oggetto, testo }, env.RISPONDI_A_EMAIL); } catch { /* riprova al giro dopo */ }

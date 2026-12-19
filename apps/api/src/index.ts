@@ -8,6 +8,7 @@ import { Hono } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
 import { conIntestazioni } from './intestazioni';
 import { errori, registraErrore } from './errori';
+import { pannello } from './pannello';
 import type { Salute } from '@quadro/shared';
 import type { Contesto, Env } from './env';
 import { accesso } from './accesso';
@@ -144,6 +145,7 @@ app.route('/api', provaai);
 app.route('/api', letturaai);
 app.route('/api', segue);
 app.route('/api', errori);
+app.route('/api', pannello);
 app.route('/api', esporta);
 app.route('/api', chivisto);
 
