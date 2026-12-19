@@ -40,6 +40,7 @@ Titolare: Francesco Galiano · supporto@quadroclinico.it
 | QD-O01 | [Come si gestisce questa documentazione](06-operativo/QD-O01-gestione-delle-versioni-della-documentazione.md) | 1.0 | In vigore |
 | QD-O02 | [Continuità operativa e persona chiave](06-operativo/QD-O02-continuita-e-persona-chiave.md) | 0.1 | Bozza da rivedere con un legale |
 | QD-O03 | [Registro delle decisioni (con data e perché)](06-operativo/QD-O03-registro-delle-decisioni.md) | 1.0 | In vigore |
+| QD-O04 | [Amministrazione del sistema e accesso di emergenza](06-operativo/QD-O04-amministrazione-e-accesso-di-emergenza.md) | 1.0 | In vigore |
 
 ## Cartelle
 - `01-legale` testi per gli utenti, consensi, registro dei trattamenti, procedure GDPR

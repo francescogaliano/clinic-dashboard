@@ -1,6 +1,7 @@
 # Cambiamenti
 
 ## (prossima versione)
+- Nuovo QD-O04: amministrazione del sistema e accesso di emergenza (porte e chiavi, segreti, pannello, cosa fare se si resta chiusi fuori, controlli periodici).
 - QD-L02 (informativa, sul sito): i messaggi al supporto comprendono le segnalazioni dall’app («Segnala un problema»). QD-L05: T8 aggiornato.
 - QD-T02: il pannello dell’amministratore e come si rientra se si perde la passkey.
 - QD-T02: chiuse le lacune S1 (intestazioni di sicurezza), S4 (avviso sugli errori e sugli accessi rifiutati in massa) e S5 (controllo delle librerie, strumenti di prova aggiornati).
