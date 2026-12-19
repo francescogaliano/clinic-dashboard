@@ -22,7 +22,7 @@ jobs:
       - name: PDF
         working-directory: documentazione
         run: sh scripts/pdf.sh "${GITHUB_REF_NAME}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ github.ref_name }}
           path: documentazione/pdf/*.pdf
