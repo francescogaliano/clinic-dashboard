@@ -22,8 +22,8 @@
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0; background:var(--paper); color:var(--ink);
-  font-family:"Instrument Sans",system-ui,-apple-system,sans-serif; font-size:15.5px; line-height:1.55; font-variant-numeric:tabular-nums}
-h1,h2,h3,h4{font-family:"Newsreader",Georgia,serif; font-weight:500; margin:0; letter-spacing:-.01em}
+  font-family:Lexend,system-ui,-apple-system,sans-serif; font-size:15.5px; line-height:1.55; font-variant-numeric:tabular-nums}
+h1,h2,h3,h4{font-family:Bitter,Georgia,serif; font-weight:500; margin:0; letter-spacing:-.01em}
 p{margin:0}
 button{font:inherit; color:inherit; background:none; border:none; padding:0; cursor:pointer}
 input,select,textarea{font:inherit; color:inherit; background:var(--panel); border:1px solid var(--line);
@@ -50,9 +50,9 @@ nav button:hover{color:var(--ink)}
 nav button[aria-selected="true"]{color:var(--ink); border-bottom-color:var(--ink); font-weight:500}
 
 main{max-width:960px; margin:0 auto; padding:24px 20px 100px}
-.dom{font-family:"Newsreader",Georgia,serif; font-size:23px; margin:30px 0 12px; display:flex; align-items:baseline; gap:10px; flex-wrap:wrap}
+.dom{font-family:Bitter,Georgia,serif; font-size:23px; margin:30px 0 12px; display:flex; align-items:baseline; gap:10px; flex-wrap:wrap}
 .dom:first-child{margin-top:0}
-.dom .act{margin-left:auto; font-size:13px; color:var(--visita); font-family:"Instrument Sans",sans-serif}
+.dom .act{margin-left:auto; font-size:13px; color:var(--visita); font-family:Lexend,sans-serif}
 .lead{font-size:13px; color:var(--ink-3); margin:24px 0 9px; display:flex; align-items:center; gap:10px; flex-wrap:wrap}
 .lead .act{margin-left:auto; font-size:13px; color:var(--visita)}
 .box{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:20px 22px}
@@ -77,11 +77,11 @@ main{max-width:960px; margin:0 auto; padding:24px 20px 100px}
 .task .qn small{display:block; color:var(--ink-3); font-size:13px}
 .task .ora{font-size:15px; color:var(--ink-3); width:52px; flex:none; font-variant-numeric:tabular-nums}
 .task.done .qn{color:var(--ink-3)}
-.racconto{font-family:"Newsreader",Georgia,serif; font-size:18.5px; line-height:1.65; max-width:64ch}
+.racconto{font-family:Bitter,Georgia,serif; font-size:18.5px; line-height:1.65; max-width:64ch}
 .racconto + .racconto{margin-top:9px}
 .dopo{display:flex; gap:18px; align-items:flex-start; flex-wrap:wrap}
 .dopo .dd{background:var(--line-soft); border-radius:12px; padding:11px 15px; text-align:center; flex:none}
-.dopo .dd b{display:block; font-family:"Newsreader",serif; font-size:28px; line-height:1}
+.dopo .dd b{display:block; font-family:Bitter,serif; font-size:28px; line-height:1}
 .dopo .dd span{font-size:13px; color:var(--ink-3)}
 .dopo .c{flex:1; min-width:220px}
 .dopo h3{font-size:19px; margin-bottom:3px}
@@ -103,13 +103,13 @@ main{max-width:960px; margin:0 auto; padding:24px 20px 100px}
 .val .fr{font-size:14px; margin-top:9px; display:block; color:var(--ink-2)}
 .val .fr b{font-weight:500}
 .val .fr.buono b{color:var(--buono)} .val .fr.male b{color:var(--male)}
-.val .cifra{font-family:"Newsreader",serif; font-size:25px; line-height:1; display:block; margin-top:10px}
-.val .cifra small{font-size:12.5px; font-family:"Instrument Sans",sans-serif; color:var(--ink-3); margin-left:4px}
+.val .cifra{font-family:Bitter,serif; font-size:25px; line-height:1; display:block; margin-top:10px}
+.val .cifra small{font-size:12.5px; font-family:Lexend,sans-serif; color:var(--ink-3); margin-left:4px}
 .val .cifra.out{color:var(--male)}
-.val .testo{font-size:17px; font-family:"Newsreader",serif; margin-top:10px; display:block}
+.val .testo{font-size:17px; font-family:Bitter,serif; margin-top:10px; display:block}
 .banda{width:100%; height:58px; display:block; margin-top:10px; overflow:visible}
 .det{grid-column:1/-1; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px 20px}
-.det h4{font-family:"Instrument Sans",sans-serif; font-size:13px; font-weight:600; color:var(--ink-3); margin-bottom:7px}
+.det h4{font-family:Lexend,sans-serif; font-size:13px; font-weight:600; color:var(--ink-3); margin-bottom:7px}
 .det .spiega{font-size:15.5px; color:var(--ink-2); max-width:66ch; margin-bottom:16px}
 .det .g{display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:24px}
 .det .banda{height:120px}
@@ -235,7 +235,7 @@ main{max-width:960px; margin:0 auto; padding:24px 20px 100px}
 .bar i.warn{background:var(--terapia)} .bar i.bad{background:var(--male)}
 .sc{font-size:13px; color:var(--ink-3)} .sc b{color:var(--ink)} .sc.bad b{color:var(--male)}
 .adh{display:flex; align-items:center; gap:14px; margin-top:14px; padding-top:13px; border-top:1px solid var(--line-soft); flex-wrap:wrap}
-.adh .q{font-size:13.5px; color:var(--ink-2)} .adh .q b{font-family:"Newsreader",serif; font-size:19px}
+.adh .q{font-size:13.5px; color:var(--ink-2)} .adh .q b{font-family:Bitter,serif; font-size:19px}
 .heat{display:flex; gap:3px}
 .heat span{width:11px; height:16px; border-radius:2px; background:var(--line-soft)}
 .heat span.full{background:var(--buono)} .heat span.part{background:var(--terapia); opacity:.65}
@@ -258,7 +258,7 @@ main{max-width:960px; margin:0 auto; padding:24px 20px 100px}
 .sc-body{padding:11px 14px}
 .sc-main{display:flex; align-items:flex-start; gap:11px}
 .sc-ico{font-size:20px; line-height:1.1; flex-shrink:0}
-.sc-body h3{font-family:"Instrument Sans",sans-serif; font-size:15px; font-weight:600;
+.sc-body h3{font-family:Lexend,sans-serif; font-size:15px; font-weight:600;
   display:flex; align-items:baseline; gap:8px; flex-wrap:wrap}
 .sc-tipo{font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.05em}
 .sc-body .s{font-size:12.5px; color:var(--ink-3); margin-top:3px; line-height:1.45}
@@ -281,7 +281,7 @@ main{max-width:960px; margin:0 auto; padding:24px 20px 100px}
 .todo-card .m{flex:1; min-width:0}
 .todo-card .m small{display:block; color:var(--ink-3); font-size:13px}
 .dcard .d1{flex:1; min-width:200px}
-.dcard h3{font-family:"Instrument Sans",sans-serif; font-size:15.5px; font-weight:600}
+.dcard h3{font-family:Lexend,sans-serif; font-size:15.5px; font-weight:600}
 .dcard .s{font-size:12.5px; color:var(--ink-3); margin-top:2px}
 .dcard .when{font-size:13.5px; color:var(--ink-2); white-space:nowrap}
 .dcard.late .when{color:var(--male); font-weight:500}
@@ -346,10 +346,10 @@ main{max-width:960px; margin:0 auto; padding:24px 20px 100px}
 .pz .hello{font-size:15px; color:var(--ink-3)}
 .pz h2{font-size:31px; margin:4px 0 22px}
 .pz section{background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:22px; margin-bottom:16px}
-.pz h3{font-size:15px; font-family:"Instrument Sans",sans-serif; font-weight:600; color:var(--ink-3); margin-bottom:14px}
+.pz h3{font-size:15px; font-family:Lexend,sans-serif; font-weight:600; color:var(--ink-3); margin-bottom:14px}
 .pdose{display:flex; align-items:center; gap:16px; padding:14px 0; border-top:1px solid var(--line-soft)}
 .pdose:first-of-type{border-top:none; padding-top:0}
-.pdose .ora{font-size:21px; width:66px; flex:none; font-family:"Newsreader",serif}
+.pdose .ora{font-size:21px; width:66px; flex:none; font-family:Bitter,serif}
 .pdose .cosa{flex:1; min-width:0}
 .pdose .cosa b{font-size:19px; font-weight:500; display:block}
 .pdose .cosa small{font-size:15px; color:var(--ink-3)}
@@ -367,7 +367,7 @@ main{max-width:960px; margin:0 auto; padding:24px 20px 100px}
   padding:16px 18px; text-align:left; display:flex; align-items:center; gap:14px; width:100%}
 .pcard:hover{border-color:var(--ink-3)}
 .pinitial{width:40px; height:40px; border-radius:50%; background:var(--line-soft); flex:none;
-  display:flex; align-items:center; justify-content:center; font-family:"Newsreader",serif; font-size:20px}
+  display:flex; align-items:center; justify-content:center; font-family:Bitter,serif; font-size:20px}
 .pname b{display:block; font-size:16px}
 .pname small{color:var(--ink-3); font-size:13px}
 
@@ -407,7 +407,7 @@ a.drlink:hover{text-decoration:underline}
 /* valori v10 */
 .plist-area{background:var(--panel); border:1px solid var(--line); border-radius:14px; margin-bottom:14px; overflow:hidden}
 .plist-area .area-head{display:flex; align-items:center; gap:12px; padding:13px 18px; border-bottom:1px solid var(--line-soft)}
-.plist-area .area-head h3{flex:1; font-size:17px; font-family:"Newsreader",serif}
+.plist-area .area-head h3{flex:1; font-size:17px; font-family:Bitter,serif}
 .plist-row{display:grid; grid-template-columns:14px minmax(0,1.4fr) minmax(90px,max-content) minmax(0,1fr) 76px; gap:10px; align-items:center; padding:10px 18px; border-top:1px solid var(--line-soft); cursor:pointer; width:100%; text-align:left; background:transparent; color:inherit}
 .plist-row:first-child{border-top:none}
 .plist-row:hover{background:var(--line-soft)}
@@ -418,7 +418,7 @@ a.drlink:hover{text-decoration:underline}
 .pnm small{display:block; font-size:12px; color:var(--ink-3); font-weight:400}
 /* max-width limita anche la traccia max-content del grid: senza, un esito
    qualitativo lungo (es. "Non evidenti componenti monoclonali…") sfonda il layout */
-.pval{font-family:"Newsreader",serif; font-size:18px; text-align:right; white-space:nowrap; max-width:200px; overflow:hidden; text-overflow:ellipsis}
+.pval{font-family:Bitter,serif; font-size:18px; text-align:right; white-space:nowrap; max-width:200px; overflow:hidden; text-overflow:ellipsis}
 .pval.out{color:var(--male)}
 .ptrend{font-size:13px; color:var(--ink-2); text-align:left}
 .ptrend.buono{color:var(--buono)} .ptrend.male{color:var(--male)}

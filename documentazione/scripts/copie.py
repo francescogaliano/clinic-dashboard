@@ -16,6 +16,7 @@ DOCS = {
 SITO = {
     '01-legale/QD-L01-termini-d-uso.md': ('sito/termini.html', '1. Chi siamo'),
     '01-legale/QD-L02-informativa-privacy-utenti.md': ('sito/privacy.html', 'Informativa privacy'),
+    '01-legale/QD-L10-cookie-e-memoria-del-browser.md': ('sito/cookie.html', '1. Il sito'),
 }
 SEGNO = '<!-- copia: tutto quello che segue si rigenera da '
 

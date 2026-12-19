@@ -167,7 +167,7 @@ L'app usa **un solo cookie tecnico**, che tiene aperta la sessione dopo l'access
 
 Nella memoria del tuo browser l'app salva solo preferenze e informazioni tecniche, per esempio la vista scelta per il calendario o l'email che hai scritto per entrare (per pochi minuti). Non contengono dati sulla salute e restano sul tuo dispositivo.
 
-Non usiamo cookie di profilazione, di statistica o di terze parti, né strumenti di tracciamento. Il sito di presentazione www.quadroclinico.it non usa cookie.
+Non usiamo cookie di profilazione, di statistica o di terze parti, né strumenti di tracciamento. Il sito di presentazione www.quadroclinico.it non usa cookie. L'elenco completo è nella pagina [Cookie e memoria del browser](/cookie).
 
 ## I tuoi diritti
 

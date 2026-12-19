@@ -86,7 +86,7 @@ function Pagina({ ico, bg, tit, sub, indietro, chiudi, children, piede }: { ico:
   return (
     <div className="pv">
       <div className="mhead pv-testa">{indietro && <button type="button" className="icon m-indietro" onClick={indietro} aria-label="indietro di un passo">‹</button>}
-        <span className="pv-pal" style={bg ? { background: bg, borderColor: bg, color: '#fff', font: '700 17px Inter, sans-serif' } : undefined} aria-hidden="true">{ico}</span>
+        <span className="pv-pal" style={bg ? { background: bg, borderColor: bg, color: '#fff', font: '700 17px Lexend, sans-serif' } : undefined} aria-hidden="true">{ico}</span>
         <div className="pv-tt"><h2 ref={h} tabIndex={-1}>{tit}</h2>{sub && <small>{sub}</small>}</div>
         <button type="button" className="icon" onClick={chiudi} aria-label="chiudi">✕</button></div>
       <div className="mbody pv-corpo">{children}</div>
@@ -94,7 +94,7 @@ function Pagina({ ico, bg, tit, sub, indietro, chiudi, children, piede }: { ico:
     </div>);
 }
 function Voce({ ico, bg, t, s, az, apri }: { ico: string; bg?: string; t: string; s?: string | undefined; az?: string | undefined; apri?: (() => void) | undefined }) {
-  const dentro = <><span className="pv-ico" style={bg ? { background: bg, borderColor: bg, color: '#fff', font: '700 15px Inter, sans-serif' } : undefined} aria-hidden="true">{ico}</span>
+  const dentro = <><span className="pv-ico" style={bg ? { background: bg, borderColor: bg, color: '#fff', font: '700 15px Lexend, sans-serif' } : undefined} aria-hidden="true">{ico}</span>
     <span className="pv-t"><b>{t}</b>{s && <small>{s}</small>}</span>{az ? <em>{az}</em> : apri ? <i aria-hidden="true">›</i> : null}</>;
   return apri ? <button type="button" className="pv-r piana" onClick={apri}>{dentro}</button> : <div className="pv-r piana">{dentro}</div>;
 }

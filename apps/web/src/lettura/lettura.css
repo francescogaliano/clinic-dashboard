@@ -1,14 +1,14 @@
 /* «Prova lettura»: si carica solo con la pagina. Colori dell'app (tema scuro di Quadro) e del mockup approvato. */
 .pl{--carta:#141817;--fondo:#0F1312;--pannello:#1D2322;--bordo:#2C3432;--div:#262D2C;--t1:#EAEBE6;--t2:#ADB4AF;--t3:#808983;--t4:#4A524F;
   --visita:#7FA9E0;--esame:#71B392;--imaging:#AE8FCB;--cure:#D9AB4E;--diagnosi:#E58FA8;--nota:#98A2AC;--rosso:#DE8168;
-  color:var(--t1);font-family:'Instrument Sans',system-ui,sans-serif;font-size:15px;line-height:1.45;box-sizing:border-box}
+  color:var(--t1);font-family:'Lexend',system-ui,sans-serif;font-size:15px;line-height:1.45;box-sizing:border-box}
 .pl *{box-sizing:border-box}
 .pl button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
 .pl-pagina{min-height:100dvh;background:var(--carta);padding:20px 16px 28px;display:flex;flex-direction:column;gap:14px;max-width:560px;margin:0 auto}
 .pl-alto{display:flex;align-items:center;gap:10px}
 .pl-indietro{font-size:24px;color:var(--t2);width:44px;height:44px}
 .pl-etichetta{font:500 11px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--t3)}
-.pl-titolo{margin:0;font:600 30px/1.15 'Newsreader',Georgia,serif}
+.pl-titolo{margin:0;font:600 30px/1.15 'Bitter',Georgia,serif}
 .pl-sub{margin:0;color:var(--t2)} .pl-sub b{color:var(--t1)}
 .pl-scheda{border-radius:16px;background:var(--pannello);border:1px solid var(--bordo);padding:10px 14px}
 .pl-riga-info{display:flex;gap:12px;align-items:flex-start} .pl-riga-info b{display:block;font-size:14.5px} .pl-riga-info span{font-size:13px;color:var(--t2)}
@@ -86,7 +86,7 @@
 .pl-carta{border-radius:12px;background:#ECEAE3;color:#2b2b2b;padding:12px;font:500 13.5px 'JetBrains Mono',ui-monospace,monospace}
 .pl-campo{display:flex;align-items:center;gap:10px;min-height:52px;border-bottom:1px solid var(--div)} .pl-campo:last-child{border-bottom:0}
 .pl-campo>span{width:92px;flex:none;font-size:13px;color:var(--t3)} .pl-campo>b{font-size:14px;font-weight:500}
-.pl-campo input{flex:1;min-width:0;height:44px;border-radius:10px;border:2px solid var(--visita);background:var(--carta);color:var(--t1);font:700 20px 'Instrument Sans',sans-serif;padding:0 12px}
+.pl-campo input{flex:1;min-width:0;height:44px;border-radius:10px;border:2px solid var(--visita);background:var(--carta);color:var(--t1);font:700 20px 'Lexend',sans-serif;padding:0 12px}
 .pl-campo small{width:auto}
 .pl-scelta{min-height:48px;border-radius:14px;border:1.5px dashed var(--t4)!important;padding:0 14px!important;font-size:14px;color:var(--t2)!important}
 .pl-scelta.on{border-style:solid!important;border-color:var(--rosso)!important;color:var(--rosso)!important}

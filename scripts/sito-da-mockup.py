@@ -32,13 +32,13 @@ PAGINE = {
 }
 ICONA_BLOB = '/_blob/e827d2c88df5ce485a79d6b244c85ad1'
 
-CARATTERI = '''@font-face{font-family:Fraunces;font-style:normal;font-weight:400;font-display:swap;src:url(/caratteri/fraunces-latin-400-normal.woff2) format('woff2')}
-@font-face{font-family:Fraunces;font-style:normal;font-weight:600;font-display:swap;src:url(/caratteri/fraunces-latin-600-normal.woff2) format('woff2')}
-@font-face{font-family:Fraunces;font-style:normal;font-weight:700;font-display:swap;src:url(/caratteri/fraunces-latin-700-normal.woff2) format('woff2')}
-@font-face{font-family:Inter;font-style:normal;font-weight:400;font-display:swap;src:url(/caratteri/inter-latin-400-normal.woff2) format('woff2')}
-@font-face{font-family:Inter;font-style:normal;font-weight:500;font-display:swap;src:url(/caratteri/inter-latin-500-normal.woff2) format('woff2')}
-@font-face{font-family:Inter;font-style:normal;font-weight:600;font-display:swap;src:url(/caratteri/inter-latin-600-normal.woff2) format('woff2')}
-@font-face{font-family:Inter;font-style:normal;font-weight:700;font-display:swap;src:url(/caratteri/inter-latin-700-normal.woff2) format('woff2')}
+CARATTERI = '''@font-face{font-family:Lexend;font-style:normal;font-weight:400;font-display:swap;src:url(/caratteri/lexend-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Lexend;font-style:normal;font-weight:500;font-display:swap;src:url(/caratteri/lexend-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Lexend;font-style:normal;font-weight:600;font-display:swap;src:url(/caratteri/lexend-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Lexend;font-style:normal;font-weight:700;font-display:swap;src:url(/caratteri/lexend-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:Bitter;font-style:normal;font-weight:400;font-display:swap;src:url(/caratteri/bitter-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Bitter;font-style:normal;font-weight:600;font-display:swap;src:url(/caratteri/bitter-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Bitter;font-style:normal;font-weight:700;font-display:swap;src:url(/caratteri/bitter-latin-700-normal.woff2) format('woff2')}
 @font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;font-display:swap;src:url(/caratteri/ibm-plex-mono-latin-500-normal.woff2) format('woff2')}'''
 
 # Segnaposto da non pubblicare: (testo da togliere o sostituire, sostituto)

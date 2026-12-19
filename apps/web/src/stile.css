@@ -1,3 +1,13 @@
+/* Caratteri liberi (SIL OFL 1.1), ospitati nell'app: Lexend per il testo, Bitter per i titoli (scelta del 19/12/2026) */
+@font-face{font-family:Lexend;font-style:normal;font-weight:400;font-display:swap;src:url(/caratteri/lexend-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Lexend;font-style:normal;font-weight:500;font-display:swap;src:url(/caratteri/lexend-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Lexend;font-style:normal;font-weight:600;font-display:swap;src:url(/caratteri/lexend-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Lexend;font-style:normal;font-weight:700;font-display:swap;src:url(/caratteri/lexend-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:Bitter;font-style:normal;font-weight:400;font-display:swap;src:url(/caratteri/bitter-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Bitter;font-style:normal;font-weight:500;font-display:swap;src:url(/caratteri/bitter-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Bitter;font-style:normal;font-weight:600;font-display:swap;src:url(/caratteri/bitter-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Bitter;font-style:normal;font-weight:700;font-display:swap;src:url(/caratteri/bitter-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:Bitter;font-style:italic;font-weight:400;font-display:swap;src:url(/caratteri/bitter-latin-400-italic.woff2) format('woff2')}
 /*
  * Quadro — stile di base.
  * Regole (guida stile-interfacce): righe piatte con divisori, niente riquadri
@@ -18,8 +28,8 @@
   --ruolo-caregiver: #8a6a1f;
   --ruolo-lettore: #7a7f86;
   --campo: #ffffff;
-  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --serif: "Bitter", Georgia, serif;
+  --sans: "Lexend", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   color-scheme: light;
 }

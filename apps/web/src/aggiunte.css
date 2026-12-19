@@ -19,7 +19,7 @@ a.mini{text-decoration:none; display:inline-block}
 .perc{background:var(--panel); border:1px solid var(--line); border-radius:14px; margin-bottom:12px; overflow:hidden; box-shadow:var(--shadow)}
 .perc-testa{display:flex; align-items:center; gap:12px; width:100%; padding:14px 16px; text-align:left}
 .perc-ico{width:38px; height:38px; border-radius:50%; display:grid; place-items:center; font-size:18px; flex:none; color:#fff}
-.perc-tit{font-family:"Newsreader",Georgia,serif; font-size:18px; font-weight:500; line-height:1.25}
+.perc-tit{font-family:Bitter,Georgia,serif; font-size:18px; font-weight:500; line-height:1.25}
 .perc-meta{display:flex; flex-wrap:wrap; gap:6px; margin-top:5px}
 .perc-meta span{font-size:11.5px; color:var(--ink-2); background:var(--bg); border:1px solid var(--line-soft); border-radius:20px; padding:1px 9px}
 .perc-corpo{padding:4px 16px 16px 16px; border-top:1px solid var(--line-soft)}
@@ -263,7 +263,7 @@ button.mossa-r .m small{display:block}
 .casc.on .casc-testa{background:linear-gradient(90deg, color-mix(in srgb, var(--c) 15%, var(--panel)), var(--panel))}
 .casc-ico{width:42px; height:42px; border-radius:12px; background:var(--c); color:#fff; display:flex; align-items:center; justify-content:center; font-size:20px; flex:none}
 .casc-t{flex:1; min-width:0; display:flex; flex-direction:column}
-.casc-t b{font-family:"Newsreader",Georgia,serif; font-size:19px; font-weight:600; line-height:1.2}
+.casc-t b{font-family:Bitter,Georgia,serif; font-size:19px; font-weight:600; line-height:1.2}
 .casc-t small{font-size:12px; color:var(--ink-2); margin-top:2px}
 .casc-barra{height:6px; background:var(--line-soft); border-radius:3px; margin-top:8px; overflow:hidden; display:block}
 .casc-barra i{display:block; height:100%; background:var(--c); border-radius:3px}
@@ -377,7 +377,7 @@ button.mossa-r .m small{display:block}
 .dt-tt{flex:1; min-width:0}
 .dt-q{font-size:12.5px; color:var(--ink-3)}
 .dt-q b{color:var(--t); font-size:11px; letter-spacing:.06em; text-transform:uppercase}
-.dt-tt h2{font-family:"Newsreader",Georgia,serif; font-size:25px; font-weight:600; line-height:1.15; margin:3px 0 4px}
+.dt-tt h2{font-family:Bitter,Georgia,serif; font-size:25px; font-weight:600; line-height:1.15; margin:3px 0 4px}
 .dt-sotto{font-size:13.5px; color:var(--ink-2)}
 .dt-az{display:flex; gap:6px; align-items:center; flex:none}
 .dt-aree{display:flex; flex-wrap:wrap; gap:6px; margin:12px 0 0 60px}
@@ -574,7 +574,7 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 .ges-vuoto{font-size:14px; color:var(--a-ink2); padding:12px 0; margin:0}
 .ges-ruolo{display:inline-flex; gap:5px; align-items:center; font-size:13px; font-weight:600; padding:4px 10px; border-radius:8px; background:rgba(127,127,127,.12); white-space:nowrap}
 .ges-ruolo.r-titolare{background:var(--a-tenue); color:var(--a-vino)}
-.ges-ruolo-sel{border:1px solid var(--a-bordo); background:var(--a-campo); color:var(--a-ink); border-radius:8px; padding:6px 8px; font:600 13px Inter, sans-serif; min-height:36px}
+.ges-ruolo-sel{border:1px solid var(--a-bordo); background:var(--a-campo); color:var(--a-ink); border-radius:8px; padding:6px 8px; font:600 13px Lexend, sans-serif; min-height:36px}
 .ges-togli{font-size:13.5px !important; font-weight:600; color:var(--a-err) !important; padding:8px 4px !important; min-height:40px}
 .ges-av-vuoto{background:rgba(127,127,127,.18) !important; color:var(--a-ink2) !important}
 .ges-attesa .ges-t b{font-weight:500}
@@ -711,7 +711,7 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 @media (prefers-reduced-motion:reduce){ .tf-ov, .tf-foglio{animation:none} }
 .tf-maniglia{width:40px; height:4px; border-radius:2px; background:var(--line); margin:0 auto 6px}
 .tf-foglio-testa{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:4px 18px 8px}
-.tf-foglio-testa h2{font-family:Newsreader, Georgia, serif; font-size:20px; font-weight:600; margin:0; line-height:1.25}
+.tf-foglio-testa h2{font-family:Bitter, Georgia, serif; font-size:20px; font-weight:600; margin:0; line-height:1.25}
 .tf-foglio-sotto{margin:0; padding:0 18px 10px; color:var(--ink-2); font-size:13.5px}
 .tf-radio{display:flex; align-items:center; gap:12px; width:100%; padding:13px 18px; border:0; border-top:1px solid var(--line-soft); background:none; color:var(--ink); font:inherit; font-size:15px; text-align:left; cursor:pointer}
 .tf-radio i{width:20px; height:20px; border-radius:50%; border:2px solid var(--ink-3); flex:none}
@@ -723,10 +723,10 @@ button.ges-riga:hover{background:rgba(127,127,127,.05)}
 /* pagina di un valore */
 .tf-pagina{padding:0 16px}
 .tf-pagina-testa{display:flex; justify-content:space-between; align-items:center; margin:-4px 0 12px}
-.tf-titolo{font-family:Newsreader, Georgia, serif; font-size:25px; font-weight:600; line-height:1.15; margin:6px 0 4px}
+.tf-titolo{font-family:Bitter, Georgia, serif; font-size:25px; font-weight:600; line-height:1.15; margin:6px 0 4px}
 .tf-spiega{margin:6px 0 0; color:var(--ink-2); font-size:14.5px}
 .tf-ultimo{display:flex; align-items:baseline; gap:8px; margin:16px 0 6px}
-.tf-ultimo b{font-family:Newsreader, Georgia, serif; font-size:40px; font-weight:600; line-height:1}
+.tf-ultimo b{font-family:Bitter, Georgia, serif; font-size:40px; font-weight:600; line-height:1}
 .tf-ultimo span{color:var(--ink-2)}
 .tf-ultimo small{margin-left:auto; color:var(--ink-3); font-size:13px}
 .tf-grafico svg{display:block; width:100%; height:150px}
@@ -1508,7 +1508,7 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .og-testa h1{margin-top:5px; font-size:25px; line-height:1.18}
 .og-num{display:flex; flex-wrap:wrap; gap:6px 18px; margin-top:12px; font-size:13px; color:var(--ink-2)}
 .og-num span{display:flex; align-items:baseline; gap:6px}
-.og-num b{font:600 24px/1 Newsreader, Georgia, serif; color:var(--ink)}
+.og-num b{font:600 24px/1 Bitter, Georgia, serif; color:var(--ink)}
 .og .alrt{margin:0}
 .og .coda-avviso{margin:0}
 .og-box{background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:12px}
@@ -1595,7 +1595,7 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .qc-sc{border-radius:16px; background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--c); overflow:hidden}
 .qc-sc-apri{display:block; width:100%; text-align:left}
 .qc-sc-t{display:flex; align-items:baseline; gap:8px; padding:12px 14px 0}
-.qc-sc-t b{flex:1; font:500 19px/1.2 Newsreader, Georgia, serif}
+.qc-sc-t b{flex:1; font:500 19px/1.2 Bitter, Georgia, serif}
 .qc-sc-t small{flex:none; font-size:12px; color:var(--ink-2)}
 .qc-sc-corpo{display:grid; grid-template-columns:minmax(0, 1fr) 128px; gap:12px; padding:10px 14px 12px}
 .qc-sc-sx, .qc-sc-dx{display:flex; flex-direction:column; min-width:0}
@@ -1607,7 +1607,7 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .qc-vuoto{font-size:13px; color:var(--ink-3)}
 .qc-nota-m{margin-top:7px; font-size:13px; line-height:1.35; color:var(--ink-2)}
 .qc-val{margin-top:2px; white-space:nowrap}
-.qc-val b{font:600 24px/1.1 Newsreader, Georgia, serif}
+.qc-val b{font:600 24px/1.1 Bitter, Georgia, serif}
 .qc-val small, .qc-quando{font-size:11.5px; color:var(--ink-3)}
 .qc-lin{display:block; margin-top:4px}
 .qc-lin path{fill:none; stroke:var(--ink-2); stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
@@ -1625,7 +1625,7 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .qc-schede button{min-height:34px; padding:0 12px; border-radius:17px; border:1px solid var(--line); color:var(--ink-2); font-size:13px; font-weight:600}
 .qc-schede button.on{background:var(--ink); color:var(--paper); border-color:var(--ink)}
 .qc-big{display:flex; align-items:baseline; gap:6px; margin-top:12px}
-.qc-big b{font:600 30px/1 Newsreader, Georgia, serif}
+.qc-big b{font:600 30px/1 Bitter, Georgia, serif}
 .qc-big small{font-size:13px; color:var(--ink-2)}
 .qc-graf{display:block; width:100%; height:auto; margin-top:8px}
 .qc-graf .asse{stroke:var(--line); stroke-width:1}
@@ -1745,7 +1745,7 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .gd-corpo{display:flex; flex-direction:column; gap:12px; padding-bottom:24px}
 .gd-tit{display:flex; align-items:center; gap:8px; border-bottom:2px solid var(--line); padding:2px 0 6px}
 .gd-tit:focus-within{border-bottom-color:var(--visita)}
-.gd-tit input{flex:1; min-width:0; border:0; background:transparent; padding:6px 2px; font:500 23px/1.25 Newsreader, Georgia, serif; color:var(--ink); outline:none; box-shadow:none}
+.gd-tit input{flex:1; min-width:0; border:0; background:transparent; padding:6px 2px; font:500 23px/1.25 Bitter, Georgia, serif; color:var(--ink); outline:none; box-shadow:none}
 .gd-tit input::placeholder{color:var(--ink-3)}
 .gd-via{flex:none; min-height:40px; padding:0 14px; border-radius:20px; background:var(--ink); color:var(--paper); font-weight:600; font-size:14px}
 .gd-scheda{border-radius:16px; background:var(--panel); border:1px solid var(--line); padding:2px 14px}
@@ -1783,7 +1783,7 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .gd-foglio{position:sticky; bottom:0; z-index:5; margin-top:-8px; max-height:72dvh; overflow-y:auto; overscroll-behavior:contain; background:var(--panel); color:var(--ink);
   border-radius:20px 20px 0 0; border-top:1px solid var(--line); box-shadow:0 -14px 34px rgba(0,0,0,.35); padding:8px 16px calc(16px + env(safe-area-inset-bottom)); animation:tf-sale .18s ease-out}
 .gd-f-testa{display:flex; align-items:baseline; gap:10px; margin:2px 0 10px}
-.gd-f-testa h3{flex:1; margin:0; font:500 21px/1.2 Newsreader, Georgia, serif}
+.gd-f-testa h3{flex:1; margin:0; font:500 21px/1.2 Bitter, Georgia, serif}
 .gd-f-testa small{color:var(--ink-3); font-size:12.5px; white-space:nowrap}
 .gd-f-testa .icon{align-self:center}
 .gd-f-corpo{display:flex; flex-direction:column; gap:10px}
@@ -2216,7 +2216,7 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .cal-filtro{margin:0 2px 6px; font-size:13px; color:var(--ink-2)}
 .mese{margin:0 0 12px}
 .mese-testa{display:flex; align-items:center; gap:8px; padding:6px 0 8px}
-.mese-testa h3{flex:1; margin:0; text-align:center; font:500 22px/1.1 Newsreader, Georgia, serif; text-transform:none}
+.mese-testa h3{flex:1; margin:0; text-align:center; font:500 22px/1.1 Bitter, Georgia, serif; text-transform:none}
 .mese-testa h3 span{text-transform:capitalize}
 .mese-testa h3 small{font-family:inherit; font-size:15px; color:var(--ink-3)}
 .mese-fr{flex:none; width:40px; height:40px; border-radius:50%; background:var(--panel); border:1px solid var(--line); color:var(--ink); font-size:21px; line-height:1; display:flex; align-items:center; justify-content:center}
@@ -2551,7 +2551,7 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .ns-tasto b{font-size:12px}
 .ns-ov{position:fixed;inset:0;z-index:9001;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
 .ns-f{width:min(560px,100%);max-height:88vh;overflow:auto;background:var(--card,#1D2322);color:var(--ink);border-radius:20px 20px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
-.ns-testa{display:flex;align-items:baseline;gap:10px}.ns-testa b{font:500 20px Newsreader,Georgia,serif}.ns-testa small{flex:1;color:var(--ink-3);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ns-testa{display:flex;align-items:baseline;gap:10px}.ns-testa b{font:500 20px Bitter,Georgia,serif}.ns-testa small{flex:1;color:var(--ink-3);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ns-f textarea{width:100%;font:inherit;font-size:15px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
 .ns-auto{margin:0;font-size:12.5px;color:var(--ink-3);line-height:1.5}.ns-err{margin:0;color:#DE8168;font-size:13px}
 .ns-salva{min-height:46px}
@@ -2577,7 +2577,7 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 .pm-frase b, .pm-adesso b{font-size:15px; line-height:1.35}
 .pm-adesso span{display:block; font-size:12.5px; color:var(--ink-3); margin-top:3px}
 .pm-programmato{padding:10px 12px; border-radius:12px; border:1px dashed var(--terapia); font-size:14px; line-height:1.4}
-.pm-tit{margin:6px 0 0; font:500 21px/1.2 Newsreader, Georgia, serif}
+.pm-tit{margin:6px 0 0; font:500 21px/1.2 Bitter, Georgia, serif}
 .pm-corpo{display:flex; flex-direction:column; gap:8px}
 .pm-eti{margin:8px 0 2px; font:600 10.5px/1.2 ui-monospace,monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-3)}
 .pm-righe{display:flex; flex-direction:column; border-radius:14px; border:1px solid var(--line); background:var(--paper); padding:0 12px}
@@ -2646,7 +2646,7 @@ button.ds-s{width:100%; background:none; border:0; border-bottom:1px solid var(-
 .cs-ov{position:fixed; inset:0; z-index:8000; background:var(--bg); overflow:auto}
 .cs-f{max-width:560px; margin:0 auto; padding:14px 18px calc(24px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:12px; min-height:100%}
 .cs-testa{display:flex; align-items:center; gap:12px} .cs-testa small{flex:1; font-size:13px; color:var(--ink-3)}
-.cs-tit{margin:6px 0 0; font:500 26px/1.25 Newsreader, Georgia, serif}
+.cs-tit{margin:6px 0 0; font:500 26px/1.25 Bitter, Georgia, serif}
 .cs-sotto{margin:0; font-size:16px; line-height:1.5; color:var(--ink-2)}
 .cs-corpo{display:flex; flex-direction:column; gap:10px; flex:1}
 .cs-leggi p{margin:0 0 12px; font-size:17px; line-height:1.6}
@@ -2751,7 +2751,7 @@ button.dc-r{cursor:pointer}
 .vl-esame-testa{display:flex; align-items:center; gap:12px; padding:4px 0 12px}
 .vl-pall{width:36px; height:36px; display:grid; place-items:center; border-radius:10px; background:var(--line-soft); font-size:18px; flex:none}
 .vl-esame-t{flex:1; min-width:0; display:flex; flex-direction:column}
-.vl-esame-t b{font-family:Newsreader,Georgia,serif; font-weight:500; font-size:21px; line-height:1.15}
+.vl-esame-t b{font-family:Bitter,Georgia,serif; font-weight:500; font-size:21px; line-height:1.15}
 .vl-esame-t small{font-size:13px; color:var(--ink-3)}
 .vl-naviga{display:flex; justify-content:space-between; gap:10px; margin-top:14px}
 .vl-linea{display:block; overflow:visible}
@@ -2802,7 +2802,7 @@ button.dc-r{cursor:pointer}
 .dv-t{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px}
 .dv-t small{font-size:12.5px; color:var(--ink-3)}
 .dv-passo{padding:14px 18px; border-top:1px solid var(--line-soft); display:flex; flex-direction:column; gap:10px}
-.dv-dom{font:500 20px/1.2 Newsreader,Georgia,serif; margin:0}
+.dv-dom{font:500 20px/1.2 Bitter,Georgia,serif; margin:0}
 .dv-sotto{font-size:13.5px; color:var(--ink-3); margin:0}
 .dv-senza{display:flex; align-items:center; gap:8px; font-size:14.5px; min-height:40px}
 .dv-cosa{font-size:14px; color:var(--ink-2); border-left:3px solid var(--esame); padding:4px 10px; margin:0}
@@ -2829,7 +2829,7 @@ button.dc-r{cursor:pointer}
 .og-num.og-num-tre{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:8px}
 .og-num.og-num-tre button{display:flex; flex-direction:column; align-items:flex-start; gap:4px; margin:0; padding:10px 12px; border-radius:12px; border:1px solid var(--line); background:var(--panel); min-height:44px}
 .og-num.og-num-tre button.rit{border:2px solid var(--male); background:var(--male-bg)}
-.og-num.og-num-tre button b{font:600 26px/1 Newsreader, Georgia, serif}
+.og-num.og-num-tre button b{font:600 26px/1 Bitter, Georgia, serif}
 .og-num.og-num-tre button span{font-size:12.5px; line-height:1.3; color:var(--ink-2)}
 .og-quadro.og-quadro-sfuma{background:linear-gradient(135deg, color-mix(in srgb, var(--visita) 24%, var(--panel)), var(--panel) 70%)}
 .og-q-tit{display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin:0 2px 8px}
@@ -2849,7 +2849,7 @@ button.dc-r{cursor:pointer}
 /* ---- 16/12/2026 · pannello di una visita (canvas NE1): data a foglio di calendario, percorso a vista, sezioni piatte */
 .im-cal{width:60px !important; background:#EAEBE6 !important; border:1px solid var(--line); box-shadow:0 4px 12px rgba(0,0,0,.25)}
 .im-cal small{background:var(--t); color:#fff; letter-spacing:.12em; padding:3px 0}
-.im-cal b{color:#141817; font:600 28px/1.1 Newsreader, Georgia, serif !important; padding-top:2px}
+.im-cal b{color:#141817; font:600 28px/1.1 Bitter, Georgia, serif !important; padding-top:2px}
 .im-cal span{color:#4A524F !important; font-weight:600}
 .ds{margin:12px 14px 4px; padding:12px 12px 8px; border-radius:14px; background:var(--panel); border:1px solid var(--line)}
 .ds-lab{font:600 11px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--visita); margin:0 0 8px}
@@ -2882,7 +2882,7 @@ button.dc-r{cursor:pointer}
 .ov .mhead.pv-testa{display:flex; align-items:center; gap:12px}
 .pv-pal{flex:none; width:40px; height:40px; box-sizing:border-box; border-radius:50%; border:2px solid var(--visita); display:flex; align-items:center; justify-content:center; font-size:18px}
 .pv-testa .pv-tt{flex:1; min-width:0}
-.ov .mhead.pv-testa h2{margin:0; font:500 22px/1.2 Newsreader, Georgia, serif; outline:none}
+.ov .mhead.pv-testa h2{margin:0; font:500 22px/1.2 Bitter, Georgia, serif; outline:none}
 .pv-testa small{display:block; font-size:13px; color:var(--ink-2)}
 .ov .pv .pv-corpo{display:flex; flex-direction:column; gap:12px; padding:12px 14px 14px; flex:1 0 auto}
 .pv-barra > div{display:flex; gap:3px}
@@ -3291,7 +3291,7 @@ button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align
 .ges-vede:focus-visible, .ges-apre:focus-visible{outline:3px solid var(--a-ink); outline-offset:2px}
 .ges-vede + .ges-vede{margin-top:-4px}
 .ges-facce{display:inline-flex}
-.ges-facce i{display:grid; place-items:center; width:22px; height:22px; border-radius:50%; font:700 11px Inter, sans-serif; color:#fff; box-shadow:0 0 0 2px var(--a-campo)}
+.ges-facce i{display:grid; place-items:center; width:22px; height:22px; border-radius:50%; font:700 11px Lexend, sans-serif; color:#fff; box-shadow:0 0 0 2px var(--a-campo)}
 .ges-facce i + i{margin-left:-5px}
 /* nella pagina di gestione i bottoni sono azzerati (.acc button): qui tornano quelli dei pannelli */
 .acc .pv .pv-r{border:2px solid transparent; font:inherit; text-align:left}
@@ -3305,7 +3305,7 @@ button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align
 .cv-link{overflow-wrap:anywhere; padding:12px 14px; border-radius:12px; border:1px solid var(--line); background:var(--panel); font:500 13px 'IBM Plex Mono', ui-monospace, monospace; user-select:all}
 .cv-eme{max-width:640px; padding:8px 2px 40px}
 .cv-eme-eti{margin:0 0 12px; font-size:13.5px; font-weight:600; color:var(--male)}
-.cv-eme h2{margin:0; font:500 28px/1.2 Newsreader, Georgia, serif}
+.cv-eme h2{margin:0; font:500 28px/1.2 Bitter, Georgia, serif}
 .cv-eme-sub{margin:4px 0 0; color:var(--ink-2); font-size:14px}
 .cv-eme h3{margin:24px 0 0; padding-bottom:6px; border-bottom:1px solid var(--line); font-size:13px; font-weight:600; color:var(--ink-2)}
 .cv-eme p{font-size:16px}

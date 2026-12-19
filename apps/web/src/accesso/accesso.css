@@ -1,12 +1,12 @@
 /* =============================================================================
-   Accesso e registrazione: stessa identita' del sito (Fraunces, Inter, pulsante
+   Accesso e registrazione: stessa identita' del sito (Bitter, Lexend, pulsante
    corallo-rosa). Tutto sotto .acc, con i suoi colori chiaro/scuro.
    ============================================================================= */
 .acc{
   --a-bg:#FFFFFF; --a-ink:#0F1413; --a-ink2:#5F6865; --a-ink3:#8E9894; --a-line:#E2E6E4; --a-campo:#FFFFFF; --a-bordo:#D3DAD7;
   --a-accento:#E2709A; --a-vino:#8C2F5C; --a-tenue:#FBF1F5; --a-tenue-bordo:#F3D3E1; --a-ok:#2F7D5B; --a-err:#B3261E; --a-err-tenue:#FDF0EF;
   min-height:100vh; min-height:100dvh; background:var(--a-bg); color:var(--a-ink);
-  font-family:Inter, system-ui, sans-serif; font-size:16px; line-height:1.5;
+  font-family:Lexend, system-ui, sans-serif; font-size:16px; line-height:1.5;
   display:grid; grid-template-columns:1fr;
 }
 @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) .acc, :root:not([data-theme="light"]) .acc-modulo{
@@ -18,9 +18,9 @@
 .acc *, .acc-modulo *{box-sizing:border-box}
 /* il modulo «di chi ti occupi» si usa anche dentro l'app (foglio «Chi segui»): stessi colori */
 .acc-modulo{--a-bg:#FFFFFF; --a-ink:#0F1413; --a-ink2:#5F6865; --a-ink3:#8E9894; --a-line:#E2E6E4; --a-campo:#FFFFFF; --a-bordo:#D3DAD7;
-  --a-accento:#E2709A; --a-vino:#8C2F5C; --a-tenue:#FBF1F5; --a-tenue-bordo:#F3D3E1; --a-ok:#2F7D5B; --a-err:#B3261E; --a-err-tenue:#FDF0EF; font-family:Inter, system-ui, sans-serif}
+  --a-accento:#E2709A; --a-vino:#8C2F5C; --a-tenue:#FBF1F5; --a-tenue-bordo:#F3D3E1; --a-ok:#2F7D5B; --a-err:#B3261E; --a-err-tenue:#FDF0EF; font-family:Lexend, system-ui, sans-serif}
 .acc-modulo button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
-.acc .tit{font-family:Fraunces, Georgia, serif; font-weight:600; letter-spacing:-.01em}
+.acc .tit{font-family:Bitter, Georgia, serif; font-weight:600; letter-spacing:-.01em}
 .acc button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
 .acc a{color:var(--a-vino)}
 
@@ -42,8 +42,8 @@
   .acc-anteprima .r:first-of-type{border-top:0}
 }
 .acc-logo{display:flex; align-items:center; gap:10px; text-decoration:none; color:inherit}
-.acc-logo i{width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg,#F08A5D,#E2709A); display:grid; place-items:center; color:#1A0E12; font:700 19px Fraunces, serif; font-style:normal}
-.acc-logo b{font:600 19px Fraunces, serif}
+.acc-logo i{width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg,#F08A5D,#E2709A); display:grid; place-items:center; color:#1A0E12; font:700 19px Bitter, serif; font-style:normal}
+.acc-logo b{font:600 19px Bitter, serif}
 
 /* colonna del passo */
 .acc-lato{display:flex; flex-direction:column; min-width:0}
@@ -69,10 +69,10 @@
 
 /* campi e pulsanti */
 .acc-lab{display:block; font-size:13.5px; font-weight:600; margin:0 0 6px}
-.acc-campo{width:100%; border:1px solid var(--a-bordo); background:var(--a-campo); color:var(--a-ink); border-radius:12px; padding:13px 15px; font:500 16px Inter, sans-serif; min-height:48px}
+.acc-campo{width:100%; border:1px solid var(--a-bordo); background:var(--a-campo); color:var(--a-ink); border-radius:12px; padding:13px 15px; font:500 16px Lexend, sans-serif; min-height:48px}
 .acc-campo:focus{outline:none; border-color:var(--a-accento); box-shadow:0 0 0 4px rgba(226,112,154,.18)}
 .acc-campo[aria-invalid="true"]{border-color:var(--a-err)}
-.acc-cta{display:block; width:100%; border:0; border-radius:12px; padding:14px; min-height:50px; font:700 16px Inter, sans-serif; color:#1A0E12 !important;
+.acc-cta{display:block; width:100%; border:0; border-radius:12px; padding:14px; min-height:50px; font:700 16px Lexend, sans-serif; color:#1A0E12 !important;
   background:linear-gradient(90deg,#F08A5D,#E2709A) !important; box-shadow:0 8px 24px rgba(226,112,154,.28); margin-top:16px}
 .acc-cta:disabled{opacity:.55; box-shadow:none; cursor:default}
 .acc-cta:focus-visible{outline:3px solid var(--a-ink); outline-offset:2px}
@@ -135,7 +135,7 @@
 /* passkey: «oppure» fra Face ID e il codice, pulsante secondario */
 .acc-oppure{display:flex; align-items:center; gap:12px; color:var(--a-ink3); font-size:13px; margin:22px 0 16px}
 .acc-oppure:before, .acc-oppure:after{content:""; flex:1; height:1px; background:var(--a-line)}
-.acc-cta2{display:block; width:100%; border:1px solid var(--a-bordo) !important; border-radius:12px; padding:13px; min-height:50px; font:600 15.5px Inter, sans-serif; background:var(--a-campo) !important; color:var(--a-ink) !important; margin-top:14px; cursor:pointer}
+.acc-cta2{display:block; width:100%; border:1px solid var(--a-bordo) !important; border-radius:12px; padding:13px; min-height:50px; font:600 15.5px Lexend, sans-serif; background:var(--a-campo) !important; color:var(--a-ink) !important; margin-top:14px; cursor:pointer}
 .acc-cta2:disabled{opacity:.55}
 .acc-fid{width:64px; height:64px; border-radius:18px; background:linear-gradient(135deg,#F08A5D,#E2709A); display:grid; place-items:center; font-size:30px; margin:6px 0 4px}
 .acc-punti{display:grid; gap:12px; margin:18px 0 22px}

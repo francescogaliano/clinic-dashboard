@@ -1,7 +1,7 @@
 /*
  * Gestione, a pagina intera (non più finestre sopra il quadro): famiglie e gruppi
  * con le loro persone e chi ne fa parte, inviti, richieste d'aiuto, il tuo account,
- * privacy e consensi. Stessa identità dell'accesso (Fraunces, Inter, corallo-rosa).
+ * privacy e consensi. Stessa identità dell'accesso (Bitter, Lexend, corallo-rosa).
  *
  * Il modello (0049): una famiglia è un'etichetta che dice chi c'è; ogni scheda ha la sua lista di chi la vede
  * (ChiVede.tsx). La riga di una persona apre la scheda; chi la vede si apre solo dal suo pulsante.

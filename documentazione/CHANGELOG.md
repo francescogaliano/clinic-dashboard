@@ -1,5 +1,9 @@
 # Cambiamenti
 
+## (prossima versione)
+- QD-L10: ora è la copia della pagina pubblicata www.quadroclinico.it/cookie (19/12/2026), con l'elenco completo della memoria del browser; l'informativa (QD-L02) rimanda a quella pagina.
+- Nell'app, le proposte messe da parte in «Da sistemare» si ricordano nel browser solo come impronta, senza nomi di parametri.
+
 ## documentazione-v2026.12.1 — 19/12/2026
 Prima versione della documentazione.
 - Copiati i testi in uso: termini (beta-2027-01, vale dal 2/1/2027), informativa utenti (beta-2026-12b), informativa e moduli A/B/C per la persona assistita (assistito-beta-2026-12b).
