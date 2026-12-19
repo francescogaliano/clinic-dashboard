@@ -58,6 +58,8 @@ richiede chiavi. Le copie servono se Time Travel non basta (file persi, danno sc
 
 ## Registro delle prove di ripristino
 
+Una prova al mese: lo ricorda l'email «promemoria del mese» agli amministratori (dal 19/12/2026).
+
 | Data | Ambiente | Copia | Esito |
 |---|---|---|---|
 | 14/12/2026 17:15 | dev | `db/2026-12-14.qcb` (931 223 byte, scritta dal lavoro programmato alle 17:11:38 UTC, versione e4b3db6) | **Riuscita.** Scaricata da `quadro-backup-dev`, decifrata con la chiave di prova di dev (RSA-OAEP + AES-GCM, formato QCB1); JSON `quadro-db-1` con **58 tabelle su 58** e 3 599 righe, SHA-256 del contenuto `9c8f084c…2243b`. Confronto con `quadro-db-dev` subito dopo: tutte uguali tranne le 3 cambiate dal lavoro stesso dopo la copia (+1 riga di riepilogo nel registro, 5 sigilli nuovi, 6 sfide passkey scadute tolte). L'importazione in un database vuoto con `scripts/leggi-copia.mjs` è provata su questo stesso formato da `copie.test.ts`. |

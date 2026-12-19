@@ -136,9 +136,12 @@ async function daFare(db: D1Database, risorsa: string, giorni: number, ora: numb
  * Ogni mese: il promemoria di cancellare i messaggi al supporto chiusi da più di 24 mesi (sono nella casella, fuori
  * dall'app: l'informativa lo promette).
  */
+/** Accessi rifiutati in un'ora oltre i quali si avvisa (un utente che sbaglia il codice ne fa al massimo 5). */
+export const SOGLIA_ACCESSI_NEGATI = 30;
+
 export async function controlliPeriodici(env: Env, ora = Date.now()) {
   const db = env.DB;
-  const esito: { verifica?: string[]; promemoria?: boolean; errori?: number } = {};
+  const esito: { verifica?: string[]; promemoria?: boolean; errori?: number; accessi_negati?: number } = {};
   if (await daFare(db, 'registro/verifica', 7, ora)) {
     const v = await verificaRegistro(env, iso(ora - 35 * GIORNO).slice(0, 10));
     esito.verifica = v.non_tornano;
@@ -154,6 +157,7 @@ export async function controlliPeriodici(env: Env, ora = Date.now()) {
     const ieri = iso(ora - GIORNO).slice(0, 10);
     const { erroriDelGiorno } = await import('./errori');
     const e = await erroriDelGiorno(env, ieri);
+    await registra(db, { utenteId: null, azione: 'lettura', risorsa: 'errori/riepilogo', dettaglio: { righe: e.length } });
     await db.prepare('DELETE FROM errori WHERE giorno < ?').bind(iso(ora - 30 * GIORNO).slice(0, 10)).run();
     if (e.length) {
       esito.errori = e.reduce((n, x) => n + x.volte, 0);
@@ -163,11 +167,22 @@ export async function controlliPeriodici(env: Env, ora = Date.now()) {
         + '\n\nI log completi sono nei Workers Logs di Cloudflare.\n');
     }
   }
+  /* QD-T02 S4: troppi accessi rifiutati nell'ultima ora (codici sbagliati, passkey) = qualcuno prova a entrare. Al massimo un avviso ogni 6 ore. */
+  const negati = await db.prepare("SELECT COUNT(*) AS n FROM registro_accessi WHERE azione = 'accesso' AND esito = 'negato' AND quando > ?").bind(iso(ora - GIORNO / 24)).first<{ n: number }>();
+  if ((negati?.n ?? 0) >= SOGLIA_ACCESSI_NEGATI && await daFare(db, 'accessi/allarme', 0.25, ora)) {
+    esito.accessi_negati = negati!.n;
+    await registra(db, { utenteId: null, azione: 'lettura', risorsa: 'accessi/allarme', esito: 'errore', dettaglio: { negati: negati!.n } });
+    await scriviAgliAmministratori(env, `Quadro (${env.AMBIENTE}): ${negati!.n} accessi rifiutati nell’ultima ora`,
+      `Nell'ultima ora sono stati rifiutati ${negati!.n} tentativi di accesso (codici sbagliati, troppi codici, passkey non valide).\n\n`
+      + 'Può essere qualcuno che prova a entrare. I limiti per email e per indirizzo reggono da soli; guarda il registro (conteggi per fase) '
+      + 'e, se continua, la procedura in docs/ACCESSI-AMMINISTRATIVI.md.\n');
+  }
   if (await daFare(db, 'promemoria/supporto', 30, ora)) {
     esito.promemoria = true;
     await registra(db, { utenteId: null, azione: 'lettura', risorsa: 'promemoria/supporto' });
     await scriviAgliAmministratori(env, 'Quadro: promemoria del mese',
       'Come promette l’informativa, cancella dalla casella del supporto i messaggi delle richieste chiuse da più di 24 mesi.\n\n'
+      + 'Fai la prova di ripristino del mese (docs/RIPRISTINO.md, «Prove») e annotala nel registro delle prove: la copia di ieri, decifrata e letta.\n\n'
       + 'Se nel mese hai avuto accesso ai dati di qualcuno, controlla che sia annotato in docs/ACCESSI-AMMINISTRATIVI.md.\n');
   }
   return esito;

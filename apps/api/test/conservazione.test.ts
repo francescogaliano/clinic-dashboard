@@ -1,7 +1,7 @@
 /* Conservazione automatica e registro sigillato (doc 19, blocco 5). Il tempo si simula. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { client, entraConConsensi, nuovoBanco, type Banco } from './aiuti';
-import { controlliPeriodici, inattivi, pulizia, sigilla, verificaRegistro } from '../src/conservazione';
+import { controlliPeriodici, inattivi, pulizia, SOGLIA_ACCESSI_NEGATI, sigilla, verificaRegistro } from '../src/conservazione';
 
 let b: Banco;
 beforeEach(() => { b = nuovoBanco(); });
@@ -79,5 +79,24 @@ describe('controlli periodici', () => {
     const allarme = b.posta.find((x) => x.oggetto === 'Quadro: il registro non torna');
     expect(allarme?.a).toBe('admin@esempio.it');
     expect(allarme?.testo).toContain(g2);
+  });
+
+  it('errori di ieri: un riepilogo al giorno agli amministratori, senza dati; poi niente fino al giorno dopo', async () => {
+    const ieri = new Date(Date.now() - GIORNO).toISOString().slice(0, 10);
+    b.sqlite.prepare("INSERT INTO errori (giorno, origine, tipo, messaggio, dove, volte, ultima) VALUES (?, 'app', 'TypeError', 'x is undefined', '#/storia', 3, 'x')").run(ieri);
+    expect((await controlliPeriodici(b.env)).errori).toBe(3);
+    expect(b.posta.filter((x) => x.oggetto.includes('errori il')).map((x) => x.testo)[0]).toContain('3× [app] TypeError: x is undefined — #/storia');
+    expect((await controlliPeriodici(b.env)).errori).toBeUndefined();
+    expect(b.posta.filter((x) => x.oggetto.includes('errori il'))).toHaveLength(1);
+  });
+
+  it('troppi accessi rifiutati in un’ora: un avviso, poi silenzio per 6 ore', async () => {
+    const ins = b.sqlite.prepare("INSERT INTO registro_accessi (id, quando, azione, esito, risorsa) VALUES (?, ?, 'accesso', 'negato', 'codici')");
+    const ora = new Date().toISOString();
+    for (let i = 0; i < SOGLIA_ACCESSI_NEGATI - 1; i++) ins.run(`n${i}`, ora);
+    expect((await controlliPeriodici(b.env)).accessi_negati).toBeUndefined();
+    ins.run('nx', ora);
+    expect((await controlliPeriodici(b.env)).accessi_negati).toBe(SOGLIA_ACCESSI_NEGATI);
+    expect((await controlliPeriodici(b.env)).accessi_negati).toBeUndefined();
   });
 });
