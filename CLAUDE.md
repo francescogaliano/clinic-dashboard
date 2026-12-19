@@ -72,5 +72,6 @@ Si lavora in italiano: codice, commenti, messaggi di commit e comunicazione con 
 ## Documenti
 - **`docs/ARCHITETTURA.md`** (com'è fatto il prodotto) e **`docs/DECISIONI.md`** (ogni scelta, con data e perché): si aggiornano nello stesso commit di ogni cambiamento di struttura o di scelta.
 - `docs/DPIA.md` (valutazione d'impatto), `docs/RIPRISTINO.md` (copie di sicurezza e prova di ripristino), `docs/ACCESSI-AMMINISTRATIVI.md` (accessi ai dati e violazioni entro 72 ore).
+- **`documentazione/`**: documentazione ufficiale con codici QD-… (indice in `documentazione/README.md`). Quando cambia un testo legale, un fornitore o una misura di sicurezza, si aggiorna il documento QD corrispondente e `documentazione/CHANGELOG.md` nello stesso commit.
 - `docs/02-MANUALE-TECNICO.md`, `docs/03-DECISIONI-E-PERCHE.md`, `docs/04-COME-LAVORARE.md`: la vecchia app.
 - `docs/07-PIANO-UPGRADE.md`: il piano di ottobre (superato in parte dalla scelta di fare un prodotto).

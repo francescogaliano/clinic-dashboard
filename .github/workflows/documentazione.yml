@@ -1,0 +1,31 @@
+# Documentazione ufficiale: a ogni tag documentazione-v* riallinea le copie e allega i PDF a una Release.
+name: Documentazione
+on:
+  push:
+    tags: ['documentazione-v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  pdf:
+    runs-on: ubuntu-latest
+    container: pandoc/extra:latest-ubuntu
+    steps:
+      - uses: actions/checkout@v4
+      - name: Strumenti
+        run: apt-get update -qq && apt-get install -y -qq fonts-dejavu python3 >/dev/null
+      - name: Copie
+        run: python3 documentazione/scripts/copie.py
+      - name: PDF
+        working-directory: documentazione
+        run: sh scripts/pdf.sh "${GITHUB_REF_NAME}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ github.ref_name }}
+          path: documentazione/pdf/*.pdf
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/documentazione-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: documentazione/pdf/*.pdf
+          body_path: documentazione/CHANGELOG.md

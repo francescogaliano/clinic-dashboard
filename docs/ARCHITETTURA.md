@@ -148,6 +148,7 @@ Le copie si cancellano dopo 30 giorni. RPO, RTO, procedura e prove di ripristino
 | `docs/ACCESSI-AMMINISTRATIVI.md` | quando il titolare può vedere i dati; violazioni entro 72 ore |
 | `docs/17-LETTURA-DOCUMENTI.md` | lettura dei referti nel telefono |
 | `infra/README.md` | risorse Cloudflare, dominio, pubblicazione |
+| `documentazione/` | documentazione ufficiale versionata (legale, tecnica, rischio, fornitori, AI), PDF per versione |
 | progetto, `00-LAVORO-IN-PARALLELO` | stato dei rami e decisioni comuni fra le chat |
 
 
