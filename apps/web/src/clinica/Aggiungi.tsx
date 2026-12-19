@@ -23,7 +23,14 @@ export function Aggiungi({ richiesta, chiudi, cambia, passaA }: Props) {
   /* doc 26: la lettura con AI per ora solo per l'amministratore; gli altri vedono cosa fa e che arriva con Pro */
   const [amm, setAmm] = useState(false);
   useEffect(() => { void fetch('/api/ammessi/io').then((r) => (r.ok ? r.json() : null)).then((x: { amministratore?: boolean } | null) => setAmm(Boolean(x?.amministratore))).catch(() => undefined); }, []);
-  const conAi = () => { if (amm) { chiudi(); location.hash = '#/prova-lettura'; } else setTempo('ai'); };
+  const conAi = () => {
+    if (!amm) { setTempo('ai'); return; }
+    /* chiudere il pannello torna indietro nella cronologia (history.back, asincrono): l'indirizzo nuovo va messo dopo,
+       altrimenti il ritorno lo cancella e «non succede nulla» (19/12) */
+    const vai = () => { location.hash = '#/prova-lettura'; };
+    if ((history.state as { modulo?: boolean } | null)?.modulo) { addEventListener('popstate', () => setTimeout(vai, 0), { once: true }); chiudi(); }
+    else { chiudi(); vai(); }
+  };
   const giorno = richiesta.giorno, oggi = oggiIso();
   const quando = giorno ? new Date(`${giorno}T12:00:00`).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
   usePasso(() => { if (!tempo) return false; setTempo(''); return true; });
