@@ -1,8 +1,11 @@
-# Documentazione ufficiale: a ogni tag documentazione-v* riallinea le copie e allega i PDF a una Release.
+# Documentazione ufficiale: a ogni Release (o tag) documentazione-v* riallinea le copie e allega i PDF alla Release.
+# La Release la crea Francesco da GitHub (Releases → Draft a new release → tag documentazione-vAAAA.MM.N).
 name: Documentazione
 on:
   push:
     tags: ['documentazione-v*']
+  release:
+    types: [published]
   workflow_dispatch:
 permissions:
   contents: write
