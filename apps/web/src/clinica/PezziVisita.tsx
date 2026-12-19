@@ -100,12 +100,15 @@ export function Linea({ filoOn, eti, fermate, tocca, apri, azione, piede, passo:
 /** Dentro un percorso guidato anche le scelte dei moduli di prima si disegnano come le liste nuove. */
 export const NelPercorso = createContext(false);
 /** Testata: indietro, icona, titolo, ✕. A ogni passo (`cima`) si torna in alto e il titolo prende il fuoco. */
-export function Testata({ ico, tit, sub, indietro, senzaIndietro, chiudi, cima, col }: { ico: string; tit: string; sub?: string | undefined; indietro?: boolean; senzaIndietro?: boolean; chiudi: () => void; cima: string; col?: string }) {
+export function Testata({ ico, tit, sub, indietro, senzaIndietro, chiudi, cima, col, aiuto }: { ico: string; tit: string; sub?: string | undefined; indietro?: boolean; senzaIndietro?: boolean; chiudi: () => void; cima: string; col?: string;
+  /** il «?»: apre le guide «Come si fa» */
+  aiuto?: (() => void) | undefined }) {
   const h = useRef<HTMLHeadingElement>(null);
   useEffect(() => { h.current?.closest('.modal')?.scrollTo(0, 0); h.current?.focus({ preventScroll: true }); }, [cima]);
   return (
     <div className="mhead pv-testa">{!senzaIndietro && <Indietro se={Boolean(indietro)} />}<span className="pv-pal" style={col ? { borderColor: col } : undefined} aria-hidden="true">{ico}</span>
       <div className="pv-tt"><h2 ref={h} tabIndex={-1}>{tit}</h2>{sub && <small>{sub}</small>}</div>
+      {aiuto && <button type="button" className="icon pv-aiuto" onClick={aiuto} aria-label="Come si fa: le guide">?</button>}
       <button type="button" className="icon" onClick={chiudi} aria-label="chiudi">✕</button></div>);
 }
 const nomeMese = (iso: string) => new Date(`${iso.slice(0, 7)}-15T12:00:00`).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });

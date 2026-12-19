@@ -87,6 +87,8 @@ const casi = [
   ['cestino che scade prima di essere riempito (0036)', "INSERT INTO cestino(id,persona_id,tabella,riga_id,righe,tolto_da,tolto,scade) VALUES('ce1','p','eventi','e1','[]','u_prova','2026-12-14T10:00:00Z','2026-12-13T10:00:00Z')"],
   ['cestino di una tabella non prevista (0036)', "INSERT INTO cestino(id,persona_id,tabella,riga_id,righe,tolto_da,tolto,scade) VALUES('ce2','p','consensi','k','[]','u_prova','2026-12-14T10:00:00Z','2027-01-13T10:00:00Z')"],
   ['rimesso dal cestino senza dire da chi (0036)', "INSERT INTO cestino(id,persona_id,tabella,riga_id,righe,tolto_da,tolto,scade,rimesso) VALUES('ce3','p','eventi','e1','[]','u_prova','2026-12-14T10:00:00Z','2027-01-13T10:00:00Z','2026-12-15T10:00:00Z')"],
+  ['chi segue: una voce che non esiste (0051)', "INSERT INTO segue(persona_id,fenotipo,origine,dal) VALUES('p','gravidanza','scelto','2026-12-19')"],
+  ['chi segue: una risposta a una proposta che non esiste (0051)', "INSERT INTO segue_proposte(persona_id,fenotipo,risposta,quando) VALUES('p','cicli','forse','2026-12-19')"],
   ['ammesso con l\'email in maiuscolo (0037)', "INSERT INTO ammessi(email,aggiunto) VALUES('Anna@X.it','2026-12-14T10:00:00Z')"],
   ['ammesso senza una vera email (0037)', "INSERT INTO ammessi(email,aggiunto) VALUES('anna','2026-12-14T10:00:00Z')"],
   ['sospensione con motivo inventato (0039)', "INSERT INTO sospensioni(id,persona_id,motivo,riferimento,da,dal) VALUES('s1','p1','antipatia','email','a','x')"],

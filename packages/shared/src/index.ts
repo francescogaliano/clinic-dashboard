@@ -1528,3 +1528,28 @@ export const NuovoCollegamento = z.object({
   da: z.object({ tipo: z.enum(TIPI_A_COLLEGAMENTO), id: z.string().max(60) }),
   a: z.object({ tipo: z.enum(TIPI_A_COLLEGAMENTO), id: z.string().max(60) }),
 });
+
+/* ---- Chi segue la scheda (19/12/2026, doc 34): cosa mettere prima nel ＋ e cosa proporre. Non toglie niente e non giudica. */
+export const FENOTIPI = ['anziano', 'oncologico', 'bambino', 'disabilita', 'cronico', 'cicli'] as const;
+export type Fenotipo = (typeof FENOTIPI)[number];
+/** Quelli che si scelgono in «Chi segui?»; «cicli» nasce solo da una proposta (o da «Cosa segui»). */
+export const FENOTIPI_SCELTA = ['anziano', 'oncologico', 'bambino', 'disabilita', 'cronico'] as const satisfies readonly Fenotipo[];
+export const RISPOSTE_PROPOSTA = ['si', 'non_ora', 'mai'] as const;
+export const Segue = z.object({
+  voci: z.array(z.object({ fenotipo: z.enum(FENOTIPI), origine: z.enum(['scelto', 'proposto']), dal: z.string() })),
+  /** «Chi segui?» ha avuto risposta (anche «nessuna» o «salta»): non si chiede più */
+  chiesto: z.boolean(),
+  /** proporre qualcosa da quello che si scrive */
+  proposte: z.boolean(),
+  risposte: z.array(z.object({ fenotipo: z.enum(FENOTIPI), risposta: z.enum(RISPOSTE_PROPOSTA), chiave: z.string(), quando: z.string() })),
+});
+export type Segue = z.infer<typeof Segue>;
+/** Risposta a «Chi segui?»: l'elenco intero (vuoto = nessuna di queste, o salta). */
+export const SceltaSegue = z.object({ voci: z.array(z.enum(FENOTIPI_SCELTA)).max(FENOTIPI_SCELTA.length).refine((x) => new Set(x).size === x.length, 'Voci ripetute') });
+/** Da «Cosa segui»: accendere o spegnere una voce, o le proposte. */
+export const CambiaSegue = z.union([
+  z.object({ fenotipo: z.enum(FENOTIPI), attivo: z.boolean() }),
+  z.object({ proposte: z.boolean() }),
+]);
+/** Risposta a una proposta. `chiave` = a cosa si riferisce (per «non ora»: il ciclo a cui l'ha vista, si ripropone al prossimo). */
+export const RispostaProposta = z.object({ fenotipo: z.enum(FENOTIPI), risposta: z.enum(RISPOSTE_PROPOSTA), chiave: z.string().max(60) });

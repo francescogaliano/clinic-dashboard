@@ -6,7 +6,7 @@
 import type { Pezzo } from './legami';
 import { datiOra, registraAnnulla } from './annulla';
 import {
-  Area, Collegamento, Condizione, Disciplina, Domanda, RichiestaValore, StatoPercorsi, Documento, Dose, Evento, Farmaco, Impegno, Medico, Misura, NomePercorso, Pannello, Presidio, Profilo, Analita,
+  Area, Collegamento, Condizione, Disciplina, Domanda, RichiestaValore, StatoPercorsi, Segue, Documento, Dose, Evento, Farmaco, Impegno, Medico, Misura, NomePercorso, Pannello, Presidio, Profilo, Analita,
 } from '@quadro/shared';
 import { z } from 'zod';
 import { chiama, post } from '../api';
@@ -27,6 +27,8 @@ export type Dati = {
   statoPercorsi: StatoPercorsi;
   /** 0042: le domande per il medico, con la risposta */
   domande: Domanda[];
+  /** 0051: chi segue la scheda (doc 34): cosa mettere prima nel ＋ e le risposte alle proposte */
+  segue: Segue;
 };
 
 export async function caricaTutto(personaId: string): Promise<Dati> {
@@ -35,7 +37,7 @@ export async function caricaTutto(personaId: string): Promise<Dati> {
   const farmaci = await chiama(Farmaco.array(), `${p}/farmaci`);
   // le dosi servono dall'ultimo conteggio della scorta (residuo) o almeno da 30 giorni (aderenza)
   const dal = [isoLocale(new Date(Date.now() - 30 * 86_400_000)), ...farmaci.map((f) => f.scorta_data).filter(Boolean)].sort()[0]!;
-  const [profilo, aree, eventi, agenda, dosi, analiti, misure, pannelli, condizioni, medici, presidi, documenti, discipline, nomi, richieste, collegamenti, statoPercorsi, domande] = await Promise.all([
+  const [profilo, aree, eventi, agenda, dosi, analiti, misure, pannelli, condizioni, medici, presidi, documenti, discipline, nomi, richieste, collegamenti, statoPercorsi, domande, segue] = await Promise.all([
     chiama(Profilo, `${p}/profilo`),
     chiama(Area.array(), `${p}/aree`),
     chiama(Evento.array(), `${p}/eventi`),
@@ -54,9 +56,10 @@ export async function caricaTutto(personaId: string): Promise<Dati> {
     chiama(Collegamento.array(), `${p}/collegamenti`),
     chiama(StatoPercorsi, `${p}/percorsi/stato`),
     chiama(Domanda.array(), `${p}/domande`),
+    chiama(Segue, `${p}/segue`),
   ]);
   return { profilo, aree, eventi, agenda: agenda.filter((x) => !x.non_si_fa), nonSiFa: agenda.filter((x) => x.non_si_fa), farmaci, dosi, analiti, misure, pannelli, condizioni, medici, presidi, documenti, discipline,
-    nomiPercorso: new Map(nomi.map((x) => [x.radice_id, x.nome])), richieste, collegamenti, statoPercorsi, domande };
+    nomiPercorso: new Map(nomi.map((x) => [x.radice_id, x.nome])), richieste, collegamenti, statoPercorsi, domande, segue };
 }
 
 const Ok = z.unknown();
@@ -82,6 +85,10 @@ const base = {
   fissa: (id: string, data: string, ora = '', altro: { dove?: string; indirizzo?: string; telefono?: string; codice?: string } = {}) => chiama(Ok, `/api/agenda/${id}/fissa`, post({ data, ora, ...altro })),
   presa: (farmaco: string, giorno: string, slot: string) => chiama(Ok, `/api/farmaci/${farmaco}/dosi`, post({ giorno, slot })),
   togliPresa: (farmaco: string, giorno: string, slot: string) => chiama(Ok, `/api/farmaci/${farmaco}/dosi/${giorno}/${encodeURIComponent(slot)}`, del),
+  /* 0051: chi segue la scheda (doc 34) */
+  sceltaSegue: (personaId: string, voci: string[]) => chiama(Segue, `/api/persone/${personaId}/segue`, { method: 'PUT', body: JSON.stringify({ voci }) }),
+  cambiaSegue: (personaId: string, m: { fenotipo: string; attivo: boolean } | { proposte: boolean }) => chiama(Segue, `/api/persone/${personaId}/segue`, patch(m)),
+  rispostaProposta: (personaId: string, fenotipo: string, risposta: 'si' | 'non_ora' | 'mai', chiave: string) => chiama(Segue, `/api/persone/${personaId}/segue/proposte`, post({ fenotipo, risposta, chiave })),
   profilo: (personaId: string, m: Record<string, unknown>) => chiama(Ok, `/api/persone/${personaId}/profilo`, patch(m)),
   nuovo: (personaId: string, cosa: string, corpo: unknown) => chiama(Ok, `/api/persone/${personaId}/${cosa}`, post(corpo)),
   modifica: (cosa: string, id: string, corpo: unknown) => chiama(Ok, `/api/${cosa}/${id}`, patch(corpo)),

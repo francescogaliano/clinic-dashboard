@@ -12,6 +12,7 @@ import { CarteDaScrivere, nomeDiagnosi } from './DaScrivere';
 import { DomandeMedico } from './QuadroClinico';
 import { inBreve } from './cartellina';
 import { useMenuCosa } from './MenuCosa';
+import { SegueInOggi } from './Segue';
 import { TondoMedico, areaMedico } from './Medico';
 import { CalendarioMese } from './Mese';
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
@@ -90,6 +91,7 @@ export function Oggi(props: Props) {
         </div>
       </div>
 
+      <SegueInOggi c={props} />
       <QuadroInCima {...props} />
       <CarteDaScrivere c={props} />
       <CartePassata c={props} />

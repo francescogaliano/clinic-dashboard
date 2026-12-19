@@ -6,6 +6,8 @@ import { useEffect, useState } from 'react';
 import { DatiAi, ScenaAi } from './InfoAi';
 import { oggiIso } from './comuni';
 import { percorsoPer, vociCose } from './cose';
+import { GRUPPO_PRIMA, ordinaPerSegue } from './fenotipi';
+import { GuideInFoglio } from './Guide';
 import type { Props } from './Modulo';
 import { Lista, Testata, type Opz } from './PezziVisita';
 import { usePasso } from './ritorno';
@@ -18,8 +20,9 @@ const SCHEDA: Opz[] = [
 ];
 type Tempo = '' | 'fatto' | 'dafare' | 'scheda' | 'ai';
 
-export function Aggiungi({ richiesta, chiudi, cambia, passaA }: Props) {
+export function Aggiungi({ richiesta, chiudi, cambia, passaA, d }: Props) {
   const [tempo, setTempo] = useState<Tempo>(richiesta.tempo ?? '');
+  const [guide, setGuide] = useState(false);
   /* doc 26: la lettura con AI per ora solo per l'amministratore; gli altri vedono cosa fa e che arriva con Pro */
   const [amm, setAmm] = useState(false);
   useEffect(() => { void fetch('/api/ammessi/io').then((r) => (r.ok ? r.json() : null)).then((x: { amministratore?: boolean } | null) => setAmm(Boolean(x?.amministratore))).catch(() => undefined); }, []);
@@ -44,7 +47,8 @@ export function Aggiungi({ richiesta, chiudi, cambia, passaA }: Props) {
   return (
     <div className="pv">
       <Testata ico={tempo === 'ai' ? '✨' : tempo === 'fatto' ? '✅' : tempo === 'dafare' ? '📅' : tempo === 'scheda' ? '🗂️' : '＋'} tit={tempo === 'ai' ? 'Leggere un documento con l’AI' : tempo === 'fatto' ? 'Cosa è successo?' : tempo === 'dafare' ? 'Cosa c’è da fare?' : tempo === 'scheda' ? 'Cosa aggiungi alla scheda?' : 'Cosa vuoi aggiungere?'}
-        sub={tempo === 'ai' ? 'arriva con Quadro Pro' : quando || undefined} indietro={Boolean(tempo)} chiudi={chiudi} cima={tempo} />
+        sub={tempo === 'ai' ? 'arriva con Quadro Pro' : quando || undefined} indietro={Boolean(tempo)} chiudi={chiudi} cima={tempo} aiuto={() => setGuide(true)} />
+      {guide && <GuideInFoglio chiudi={() => setGuide(false)} primo={tempo === 'ai' ? 'ai' : tempo === 'dafare' ? 'esame' : tempo === 'fatto' ? 'visita' : undefined} />}
       <div className="mbody pv-corpo">
         {tempo === 'ai' ? <div className="ai-pro">
             <ScenaAi />
@@ -56,7 +60,7 @@ export function Aggiungi({ richiesta, chiudi, cambia, passaA }: Props) {
             opz={[{ k: 'ai', t: 'Da un documento, con l’AI', s: amm ? 'foto o PDF: leggo e preparo il percorso già compilato' : 'arriva con Quadro Pro · scopri cosa fa', ico: '✨', gruppo: 'Il modo più veloce' }]} />
           <Lista nome="Cosa vuoi aggiungere" val="" gruppi={{ 'Oppure, a mano': { col: 'var(--ink-3)', ico: '✎' } }} scegli={(k) => (k === 'farmaci' ? apri('farmaci', true) : setTempo(k as Tempo))} opz={primo.map((o) => ({ ...o, gruppo: 'Oppure, a mano' }))} /></>
           : tempo === 'scheda' ? <Lista nome="La sua scheda" val="" scegli={(k) => apri(k, false)} opz={SCHEDA} />
-          : <Lista nome="Che cosa" val="" scegli={(k) => apri(percorsoPer(tempo, k), tempo === 'fatto' ? !giorno || giorno <= oggi : !giorno || giorno >= oggi)} opz={vociCose(tempo)} />}
+          : <Lista nome="Che cosa" val="" scegli={(k) => apri(percorsoPer(tempo, k), tempo === 'fatto' ? !giorno || giorno <= oggi : !giorno || giorno >= oggi)} opz={ordinaPerSegue(vociCose(tempo), d.segue)} gruppi={{ [GRUPPO_PRIMA]: { col: 'var(--visita)', ico: '🧭' } }} />}
       </div>
     </div>);
 }

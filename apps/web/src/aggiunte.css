@@ -3365,3 +3365,76 @@ button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align
 .ai-dati-btn{display:flex; align-items:center; gap:10px; width:100%; min-height:48px; padding:0 14px; text-align:left} .ai-dati-btn b{flex:1; font-size:14.5px} .ai-dati-btn i{font-style:normal; color:var(--ink-3)}
 .ai-dati ul{margin:0; padding:0 16px 14px 34px; display:flex; flex-direction:column; gap:8px; font-size:13.5px; color:var(--ink-2)} .ai-dati li b{color:var(--ink)} .ai-dati a{color:var(--visita)}
 .ml-altre{color:var(--visita); font-weight:600; font-size:inherit; min-height:32px; padding:0 2px}
+
+/* ---- Chi segue la scheda (19/12/2026, doc 34, canvas FE1-FE3) */
+.sg-nota{margin:2px 4px 10px; font-size:13px; line-height:1.45; color:var(--ink-3)}
+.sg-eti{margin:14px 4px 6px; font-size:11px; letter-spacing:.06em; text-transform:uppercase; font-weight:600; color:var(--ink-3)}
+.sg-lista{display:flex; flex-direction:column}
+.sg-riga{position:relative; display:flex; align-items:center; gap:12px; width:100%; min-height:58px; padding:7px 12px; text-align:left; border:0; border-radius:12px; background:none; color:var(--ink); font:inherit}
+.sg-riga + .sg-riga::before{content:''; position:absolute; left:10px; right:10px; top:0; height:1px; background:var(--line-soft, var(--line))}
+.sg-riga:disabled{opacity:.6}
+.sg-int{flex:none; position:relative; width:44px; height:26px; border-radius:13px; background:var(--line)}
+.sg-int::after{content:''; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:var(--paper, #fff); transition:left .15s}
+.sg-int.on{background:var(--esame)}
+.sg-int.on::after{left:21px}
+@media (prefers-reduced-motion:reduce){.sg-int::after{transition:none}}
+.sg-prop{display:flex; align-items:center; gap:10px; min-height:52px; margin:6px 0; padding:2px 2px 2px 12px; border-left:3px solid var(--diagnosi)}
+.sg-prop > span:first-child{font-size:18px}
+.sg-prop-t{flex:1; min-width:0; font-size:14px; line-height:1.35}
+.sg-vedi{min-height:44px; padding:0 6px; border:0; background:none; color:var(--visita); font:inherit; font-weight:600; font-size:14px}
+.sg-x{width:40px; min-height:44px; border:0; background:none; color:var(--ink-3); font-size:16px}
+.sg-foglio{display:flex; flex-direction:column; gap:6px; padding:0 4px 8px}
+.sg-foglio h3{margin:0; font:500 20px/1.3 var(--serif, Georgia, serif)}
+.sg-foglio p{margin:0; font-size:14px}
+.sg-foglio ul{margin:0 0 6px; padding-left:20px; font-size:14px; line-height:1.5}
+.sg-ciclo{display:flex; flex-direction:column; gap:6px; margin:6px 0; padding:8px 12px; border-left:3px solid var(--diagnosi)}
+.sg-ciclo b{font:500 18px/1.2 var(--serif, Georgia, serif)}
+.sg-ciclo small{font-size:12.5px; color:var(--ink-3)}
+.sg-giorni{display:flex; gap:2px}
+.sg-giorni i{flex:1; height:6px; border-radius:2px; background:var(--line)}
+.sg-giorni i.fatto{background:var(--diagnosi)}
+.sg-giorni i.pausa-fatta{background:color-mix(in srgb, var(--diagnosi) 40%, transparent)}
+.sg-giorni i.pausa{background:transparent; outline:1px dashed var(--line); outline-offset:-1px}
+
+/* ---- «Come si fa» (19/12/2026, canvas GU1-GU3): miniature schematiche, passi a punti, animazione */
+.pv-aiuto{font-weight:700; font-size:16px}
+.gu{display:flex; flex-direction:column; gap:10px}
+.gu-passi{list-style:none; margin:0; padding:0}
+.gu-passi li{display:flex; gap:12px; align-items:flex-start; padding:10px 4px; border-top:1px solid var(--line-soft, var(--line))}
+.gu-n{flex:none; width:24px; height:24px; border-radius:50%; background:var(--visita); color:var(--paper, #fff); font-weight:700; font-size:13px; display:flex; align-items:center; justify-content:center}
+.gu-t{flex:1; min-width:0; display:flex; flex-direction:column}
+.gu-t b{font-size:15px; font-weight:600}
+.gu-t small{font-size:13.5px; color:var(--ink-3); margin-top:2px}
+.gu-mini{--h:150px; --w:86px; flex:none; position:relative; display:block; width:var(--w); height:var(--h); box-sizing:border-box; border-radius:12px; background:var(--panel); border:1px solid var(--line); overflow:hidden}
+.gu-mini.grande{--w:172px; --h:300px; border-radius:20px; margin:0 auto}
+.gu-mini > i{position:absolute; display:block; font-style:normal}
+.gu-m-nome{left:8%; top:4%; width:46%; height:4%; border-radius:3px; background:var(--line)}
+.gu-m-nome.on{background:var(--visita); box-shadow:0 0 0 2px color-mix(in srgb, var(--visita) 45%, transparent)}
+.gu-mini{counter-reset:r}
+.gu-m-riga{left:9%; right:9%; height:10.5%; border-radius:6px; background:color-mix(in srgb, var(--c) 18%, var(--panel))}
+.gu-m-riga:nth-of-type(2){top:14%} .gu-m-riga:nth-of-type(3){top:28%} .gu-m-riga:nth-of-type(4){top:42%} .gu-m-riga:nth-of-type(5){top:56%} .gu-m-riga:nth-of-type(6){top:70%}
+.gu-m-riga.on{background:var(--c); box-shadow:0 0 0 2px color-mix(in srgb, var(--c) 45%, transparent)}
+.gu-m-salva{left:9%; right:9%; bottom:5%; height:10%; border-radius:6px; background:var(--line)}
+.gu-m-salva.on{background:var(--ink)}
+.gu-m-piu{right:7%; bottom:5%; width:28%; aspect-ratio:1; border-radius:50%; background:var(--ink); color:var(--paper, #fff); font-size:calc(var(--w) * .16); display:flex !important; align-items:center; justify-content:center}
+.gu-m-schede{left:0; right:0; bottom:0; height:9%; display:flex !important; gap:6%; padding:0 9%; align-items:center; border-top:1px solid var(--line)}
+.gu-m-schede b{flex:1; height:30%; border-radius:3px; background:var(--line)}
+.gu-m-schede b.on{background:var(--visita)}
+.gu-m-tocco{width:calc(var(--w) * .2); aspect-ratio:1; border-radius:50%; border:2px solid var(--ink); background:color-mix(in srgb, var(--ink) 15%, transparent); transform:translate(-50%, -50%); animation:gu-tocca 1.4s ease-out infinite}
+.gu-m-tocco.piu{left:79%; top:90%} .gu-m-tocco.nome{left:30%; top:6%} .gu-m-tocco.salva{left:50%; top:90%} .gu-m-tocco.schede{left:38%; top:95.5%}
+.gu-m-tocco[class*=" r"]{left:62%; top:calc(19% + var(--r) * 14%)}
+@keyframes gu-tocca{0%{transform:translate(-50%, -50%) scale(.7); opacity:1}100%{transform:translate(-50%, -50%) scale(1.25); opacity:.35}}
+.gu-anim{display:flex; flex-direction:column; gap:10px; padding:12px 0}
+.gu-anim-schermo{position:relative; border:0; background:none; padding:0; animation:gu-entra .35s ease-out}
+.gu-anim-schermo .gu-mini{animation:gu-entra .35s ease-out}
+@keyframes gu-entra{from{opacity:0; transform:translateY(6px)}to{opacity:1; transform:none}}
+.gu-anim-pausa{position:absolute; left:50%; top:50%; transform:translate(-50%, -50%); width:56px; height:56px; border-radius:50%; background:color-mix(in srgb, var(--ink) 70%, transparent); color:var(--paper, #fff); display:flex; align-items:center; justify-content:center; font-size:22px}
+.gu-anim-punti{display:flex; gap:4px}
+.gu-anim-punti i{flex:1; height:4px; border-radius:2px; background:var(--line)}
+.gu-anim-punti i.on, .gu-anim-punti i.fatto{background:var(--visita)}
+.gu-anim-sotto{display:flex; align-items:center; gap:8px}
+.gu-anim-sotto p{flex:1; margin:0; display:flex; flex-direction:column; min-height:56px}
+.gu-anim-sotto b{font-size:16px}
+.gu-anim-sotto small{font-size:13.5px; color:var(--ink-3)}
+.gu-tondo{flex:none; width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:none; color:var(--ink); font-size:20px}
+@media (prefers-reduced-motion:reduce){.gu-m-tocco, .gu-anim-schermo, .gu-anim-schermo .gu-mini{animation:none}}

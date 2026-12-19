@@ -290,7 +290,8 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
           {scambia && <Scambia io={io} seguite={seguite} persona={persona} chiudi={() => setScambia(false)}
             scegli={(id) => { setScambia(false); if (id !== persona.id) scegliPersona(id); }}
             gestisci={(sez) => { setScambia(false); apri({ cosa: `gestione:${sez}`, id: null }); }}
-            scheda={() => { setScambia(false); apri({ cosa: 'scheda', id: null }); }} emergenza={() => { setScambia(false); apri({ cosa: 'emergenza', id: null }); }} esci={esci} />}
+            scheda={() => { setScambia(false); apri({ cosa: 'scheda', id: null }); }} emergenza={() => { setScambia(false); apri({ cosa: 'emergenza', id: null }); }} esci={esci}
+            cosaSegui={() => { setScambia(false); apri({ cosa: 'cosa-segui', id: null }); }} guide={() => { setScambia(false); apri({ cosa: 'guide', id: null }); }} />}
         </div>
         {!persona.sospesa && !persona.emergenze && <><div className="hrow hrow2">
           <span className="cerca"><input value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder="🔍 Cerca: colesterolo, visita, farmaci…" aria-label="Cerca" /></span>
