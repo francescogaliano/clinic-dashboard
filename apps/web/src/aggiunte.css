@@ -3471,3 +3471,4 @@ button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align
 .amm-area{width:100%; box-sizing:border-box; padding:10px 14px; font-family:var(--sans); font-size:15px; letter-spacing:0; line-height:1.45; min-height:110px}
 .amm-annota{display:flex; flex-direction:column; gap:8px; margin-top:10px}
 .amm-annota .amm-campo{font-family:var(--sans); font-size:15px; letter-spacing:0}
+.cs-avviso .cs-prova{min-height:44px; border:1px dashed var(--line); border-radius:12px; background:none; color:var(--ink-2); font:inherit; font-size:14px}

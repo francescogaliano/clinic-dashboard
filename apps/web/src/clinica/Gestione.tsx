@@ -25,6 +25,9 @@ import { PermessoScheda } from './Permesso';
 import { ScaricaDati } from './Scarica';
 import { ChiHaVisto } from './ChiHaVisto';
 import { CancellaAccount, RichiesteGestione } from './Decisioni';
+import { demoDisponibile } from './demo';
+import { VOCI_SEGUE } from './fenotipi';
+import { FENOTIPI, type Fenotipo } from '@quadro/shared';
 
 /* nome intero nella colonna dello schermo largo, nome corto nella barra in basso del telefono */
 const SEZIONI = [
@@ -68,7 +71,7 @@ export function Gestione(p: Props) {
   const inviti = invitiMiei(famiglie ?? []).length;
   const richieste = schedeDi(famiglie ?? []).reduce((k, x) => k + x.richieste.length, 0);
   const conti: Record<string, number> = { inviti, richieste };
-  const attiva = sez === 'permesso' || sez === 'registro' ? 'privacy' : sez === 'guide' ? 'account' : sez === 'accetta' ? 'richieste' : sez === 'scheda-mia' ? 'account' : sez === 'invita' && !arg2 ? 'inviti' : ['invita', 'nuova-persona', 'nuovo-gruppo', 'chi-vede'].includes(sez) ? 'famiglie' : sez;
+  const attiva = sez === 'permesso' || sez === 'registro' ? 'privacy' : sez === 'guide' || sez === 'prove' ? 'account' : sez === 'accetta' ? 'richieste' : sez === 'scheda-mia' ? 'account' : sez === 'invita' && !arg2 ? 'inviti' : ['invita', 'nuova-persona', 'nuovo-gruppo', 'chi-vede'].includes(sez) ? 'famiglie' : sez;
   const c: Comune = { ...p, famiglie: (famiglie ?? []).filter((f) => !f.prova), esegui, fatto, setErrore };
 
   let corpo: ReactNode;
@@ -90,6 +93,7 @@ export function Gestione(p: Props) {
       <PermessoScheda persona={per} io={p.io} fatto={() => fatto()} togli={() => p.cambia(`chi-vede:${per.id}`)} /></> : <Privacy c={c} />; }
   else if (sez === 'registro') { const per = p.seguite.find((x) => x.id === arg);
     corpo = per ? <><Titolo t={`Chi ha visto cosa · ${per.nome}`} indietro={() => p.cambia('privacy')} sub="Ogni lettura e ogni modifica della scheda, con chi e quando." /><ChiHaVisto personaId={per.id} /></> : <Privacy c={c} />; }
+  else if (sez === 'prove' && demoDisponibile()) corpo = <ProveSviluppo c={c} />;
   else if (sez === 'nuovo-gruppo') corpo = <NuovoGruppo c={c} />;
   else if (sez === 'nuova-persona') corpo = <NuovaPersonaPagina c={c} famiglia={arg} />;
   else corpo = <Famiglie c={c} />;
@@ -360,6 +364,12 @@ function Account({ c }: { c: Comune }) {
     <div className="ges-righe">
       <button type="button" className="ges-riga" onClick={() => { location.replace('/?pannello#/pannello'); /* ricarica: l'app non riscrive l'indirizzo */ }}><span className="ges-ico" aria-hidden="true">🛡️</span>
         <span className="ges-t"><b>Pannello di Quadro</b><span>uso, utenti, service desk, sistema · si apre con la passkey</span></span><span aria-hidden="true">›</span></button>
+    </div></>}
+
+    {demoDisponibile() && <><p className="ges-sez">Solo per provare · non c’è in produzione</p>
+    <div className="ges-righe">
+      <button type="button" className="ges-riga" onClick={() => c.cambia('prove')}><span className="ges-ico" aria-hidden="true">🧪</span>
+        <span className="ges-t"><b>Profili inventati e registrazione da capo</b><span>schede per ogni «Chi segui», account nuovo</span></span><span aria-hidden="true">›</span></button>
     </div></>}
 
     <p className="ges-sez">Aiuto</p>
@@ -643,4 +653,53 @@ function NuovaPersonaPagina({ c, famiglia }: { c: Comune; famiglia?: string | un
         dopo={async (nuova) => { await c.fatto(`${nuova.nome} aggiunto`); c.scegli(nuova.id); c.cambia(`chi-vede:${nuova.id}`); }} />
     </div>
   );
+}
+
+
+/* ------------------------------------------------------------------ solo su dev e staging (20/12/2026) */
+const Creati = z.object({ persone: z.array(z.object({ id: z.string(), nome: z.string(), voci: z.array(z.string()) })) });
+function ProveSviluppo({ c }: { c: Comune }) {
+  const [scelti, setScelti] = useState<Fenotipo[]>([]);
+  const [chiediSegue, setChiediSegue] = useState(false);
+  const [invio, setInvio] = useState(false);
+  const cambia = (f: Fenotipo) => setScelti((s) => (s.includes(f) ? s.filter((x) => x !== f) : [...s, f]));
+  const crea = async () => {
+    setInvio(true); c.setErrore(undefined);
+    try {
+      const r = await chiama(Creati, '/api/sviluppo/profili', post({ fenotipi: FENOTIPI.filter((f) => scelti.includes(f)), chiedi_segue: chiediSegue }));
+      await c.fatto(`Create: ${r.persone.map((p) => p.nome).join(', ')}`);
+      setScelti([]);
+      if (r.persone[0]) { c.scegli(r.persone[0].id); c.chiudi(); }
+    } catch (x) { c.setErrore(messaggio(x)); } finally { setInvio(false); }
+  };
+  const ricomincia = async () => {
+    if (!await chiedi('Ricominciare come utente nuovo?', `L’account ${c.io.email} e tutte le sue famiglie si cancellano subito, senza i 7 giorni. Poi rientri con la stessa email e rifai registrazione e accoglienza.`, { si: 'Cancella e ricomincia', rosso: true })) return;
+    try { await chiama(z.unknown(), '/api/sviluppo/ricomincia', post()); location.replace('/'); } catch (x) { c.setErrore(messaggio(x)); }
+  };
+  return <>
+    <Titolo t="Solo per provare" indietro={() => c.cambia('account')} sub="Su dev e staging, mai in produzione. Tutto inventato." />
+    <p className="ges-sez">Profili inventati per «Chi segui»</p>
+    <div className="ges-righe">
+      {FENOTIPI.map((f) => { const v = VOCI_SEGUE[f]; const on = scelti.includes(f);
+        return <button key={f} type="button" className="ges-riga" aria-pressed={on} onClick={() => cambia(f)} style={{ boxShadow: on ? `inset 3px 0 0 ${v.col}` : undefined }}>
+          <span className="ges-ico" aria-hidden="true">{v.ico}</span>
+          <span className="ges-t"><b>{v.t}</b><span>{{ anziano: 'Ada, 78 anni', oncologico: 'Marta, 58 anni', cicli: 'Marta, con le sedute ogni 21 giorni', bambino: 'Leo, 6 anni', disabilita: 'Tommaso, 24 anni', cronico: 'Paolo, 52 anni' }[f]}</span></span>
+          <span className={`ges-stato${on ? ' on' : ''}`}>{on ? '✓ scelto' : ''}</span></button>; })}
+      <button type="button" className="ges-riga" aria-pressed={chiediSegue} onClick={() => setChiediSegue((x) => !x)}>
+        <span className="ges-ico" aria-hidden="true">❓</span>
+        <span className="ges-t"><b>Fai comparire la domanda «Chi segui?»</b><span>{chiediSegue ? 'sì: le voci le scegli tu, come un utente nuovo' : 'no: le voci sono già scelte'}</span></span>
+        <span className={`ges-stato${chiediSegue ? ' on' : ''}`}>{chiediSegue ? 'sì' : 'no'}</span></button>
+    </div>
+    <div className="ges-azioni" style={{ marginTop: 12 }}>
+      <button type="button" className="ges-bt p" disabled={!scelti.length || invio} onClick={() => void crea()}>{invio ? 'Creo…' : scelti.length ? `Crea una famiglia di prova (${scelti.length})` : 'Scegli almeno una voce'}</button>
+    </div>
+    <p className="acc-nota">Nasce una famiglia nuova, «Prova: …», con le schede già attive: il permesso della persona è segnato come «dimostrativo». Si tolgono come le altre famiglie.</p>
+
+    <p className="ges-sez">Registrazione da capo</p>
+    <div className="ges-righe">
+      <button type="button" className="ges-riga" onClick={() => void ricomincia()}><span className="ges-ico" aria-hidden="true">🔁</span>
+        <span className="ges-t"><b>Ricomincia come utente nuovo</b><span>cancella subito questo account; poi rientri dalla prima schermata</span></span><span aria-hidden="true">›</span></button>
+    </div>
+    <p className="acc-nota">Per avere più account usa la tua email con il «+»: nome+1@…, nome+2@… I codici arrivano tutti nella stessa casella. L’account di chi amministra non si cancella da qui.</p>
+  </>;
 }

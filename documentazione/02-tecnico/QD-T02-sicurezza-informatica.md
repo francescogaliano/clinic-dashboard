@@ -55,6 +55,8 @@ Fotografia del 19/12/2026, produzione `69b98e8`. Ogni misura indica dove sta; ci
 - Il codice arriva in produzione solo dalla pipeline GitHub, dopo controllo dei tipi, prove automatiche (oltre 800) e build; migrazioni applicate dalla pipeline e mai modificate dopo (QD-O01).
 - Produzione solo con il via esplicito del titolare; dopo ogni rilascio si controlla `/api/salute`.
 - Gli agenti AI di sviluppo non leggono mai dati di produzione (regole 2 e 9).
+- Stress test di sicurezza (20/12/2026). Fra le prove automatiche c'è `sicurezza-incroci`: un utente estraneo prova ogni rotta dell'API con ogni identificativo di un'altra famiglia, e chi ha la sola lettura prova a scrivere. Nessuna risposta deve contenere dati altrui e nessuna riga altrui deve cambiare. Dall'esterno, solo su dev e staging (workflow `prova-sicurezza`), si controllano intestazioni, TLS 1.2 o superiore, la risposta 401 senza accesso, il rifiuto di origini estranee e CORS, l'indirizzo tecnico di produzione spento, i corpi oltre misura e il carico a raffica. Esito del 20/12/2026: nessun problema trovato.
+- Gli attrezzi per provare (profili inventati, permesso «dimostrativo», cancellazione immediata dell'account) esistono solo fuori da produzione: lì le loro rotte rispondono 404 e una prova lo verifica.
 
 ## 9. Lacune note e piano
 | # | Lacuna | Rischio | Azione proposta | Entro |

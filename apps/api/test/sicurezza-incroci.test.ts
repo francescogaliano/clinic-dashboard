@@ -50,7 +50,7 @@ const rotte = [...new Set(app.routes
   .filter((r) => r.path.startsWith('/api/') && !r.path.endsWith('*') && r.method !== 'ALL')
   .map((r) => `${r.method} ${r.path}`))]
   /* uscire o cancellare il proprio account toglie l'utente che prova; queste rotte agiscono solo su di sé (hanno le loro prove) */
-  .filter((r) => !/^POST \/api\/(auth\/esci|esci|auth\/cancella)$/.test(r));
+  .filter((r) => !/^POST \/api\/(auth\/esci|esci|auth\/cancella|sviluppo\/ricomincia)$/.test(r));
 
 beforeAll(async () => {
   b = nuovoBanco();

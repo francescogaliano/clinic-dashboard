@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import { INFORMATIVA_ASSISTITO, VERSIONI_CON_DELEGA, type PersonaSeguita, type Io } from '@quadro/shared';
 import { ChiediEliminazione } from './Decisioni';
+import { demoDisponibile } from './demo';
 import { chiama, messaggio, post } from '../api';
 
 const RUOLO: Record<string, string> = { titolare: 'Delegato: fa tutto, e può far entrare o togliere altre persone', caregiver: 'Aiuta: scrive e segna le medicine', lettore: 'Guarda: solo leggere', emergenze: 'Solo le emergenze: allergie, medicine di adesso, chi chiamare' };
@@ -331,13 +332,20 @@ function ControlliVisti({ c }: { c: Record<string, string> }) {
 }
 
 /** L'avviso in cima al quadro: scheda in bozza, oppure consenso da completare (schede di prima). */
-export function AvvisoPermesso({ persona, apri }: { persona: PersonaSeguita; apri: () => void }) {
+export function AvvisoPermesso({ persona, apri, fatto }: { persona: PersonaSeguita; apri: () => void; fatto?: () => Promise<void> }) {
+  const [invio, setInvio] = useState(false);
   if (persona.stato !== 'bozza' && !persona.consenso_da_completare) return null;
   const bozza = persona.stato === 'bozza';
+  /* solo su dev e staging (20/12/2026): il permesso si segna come dato, con un consenso «dimostrativo», per provare il resto */
+  const segnaFatto = async () => {
+    setInvio(true);
+    try { await chiama(z.unknown(), `/api/persone/${persona.id}/consenso/dimostrativo`, post()); await fatto?.(); } finally { setInvio(false); }
+  };
   return <div className={`cs-avviso${bozza ? '' : ' completare'}`}>
     <b>{bozza ? `✍️ Manca il permesso di ${persona.nome}` : '⚠️ Consenso da completare'}</b>
     <span>{bozza ? 'Finché non c’è, la scheda è in bozza: puoi scrivere solo i dati anagrafici.' : `La scheda resta com’è; serve solo raccogliere il permesso di ${persona.nome} con la sua prova.`}</span>
     {persona.ruolo === 'titolare' ? <button type="button" className="cs-cta" onClick={apri}>Chiedi il permesso</button> : <small>Lo chiede un delegato della scheda.</small>}
+    {persona.ruolo === 'titolare' && fatto && demoDisponibile() && <button type="button" className="cs-prova" disabled={invio} onClick={() => void segnaFatto()}>{invio ? 'Segno…' : '🧪 Segna come fatto (solo prova)'}</button>}
   </div>;
 }
 

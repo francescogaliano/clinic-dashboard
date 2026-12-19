@@ -306,7 +306,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
       {persona.sospesa ? <main><SchedaSospesa persona={persona} /></main> : persona.emergenze ? <main><SoloEmergenze persona={persona} /></main> : <main>
         <AvvisoTesti />
         <InvitoPasskey seguite={seguite} />
-        <AvvisoPermesso persona={persona} apri={() => setPermesso(true)} />
+        <AvvisoPermesso persona={persona} apri={() => setPermesso(true)} fatto={async () => { await ricaricaSeguite(); await ricarica(); }} />
         <AvvisoRichiesta key={persona.id} personaId={persona.id} vedi={() => apri({ cosa: 'gestione:richieste', id: null })} />
         {permesso && <Permesso persona={persona} io={io} chiudi={() => setPermesso(false)} fatto={async () => { await ricaricaSeguite(); }} />}
         {errore && <div className="alrt alrt-chiudi" role="alert"><span>{errore}</span><button type="button" className="icon" aria-label="chiudi l'avviso" onClick={() => setErrore(undefined)}>✕</button></div>}

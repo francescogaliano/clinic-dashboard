@@ -10,7 +10,8 @@ export type PersonaInventata = { persona: Riga; relazione: string; righe: [tabel
 
 const COGNOME = 'Esempio';
 
-export function famigliaInventata(oggi: string, nuovoId: (prefisso: string) => string): PersonaInventata[] {
+/** Gli attrezzi per scrivere una persona inventata, con le date contate da oggi (usati anche da profili-inventati.ts). */
+export function attrezzi(oggi: string, nuovoId: (prefisso: string) => string) {
   const g = (n: number) => { const t = new Date(`${oggi}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
   /* visite ed esami non cadono di sabato o domenica */
   const f = (n: number) => { const s = new Date(`${g(n)}T12:00:00Z`).getUTCDay(); return g(n + (s === 6 ? 2 : s === 0 ? 1 : 0)); };
@@ -36,6 +37,16 @@ export function famigliaInventata(oggi: string, nuovoId: (prefisso: string) => s
     const guarda = (visita: string, esame: string) => metti('provenienze', { persona_id: P, da_id: esame, evento_id: visita });
     return { P, righe, metti, medico, evento, impegno, diagnosi, cura, valore, nome, guarda, fine: (): PersonaInventata => ({ persona: { id: P, cognome: COGNOME, ...persona }, relazione, righe }) };
   };
+  return { g, f, natoDa, apri, nuovoId, oggi };
+}
+export type Attrezzi = ReturnType<typeof attrezzi>;
+
+export function famigliaInventata(oggi: string, nuovoId: (prefisso: string) => string): PersonaInventata[] {
+  const s = attrezzi(oggi, nuovoId);
+  return [ada(s), leo(s)];
+}
+
+export function ada({ f, g, natoDa, apri, nuovoId }: Attrezzi): PersonaInventata {
 
   /* ------------------------------------------------------------------ Ada */
   const a = apri({ nome: 'Ada', nato: natoDa(78, -120), sesso: 'F', gruppo_sanguigno: '0 Rh+', allergie: 'Penicillina (scritta dal medico di base)', telefono: '06 0000001' }, 'madre');
@@ -75,6 +86,10 @@ export function famigliaInventata(oggi: string, nuovoId: (prefisso: string) => s
   a.metti('percorsi_conclusi', { radice_id: ps, persona_id: a.P, concluso: `${f(-930)}T00:00:00.000Z` });
   a.diagnosi('Frattura del polso destro', 'ossa', f(-1010), ps, { stato: 'risolto', risolta_il: f(-930), certezza: 'certo' }, [o1, o2]);
 
+  return a.fine();
+}
+
+export function leo({ f, g, natoDa, apri, nuovoId }: Attrezzi): PersonaInventata {
   /* ------------------------------------------------------------------ Leo */
   const l = apri({ nome: 'Leo', nato: natoDa(6, -40), sesso: 'M', allergie: 'Pollini (visita dall’allergologa)' }, 'figlio');
   const serra = l.medico('Dott.ssa Anna Serra', 'Pediatria', { di_base: 1, preferito: 1, orari: 'martedì e giovedì 16–19, su appuntamento', note: 'Per le cose veloci si può scrivere un messaggio.' }), neri = l.medico('Dott.ssa Marta Neri', 'Allergologia', { struttura: 'Ospedale di prova' });
@@ -98,5 +113,5 @@ export function famigliaInventata(oggi: string, nuovoId: (prefisso: string) => s
   l.impegno('Bilancio di salute dei 6 anni', 'visita', { data: f(13), ora: '16:30' }, ['generale'], { origine_id: bil, medico_id: serra, porta: 'Libretto\nTessera sanitaria', domande: 'Può ricominciare nuoto?' });
   l.impegno('Vaccino: richiamo', 'vaccino', { entro: g(60) }, ['generale'], { note: 'È arrivata la lettera del centro vaccinale: da prenotare.' });
   l.impegno('Certificato per il nuoto', 'certificato', { entro: g(28) }, ['certif']);
-  return [a.fine(), l.fine()];
+  return l.fine();
 }

@@ -104,7 +104,7 @@ async function salvaProva(c: Context<Contesto>, personaId: string, file: string,
 class ErroreProva extends Error {}
 
 /** Il consenso registrato e la scheda attiva, in una transazione; poi la ricevuta (se c'è un'email). */
-async function registraConsenso(c: Context<Contesto>, acc: { personaId: string; spazioId: string }, p: {
+export async function registraConsenso(c: Context<Contesto>, acc: { personaId: string; spazioId: string }, p: {
   prova: 'otp_email' | 'firma_grafica' | 'modulo_caricato' | 'dimostrativo'; firmatario: 'persona' | 'rappresentante' | 'se_stesso';
   autorizzati: z.infer<typeof Autorizzato>[]; destinatario?: string; allegati: string[]; note?: string; documento_sha256?: string; extra?: D1PreparedStatement[];
   controlli?: Record<string, string | boolean>;

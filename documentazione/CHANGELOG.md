@@ -1,6 +1,7 @@
 # Cambiamenti
 
 ## (prossima versione)
+- QD-T02 §8: stress test di sicurezza (incroci fra utenti su ogni rotta, prova dall'esterno su dev/staging) e attrezzi per provare, solo fuori da produzione.
 - Nuovo QD-O04: amministrazione del sistema e accesso di emergenza (porte e chiavi, segreti, pannello, cosa fare se si resta chiusi fuori, controlli periodici).
 - QD-L02 (informativa, sul sito): i messaggi al supporto comprendono le segnalazioni dall’app («Segnala un problema»). QD-L05: T8 aggiornato.
 - QD-T02: il pannello dell’amministratore e come si rientra se si perde la passkey.

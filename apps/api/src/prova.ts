@@ -68,7 +68,7 @@ prova.post('/famiglia-di-prova', async (c) => {
 });
 
 /* i nomi di tabelle e colonne vengono solo dal codice (famiglia-inventata.ts), mai da una richiesta */
-const inserisci = (db: D1Database, tabella: string, r: Riga) =>
+export const inserisci = (db: D1Database, tabella: string, r: Riga) =>
   db.prepare(`INSERT INTO ${tabella} (${Object.keys(r).join(', ')}) VALUES (${Object.keys(r).map(() => '?').join(', ')})`).bind(...Object.values(r));
 
 async function rispondi(c: Context<Contesto>, spazioId: string, stato: 200 | 201) {

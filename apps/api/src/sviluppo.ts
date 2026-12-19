@@ -2,6 +2,10 @@
  * Note di sviluppo (0033): un pulsante «✎ nota» fuori da produzione, per scrivere dal punto esatto
  * dell'app cosa non va o cosa cambiare. Testo libero, senza tipo; il contesto lo manda l'app.
  * In produzione le rotte rispondono 404. Niente dati clinici: solo dove ci si trova.
+ *
+ * Attrezzi per provare (20/12/2026), sempre solo fuori da produzione:
+ *  - POST /sviluppo/profili: una famiglia nuova con una scheda inventata per ogni fenotipo scelto, già attiva (consenso «dimostrativo»);
+ *  - POST /sviluppo/ricomincia: cancella SUBITO l'account con cui si è entrati, per rifare registrazione e accoglienza.
  */
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -9,7 +13,15 @@ import { z } from 'zod';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { nuovoId } from './cripto';
-import { leggiJson, primoErrore } from './comuni';
+import { leggiJson, oggiRoma, primoErrore } from './comuni';
+import { AREE_BASE, FENOTIPI, type Fenotipo } from '@quadro/shared';
+import { attrezzi } from './famiglia-inventata';
+import { profiloInventato } from './profili-inventati';
+import { inserisci } from './prova';
+import { registraConsenso } from './consenso';
+import { voceRegistro } from './registro';
+import { eseguiCancellaAccount } from './cancellazioni';
+import { amministra } from './ammessi';
 
 export const sviluppo = new Hono<Contesto>();
 sviluppo.use('/sviluppo/*', richiediUtente);
@@ -61,4 +73,61 @@ sviluppo.get('/sviluppo/note/:id/immagine', async (c) => {
   const o = await c.env.FILES.get(r.immagine);
   if (!o) return c.json({ errore: 'Nessuna immagine' }, 404);
   return new Response(o.body, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=3600' } });
+});
+
+/* ------------------------------------------------------------------ profili inventati per fenotipo */
+const NuoviProfili = z.object({
+  fenotipi: z.array(z.enum(FENOTIPI)).min(1).max(FENOTIPI.length).refine((x) => new Set(x).size === x.length, 'Voci ripetute'),
+  /** true = «Chi segui?» si chiede ancora (per provare la domanda); false = le voci sono già scelte */
+  chiedi_segue: z.boolean().default(false),
+});
+
+sviluppo.post('/sviluppo/profili', async (c) => {
+  const d = NuoviProfili.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  const io = c.get('utente'), db = c.env.DB;
+  const ora = new Date().toISOString(), oggi = oggiRoma();
+  const spazioId = nuovoId('sp'), famigliaId = nuovoId('fam');
+  const nomi: Record<Fenotipo, string> = { anziano: 'anziana', oncologico: 'oncologica', bambino: 'bambino', disabilita: 'disabilità', cronico: 'cronico', cicli: 'cicli' };
+  const nomeFam = `Prova: ${d.data.fenotipi.map((f) => nomi[f]).join(', ')}`.slice(0, 80);
+  const s = attrezzi(oggi, nuovoId);
+  /* «oncologico» e «cicli» sono la stessa persona: una scheda sola con tutte e due le voci */
+  const schede = new Map<string, { p: ReturnType<typeof profiloInventato>; voci: Fenotipo[] }>();
+  for (const f of d.data.fenotipi) {
+    const k = f === 'cicli' ? 'oncologico' : f;
+    const x = schede.get(k);
+    if (x) x.voci.push(f); else schede.set(k, { p: profiloInventato(f, s), voci: [f] });
+  }
+  const lista: D1PreparedStatement[] = [
+    db.prepare('INSERT INTO famiglie (id, nome, creato, creato_da) VALUES (?, ?, ?, ?)').bind(famigliaId, nomeFam, ora, io.id),
+    db.prepare('INSERT INTO famiglie_membri (famiglia_id, utente_id, aggiunto) VALUES (?, ?, ?)').bind(famigliaId, io.id, ora),
+    db.prepare('INSERT INTO spazi (id, nome, creato, creato_da, prova) VALUES (?, ?, ?, ?, 0)').bind(spazioId, nomeFam, ora, io.id),
+    db.prepare('INSERT INTO spazi_famiglie (spazio_id, famiglia_id) VALUES (?, ?)').bind(spazioId, famigliaId),
+    db.prepare("INSERT INTO membri (spazio_id, utente_id, ruolo, aggiunto, titolare_dal) VALUES (?, ?, 'titolare', ?, ?)").bind(spazioId, io.id, ora, ora),
+    voceRegistro(db, { utenteId: io.id, spazioId, azione: 'creazione', risorsa: 'spazi/' + spazioId, dettaglio: { sviluppo: true } }),
+  ];
+  let i = 0;
+  for (const { p, voci } of schede.values()) {
+    const personaId = p.persona.id as string;
+    const creato = new Date(Date.parse(ora) + i++).toISOString();
+    lista.push(inserisci(db, 'persone', { ...p.persona, spazio_id: spazioId, stato: 'bozza', creato, modificato: creato, base_giuridica: 'consenso_interessato', segue_chiesto: d.data.chiedi_segue ? null : ora }),
+      inserisci(db, 'parentele', { persona_id: personaId, utente_id: io.id, relazione: p.relazione }),
+      ...AREE_BASE.map((a, n) => inserisci(db, 'aree', { persona_id: personaId, id: a.id, nome: a.nome, colore: a.colore, gruppo: a.gruppo, ordine: n })),
+      ...p.righe.map(([tab, r]) => inserisci(db, tab, r)),
+      ...(d.data.chiedi_segue ? [] : voci.map((f) => db.prepare("INSERT INTO segue (persona_id, fenotipo, origine, dal, da_utente) VALUES (?, ?, 'scelto', ?, ?)").bind(personaId, f, ora, io.id))),
+      voceRegistro(db, { utenteId: io.id, spazioId, personaId, azione: 'creazione', risorsa: 'persone/' + personaId, dettaglio: { sviluppo: true } }));
+  }
+  await db.batch(lista);
+  /* il permesso della persona: quello «dimostrativo», come per il profilo dimostrativo (mai in produzione) */
+  for (const { p } of schede.values())
+    await registraConsenso(c, { personaId: p.persona.id as string, spazioId }, { prova: 'dimostrativo', firmatario: 'persona', autorizzati: [{ utente_id: io.id, ruolo: 'titolare' }], allegati: [] });
+  return c.json({ spazio_id: spazioId, famiglia_id: famigliaId, persone: [...schede.values()].map(({ p, voci }) => ({ id: p.persona.id, nome: p.persona.nome, voci })) }, 201);
+});
+
+/* ------------------------------------------------------------------ ricominciare come utente nuovo */
+sviluppo.post('/sviluppo/ricomincia', async (c) => {
+  /* l'account di chi amministra non si cancella da qui: con lui sparirebbero le note di sviluppo e l'accesso al pannello */
+  if (amministra(c)) return c.json({ errore: 'Questo è l’account di chi amministra: per provare la registrazione entra con un altro indirizzo (per esempio il tuo con +1 prima della @)' }, 409);
+  await eseguiCancellaAccount(c.env, c.get('utente').id);
+  return c.json({ cancellato: true });
 });
