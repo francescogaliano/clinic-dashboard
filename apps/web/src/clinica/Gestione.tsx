@@ -6,6 +6,8 @@
  * Il modello (0049): una famiglia è un'etichetta che dice chi c'è; ogni scheda ha la sua lista di chi la vede
  * (ChiVede.tsx). La riga di una persona apre la scheda; chi la vede si apre solo dal suo pulsante.
  */
+import { ElencoGuide, GuidaVista } from './Guide';
+import { GUIDE } from './guide';
 import { scegliTema, temaScelto, type Tema } from '../tema';
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { tuo, type Consenso, type Famiglia, type Io, type PasskeyMia, type PersonaSeguita } from '@quadro/shared';
@@ -66,7 +68,7 @@ export function Gestione(p: Props) {
   const inviti = invitiMiei(famiglie ?? []).length;
   const richieste = schedeDi(famiglie ?? []).reduce((k, x) => k + x.richieste.length, 0);
   const conti: Record<string, number> = { inviti, richieste };
-  const attiva = sez === 'permesso' || sez === 'registro' ? 'privacy' : sez === 'accetta' ? 'richieste' : sez === 'scheda-mia' ? 'account' : sez === 'invita' && !arg2 ? 'inviti' : ['invita', 'nuova-persona', 'nuovo-gruppo', 'chi-vede'].includes(sez) ? 'famiglie' : sez;
+  const attiva = sez === 'permesso' || sez === 'registro' ? 'privacy' : sez === 'guide' ? 'account' : sez === 'accetta' ? 'richieste' : sez === 'scheda-mia' ? 'account' : sez === 'invita' && !arg2 ? 'inviti' : ['invita', 'nuova-persona', 'nuovo-gruppo', 'chi-vede'].includes(sez) ? 'famiglie' : sez;
   const c: Comune = { ...p, famiglie: (famiglie ?? []).filter((f) => !f.prova), esegui, fatto, setErrore };
 
   let corpo: ReactNode;
@@ -80,6 +82,9 @@ export function Gestione(p: Props) {
   else if (sez === 'richieste') corpo = <Richieste c={c} />;
   else if (sez === 'account') corpo = <Account c={c} />;
   else if (sez === 'privacy') corpo = <Privacy c={c} />;
+  else if (sez === 'guide') { const g = GUIDE.find((x) => x.id === arg);
+    corpo = g ? <><Titolo t={g.t} indietro={() => p.cambia('guide')} sub={`${g.passi.length} passi`} /><GuidaVista g={g} /></>
+      : <><Titolo t="Come si fa" indietro={() => p.cambia('account')} sub="Brevi guide, con le schermate e cosa toccare." /><ElencoGuide apri={(id) => p.cambia(`guide:${id}`)} /></>; }
   else if (sez === 'permesso') { const per = p.seguite.find((x) => x.id === arg);
     corpo = per ? <><Titolo t={`Il permesso di ${per.nome}`} indietro={() => p.cambia('privacy')} sub="La prova del consenso della persona: come l’ha dato, chi può vedere la scheda, i documenti." />
       <PermessoScheda persona={per} io={p.io} fatto={() => fatto()} togli={() => p.cambia(`chi-vede:${per.id}`)} /></> : <Privacy c={c} />; }
@@ -347,6 +352,12 @@ function Account({ c }: { c: Comune }) {
         : <div className="ges-riga"><span className="ges-ico" aria-hidden="true">🙂</span><span className="ges-t"><b>Vuoi tenere in ordine anche la tua salute?</b><span>aggiungi te stesso, scegliendo «Sono io»</span></span>
           <span className="ges-dx"><Bottone onClick={() => c.cambia('nuova-persona')}>Aggiungi</Bottone></span></div>}
       {!profilo && <button type="button" className="ges-riga" onClick={() => c.cambia('scheda-mia')}><span className="ges-ico" aria-hidden="true">🙋</span><span className="ges-t"><b>Qualcuno ti segue già su Quadro?</b><span>trova la tua scheda e decidi tu chi la vede</span></span><span aria-hidden="true">›</span></button>}
+    </div>
+
+    <p className="ges-sez">Aiuto</p>
+    <div className="ges-righe">
+      <button type="button" className="ges-riga" onClick={() => c.cambia('guide')}><span className="ges-ico gu-ico-aiuto" aria-hidden="true">?</span>
+        <span className="ges-t"><b>Come si fa</b><span>brevi guide, con le schermate e cosa toccare</span></span><span aria-hidden="true">›</span></button>
     </div>
 
     <Aspetto />

@@ -3397,7 +3397,9 @@ button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align
 .sg-giorni i.pausa{background:transparent; outline:1px dashed var(--line); outline-offset:-1px}
 
 /* ---- «Come si fa» (19/12/2026, canvas GU1-GU3): miniature schematiche, passi a punti, animazione */
-.pv-aiuto{font-weight:700; font-size:16px}
+.pv-aiuto{flex:none; display:inline-flex; align-items:center; gap:6px; min-height:36px; margin:4px 4px 0 0; padding:0 12px 0 4px; border:0; border-radius:18px; background:#D8402B; color:#fff; font:inherit; font-weight:700; font-size:14px}
+.pv-aiuto span{display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:50%; background:#fff; color:#D8402B; font-size:17px; font-weight:800}
+.gu-ico-aiuto{display:inline-flex; align-items:center; justify-content:center; background:#D8402B !important; color:#fff !important; border-radius:50%; font-weight:800}
 .gu{display:flex; flex-direction:column; gap:10px}
 .gu-passi{list-style:none; margin:0; padding:0}
 .gu-passi li{display:flex; flex-direction:column; gap:10px; padding:14px 4px; border-top:1px solid var(--line-soft, var(--line))}

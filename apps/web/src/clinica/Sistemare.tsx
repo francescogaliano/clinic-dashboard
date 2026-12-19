@@ -12,7 +12,9 @@ import { corto, numero, giornoDi } from './comuni';
 import type { Comuni } from './Quadro';
 
 const Ok = z.unknown();
-const chiave = (x: DaSistemare) => x.tipo === 'fondi' ? `fondi:${[...x.analiti].sort().join('+')}` : `${x.tipo}:${x.analita_id}:${x.tipo === 'collega' ? x.catalogo : ''}`;
+const chiaveChiara = (x: DaSistemare) => x.tipo === 'fondi' ? `fondi:${[...x.analiti].sort().join('+')}` : `${x.tipo}:${x.analita_id}:${x.tipo === 'collega' ? x.catalogo : ''}`;
+/** Nel browser solo un'impronta (FNV-1a): niente nomi di parametri, così la memoria del browser non contiene dati sulla salute (informativa, «Cookie e memoria del browser»). */
+const chiave = (x: DaSistemare) => { let h = 0x811c9dc5; for (const ch of chiaveChiara(x)) { h ^= ch.codePointAt(0)!; h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); };
 
 function ignorati(personaId: string): Set<string> {
   try { return new Set(JSON.parse(localStorage.getItem('quadro-ignorati-' + personaId) ?? '[]') as string[]); } catch { return new Set(); }

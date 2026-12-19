@@ -46,14 +46,15 @@ export const GUIDE: Guida[] = [
     { t: 'Tocca ＋, poi «C’è da fare»', s: 'prenotato o ancora da prenotare', img: 'esame-1' },
     { t: 'Tocca «Analisi» o «Un esame strumentale»', s: 'sangue e urine, oppure ecografia, TAC…', img: 'esame-2' },
     { t: 'Scrivi quali esami, o scegli', s: 'poi entro quando e con quale ricetta', img: 'esame-3' },
-    { t: 'Quando prenoti: «Ho prenotato»', s: 'in «Oggi», sulla cosa da fare' },
-    { t: 'Quando è fatto: «Segna fatto»', s: 'e poi il referto, quando arriva' },
+    { t: 'Quando prenoti: «Ho prenotato»', s: 'in «Oggi», tocca l’esame sulla linea «Le cose da fare»: giorno, ora e posto' },
+    { t: 'Quando è fatto: «Segna fatto»', s: 'sulla stessa scheda; poi il referto, quando arriva', img: 'esame-5' },
   ] },
   { id: 'sintomo', t: 'Un sintomo, e cosa si è fatto', ico: '⚡', gruppo: 'Ogni giorno', prova: { cosa: 'scegli', id: null, tempo: 'fatto' }, passi: [
     { t: 'Tocca ＋, poi «È già successo»', s: '', img: 'visita-2' },
     { t: 'Tocca «Un sintomo o un episodio»', s: 'quasi in fondo all’elenco', img: 'sintomo-1' },
     { t: 'Scrivi cosa è successo', s: 'con parole tue', img: 'sintomo-2' },
-    { t: 'Quando, quanto è durato, cosa si è fatto', s: 'le medicine prese o un rimedio, poi Salva' },
+    { t: 'Quando', s: 'adesso, oggi, ieri, un altro giorno', img: 'sintomo-3' },
+    { t: 'Cosa è stato fatto', s: 'una medicina, un rimedio, «Sentito il medico» o niente; poi Salva', img: 'sintomo-4' },
   ] },
   { id: 'famiglia', t: 'Far entrare un familiare', ico: '👥', gruppo: 'Con la famiglia', passi: [
     { t: 'Tocca il nome in alto', s: 'si apre il menu della scheda', img: 'famiglia-1' },

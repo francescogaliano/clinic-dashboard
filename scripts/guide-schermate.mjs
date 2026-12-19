@@ -91,7 +91,7 @@ const GUIDE = {
     await inizio();
     await page.locator('#fab').click();
     await foto('ai-1', t('Da un documento, con l’AI'));
-    await page.evaluate(() => { location.hash = '#/prova-lettura'; }); await page.waitForTimeout(2500); await page.screenshot({ path: '/tmp/gs/pl.png' });
+    await page.evaluate(() => { location.hash = '#/prova-lettura'; }); await page.waitForTimeout(8000); await page.screenshot({ path: '/tmp/gs/pl.png' });
     await foto('ai-2', page.locator('main button, .pl button, button').filter({ hasText: /foto|PDF|file|documento/i }).first(), 'foto o PDF del documento');
   },
   async percorsi() {
@@ -118,17 +118,32 @@ const GUIDE = {
     await foto('esame-1', t('C’è da fare')); await t('C’è da fare').click();
     await foto('esame-2', t('Analisi')); await t('Analisi').click(); await page.waitForTimeout(500);
     await foto('esame-3', page.locator('.pv-corpo input, .pv-corpo .pv-r').first(), 'quali esami');
-    await page.keyboard.press('Escape'); await page.goto(`${BASE}/`); await page.waitForTimeout(1500);
-    const pren = bt('📌 Ho prenotato');
+    await inizio();
+    const ferm = page.locator('.og-fermata', { hasText: 'esame' }).first();
+    await ferm.click(); await page.waitForTimeout(700);
+    await page.screenshot({ path: '/tmp/gs/es.png' });
+    const pren = page.getByRole('button', { name: /Ho prenotato/ }).first();
     if (await pren.count()) await foto('esame-4', pren, 'quando hai prenotato');
-    const fatto = bt('Segna fatto');
+    const fatto = page.getByRole('button', { name: /Segna fatt/ }).first();
     if (await fatto.count()) await foto('esame-5', fatto, 'quando è fatto');
   },
   async sintomo() {
     await inizio();
     await page.locator('#fab').click(); await t('È già successo').click();
     await foto('sintomo-1', t('Un sintomo o un episodio')); await t('Un sintomo o un episodio').click(); await page.waitForTimeout(500);
-    await foto('sintomo-2', page.locator('.pv-corpo input, .pv-corpo textarea, .pv-corpo .pv-r').first(), 'cosa è successo');
+    const campo = page.locator('.pv-corpo input, .pv-corpo textarea').first();
+    await foto('sintomo-2', campo, 'cosa è successo'); await campo.fill('Mal di testa forte'); await avanti();
+    for (let i = 0; i < 6; i++) {
+      const tit = await page.locator('.pv-testa h2').last().innerText().catch(() => '');
+      await page.screenshot({ path: `/tmp/gs/si${i}.png` });
+      console.log('    sintomo', i, tit);
+      if (/fatto|rimedio|medicine/i.test(tit)) { await foto('sintomo-4', page.locator('.pv-corpo .pv-r').first(), 'le medicine prese, o un rimedio'); break; }
+      if (/Quando/.test(tit)) await foto('sintomo-3', t('Oggi'), 'quando è successo');
+      const r = page.locator('.pv-corpo .pv-r:not(.on)');
+      if (!(await page.locator('.pv-corpo .pv-r.on').count()) && await r.count()) await r.first().click();
+      await page.waitForTimeout(400);
+      if (await page.locator('.pv-avanti:not([disabled])').count()) await avanti();
+    }
   },
   async famiglia() {
     await inizio('Giulio');
