@@ -10,10 +10,10 @@ import { anni } from './comuni';
 
 type Props = {
   io: Io; seguite: PersonaSeguita[]; persona: PersonaSeguita;
-  chiudi: () => void; scegli: (id: string) => void; gestisci: (sezione: string) => void; scheda: () => void; emergenza: () => void; esci: () => void; cosaSegui: () => void; guide: () => void;
+  chiudi: () => void; scegli: (id: string) => void; gestisci: (sezione: string) => void; scheda: () => void; emergenza: () => void; esci: () => void; cosaSegui: () => void; guide: () => void; segnala: () => void;
 };
 
-export function Scambia({ io, seguite, persona, chiudi, scegli, gestisci, scheda, emergenza, esci, cosaSegui, guide }: Props) {
+export function Scambia({ io, seguite, persona, chiudi, scegli, gestisci, scheda, emergenza, esci, cosaSegui, guide, segnala }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const tasto = (e: KeyboardEvent) => { if (e.key === 'Escape') chiudi(); };
@@ -56,6 +56,7 @@ export function Scambia({ io, seguite, persona, chiudi, scegli, gestisci, scheda
           {!persona.prova && !persona.sospesa && <button type="button" role="menuitem" onClick={() => gestisci(`chi-vede:${persona.id}`)}>👁 Chi vede {persona.mia ? 'la tua scheda' : `la scheda di ${persona.nome}`}</button>}
           {!persona.sospesa && !persona.emergenze && <button type="button" role="menuitem" onClick={cosaSegui}>🧭 Cosa segui</button>}
           <button type="button" role="menuitem" onClick={guide}>❓ Come si fa</button>
+          <button type="button" role="menuitem" onClick={segnala}>🛟 Segnala un problema</button>
           {!persona.sospesa && !persona.emergenze && <button type="button" role="menuitem" onClick={emergenza}>🚨 Foglio d’emergenza</button>}
           <button type="button" role="menuitem" onClick={() => gestisci(persona.prova || !persona.famiglie[0] ? 'nuova-persona' : `nuova-persona:${persona.famiglie[0].id}`)}>＋ Aggiungi una persona</button>
           <button type="button" role="menuitem" onClick={() => gestisci('famiglie')}>👥 Famiglie, persone e inviti</button>

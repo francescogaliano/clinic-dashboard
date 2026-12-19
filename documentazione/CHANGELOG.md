@@ -1,6 +1,7 @@
 # Cambiamenti
 
 ## (prossima versione)
+- QD-L02 (informativa, sul sito): i messaggi al supporto comprendono le segnalazioni dall’app («Segnala un problema»). QD-L05: T8 aggiornato.
 - QD-T02: il pannello dell’amministratore e come si rientra se si perde la passkey.
 - QD-T02: chiuse le lacune S1 (intestazioni di sicurezza), S4 (avviso sugli errori e sugli accessi rifiutati in massa) e S5 (controllo delle librerie, strumenti di prova aggiornati).
 - QD-L05: nuovo trattamento T10, errori tecnici senza dati personali.

@@ -15,6 +15,8 @@ import { impronta, nuovoId, sha256, uguali } from './cripto';
 import { scriviAgliAmministratori } from './conservazione';
 import { haPasskey, opzioniConferma, verificaConferma } from './passkey';
 import { registra } from './registro';
+import { inviaEmail } from './email';
+import { rotteDesk } from './segnalazioni';
 
 export const PANNELLO_MINUTI = 30;
 const TENTATIVI_ORA = 5;
@@ -163,3 +165,77 @@ pannello.post('/pannello/ripristino-provato', richiediPannello, async (c) => {
   await registra(c.env.DB, { utenteId: c.get('utente').id, azione: 'modifica', risorsa: 'ripristino/prova', dettaglio: { nota: d.success ? d.data.nota : '' } });
   return c.body(null, 204);
 });
+
+/* ---- Utenti (canvas AD2-AD3): account e conteggi; mai le schede. */
+const mascherata = (e: string) => `${e.split('@')[0]!.slice(0, 8)}@…`;
+pannello.get('/pannello/utenti', richiediPannello, async (c) => {
+  const filtro = c.req.query('filtro') ?? 'tutti', q = (c.req.query('q') ?? '').trim().toLowerCase();
+  const d30 = iso(Date.now() - 30 * GIORNO);
+  const dove = { tutti: '?1 = ?1', attivi: "x.stato = 'attivo' AND x.ultimo > ?1", fermi: "x.stato = 'attivo' AND (x.ultimo IS NULL OR x.ultimo <= ?1)", sospesi: "x.stato = 'sospeso'" }[filtro] ?? '?1 = ?1';
+  const r = await c.env.DB.prepare(`SELECT * FROM (SELECT u.id, u.email, u.nome, u.stato, u.creato,
+      (SELECT MAX(s.ultimo_uso) FROM sessioni s WHERE s.utente_id = u.id) AS ultimo,
+      (SELECT COUNT(*) FROM membri m JOIN spazi sp ON sp.id = m.spazio_id WHERE m.utente_id = u.id AND sp.prova = 0) AS schede,
+      (SELECT COUNT(*) FROM passkey p WHERE p.utente_id = u.id) AS passkey
+    FROM utenti u WHERE u.stato <> 'cancellato') x WHERE ${dove} ${q.length >= 3 ? 'AND (x.email LIKE ?2 OR lower(x.nome) LIKE ?2)' : ''}
+    ORDER BY x.ultimo DESC NULLS LAST LIMIT 200`).bind(...(q.length >= 3 ? [d30, `%${q}%`] : [d30])).all<{ id: string; email: string; nome: string; stato: string; creato: string; ultimo: string | null; schede: number; passkey: number }>();
+  const conti = await c.env.DB.prepare(`SELECT
+      SUM(stato <> 'cancellato') AS tutti,
+      SUM(stato = 'attivo' AND (SELECT MAX(ultimo_uso) FROM sessioni s WHERE s.utente_id = u.id) > ?1) AS attivi,
+      SUM(stato = 'attivo' AND COALESCE((SELECT MAX(ultimo_uso) FROM sessioni s WHERE s.utente_id = u.id), '') <= ?1) AS fermi,
+      SUM(stato = 'sospeso') AS sospesi FROM utenti u`).bind(d30).first<Record<string, number>>();
+  await registra(c.env.DB, { utenteId: c.get('utente').id, azione: 'lettura', risorsa: 'pannello/utenti', dettaglio: { righe: r.results.length } });
+  return c.json({ conti, utenti: r.results.map((u) => ({ ...u, email: mascherata(u.email) })) });
+});
+
+pannello.get('/pannello/utenti/:id', richiediPannello, async (c) => {
+  const db = c.env.DB, id = c.req.param('id');
+  const u = await db.prepare("SELECT id, email, nome, stato, creato FROM utenti WHERE id = ? AND stato <> 'cancellato'").bind(id).first<{ id: string; email: string; nome: string; stato: string; creato: string }>();
+  if (!u) return c.json({ errore: 'Non trovato' }, 404);
+  const [sess, pk, ruoli, consensi] = await Promise.all([
+    db.prepare("SELECT COUNT(*) AS aperte, MAX(ultimo_uso) AS ultimo FROM sessioni WHERE utente_id = ? AND revocata = 0 AND scade > ?").bind(id, iso(Date.now())).first<{ aperte: number; ultimo: string | null }>(),
+    db.prepare('SELECT COUNT(*) AS n FROM passkey WHERE utente_id = ?').bind(id).first<{ n: number }>(),
+    db.prepare("SELECT m.ruolo, m.solo_emergenze, COUNT(*) AS n FROM membri m JOIN spazi sp ON sp.id = m.spazio_id WHERE m.utente_id = ? AND sp.prova = 0 GROUP BY m.ruolo, m.solo_emergenze").bind(id).all<{ ruolo: string; solo_emergenze: number; n: number }>(),
+    db.prepare("SELECT tipo, versione_documento AS versione, MAX(dato) AS quando FROM consensi WHERE utente_id = ? AND persona_id IS NULL AND revocato IS NULL GROUP BY tipo").bind(id).all<{ tipo: string; versione: string; quando: string }>(),
+  ]);
+  await registra(db, { utenteId: c.get('utente').id, azione: 'lettura', risorsa: `utenti/${id}`, dettaglio: { da: 'pannello' } });
+  return c.json({ ...u, sessioni_aperte: sess?.aperte ?? 0, ultimo: sess?.ultimo ?? null, passkey: pk?.n ?? 0, ruoli: ruoli.results, consensi: consensi.results, sei_tu: id === c.get('utente').id });
+});
+
+pannello.post('/pannello/utenti/:id/sessioni-chiudi', richiediPannello, async (c) => {
+  const id = c.req.param('id');
+  const r = await c.env.DB.prepare('UPDATE sessioni SET revocata = 1 WHERE utente_id = ? AND revocata = 0').bind(id).run();
+  await registra(c.env.DB, { utenteId: c.get('utente').id, azione: 'modifica', risorsa: `utenti/${id}/sessioni`, dettaglio: { chiuse: r.meta.changes } });
+  return c.json({ chiuse: r.meta.changes });
+});
+
+pannello.post('/pannello/utenti/:id/stato', richiediPannello, async (c) => {
+  const id = c.req.param('id');
+  if (id === c.get('utente').id) return c.json({ errore: 'Non puoi sospendere te stesso' }, 400);
+  const d = z.object({ stato: z.enum(['attivo', 'sospeso']) }).safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: 'Stato non valido' }, 400);
+  const db = c.env.DB;
+  const r = await db.prepare("UPDATE utenti SET stato = ? WHERE id = ? AND stato IN ('attivo','sospeso')").bind(d.data.stato, id).run();
+  if (!r.meta.changes) return c.json({ errore: 'Non trovato' }, 404);
+  if (d.data.stato === 'sospeso') await db.prepare('UPDATE sessioni SET revocata = 1 WHERE utente_id = ?').bind(id).run();
+  await registra(db, { utenteId: c.get('utente').id, azione: 'modifica', risorsa: `utenti/${id}`, dettaglio: { stato: d.data.stato } });
+  return c.json({ stato: d.data.stato });
+});
+
+/** «Come entrare»: un’email con le istruzioni (il codice lo chiede lui dalla pagina di accesso). */
+pannello.post('/pannello/utenti/:id/come-entrare', richiediPannello, async (c) => {
+  const id = c.req.param('id'), env = c.env;
+  const u = await env.DB.prepare("SELECT email FROM utenti WHERE id = ? AND stato = 'attivo'").bind(id).first<{ email: string }>();
+  if (!u) return c.json({ errore: 'Non trovato' }, 404);
+  if (!env.RESEND_API_KEY) return c.json({ errore: 'L’invio delle email non è configurato' }, 503);
+  await inviaEmail(env.RESEND_API_KEY, env.MITTENTE_EMAIL ?? 'Quadro <onboarding@resend.dev>', {
+    a: u.email, oggetto: 'Come entrare in Quadro Clinico',
+    testo: 'Per entrare apri https://app.quadroclinico.it, scrivi questa email e tocca «Mandami il codice»: arriva qui in un minuto (guarda anche nella posta indesiderata).\n\nSe hai attivato Face ID o l’impronta, puoi entrare anche con quelli.\n\n— Quadro Clinico, supporto\n',
+  }, env.RISPONDI_A_EMAIL);
+  await registra(env.DB, { utenteId: c.get('utente').id, azione: 'modifica', risorsa: `utenti/${id}/come-entrare` });
+  return c.body(null, 204);
+});
+
+/* ---- Service desk (canvas AD4) */
+pannello.use('/pannello/segnalazioni', richiediPannello);
+pannello.use('/pannello/segnalazioni/*', richiediPannello);
+rotteDesk(pannello);

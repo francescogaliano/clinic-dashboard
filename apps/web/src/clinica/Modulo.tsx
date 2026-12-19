@@ -6,6 +6,7 @@
  */
 import { ChiSegui, CosaSegui } from './Segue';
 import { Guide } from './Guide';
+import { Segnala } from './Segnala';
 import { inviaFile } from '../invio';
 import { PercorsoMedicina } from './PercorsoMedicina';
 import { chiedi as chiediConferma } from './Conferma';
@@ -56,7 +57,7 @@ export type Props = { richiesta: Richiesta; d: Dati; aree: Aree; personaId: stri
 /** Cambiare: la stessa forma per ogni cosa; `cosa:domanda` apre quella domanda sola. */
 const CAMBIA: Record<string, ComponentType<Props>> = { collega: Collega, eventi: CambiaEvento, agenda: CambiaImpegno, farmaci: CambiaMedicina, condizioni: PassiDiagnosi, medici: PassiMedico, presidi: PassiApparecchio, documento: PassiDocumento, analiti: CambiaParametro, pannelli: CambiaParametro, prescrizioni: PassiPrescrizioni };
 /** Inserire: le visite, gli esami e le cose da fare hanno le loro porte in `cose.ts`. */
-const NUOVE: Record<string, ComponentType<Props>> = { condizioni: PassiDiagnosi, medici: PassiMedico, presidi: PassiApparecchio, documento: PassiDocumento, valore: PassiValore, profilo: PassiProfilo, scegli: Aggiungi, 'chi-segui': ChiSegui, 'cosa-segui': CosaSegui, guide: Guide, andata: Andata, prepararsi: Prepararsi, primadopo: PrimaDopo };
+const NUOVE: Record<string, ComponentType<Props>> = { condizioni: PassiDiagnosi, medici: PassiMedico, presidi: PassiApparecchio, documento: PassiDocumento, valore: PassiValore, profilo: PassiProfilo, scegli: Aggiungi, 'chi-segui': ChiSegui, 'cosa-segui': CosaSegui, guide: Guide, segnala: Segnala, andata: Andata, prepararsi: Prepararsi, primadopo: PrimaDopo };
 
 export function Modulo(p0: Props) {
   /* anche le porte di prima aprono i percorsi guidati, con le stesse voci del ＋ */

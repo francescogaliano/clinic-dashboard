@@ -1,6 +1,6 @@
 /*
  * Il pannello dell'amministratore (19/12/2026, canvas AD0-AD5), su #/pannello. Si apre con la passkey; se è persa con un
- * codice di recupero o con la chiave d'emergenza. Panoramica e Sistema sono pronte; Utenti e Service desk arrivano dopo.
+ * codice di recupero o con la chiave d'emergenza. Panoramica, Utenti, Service desk e Sistema.
  * Solo account, conteggi e stato: mai le schede né dati sanitari (regola 9).
  */
 import { useCallback, useEffect, useState } from 'react';
@@ -126,6 +126,145 @@ function VistaSistema({ stato, ricarica }: { stato: z.infer<typeof Stato>; ricar
   </>;
 }
 
+
+/* ---- Utenti (canvas AD2-AD3) */
+const UtenteRiga = z.object({ id: z.string(), email: z.string(), nome: z.string(), stato: z.string(), creato: z.string(), ultimo: z.string().nullable(), schede: z.number(), passkey: z.number() });
+const Utenti = z.object({ conti: z.record(z.string(), z.number().nullable()), utenti: z.array(UtenteRiga) });
+const Dettaglio = z.object({ id: z.string(), email: z.string(), nome: z.string(), stato: z.string(), creato: z.string(), sessioni_aperte: z.number(), ultimo: z.string().nullable(), passkey: z.number(),
+  ruoli: z.array(z.object({ ruolo: z.string(), solo_emergenze: z.number(), n: z.number() })), consensi: z.array(z.object({ tipo: z.string(), versione: z.string(), quando: z.string() })), sei_tu: z.boolean() });
+const RUOLI: Record<string, string> = { titolare: 'delegato', caregiver: 'aiuta', lettore: 'guarda' };
+
+function VistaUtenti() {
+  const [filtro, setFiltro] = useState('tutti');
+  const [q, setQ] = useState('');
+  const [u, setU] = useState<z.infer<typeof Utenti> | null>(null);
+  const [aperto, setAperto] = useState<string | null>(null);
+  const [errore, setErrore] = useState('');
+  const carica = useCallback(() => { chiama(Utenti, `/api/pannello/utenti?filtro=${filtro}&q=${encodeURIComponent(q.length >= 3 ? q : '')}`).then(setU, (x) => setErrore(messaggio(x))); }, [filtro, q]);
+  useEffect(() => { const t = setTimeout(carica, 250); return () => clearTimeout(t); }, [carica]);
+  if (aperto) return <UnUtente id={aperto} indietro={() => { setAperto(null); carica(); }} />;
+  return <>
+    <input className="pn-campo pn-cerca" placeholder="🔍 Cerca per email o nome (almeno 3 lettere)" value={q} onChange={(e) => setQ(e.target.value)} />
+    <div className="pn-filtri">{(['tutti', 'attivi', 'fermi', 'sospesi'] as const).map((f) =>
+      <button key={f} type="button" aria-current={filtro === f ? 'true' : undefined} onClick={() => setFiltro(f)}>{f[0]!.toUpperCase() + f.slice(1)} {u?.conti[f] ?? ''}</button>)}</div>
+    {errore && <p className="im-err" role="alert">{errore}</p>}
+    <div className="pn-box">{u?.utenti.map((x) => (
+      <button key={x.id} type="button" className="pn-riga pn-tocca" onClick={() => setAperto(x.id)}>
+        <span className="pn-ico" aria-hidden="true">{(x.nome || x.email)[0]!.toUpperCase()}</span>
+        <span><b>{x.email}{x.stato === 'sospeso' ? ' · sospeso' : ''}</b><small>dal {quando(x.creato).split(',')[0]} · {x.ultimo ? `ultimo accesso ${quando(x.ultimo)}` : 'mai rientrato'} · {x.schede} {x.schede === 1 ? 'scheda' : 'schede'}{x.passkey ? ' · passkey' : ''}</small></span>
+      </button>))}
+      {u && !u.utenti.length && <p className="pn-nota" style={{ padding: 12 }}>Nessuno.</p>}
+    </div>
+    <p className="pn-nota">Le email si vedono intere solo aprendo l’account, e l’apertura va nel registro.</p>
+  </>;
+}
+
+function UnUtente({ id, indietro }: { id: string; indietro: () => void }) {
+  const [d, setD] = useState<z.infer<typeof Dettaglio> | null>(null);
+  const [esito, setEsito] = useState('');
+  const [errore, setErrore] = useState('');
+  const carica = useCallback(() => { chiama(Dettaglio, `/api/pannello/utenti/${id}`).then(setD, (x) => setErrore(messaggio(x))); }, [id]);
+  useEffect(carica, [carica]);
+  const fai = (url: string, corpo: unknown, ok: string, chiedi?: string) => {
+    if (chiedi && !confirm(chiedi)) return;
+    setErrore(''); chiama(Ok, url, post(corpo)).then(() => { setEsito(ok); carica(); }, (x) => setErrore(messaggio(x)));
+  };
+  if (!d) return <p className="pn-nota">{errore || 'Carico…'}</p>;
+  return <>
+    <button type="button" className="pn-indietro" onClick={indietro}>‹ Utenti</button>
+    <h2 className="pn-tit">{d.email}</h2>
+    <div className="pn-box">
+      <Riga ico="👤" t={d.nome || 'Senza nome'} s={`iscritto il ${quando(d.creato).split(',')[0]} · ${d.stato}`} />
+      <Riga ico="🔐" t="Accesso" s={`${d.passkey ? `${d.passkey} passkey` : 'solo codice via email'} · ${d.sessioni_aperte} sessioni aperte · ultimo ${quando(d.ultimo)}`} />
+      <Riga ico="🗂️" t="Schede" s={d.ruoli.length ? d.ruoli.map((r) => `${r.n} da ${r.solo_emergenze ? 'solo emergenze' : RUOLI[r.ruolo] ?? r.ruolo}`).join(' · ') : 'nessuna'} />
+      <Riga ico="📜" t="Consensi" s={d.consensi.map((k) => `${k.tipo} ${k.versione}`).join(' · ') || 'nessuno'} />
+    </div>
+    <p className="pn-sez">Azioni</p>
+    <div className="pn-box">
+      {d.stato === 'attivo' && <button type="button" className="pn-riga pn-tocca" onClick={() => fai(`/api/pannello/utenti/${id}/come-entrare`, {}, 'Email mandata')}><span className="pn-ico" aria-hidden="true">✉️</span><span><b>Mandagli come entrare</b><small>se il codice non arriva o non sa come fare</small></span></button>}
+      <button type="button" className="pn-riga pn-tocca" onClick={() => fai(`/api/pannello/utenti/${id}/sessioni-chiudi`, {}, 'Sessioni chiuse', 'Dovrà rientrare su ogni dispositivo. Continuo?')}><span className="pn-ico" aria-hidden="true">🚪</span><span><b>Chiudi tutte le sessioni</b><small>deve rientrare su ogni dispositivo</small></span></button>
+      {!d.sei_tu && (d.stato === 'attivo'
+        ? <button type="button" className="pn-riga pn-tocca" onClick={() => fai(`/api/pannello/utenti/${id}/stato`, { stato: 'sospeso' }, 'Account sospeso', 'Non potrà entrare finché non lo riattivi. Continuo?')}><span className="pn-ico" style={{ borderColor: 'var(--terapia)' }} aria-hidden="true">⏸</span><span><b>Sospendi l’account</b><small>non entra finché non lo riattivi; le sue schede restano</small></span></button>
+        : <button type="button" className="pn-riga pn-tocca" onClick={() => fai(`/api/pannello/utenti/${id}/stato`, { stato: 'attivo' }, 'Account riattivato')}><span className="pn-ico" aria-hidden="true">▶️</span><span><b>Riattiva l’account</b><small>può entrare di nuovo</small></span></button>)}
+    </div>
+    {esito && <p className="pn-ok" role="status">✓ {esito}</p>}
+    {errore && <p className="im-err" role="alert">{errore}</p>}
+    <p className="pn-nota">Esportazione e cancellazione dell’account le fa l’utente dal suo account («Scarica tutto» in Privacy, «Cancella il mio account»), con la sua conferma: se lo chiede a te, mandagli la risposta pronta dal service desk. Qui non vedi le schede né dati sanitari.</p>
+  </>;
+}
+
+/* ---- Service desk (canvas AD4) */
+const Seg = z.object({ id: z.string(), creato: z.string(), email: z.string(), fonte: z.string(), tipo: z.string(), testo: z.string(), dove: z.string(), dispositivo: z.string(),
+  stato: z.string(), scadenza: z.string().nullable(), risposta: z.string(), risposto: z.string().nullable(), chiusa: z.string().nullable() });
+const TIPO: Record<string, [string, string]> = { diritti: ['⚖️', 'Richiesta sui dati'], problema: ['🐞', 'Problema'], idea: ['💡', 'Idea'], domanda: ['❓', 'Domanda'] };
+const STATO: Record<string, string> = { nuova: 'nuova', in_corso: 'in corso', in_attesa: 'risposta mandata', chiusa: 'chiusa' };
+const PRONTE: [string, string][] = [
+  ['Come invitare un familiare', 'Per far entrare un familiare: tocca il nome in alto, poi «Chi vede la scheda» e «Invita qualcun altro». Scrivi la sua email e scegli cosa può fare: gli arriva un’email con il link. Trovi i passi con le immagini in «Il tuo account» → «Come si fa».'],
+  ['Il codice non arriva', 'Il codice arriva in un minuto all’indirizzo con cui sei registrato: controlla anche la posta indesiderata e che l’indirizzo sia scritto giusto. Se ancora non arriva, rispondi a questa email e lo verifichiamo.'],
+  ['Scaricare i propri dati', 'Puoi scaricare tutti i tuoi dati quando vuoi da «Il tuo account» → «Privacy» → «Scarica i tuoi dati» → «Scarica tutto»: è un file con tutto quello che hai inserito.'],
+  ['Cancellare l’account', 'Puoi cancellare l’account da «Il tuo account» → «Cancella il mio account»: prima ti mostriamo cosa succede, poi hai 7 giorni per ripensarci. Se preferisci, rispondi a questa email confermando e lo facciamo noi.'],
+];
+
+function VistaDesk() {
+  const [chiuse, setChiuse] = useState(false);
+  const [l, setL] = useState<z.infer<typeof Seg>[] | null>(null);
+  const [aperta, setAperta] = useState<string | null>(null);
+  const [risp, setRisp] = useState('');
+  const [errore, setErrore] = useState('');
+  const carica = useCallback(() => { chiama(z.array(Seg), `/api/pannello/segnalazioni${chiuse ? '?stato=chiuse' : ''}`).then(setL, (x) => setErrore(messaggio(x))); }, [chiuse]);
+  useEffect(carica, [carica]);
+  const s = l?.find((x) => x.id === aperta);
+  const cambia = (corpo: unknown) => chiama(Seg, `/api/pannello/segnalazioni/${aperta}`, { method: 'PATCH', body: JSON.stringify(corpo) }).then(() => { setRisp(''); carica(); }, (x) => setErrore(messaggio(x)));
+  if (s) return <>
+    <button type="button" className="pn-indietro" onClick={() => { setAperta(null); setErrore(''); }}>‹ Service desk</button>
+    <h2 className="pn-tit">{TIPO[s.tipo]?.[0]} {TIPO[s.tipo]?.[1]}</h2>
+    <div className="pn-box">
+      <Riga ico="✉️" t={s.email} s={`${s.fonte === 'app' ? 'dall’app' : 'email al supporto'} · ${quando(s.creato)}${s.dispositivo ? ` · ${s.dispositivo}` : ''}${s.dove ? ` · ${s.dove}` : ''}`} />
+      {s.scadenza && <Riga ico="⏳" col="var(--male, #c0392b)" t={`Rispondere entro il ${new Date(s.scadenza).toLocaleDateString('it-IT')}`} s="richiesta sui diritti: 30 giorni (art. 12 GDPR)" />}
+    </div>
+    <p className="pn-testo">{s.testo}</p>
+    {s.risposta && <><p className="pn-sez">Risposta {s.risposto ? `mandata il ${quando(s.risposto)}` : 'in bozza'}</p><p className="pn-testo">{s.risposta}</p></>}
+    {s.stato !== 'chiusa' && <>
+      <p className="pn-sez">Rispondi</p>
+      <div className="pn-pronte">{PRONTE.map(([t, x]) => <button key={t} type="button" onClick={() => setRisp(x)}>{t}</button>)}</div>
+      <textarea className="pn-campo pn-area" rows={6} value={risp} onChange={(e) => setRisp(e.target.value)} placeholder="La risposta arriva per email a chi ha scritto" />
+      <button type="button" className="pn-cta" disabled={!risp.trim()} onClick={() => void cambia({ risposta: risp, invia: true })}>Manda la risposta</button>
+      <div className="pn-altri">
+        {s.stato === 'nuova' && <button type="button" onClick={() => void cambia({ stato: 'in_corso' })}>Segna «in corso»</button>}
+        <button type="button" onClick={() => void cambia({ stato: 'chiusa' })}>Chiudi</button>
+      </div>
+    </>}
+    {errore && <p className="im-err" role="alert">{errore}</p>}
+  </>;
+  return <>
+    <div className="pn-filtri"><button type="button" aria-current={!chiuse ? 'true' : undefined} onClick={() => setChiuse(false)}>Aperte {chiuse ? '' : l?.length ?? ''}</button><button type="button" aria-current={chiuse ? 'true' : undefined} onClick={() => setChiuse(true)}>Chiuse</button></div>
+    {errore && <p className="im-err" role="alert">{errore}</p>}
+    <div className="pn-box">{l?.map((x) => {
+      const gg = x.scadenza ? Math.ceil((Date.parse(x.scadenza) - Date.now()) / 86_400_000) : null;
+      return <button key={x.id} type="button" className="pn-riga pn-tocca" onClick={() => setAperta(x.id)}>
+        <span className="pn-ico" style={x.tipo === 'diritti' ? { borderColor: 'var(--male, #c0392b)' } : undefined} aria-hidden="true">{TIPO[x.tipo]?.[0]}</span>
+        <span><b>«{x.testo.slice(0, 60)}{x.testo.length > 60 ? '…' : ''}»</b><small>{x.email} · {x.fonte === 'app' ? 'dall’app' : 'email'} · {quando(x.creato)} · {STATO[x.stato]}{gg !== null ? ` · scade fra ${gg} gg` : ''}</small></span>
+      </button>; })}
+      {l && !l.length && <p className="pn-nota" style={{ padding: 12 }}>{chiuse ? 'Nessuna chiusa.' : 'Niente da fare.'}</p>}
+    </div>
+    <AnnotaEmail fatto={carica} />
+  </>;
+}
+
+function AnnotaEmail({ fatto }: { fatto: () => void }) {
+  const [aperto, setAperto] = useState(false);
+  const [email, setEmail] = useState(''); const [tipo, setTipo] = useState('domanda'); const [testo, setTesto] = useState('');
+  const [errore, setErrore] = useState('');
+  if (!aperto) return <button type="button" className="pn-cta chiaro" onClick={() => setAperto(true)}>✉️ Annota un’email arrivata al supporto</button>;
+  return <div className="pn-annota">
+    <input className="pn-campo" type="email" placeholder="email di chi ha scritto" value={email} onChange={(e) => setEmail(e.target.value)} />
+    <select className="pn-campo" value={tipo} onChange={(e) => setTipo(e.target.value)}>{Object.entries(TIPO).map(([k, [, t]]) => <option key={k} value={k}>{t}</option>)}</select>
+    <textarea className="pn-campo pn-area" rows={4} placeholder="cosa chiede, in breve (niente dati sanitari)" value={testo} onChange={(e) => setTesto(e.target.value)} />
+    <button type="button" className="pn-cta" onClick={() => chiama(Ok, '/api/pannello/segnalazioni', post({ email, tipo, testo })).then(() => { setAperto(false); setEmail(''); setTesto(''); fatto(); }, (x) => setErrore(messaggio(x)))}>Annota</button>
+    {errore && <p className="im-err" role="alert">{errore}</p>}
+  </div>;
+}
+
 export default function Pannello({ onChiudi }: { onChiudi: () => void }) {
   const [stato, setStato] = useState<z.infer<typeof Stato> | null>(null);
   const [vista, setVista] = useState<Vista>('panoramica');
@@ -147,7 +286,8 @@ export default function Pannello({ onChiudi }: { onChiudi: () => void }) {
       </nav>
       {vista === 'panoramica' && <VistaPanoramica />}
       {vista === 'sistema' && <VistaSistema stato={stato} ricarica={carica} />}
-      {(vista === 'utenti' || vista === 'desk') && <p className="pn-nota">In arrivo: come nei mockup sul canvas.</p>}
+      {vista === 'utenti' && <VistaUtenti />}
+      {vista === 'desk' && <VistaDesk />}
     </>}
   </div>;
 }

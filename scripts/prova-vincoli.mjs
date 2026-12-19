@@ -90,6 +90,7 @@ const casi = [
   ['chi segue: una voce che non esiste (0051)', "INSERT INTO segue(persona_id,fenotipo,origine,dal) VALUES('p','gravidanza','scelto','2026-12-19')"],
   ['chi segue: una risposta a una proposta che non esiste (0051)', "INSERT INTO segue_proposte(persona_id,fenotipo,risposta,quando) VALUES('p','cicli','forse','2026-12-19')"],
   ['errori: un’origine che non esiste (0052)', "INSERT INTO errori(giorno,origine,tipo,messaggio,dove,ultima) VALUES('2026-12-19','browser','E','m','/','x')"],
+  ['segnalazioni: diritti senza scadenza (0054)', "INSERT INTO segnalazioni(id,creato,email,fonte,tipo,testo) VALUES('s','x','a@b.it','app','diritti','testo')"],
   ['ammesso con l\'email in maiuscolo (0037)', "INSERT INTO ammessi(email,aggiunto) VALUES('Anna@X.it','2026-12-14T10:00:00Z')"],
   ['ammesso senza una vera email (0037)', "INSERT INTO ammessi(email,aggiunto) VALUES('anna','2026-12-14T10:00:00Z')"],
   ['sospensione con motivo inventato (0039)', "INSERT INTO sospensioni(id,persona_id,motivo,riferimento,da,dal) VALUES('s1','p1','antipatia','email','a','x')"],

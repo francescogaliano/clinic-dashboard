@@ -39,8 +39,9 @@ export async function pulizia(env: Env, ora = Date.now()) {
     via(db, 'consensi', 'revocato IS NOT NULL AND revocato < ?', iso(ora - 3650 * GIORNO)),
     via(db, 'salvataggi', 'creato < ?', iso(ora - 30 * GIORNO)),   // 0042: servono solo a non salvare due volte
     via(db, 'invii', 'creato < ?', iso(ora - GIORNO)),   // 0045: idem, per ogni altra cosa nuova
+    via(db, 'segnalazioni', 'chiusa < ?', iso(ora - 730 * GIORNO)),   // 0054: come i messaggi al supporto, 24 mesi dalla chiusura
   ]);
-  const nomi = ['codici', 'codici_consenso', 'sfide', 'sessioni', 'inviti', 'registro', 'consensi', 'salvataggi', 'invii'];
+  const nomi = ['codici', 'codici_consenso', 'sfide', 'sessioni', 'inviti', 'registro', 'consensi', 'salvataggi', 'invii', 'segnalazioni'];
   return Object.fromEntries(nomi.map((n, i) => [n, r[i]!.meta.changes]).filter(([, n]) => n));
 }
 

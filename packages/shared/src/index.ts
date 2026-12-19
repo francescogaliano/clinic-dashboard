@@ -1575,3 +1575,12 @@ export function ripulisciDove(s: string): string {
 export const SegnalaErrori = z.object({
   errori: z.array(z.object({ tipo: z.string().max(40), messaggio: z.string().max(400), dove: z.string().max(200) })).min(1).max(10),
 });
+
+/* ---- Service desk (0054): «Segnala un problema» nell'app. */
+export const TIPI_SEGNALAZIONE = ['problema', 'idea', 'domanda', 'diritti'] as const;
+export const NuovaSegnalazione = z.object({
+  tipo: z.enum(TIPI_SEGNALAZIONE),
+  testo: z.string().trim().min(3, 'Scrivi cosa succede').max(2000),
+  dove: z.string().max(200).default(''),
+  dispositivo: z.string().max(200).default(''),
+});

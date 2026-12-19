@@ -59,3 +59,57 @@ describe('pannello', () => {
     expect((await c.post('/api/pannello/apri', { emergenza: '' })).status).toBe(403);
   });
 });
+
+describe('pannello: utenti e service desk', () => {
+  it('utenti: email mascherate nell’elenco, intere nel dettaglio; mai le schede; ogni apertura nel registro', async () => {
+    const c = await admin();
+    await entraConConsensi(b, 'marco.rossi@esempio.it');
+    await c.post('/api/pannello/apri', { emergenza: CHIAVE });
+    const l = await (await c.get('/api/pannello/utenti')).json() as { conti: Record<string, number>; utenti: { id: string; email: string; schede: number }[] };
+    expect(l.conti.tutti).toBe(2);
+    const marco = l.utenti.find((u) => u.email.startsWith('marco'))!;
+    expect(marco.email).toBe('marco.ro@…');
+    const det = await (await c.get(`/api/pannello/utenti/${marco.id}`)).json() as Record<string, unknown>;
+    expect(det).toMatchObject({ email: 'marco.rossi@esempio.it', sei_tu: false });
+    expect(JSON.stringify(det)).not.toMatch(/persona|nome_persona|eventi/);
+    expect(b.sqlite.prepare("SELECT COUNT(*) AS n FROM registro_accessi WHERE risorsa = ? AND azione = 'lettura'").get(`utenti/${marco.id}`)).toEqual({ n: 1 });
+  });
+
+  it('sospendere chiude le sessioni e impedisce di entrare; non si sospende se stessi', async () => {
+    const c = await admin();
+    const m = await entraConConsensi(b, 'marco@esempio.it');
+    const cm = client(b, m.cookie);
+    expect((await cm.get('/api/auth/io')).status).toBe(200);
+    await c.post('/api/pannello/apri', { emergenza: CHIAVE });
+    const io = await (await c.get('/api/auth/io')).json() as { id: string };
+    expect((await c.post(`/api/pannello/utenti/${io.id}/stato`, { stato: 'sospeso' })).status).toBe(400);
+    const id = (b.sqlite.prepare("SELECT id FROM utenti WHERE email = 'marco@esempio.it'").get() as { id: string }).id;
+    expect((await c.post(`/api/pannello/utenti/${id}/stato`, { stato: 'sospeso' })).status).toBe(200);
+    expect((await cm.get('/api/auth/io')).status).toBe(401);
+  });
+
+  it('service desk: l’utente segnala, l’amministratore riceve un avviso senza il testo, risponde e chiude', async () => {
+    const c = await admin();
+    const u = client(b, (await entraConConsensi(b, 'laura@esempio.it')).cookie);
+    expect((await u.post('/api/segnalazioni', { tipo: 'problema', testo: 'Non riesco a caricare il PDF', dove: '#/documenti?x=1', dispositivo: 'iPhone' })).status).toBe(201);
+    expect((await u.post('/api/segnalazioni', { tipo: 'diritti', testo: 'Vorrei cancellare il mio account' })).status).toBe(201);
+    const avviso = b.posta.find((m) => m.oggetto.includes('un problema dal service desk'))!;
+    expect(avviso.testo).not.toContain('PDF');
+    expect((await u.get('/api/pannello/segnalazioni')).status).toBe(404);
+    await c.post('/api/pannello/apri', { emergenza: CHIAVE });
+    const l = await (await c.get('/api/pannello/segnalazioni')).json() as { id: string; tipo: string; scadenza: string | null; dove: string }[];
+    expect(l.map((x) => x.tipo)).toEqual(['diritti', 'problema']);
+    expect(l[0]!.scadenza).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(l[1]!.dove).toBe('#/documenti');
+    const r = await (await c.patch(`/api/pannello/segnalazioni/${l[1]!.id}`, { risposta: 'Prova a ricaricare la pagina', invia: true })).json() as { stato: string };
+    expect(r.stato).toBe('in_attesa');
+    expect(b.posta.some((m) => m.a === 'laura@esempio.it' && m.testo.includes('Prova a ricaricare'))).toBe(true);
+    expect((await (await c.patch(`/api/pannello/segnalazioni/${l[1]!.id}`, { stato: 'chiusa' })).json() as { chiusa: string | null }).chiusa).not.toBeNull();
+  });
+
+  it('il database rifiuta una richiesta sui diritti senza scadenza e una chiusa senza data', () => {
+    const prova = (sql: string) => { try { b.sqlite.prepare(sql).run(); return 'ok'; } catch (e) { return String(e); } };
+    expect(prova("INSERT INTO segnalazioni (id, creato, email, fonte, tipo, testo) VALUES ('s1', 'x', 'a@b.it', 'app', 'diritti', 'testo')")).toMatch(/constraint failed/i);
+    expect(prova("INSERT INTO segnalazioni (id, creato, email, fonte, tipo, testo, stato) VALUES ('s2', 'x', 'a@b.it', 'app', 'idea', 'testo', 'chiusa')")).toMatch(/constraint failed/i);
+  });
+});
