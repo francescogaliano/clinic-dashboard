@@ -5,6 +5,10 @@ updates:
     directory: /
     schedule: { interval: weekly, day: monday }
     open-pull-requests-limit: 3
+    ignore:
+      # i tipi di Node seguono la versione di Node che usiamo (22): niente salti di versione maggiore
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
       librerie:
         patterns: ['*']
