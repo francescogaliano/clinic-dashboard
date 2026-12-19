@@ -1,68 +1,73 @@
 /*
- * Le guide «Come si fa» (19/12/2026, canvas GU1-GU3): passi a punti, ognuno con una miniatura della schermata e il
- * punto da toccare. Le miniature sono disegni schematici, non fotografie: niente dati, nemmeno inventati.
+ * Le guide «Come si fa» (19/12/2026, canvas GU1-GU3): passi a punti, ognuno con la schermata vera e un cerchio su
+ * ciò che si tocca. Le schermate sono dell'app in locale con la famiglia inventata (regola 1): scripts/guide-schermate.mjs.
  * Quando cambia un percorso guidato, cambia anche la sua guida (prova in test/guide.test.ts: le voci citate esistono).
  */
 
-/** Una miniatura: righe colorate (una evidenziata), il ＋ in basso, il nome in alto o il pulsante in fondo. */
-export type Mini = { righe?: string[]; hl?: number; piu?: boolean; nome?: boolean; salva?: boolean; schede?: number };
-export type Passo = { t: string; s: string; m: Mini };
+export type Passo = { t: string; s: string; img?: string };
+export type Guida = { id: string; t: string; ico: string; gruppo: string; passi: Passo[]; prova?: Prova; nota?: string };
 /** «Prova adesso»: apre il ＋ già al punto giusto (la stessa forma di Richiesta in Modulo.tsx) */
 export type Prova = { cosa: string; id: null; tempo?: 'fatto' | 'dafare' };
-export type Guida = { id: string; t: string; ico: string; gruppo: string; passi: Passo[]; prova?: Prova; nota?: string };
 
-const V = 'var(--visita)', E = 'var(--esame)', I = 'var(--imaging)', T = 'var(--terapia)', D = 'var(--diagnosi)', N = 'var(--line)';
-const elenco = (hl: number, ...righe: string[]): Mini => ({ righe, hl });
+/** Le schermate vere, con la famiglia inventata e il cerchio su ciò che si tocca: scripts/guide-schermate.mjs. */
+export const schermata = (img: string) => `/guide/${img}.jpg`;
 
 export const GUIDE: Guida[] = [
   { id: 'visita', t: 'Scrivere una visita già fatta', ico: '🩺', gruppo: 'Per cominciare', prova: { cosa: 'scegli', id: null, tempo: 'fatto' }, passi: [
-    { t: 'Tocca ＋ in basso', s: 'da qualunque schermata', m: { righe: [N, N, N], piu: true } },
-    { t: '«È già successo» e poi «Una visita»', s: 'fatto e da fare non si mescolano mai', m: elenco(0, V, T, D, N) },
-    { t: 'Cosa, quando, chi e dove', s: 'una domanda alla volta; il medico si sceglie fra i tuoi o si aggiunge', m: elenco(1, V, V, V) },
-    { t: 'In quale percorso', s: 'Quadro propone dove metterla; se è la prima, ne apre uno nuovo', m: elenco(0, V, N, N) },
-    { t: 'Cosa ha detto e cosa ha deciso', s: 'esami, medicine, controlli: ognuno poi ha il suo passo', m: elenco(1, E, T, V) },
-    { t: 'Riepilogo e Salva', s: 'niente si salva prima', m: { righe: [N, N, N], salva: true } },
+    { t: 'Tocca ＋ in basso', s: 'c’è in ogni schermata', img: 'visita-1' },
+    { t: 'Tocca «È già successo»', s: 'fatto e da fare non si mescolano mai', img: 'visita-2' },
+    { t: 'Tocca «Una visita»', s: '', img: 'visita-3' },
+    { t: 'Scrivi che visita era, o scegline una', s: 'sotto ci sono quelle che hai già', img: 'visita-4' },
+    { t: 'Quando', s: 'oggi, ieri, un altro giorno, o solo il mese', img: 'visita-5' },
+    { t: 'Chi l’ha fatta, e dove', s: 'il medico fra i tuoi, uno nuovo, o «Non lo so»', img: 'visita-6' },
+    { t: 'Dove va nella storia', s: 'Quadro propone il percorso: se va bene, Avanti', img: 'visita-7' },
+    { t: 'Cosa ha detto il medico', s: 'a parole, come te lo ricordi; ogni parte si può saltare', img: 'visita-8' },
+    { t: 'Cosa ha deciso', s: 'medicine, esami, controlli: ognuno poi ha il suo passo', img: 'visita-9' },
+    { t: 'Ricontrolla e salva', s: 'niente si salva prima', img: 'visita-10' },
   ] },
   { id: 'ai', t: 'Leggere un documento con l’AI', ico: '✨', gruppo: 'Per cominciare', nota: 'Arriva con Quadro Pro: oggi la prova solo l’amministratore.', passi: [
-    { t: 'Tocca ＋ e poi «Da un documento, con l’AI»', s: 'è la prima voce in alto', m: { righe: [I, N, N, N], hl: 0, piu: true } },
-    { t: 'Fai una foto o scegli il PDF', s: 'fino a 4 pagine', m: elenco(0, I, N) },
-    { t: 'Controlla, passo per passo', s: 'il percorso arriva già compilato, con il documento accanto', m: elenco(1, V, E, T) },
-    { t: 'Salva', s: 'niente entra senza il tuo ok', m: { righe: [N, N], salva: true } },
+    { t: 'Tocca ＋, poi «Da un documento, con l’AI»', s: 'è la prima voce in alto', img: 'ai-1' },
+    { t: 'Fai una foto o scegli il PDF', s: 'fino a 4 pagine' },
+    { t: 'Controlla, passo per passo', s: 'il percorso arriva già compilato, con il documento accanto' },
+    { t: 'Salva', s: 'niente entra senza il tuo ok' },
   ] },
   { id: 'percorsi', t: 'Capire i percorsi', ico: '🛤️', gruppo: 'Per cominciare', passi: [
-    { t: 'Apri «Percorsi»', s: 'nella barra in basso', m: { righe: [N, N, N], schede: 1 } },
-    { t: 'Ogni linea è una storia', s: 'una visita, gli esami che ha chiesto, la visita dopo', m: elenco(0, V, E, V) },
-    { t: 'Tocca una fermata', s: 'si apre quello che è successo lì', m: elenco(1, V, E, V) },
-    { t: '«Senza percorso», in fondo', s: 'le cose ancora sciolte: «collega ›» le mette al loro posto', m: elenco(2, N, N, I) },
+    { t: 'Tocca «Percorsi» in basso', s: 'ogni linea è una storia: una visita, gli esami che ha chiesto, la visita dopo', img: 'percorsi-1' },
+    { t: 'Tocca una fermata', s: '', img: 'percorsi-2' },
+    { t: 'Si apre quello che è successo lì', s: 'da qui si cambia o si apre tutto', img: 'percorsi-3' },
+    { t: 'Le cose senza percorso: «collega ›»', s: 'le mette al loro posto', img: 'percorsi-4' },
   ] },
   { id: 'dose', t: 'Segnare una dose presa', ico: '💊', gruppo: 'Ogni giorno', passi: [
-    { t: 'In «Oggi», tocca «Medicine di oggi»', s: 'dice quante ne mancano', m: elenco(2, N, N, T) },
-    { t: 'Sulla dose, «Segna presa»', s: 'per una pomata «Segna messa», per una medicazione «Segna fatta»', m: elenco(0, T, T, T) },
-    { t: 'Sbagliato? Si annulla', s: 'con «Annulla» in basso, subito dopo', m: { righe: [T, N], hl: 0, salva: true } },
+    { t: 'In «Oggi», tocca «Medicine di oggi»', s: 'dice quante ne mancano', img: 'dose-1' },
+    { t: 'Tocca «Segna presa»', s: 'per una pomata «Segna messa», per una medicazione «Segna fatta»', img: 'dose-2' },
+    { t: 'Sbagliato? «Annulla»', s: 'compare in basso subito dopo', img: 'dose-3' },
   ] },
   { id: 'esame', t: 'Un esame da fare, con la ricetta', ico: '🩸', gruppo: 'Ogni giorno', prova: { cosa: 'scegli', id: null, tempo: 'dafare' }, passi: [
-    { t: 'Tocca ＋ e poi «C’è da fare»', s: 'prenotato o ancora da prenotare', m: { righe: [N, V, N], hl: 1, piu: true } },
-    { t: '«Analisi» o «Un esame strumentale»', s: 'sangue e urine, oppure ecografia, TAC…', m: elenco(0, E, I, N) },
-    { t: 'Entro quando, con quale ricetta', s: 'se l’ha chiesto un medico, si collega alla sua visita', m: elenco(1, E, E, E) },
-    { t: 'Quando prenoti: «Ho prenotato»', s: 'in «Oggi», sulla cosa da fare', m: elenco(0, E, N) },
-    { t: 'Fatto? «Segna fatto»', s: 'e poi il referto, quando arriva', m: { righe: [E, N], hl: 0, salva: true } },
+    { t: 'Tocca ＋, poi «C’è da fare»', s: 'prenotato o ancora da prenotare', img: 'esame-1' },
+    { t: 'Tocca «Analisi» o «Un esame strumentale»', s: 'sangue e urine, oppure ecografia, TAC…', img: 'esame-2' },
+    { t: 'Scrivi quali esami, o scegli', s: 'poi entro quando e con quale ricetta', img: 'esame-3' },
+    { t: 'Quando prenoti: «Ho prenotato»', s: 'in «Oggi», sulla cosa da fare' },
+    { t: 'Quando è fatto: «Segna fatto»', s: 'e poi il referto, quando arriva' },
   ] },
   { id: 'sintomo', t: 'Un sintomo, e cosa si è fatto', ico: '⚡', gruppo: 'Ogni giorno', prova: { cosa: 'scegli', id: null, tempo: 'fatto' }, passi: [
-    { t: 'Tocca ＋ e poi «È già successo»', s: '', m: { righe: [V, N, N], hl: 0, piu: true } },
-    { t: '«Un sintomo o un episodio»', s: 'quasi in fondo all’elenco', m: elenco(3, N, N, N, D) },
-    { t: 'Quando e quanto è durato', s: 'anche solo «più di un giorno»', m: elenco(0, D, D) },
-    { t: 'Cosa si è fatto', s: 'le medicine prese o un rimedio, poi Salva', m: { righe: [T, T], hl: 1, salva: true } },
+    { t: 'Tocca ＋, poi «È già successo»', s: '', img: 'visita-2' },
+    { t: 'Tocca «Un sintomo o un episodio»', s: 'quasi in fondo all’elenco', img: 'sintomo-1' },
+    { t: 'Scrivi cosa è successo', s: 'con parole tue', img: 'sintomo-2' },
+    { t: 'Quando, quanto è durato, cosa si è fatto', s: 'le medicine prese o un rimedio, poi Salva' },
   ] },
   { id: 'famiglia', t: 'Far entrare un familiare', ico: '👥', gruppo: 'Con la famiglia', passi: [
-    { t: 'Tocca il nome in alto', s: 'si apre il menu della scheda', m: { righe: [N, N], nome: true } },
-    { t: '«Chi vede la scheda»', s: 'chi la vede adesso, e cosa può fare', m: elenco(1, N, V, N) },
-    { t: '«Invita qualcuno»', s: 'scegli cosa può fare: aiutare, guardare, solo le emergenze', m: elenco(0, V, E, I) },
-    { t: 'Gli arriva un’email', s: 'entra con un codice, senza password', m: { righe: [N, N], salva: true } },
+    { t: 'Tocca il nome in alto', s: 'si apre il menu della scheda', img: 'famiglia-1' },
+    { t: 'Tocca «Chi vede la scheda»', s: '', img: 'famiglia-2' },
+    { t: 'Tocca «Invita qualcun altro»', s: '', img: 'famiglia-3' },
+    { t: 'Scrivi la sua email', s: 'entrerà con un codice, senza password', img: 'famiglia-4' },
+    { t: 'Quali schede vede', s: 'quelle che non scegli non sa che ci sono', img: 'famiglia-5' },
+    { t: 'Cosa può fare', s: 'aiutare, solo guardare, o solo le emergenze', img: 'famiglia-6' },
   ] },
   { id: 'emergenza', t: 'Il foglio per le emergenze', ico: '🚨', gruppo: 'Con la famiglia', passi: [
-    { t: 'Tocca il nome in alto', s: '', m: { righe: [N, N], nome: true } },
-    { t: '«Foglio d’emergenza»', s: 'allergie, medicine di adesso, chi chiamare', m: elenco(2, N, N, D) },
-    { t: 'Chi deve vedere solo questo', s: 'invitalo con «solo le emergenze»: il resto non lo vede', m: elenco(0, D, N) },
+    { t: 'Tocca il nome in alto', s: '', img: 'famiglia-1' },
+    { t: 'Tocca «Foglio d’emergenza»', s: '', img: 'emergenza-1' },
+    { t: 'Chi chiamare, allergie, diagnosi, terapie', s: 'si stampa o si completa dal profilo', img: 'emergenza-2' },
+    { t: 'Chi deve vedere solo questo', s: 'invitalo con «Solo le emergenze»: il resto non lo vede' },
   ] },
 ];
 export const GRUPPI_GUIDE = ['Per cominciare', 'Ogni giorno', 'Con la famiglia'];

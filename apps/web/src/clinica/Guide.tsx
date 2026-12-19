@@ -4,7 +4,7 @@
  * pannello; dal «?» del ＋ come foglio, senza perdere quello che si stava scrivendo.
  */
 import { useEffect, useState } from 'react';
-import { GRUPPI_GUIDE, GUIDE, type Guida, type Mini } from './guide';
+import { GRUPPI_GUIDE, GUIDE, schermata, type Guida } from './guide';
 import type { Props } from './Modulo';
 import { Testata } from './PezziVisita';
 import { FoglioBasso } from './Telefono';
@@ -12,23 +12,14 @@ import { usePasso } from './ritorno';
 
 const DURATA_PASSO = 3500;
 
-/** La miniatura di una schermata: righe, una evidenziata, e il cerchio dove toccare. */
-export function MiniSchermo({ m, grande }: { m: Mini; grande?: boolean }) {
-  const righe = m.righe ?? [];
-  const tocco = m.piu && m.hl === undefined ? 'piu' : m.nome ? 'nome' : m.salva && m.hl === undefined ? 'salva' : m.schede ? 'schede' : m.hl !== undefined ? `r${m.hl}` : '';
-  return (
-    <span className={`gu-mini${grande ? ' grande' : ''}`} aria-hidden="true">
-      <i className={`gu-m-nome${m.nome ? ' on' : ''}`} />
-      {righe.map((c, i) => <i key={i} className={`gu-m-riga${m.hl === i ? ' on' : ''}`} style={{ ['--c' as string]: c }} />)}
-      {m.salva && <i className={`gu-m-salva${tocco === 'salva' ? ' on' : ''}`} />}
-      {m.piu && <i className="gu-m-piu">＋</i>}
-      {m.schede && <i className="gu-m-schede"><b /><b className="on" /><b /><b /></i>}
-      {tocco && <i className={`gu-m-tocco ${tocco}`} style={tocco.startsWith('r') ? { ['--r' as string]: Number(tocco.slice(1)) } : undefined} />}
-    </span>);
+/** La schermata vera di un passo, con il cerchio su ciò che si tocca. */
+function Schermata({ img, grande }: { img: string; grande?: boolean }) {
+  return <img className={`gu-img${grande ? ' grande' : ''}`} src={schermata(img)} alt="" loading="lazy" width={390} height={780} />;
 }
 
 /** «Guarda come si fa»: un passo ogni 3,5 secondi, con la didascalia; ‹ › e pausa. */
-function Animazione({ g }: { g: Guida }) {
+function Animazione({ g: g0 }: { g: Guida }) {
+  const g = { ...g0, passi: g0.passi.filter((p) => p.img) };
   const ferma = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const [n, setN] = useState(0);
   const [va, setVa] = useState(!ferma);
@@ -41,7 +32,7 @@ function Animazione({ g }: { g: Guida }) {
   return (
     <div className="gu-anim">
       <button type="button" className="gu-anim-schermo" onClick={() => setVa(!va)} aria-label={va ? 'ferma l’animazione' : 'riprendi l’animazione'}>
-        <MiniSchermo key={n} m={p.m} grande />
+        <Schermata key={n} img={p.img!} grande />
         {!va && <span className="gu-anim-pausa" aria-hidden="true">▶</span>}
       </button>
       <div className="gu-anim-punti" aria-hidden="true">{g.passi.map((_, i) => <i key={i} className={i === n ? 'on' : i < n ? 'fatto' : ''} />)}</div>
@@ -61,13 +52,14 @@ export function GuidaVista({ g, prova }: { g: Guida; prova?: (() => void) | unde
       {g.nota && <p className="sg-nota">{g.nota}</p>}
       <button type="button" className="pv-r" aria-expanded={anim} onClick={() => setAnim(!anim)}>
         <span className="pv-ico" aria-hidden="true">{anim ? '📝' : '▶️'}</span>
-        <span className="pv-t"><b>{anim ? 'Torna ai passi' : 'Guarda come si fa'}</b><small>{anim ? 'la guida a punti' : `${Math.round((g.passi.length * DURATA_PASSO) / 1000)} secondi, senza audio`}</small></span>
+        <span className="pv-t"><b>{anim ? 'Torna ai passi' : 'Guarda come si fa'}</b><small>{anim ? 'la guida a punti' : `${Math.round((g.passi.filter((p) => p.img).length * DURATA_PASSO) / 1000)} secondi, senza audio`}</small></span>
         <i aria-hidden="true">›</i>
       </button>
       {anim ? <Animazione g={g} />
         : <ol className="gu-passi">{g.passi.map((p, i) => (
-          <li key={i}><span className="gu-n" aria-hidden="true">{i + 1}</span><span className="gu-t"><b>{p.t}</b>{p.s && <small>{p.s}</small>}</span><MiniSchermo m={p.m} /></li>))}</ol>}
-      <p className="sg-nota">Le miniature sono disegni delle schermate; il cerchio è dove toccare.</p>
+          <li key={i}><div className="gu-riga"><span className="gu-n" aria-hidden="true">{i + 1}</span><span className="gu-t"><b>{p.t}</b>{p.s && <small>{p.s}</small>}</span></div>
+            {p.img && <Schermata img={p.img} />}</li>))}</ol>}
+      <p className="sg-nota">Le schermate sono di una famiglia inventata; il riquadro rosso è dove toccare.</p>
       {prova && g.prova && <button type="button" className="pv-avanti" onClick={prova}>Prova adesso ›</button>}
     </div>);
 }
@@ -82,7 +74,7 @@ export function ElencoGuide({ apri }: { apri: (id: string) => void }) {
           <div className="pv-l">{GUIDE.filter((g) => g.gruppo === gr).map((g) => (
             <button key={g.id} type="button" className="pv-r" onClick={() => apri(g.id)}>
               <span className="pv-ico" aria-hidden="true">{g.ico}</span>
-              <span className="pv-t"><b>{g.t}</b><small>{g.passi.length} passi · ▶ animazione</small></span>
+              <span className="pv-t"><b>{g.t}</b><small>{g.passi.length} passi, con le schermate</small></span>
               <i aria-hidden="true">›</i>
             </button>))}</div>
         </div>))}

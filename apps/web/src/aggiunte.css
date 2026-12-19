@@ -3400,33 +3400,16 @@ button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align
 .pv-aiuto{font-weight:700; font-size:16px}
 .gu{display:flex; flex-direction:column; gap:10px}
 .gu-passi{list-style:none; margin:0; padding:0}
-.gu-passi li{display:flex; gap:12px; align-items:flex-start; padding:10px 4px; border-top:1px solid var(--line-soft, var(--line))}
-.gu-n{flex:none; width:24px; height:24px; border-radius:50%; background:var(--visita); color:var(--paper, #fff); font-weight:700; font-size:13px; display:flex; align-items:center; justify-content:center}
+.gu-passi li{display:flex; flex-direction:column; gap:10px; padding:14px 4px; border-top:1px solid var(--line-soft, var(--line))}
+.gu-riga{display:flex; gap:12px; align-items:flex-start}
+.gu-n{flex:none; width:26px; height:26px; border-radius:50%; background:var(--visita); color:var(--paper, #fff); font-weight:700; font-size:13px; display:flex; align-items:center; justify-content:center}
 .gu-t{flex:1; min-width:0; display:flex; flex-direction:column}
-.gu-t b{font-size:15px; font-weight:600}
+.gu-t b{font-size:16px; font-weight:600}
 .gu-t small{font-size:13.5px; color:var(--ink-3); margin-top:2px}
-.gu-mini{--h:150px; --w:86px; flex:none; position:relative; display:block; width:var(--w); height:var(--h); box-sizing:border-box; border-radius:12px; background:var(--panel); border:1px solid var(--line); overflow:hidden}
-.gu-mini.grande{--w:172px; --h:300px; border-radius:20px; margin:0 auto}
-.gu-mini > i{position:absolute; display:block; font-style:normal}
-.gu-m-nome{left:8%; top:4%; width:46%; height:4%; border-radius:3px; background:var(--line)}
-.gu-m-nome.on{background:var(--visita); box-shadow:0 0 0 2px color-mix(in srgb, var(--visita) 45%, transparent)}
-.gu-mini{counter-reset:r}
-.gu-m-riga{left:9%; right:9%; height:10.5%; border-radius:6px; background:color-mix(in srgb, var(--c) 18%, var(--panel))}
-.gu-m-riga:nth-of-type(2){top:14%} .gu-m-riga:nth-of-type(3){top:28%} .gu-m-riga:nth-of-type(4){top:42%} .gu-m-riga:nth-of-type(5){top:56%} .gu-m-riga:nth-of-type(6){top:70%}
-.gu-m-riga.on{background:var(--c); box-shadow:0 0 0 2px color-mix(in srgb, var(--c) 45%, transparent)}
-.gu-m-salva{left:9%; right:9%; bottom:5%; height:10%; border-radius:6px; background:var(--line)}
-.gu-m-salva.on{background:var(--ink)}
-.gu-m-piu{right:7%; bottom:5%; width:28%; aspect-ratio:1; border-radius:50%; background:var(--ink); color:var(--paper, #fff); font-size:calc(var(--w) * .16); display:flex !important; align-items:center; justify-content:center}
-.gu-m-schede{left:0; right:0; bottom:0; height:9%; display:flex !important; gap:6%; padding:0 9%; align-items:center; border-top:1px solid var(--line)}
-.gu-m-schede b{flex:1; height:30%; border-radius:3px; background:var(--line)}
-.gu-m-schede b.on{background:var(--visita)}
-.gu-m-tocco{width:calc(var(--w) * .2); aspect-ratio:1; border-radius:50%; border:2px solid var(--ink); background:color-mix(in srgb, var(--ink) 15%, transparent); transform:translate(-50%, -50%); animation:gu-tocca 1.4s ease-out infinite}
-.gu-m-tocco.piu{left:79%; top:90%} .gu-m-tocco.nome{left:30%; top:6%} .gu-m-tocco.salva{left:50%; top:90%} .gu-m-tocco.schede{left:38%; top:95.5%}
-.gu-m-tocco[class*=" r"]{left:62%; top:calc(19% + var(--r) * 14%)}
-@keyframes gu-tocca{0%{transform:translate(-50%, -50%) scale(.7); opacity:1}100%{transform:translate(-50%, -50%) scale(1.25); opacity:.35}}
+.gu-img{display:block; width:min(100%, 300px); height:auto; margin-left:38px; border-radius:16px; border:1px solid var(--line); box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.gu-img.grande{width:min(100%, 320px); margin:0 auto; animation:gu-entra .35s ease-out}
 .gu-anim{display:flex; flex-direction:column; gap:10px; padding:12px 0}
 .gu-anim-schermo{position:relative; border:0; background:none; padding:0; animation:gu-entra .35s ease-out}
-.gu-anim-schermo .gu-mini{animation:gu-entra .35s ease-out}
 @keyframes gu-entra{from{opacity:0; transform:translateY(6px)}to{opacity:1; transform:none}}
 .gu-anim-pausa{position:absolute; left:50%; top:50%; transform:translate(-50%, -50%); width:56px; height:56px; border-radius:50%; background:color-mix(in srgb, var(--ink) 70%, transparent); color:var(--paper, #fff); display:flex; align-items:center; justify-content:center; font-size:22px}
 .gu-anim-punti{display:flex; gap:4px}
@@ -3437,4 +3420,4 @@ button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align
 .gu-anim-sotto b{font-size:16px}
 .gu-anim-sotto small{font-size:13.5px; color:var(--ink-3)}
 .gu-tondo{flex:none; width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:none; color:var(--ink); font-size:20px}
-@media (prefers-reduced-motion:reduce){.gu-m-tocco, .gu-anim-schermo, .gu-anim-schermo .gu-mini{animation:none}}
+@media (prefers-reduced-motion:reduce){.gu-anim-schermo, .gu-img.grande{animation:none}}
