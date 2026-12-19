@@ -3364,3 +3364,4 @@ button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align
 .ai-dati{border-radius:16px; background:var(--panel); border:1px solid var(--line, #333A38)}
 .ai-dati-btn{display:flex; align-items:center; gap:10px; width:100%; min-height:48px; padding:0 14px; text-align:left} .ai-dati-btn b{flex:1; font-size:14.5px} .ai-dati-btn i{font-style:normal; color:var(--ink-3)}
 .ai-dati ul{margin:0; padding:0 16px 14px 34px; display:flex; flex-direction:column; gap:8px; font-size:13.5px; color:var(--ink-2)} .ai-dati li b{color:var(--ink)} .ai-dati a{color:var(--visita)}
+.ml-altre{color:var(--visita); font-weight:600; font-size:inherit; min-height:32px; padding:0 2px}

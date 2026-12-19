@@ -255,7 +255,7 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
           <span className="ml-r diario"><i aria-hidden="true">⚡</i><span><small>Diario</small>
             <b>{[r.ep ? `${r.ep} ${r.ep === 1 ? 'episodio' : 'episodi'}` : null, r.ter ? `${r.ter} ${r.ter === 1 ? 'cambio' : 'cambi'} di terapia` : null].filter(Boolean).join(' · ')}</b></span>
             <em>{r.ultimo ? <>l'ultimo<br />{lungo(r.ultimo.data)}</> : null}</em></span>); })()}
-        {cure.length > 0 && <span className="ml-r cura"><i aria-hidden="true">💊</i><span><small>In corso</small><b>{cure.map((f) => f.nome).join(', ')}</b></span>
+        {cure.length > 0 && <span className="ml-r cura"><i aria-hidden="true">💊</i><span><small>In corso</small><NomiCure nomi={cure.map((f) => f.nome)} /></span>
           <em>da {lungo(cure.map((f) => f.dal).filter(Boolean).sort()[0])}</em></span>}
         {gr.g === 'fermo' && !spento && !scelta && c.puoScrivere ? <DomandaFermo p={p} c={c} mesi={gr.mesi} />
         : prossimo ? <span className={`ml-r prossimo${tardi ? ' tardi' : ''}`}><i aria-hidden="true">{tardi ? '!' : '→'}</i><span><small>Prossimo</small><b>{prossimo.tit}</b></span>
@@ -444,7 +444,7 @@ function CartaDiagnosi({ cond, c }: { cond: Condizione; c: Comuni }) {
       </span>
       <span className="ml-righe">
         {ultimo && <span className="ml-r fatto"><i aria-hidden="true">{TIPI_EVENTO[ultimo.tipo]?.icona ?? '✓'}</i><span><small>Ultimo</small><b>{ultimo.tit || TIPI_EVENTO[ultimo.tipo]?.eti}</b></span><em>{(ultimo.data_precisa === 'mese' ? mese(ultimo.data) : lungo(ultimo.data))}</em></span>}
-        {cure.length > 0 && <span className="ml-r cura"><i aria-hidden="true">💊</i><span><small>In corso</small><b>{cure.map((f) => f.nome).join(', ')}</b></span>
+        {cure.length > 0 && <span className="ml-r cura"><i aria-hidden="true">💊</i><span><small>In corso</small><NomiCure nomi={cure.map((f) => f.nome)} /></span>
           <em>{cure.every((f) => f.fine) ? `fino ${ilGiorno(cure.map((f) => f.fine!).sort().at(-1))}` : ''}</em></span>}
         {!ultimo && !cure.length && <span className="ml-r vuoto"><i aria-hidden="true">·</i><span><small>Dentro</small><b>niente ancora</b></span></span>}
       </span>
@@ -733,4 +733,12 @@ function Legenda({ c }: { c: Comuni }) {
       </FoglioBasso>}
     </>
   );
+}
+
+/** 18/12/2026 (appunto di Francesco): le cure in corso di un percorso, due in vista e le altre dietro «e altre N», che si apre e si richiude. */
+function NomiCure({ nomi }: { nomi: string[] }) {
+  const [tutte, setTutte] = useState(false);
+  if (nomi.length <= 2) return <b>{nomi.join(', ')}</b>;
+  return <b>{(tutte ? nomi : nomi.slice(0, 2)).join(', ')}{' '}
+    <button type="button" className="ml-altre" aria-expanded={tutte} onClick={(e) => { e.stopPropagation(); setTutte(!tutte); }}>{tutte ? 'chiudi ▴' : `e altre ${nomi.length - 2} ▾`}</button></b>;
 }

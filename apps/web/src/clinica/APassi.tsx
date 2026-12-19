@@ -132,7 +132,9 @@ export function ScegliAree({ d, val, metti, una, prima = [] }: { d: Dati; val: s
   const m = mappaAree(d.aree);
   const ordine = [...new Set([...val, ...prima, ...d.aree.map((a) => a.id)])];
   const [tutte, setTutte] = useState(!val.length && !prima.length);
-  const viste = tutte ? d.aree.map((a) => a.id) : ordine.slice(0, Math.max(3, val.length + 1));
+  /* 18/12 (appunto di Francesco): quelle in vista restano ferme; toccandone una le altre non spariscono più */
+  const [ferme] = useState(() => ordine.slice(0, Math.max(3, val.length + 1)));
+  const viste = tutte ? d.aree.map((a) => a.id) : [...ferme, ...val.filter((x) => !ferme.includes(x))];
   return <Lista nome="Parti del corpo" multi={!una} val={una ? val[0] ?? '' : val} scegli={(k) => (k === 'tutte' ? setTutte(true) : metti(una ? [k] : val.includes(k) ? val.filter((x) => x !== k) : [...val, k]))}
     opz={[...viste.filter((a) => d.aree.some((x) => x.id === a)).map((a) => ({ k: a, t: m.nome(a), ico: m.icona(a) })), ...(tutte ? [] : [{ k: 'tutte', t: 'Un’altra parte del corpo', ico: '🔎' }])]} />;
 }

@@ -54,7 +54,7 @@ const medicoVero = async (personaId: string, k: string, una: ReturnType<typeof u
 export function CambiaEvento({ richiesta, d, personaId, chiudi, salvato, uscita, cambia, ricarica }: Props) {
   const e = d.eventi.find((x) => x.id === richiesta.id) as Evento;
   const prima = useMemo(() => ({ tit: e.tit, tipo: e.tipo as string, modalita: (e.modalita || (e.tipo === 'visita' ? 'presenza' : '')) as string, data: e.data, mese: e.data_precisa === 'mese', ora: e.ora, momento: e.momento as string, fine: e.data_fine ?? '', medico: e.medico_id ?? '', chi: e.medico_id ? '' : e.chi,
-    dove: e.dove, accompagna: e.accompagna, testo: e.testo, aree: e.aree, origini: [...new Set([e.origine_id, ...e.anche_da].filter((x): x is string => Boolean(x)))] }), [e]);
+    dove: e.dove, accompagna: e.accompagna, ...sintomoDaTesto(e.tipo === 'nota' ? e.testo : '', e.testo), aree: e.aree, origini: [...new Set([e.origine_id, ...e.anche_da].filter((x): x is string => Boolean(x)))] }), [e]);
   const [v, setV] = useState(prima), [righe, setRighe] = useState<RigaValore[]>([rigaVuota()]);
   const metti = (x: Partial<typeof v>) => setV((y) => ({ ...y, ...x }));
   const una = useUna();
@@ -76,6 +76,13 @@ export function CambiaEvento({ richiesta, d, personaId, chiudi, salvato, uscita,
       {!v.mese && !v.ora && <Lista nome="Momento" eti="O più o meno" chiude val={v.momento} scegli={(k) => metti({ momento: v.momento === k ? '' : k })} opz={[{ k: 'mattina', t: 'Di mattina', ico: '🌅' }, { k: 'pomeriggio', t: 'Di pomeriggio', ico: '☀️' }, { k: 'sera', t: 'Di sera', ico: '🌙' }]} />}</> },
     ...(!nota ? [{ k: 'chi', nome: 'Chi e dove', tit: 'Chi, e dove?', ico: '🩺', val: unisci(nomeMedicoDi(d, v.medico) || v.chi, v.dove), corpo: <><ScegliMedico d={d} eti="Il medico" val={v.medico} metti={(k) => metti({ medico: k, ...(k ? { chi: '' } : {}) })} />
       {!v.medico && e.chi && <Testo eti="O il nome com’è sul referto" val={v.chi} metti={(x) => metti({ chi: x })} />}<ScegliPosto d={d} val={v.dove} prima={[e.dove]} metti={(x) => metti({ dove: x })} /><Testo eti="Chi accompagnava · se qualcuno" val={v.accompagna} metti={(x) => metti({ accompagna: x })} /></> }] : []),
+    /* 18/12 (appunto di Francesco): un sintomo si modifica con le stesse domande con cui si è scritto */
+    ...(nota ? [
+      { k: 'durata', nome: 'Quanto è durato', tit: 'Quanto è durato?', ico: '⏱️', val: v.durata, corpo: <Lista nome="Durata" chiude val={v.durata} scegli={(k) => metti({ durata: v.durata === k ? '' : k })} opz={DURATE.map((x) => ({ k: x, t: x, ico: '⏱️' }))} /> },
+      { k: 'fatto', nome: 'Cosa è stato fatto', tit: 'Cosa è stato fatto?', ico: '🩹', val: unisci(v.usatoL.join(', '), v.rimedio),
+        corpo: <><Lista nome="Le medicine usate" eti="Una medicina o una medicazione" multi val={v.usatoL} scegli={(k) => metti({ usatoL: v.usatoL.includes(k) ? v.usatoL.filter((x) => x !== k) : [...v.usatoL, k] })}
+          opz={[...new Set([...v.usatoL, ...d.farmaci.filter((f) => !f.sospeso).map((f) => f.nome)])].map((x) => ({ k: x, t: x, ico: '💊' }))} />
+          <Testo eti="Un rimedio senza medicine" val={v.rimedio} metti={(x) => metti({ rimedio: x })} ph="per esempio ghiaccio per 10 minuti" /></> }] : []),
     { k: 'detto', nome: visita ? 'Cosa ha detto' : esito ? 'Cosa dice il referto' : 'Cosa è successo', tit: visita ? 'Cosa ha detto il medico?' : esito ? 'Cosa dice il referto?' : 'Cosa è successo?', ico: '💬', val: v.testo.trim().slice(0, 140), corpo: <Testo lungo eti={visita ? 'A parole, come lo ricordi' : esito ? 'Le conclusioni, come sono scritte' : 'Con parole tue'} val={v.testo} metti={(x) => metti({ testo: x })} ph={visita ? 'per esempio: pressione buona, continuare la terapia, esami fra 3 mesi' : ''} /> },
     ...(esito || visita ? [{ k: 'valori', nome: 'Valori', tit: 'Quali valori aggiungi?', ico: '📊', val: [nVal && `${nVal} già scritti`, scritti.length && `${scritti.length} da aggiungere`].filter(Boolean).join(' · '), errore: ambigui.length > 0 && testoAmbigui(ambigui), corpo: <>{nVal > 0 && <p className="pv-nota">Ce ne sono già {nVal}: per correggerne uno, toccalo nella scheda.</p>}<ValoriReferto d={d} righe={righe} setRighe={setRighe} /></> }] : []),
     { k: 'nasce', nome: 'Da dove nasce', tit: 'Da dove nasce?', ico: '🚇', val: nasceT(d, v.origini) || 'è l’inizio', corpo: <NasceDa d={d} nome={v.tit || 'questo passo'} ico={TIPI_EVENTO[v.tipo]?.icona ?? '•'} val={v.origini} metti={(x) => metti({ origini: x })} escludi={e.id} data={v.data} /> },
@@ -84,7 +91,8 @@ export function CambiaEvento({ richiesta, d, personaId, chiudi, salvato, uscita,
   async function salva() {
     const medico_id = v.medico !== prima.medico ? await medicoVero(personaId, v.medico, una) : e.medico_id;
     const nomeM = nomeMedicoDi(d, v.medico);
-    const dopo: Record<string, unknown> = { tit: v.tit.trim(), tipo: v.tipo, data: v.data, data_precisa: v.mese ? 'mese' : 'giorno', ora: v.mese ? '' : v.ora, momento: v.mese || v.ora ? '' : v.momento, data_fine: v.mese || !v.fine || v.fine === v.data ? null : v.fine, medico_id, chi: medico_id === e.medico_id && medico_id ? e.chi : medico_id ? nomeM || e.chi : v.chi.trim(), dove: v.dove.trim(), accompagna: v.accompagna.trim(), testo: v.testo.trim(), aree: v.aree, ...(visita ? { modalita: v.modalita } : e.modalita ? { modalita: '' } : {}) };
+    const testoNuovo = nota ? testoSintomo(v) : v.testo;
+    const dopo: Record<string, unknown> = { tit: v.tit.trim(), tipo: v.tipo, data: v.data, data_precisa: v.mese ? 'mese' : 'giorno', ora: v.mese ? '' : v.ora, momento: v.mese || v.ora ? '' : v.momento, data_fine: v.mese || !v.fine || v.fine === v.data ? null : v.fine, medico_id, chi: medico_id === e.medico_id && medico_id ? e.chi : medico_id ? nomeM || e.chi : v.chi.trim(), dove: v.dove.trim(), accompagna: v.accompagna.trim(), testo: testoNuovo.trim(), aree: v.aree, ...(visita ? { modalita: v.modalita } : e.modalita ? { modalita: '' } : {}) };
     const ora = e as unknown as Record<string, unknown>;
     const m: Record<string, unknown> = Object.fromEntries(Object.entries(dopo).filter(([k, x]) => diverso(x, ora[k]) && !(k === 'modalita' && !ora[k] && x === 'presenza')));
     if (diverso(v.origini, prima.origini)) { m.origine_id = v.origini[0] ?? null; m.anche_da = v.origini.slice(1); }
@@ -308,4 +316,16 @@ export function PrimaDopo({ richiesta, d, personaId, chiudi, salvato, uscita }: 
     await salvato();
   }
   return <APassi ico={primaDi ? '⬅️' : '➡️'} tit={`${primaDi ? 'Prima di' : 'Dopo'} «${s.tit}»`} passi={passi} cambia={false} frase={unisci(tit.trim(), passi[1]!.val)} sporco={Boolean(tipo)} salva={salva} chiudi={chiudi} uscita={uscita} />;
+}
+
+/* 18/12/2026: il sintomo scritto col percorso guidato tiene durata, medicine usate e rimedio in righe fisse del testo
+   («Durata: …», «Usato: …», «Rimedio: …», come in Guidato.tsx): per modificarlo si rileggono come domande e si riscrivono uguali. */
+const DURATE = ['Meno di un’ora', 'Qualche ora', 'Tutto il giorno', 'Più giorni', 'È ancora in corso'];
+function sintomoDaTesto(sint: string, tutto: string) {
+  const righe = sint.split('\n'), prendi = (p: string) => { const i = righe.findIndex((x) => x.startsWith(p)); if (i < 0) return ''; const x = righe[i]!.slice(p.length).trim().replace(/\.$/, ''); righe.splice(i, 1); return x; };
+  const durata = prendi('Durata:'), usato = prendi('Usato:'), rimedio = prendi('Rimedio:');
+  return { testo: sint ? righe.join('\n') : tutto, durata: DURATE.find((x) => x.toLowerCase() === durata.toLowerCase()) ?? durata, usatoL: usato ? usato.split(/,\s*/).filter(Boolean) : [], rimedio };
+}
+function testoSintomo(v: { testo: string; durata: string; usatoL: string[]; rimedio: string }) {
+  return [v.durata ? `Durata: ${v.durata.toLowerCase()}.` : '', v.usatoL.length ? `Usato: ${v.usatoL.join(', ')}.` : '', v.rimedio.trim() ? `Rimedio: ${v.rimedio.trim().replace(/\.$/, '')}.` : '', v.testo.trim()].filter(Boolean).join('\n');
 }
