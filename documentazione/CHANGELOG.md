@@ -1,6 +1,8 @@
 # Cambiamenti
 
 ## (prossima versione)
+- QD-T02: chiuse le lacune S1 (intestazioni di sicurezza), S4 (avviso sugli errori) e S5 (controllo delle librerie).
+- QD-L05: nuovo trattamento T10, errori tecnici senza dati personali.
 - QD-L10: ora è la copia della pagina pubblicata www.quadroclinico.it/cookie (19/12/2026), con l'elenco completo della memoria del browser; l'informativa (QD-L02) rimanda a quella pagina.
 - Nell'app, le proposte messe da parte in «Da sistemare» si ricordano nel browser solo come impronta, senza nomi di parametri.
 

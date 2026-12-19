@@ -6,6 +6,8 @@
  */
 import { Hono } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
+import { conIntestazioni } from './intestazioni';
+import { errori, registraErrore } from './errori';
 import type { Salute } from '@quadro/shared';
 import type { Contesto, Env } from './env';
 import { accesso } from './accesso';
@@ -49,6 +51,8 @@ export const app = new Hono<Contesto>();
    Nel log solo il tipo di errore, mai messaggi che potrebbero contenere dati. */
 app.onError((err, c) => {
   console.error('errore non gestito:', err.name, c.req.method, new URL(c.req.url).pathname);
+  const reg = registraErrore(c.env, 'server', err.name, err.message, `${c.req.method} ${new URL(c.req.url).pathname}`).catch(() => undefined);
+  try { c.executionCtx.waitUntil(reg); } catch { /* nelle prove non c'è ExecutionContext: la promessa va avanti da sola */ }
   return c.json({ errore: 'Errore interno: riprova' }, 500);
 });
 
@@ -139,6 +143,7 @@ app.route('/api', bedrock);
 app.route('/api', provaai);
 app.route('/api', letturaai);
 app.route('/api', segue);
+app.route('/api', errori);
 app.route('/api', esporta);
 app.route('/api', chivisto);
 
@@ -146,7 +151,7 @@ app.route('/api', chivisto);
 app.all('/api/*', (c) => c.json({ errore: 'non trovato' }, 404));
 
 /* Tutto il resto è l'app: lo servono gli asset statici (in dev e staging con nome e icona dell'ambiente). */
-app.all('*', async (c) => (await fileDiAmbiente(c)) ?? c.env.ASSETS.fetch(c.req.raw));
+app.all('*', async (c) => conIntestazioni((await fileDiAmbiente(c)) ?? await c.env.ASSETS.fetch(c.req.raw)));
 
 /* Il lavoro programmato (Cron, ogni ora): richieste scadute o da eseguire, cestino (doc 19, blocchi 2 bis e 5). */
 export default {

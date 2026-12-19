@@ -29,6 +29,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Librerie con falle note (QD-T02, S5)
+        # blocca solo ciò che va in produzione; quelle degli strumenti di prova si segnalano senza fermare
+        run: |
+          npm audit --omit=dev --audit-level=high
+          npm audit --audit-level=critical || echo "::warning::Falle note negli strumenti di sviluppo: aggiornarli (non vanno in produzione)"
       - name: Tipi
         run: npm run typecheck
       - name: Test (API + vincoli + andata-ritorno sui dati dimostrativi)

@@ -59,8 +59,8 @@ Fotografia del 19/12/2026, produzione `69b98e8`. Ogni misura indica dove sta; ci
 ## 9. Lacune note e piano
 | # | Lacuna | Rischio | Azione proposta | Entro |
 |---|---|---|---|---|
-| S1 | Mancano intestazioni di sicurezza globali sull'app (HSTS, Content-Security-Policy, frame-ancestors, Referrer-Policy) | medio | aggiungerle nel Worker, con prova automatica | gennaio 2027 |
+| S1 | ~~Mancano intestazioni di sicurezza globali sull'app~~ | — | **fatto il 19/12/2026**: CSP (solo file nostri; Hugging Face solo per scaricare i modelli), HSTS, nosniff, X-Frame-Options, Referrer-Policy, Permissions-Policy, COOP sulle pagine (`apps/api/src/intestazioni.ts`, prova in `test/intestazioni.test.ts`) | — |
 | S2 | Nessun test di penetrazione esterno | medio | uno prima dell'apertura al pubblico pagante | prima del lancio Pro |
 | S3 | Una sola persona con accesso amministrativo (rischio persona chiave) | medio | procedura di emergenza scritta e chiave privata delle copie custodita in due posti | QD-L08 |
-| S4 | Nessun monitoraggio automatico delle anomalie (accessi falliti in massa) | basso | allarme sui conteggi del registro | 2027 |
-| S5 | Dipendenze npm non controllate in automatico | basso | controllo delle vulnerabilità nella pipeline | gennaio 2027 |
+| S4 | Errori: ~~nessun avviso~~ **fatto il 19/12/2026**: errori dell'app e del server contati per giorno senza utenti né dati (tabella `errori`, 30 giorni) e riepilogo quotidiano via email agli amministratori. Resta: allarme sugli accessi falliti in massa | basso | allarme sui conteggi del registro | 2027 |
+| S5 | ~~Dipendenze npm non controllate~~ **fatto il 19/12/2026**: `npm audit` nella pipeline (blocca le falle alte nelle librerie che vanno in produzione) e Dependabot ogni settimana. Restano 3 falle negli strumenti di prova (vitest), che non vanno in produzione: aggiornarli | basso | aggiornare vitest | gennaio 2027 |

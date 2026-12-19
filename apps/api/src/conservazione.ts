@@ -138,7 +138,7 @@ async function daFare(db: D1Database, risorsa: string, giorni: number, ora: numb
  */
 export async function controlliPeriodici(env: Env, ora = Date.now()) {
   const db = env.DB;
-  const esito: { verifica?: string[]; promemoria?: boolean } = {};
+  const esito: { verifica?: string[]; promemoria?: boolean; errori?: number } = {};
   if (await daFare(db, 'registro/verifica', 7, ora)) {
     const v = await verificaRegistro(env, iso(ora - 35 * GIORNO).slice(0, 10));
     esito.verifica = v.non_tornano;
@@ -147,6 +147,20 @@ export async function controlliPeriodici(env: Env, ora = Date.now()) {
       await scriviAgliAmministratori(env, 'Quadro: il registro non torna',
         `La verifica settimanale dei sigilli del registro ha trovato giorni alterati: ${v.non_tornano.join(', ')}.\n\n`
         + 'Una riga è stata cambiata o tolta dopo il sigillo. Segui la procedura delle violazioni (docs/ACCESSI-AMMINISTRATIVI.md, §4): le 72 ore partono da adesso.\n');
+    }
+  }
+  /* 0052: gli errori tecnici di ieri, se ce ne sono, in un'email agli amministratori; si tengono 30 giorni */
+  if (await daFare(db, 'errori/riepilogo', 1, ora)) {
+    const ieri = iso(ora - GIORNO).slice(0, 10);
+    const { erroriDelGiorno } = await import('./errori');
+    const e = await erroriDelGiorno(env, ieri);
+    await db.prepare('DELETE FROM errori WHERE giorno < ?').bind(iso(ora - 30 * GIORNO).slice(0, 10)).run();
+    if (e.length) {
+      esito.errori = e.reduce((n, x) => n + x.volte, 0);
+      await scriviAgliAmministratori(env, `Quadro (${env.AMBIENTE}): ${esito.errori} errori il ${ieri}`,
+        'Errori tecnici del giorno, già ripuliti (niente utenti, niente dati):\n\n'
+        + e.map((x) => `${x.volte}× [${x.origine}] ${x.tipo}: ${x.messaggio} — ${x.dove}`).join('\n')
+        + '\n\nI log completi sono nei Workers Logs di Cloudflare.\n');
     }
   }
   if (await daFare(db, 'promemoria/supporto', 30, ora)) {

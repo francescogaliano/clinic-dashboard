@@ -1553,3 +1553,25 @@ export const CambiaSegue = z.union([
 ]);
 /** Risposta a una proposta. `chiave` = a cosa si riferisce (per «non ora»: il ciclo a cui l'ha vista, si ripropone al prossimo). */
 export const RispostaProposta = z.object({ fenotipo: z.enum(FENOTIPI), risposta: z.enum(RISPOSTE_PROPOSTA), chiave: z.string().max(60) });
+
+/* ---- Errori tecnici (0052, QD-T02 lacuna S4): cosa si è rotto, mai di chi né dati. */
+/** Toglie da un messaggio d'errore tutto ciò che potrebbe essere un dato: testo fra virgolette, email, numeri, codici. */
+export function ripulisciErrore(s: string, max = 200): string {
+  return s
+    .replace(/[«"“'‘][^»"”'’]*[»"”'’]/g, '«…»')
+    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[email]')
+    .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, '[id]')
+    .replace(/\b[A-Z]{6}\d{2}[A-Z]\d{2}[A-Z]\d{3}[A-Z]\b/gi, '[cf]')
+    .replace(/\d{3,}/g, '#')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, max);
+}
+/** Dove: il percorso senza parametri né identificativi (/api/persone/[id]/eventi, #/storia). */
+export function ripulisciDove(s: string): string {
+  const senza = s.split('?')[0]!.replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, '[id]').replace(/\/[A-Za-z0-9_-]{16,}/g, '/[id]');
+  return ripulisciErrore(senza, 80);
+}
+export const SegnalaErrori = z.object({
+  errori: z.array(z.object({ tipo: z.string().max(40), messaggio: z.string().max(400), dove: z.string().max(200) })).min(1).max(10),
+});

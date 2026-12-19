@@ -23,6 +23,7 @@ DPO: non nominato (fase di prova, trattamento non su larga scala; da rivalutare 
 | T6 | Consensi e deleghe | dimostrare il consenso | utenti, persone seguite, rappresentanti | consensi, prove, nomine | obbligo (7.1, 6.1.c) | Cloudflare | come T2 | durata del trattamento + 10 anni | QD-L03 |
 | T7 | Email di servizio | codici, inviti, avvisi | utenti, persone seguite (codice del consenso) | indirizzo email; mai dati sanitari | contratto | Resend | Stati Uniti: DPF + SCC | 30 giorni presso il fornitore | QD-F01 |
 | T8 | Supporto | rispondere alle richieste | chi scrive | messaggi | contratto e art. 12 | Register.it (casella) | UE | 24 mesi dalla chiusura | QD-L06 |
+| T10 | Errori tecnici | accorgersi dei malfunzionamenti | nessun interessato identificabile: tipo d'errore, messaggio ripulito, schermata | — | legittimo interesse (6.1.f) e sicurezza (32) | Cloudflare, Resend (riepilogo agli amministratori) | come T2 | 30 giorni | QD-T02 §9 S4 |
 | T9 | Copie di sicurezza | ripristino | tutti | tutti i dati, cifrati | obbligo (32) | Cloudflare (R2, UE) | conservazione UE | 30 giorni | QD-T03 |
 
 Aggiornare questo registro a ogni nuovo trattamento o fornitore, nello stesso rilascio (CHANGELOG).

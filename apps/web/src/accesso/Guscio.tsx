@@ -4,11 +4,6 @@
  * barra in alto con il marchio e l'aiuto. Stessa identità del sito www.
  */
 import type { ReactNode } from 'react';
-import '@fontsource/fraunces/600.css';
-import '@fontsource/inter/400.css';
-import '@fontsource/inter/500.css';
-import '@fontsource/inter/600.css';
-import '@fontsource/inter/700.css';
 import './accesso.css';
 
 export const SITO = 'https://www.quadroclinico.it';

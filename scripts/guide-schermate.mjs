@@ -17,6 +17,7 @@ const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome'
 const ctx = await browser.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 1.5, colorScheme: 'light', locale: 'it-IT', extraHTTPHeaders: { Origin: BASE } });
 const page = await ctx.newPage();
 page.on('pageerror', (e) => console.log('ERRORE PAGINA', e.message));
+page.on('console', (m) => { if (m.type() === 'error' && /Content Security Policy|Refused/.test(m.text())) console.log('CSP', m.text().slice(0, 200)); });
 const r = page.request;
 const email = 'guide@esempio.it';   // amministratore nel server di prova (AMMINISTRATORI), per la guida sull'AI
 await r.post(`${BASE}/api/auth/codice`, { data: { email } });

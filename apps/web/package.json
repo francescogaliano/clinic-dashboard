@@ -9,10 +9,6 @@
     "dev": "node copia-lettura.mjs && vite"
   },
   "dependencies": {
-    "@fontsource/fraunces": "^5.3.1",
-    "@fontsource/instrument-sans": "5.3.0",
-    "@fontsource/inter": "^5.3.1",
-    "@fontsource/newsreader": "5.3.0",
     "@huggingface/tokenizers": "0.2.0",
     "@quadro/shared": "*",
     "@simplewebauthn/browser": "^13.3.0",
