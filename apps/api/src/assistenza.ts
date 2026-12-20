@@ -15,7 +15,7 @@ import { Hono } from 'hono';
 import { ChiudiAssistenza, CorrezioneAssistenza, DURATE_ASSISTENZA, NuovaAssistenza, eventiDelPercorso, type Assistenza, type ModificaAssistenza } from '@quadro/shared';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
-import { NON_TROVATO, accessoPersona, leggiJson, limiteJson, primoErrore } from './comuni';
+import { NON_TROVATO, accessoPersona, leggiJson, limiteJson, oggiRoma, primoErrore } from './comuni';
 import { scriviAgliAmministratori } from './conservazione';
 import { nuovoId } from './cripto';
 import { inviaEmail } from './email';
@@ -45,9 +45,15 @@ const leggiModifiche = async (db: D1Database, personaId: string): Promise<Modifi
 
 /* ================================================================== chi segue la scheda */
 export const assistenza = new Hono<Contesto>();
-/* 20/12/2026: in produzione si accende solo quando informativa e termini la descrivono (fino ad allora 404, come se non ci fosse) */
-const spenta = (c: { env: Contesto['Bindings'] }) => c.env.AMBIENTE === 'prod' && c.env.ASSISTENZA_ATTIVA !== '1';
-assistenza.use('*', async (c, next) => (spenta(c) && /\/(assistenza|assistenze|assistenza-modifiche)(\/|$)/.test(c.req.path) ? c.json(NON_TROVATO, 404) : next()));
+/* 20/12/2026: in produzione si accende quando valgono informativa e termini che la descrivono (beta-2027-01, dal 2 gennaio 2027);
+   prima risponde 404, come se non ci fosse. ASSISTENZA_ATTIVA = '1' la accende prima, '0' la tiene spenta anche dopo. */
+export const ASSISTENZA_DAL = '2027-01-02';
+const spenta = (c: { env: Contesto['Bindings'] }) => c.env.AMBIENTE === 'prod'
+  && (c.env.ASSISTENZA_ATTIVA === '0' || (c.env.ASSISTENZA_ATTIVA !== '1' && oggiRoma() < ASSISTENZA_DAL));
+assistenza.use('*', async (c, next) => (spenta(c) && /\/(persone\/[^/]+\/assistenza|assistenze|assistenza-modifiche)(\/|$)/.test(c.req.path) ? c.json(NON_TROVATO, 404) : next()));
+assistenza.use('/assistenza/attiva', richiediUtente);
+/** L'app chiede se mostrare «Chiedi aiuto all'assistenza». */
+assistenza.get('/assistenza/attiva', (c) => c.json({ attiva: !spenta(c) }));
 assistenza.use('/persone/:id/assistenza', richiediUtente);
 assistenza.use('/persone/:id/assistenza/*', richiediUtente);
 assistenza.use('/assistenze/*', richiediUtente);

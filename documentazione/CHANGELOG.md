@@ -1,6 +1,7 @@
 # Cambiamenti
 
 ## (prossima versione)
+- Informativa e termini beta-2027-01 (aggiornati il 20/12/2026, validi dal 2/1/2027): assistenza su richiesta. QD-L05 T8 aggiornato.
 - QD-O04 §9: assistenza su richiesta (come si entra, cosa si vede, come si chiude). Informativa e termini da aggiornare prima del rilascio in produzione.
 - Nuovo QD-T07 (prove di sicurezza: metodo, 20 controlli fissi S01–S20, gravità, registro) con il modello fisso in `modelli/MODELLO-prova-di-sicurezza.md` e il primo rapporto QD-T07-PS-2026-01.
 - QD-T02 §8: stress test di sicurezza (incroci fra utenti su ogni rotta, prova dall'esterno su dev/staging) e attrezzi per provare, solo fuori da produzione.

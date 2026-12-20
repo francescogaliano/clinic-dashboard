@@ -124,10 +124,12 @@ describe('assistenza su richiesta', () => {
 
 describe('assistenza in produzione, finché informativa e termini non la descrivono', () => {
   it('spenta: 404 per l’utente, elenco vuoto nel pannello; accesa con ASSISTENZA_ATTIVA', async () => {
-    b.env.AMBIENTE = 'prod';
+    b.env.AMBIENTE = 'prod'; b.env.ASSISTENZA_ATTIVA = '0';
+    expect(await (await anna.get('/api/assistenza/attiva')).json()).toEqual({ attiva: false });
     expect((await apri()).status).toBe(404);
     expect(await (await admin.get('/api/pannello/assistenze')).json()).toEqual([]);
     b.env.ASSISTENZA_ATTIVA = '1';
+    expect(await (await anna.get('/api/assistenza/attiva')).json()).toEqual({ attiva: true });
     expect((await apri()).status).toBe(201);
   });
 });

@@ -108,6 +108,8 @@ L'elenco aggiornato dei fornitori, con il nome e il paese di ciascuno, te lo man
 
 Il titolare non legge i dati sanitari per lavoro ordinario. Può accedervi solo se serve a risolvere un problema che segnali tu, a ripristinare dati persi o a gestire una violazione; ogni accesso di questo tipo viene annotato in un registro degli accessi amministrativi, che puoi chiederci di vedere.
 
+**Assistenza su richiesta.** Se chiedi aiuto dall'app («Chiedi aiuto all'assistenza»), decidi tu cosa può vedere chi ti aiuta: un elemento, un percorso o tutta la scheda. Decidi anche per quanto (24 ore o 7 giorni) e se può solo guardare o anche correggere titoli, date e collegamenti fra i passi. L'accesso lo apre solo chi può modificare la scheda; lo vedono tutti quelli che la seguono, e ognuno di loro lo può chiudere quando vuole; alla scadenza si chiude da solo. Senza un accesso aperto, il titolare non vede la scheda. Ogni lettura e ogni correzione va nel registro della scheda, e ogni correzione si può annullare. Quello che scrivi per spiegare il problema resta con la scheda e si cancella con lei.
+
 ## Dove sono i dati
 
 **Conservati nell'Unione europea.** Il database, i documenti e le copie di sicurezza cifrate stanno su server nell'Unione europea, con un vincolo fissato quando sono stati creati e che non si può togliere.
@@ -203,4 +205,4 @@ Per creare un account devi avere almeno 18 anni e lo dichiari al momento della r
 
 Se cambiamo questa informativa in modo rilevante, te lo diciamo nell'app prima che le modifiche valgano e, quando serve, ti chiediamo di nuovo il consenso. Le versioni precedenti restano disponibili su richiesta.
 
-Versione beta-2027-01 · aggiornata il 17 dicembre 2026 · da accettare dal 2 gennaio 2027. Cosa cambia rispetto alla beta-2026-12b: chi vede i dati si decide scheda per scheda, e non più per tutta la famiglia; chi aveva accesso a una scheda lo mantiene
+Versione beta-2027-01 · aggiornata il 20 dicembre 2026 · da accettare dal 2 gennaio 2027. Cosa cambia rispetto alla beta-2026-12b: c'è l'assistenza su richiesta, aperta da te per una parte della scheda e per un tempo limitato; chi vede i dati si decide scheda per scheda, e non più per tutta la famiglia; chi aveva accesso a una scheda lo mantiene

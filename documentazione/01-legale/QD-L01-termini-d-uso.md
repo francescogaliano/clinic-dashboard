@@ -37,6 +37,7 @@ Usando il servizio accetti questi termini. Il trattamento dei dati personali è 
 - Sei responsabile della sicurezza della tua email e dei dispositivi che usi: chi entra nella tua email può entrare nel tuo account. Ti consigliamo di proteggere l'email con l'autenticazione a due fattori e di non usare Quadro Clinico su dispositivi condivisi senza uscire.
 - Se sospetti un accesso non autorizzato, scrivici subito: chiudiamo le sessioni aperte.
 - Un account è personale. Per far usare l'app a un'altra persona, invitala: non condividere il tuo accesso.
+- Per farti aiutare su una scheda puoi aprire all'assistenza una sua parte, per 24 ore o 7 giorni, solo da guardare o anche da correggere. Puoi chiudere l'accesso quando vuoi. Le correzioni dell'assistenza si fanno solo su quello che hai aperto, restano nel registro della scheda e si possono annullare; i dati della scheda restano sotto la tua responsabilità, come quelli che inserisci tu (§6).
 
 ## 4. Dati di altre persone
 
@@ -86,4 +87,4 @@ Il software, il nome e il marchio Quadro Clinico e l'aspetto dell'app appartengo
 - Prima di andare dal giudice, scrivici: proviamo a risolvere. Puoi anche ricorrere a un organismo di risoluzione alternativa delle controversie (ADR) riconosciuto.
 - Per qualsiasi domanda: <supporto@quadroclinico.it>.
 
-Versione beta-2027-01 · aggiornata il 17 dicembre 2026 · vale dal 2 gennaio 2027. Cosa cambia rispetto alla beta-2026-12: gli accessi si danno scheda per scheda (§4.3, §4.4) e il «responsabile» si chiama «delegato»; chi aveva accesso a una scheda lo mantiene
+Versione beta-2027-01 · aggiornata il 20 dicembre 2026 · vale dal 2 gennaio 2027. Cosa cambia rispetto alla beta-2026-12: l'assistenza su richiesta (§3); gli accessi si danno scheda per scheda (§4.3, §4.4) e il «responsabile» si chiama «delegato»; chi aveva accesso a una scheda lo mantiene

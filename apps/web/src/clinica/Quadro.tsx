@@ -15,7 +15,8 @@ import { tuo, type Io, type PersonaSeguita } from '@quadro/shared';
 import { Avatar, Chi, COSE_CHI } from './Chi';
 import { Gestione } from './Gestione';
 import { Scambia } from './Scambia';
-import { api, messaggio } from '../api';
+import { api, chiama, messaggio } from '../api';
+import { z } from 'zod';
 import { mappaAree, cortoEv, daFissare } from './comuni';
 import { ritornoAperto } from './ritorno';
 import { caricaTutto, type Dati } from './dati';
@@ -75,6 +76,9 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
   /* 0035: in bozza (manca il permesso della persona) non si scrivono dati sanitari: il ＋ è spento e dice perché */
   const inBozza = persona.stato === 'bozza';
   const puoScrivere = spazio.ruolo !== 'lettore' && !inBozza && !persona.sospesa && !persona.emergenze;
+  /* 0055: «Chiedi aiuto all'assistenza» c'è solo dove l'assistenza è accesa (in produzione dal 2/1/2027, con i testi che la descrivono) */
+  const [assistenzaAttiva, setAssistenzaAttiva] = useState(false);
+  useEffect(() => { chiama(z.object({ attiva: z.boolean() }), '/api/assistenza/attiva').then((r) => setAssistenzaAttiva(r.attiva), () => setAssistenzaAttiva(false)); }, []);
   const [permesso, setPermesso] = useState(false);
   /* il ＋ si toglie di mezzo scorrendo in giù (copriva i pulsanti a destra) e torna appena si risale */
   const [fabVia, setFabVia] = useState(false);
@@ -294,7 +298,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
             scheda={() => { setScambia(false); apri({ cosa: 'scheda', id: null }); }} emergenza={() => { setScambia(false); apri({ cosa: 'emergenza', id: null }); }} esci={esci}
             cosaSegui={() => { setScambia(false); apri({ cosa: 'cosa-segui', id: null }); }} guide={() => { setScambia(false); apri({ cosa: 'guide', id: null }); }}
             segnala={() => { setScambia(false); apri({ cosa: `segnala:${location.hash.split('/').slice(0, 2).join('/')}`, id: null }); }}
-            assistenza={puoScrivere && demoDisponibile() ? () => { setScambia(false); apri({ cosa: 'assistenza', id: null }); } : undefined} />}
+            assistenza={puoScrivere && assistenzaAttiva ? () => { setScambia(false); apri({ cosa: 'assistenza', id: null }); } : undefined} />}
         </div>
         {!persona.sospesa && !persona.emergenze && <><div className="hrow hrow2">
           <span className="cerca"><input value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder="🔍 Cerca: colesterolo, visita, farmaci…" aria-label="Cerca" /></span>
