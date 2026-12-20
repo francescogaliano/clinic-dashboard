@@ -51,10 +51,15 @@ export async function decideLei(db: D1Database, spazioId: string, utenteId: stri
 export const titolareDelloSpazio = async (db: D1Database, spazioId: string) =>
   (await db.prepare('SELECT di_utente FROM persone WHERE spazio_id = ? AND di_utente IS NOT NULL LIMIT 1').bind(spazioId).first<{ di_utente: string }>())?.di_utente ?? null;
 
-export type FarEntrare = 'si' | 'no' | 'titolare' | 'permesso';
+export type FarEntrare = 'si' | 'no' | 'titolare' | 'permesso' | 'rappresentante';
+
+/** È uno dei rappresentanti legali, ancora in carica, di questa persona (0058)? */
+export const eRappresentante = async (db: D1Database, personaId: string, utenteId: string) =>
+  Boolean(await db.prepare('SELECT 1 FROM rappresentanti WHERE persona_id = ? AND utente_id = ? AND tolto IS NULL').bind(personaId, utenteId).first());
 /**
  * Può far entrare qualcuno in questa scheda? Sempre chi ne è il titolare. Un delegato sì, finché il titolare lo lascia libero e
  * il permesso della persona lo dice (il testo con la delega). In bozza sì: si indicano le persone PRIMA di chiedere il permesso.
+ * Se per la persona decide un rappresentante legale, decide lui (0058): un delegato che non lo è risponde «rappresentante».
  */
 export async function farEntrare(db: D1Database, personaId: string, utenteId: string, conDelega: readonly string[]): Promise<FarEntrare> {
   const p = await db.prepare(`SELECT p.di_utente, p.delega_libera, p.stato, p.base_giuridica, m.ruolo, s.prova FROM persone p JOIN spazi s ON s.id = p.spazio_id
@@ -63,7 +68,8 @@ export async function farEntrare(db: D1Database, personaId: string, utenteId: st
   if (!p || p.prova || !puo(p.ruolo, 'gestire')) return 'no';
   if (p.di_utente === utenteId) return 'si';
   if (!p.delega_libera) return 'titolare';
-  if (p.stato === 'bozza' || p.base_giuridica === 'rappresentante_legale') return 'si';
+  if (p.base_giuridica === 'rappresentante_legale') return (await eRappresentante(db, personaId, utenteId)) ? 'si' : 'rappresentante';
+  if (p.stato === 'bozza') return 'si';
   const k = await db.prepare(`SELECT 1 FROM consensi WHERE persona_id = ? AND prova <> '' AND revocato IS NULL AND versione_documento IN (${conDelega.map(() => '?').join(', ')}) LIMIT 1`)
     .bind(personaId, ...conDelega).first();
   return k ? 'si' : 'permesso';

@@ -209,6 +209,8 @@ export const NuovaPersona = z
     /** 0049: in quale famiglia (etichetta) sta la scheda; nasce comunque visibile solo a chi la crea */
     famiglia_id: z.string().max(64).optional(),
     famiglia: z.string().trim().max(80).default(''),
+    /** 0058: chi la crea come rappresentante legale, di che tipo è (un genitore lo si capisce anche dagli estremi) */
+    rappresentante: z.enum(['genitore', 'tutore', 'amministratore_sostegno']).optional(),
   })
   .refine((p) => p.base_giuridica !== 'rappresentante_legale' || p.estremi.length >= 5, {
     message: 'Per un rappresentante legale servono gli estremi della nomina',
@@ -1452,7 +1454,10 @@ export const SchedaInFamiglia = PersonaInFamiglia.extend({
   rappresentata: z.boolean(),
   di_utente: z.string().nullable(), delega_libera: z.boolean(),
   /** puoi far entrare qualcuno? «permesso»: serve il permesso con il testo nuovo; «titolare»: lo decide la persona */
-  far_entrare: z.enum(['si', 'no', 'titolare', 'permesso']),
+  far_entrare: z.enum(['si', 'no', 'titolare', 'permesso', 'rappresentante']),
+  /** 0058: chi la rappresenta per legge (vuoto se decide da sé); l'email solo ai delegati */
+  rappresentanti: z.array(z.object({ id: z.string(), nome: z.string(), email: z.string(), tipo: z.enum(['genitore', 'tutore', 'amministratore_sostegno', '']),
+    tu: z.boolean(), account: z.boolean(), dal: z.string() })),
   /** il giorno dell'ultimo permesso con una prova, ancora valido; null se manca (o se vedi solo le emergenze) */
   permesso_dal: z.string().nullable(),
   accessi: z.array(z.object({ utente_id: z.string(), nome: z.string(), email: z.string(), livello: Livello, aggiunto: z.string(), titolare_dal: z.string().nullable(),

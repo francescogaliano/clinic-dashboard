@@ -29,7 +29,7 @@ export const TABELLE_PERSONA = ['consensi', 'registro_accessi', 'chiamate_ai', '
   'alias_analiti', 'pannelli', 'eventi', 'eventi_aree', 'misure', 'scadenze', 'scadenze_aree', 'farmaci', 'farmaci_aree', 'monitoraggi', 'analiti_aree',
   'problemi', 'presidi', 'allegati', 'passaggi', 'fusioni', 'provenienze', 'preparativi', 'parentele', 'nomi_percorso', 'richieste_valori', 'collegamenti',
   'percorsi_conclusi', 'unioni_percorso', 'esiti_evento', 'problemi_eventi', 'problemi_scartati', 'percorsi_continui', 'percorsi_riaperti',
-  'problemi_volte', 'richieste_gestione', 'cestino', 'eventi_medici', 'domande', 'salvataggi', 'cartellina', 'segue', 'segue_proposte', 'assistenze', 'assistenza_modifiche', 'sintomo_medicine', 'decorso', 'ripristini'];
+  'problemi_volte', 'richieste_gestione', 'cestino', 'eventi_medici', 'domande', 'salvataggi', 'cartellina', 'segue', 'segue_proposte', 'assistenze', 'assistenza_modifiche', 'sintomo_medicine', 'decorso', 'ripristini', 'rappresentanti'];
 /** Tabelle senza persona_id che appartengono a una riga della persona: [colonna, tabella madre]. */
 export const FIGLIE: Record<string, [string, string]> = {
   farmaci_fasi: ['farmaco_id', 'farmaci'], dosi_prese: ['farmaco_id', 'farmaci'],

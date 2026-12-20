@@ -48,6 +48,7 @@ export function ModuloPersona({ dopo, etichetta: testoCta, gruppi = [], gruppo: 
   const [senzaCf, setSenzaCf] = useState(false);
   const [nato, setNato] = useState('');
   const [estremi, setEstremi] = useState('');
+  const [tipoRapp, setTipoRapp] = useState<'tutore' | 'amministratore_sostegno' | ''>('');
   const [errore, setErrore] = useState<string>();
   const [invio, setInvio] = useState(false);
 
@@ -65,7 +66,7 @@ export function ModuloPersona({ dopo, etichetta: testoCta, gruppi = [], gruppo: 
   const maggiorenne = per === 'figlio' && nascita !== '' && anni(nascita) >= 18;
   const base: BaseGiuridica = rel === 'io' ? 'se_stesso' : minore || rappresento ? 'rappresentante_legale' : 'consenso_interessato';
   const famigliaNuova = cognome.trim() ? `Famiglia ${cognome.trim()}` : '';
-  const pronto = per !== '' && !maggiorenne && rel !== '' && !relNonTorna && nome.trim() && (senzaCf ? cognome.trim() && nato : letto) && (base !== 'rappresentante_legale' || minore || estremi.trim().length >= 5);
+  const pronto = per !== '' && !maggiorenne && rel !== '' && !relNonTorna && nome.trim() && (senzaCf ? cognome.trim() && nato : letto) && (base !== 'rappresentante_legale' || minore || (estremi.trim().length >= 5 && tipoRapp !== ''));
   const chi = nome.trim() || 'questa persona';
 
   async function salva(ev: FormEvent<HTMLFormElement>) {
@@ -80,6 +81,7 @@ export function ModuloPersona({ dopo, etichetta: testoCta, gruppi = [], gruppo: 
           estremi: minore ? ESTREMI_GENITORE : base === 'rappresentante_legale' ? estremi.trim() : '',
           ...(senzaCf ? { senza_cf: true, nato } : { codice_fiscale: letto!.cf }),
           relazione: rel === 'altro' ? '' : rel,
+          ...(minore ? { rappresentante: 'genitore' } : base === 'rappresentante_legale' && tipoRapp ? { rappresentante: tipoRapp } : {}),
           ...(gruppo !== 'nuovo' && gruppi.some((g) => g.id === gruppo) ? { famiglia_id: gruppo } : { famiglia: famigliaNuova }),
         }));
       await dopo(p as Persona);
@@ -141,7 +143,12 @@ export function ModuloPersona({ dopo, etichetta: testoCta, gruppi = [], gruppo: 
 
         <p className="acc-nota">Il codice fiscale serve a riconoscerla ed evitare doppioni. Se è già seguita da qualcun altro su Quadro, gli faremo sapere che vuoi dare una mano, con il tuo nome e la tua email: deciderà lui se farti entrare. Tu non vedrai niente finché non ti invita.</p>
 
-        {rappresento && <div style={{ marginTop: 18 }}>
+        {rappresento && !minore && <div style={{ marginTop: 18 }}>
+          <span className="acc-lab" id="np-tipo">La tua nomina</span>
+          <div className="acc-box" style={{ marginTop: 0, marginBottom: 12, padding: '2px 14px' }} role="radiogroup" aria-labelledby="np-tipo">
+            <label className="acc-radio"><input type="radio" name="np-tipo" checked={tipoRapp === 'tutore'} onChange={() => setTipoRapp('tutore')} /><span>Tutore</span></label>
+            <label className="acc-radio"><input type="radio" name="np-tipo" checked={tipoRapp === 'amministratore_sostegno'} onChange={() => setTipoRapp('amministratore_sostegno')} /><span>Amministratore di sostegno</span></label>
+          </div>
           <label className="acc-lab" htmlFor="np-estremi">Estremi della nomina</label>
           <input id="np-estremi" className="acc-campo" value={estremi} onChange={(e) => setEstremi(e.target.value)} minLength={5} maxLength={500} required
             placeholder="es. decreto del giudice tutelare, tribunale, numero e data" />

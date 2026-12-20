@@ -106,6 +106,11 @@ const trova = (c: Cose, id: string) => schedeDi(c.famiglie).find((x) => x.id ===
 /** Le mie famiglie in cui compare la scheda. */
 const sueFamiglie = (c: Cose, x: SchedaInFamiglia) => c.famiglie.filter((f) => f.id && x.famiglie.includes(f.id));
 
+export const TIPO_RAPP: Record<SchedaInFamiglia['rappresentanti'][number]['tipo'], string> = {
+  genitore: 'genitore', tutore: 'tutore', amministratore_sostegno: 'amministratore di sostegno', '': 'rappresentante legale' };
+/** «Luca» o «Luca e Anna»: chi la rappresenta per legge, per nome. */
+const nomiRapp = (x: SchedaInFamiglia) => { const n = x.rappresentanti.map((r) => (r.tu ? 'tu' : r.nome)); return n.length > 1 ? `${n.slice(0, -1).join(', ')} e ${n.at(-1)}` : n[0] ?? ''; };
+
 /** In una frase, di chi sono i dati e chi decide chi entra (mockup CP2, 20/12/2026). Dice solo quello che l'app sa davvero. */
 export function perche(x: SchedaInFamiglia): string {
   const lei = x.sesso === 'F', lui = lei ? 'lei' : 'lui', lo = lei ? 'la' : 'lo';
@@ -113,9 +118,16 @@ export function perche(x: SchedaInFamiglia): string {
   if (x.di_utente) return x.delega_libera
     ? `I dati sono di ${x.nome}, che ha il suo account: ha lasciato ai delegati far entrare altre persone, e può togliere chiunque.`
     : `I dati sono di ${x.nome}, che ha il suo account e decide ${lui} chi entra: i delegati possono solo proporre.`;
-  if (!x.permesso_dal) return `I dati sono di ${x.nome}, ma manca ancora ${x.rappresentata ? `il permesso con una prova di chi ${lo} rappresenta per legge` : 'il suo permesso con una prova'}: finché non arriva, la scheda resta in bozza.`;
+  if (!x.permesso_dal) return `I dati sono di ${x.nome}, ma manca ancora ${x.rappresentata ? (x.rappresentanti.some((r) => r.tu) ? `il tuo permesso con una prova, come chi ${lo} rappresenta per legge` : `il permesso con una prova di chi ${lo} rappresenta per legge`) : 'il suo permesso con una prova'}: finché non arriva, la scheda resta in bozza.`;
   const dal = corto(giornoDi(x.permesso_dal));
-  if (x.rappresentata) return `I dati sono di ${x.nome}, ma per ${lui} decide chi ${lo} rappresenta per legge (genitore, tutore o amministratore di sostegno), che ha dato il permesso il ${dal}.`;
+  if (x.rappresentata) {
+    const R = x.rappresentanti, uno = R.length === 1 ? R[0]! : null;
+    if (!R.length) return `I dati sono di ${x.nome}, ma per ${lui} decide chi ${lo} rappresenta per legge, che ha dato il permesso il ${dal}.`;
+    if (uno?.tu) return `I dati sono di ${x.nome}, ma per ${lui} decidi tu, che ${lo} rappresenti per legge (${TIPO_RAPP[uno.tipo]}). Il permesso è del ${dal}: chi entra lo decidi tu.`;
+    if (uno) return `I dati sono di ${x.nome}, ma per ${lui} decide ${uno.nome}, che ${lo} rappresenta per legge (${TIPO_RAPP[uno.tipo]}). Il permesso è del ${dal}: chi entra lo decide ${uno.nome}.`;
+    const voi = R.some((r) => r.tu);
+    return `I dati sono di ${x.nome}, ma per ${lui} ${voi ? 'decidete' : 'decidono'} ${nomiRapp(x)}, che ${lo} ${voi ? 'rappresentate' : 'rappresentano'} per legge. Il permesso è del ${dal}: chi entra lo decide uno di loro.`;
+  }
   if (x.far_entrare === 'permesso') return `I dati sono di ${x.nome}, che ha dato il permesso il ${dal}. Quel permesso non parla di far entrare altre persone.`;
   if (x.far_entrare === 'si') return `I dati sono di ${x.nome}, che ha dato il permesso il ${dal} e ha lasciato ai delegati far entrare altre persone.`;
   return `I dati sono di ${x.nome}, che ha dato il permesso il ${dal}.`;
@@ -151,7 +163,7 @@ export function ChiVede({ c, id, sotto, apriScheda }: { c: Cose; id: string; sot
   const fuori = sue.map((f) => ({ f, chi: f.membri.filter((m) => !visti.has(m.utente_id) && Boolean(visti.add(m.utente_id))) })).filter((g) => g.chi.length);
   const diFamiglia = new Set(sue.flatMap((f) => f.membri.map((m) => m.utente_id)));
   const suo = x.accessi.find((a) => a.utente_id === x.di_utente);
-  const dilui = x.mia ? 'È la tua: decidi tu su tutti' : suo ? 'ha il suo account: decide su tutti' : x.rappresentata ? 'decide chi la rappresenta per legge' : 'non ha un account: decidono i suoi delegati';
+  const dilui = x.mia ? 'È la tua: decidi tu su tutti' : suo ? 'ha il suo account: decide su tutti' : x.rappresentata ? `decide chi ${x.sesso === 'F' ? 'la' : 'lo'} rappresenta per legge` : 'non ha un account: decidono i suoi delegati';
   const frase = (a: Accesso) => {
     const l = a.livello, mio = a.utente_id === c.io.id;
     const ruolo = l === 'titolare' ? (mio ? 'delegato: dai e togli gli accessi' : `${F(a.parentela) ? 'delegata' : 'delegato'}: dà e toglie gli accessi`) : mio ? { caregiver: 'aiuti: vedi e scrivi', lettore: 'guardi soltanto', emergenze: 'solo le emergenze' }[l] : LIVELLO[l].nome.toLowerCase();
@@ -173,6 +185,9 @@ export function ChiVede({ c, id, sotto, apriScheda }: { c: Cose; id: string; sot
         <button type="button" className="pv-avanti" onClick={() => c.cambia(`permesso:${x.id}`)}>Vai al permesso</button></div>}
       <Sezione eti="La scheda è di"><Voce ico={x.nome[0]!.toUpperCase()} bg="#B4573A" t={x.mia ? `${x.nome} (tu)` : x.nome} s={dilui}
         {...(resp && !x.di_utente && !x.rappresentata ? { az: x.sesso === 'F' ? 'invitala' : 'invitalo', apri: () => c.cambia(`invita:${sue[0]?.id ?? ''}:${x.id}:lei`) } : {})} /></Sezione>
+      {x.rappresentanti.length > 0 && <Sezione eti={`Chi decide per ${x.nome}`}>{x.rappresentanti.map((r) => <Voce key={r.id} ico="⚖️" t={r.tu ? `${r.nome} (tu)` : r.nome}
+        s={[TIPO_RAPP[r.tipo], `dal ${corto(giornoDi(r.dal))}`, r.account ? '' : 'non usa Quadro'].filter(Boolean).join(' · ')} />)}</Sezione>}
+      {resp && x.far_entrare === 'rappresentante' && <p className="pv-nota">Per far entrare altre persone serve il sì di {nomiRapp(x) || 'chi rappresenta per legge ' + x.nome}: tu scrivi nella scheda, ma chi entra lo decide chi {x.sesso === 'F' ? 'la' : 'lo'} rappresenta per legge.</p>}
       {seguono.length > 0 && <Sezione eti={x.mia ? 'La vedono anche' : 'La seguono'}>{seguono.map((a) => <Voce key={a.utente_id} {...av(a)} t={a.utente_id === c.io.id ? 'Tu' : nomeDiChi(a)} s={frase(a)}
         {...(resp || a.utente_id === c.io.id ? { az: 'cambia', apri: () => c.cambia(`${qua}:${a.utente_id}`) } : {})} />)}</Sezione>}
       {x.mia && !seguono.length && <p className="pv-nota">🔒 La vedi solo tu. Essere in famiglia non la apre a nessuno.</p>}

@@ -136,6 +136,21 @@ describe('il delegato dà e toglie accessi', () => {
     expect(VERSIONI_CON_DELEGA).toContain(INFORMATIVA_ASSISTITO.versione);
   });
 
+  it('con un rappresentante legale decide lui chi entra: un altro delegato no (0058)', async () => {
+    const { luca, anna, marta, f } = await casa();
+    const t = await crea(luca, { nome: 'Tommaso', cognome: 'Bianchi', senza_cf: true, nato: '1990-01-01', famiglia_id: f, base_giuridica: 'rappresentante_legale',
+      versione_documento: VERSIONI_DOCUMENTI.rappresentanza, estremi: 'Tribunale di Milano, decreto 1234/2025', rappresentante: 'amministratore_sostegno' });
+    expect((await da(luca, t, anna, 'titolare')).status).toBe(201);
+    const r = await da(anna, t, marta, 'lettore');
+    expect([r.status, ((await r.json()) as { serve_rappresentante: boolean }).serve_rappresentante]).toEqual([409, true]);
+    expect((await schede(anna)).find((x) => x.id === t.id)!.far_entrare).toBe('rappresentante');
+    expect((await da(luca, t, marta, 'lettore')).status).toBe(201);
+    const rap = (u: U) => schede(u).then((x) => x.find((y) => y.id === t.id)!.rappresentanti.map((r) => [r.nome, r.tipo, r.tu, r.email]));
+    expect(await rap(luca)).toEqual([['Luca', 'amministratore_sostegno', true, 'luca@esempio.it']]);
+    expect(await rap(anna)).toEqual([['Luca', 'amministratore_sostegno', false, 'luca@esempio.it']]);
+    expect(await rap(marta)).toEqual([['Luca', 'amministratore_sostegno', false, '']]);
+  });
+
   it('«chi la vede» sa il giorno del permesso con una prova, e chi vede solo le emergenze no', async () => {
     const { luca, giulio, anna } = await casa();
     await da(luca, giulio, anna, 'emergenze');

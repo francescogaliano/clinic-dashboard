@@ -110,7 +110,8 @@ export async function motivoAccountNonValido(db: D1Database, utenteId: string, o
 
 /* consenso, persona e aree di partenza: sempre insieme, in una transazione */
 function istruzioniPersona(db: D1Database, utenteId: string, spazioId: string, personaId: string, diUtente: string | null,
-  p: { nome: string; cognome: string; nato: string | null; base_giuridica: string; versione_documento: string; estremi: string; codice_fiscale?: string; sesso?: Sesso; relazione?: string },
+  p: { nome: string; cognome: string; nato: string | null; base_giuridica: string; versione_documento: string; estremi: string; codice_fiscale?: string; sesso?: Sesso; relazione?: string;
+    rappresentante?: 'genitore' | 'tutore' | 'amministratore_sostegno' | undefined },
   tipo: 'rappresentanza' | 'dati_salute', ora: string): D1PreparedStatement[] {
   const consensoId = nuovoId('cons');
   return [
@@ -123,6 +124,10 @@ function istruzioniPersona(db: D1Database, utenteId: string, spazioId: string, p
       `INSERT INTO persone (id, spazio_id, base_giuridica, consenso_id, nome, cognome, nato, codice_fiscale, sesso, creato, modificato, stato, di_utente)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'bozza', ?)`,
     ).bind(personaId, spazioId, p.base_giuridica, consensoId, p.nome, p.cognome, p.nato, p.codice_fiscale ?? '', p.sesso ?? '', ora, ora, diUtente),
+    /* 0058: chi la crea dichiarandosi rappresentante legale è il primo dei suoi rappresentanti */
+    ...(p.base_giuridica === 'rappresentante_legale' ? [db.prepare(`INSERT INTO rappresentanti (id, persona_id, utente_id, nome, email, tipo, estremi, dal, aggiunto_da)
+      SELECT ?, ?, id, CASE WHEN trim(nome) <> '' THEN nome ELSE email END, '', ?, ?, ?, id FROM utenti WHERE id = ?`)
+      .bind(nuovoId('rap'), personaId, p.rappresentante ?? (p.estremi.startsWith('Genitore di un minore') ? 'genitore' : ''), p.estremi, ora, utenteId)] : []),
     ...(p.relazione ? [db.prepare('INSERT INTO parentele (persona_id, utente_id, relazione, inversa) VALUES (?, ?, ?, ?)')
       .bind(personaId, utenteId, p.relazione, p.relazione === 'io' ? 'io' : '')] : []),
     ...AREE_BASE.map((a, i) =>

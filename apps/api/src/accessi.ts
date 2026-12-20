@@ -131,7 +131,7 @@ accessi.get('/famiglie', async (c) => {
   const ora = iso();
   const MIE = 'SELECT spazio_id FROM membri WHERE utente_id = ?1';
   const PIENE = `${MIE} AND solo_emergenze = 0`;
-  const [fam, famM, eti, pers, mem, par, inv, invS, ric] = await db.batch([
+  const [fam, famM, eti, pers, mem, par, inv, invS, ric, rapR] = await db.batch([
     db.prepare('SELECT f.id, f.nome FROM famiglie f JOIN famiglie_membri m ON m.famiglia_id = f.id AND m.utente_id = ?1 ORDER BY f.creato').bind(io.id),
     db.prepare(`SELECT m.famiglia_id, u.id AS utente_id, u.nome, u.email FROM famiglie_membri m JOIN utenti u ON u.id = m.utente_id
       WHERE m.famiglia_id IN (SELECT famiglia_id FROM famiglie_membri WHERE utente_id = ?1) ORDER BY m.aggiunto`).bind(io.id),
@@ -155,8 +155,13 @@ accessi.get('/famiglie', async (c) => {
       FROM richieste_accesso r JOIN persone p ON p.id = r.persona_id JOIN utenti u ON u.id = r.utente_id LEFT JOIN utenti d ON d.id = r.proposta_da
       WHERE r.ignorata IS NULL AND u.stato = 'attivo' AND p.spazio_id IN (${PIENE} AND ruolo = 'titolare') AND (p.delega_libera = 1 OR p.di_utente = ?1)
       AND NOT EXISTS (SELECT 1 FROM membri m2 WHERE m2.spazio_id = p.spazio_id AND m2.utente_id = r.utente_id) ORDER BY r.creato DESC`).bind(io.id),
+    /* 0058: chi rappresenta per legge le schede che vedo per intero */
+    db.prepare(`SELECT r.id, r.persona_id, r.utente_id, COALESCE(NULLIF(trim(u.nome), ''), r.nome) AS nome, COALESCE(u.email, r.email) AS email, r.tipo, r.dal
+      FROM rappresentanti r JOIN persone p ON p.id = r.persona_id LEFT JOIN utenti u ON u.id = r.utente_id
+      WHERE r.tolto IS NULL AND p.spazio_id IN (${PIENE}) ORDER BY r.dal`).bind(io.id),
   ]);
-  type Riga = Omit<SchedaInFamiglia, 'famiglie' | 'accessi' | 'inviti' | 'richieste' | 'mio' | 'mia' | 'decido' | 'rappresentata' | 'delega_libera' | 'far_entrare' | 'sospesa'> &
+  const rap = rapR!.results as { id: string; persona_id: string; utente_id: string | null; nome: string; email: string; tipo: SchedaInFamiglia['rappresentanti'][number]['tipo']; dal: string }[];
+  type Riga = Omit<SchedaInFamiglia, 'famiglie' | 'accessi' | 'inviti' | 'richieste' | 'rappresentanti' | 'mio' | 'mia' | 'decido' | 'rappresentata' | 'delega_libera' | 'far_entrare' | 'sospesa'> &
     { prova: number; rappresentata: number | null; delega_libera: number; ruolo: string; solo_emergenze: number; sosp_dal: string | null; sosp_motivo: Sospesa['motivo'] | null };
   type M = { spazio_id: string; utente_id: string; nome: string; email: string; ruolo: string; solo_emergenze: number; aggiunto: string; titolare_dal: string | null; fatto_entrare_da: string };
   type IS = { invito_id: string; persona_id: string; spazio_id: string; ruolo: string; solo_emergenze: number; e_lei: number; email: string; creato: string; scade: string; creato_da: string };
@@ -177,6 +182,7 @@ accessi.get('/famiglie', async (c) => {
       codice_fiscale: !pieno || mio === 'lettore' || !x.codice_fiscale ? '' : `${x.codice_fiscale.slice(0, 3)}•••••••••${x.codice_fiscale.slice(-4)}`,
       // il giorno del permesso con una prova: serve a dire perché si può far entrare qualcuno (chi vede solo le emergenze non lo sa)
       permesso_dal: pieno ? x.permesso_dal : null,
+      rappresentanti: pieno ? rap.filter((r) => r.persona_id === x.id).map((r) => ({ id: r.id, nome: r.nome, email: resp ? r.email : '', tipo: r.tipo, tu: r.utente_id === io.id, account: Boolean(r.utente_id), dal: r.dal })) : [],
       far_entrare: resp ? await farEntrare(db, x.id, io.id, VERSIONI_CON_DELEGA) : 'no',
       accessi: pieno ? (mem!.results as M[]).filter((m) => m.spazio_id === x.spazio_id).map((m) => ({
         utente_id: m.utente_id, ...conEmail(m, resp || note.has(m.utente_id)), livello: livelloDi(m), aggiunto: m.aggiunto, titolare_dal: m.titolare_dal, fatto_entrare_da: m.fatto_entrare_da,
@@ -286,7 +292,8 @@ async function gestisco(c: Context<Contesto>, basta = false): Promise<{ s: Sched
   return { s, mio };
 }
 
-const noFarEntrare = (c: Context<Contesto>, f: FarEntrare) => c.json(f === 'permesso' ? SERVE_PERMESSO : f === 'titolare' ? DECIDE_LEI : { errore: 'Gli accessi li dà un delegato della scheda' }, f === 'no' ? 403 : 409);
+const DECIDE_RAPPRESENTANTE = { errore: 'Per questa scheda chi entra lo decide chi la rappresenta per legge: chiedilo a lui', serve_rappresentante: true };
+const noFarEntrare = (c: Context<Contesto>, f: FarEntrare) => c.json(f === 'permesso' ? SERVE_PERMESSO : f === 'titolare' ? DECIDE_LEI : f === 'rappresentante' ? DECIDE_RAPPRESENTANTE : { errore: 'Gli accessi li dà un delegato della scheda' }, f === 'no' ? 403 : 409);
 
 /** Declassare o togliere un altro delegato, fra delegati: conferma chi sei, poi una richiesta (un altro conferma, 7 giorni). */
 async function chiediRuolo(c: Context<Contesto>, s: Scheda, altro: string, ruolo: 'caregiver' | 'lettore' | 'fuori', prova: unknown) {
