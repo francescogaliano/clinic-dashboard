@@ -106,6 +106,21 @@ const trova = (c: Cose, id: string) => schedeDi(c.famiglie).find((x) => x.id ===
 /** Le mie famiglie in cui compare la scheda. */
 const sueFamiglie = (c: Cose, x: SchedaInFamiglia) => c.famiglie.filter((f) => f.id && x.famiglie.includes(f.id));
 
+/** In una frase, di chi sono i dati e chi decide chi entra (mockup CP2, 20/12/2026). Dice solo quello che l'app sa davvero. */
+export function perche(x: SchedaInFamiglia): string {
+  const lei = x.sesso === 'F', lui = lei ? 'lei' : 'lui', lo = lei ? 'la' : 'lo';
+  if (x.mia) return 'I dati sono tuoi: decidi tu chi li vede e cosa può fare, e puoi togliere chiunque.';
+  if (x.di_utente) return x.delega_libera
+    ? `I dati sono di ${x.nome}, che ha il suo account: ha lasciato ai delegati far entrare altre persone, e può togliere chiunque.`
+    : `I dati sono di ${x.nome}, che ha il suo account e decide ${lui} chi entra: i delegati possono solo proporre.`;
+  if (!x.permesso_dal) return `I dati sono di ${x.nome}, ma manca ancora ${x.rappresentata ? `il permesso con una prova di chi ${lo} rappresenta per legge` : 'il suo permesso con una prova'}: finché non arriva, la scheda resta in bozza.`;
+  const dal = corto(giornoDi(x.permesso_dal));
+  if (x.rappresentata) return `I dati sono di ${x.nome}, ma per ${lui} decide chi ${lo} rappresenta per legge (genitore, tutore o amministratore di sostegno), che ha dato il permesso il ${dal}.`;
+  if (x.far_entrare === 'permesso') return `I dati sono di ${x.nome}, che ha dato il permesso il ${dal}. Quel permesso non parla di far entrare altre persone.`;
+  if (x.far_entrare === 'si') return `I dati sono di ${x.nome}, che ha dato il permesso il ${dal} e ha lasciato ai delegati far entrare altre persone.`;
+  return `I dati sono di ${x.nome}, che ha dato il permesso il ${dal}.`;
+}
+
 /* ------------------------------------------------------- chi vede questa scheda */
 export function ChiVede({ c, id, sotto, apriScheda }: { c: Cose; id: string; sotto?: string | undefined; apriScheda: (id: string) => void }) {
   const [errore, setErrore] = useState('');
@@ -152,6 +167,7 @@ export function ChiVede({ c, id, sotto, apriScheda }: { c: Cose; id: string; sot
       <p className="pv-nota">Allergie, medicine di adesso e chi chiamare. Il resto della scheda, e chi altro la vede, non lo puoi sapere.</p>
       <Sezione><Voce ico="🚪" t="Rinuncia" s="non vedrai più niente di questa scheda" apri={() => void esco(c, x)} /></Sezione>
     </> : <>
+      <p className="cv-perche"><span aria-hidden="true">⚖️</span><span>{perche(x)}</span></p>
       {resp && x.far_entrare === 'permesso' && <div className="cv-serve"><b>Per far entrare altre persone serve il permesso aggiornato di {x.nome}</b>
         <span>Quello che ha dato non dice che i delegati possono farlo. Si chiede una volta sola; chi la vede adesso resta.</span>
         <button type="button" className="pv-avanti" onClick={() => c.cambia(`permesso:${x.id}`)}>Vai al permesso</button></div>}

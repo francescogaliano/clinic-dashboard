@@ -152,7 +152,7 @@ function Famiglie({ c }: { c: Comune }) {
     {c.famiglie.length === 0 && <p className="acc-sub">Nessuna famiglia, per ora.</p>}
     {c.famiglie.map((f) => <Gruppo key={f.id || 'fuori'} c={c} f={f} />)}
     <div className="ges-azioni">
-      <Bottone primario onClick={() => c.cambia('nuova-persona')}>＋ Aggiungi una persona</Bottone>
+      <Bottone primario onClick={() => c.cambia('nuova-persona')}>＋ Segui un’altra persona</Bottone>
       <Bottone onClick={() => c.cambia('nuovo-gruppo')}>＋ Nuova famiglia</Bottone>
     </div>
     <p className="ges-sez">Per provare</p>
@@ -647,7 +647,7 @@ function NuovaPersonaPagina({ c, famiglia }: { c: Comune; famiglia?: string | un
   const gruppi = c.famiglie.filter((f) => f.id).map((f) => ({ id: f.id, nome: f.nome }));
   return (
     <div className="ges-modulo">
-      <Titolo t="Aggiungi una persona" indietro={() => c.cambia('famiglie')}
+      <Titolo t="Segui un’altra persona" indietro={() => c.cambia('famiglie')}
         sub="Un familiare, un amico o te stesso. La scheda la vedi solo tu, finché non fai entrare qualcuno." />
       <ModuloPersona gruppi={gruppi} {...(famiglia ? { gruppo: famiglia } : {})} etichetta={(n) => `Aggiungi ${n}`}
         dopo={async (nuova) => { await c.fatto(`${nuova.nome} aggiunto`); c.scegli(nuova.id); c.cambia(`chi-vede:${nuova.id}`); }} />

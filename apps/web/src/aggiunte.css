@@ -3299,6 +3299,7 @@ button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align
 .acc .pv .pv-avanti{min-height:52px; border-radius:14px; background:var(--ink); color:var(--paper); font-size:16px; font-weight:700}
 .acc .pv .pv-avanti.salta{background:none; border:1px solid var(--line); color:var(--ink)}
 .acc .pv .pv-sotto button{font-size:13.5px; color:var(--visita)}
+.cv-perche{display:flex; gap:10px; margin:0; padding:10px 12px; border-left:3px solid var(--buono); font-size:14px; line-height:1.45}
 .cv-serve{display:flex; flex-direction:column; gap:8px; padding:12px 14px; border-radius:14px; border:1px solid var(--terapia); font-size:14px; line-height:1.45}
 .cv-serve span{color:var(--ink-2)}
 .cv-lista .pv-l{border:0; padding:0; background:none}

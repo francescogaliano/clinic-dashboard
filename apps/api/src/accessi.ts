@@ -138,6 +138,7 @@ accessi.get('/famiglie', async (c) => {
     db.prepare('SELECT x.spazio_id, x.famiglia_id FROM spazi_famiglie x JOIN famiglie_membri m ON m.famiglia_id = x.famiglia_id AND m.utente_id = ?1').bind(io.id),
     db.prepare(`SELECT p.id, p.spazio_id, s.prova, p.nome, p.cognome, p.nato, p.sesso, p.codice_fiscale, COALESCE(pa.relazione, '') AS relazione,
         p.di_utente, p.delega_libera, p.base_giuridica = 'rappresentante_legale' AS rappresentata, m.ruolo, m.solo_emergenze,
+        (SELECT MAX(k.dato) FROM consensi k WHERE k.persona_id = p.id AND k.prova <> '' AND k.revocato IS NULL) AS permesso_dal,
         (SELECT so.dal FROM sospensioni so WHERE so.persona_id = p.id AND so.chiusa IS NULL) AS sosp_dal,
         (SELECT so.motivo FROM sospensioni so WHERE so.persona_id = p.id AND so.chiusa IS NULL) AS sosp_motivo
       FROM persone p JOIN spazi s ON s.id = p.spazio_id JOIN membri m ON m.spazio_id = p.spazio_id AND m.utente_id = ?1
@@ -174,6 +175,8 @@ accessi.get('/famiglie', async (c) => {
       ...(sosp_dal && sosp_motivo ? { sospesa: { dal: sosp_dal, motivo: sosp_motivo } } : {}),
       // il codice fiscale si mostra mascherato, e solo a chi può modificare
       codice_fiscale: !pieno || mio === 'lettore' || !x.codice_fiscale ? '' : `${x.codice_fiscale.slice(0, 3)}•••••••••${x.codice_fiscale.slice(-4)}`,
+      // il giorno del permesso con una prova: serve a dire perché si può far entrare qualcuno (chi vede solo le emergenze non lo sa)
+      permesso_dal: pieno ? x.permesso_dal : null,
       far_entrare: resp ? await farEntrare(db, x.id, io.id, VERSIONI_CON_DELEGA) : 'no',
       accessi: pieno ? (mem!.results as M[]).filter((m) => m.spazio_id === x.spazio_id).map((m) => ({
         utente_id: m.utente_id, ...conEmail(m, resp || note.has(m.utente_id)), livello: livelloDi(m), aggiunto: m.aggiunto, titolare_dal: m.titolare_dal, fatto_entrare_da: m.fatto_entrare_da,

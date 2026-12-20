@@ -51,16 +51,23 @@ export function Scambia({ io, seguite, persona, chiudi, scegli, gestisci, scheda
             })}
           </div>
         ))}
+        {/* mockup CP1 (20/12/2026): prima le cose della persona aperta, poi le altre persone, poi l'aiuto */}
         <div className="scambia-piede">
+          <p className="scambia-tit">{persona.mia ? 'La tua scheda' : persona.nome}</p>
           {!persona.emergenze && <button type="button" role="menuitem" onClick={scheda}>🪪 Scheda di {persona.nome}</button>}
           {!persona.prova && !persona.sospesa && <button type="button" role="menuitem" onClick={() => gestisci(`chi-vede:${persona.id}`)}>👁 Chi vede {persona.mia ? 'la tua scheda' : `la scheda di ${persona.nome}`}</button>}
           {!persona.sospesa && !persona.emergenze && <button type="button" role="menuitem" onClick={cosaSegui}>🧭 Cosa segui</button>}
+          {!persona.sospesa && !persona.emergenze && <button type="button" role="menuitem" onClick={emergenza}>🚨 Foglio d’emergenza</button>}
+        </div>
+        <div className="scambia-piede">
+          <p className="scambia-tit">Altre persone</p>
+          <button type="button" role="menuitem" onClick={() => gestisci(persona.prova || !persona.famiglie[0] ? 'nuova-persona' : `nuova-persona:${persona.famiglie[0].id}`)}>＋ Segui un’altra persona <small>una scheda nuova</small></button>
+          <button type="button" role="menuitem" onClick={() => gestisci('famiglie')}>👥 Famiglie, persone e inviti</button>
+        </div>
+        <div className="scambia-piede">
           <button type="button" role="menuitem" onClick={guide}>❓ Come si fa</button>
           <button type="button" role="menuitem" onClick={segnala}>🛟 Segnala un problema</button>
           {assistenza && <button type="button" role="menuitem" onClick={assistenza}>🧑‍🔧 Chiedi aiuto all’assistenza</button>}
-          {!persona.sospesa && !persona.emergenze && <button type="button" role="menuitem" onClick={emergenza}>🚨 Foglio d’emergenza</button>}
-          <button type="button" role="menuitem" onClick={() => gestisci(persona.prova || !persona.famiglie[0] ? 'nuova-persona' : `nuova-persona:${persona.famiglie[0].id}`)}>＋ Aggiungi una persona</button>
-          <button type="button" role="menuitem" onClick={() => gestisci('famiglie')}>👥 Famiglie, persone e inviti</button>
           <button type="button" role="menuitem" onClick={esci} title={`Sei entrato come ${io.email}`}>↺ Cambia account <small>{io.email}</small></button>
         </div>
       </div>

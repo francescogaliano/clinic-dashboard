@@ -1453,6 +1453,8 @@ export const SchedaInFamiglia = PersonaInFamiglia.extend({
   di_utente: z.string().nullable(), delega_libera: z.boolean(),
   /** puoi far entrare qualcuno? «permesso»: serve il permesso con il testo nuovo; «titolare»: lo decide la persona */
   far_entrare: z.enum(['si', 'no', 'titolare', 'permesso']),
+  /** il giorno dell'ultimo permesso con una prova, ancora valido; null se manca (o se vedi solo le emergenze) */
+  permesso_dal: z.string().nullable(),
   accessi: z.array(z.object({ utente_id: z.string(), nome: z.string(), email: z.string(), livello: Livello, aggiunto: z.string(), titolare_dal: z.string().nullable(),
     parentela: z.string(), fatto_entrare_da: z.string() })),
   inviti: z.array(z.object({ id: z.string(), email: z.string(), livello: Livello, e_lei: z.boolean(), mio: z.boolean(), creato: z.string(), scade: z.string() })),

@@ -17,6 +17,14 @@ const etichetta = (r: string) => ETICHETTA[r] ?? `${['madre', 'figlia', 'moglie'
 const PUO_ESSERE_MINORE = new Set(['figlio', 'figlia', 'nipote']);
 export type GruppoScelta = { id: string; nome: string };
 const ESTREMI_GENITORE = 'Genitore di un minore (responsabilità genitoriale)';
+/** Per chi è la scheda (mockup CP7, 20/12/2026): da qui dipende chi dà il permesso. */
+type Per = 'io' | 'figlio' | 'rappresento' | 'familiare';
+const PER: { k: Per; ico: string; t: string; s: string }[] = [
+  { k: 'io', ico: '👤', t: 'Per me', s: 'decido io' },
+  { k: 'figlio', ico: '🧒', t: 'Per mio figlio minorenne', s: 'decidi tu come genitore, fino ai 18 anni' },
+  { k: 'rappresento', ico: '⚖️', t: 'Per chi rappresento legalmente', s: 'tutore o amministratore di sostegno: servono gli estremi della nomina' },
+  { k: 'familiare', ico: '👵', t: 'Per un familiare che decide da sé', s: 'serve il suo permesso: finché non arriva, la scheda resta in bozza' },
+];
 
 function anni(nato: string): number {
   const [a, m, g] = nato.split('-').map(Number) as [number, number, number];
@@ -30,15 +38,15 @@ export function ModuloPersona({ dopo, etichetta: testoCta, gruppi = [], gruppo: 
   /** i gruppi in cui puoi aggiungere: se ce ne sono, si sceglie dove metterla */
   gruppi?: GruppoScelta[]; gruppo?: string;
 }) {
+  const [per, setPer] = useState<Per | ''>('');
   const [rel, setRel] = useState('');
-  const [gruppo, setGruppo] = useState<string>(gruppoIniziale ?? gruppi[0]?.id ?? 'nuovo');
-  const [nomeGruppo, setNomeGruppo] = useState('');
+  /* la famiglia non dà poteri: la scheda va in quella da cui si parte (o nella prima), e si cambia dopo da «Chi la vede» */
+  const gruppo = gruppoIniziale && gruppi.some((g) => g.id === gruppoIniziale) ? gruppoIniziale : gruppi[0]?.id ?? 'nuovo';
   const [nome, setNome] = useState('');
   const [cognome, setCognome] = useState('');
   const [cf, setCf] = useState('');
   const [senzaCf, setSenzaCf] = useState(false);
   const [nato, setNato] = useState('');
-  const [rappresento, setRappresento] = useState(false);
   const [estremi, setEstremi] = useState('');
   const [errore, setErrore] = useState<string>();
   const [invio, setInvio] = useState(false);
@@ -48,12 +56,16 @@ export function ModuloPersona({ dopo, etichetta: testoCta, gruppi = [], gruppo: 
   const nonTorna = letto && nome.trim() && cognome.trim() && !cfTornaConNome(letto.cf, nome, cognome);
   const nascita = letto?.nato ?? (senzaCf ? nato : '');
   const sesso: Sesso = letto?.sesso ?? '';
-  const scelte = scelteRelazione(sesso);
+  const tutte = scelteRelazione(sesso);
+  const solo = (f: (r: string) => boolean) => ({ principali: tutte.principali.filter(f), altre: tutte.altre.filter(f) });
+  const scelte = per === 'figlio' ? solo((r) => r === 'figlio' || r === 'figlia') : solo((r) => r !== 'io');
+  const rappresento = per === 'rappresento';
   const relNonTorna = rel && sesso && sessoDaRelazione(rel) && sessoDaRelazione(rel) !== sesso;
   const minore = PUO_ESSERE_MINORE.has(rel) && nascita !== '' && anni(nascita) < 18;
+  const maggiorenne = per === 'figlio' && nascita !== '' && anni(nascita) >= 18;
   const base: BaseGiuridica = rel === 'io' ? 'se_stesso' : minore || rappresento ? 'rappresentante_legale' : 'consenso_interessato';
-  const famigliaNuova = nomeGruppo.trim() || (cognome.trim() ? `Famiglia ${cognome.trim()}` : '');
-  const pronto = rel !== '' && !relNonTorna && nome.trim() && (senzaCf ? cognome.trim() && nato : letto) && (base !== 'rappresentante_legale' || minore || estremi.trim().length >= 5);
+  const famigliaNuova = cognome.trim() ? `Famiglia ${cognome.trim()}` : '';
+  const pronto = per !== '' && !maggiorenne && rel !== '' && !relNonTorna && nome.trim() && (senzaCf ? cognome.trim() && nato : letto) && (base !== 'rappresentante_legale' || minore || estremi.trim().length >= 5);
   const chi = nome.trim() || 'questa persona';
 
   async function salva(ev: FormEvent<HTMLFormElement>) {
@@ -76,7 +88,15 @@ export function ModuloPersona({ dopo, etichetta: testoCta, gruppi = [], gruppo: 
 
   return (
     <form onSubmit={salva} className="acc-modulo">
-      <>
+      <div>
+        <span className="acc-lab" id="np-per">Per chi è la scheda?</span>
+        <div className="acc-box" style={{ marginTop: 0, padding: '2px 14px' }} role="radiogroup" aria-labelledby="np-per">
+          {PER.map((o) => <label key={o.k} className="acc-radio"><input type="radio" name="np-per" checked={per === o.k}
+            onChange={() => { setPer(o.k); setRel(o.k === 'io' ? 'io' : ''); }} />
+            <span><span aria-hidden="true">{o.ico} </span>{o.t}<small>{o.s}</small></span></label>)}
+        </div>
+      </div>
+      {per !== '' && <>
         <div className="acc-griglia">
           <div><label className="acc-lab" htmlFor="np-nome">Nome</label>
             <input id="np-nome" className="acc-campo" value={nome} onChange={(e) => setNome(e.target.value)} required maxLength={80} autoComplete={rel === 'io' ? 'given-name' : 'off'} /></div>
@@ -104,7 +124,7 @@ export function ModuloPersona({ dopo, etichetta: testoCta, gruppi = [], gruppo: 
             <button type="button" className="acc-link" style={{ marginTop: 8, fontSize: 13.5 }} onClick={() => { setSenzaCf(false); setNato(''); }}>Ha il codice fiscale</button>
           </div>
         )}
-        <div style={{ marginTop: 18 }}>
+        {per !== 'io' && <div style={{ marginTop: 18 }}>
           <span className="acc-lab" id="np-rel">Chi è {chi} per te</span>
           <div className="acc-scelte acc-scelte-3" role="group" aria-labelledby="np-rel">
             {scelte.principali.map((r) => <button type="button" key={r} aria-pressed={rel === r} onClick={() => setRel(r)}>{etichetta(r)}</button>)}
@@ -115,52 +135,23 @@ export function ModuloPersona({ dopo, etichetta: testoCta, gruppi = [], gruppo: 
             </select>
           </div>
           {relNonTorna && <p className="acc-avviso">Il codice fiscale è di {sesso === 'F' ? 'una donna' : 'un uomo'}: scegli di nuovo.</p>}
-          {!sesso && !senzaCf && <p className="acc-nota" style={{ marginTop: 6 }}>Con il codice fiscale le scelte si adattano: «padre» o «madre».</p>}
-        </div>
-
-        {gruppi.length > 0 && (
-          <div style={{ marginTop: 18 }}>
-            <span className="acc-lab">In quale famiglia</span>
-            <div className="acc-box" style={{ marginTop: 0, padding: '2px 14px' }} role="radiogroup">
-              {gruppi.map((g) => (
-                <label key={g.id} className="acc-radio"><input type="radio" name="np-gruppo" checked={gruppo === g.id} onChange={() => setGruppo(g.id)} />
-                  <span>{g.nome}<small>è un’etichetta: la scheda la vedi solo tu, finché non dai accesso</small></span></label>
-              ))}
-              <label className="acc-radio"><input type="radio" name="np-gruppo" checked={gruppo === 'nuovo'} onChange={() => setGruppo('nuovo')} />
-                <span>Una famiglia nuova<small>per tenere separate cose diverse</small></span></label>
-            </div>
-            {gruppo === 'nuovo' && <>
-              <label className="acc-lab" htmlFor="np-gruppo-nome" style={{ marginTop: 12 }}>Nome della famiglia</label>
-              <input id="np-gruppo-nome" className="acc-campo" value={nomeGruppo} onChange={(e) => setNomeGruppo(e.target.value)} maxLength={80}
-                placeholder={cognome.trim() ? `Famiglia ${cognome.trim()}` : 'es. Casa nostra, Amici, Famiglia Bianchi'} />
-            </>}
-          </div>
-        )}
+          {!sesso && !senzaCf && per !== 'figlio' && <p className="acc-nota" style={{ marginTop: 6 }}>Con il codice fiscale le scelte si adattano: «padre» o «madre».</p>}
+          {maggiorenne && <p className="acc-avviso">Ha già 18 anni: decide {sesso === 'F' ? 'lei' : 'lui'}. Scegli «Per un familiare che decide da sé».</p>}
+        </div>}
 
         <p className="acc-nota">Il codice fiscale serve a riconoscerla ed evitare doppioni. Se è già seguita da qualcun altro su Quadro, gli faremo sapere che vuoi dare una mano, con il tuo nome e la tua email: deciderà lui se farti entrare. Tu non vedrai niente finché non ti invita.</p>
 
-        {rel !== 'io' && !minore && (
-          <div style={{ marginTop: 18 }}>
-            <span className="acc-lab">Puoi occupartene perché</span>
-            <div className="acc-box" style={{ marginTop: 0, padding: '2px 14px' }} role="radiogroup">
-              <label className="acc-radio"><input type="radio" name="np-base" checked={!rappresento} onChange={() => setRappresento(false)} />
-                <span>{DICHIARAZIONI.consenso_interessato.titolo}<small>{DICHIARAZIONI.consenso_interessato.sotto}</small></span></label>
-              <label className="acc-radio"><input type="radio" name="np-base" checked={rappresento} onChange={() => setRappresento(true)} />
-                <span>Sono il suo tutore o amministratore di sostegno<small>serve indicare gli estremi della nomina</small></span></label>
-            </div>
-            {rappresento && <>
-              <label className="acc-lab" htmlFor="np-estremi" style={{ marginTop: 12 }}>Estremi della nomina</label>
-              <input id="np-estremi" className="acc-campo" value={estremi} onChange={(e) => setEstremi(e.target.value)} minLength={5} maxLength={500} required
-                placeholder="es. decreto del giudice tutelare, tribunale, numero e data" />
-            </>}
-          </div>
-        )}
+        {rappresento && <div style={{ marginTop: 18 }}>
+          <label className="acc-lab" htmlFor="np-estremi">Estremi della nomina</label>
+          <input id="np-estremi" className="acc-campo" value={estremi} onChange={(e) => setEstremi(e.target.value)} minLength={5} maxLength={500} required
+            placeholder="es. decreto del giudice tutelare, tribunale, numero e data" />
+        </div>}
 
         <label className="acc-spunta"><input type="checkbox" required />
           <span>{minore ? DICHIARAZIONE_GENITORE : DICHIARAZIONI[base].dichiarazione}</span></label>
         {errore && <p role="alert" className="acc-err">{errore}</p>}
         <button className="acc-cta" disabled={invio || !pronto}>{invio ? 'Salvo…' : (testoCta ?? ((n) => `Inizia con ${n}`))(nome.trim() || 'questa persona')}</button>
-      </>
+      </>}
     </form>
   );
 }

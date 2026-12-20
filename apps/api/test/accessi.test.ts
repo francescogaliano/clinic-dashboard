@@ -136,6 +136,17 @@ describe('il delegato dà e toglie accessi', () => {
     expect(VERSIONI_CON_DELEGA).toContain(INFORMATIVA_ASSISTITO.versione);
   });
 
+  it('«chi la vede» sa il giorno del permesso con una prova, e chi vede solo le emergenze no', async () => {
+    const { luca, giulio, anna } = await casa();
+    await da(luca, giulio, anna, 'emergenze');
+    const dato = (b.sqlite.prepare("SELECT MAX(dato) AS d FROM consensi WHERE persona_id = ? AND prova <> '' AND revocato IS NULL").get(giulio.id) as { d: string }).d;
+    expect(dato).toBeTruthy();
+    expect((await schede(luca)).find((x) => x.id === giulio.id)!.permesso_dal).toBe(dato);
+    expect((await schede(anna)).find((x) => x.id === giulio.id)!.permesso_dal).toBeNull();
+    b.sqlite.prepare("UPDATE consensi SET revocato = '2026-12-20' WHERE persona_id = ?").run(giulio.id);
+    expect((await schede(luca)).find((x) => x.id === giulio.id)!.permesso_dal).toBeNull();
+  });
+
   it('il permesso indica tutti quelli che vedono la scheda, con quello che possono fare davvero', async () => {
     const { luca, giulio, anna } = await casa();
     await da(luca, giulio, anna, 'emergenze');
