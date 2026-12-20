@@ -12,12 +12,14 @@
  *   → dettagli chiusi: modifiche a pezzi, ognuna con i suoi controlli; il modulo intero solo come link.
  * Regola 5: i valori si mostrano come stampati, senza colori o giudizi; l'intervallo è quello del referto.
  */
+import { SintomoNelTempo } from './Sintomo';
 import { icoCura } from './scorte';
 import { eEsame, guardatoDa } from './legami';
 import { testoElimina } from './elimina';
 import { mancaDaScrivere, nonServe, nonMancaPiu, restaDaCompletare } from './DaScrivere';
 import { MOTIVO_ETI } from './NonSiFa';
 import { chiedi } from './Conferma';
+import { Testo } from './Guidato';
 import { useState, type ReactNode } from 'react';
 import type { Evento } from '@quadro/shared';
 import { mese, TIPI_EVENTO, corto, gg, numero, oggiIso, giornoDi, cortoEv, delEv, ilEv, quantoFa, daFissare, eReferto, haReferto } from './comuni';
@@ -113,6 +115,8 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
   const t = TIPI_EVENTO[e.tipo] ?? TIPI_EVENTO.nota!;
   const visita = e.tipo === 'visita';
   const imaging = e.tipo === 'imaging';
+  /* 20/12/2026 (doc 38): un valore salvato si corregge o si toglie, toccandolo */
+  const [valore, setValore] = useState<{ id: string; chiave: string } | null>(null);
   const semplice = SEMPLICI.has(e.tipo);
   const st = statoEvento(e, d);
   const n = nati(e, d);
@@ -238,6 +242,10 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
         {puoScrivere && adesso.altri?.map(([x, f]) => <button key={x} type="button" className="tf-link im-altro" onClick={f}>{x}</button>)}
       </div>}
 
+      {valore && <FoglioValore id={valore.id} chiave={valore.chiave} c={c} chiudi={() => setValore(null)} />}
+      {e.tipo === 'nota' && !misura(e) && <SintomoNelTempo e={e} c={c} />}
+      {imaging && e.link_immagini && <section className="im-sez"><h3>Le immagini</h3><a className="im-r" href={e.link_immagini} target="_blank" rel="noopener noreferrer"><i aria-hidden="true">🖼️</i><span><b>Apri le immagini</b><span className="im-s">{e.link_immagini.replace(/^https?:\/\//, '').slice(0, 60)}</span></span><em aria-hidden="true">›</em></a></section>}
+
       {e.testo.trim() && (
         <section className="im-sez"><h3>{visita ? 'Cosa ha detto il medico' : imaging ? 'Il referto' : e.tipo === 'nota' ? 'Cosa è successo' : 'Note'}
           {puoScrivere && <button type="button" className="im-mod-t" onClick={() => modifica('eventi:detto', e.id)}>✎ cambia</button>}</h3>
@@ -253,7 +261,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
           voci={valori.map((s) => { const m = s.misure[0]!; const o = m.orig ?? m;
             const rif = o.min !== null && o.max !== null ? `${numero(o.min)}–${numero(o.max)}` : o.min !== null ? `≥ ${numero(o.min)}` : o.max !== null ? `≤ ${numero(o.max)}` : '';
             return (
-              <button key={s.chiave} type="button" className="vr" onClick={() => vai('valore', s.chiave)}>
+              <button key={s.chiave} type="button" className="vr" onClick={() => (puoScrivere ? setValore({ id: m.id, chiave: s.chiave }) : vai('valore', s.chiave))}>
                 <span className="vr-n"><span>{s.a.nome}{s.spec && <small> · {s.spec}</small>}</span>{rif && <small>rif. {rif}</small>}</span>
                 <b>{o.valore !== null ? numero(o.valore) : m.testo}</b><span className="vr-u">{o.um}</span>
               </button>); })} />
@@ -442,3 +450,42 @@ function FoglioEsitoFatto({ e, c, segnato, carica, chiudi }: { e: Evento; c: Com
   );
 }
 const nomiE = (l: (string | false)[]) => { const x = l.filter((y): y is string => Boolean(y)); return x.length < 2 ? x.join('') : `${x.slice(0, -1).join(', ')} e ${x.at(-1)!}`; };
+
+/** Un valore del referto: correggerlo (un errore di battitura) o toglierlo (va nel cestino). Il valore resta quello stampato. */
+function FoglioValore({ id, chiave, c, chiudi }: { id: string; chiave: string; c: Comuni; chiudi: () => void }) {
+  const m = c.d.misure.find((x) => x.id === id);
+  const a = m ? c.d.analiti.find((x) => x.id === m.analita_id) : undefined;
+  const [v, setV] = useState({ valore: m?.valore !== null && m?.valore !== undefined ? String(m.valore).replace('.', ',') : '', testo: m?.testo ?? '', um: m?.um ?? '', data: m?.data ?? '' });
+  const [errore, setErrore] = useState('');
+  if (!m) return null;
+  const salva = async () => {
+    const n = v.valore.trim() ? Number(v.valore.trim().replace(',', '.')) : null;
+    if (n !== null && Number.isNaN(n)) { setErrore('Il valore deve essere un numero (per un esito a parole usa la riga sotto)'); return; }
+    const corpo: Record<string, unknown> = {};
+    if (n !== m.valore) corpo.valore = n;
+    if (v.testo.trim() !== m.testo) corpo.testo = v.testo.trim();
+    if (v.um.trim() !== m.um) corpo.um = v.um.trim();
+    if (v.data !== m.data) corpo.data = v.data;
+    if (!Object.keys(corpo).length) { chiudi(); return; }
+    try { await c.esegui(azioni.modifica('misure', m.id, corpo)); chiudi(); } catch (x) { setErrore(messaggio(x)); }
+  };
+  const togli = async () => {
+    if (!await chiedi('Togliere questo valore?', `${a?.nome ?? 'Il valore'} del ${corto(m.data)} va nel cestino: per 30 giorni lo puoi rimettere.`, { si: 'Togli', rosso: true })) return;
+    try { await c.esegui(azioni.elimina('misure', m.id)); chiudi(); } catch (x) { setErrore(messaggio(x)); }
+  };
+  return <div className="ov" role="dialog" aria-modal="true" aria-label="Questo valore" onClick={(x) => { if (x.target === x.currentTarget) chiudi(); }}>
+    <div className="modal" style={{ maxWidth: 520 }}>
+      <div className="mhead"><h2>{a?.nome ?? 'Valore'}</h2><button type="button" className="icon" aria-label="chiudi" onClick={chiudi}>✕</button></div>
+      <div className="mbody pv-corpo">
+        <p className="pv-nota">Correggi solo se l’hai scritto diverso dal referto. Il valore resta com’è stampato.</p>
+        <div className="gd-due"><Testo eti="Valore" val={v.valore} metti={(x) => setV({ ...v, valore: x })} /><Testo eti="Unità" val={v.um} metti={(x) => setV({ ...v, um: x })} /></div>
+        <Testo eti="Oppure l’esito a parole" val={v.testo} metti={(x) => setV({ ...v, testo: x })} ph="per esempio negativo" />
+        <Testo eti="Data" tipo="date" val={v.data} metti={(x) => setV({ ...v, data: x })} />
+        {errore && <p className="im-err" role="alert">{errore}</p>}
+        <button type="button" className="pv-avanti" onClick={() => void salva()}>Salva la correzione</button>
+        <div className="cu-az"><button type="button" className="tf-link" onClick={() => { chiudi(); c.vai('valore', chiave); }}>vedi nel tempo</button>
+          <button type="button" className="tf-link" style={{ color: 'var(--male, #c0392b)' }} onClick={() => void togli()}>🗑️ togli questo valore</button></div>
+      </div>
+    </div>
+  </div>;
+}

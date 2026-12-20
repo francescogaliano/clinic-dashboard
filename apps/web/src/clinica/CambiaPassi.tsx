@@ -5,7 +5,7 @@
  */
 import { useMemo, useState } from 'react';
 import { z } from 'zod';
-import { Impegno, type Evento } from '@quadro/shared';
+import { DURATE_SINTOMO, Impegno, NOMI_DURATA, type Evento } from '@quadro/shared';
 import { chiama, post } from '../api';
 import { APassi, nomeMedicoDi, nomiAree, ScegliAree, ScegliGiorno, ScegliMedico, ScegliPosto, useUna, type PassoA } from './APassi';
 import { chiedi } from './Conferma';
@@ -54,7 +54,8 @@ const medicoVero = async (personaId: string, k: string, una: ReturnType<typeof u
 export function CambiaEvento({ richiesta, d, personaId, chiudi, salvato, uscita, cambia, ricarica }: Props) {
   const e = d.eventi.find((x) => x.id === richiesta.id) as Evento;
   const prima = useMemo(() => ({ tit: e.tit, tipo: e.tipo as string, modalita: (e.modalita || (e.tipo === 'visita' ? 'presenza' : '')) as string, data: e.data, mese: e.data_precisa === 'mese', ora: e.ora, momento: e.momento as string, fine: e.data_fine ?? '', medico: e.medico_id ?? '', chi: e.medico_id ? '' : e.chi,
-    dove: e.dove, accompagna: e.accompagna, ...sintomoDaTesto(e.tipo === 'nota' ? e.testo : '', e.testo), aree: e.aree, origini: [...new Set([e.origine_id, ...e.anche_da].filter((x): x is string => Boolean(x)))] }), [e]);
+    dove: e.dove, accompagna: e.accompagna, testo: e.testo, durata: e.durata as string, rimedio: e.rimedio, link: e.link_immagini,
+    usi: e.usi.map((u) => ({ ...u, nuova: '' })) as UsoBozza[], aree: e.aree, origini: [...new Set([e.origine_id, ...e.anche_da].filter((x): x is string => Boolean(x)))] }), [e]);
   const [v, setV] = useState(prima), [righe, setRighe] = useState<RigaValore[]>([rigaVuota()]);
   const metti = (x: Partial<typeof v>) => setV((y) => ({ ...y, ...x }));
   const una = useUna();
@@ -77,26 +78,37 @@ export function CambiaEvento({ richiesta, d, personaId, chiudi, salvato, uscita,
     ...(!nota ? [{ k: 'chi', nome: 'Chi e dove', tit: 'Chi, e dove?', ico: '🩺', val: unisci(nomeMedicoDi(d, v.medico) || v.chi, v.dove), corpo: <><ScegliMedico d={d} eti="Il medico" val={v.medico} metti={(k) => metti({ medico: k, ...(k ? { chi: '' } : {}) })} />
       {!v.medico && e.chi && <Testo eti="O il nome com’è sul referto" val={v.chi} metti={(x) => metti({ chi: x })} />}<ScegliPosto d={d} val={v.dove} prima={[e.dove]} metti={(x) => metti({ dove: x })} /><Testo eti="Chi accompagnava · se qualcuno" val={v.accompagna} metti={(x) => metti({ accompagna: x })} /></> }] : []),
     /* 18/12 (appunto di Francesco): un sintomo si modifica con le stesse domande con cui si è scritto */
-    ...(nota ? [
-      { k: 'durata', nome: 'Quanto è durato', tit: 'Quanto è durato?', ico: '⏱️', val: v.durata, corpo: <Lista nome="Durata" chiude val={v.durata} scegli={(k) => metti({ durata: v.durata === k ? '' : k })} opz={DURATE.map((x) => ({ k: x, t: x, ico: '⏱️' }))} /> },
-      { k: 'fatto', nome: 'Cosa è stato fatto', tit: 'Cosa è stato fatto?', ico: '🩹', val: unisci(v.usatoL.join(', '), v.rimedio),
-        corpo: <><Lista nome="Le medicine usate" eti="Una medicina o una medicazione" multi val={v.usatoL} scegli={(k) => metti({ usatoL: v.usatoL.includes(k) ? v.usatoL.filter((x) => x !== k) : [...v.usatoL, k] })}
-          opz={[...new Set([...v.usatoL, ...d.farmaci.filter((f) => !f.sospeso).map((f) => f.nome)])].map((x) => ({ k: x, t: x, ico: '💊' }))} />
-          <Testo eti="Un rimedio senza medicine" val={v.rimedio} metti={(x) => metti({ rimedio: x })} ph="per esempio ghiaccio per 10 minuti" /></> }] : []),
-    { k: 'detto', nome: visita ? 'Cosa ha detto' : esito ? 'Cosa dice il referto' : 'Cosa è successo', tit: visita ? 'Cosa ha detto il medico?' : esito ? 'Cosa dice il referto?' : 'Cosa è successo?', ico: '💬', val: v.testo.trim().slice(0, 140), corpo: <Testo lungo eti={visita ? 'A parole, come lo ricordi' : esito ? 'Le conclusioni, come sono scritte' : 'Con parole tue'} val={v.testo} metti={(x) => metti({ testo: x })} ph={visita ? 'per esempio: pressione buona, continuare la terapia, esami fra 3 mesi' : ''} /> },
-    ...(esito || visita ? [{ k: 'valori', nome: 'Valori', tit: 'Quali valori aggiungi?', ico: '📊', val: [nVal && `${nVal} già scritti`, scritti.length && `${scritti.length} da aggiungere`].filter(Boolean).join(' · '), errore: ambigui.length > 0 && testoAmbigui(ambigui), corpo: <>{nVal > 0 && <p className="pv-nota">Ce ne sono già {nVal}: per correggerne uno, toccalo nella scheda.</p>}<ValoriReferto d={d} righe={righe} setRighe={setRighe} /></> }] : []),
+    ...(nota && !/^Misura:/.test(e.tit) ? [
+      /* 0056: durata, medicine e rimedio sono campi; le medicine hanno la loro dose e il loro periodo (anche diversi dalla cura) */
+      { k: 'durata', nome: 'Quanto è durato', tit: 'Quanto è durato?', ico: '⏱️', val: NOMI_DURATA[v.durata as keyof typeof NOMI_DURATA] ?? '',
+        corpo: <><Lista nome="Durata" chiude val={v.durata} scegli={(k) => metti({ durata: v.durata === k ? '' : k })} opz={DURATE_SINTOMO.filter(Boolean).map((x) => ({ k: x, t: NOMI_DURATA[x], ico: '⏱️' }))} />
+          <p className="pv-nota">Se è ancora in corso, lo chiudi con «È finito» nella scheda del sintomo: lì c’è anche «Come va», giorno per giorno.</p></> },
+      { k: 'fatto', nome: 'Cosa è stato fatto', tit: 'Cosa è stato fatto?', ico: '🩹', val: unisci(v.usi.map((u) => nomeUso(u, d)).join(', '), v.rimedio),
+        corpo: <MedicineSintomo d={d} usi={v.usi} dal={v.data} metti={(usi) => metti({ usi })} rimedio={v.rimedio} mettiRimedio={(x) => metti({ rimedio: x })} /> }] : []),
+    { k: 'detto', nome: visita ? 'Cosa ha detto' : esito ? 'Cosa dice il referto' : 'Cosa è successo', tit: visita ? 'Cosa ha detto il medico?' : esito ? 'Cosa dice il referto?' : 'Cosa è successo?', ico: '💬', val: v.testo.trim().slice(0, 140), corpo: <><Testo lungo eti={visita ? 'A parole, come lo ricordi' : esito ? 'Le conclusioni, come sono scritte' : 'Con parole tue'} val={v.testo} metti={(x) => metti({ testo: x })} ph={visita ? 'per esempio: pressione buona, continuare la terapia, esami fra 3 mesi' : ''} />
+      {v.tipo === 'imaging' && <Testo eti="Link alle immagini · se c’è" val={v.link} metti={(x) => metti({ link: x })} ph="l’indirizzo del portale del centro" />}</> },
+    ...(esito || visita || (nota && /^Misura:/.test(e.tit)) ? [{ k: 'valori', nome: 'Valori', tit: 'Quali valori aggiungi?', ico: '📊', val: [nVal && `${nVal} già scritti`, scritti.length && `${scritti.length} da aggiungere`].filter(Boolean).join(' · '), errore: ambigui.length > 0 && testoAmbigui(ambigui), corpo: <>{nVal > 0 && <p className="pv-nota">Ce ne sono già {nVal}: per correggerne uno, toccalo nella scheda.</p>}<ValoriReferto d={d} righe={righe} setRighe={setRighe} /></> }] : []),
     { k: 'nasce', nome: 'Da dove nasce', tit: 'Da dove nasce?', ico: '🚇', val: nasceT(d, v.origini) || 'è l’inizio', corpo: <NasceDa d={d} nome={v.tit || 'questo passo'} ico={TIPI_EVENTO[v.tipo]?.icona ?? '•'} val={v.origini} metti={(x) => metti({ origini: x })} escludi={e.id} data={v.data} /> },
     { k: 'aree', nome: 'Parti del corpo', tit: 'Che parte del corpo?', ico: '🫀', val: nomiAree(d, v.aree), corpo: <ScegliAree d={d} val={v.aree} metti={(x) => metti({ aree: x })} /> },
   ];
   async function salva() {
     const medico_id = v.medico !== prima.medico ? await medicoVero(personaId, v.medico, una) : e.medico_id;
     const nomeM = nomeMedicoDi(d, v.medico);
-    const testoNuovo = nota ? testoSintomo(v) : v.testo;
-    const dopo: Record<string, unknown> = { tit: v.tit.trim(), tipo: v.tipo, data: v.data, data_precisa: v.mese ? 'mese' : 'giorno', ora: v.mese ? '' : v.ora, momento: v.mese || v.ora ? '' : v.momento, data_fine: v.mese || !v.fine || v.fine === v.data ? null : v.fine, medico_id, chi: medico_id === e.medico_id && medico_id ? e.chi : medico_id ? nomeM || e.chi : v.chi.trim(), dove: v.dove.trim(), accompagna: v.accompagna.trim(), testo: testoNuovo.trim(), aree: v.aree, ...(visita ? { modalita: v.modalita } : e.modalita ? { modalita: '' } : {}) };
+    const dopo: Record<string, unknown> = { tit: v.tit.trim(), tipo: v.tipo, data: v.data, data_precisa: v.mese ? 'mese' : 'giorno', ora: v.mese ? '' : v.ora, momento: v.mese || v.ora ? '' : v.momento, data_fine: v.mese || !v.fine || v.fine === v.data ? null : v.fine, medico_id, chi: medico_id === e.medico_id && medico_id ? e.chi : medico_id ? nomeM || e.chi : v.chi.trim(), dove: v.dove.trim(), accompagna: v.accompagna.trim(), testo: v.testo.trim(), aree: v.aree, ...(nota ? { durata: v.durata, rimedio: v.rimedio.trim() } : {}), ...(v.tipo === 'imaging' ? { link_immagini: v.link.trim() } : {}), ...(visita ? { modalita: v.modalita } : e.modalita ? { modalita: '' } : {}) };
     const ora = e as unknown as Record<string, unknown>;
     const m: Record<string, unknown> = Object.fromEntries(Object.entries(dopo).filter(([k, x]) => diverso(x, ora[k]) && !(k === 'modalita' && !ora[k] && x === 'presenza')));
     if (diverso(v.origini, prima.origini)) { m.origine_id = v.origini[0] ?? null; m.anche_da = v.origini.slice(1); }
     if (Object.keys(m).length) await una('passo', () => azioni.modifica('eventi', e.id, m));
+    /* 0056: le medicine del sintomo, una per una: tolte, cambiate, aggiunte */
+    if (nota) {
+      for (const u of e.usi) if (!v.usi.some((x) => x.id === u.id)) await una(`via${u.id}`, () => chiama(z.unknown(), `/api/medicine-sintomo/${u.id}`, { method: 'DELETE' }));
+      for (const x of v.usi) {
+        const u = e.usi.find((y) => y.id === x.id);
+        if (u) { const cambi = Object.fromEntries((['dose', 'quanto', 'dal', 'al'] as const).filter((k) => (x[k] || null) !== (u[k] || null)).map((k) => [k, k === 'al' ? x.al || null : x[k]]));
+          if (Object.keys(cambi).length) await una(`cm${x.id}`, () => chiama(z.unknown(), `/api/medicine-sintomo/${x.id}`, { method: 'PATCH', body: JSON.stringify(cambi) })); }
+        else await una(`nm${x.id}`, () => chiama(z.unknown(), `/api/eventi/${e.id}/medicine`, post({ farmaco_id: x.farmaco_id || null, nuova: x.farmaco_id ? null : { nome: x.nuova.trim() }, dose: x.dose, quanto: x.quanto, dal: x.dal || v.data, al: x.al || null })));
+      }
+    }
     if (scritti.length) await una('valori', () => salvaValori(d, personaId, e.id, v.data, v.aree[0] ?? 'generale', righe));
     /* 14/12/2026 (prova caregiver B12): le cose nate da qui con il vecchio giorno o il vecchio medico si aggiornano insieme, se si vuole */
     const cambiaG = v.data !== e.data && !v.mese, cambiaM = medico_id !== e.medico_id;
@@ -318,14 +330,27 @@ export function PrimaDopo({ richiesta, d, personaId, chiudi, salvato, uscita }: 
   return <APassi ico={primaDi ? '⬅️' : '➡️'} tit={`${primaDi ? 'Prima di' : 'Dopo'} «${s.tit}»`} passi={passi} cambia={false} frase={unisci(tit.trim(), passi[1]!.val)} sporco={Boolean(tipo)} salva={salva} chiudi={chiudi} uscita={uscita} />;
 }
 
-/* 18/12/2026: il sintomo scritto col percorso guidato tiene durata, medicine usate e rimedio in righe fisse del testo
-   («Durata: …», «Usato: …», «Rimedio: …», come in Guidato.tsx): per modificarlo si rileggono come domande e si riscrivono uguali. */
-const DURATE = ['Meno di un’ora', 'Qualche ora', 'Tutto il giorno', 'Più giorni', 'È ancora in corso'];
-function sintomoDaTesto(sint: string, tutto: string) {
-  const righe = sint.split('\n'), prendi = (p: string) => { const i = righe.findIndex((x) => x.startsWith(p)); if (i < 0) return ''; const x = righe[i]!.slice(p.length).trim().replace(/\.$/, ''); righe.splice(i, 1); return x; };
-  const durata = prendi('Durata:'), usato = prendi('Usato:'), rimedio = prendi('Rimedio:');
-  return { testo: sint ? righe.join('\n') : tutto, durata: DURATE.find((x) => x.toLowerCase() === durata.toLowerCase()) ?? durata, usatoL: usato ? usato.split(/,\s*/).filter(Boolean) : [], rimedio };
-}
-function testoSintomo(v: { testo: string; durata: string; usatoL: string[]; rimedio: string }) {
-  return [v.durata ? `Durata: ${v.durata.toLowerCase()}.` : '', v.usatoL.length ? `Usato: ${v.usatoL.join(', ')}.` : '', v.rimedio.trim() ? `Rimedio: ${v.rimedio.trim().replace(/\.$/, '')}.` : '', v.testo.trim()].filter(Boolean).join('\n');
+/* ---------------------------------------------------------------- 0056: le medicine di un sintomo */
+type UsoBozza = { id: string; farmaco_id: string; nuova: string; dose: string; quanto: string; dal: string; al: string | null };
+const nomeUso = (u: UsoBozza, d: Dati) => u.nuova.trim() || d.farmaci.find((f) => f.id === u.farmaco_id)?.nome || 'una medicina';
+
+/** Ogni medicina presa per il sintomo, con la SUA dose e il SUO periodo (possono essere diversi da quelli della cura). */
+function MedicineSintomo({ d, usi, dal, metti, rimedio, mettiRimedio }: { d: Dati; usi: UsoBozza[]; dal: string; metti: (u: UsoBozza[]) => void; rimedio: string; mettiRimedio: (x: string) => void }) {
+  const [nuova, setNuova] = useState('');
+  const cambia = (i: number, x: Partial<UsoBozza>) => metti(usi.map((u, j) => (j === i ? { ...u, ...x } : u)));
+  const altre = d.farmaci.filter((f) => !usi.some((u) => u.farmaco_id === f.id));
+  return <>
+    {usi.map((u, i) => <section key={u.id} className="cu-nuova">
+      <p className="pv-domanda"><b>💊 {nomeUso(u, d)}</b> <button type="button" className="tf-link" onClick={() => metti(usi.filter((_, j) => j !== i))}>togli</button></p>
+      <Testo eti="Quanto, per il sintomo" val={u.dose} metti={(x) => cambia(i, { dose: x })} ph="per esempio 1 compressa da 1000 mg" />
+      <Testo eti="Ogni quanto · se vuoi" val={u.quanto} metti={(x) => cambia(i, { quanto: x })} ph="per esempio al bisogno, massimo 3 al giorno" />
+      <div className="gd-due"><Testo eti="Dal" tipo="date" val={u.dal} metti={(x) => cambia(i, { dal: x })} /><Testo eti="Fino al · vuoto se continua" tipo="date" val={u.al ?? ''} metti={(x) => cambia(i, { al: x || null })} /></div>
+    </section>)}
+    <Lista nome="Aggiungi una medicina" eti="Aggiungi una medicina della lista" val="" scegli={(k) => metti([...usi, { id: `nuovo${Date.now()}`, farmaco_id: k, nuova: '', dose: '', quanto: '', dal, al: null }])}
+      opz={altre.map((f) => ({ k: f.id, t: f.nome, s: f.sospeso ? 'non più in corso' : [f.dose, f.freq].filter(Boolean).join(' · ') || 'nella lista delle cure', ico: '💊' }))} />
+    <div className="gd-due"><Testo eti="O una nuova · entra nelle cure, al bisogno" val={nuova} metti={setNuova} ph="come si chiama" />
+      <button type="button" className="tf-link" disabled={!nuova.trim()} onClick={() => { metti([...usi, { id: `nuovo${Date.now()}`, farmaco_id: '', nuova: nuova.trim(), dose: '', quanto: '', dal, al: null }]); setNuova(''); }}>＋ aggiungi</button></div>
+    <p className="pv-nota">La dose scritta qui vale per il sintomo: la cura in lista resta com’è.</p>
+    <Testo eti="Un rimedio senza medicine" val={rimedio} metti={mettiRimedio} ph="per esempio ghiaccio per 10 minuti" />
+  </>;
 }

@@ -45,7 +45,7 @@ export async function accessoPersona(c: Context<Contesto>, personaId: string, se
 }
 
 /** Accesso a una riga di una tabella clinica partendo dal suo id (la riga porta persona_id). */
-export async function accessoRiga(c: Context<Contesto>, tabella: 'eventi' | 'analiti' | 'misure' | 'pannelli' | 'farmaci' | 'scadenze' | 'problemi' | 'medici' | 'presidi' | 'passaggi', id: string, serve: Capacita): Promise<Accesso> {
+export async function accessoRiga(c: Context<Contesto>, tabella: 'eventi' | 'analiti' | 'misure' | 'pannelli' | 'farmaci' | 'scadenze' | 'problemi' | 'medici' | 'presidi' | 'passaggi' | 'sintomo_medicine' | 'decorso', id: string, serve: Capacita): Promise<Accesso> {
   const r = await c.env.DB.prepare(`SELECT persona_id FROM ${tabella} WHERE id = ?`).bind(id).first<{ persona_id: string }>();
   if (!r) return c.json(NON_TROVATO, 404);
   return accessoPersona(c, r.persona_id, serve);

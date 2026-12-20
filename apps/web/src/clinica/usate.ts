@@ -6,6 +6,7 @@ import { unitaDalNome } from './scorte';
 export type Nuova = { nome: string; unita: string };
 /** `nomi`: di quelle appena entrate nelle cure, se il resto del salvataggio va ripetuto. */
 export type Usate = { gia: string[]; nuove: Nuova[]; nomi?: Record<string, string>;
+  /** 0056: la dose presa per il sintomo, per nome (in minuscolo): può essere diversa da quella della cura */ dosi?: Record<string, string>;
   /** quella che si sta scrivendo: vale anche senza aver toccato «Aggiungi» */ bozza?: { nome: string; che: string | null } };
 export const usateVuote = (): Usate => ({ gia: [], nuove: [] });
 /** Che cos'è, proposto dal nome. */

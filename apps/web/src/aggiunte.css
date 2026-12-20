@@ -3484,3 +3484,8 @@ button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align
 .as-bt{min-height:44px; padding:0 12px; border:1px solid var(--line); border-radius:12px; background:none; font:inherit; font-size:14px; color:var(--ink); flex:none}
 .amm-avviso{display:flex; align-items:center; gap:10px; justify-content:space-between; padding:10px 12px; margin:8px 0; border-left:3px solid #2F6F8C; background:var(--card); border-radius:12px; font-size:14px}
 .amm-esci,.amm-mini{min-height:44px; padding:0 12px; border:1px solid var(--line); border-radius:12px; background:none; font:inherit; font-size:14px; color:var(--ink); flex:none}
+
+/* ---- sintomo nel tempo (0056, SI2–SI3) */
+.sn-scala{display:flex; gap:3px; margin:6px 0 12px}
+.sn-scala button{flex:1; min-height:44px; border:1px solid var(--line); border-radius:8px; background:none; font:inherit; font-size:14px; color:var(--ink); font-variant-numeric:tabular-nums}
+.sn-scala button[aria-checked="true"]{background:var(--nota, #E8C468); border-color:transparent; color:#1b1b1b; font-weight:700}

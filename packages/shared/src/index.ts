@@ -331,6 +331,11 @@ export const DA_COMPLETARE = ['cosa', 'quando', 'chi', 'dove', 'percorso', 'dett
 export const DaCompletare = z.array(z.enum(DA_COMPLETARE)).max(DA_COMPLETARE.length).refine((x) => new Set(x).size === x.length, 'Voci ripetute');
 /** Dalla riga del database all'elenco; una chiave che non si conosce più si ignora. */
 export const leggiDaCompletare = (x: string) => x.split(' ').filter((k): k is (typeof DA_COMPLETARE)[number] => (DA_COMPLETARE as readonly string[]).includes(k));
+/** 0056: quanto è durato un sintomo; «in_corso» si chiude con «È finito» nel decorso */
+export const DURATE_SINTOMO = ['', 'meno_ora', 'ore', 'giorno', 'giorni', 'in_corso'] as const;
+export const NOMI_DURATA: Record<(typeof DURATE_SINTOMO)[number], string> = { '': '', meno_ora: 'Meno di un’ora', ore: 'Qualche ora', giorno: 'Tutto il giorno', giorni: 'Più giorni', in_corso: 'È ancora in corso' };
+export const ANDAMENTI = ['inizio', 'meglio', 'uguale', 'peggio', 'finito'] as const;
+
 const CampiEvento = z.object({
   data: DataIso,
   ora: z.string().regex(/^(\d{2}:\d{2})?$/, 'Ora nel formato HH:MM'),
@@ -370,6 +375,10 @@ const CampiEvento = z.object({
   percorso_id: z.string().max(60).nullable(),
   /** nasce da un passo, ma apre un percorso suo */
   percorso_suo: z.boolean(),
+  /* 0056: il sintomo come dati (prima stavano nel testo) e il link alle immagini */
+  durata: z.enum(DURATE_SINTOMO),
+  rimedio: Testo(300),
+  link_immagini: Testo(500),
 });
 
 export const NuovoEvento = CampiEvento.extend({
@@ -404,6 +413,9 @@ export const NuovoEvento = CampiEvento.extend({
   altri_medici: CampiEvento.shape.altri_medici.default([]),
   percorso_id: CampiEvento.shape.percorso_id.default(null),
   percorso_suo: CampiEvento.shape.percorso_suo.default(false),
+  durata: CampiEvento.shape.durata.default(''),
+  rimedio: CampiEvento.shape.rimedio.default(''),
+  link_immagini: CampiEvento.shape.link_immagini.default(''),
 });
 export type NuovoEvento = z.input<typeof NuovoEvento>;
 
@@ -470,6 +482,10 @@ export const Evento = z.object({
   data_precisa: z.enum(['giorno', 'mese']), data_fine: z.string().nullable(), momento: z.enum(MOMENTI_GIORNO), genere: z.enum(GENERI),
   accompagna: z.string(), canale: z.enum(['', 'pubblico', 'privato']), indirizzo: z.string(), telefono: z.string(), codice: z.string(),
   da_completare: z.array(z.string()), altri_medici: z.array(z.string()), percorso_id: z.string().nullable(), percorso_suo: z.boolean(),
+  durata: z.enum(DURATE_SINTOMO), rimedio: z.string(), link_immagini: z.string(),
+  /** 0056: per un sintomo, le medicine prese (ognuna con la sua dose e il suo periodo) e il decorso */
+  usi: z.array(z.object({ id: z.string(), farmaco_id: z.string(), dose: z.string(), quanto: z.string(), dal: z.string(), al: z.string().nullable() })),
+  decorso: z.array(z.object({ id: z.string(), quando: z.string(), andamento: z.enum(ANDAMENTI), fastidio: z.number().nullable(), rimedio: z.string(), nota: z.string(), prese: z.array(z.string()) })),
   anche_da: z.array(z.string()),
   aree: z.array(z.string()),
   collegati: z.array(z.string()),
@@ -1633,3 +1649,29 @@ export function eventiDelPercorso<E extends { id: string; origine_id: string | n
   if (per.has(radice)) giu(radice, 0);
   return dentro;
 }
+
+/* ------------------------------------------------------------------ sintomo: medicine e decorso (0056, 20/12/2026) */
+const GiornoIso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data nel formato AAAA-MM-GG');
+/** Una medicina presa per un sintomo: una cura già in lista, o una nuova che entra in lista. Dose e periodo sono del sintomo. */
+export const NuovoUsoSintomo = z.object({
+  farmaco_id: z.string().max(60).nullable(),
+  nuova: z.object({ nome: z.string().trim().min(1).max(120), unita: z.string().max(40).default('') }).nullable(),
+  dose: z.string().trim().max(100).default(''),
+  quanto: z.string().trim().max(100).default(''),
+  dal: GiornoIso,
+  al: GiornoIso.nullable().default(null),
+}).refine((x) => (x.farmaco_id === null) !== (x.nuova === null), 'Scegli una medicina della lista o scrivine una nuova')
+  .refine((x) => !x.al || x.al >= x.dal, 'Finisce prima di cominciare');
+/** Modifica di una medicina del sintomo: senza predefiniti, si manda solo ciò che cambia. */
+export const ModificaUsoSintomo = z.object({ dose: z.string().trim().max(100), quanto: z.string().trim().max(100), dal: GiornoIso, al: GiornoIso.nullable() }).partial();
+export const NuovoDecorso = z.object({
+  quando: z.string().regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/, 'Giorno, e se vuoi l’ora'),
+  andamento: z.enum(['meglio', 'uguale', 'peggio', 'finito']),
+  fastidio: z.number().int().min(0).max(10).nullable().default(null),
+  rimedio: z.string().trim().max(300).default(''),
+  nota: z.string().trim().max(1000).default(''),
+  prese: z.array(z.string().max(60)).max(10).default([]),
+});
+export const ModificaDecorso = z.object({
+  quando: z.string().regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/), fastidio: z.number().int().min(0).max(10).nullable(), rimedio: z.string().trim().max(300), nota: z.string().trim().max(1000),
+}).partial();

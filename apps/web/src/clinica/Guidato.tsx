@@ -12,6 +12,9 @@ import { campiDaLettura, campiDaRicetta, eRicetta, righeDaLettura } from './daLe
 import { chiudi as chiudiUsate, nomiUsate, usateVuote, type Usate } from './usate';
 import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { z } from 'zod';
+import { NOMI_DURATA } from '@quadro/shared';
+/** 0056: la scelta «Quanto è durato» (il testo mostrato) → il valore salvato */
+const DURATA_DA_NOME: Record<string, string> = Object.fromEntries(Object.entries(NOMI_DURATA).filter(([k]) => k).map(([k, v]) => [v, k]));
 import { NOMI_MODALITA, giorniPriorita, type Priorita, type VoceCartellina } from '@quadro/shared';
 import { chiama, messaggio, post } from '../api';
 import { mese, TIPI_EVENTO, corto, oggiIso, cortoEv, delEv, ilEv, daFissare } from './comuni';
@@ -535,10 +538,9 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
       const crea = async (cosa: string, corpo: Record<string, unknown>) => (await chiama(Id, `/api/persone/${personaId}/${cosa}`, post(corpo))).id;
       const risolto: Partial<typeof st> = {};
       if (nomeNuovo(st.medico)) { risolto.medico = await crea('medici', { nome: nomeNuovo(st.medico) }); metti({ medico: risolto.medico }); }
-      /* le cose usate che non c'erano entrano nelle cure, al bisogno, ognuna con ciò che è (pomata, medicazione…) */
-      if (genere === 'nota' && st.fatto.includes('medicina')) { const tutte = chiudiUsate(st.usate, d.farmaci), u: Usate = { ...tutte, gia: [...tutte.gia] };
-        for (const n of tutte.nuove) { const id = await crea('farmaci', { nome: n.nome, unita: n.unita, modo: 'bisogno', dal: dataFatto || oggi, orari: [] }); u.gia.push(id); u.nomi = { ...u.nomi, [id]: n.nome }; u.nuove = u.nuove.filter((x) => x !== n); metti({ usate: { ...u, gia: [...u.gia] } }); }
-        risolto.usate = u; }
+      /* 0056: le cose usate per un sintomo si collegano DOPO aver salvato il sintomo (vedi sotto): quelle nuove entrano
+         nelle cure da lì, al bisogno e nate dal sintomo, ognuna con la sua dose */
+      if (genere === 'nota' && st.fatto.includes('medicina')) risolto.usate = chiudiUsate(st.usate, d.farmaci);
       if (nomeNuovo(st.farmaco)) { risolto.farmaco = await crea('farmaci', { nome: nomeNuovo(st.farmaco), dal: oggi }); metti({ farmaco: risolto.farmaco }); }
       if (st.diagnosi.some((k) => nomeNuovo(k))) {
         const ids: string[] = [];
@@ -547,7 +549,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
         for (const k of st.diagnosi) { ids.push(nomeNuovo(k) ? await crea('condizioni', { nome: nomeNuovo(k), area: prima, dal: dataFatto || '' }) : k); metti({ diagnosi: [...ids, ...st.diagnosi.slice(ids.length)] }); }
         risolto.diagnosi = ids;
       }
-      const s = { ...st, ...risolto }, usati = nomiUsate(risolto.usate ?? st.usate, d.farmaci);
+      const s = { ...st, ...risolto };
       /* aspetta solo cose ancora da fare: nasce da chi le ha chieste */
       const daAspetta = d.agenda.find((a) => s.aspetta.includes(a.id) && a.origine_id)?.origine_id ?? null;
       const daEv = s.origine || daAspetta, origineEv = daEv ? d.eventi.find((e) => e.id === daEv) : null;
@@ -574,7 +576,9 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
           tipo: s.tipo, data: dataFatto, data_precisa: s.giorno === 'mese' ? 'mese' : 'giorno', ora: s.giorno === 'mese' ? '' : s.oraF, tit: s.tit.trim(), dove: s.dove.trim(), medico_id: s.medico || null,
           /* 0042: si chiedevano anche per una cosa già fatta, ma non si salvavano */
           accompagna: s.accompagna.trim(), canale: s.canale, indirizzo: s.indirizzo.trim(), telefono: s.telefono.trim(), codice: s.codice.trim(),
-          testo: [genere === 'nota' && s.durata ? `Durata: ${s.durata.toLowerCase()}.` : '', genere === 'nota' && s.fatto.includes('medicina') && usati.length ? `Usato: ${usati.join(', ')}.` : '', genere === 'nota' && s.fatto.includes('rimedio') && s.rimedio.trim() ? `Rimedio: ${s.rimedio.trim().replace(/\.$/, '')}.` : '', s.testo.trim(), genere === 'imaging' && s.link.trim() ? `Immagini: ${s.link.trim()}` : ''].filter(Boolean).join('\n'),
+          testo: s.testo.trim(),
+          /* 0056: campi veri, non righe nel testo */
+          durata: genere === 'nota' ? DURATA_DA_NOME[s.durata] ?? '' : '', rimedio: genere === 'nota' && s.fatto.includes('rimedio') ? s.rimedio.trim().replace(/\.$/, '') : '', link_immagini: genere === 'imaging' ? s.link.trim() : '',
           modalita: genere === 'visita' ? 'presenza' : genere === 'sentito' ? s.modalita || modoDalTitolo(s.tit) : '', aree: aree.length ? aree : passoDopo?.aree.length ? passoDopo.aree : s.diagnosi[0] && genere === 'nota' ? [attive.find((p) => p.id === s.diagnosi[0])?.area ?? ''].filter(Boolean) : [],
           origine_id: prog[0]?.origine_id ?? (s.origine || null), ...(!prog[0]?.origine_id && !s.origine && dopoPasso ? postoIn(d, dopoPasso, dataFatto) : {}), ...(s.origine && s.anche.length ? { anche_da: s.anche } : {}),
           ...(ordine.includes('scopo') ? campiScopo(s.sc) : {}),
@@ -602,7 +606,12 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
         if (s.decisioni.includes('diagnosi')) coda.push({ cosa: `condizioni:da:${id}`, id: null });
         if (s.decisioni.includes('cure')) coda.push({ cosa: 'prescrizioni', id });
         for (const [f, r] of Object.entries(s.risposte)) if (r && r !== 'no') await azioni.curaPer(f, r);
-        if (genere === 'nota' && s.fatto.includes('medicina')) { const quando = await una('quando', async () => `bisogno${Date.now()}`); for (const f of s.usate.gia) await una(`presa:${f}`, () => azioni.presaMuta(f, dataFatto, quando)); }
+        /* 0056: ogni medicina usata è legata al sintomo con la sua dose; quelle nuove entrano nelle cure, al bisogno */
+        if (genere === 'nota' && s.fatto.includes('medicina')) {
+          const dose = (nome: string) => (s.usate.dosi?.[nome.toLowerCase()] ?? '').trim();
+          for (const f of s.usate.gia) await una(`usa:${f}`, () => chiama(z.unknown(), `/api/eventi/${id}/medicine`, post({ farmaco_id: f, nuova: null, dose: dose(d.farmaci.find((x) => x.id === f)?.nome ?? ''), dal: dataFatto })));
+          for (const n of s.usate.nuove) await una(`usa:n:${n.nome}`, () => chiama(z.unknown(), `/api/eventi/${id}/medicine`, post({ farmaco_id: null, nuova: { nome: n.nome, unita: n.unita }, dose: dose(n.nome), dal: dataFatto })));
+        }
         if (genere === 'nota' && s.fatto.includes('medico')) coda.push({ cosa: 'sentito', id: null });
       }
       if (coda.length && ricarica) { await ricarica(); cambia({ ...coda[0]!, dopo: [...coda.slice(1), ...(richiesta.dopo ?? [])] }); return; }

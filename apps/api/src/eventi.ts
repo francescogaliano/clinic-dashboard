@@ -57,11 +57,12 @@ type RigaAllegato = Omit<Allegato, 'disponibile'> & { evento_id: string; chiave:
 export async function caricaEventi(db: D1Database, personaId: string, soloId?: string): Promise<Evento[]> {
   const filtro = soloId ? ' AND e.id = ?' : '';
   const legami = soloId ? [personaId, soloId] : [personaId];
-  const [ev, aree, coll, all, med] = await db.batch([
+  const [ev, aree, coll, all, med, usi, dec, prese] = await db.batch([
     db.prepare(
       `SELECT e.id, e.persona_id, e.data, e.ora, e.tipo, e.tit, e.dove, e.chi, e.testo, e.disciplina, e.categoria,
               e.tipo_prestazione, e.origine_id, e.medico_id, e.modalita, e.scopo, e.scopo_motivo, e.scopo_disturbo, e.risposta, e.da_scrivere,
-              e.data_precisa, e.data_fine, e.momento, e.genere, e.accompagna, e.canale, e.indirizzo, e.telefono, e.codice, e.da_completare, e.percorso_id, e.percorso_suo
+              e.data_precisa, e.data_fine, e.momento, e.genere, e.accompagna, e.canale, e.indirizzo, e.telefono, e.codice, e.da_completare, e.percorso_id, e.percorso_suo,
+              e.durata, e.rimedio, e.link_immagini
        FROM eventi e WHERE e.persona_id = ?${filtro} ORDER BY e.data DESC, e.ora DESC, e.id`,
     ).bind(...legami),
     db.prepare(`SELECT ea.evento_id, ea.area_id FROM eventi_aree ea JOIN eventi e ON e.id = ea.evento_id WHERE e.persona_id = ?${filtro} ORDER BY ea.ordine`).bind(...legami),
@@ -73,7 +74,19 @@ export async function caricaEventi(db: D1Database, personaId: string, soloId?: s
        FROM allegati a JOIN eventi e ON e.id = a.evento_id WHERE e.persona_id = ?${filtro} ORDER BY a.ordine, a.caricato`,
     ).bind(...legami),
     db.prepare(`SELECT x.evento_id, x.medico_id FROM eventi_medici x JOIN eventi e ON e.id = x.evento_id WHERE e.persona_id = ?${filtro} ORDER BY x.ordine, x.medico_id`).bind(...legami),
+    /* 0056: medicine e decorso dei sintomi */
+    db.prepare(`SELECT s.id, s.evento_id, s.farmaco_id, s.dose, s.quanto, s.dal, s.al FROM sintomo_medicine s JOIN eventi e ON e.id = s.evento_id WHERE e.persona_id = ?${filtro} ORDER BY s.dal, s.creato`).bind(...legami),
+    db.prepare(`SELECT x.id, x.evento_id, x.quando, x.andamento, x.fastidio, x.rimedio, x.nota FROM decorso x JOIN eventi e ON e.id = x.evento_id WHERE e.persona_id = ?${filtro} ORDER BY x.quando DESC, x.creato DESC`).bind(...legami),
+    db.prepare(`SELECT p.decorso_id, p.uso_id FROM decorso_prese p JOIN decorso x ON x.id = p.decorso_id JOIN eventi e ON e.id = x.evento_id WHERE e.persona_id = ?${filtro}`).bind(...legami),
   ]);
+  type Uso = { id: string; evento_id: string; farmaco_id: string; dose: string; quanto: string; dal: string; al: string | null };
+  type Dec = { id: string; evento_id: string; quando: string; andamento: 'inizio' | 'meglio' | 'uguale' | 'peggio' | 'finito'; fastidio: number | null; rimedio: string; nota: string };
+  const usiDi = new Map<string, Omit<Uso, 'evento_id'>[]>();
+  for (const { evento_id, ...u } of (usi!.results as Uso[])) usiDi.set(evento_id, [...(usiDi.get(evento_id) ?? []), u]);
+  const preseDi = new Map<string, string[]>();
+  for (const r of (prese!.results as { decorso_id: string; uso_id: string }[])) preseDi.set(r.decorso_id, [...(preseDi.get(r.decorso_id) ?? []), r.uso_id]);
+  const decDi = new Map<string, (Omit<Dec, 'evento_id'> & { prese: string[] })[]>();
+  for (const { evento_id, ...x } of (dec!.results as Dec[])) decDi.set(evento_id, [...(decDi.get(evento_id) ?? []), { ...x, prese: preseDi.get(x.id) ?? [] }]);
   const areeDi = new Map<string, string[]>();
   for (const r of (aree!.results as { evento_id: string; area_id: string }[])) areeDi.set(r.evento_id, [...(areeDi.get(r.evento_id) ?? []), r.area_id]);
   const collDi = new Map<string, string[]>();
@@ -96,6 +109,8 @@ export async function caricaEventi(db: D1Database, personaId: string, soloId?: s
     aree: areeDi.get(e.id) ?? [],
     collegati: (collDi.get(e.id) ?? []).sort(),
     allegati: allDi.get(e.id) ?? [],
+    usi: usiDi.get(e.id) ?? [],
+    decorso: decDi.get(e.id) ?? [],
   }));
 }
 
@@ -180,11 +195,15 @@ export function inserisciEvento(db: D1Database, personaId: string, id: string, e
     db.prepare(
       `INSERT INTO eventi (id, persona_id, data, ora, tipo, tit, dove, chi, testo, disciplina, categoria, tipo_prestazione, origine_id, medico_id, modalita,
          scopo, scopo_motivo, scopo_disturbo, risposta, da_scrivere,
-         data_precisa, data_fine, momento, genere, accompagna, canale, indirizzo, telefono, codice, da_completare, percorso_id, percorso_suo)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         data_precisa, data_fine, momento, genere, accompagna, canale, indirizzo, telefono, codice, da_completare, percorso_id, percorso_suo,
+         durata, rimedio, link_immagini)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(id, personaId, e.data, e.ora, e.tipo, e.tit, e.dove, e.chi, e.testo, e.disciplina, e.categoria, e.tipo_prestazione, principale, e.medico_id, e.modalita,
       e.scopo, e.scopo_motivo, e.scopo_disturbo, e.risposta, e.da_scrivere,
-      e.data_precisa, e.data_fine, e.momento, e.genere, e.accompagna, e.canale, e.indirizzo, e.telefono, e.codice, e.da_completare.join(' '), e.percorso_id, e.percorso_suo ? 1 : 0),
+      e.data_precisa, e.data_fine, e.momento, e.genere, e.accompagna, e.canale, e.indirizzo, e.telefono, e.codice, e.da_completare.join(' '), e.percorso_id, e.percorso_suo ? 1 : 0,
+      e.durata, e.rimedio, e.link_immagini),
+    /* un sintomo con una durata comincia il suo decorso dal suo giorno */
+    ...(e.tipo === 'nota' && e.durata ? [db.prepare("INSERT INTO decorso (id, persona_id, evento_id, quando, andamento, creato) VALUES (?, ?, ?, ?, 'inizio', ?)").bind(nuovoId('dc'), personaId, id, e.data, new Date().toISOString())] : []),
     ...istruzioniProvenienze(db, personaId, { evento_id: id }, e.anche_da, principale),
     ...[...new Set(e.aree)].map((a, i) => db.prepare('INSERT INTO eventi_aree (evento_id, persona_id, area_id, ordine) VALUES (?, ?, ?, ?)').bind(id, personaId, a, i)),
     ...righeMedici(db, personaId, id, e.altri_medici, e.medico_id),
@@ -210,7 +229,8 @@ eventi.post('/persone/:id/eventi', limiteJson, async (c) => {
 /* colonne modificabili: elenco chiuso, niente nomi di colonna presi dalla richiesta */
 const COLONNE = ['data', 'ora', 'tipo', 'tit', 'dove', 'chi', 'testo', 'disciplina', 'categoria', 'tipo_prestazione', 'origine_id', 'medico_id', 'modalita',
   'scopo', 'scopo_motivo', 'scopo_disturbo', 'risposta', 'da_scrivere',
-  'data_precisa', 'data_fine', 'momento', 'genere', 'accompagna', 'canale', 'indirizzo', 'telefono', 'codice', 'da_completare', 'percorso_id', 'percorso_suo'] as const;
+  'data_precisa', 'data_fine', 'momento', 'genere', 'accompagna', 'canale', 'indirizzo', 'telefono', 'codice', 'da_completare', 'percorso_id', 'percorso_suo',
+  'durata', 'rimedio', 'link_immagini'] as const;
 const perColonna = (v: unknown) => (Array.isArray(v) ? v.join(' ') : typeof v === 'boolean' ? (v ? 1 : 0) : v ?? null);
 
 eventi.patch('/eventi/:id', limiteJson, async (c) => {
@@ -226,6 +246,8 @@ eventi.patch('/eventi/:id', limiteJson, async (c) => {
   if (m.data && m.data_precisa === undefined) m.data_precisa = 'giorno';
   if (m.ora && m.momento === undefined) m.momento = '';
   if (m.momento && m.ora === undefined) m.ora = '';
+  /* 0056: un sintomo «ancora in corso» non ha data di fine; si chiude con «È finito» nel decorso */
+  if (m.durata === 'in_corso') m.data_fine = null;
   if (m.percorso_id === id) return c.json({ errore: 'Un passo non sta nel percorso di se stesso: ne apre uno suo' }, 400);
   if (m.percorso_id && !(await stessaPersona(c.env.DB, acc.personaId, m.percorso_id))) return c.json({ errore: 'Percorso non valido' }, 400);
   if (m.percorso_id && m.percorso_suo === undefined) m.percorso_suo = false;
