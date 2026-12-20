@@ -10,6 +10,7 @@ import { conIntestazioni } from './intestazioni';
 import { errori, registraErrore } from './errori';
 import { pannello } from './pannello';
 import { segnalazioni } from './segnalazioni';
+import { assistenza } from './assistenza';
 import type { Salute } from '@quadro/shared';
 import type { Contesto, Env } from './env';
 import { accesso } from './accesso';
@@ -148,6 +149,7 @@ app.route('/api', segue);
 app.route('/api', errori);
 app.route('/api', pannello);
 app.route('/api', segnalazioni);
+app.route('/api', assistenza);
 app.route('/api', esporta);
 app.route('/api', chivisto);
 

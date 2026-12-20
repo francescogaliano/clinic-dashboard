@@ -1,6 +1,7 @@
 # Cambiamenti
 
 ## (prossima versione)
+- QD-O04 §9: assistenza su richiesta (come si entra, cosa si vede, come si chiude). Informativa e termini da aggiornare prima del rilascio in produzione.
 - Nuovo QD-T07 (prove di sicurezza: metodo, 20 controlli fissi S01–S20, gravità, registro) con il modello fisso in `modelli/MODELLO-prova-di-sicurezza.md` e il primo rapporto QD-T07-PS-2026-01.
 - QD-T02 §8: stress test di sicurezza (incroci fra utenti su ogni rotta, prova dall'esterno su dev/staging) e attrezzi per provare, solo fuori da produzione.
 - Nuovo QD-O04: amministrazione del sistema e accesso di emergenza (porte e chiavi, segreti, pannello, cosa fare se si resta chiusi fuori, controlli periodici).

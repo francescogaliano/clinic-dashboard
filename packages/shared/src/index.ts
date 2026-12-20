@@ -1584,3 +1584,52 @@ export const NuovaSegnalazione = z.object({
   dove: z.string().max(200).default(''),
   dispositivo: z.string().max(200).default(''),
 });
+
+/* ------------------------------------------------------------------ assistenza su richiesta (0055, 20/12/2026) */
+export const AMBITI_ASSISTENZA = ['elemento', 'percorso', 'scheda'] as const;
+export type AmbitoAssistenza = (typeof AMBITI_ASSISTENZA)[number];
+export const DURATE_ASSISTENZA = { '24h': 24, '7g': 24 * 7 } as const;
+export const NuovaAssistenza = z.object({
+  ambito: z.enum(AMBITI_ASSISTENZA),
+  oggetto_id: z.string().min(1).max(40).nullable(),
+  durata: z.enum(['24h', '7g']),
+  correggere: z.boolean(),
+  motivo: z.string().trim().min(3, 'Scrivi cosa non va').max(500),
+}).refine((x) => (x.ambito === 'scheda') === (x.oggetto_id === null), 'Scegli cosa può vedere l’assistenza');
+export type NuovaAssistenza = z.infer<typeof NuovaAssistenza>;
+export type Assistenza = {
+  id: string; persona_id: string; ambito: AmbitoAssistenza; oggetto_id: string | null; correggere: boolean; motivo: string;
+  creata: string; scade: string; chiusa: string | null; chiusa_da: 'utente' | 'assistenza' | 'scadenza' | null; nota: string | null;
+  aperta_da_nome: string;
+};
+export type ModificaAssistenza = {
+  id: string; assistenza_id: string; evento_id: string; prima: Record<string, string | null>; dopo: Record<string, string | null>;
+  fatta: string; annullata: string | null;
+};
+/** Una correzione dell'assistenza su un evento: solo titolo, data e «nasce da». Nessun predefinito: si manda solo ciò che cambia. */
+export const CorrezioneAssistenza = z.object({
+  tit: z.string().trim().min(1).max(200).optional(),
+  data: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  origine_id: z.string().min(1).max(40).nullable().optional(),
+}).refine((x) => Object.keys(x).length > 0, 'Niente da cambiare');
+export const ChiudiAssistenza = z.object({ nota: z.string().trim().max(500).default('') });
+
+/** Sotto quale passo sta un passo nel percorso (stessa regola dell'app: «nasce da», con le eccezioni di 0042). */
+export function staSotto(x: { origine_id: string | null; percorso_id: string | null; percorso_suo?: boolean | number }, per: ReadonlyMap<string, { origine_id: string | null; percorso_suo?: boolean | number }>): string | null {
+  if (x.percorso_suo) return null;
+  if (!x.percorso_id || !per.has(x.percorso_id)) return x.origine_id;
+  let su = x.origine_id;
+  for (let i = 0; su && i < 60; i++) { if (su === x.percorso_id) return x.origine_id; const p = per.get(su); su = p && !p.percorso_suo ? p.origine_id : null; }
+  return x.percorso_id;
+}
+
+/** Gli eventi che stanno nel percorso che parte da `radice` (la radice compresa). */
+export function eventiDelPercorso<E extends { id: string; origine_id: string | null; percorso_id: string | null; percorso_suo?: boolean | number }>(eventi: readonly E[], radice: string): Set<string> {
+  const per = new Map(eventi.map((e) => [e.id, e]));
+  const figli = new Map<string, string[]>();
+  for (const e of eventi) { const su = staSotto(e, per); if (su && per.has(su)) figli.set(su, [...(figli.get(su) ?? []), e.id]); }
+  const dentro = new Set<string>();
+  const giu = (id: string, liv: number) => { if (dentro.has(id) || liv > 12) return; dentro.add(id); for (const f of figli.get(id) ?? []) giu(f, liv + 1); };
+  if (per.has(radice)) giu(radice, 0);
+  return dentro;
+}

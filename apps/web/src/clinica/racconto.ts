@@ -316,10 +316,5 @@ export const quanteNascono = (v: NuovaVisita) => (v.da_fare?.length ?? 0) + (v.m
  * Sotto quale passo sta un passo nel suo percorso (0042). Di solito è quello da cui nasce; ma un passo può aprire un percorso
  * suo pur nascendo da un altro (null), o stare in un percorso pur nascendo altrove (allora sta sotto il passo da cui quello parte).
  */
-export function staSotto(x: { origine_id: string | null; percorso_id: string | null; percorso_suo?: boolean }, per: ReadonlyMap<string, Evento>): string | null {
-  if (x.percorso_suo) return null;
-  if (!x.percorso_id || !per.has(x.percorso_id)) return x.origine_id;
-  let su = x.origine_id;
-  for (let i = 0; su && i < 60; i++) { if (su === x.percorso_id) return x.origine_id; const p = per.get(su); su = p && !p.percorso_suo ? p.origine_id : null; }
-  return x.percorso_id;
-}
+/* la regola sta in packages/shared, uguale per l'app e per l'assistenza (0055) */
+export { staSotto } from '@quadro/shared';

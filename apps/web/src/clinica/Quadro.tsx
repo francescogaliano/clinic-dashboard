@@ -38,6 +38,7 @@ import { ValorePagina, serie } from './Valori';
 import { TIPI_EVENTO, corto } from './comuni';
 import { NoteSviluppo, noteDisponibili } from './NoteSviluppo';
 import { AvvisoPermesso, Permesso } from './Permesso';
+import { AvvisoAssistenza } from './Assistenza';
 import { SoloEmergenze } from './ChiVede';
 import { AvvisoRichiesta } from './Decisioni';
 import { FasciaProva } from './FamigliaProva';
@@ -292,7 +293,8 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
             gestisci={(sez) => { setScambia(false); apri({ cosa: `gestione:${sez}`, id: null }); }}
             scheda={() => { setScambia(false); apri({ cosa: 'scheda', id: null }); }} emergenza={() => { setScambia(false); apri({ cosa: 'emergenza', id: null }); }} esci={esci}
             cosaSegui={() => { setScambia(false); apri({ cosa: 'cosa-segui', id: null }); }} guide={() => { setScambia(false); apri({ cosa: 'guide', id: null }); }}
-            segnala={() => { setScambia(false); apri({ cosa: `segnala:${location.hash.split('/').slice(0, 2).join('/')}`, id: null }); }} />}
+            segnala={() => { setScambia(false); apri({ cosa: `segnala:${location.hash.split('/').slice(0, 2).join('/')}`, id: null }); }}
+            assistenza={puoScrivere ? () => { setScambia(false); apri({ cosa: 'assistenza', id: null }); } : undefined} />}
         </div>
         {!persona.sospesa && !persona.emergenze && <><div className="hrow hrow2">
           <span className="cerca"><input value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder="🔍 Cerca: colesterolo, visita, farmaci…" aria-label="Cerca" /></span>
@@ -307,6 +309,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
         <AvvisoTesti />
         <InvitoPasskey seguite={seguite} />
         <AvvisoPermesso persona={persona} apri={() => setPermesso(true)} fatto={async () => { await ricaricaSeguite(); await ricarica(); }} />
+        <AvvisoAssistenza key={`as-${persona.id}`} personaId={persona.id} d={d} puoScrivere={puoScrivere} ricarica={ricarica} />
         <AvvisoRichiesta key={persona.id} personaId={persona.id} vedi={() => apri({ cosa: 'gestione:richieste', id: null })} />
         {permesso && <Permesso persona={persona} io={io} chiudi={() => setPermesso(false)} fatto={async () => { await ricaricaSeguite(); }} />}
         {errore && <div className="alrt alrt-chiudi" role="alert"><span>{errore}</span><button type="button" className="icon" aria-label="chiudi l'avviso" onClick={() => setErrore(undefined)}>✕</button></div>}

@@ -213,7 +213,17 @@ Le azioni fatte dal pannello sono già nel registro degli accessi.
 ## 8. Limiti noti
 
 - C'è un solo amministratore. Se il titolare non è disponibile vale QD-O02 (continuità e persona chiave).
-- L'«assistenza su richiesta» (un accesso a tempo aperto dall'utente) e il ripristino di una sola scheda non esistono ancora. Quando arriveranno, questo documento e i testi legali (QD-L01, QD-L02) andranno aggiornati prima del rilascio.
+- Il ripristino di una sola scheda non esiste ancora: quando arriverà, questo documento e i testi legali andranno aggiornati prima del rilascio.
+
+## 9. Assistenza su richiesta
+
+Chi segue una scheda, con diritto di scrittura, può aprire all'assistenza un elemento, un percorso o tutta la scheda, per 24 ore o 7 giorni, solo per vedere o anche per correggere. In pannello › Service desk, sotto «Assistenza aperta», vedi l'email mascherata, cosa è stato aperto e il motivo scritto dall'utente; il nome della persona lo vedi solo entrando.
+
+1. Leggi il motivo, poi tocca «Entra in assistenza»: l'ingresso va nel registro della scheda come lettura.
+2. Vedi solo quello che l'utente ha aperto. Se l'ha permesso, con «correggi» cambi titolo, data o «nasce da» di un elemento. Ogni correzione va nel registro e l'utente la può annullare.
+3. Quando hai finito, scrivi una riga su cosa hai fatto e tocca «Chiudi il ticket e l'accesso»: l'utente la riceve per email.
+
+L'utente può chiudere l'accesso in qualunque momento. Alla scadenza si chiude da solo. Senza un'assistenza aperta, dal pannello non vedi la scheda e non sai che esiste.
 
 ## Riferimenti
 - Codice: `apps/api/src/pannello.ts`, `apps/api/src/segnalazioni.ts`, `apps/web/src/pannello/Pannello.tsx`.

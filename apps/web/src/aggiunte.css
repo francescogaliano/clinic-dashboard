@@ -3447,7 +3447,7 @@ button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align
 .amm-box{display:flex; flex-direction:column; border:1px solid var(--line); border-radius:16px; background:var(--panel); padding:2px 0}
 .amm-kpi, .amm-riga{display:flex; align-items:center; gap:12px; min-height:54px; padding:8px 14px}
 .amm-kpi + .amm-kpi, .amm-riga + .amm-riga{border-top:1px solid var(--line-soft, var(--line))}
-.amm-kpi > span, .amm-riga > span:last-child{flex:1; min-width:0; display:flex; flex-direction:column}
+.amm-kpi > span, .amm-riga > span:last-child, .amm-riga > span:not(.amm-ico){flex:1; min-width:0; display:flex; flex-direction:column}
 .amm-kpi b, .amm-riga b{font-size:15px; font-weight:600}
 .amm-kpi small, .amm-riga small{font-size:12.5px; color:var(--ink-3)}
 .amm-kpi em{font:600 24px/1 var(--serif); font-style:normal; font-variant-numeric:tabular-nums}
@@ -3472,3 +3472,15 @@ button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align
 .amm-annota{display:flex; flex-direction:column; gap:8px; margin-top:10px}
 .amm-annota .amm-campo{font-family:var(--sans); font-size:15px; letter-spacing:0}
 .cs-avviso .cs-prova{min-height:44px; border:1px dashed var(--line); border-radius:12px; background:none; color:var(--ink-2); font:inherit; font-size:14px}
+
+/* ---- assistenza su richiesta (0055, AS2): righe piatte con bordo, come gli altri avvisi della scheda */
+.as-avviso{margin:10px 0; border-left:3px solid #2F6F8C; background:var(--card); border-radius:12px; padding:2px 12px}
+.as-riga{display:flex; gap:10px; align-items:center; padding:10px 0; border-top:1px solid var(--line)}
+.as-riga:first-child{border-top:0}
+.as-ico{font-size:20px; width:28px; text-align:center; flex:none}
+.as-t{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px}
+.as-t b{font-size:15px}
+.as-t span{font-size:13.5px; color:var(--ink-2)}
+.as-bt{min-height:44px; padding:0 12px; border:1px solid var(--line); border-radius:12px; background:none; font:inherit; font-size:14px; color:var(--ink); flex:none}
+.amm-avviso{display:flex; align-items:center; gap:10px; justify-content:space-between; padding:10px 12px; margin:8px 0; border-left:3px solid #2F6F8C; background:var(--card); border-radius:12px; font-size:14px}
+.amm-esci,.amm-mini{min-height:44px; padding:0 12px; border:1px solid var(--line); border-radius:12px; background:none; font:inherit; font-size:14px; color:var(--ink); flex:none}

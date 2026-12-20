@@ -206,6 +206,7 @@ const PRONTE: [string, string][] = [
 ];
 
 function VistaDesk() {
+  const [inAssistenza, setInAssistenza] = useState<string | null>(null);
   const [chiuse, setChiuse] = useState(false);
   const [l, setL] = useState<z.infer<typeof Seg>[] | null>(null);
   const [aperta, setAperta] = useState<string | null>(null);
@@ -236,7 +237,10 @@ function VistaDesk() {
     </>}
     {errore && <p className="im-err" role="alert">{errore}</p>}
   </>;
+  if (inAssistenza) return <InAssistenza id={inAssistenza} esci={() => setInAssistenza(null)} />;
   return <>
+    <AssistenzeAperte entra={setInAssistenza} />
+    <p className="amm-sez">Segnalazioni</p>
     <div className="amm-filtri"><button type="button" aria-current={!chiuse ? 'true' : undefined} onClick={() => setChiuse(false)}>Aperte {chiuse ? '' : l?.length ?? ''}</button><button type="button" aria-current={chiuse ? 'true' : undefined} onClick={() => setChiuse(true)}>Chiuse</button></div>
     {errore && <p className="im-err" role="alert">{errore}</p>}
     <div className="amm-box">{l?.map((x) => {
@@ -290,4 +294,91 @@ export default function Pannello({ onChiudi }: { onChiudi: () => void }) {
       {vista === 'desk' && <VistaDesk />}
     </>}
   </div>;
+}
+
+/* ------------------------------------------------------------------ assistenza su richiesta (0055, AS3–AS4) */
+const AssRiga = z.object({ id: z.string(), ambito: z.string(), correggere: z.boolean(), motivo: z.string(), creata: z.string(), scade: z.string(), chi: z.string() });
+const AMBITO: Record<string, string> = { elemento: 'un elemento', percorso: 'un percorso', scheda: 'tutta la scheda' };
+const fraOre = (s: string) => { const h = Math.max(0, Math.round((Date.parse(s) - Date.now()) / 3600_000)); return h < 48 ? `${h} h` : `${Math.round(h / 24)} giorni`; };
+
+function AssistenzeAperte({ entra }: { entra: (id: string) => void }) {
+  const [l, setL] = useState<z.infer<typeof AssRiga>[] | null>(null);
+  const [scelta, setScelta] = useState<string | null>(null);
+  useEffect(() => { chiama(z.array(AssRiga), '/api/pannello/assistenze').then(setL, () => setL([])); }, []);
+  if (!l?.length) return null;
+  const a = l.find((x) => x.id === scelta);
+  return <>
+    <p className="amm-sez">Assistenza aperta · {l.length}</p>
+    <div className="amm-box">{l.map((x) => <button key={x.id} type="button" className="amm-riga amm-tocca" aria-expanded={scelta === x.id} onClick={() => setScelta(scelta === x.id ? null : x.id)}>
+      <span className="amm-ico" aria-hidden="true">🛟</span>
+      <span><b>{x.chi} · {AMBITO[x.ambito]}</b><small>«{x.motivo.slice(0, 70)}{x.motivo.length > 70 ? '…' : ''}» · scade fra {fraOre(x.scade)}</small></span>
+    </button>)}</div>
+    {a && <div className="amm-box">
+      <Riga ico="🙋" t="Chi chiede" s={a.chi} />
+      <Riga ico="👁" t="Cosa vedi" s={AMBITO[a.ambito]!} />
+      <Riga ico="✏️" t="Puoi" s={a.correggere ? 'vedere e correggere titoli, date e «nasce da»' : 'solo vedere'} />
+      <Riga ico="⏳" t="Scade" s={quando(a.scade)} />
+      <p className="amm-testo">{a.motivo}</p>
+      <button type="button" className="amm-cta" onClick={() => entra(a.id)}>Entra in assistenza</button>
+      <p className="amm-nota">Il nome della persona seguita lo vedi solo entrando, e solo dentro quello che è stato aperto. Ogni lettura e ogni correzione va nel registro della scheda.</p>
+    </div>}
+  </>;
+}
+
+const EvAss = z.object({ id: z.string(), data: z.string(), tipo: z.string(), tit: z.string(), origine_id: z.string().nullable() });
+const Dentro = z.object({ assistenza: AssRiga, persona: z.string(), eventi: z.array(EvAss), modifiche: z.array(z.object({ id: z.string(), evento_id: z.string() }).passthrough()) });
+const ICO_EV: Record<string, string> = { visita: '🩺', esame: '🩸', imaging: '📡', terapia: '💉', nota: '📝' };
+
+function InAssistenza({ id, esci }: { id: string; esci: () => void }) {
+  const [x, setX] = useState<z.infer<typeof Dentro> | null>(null);
+  const [errore, setErrore] = useState('');
+  const [modifica, setModifica] = useState<string | null>(null);
+  const [campi, setCampi] = useState<{ tit: string; data: string; origine_id: string }>({ tit: '', data: '', origine_id: '' });
+  const [nota, setNota] = useState('');
+  const carica = useCallback(() => { chiama(Dentro, `/api/pannello/assistenze/${id}`).then(setX, (e) => setErrore(messaggio(e))); }, [id]);
+  useEffect(carica, [carica]);
+  if (!x) return <>{errore ? <><p className="im-err" role="alert">{errore}</p><button type="button" className="amm-indietro" onClick={esci}>‹ Service desk</button></> : <p className="amm-nota">Carico…</p>}</>;
+  const per = new Map(x.eventi.map((e) => [e.id, e]));
+  const salva = async (ev: z.infer<typeof EvAss>) => {
+    const corpo: Record<string, string | null> = {};
+    if (campi.tit !== ev.tit) corpo.tit = campi.tit;
+    if (campi.data !== ev.data) corpo.data = campi.data;
+    if ((campi.origine_id || null) !== ev.origine_id) corpo.origine_id = campi.origine_id || null;
+    if (!Object.keys(corpo).length) { setModifica(null); return; }
+    setErrore('');
+    try { await chiama(z.unknown(), `/api/pannello/assistenze/${id}/eventi/${ev.id}`, { method: 'PATCH', body: JSON.stringify(corpo) }); setModifica(null); carica(); } catch (e) { setErrore(messaggio(e)); }
+  };
+  const chiudi = async () => {
+    try { await chiama(z.unknown(), `/api/pannello/assistenze/${id}/chiudi`, post({ nota })); esci(); } catch (e) { setErrore(messaggio(e)); }
+  };
+  return <>
+    <div className="amm-avviso" role="status">🛟 Sei in assistenza per {x.assistenza.chi} · {x.persona} · fino a {quando(x.assistenza.scade)}
+      <button type="button" className="amm-esci" onClick={esci}>Esci</button></div>
+    <p className="amm-testo">«{x.assistenza.motivo}»</p>
+    <p className="amm-sez">{AMBITO[x.assistenza.ambito]} · {x.eventi.length} elementi{x.assistenza.correggere ? '' : ' · solo vedere'}</p>
+    <div className="amm-box">{x.eventi.map((ev) => {
+      const corretto = x.modifiche.some((m) => m.evento_id === ev.id);
+      if (modifica === ev.id) return <div key={ev.id} className="amm-riga" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
+        <label className="amm-nota" htmlFor="as-tit">Titolo</label>
+        <input id="as-tit" className="amm-campo" value={campi.tit} maxLength={200} onChange={(e) => setCampi({ ...campi, tit: e.target.value })} />
+        <label className="amm-nota" htmlFor="as-data">Data</label>
+        <input id="as-data" className="amm-campo" type="date" value={campi.data} onChange={(e) => setCampi({ ...campi, data: e.target.value })} />
+        <label className="amm-nota" htmlFor="as-orig">Nasce da</label>
+        <select id="as-orig" className="amm-campo" value={campi.origine_id} onChange={(e) => setCampi({ ...campi, origine_id: e.target.value })}>
+          <option value="">— nessun passo (apre un percorso)</option>
+          {x.eventi.filter((o) => o.id !== ev.id && o.data <= (campi.data || ev.data)).map((o) => <option key={o.id} value={o.id}>{o.tit} · {o.data.split('-').reverse().join('/')}</option>)}
+        </select>
+        <div className="amm-altri"><button type="button" onClick={() => void salva(ev)}>Salva la correzione</button><button type="button" onClick={() => setModifica(null)}>Annulla</button></div>
+      </div>;
+      return <div key={ev.id} className="amm-riga">
+        <span className="amm-ico" aria-hidden="true">{ICO_EV[ev.tipo] ?? '📌'}</span>
+        <span><b>{ev.tit || 'Senza titolo'}</b><small>{ev.data.split('-').reverse().join('/')}{ev.origine_id ? ` · nasce da «${per.get(ev.origine_id)?.tit ?? 'un passo fuori'}»` : ''}{corretto ? ' · corretto da te' : ''}</small></span>
+        {x.assistenza.correggere && <button type="button" className="amm-mini" onClick={() => { setModifica(ev.id); setCampi({ tit: ev.tit, data: ev.data, origine_id: ev.origine_id ?? '' }); }}>correggi</button>}
+      </div>; })}</div>
+    <p className="amm-nota">Fuori da qui non vedi niente: né le altre parti della scheda, né i documenti, né le medicine. Per altro serve un nuovo accesso dell’utente.</p>
+    {errore && <p className="im-err" role="alert">{errore}</p>}
+    <p className="amm-sez">Chiudi il ticket</p>
+    <textarea className="amm-campo amm-area" rows={3} maxLength={500} value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Una riga per l’utente: cosa hai fatto (arriva per email)" />
+    <button type="button" className="amm-cta" onClick={() => void chiudi()}>Chiudi il ticket e l’accesso</button>
+  </>;
 }

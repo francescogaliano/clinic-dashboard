@@ -16,6 +16,7 @@ import { scriviAgliAmministratori } from './conservazione';
 import { haPasskey, opzioniConferma, verificaConferma } from './passkey';
 import { registra } from './registro';
 import { inviaEmail } from './email';
+import { rotteAssistenzaPannello } from './assistenza';
 import { rotteDesk } from './segnalazioni';
 
 export const PANNELLO_MINUTI = 30;
@@ -239,3 +240,6 @@ pannello.post('/pannello/utenti/:id/come-entrare', richiediPannello, async (c) =
 pannello.use('/pannello/segnalazioni', richiediPannello);
 pannello.use('/pannello/segnalazioni/*', richiediPannello);
 rotteDesk(pannello);
+pannello.use('/pannello/assistenze', richiediPannello);
+pannello.use('/pannello/assistenze/*', richiediPannello);
+rotteAssistenzaPannello(pannello);
