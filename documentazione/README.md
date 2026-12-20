@@ -31,6 +31,8 @@ Titolare: Francesco Galiano · supporto@quadroclinico.it
 | QD-T04 | [Flussi dei dati](02-tecnico/QD-T04-flussi-dei-dati.md) | 0.1 | Bozza da rivedere con un legale |
 | QD-T05 | [Matrice: ogni promessa dei testi, il codice che la mantiene, la prova](02-tecnico/QD-T05-promesse-e-prove.md) | 1.0 | In vigore |
 | QD-T06 | [Sviluppo sicuro e rilascio](02-tecnico/QD-T06-sviluppo-sicuro-e-rilascio.md) | 1.0 | In vigore |
+| QD-T07 | [Prove di sicurezza: metodo e registro](02-tecnico/QD-T07-prove-di-sicurezza.md) | 1.0 | In vigore |
+| QD-T07-PS-2026-01 | [Prova di sicurezza PS-2026-01 (20/12/2026)](02-tecnico/QD-T07-PS-2026-01.md) | — | Approvazione del titolare |
 | QD-R01 | [Valutazione d'impatto sulla protezione dei dati (DPIA)](03-rischio/QD-R01-valutazione-d-impatto-dpia.md) | 1.0 | Bozza da rivedere con un legale |
 | QD-R02 | [Registro dei rischi](03-rischio/QD-R02-registro-dei-rischi.md) | 0.1 | Bozza da rivedere con un legale |
 | QD-R03 | [Posizionamento regolatorio: dispositivi medici (MDR) e AI Act](03-rischio/QD-R03-posizionamento-regolatorio.md) | 0.1 | Bozza da rivedere con un legale |

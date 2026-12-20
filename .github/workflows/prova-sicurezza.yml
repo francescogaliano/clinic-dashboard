@@ -22,31 +22,31 @@ jobs:
       - name: Controlli
         run: |
           set -u
-          r=rapporto.md; echo "## Prova di sicurezza su ${{ inputs.ambiente }}" > $r
+          r=rapporto.md; echo "## Prova di sicurezza su ${{ inputs.ambiente }} (controlli QD-T07; il rapporto si scrive con il modello fisso)" > $r
           esito() { if [ "$2" = "ok" ]; then echo "- ✅ $1" >> $r; else echo "- ❌ $1 ($3)" >> $r; echo FALLITO >> falliti; fi; }
           h=$(curl -sS -D - -o /dev/null "$BASE/")
           for x in strict-transport-security content-security-policy x-frame-options x-content-type-options referrer-policy permissions-policy; do
-            echo "$h" | grep -qi "^$x:" && esito "intestazione $x" ok || esito "intestazione $x" no "manca"; done
-          s=$(curl -sS "$BASE/api/salute"); echo "$s" | jq -e '.ok == true' >/dev/null && esito "salute" ok || esito "salute" no "$s"
+            echo "$h" | grep -qi "^$x:" && esito "S11 intestazione $x" ok || esito "S11 intestazione $x" no "manca"; done
+          s=$(curl -sS "$BASE/api/salute"); echo "$s" | jq -e '.ok == true' >/dev/null && esito "S13 salute" ok || esito "S13 salute" no "$s"
           for p in /api/persone /api/famiglie /api/auth/io /api/pannello/stato /api/segnalazioni; do
-            c=$(curl -sS -o /dev/null -w '%{http_code}' "$BASE$p"); [ "$c" = 401 ] && esito "$p senza login: 401" ok || esito "$p senza login" no "$c"; done
+            c=$(curl -sS -o /dev/null -w '%{http_code}' "$BASE$p"); [ "$c" = 401 ] && esito "S13 $p senza login: 401" ok || esito "S13 $p senza login" no "$c"; done
           c=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H 'Origin: https://cattivo.example' -H 'Content-Type: application/json' -d '{}' "$BASE/api/auth/verifica")
-          [ "$c" = 403 ] && esito "POST da un'origine estranea: 403" ok || esito "POST da un'origine estranea" no "$c"
+          [ "$c" = 403 ] && esito "S07 POST da un'origine estranea: 403" ok || esito "S07 POST da un'origine estranea" no "$c"
           a=$(curl -sS -D - -o /dev/null -H 'Origin: https://cattivo.example' "$BASE/api/salute" | grep -i '^access-control-allow-origin' || true)
-          [ -z "$a" ] && esito "nessun permesso CORS a origini estranee" ok || esito "CORS" no "$a"
-          curl -sS --tls-max 1.1 -o /dev/null "$BASE/" 2>/dev/null && esito "TLS 1.1 rifiutato" no "accettato" || esito "TLS 1.1 rifiutato" ok
+          [ -z "$a" ] && esito "S14 nessun permesso CORS a origini estranee" ok || esito "S14 CORS" no "$a"
+          curl -sS --tls-max 1.1 -o /dev/null "$BASE/" 2>/dev/null && esito "S12 TLS 1.1 rifiutato" no "accettato" || esito "S12 TLS 1.1 rifiutato" ok
           c=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 https://quadro-prod.quadro-hq.workers.dev/api/salute || true)
-          [ "$c" != 200 ] && esito "indirizzo tecnico di prod spento ($c)" ok || esito "indirizzo tecnico di prod" no "risponde 200"
-          curl -sS --path-as-is "$BASE/api/../../etc/passwd" | grep -q 'root:' && esito "percorsi con ../" no "file di sistema" || esito "percorsi con ../" ok
+          [ "$c" != 200 ] && esito "S15 indirizzo tecnico di prod spento ($c)" ok || esito "S15 indirizzo tecnico di prod" no "risponde 200"
+          curl -sS --path-as-is "$BASE/api/../../etc/passwd" | grep -q 'root:' && esito "S17 percorsi con ../" no "file di sistema" || esito "S17 percorsi con ../" ok
           c=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H "Origin: $BASE" -H 'Content-Type: application/json' --data-binary @<(head -c 3000000 /dev/zero | tr '\0' 'x') "$BASE/api/auth/verifica")
-          { [ "$c" = 413 ] || [ "$c" = 400 ]; } && esito "corpo da 3 MB rifiutato ($c)" ok || esito "corpo enorme" no "$c"
+          { [ "$c" = 413 ] || [ "$c" = 400 ]; } && esito "S16 corpo da 3 MB rifiutato ($c)" ok || esito "S16 corpo enorme" no "$c"
       - name: Carico a raffica (60 secondi)
         run: |
           r=rapporto.md
           npx -y autocannon@8 -c 50 -d 30 -j "$BASE/api/salute" > salute.json 2>/dev/null
           npx -y autocannon@8 -c 50 -d 30 -j "$BASE/api/persone" > privato.json 2>/dev/null
           for f in salute privato; do
-            jq -r --arg f "$f" '"- carico su \($f): \(.requests.total) richieste, \(.non2xx) non 2xx, errori \(.errors), timeout \(.timeouts), p99 \(.latency.p99) ms"' $f.json >> $r
+            jq -r --arg f "$f" '"- S18 carico su \($f): \(.requests.total) richieste, \(.non2xx) non 2xx, errori \(.errors), timeout \(.timeouts), p99 \(.latency.p99) ms"' $f.json >> $r
           done
           jq -e '.errors == 0 and .timeouts == 0 and .latency.p99 < 3000' salute.json >/dev/null || echo FALLITO >> falliti
       - name: Rapporto

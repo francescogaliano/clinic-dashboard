@@ -134,6 +134,7 @@ describe('stress test: nessuno vede o tocca i dati degli altri', () => {
     violazioni = [];
     const n = await prova(bruno, 'Bruno', true);
     console.log(`Bruno: ${n} richieste su ${rotte.length} rotte, ${candidati.length} identificativi di Anna`);
+    if (process.env.CONTEGGI) (await import('node:fs')).writeFileSync(process.env.CONTEGGI, JSON.stringify({ richieste: n, rotte: rotte.length, identificativi: candidati.length, idAnna: idAnna.size }));
     expect(violazioni.slice(0, 40)).toEqual([]);
   }, 600_000);
 
