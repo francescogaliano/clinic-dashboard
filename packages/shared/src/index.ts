@@ -1441,6 +1441,13 @@ export const RichiestaAiuto = z.object({
   proposta_da: z.string(),
 });
 /** 0049 · Una scheda con la sua lista di accessi. Chi vede solo le emergenze non vede chi altro la vede. */
+/** 0058 · Un rappresentante legale in più, indicato da un rappresentante: entra quando accetta l'invito alla sua email. */
+export const NuovoRappresentante = z.object({
+  nome: z.string().trim().min(1, 'Scrivi il nome').max(120),
+  email: Email,
+  tipo: z.enum(['genitore', 'tutore', 'amministratore_sostegno']),
+  estremi: z.string().trim().min(5, 'Servono gli estremi della nomina (o «responsabilità genitoriale» per un genitore)').max(500),
+});
 export const SchedaInFamiglia = PersonaInFamiglia.extend({
   spazio_id: z.string(), mio: Livello,
   /** 0050: le famiglie in cui compare, fra quelle di cui fai parte */

@@ -49,6 +49,9 @@ export const api = {
   delega: (persona: string, libera: boolean) => chiama(Qualsiasi, `/api/persone/${persona}/delega`, { method: 'PUT', body: JSON.stringify({ libera }) }),
   emergenza: (persona: string) => chiama(Emergenza, `/api/persone/${persona}/emergenza`),
   invita: (i: z.input<typeof InvitoSchede>) => chiama(InvitoCreato, '/api/inviti', post(i)),
+  rappresentante: (persona: string, r: { nome: string; email: string; tipo: 'genitore' | 'tutore' | 'amministratore_sostegno'; estremi: string }) =>
+    chiama(z.object({ id: z.string(), entrato: z.boolean() }), `/api/persone/${persona}/rappresentanti`, post(r)),
+  togliRappresentante: (persona: string, id: string) => chiama(Qualsiasi, `/api/persone/${persona}/rappresentanti/${id}`, { method: 'DELETE' }),
   revocaInvito: (id: string) => chiama(Qualsiasi, `/api/inviti/${id}/revoca`, post()),
   accettaInvito: (token: string) => chiama(z.object({ persone: z.array(z.string()), avviso: z.string().optional() }), '/api/inviti/accetta', post({ token })),
   accettaRichiesta: (id: string, livello?: Livello, famiglia_id?: string) => chiama(Qualsiasi, `/api/richieste/${id}/accetta`, post({ livello, famiglia_id })),

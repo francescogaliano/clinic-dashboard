@@ -10,7 +10,7 @@ import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import {
-  AccettaInvito, CambiaAccesso, InvitoSchede, RinominaSpazio, FamiglieDellaScheda, VERSIONI_CON_DELEGA, inversa, leggiCodiceFiscale,
+  AccettaInvito, CambiaAccesso, InvitoSchede, NuovoRappresentante, RinominaSpazio, FamiglieDellaScheda, VERSIONI_CON_DELEGA, inversa, leggiCodiceFiscale,
   type Emergenza, type Famiglia, type InvitoCreato, type Livello, type SchedaInFamiglia, type Sesso,
 } from '@quadro/shared';
 import type { Contesto, Env } from './env';
@@ -22,7 +22,7 @@ import { casuale, codiceSeiCifre, impronta, nuovoId, sha256 } from './cripto';
 import { avvisa, chiSei, nuovaRichiesta, Prova, richiestaApertaNelloSpazio } from './decisioni';
 import { inviaEmail } from './email';
 import { caricaFarmaci } from './farmaci';
-import { conEmail, decideLei, farEntrare, type FarEntrare } from './permessi';
+import { conEmail, decideLei, eRappresentante, farEntrare, type FarEntrare } from './permessi';
 import { E_DI_PROVA, famigliaInProva, inProva } from './prova';
 import { registra, voceRegistro } from './registro';
 import { rispostaSospesa, sospesa, type Sospesa } from './sospensioni';
@@ -37,7 +37,7 @@ const iso = (t = Date.now()) => new Date(t).toISOString();
 
 export const accessi = new Hono<Contesto>();
 for (const p of ['/famiglie', '/famiglie/*', '/inviti', '/inviti/*', '/richieste/*', '/scheda-mia', '/scheda-mia/*', '/persone/:id/accessi/*', '/persone/:id/delega',
-  '/persone/:id/famiglie', '/persone/:id/emergenza', '/amministrazione/riconosci']) {
+  '/persone/:id/famiglie', '/persone/:id/emergenza', '/persone/:id/rappresentanti', '/persone/:id/rappresentanti/*', '/amministrazione/riconosci']) {
   accessi.use(p, bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ errore: 'Richiesta troppo grande' }, 413) }));
   accessi.use(p, richiediUtente);
 }
@@ -154,6 +154,7 @@ accessi.get('/famiglie', async (c) => {
     db.prepare(`SELECT r.id, r.persona_id, p.nome AS persona, u.nome, u.email, r.creato, r.e_lei, COALESCE(d.nome, '') AS proposta_da
       FROM richieste_accesso r JOIN persone p ON p.id = r.persona_id JOIN utenti u ON u.id = r.utente_id LEFT JOIN utenti d ON d.id = r.proposta_da
       WHERE r.ignorata IS NULL AND u.stato = 'attivo' AND p.spazio_id IN (${PIENE} AND ruolo = 'titolare') AND (p.delega_libera = 1 OR p.di_utente = ?1)
+      AND (p.base_giuridica IS NOT 'rappresentante_legale' OR EXISTS (SELECT 1 FROM rappresentanti x WHERE x.persona_id = p.id AND x.utente_id = ?1 AND x.tolto IS NULL))
       AND NOT EXISTS (SELECT 1 FROM membri m2 WHERE m2.spazio_id = p.spazio_id AND m2.utente_id = r.utente_id) ORDER BY r.creato DESC`).bind(io.id),
     /* 0058: chi rappresenta per legge le schede che vedo per intero */
     db.prepare(`SELECT r.id, r.persona_id, r.utente_id, COALESCE(NULLIF(trim(u.nome), ''), r.nome) AS nome, COALESCE(u.email, r.email) AS email, r.tipo, r.dal
@@ -330,7 +331,7 @@ accessi.put('/persone/:id/accessi/:utente', async (c) => {
   const titolare = await decideLei(db, s.spazio_id, io.id);
   if (sale) {
     const f = await farEntrare(db, s.id, io.id, VERSIONI_CON_DELEGA);
-    if (f === 'titolare' && !prima) return proponi(c, s, altro);
+    if ((f === 'titolare' || f === 'rappresentante') && !prima) return proponi(c, s, altro, f);
     if (f !== 'si') return noFarEntrare(c, f);
   }
   if (!titolare && altro !== io.id) {
@@ -355,9 +356,22 @@ accessi.put('/persone/:id/accessi/:utente', async (c) => {
   return c.json({ utente_id: altro, livello: await accesso(db, s.spazio_id, altro) }, prima ? 200 : 201);
 });
 
-/** «Solo se dico di sì io»: un delegato propone, la persona decide. */
-async function proponi(c: Context<Contesto>, s: Scheda, altro: string) {
+/** «Solo se dico di sì io»: un delegato propone, la persona decide. Con un rappresentante legale (0058) decide un rappresentante con un account. */
+async function proponi(c: Context<Contesto>, s: Scheda, altro: string, chi: 'titolare' | 'rappresentante' = 'titolare') {
   const db = c.env.DB, io = c.get('utente');
+  if (chi === 'rappresentante') {
+    const r = (await db.prepare(`SELECT u.email FROM rappresentanti r JOIN utenti u ON u.id = r.utente_id AND u.stato = 'attivo'
+      JOIN membri m ON m.spazio_id = ? AND m.utente_id = r.utente_id AND m.ruolo = 'titolare' WHERE r.persona_id = ? AND r.tolto IS NULL`).bind(s.spazio_id, s.id).all<{ email: string }>()).results;
+    if (!r.length) return noFarEntrare(c, 'rappresentante');
+    if (!(await db.prepare('SELECT 1 FROM richieste_accesso WHERE persona_id = ? AND utente_id = ? AND ignorata IS NULL').bind(s.id, altro).first())) {
+      await db.batch([
+        db.prepare('INSERT INTO richieste_accesso (id, persona_id, utente_id, creato, proposta_da) VALUES (?, ?, ?, ?, ?)').bind(nuovoId('ri'), s.id, altro, iso(), io.id),
+        voceRegistro(db, { utenteId: io.id, spazioId: s.spazio_id, personaId: s.id, azione: 'invito', risorsa: `persone/${s.id}/accessi/${altro}`, dettaglio: { fase: 'proposta', a: 'rappresentante' } }),
+      ]);
+      for (const { email: a } of r) await email(c.env, a, 'Una richiesta da vedere su Quadro Clinico', 'Chi segue con te una scheda che rappresenti per legge vorrebbe far entrare un’altra persona. Decidi tu: la trovi nell’app, in «Famiglie, persone e inviti» › «Richieste».\n');
+    }
+    return c.json({ proposta: true }, 202);
+  }
   if (!(await db.prepare('SELECT 1 FROM richieste_accesso WHERE persona_id = ? AND utente_id = ? AND ignorata IS NULL').bind(s.id, altro).first())) {
     await db.batch([
       db.prepare('INSERT INTO richieste_accesso (id, persona_id, utente_id, creato, proposta_da) VALUES (?, ?, ?, ?, ?)').bind(nuovoId('ri'), s.id, altro, iso(), io.id),
@@ -556,9 +570,63 @@ accessi.post('/inviti/accetta', async (c) => {
       ]);
       await avvisaIngresso(env, s, io.id, io.id);
     }
+    await prendiRappresentanza(env, s, io);
     aperte.push(s.id);
   }
   return c.json({ persone: aperte, ...(avviso ? { avviso } : {}) });
+});
+
+/* ============================================================ rappresentanti (0058) */
+
+/** Chi entra con l'email di un rappresentante indicato da un altro rappresentante diventa quel rappresentante, e delegato della scheda. */
+async function prendiRappresentanza(env: Env, s: Scheda, io: { id: string; email: string }) {
+  const db = env.DB;
+  const r = await db.prepare('SELECT id, aggiunto_da FROM rappresentanti WHERE persona_id = ? AND email = ? AND utente_id IS NULL AND tolto IS NULL').bind(s.id, io.email)
+    .first<{ id: string; aggiunto_da: string | null }>();
+  if (!r) return;
+  await db.batch([
+    db.prepare('UPDATE rappresentanti SET utente_id = ? WHERE id = ? AND utente_id IS NULL').bind(io.id, r.id),
+    dai(db, s.spazio_id, io.id, 'titolare', r.aggiunto_da),
+    voceRegistro(db, { utenteId: io.id, spazioId: s.spazio_id, personaId: s.id, azione: 'modifica', risorsa: 'rappresentanti/' + r.id, dettaglio: { fase: 'riconosciuto' } }),
+  ]);
+}
+
+/** Un rappresentante indica un altro rappresentante (un altro genitore, un tutore): nome, email, tipo, estremi. Poi lo si invita. */
+accessi.post('/persone/:id/rappresentanti', async (c) => {
+  const db = c.env.DB, io = c.get('utente');
+  const s = await scheda(db, c.req.param('id'));
+  if (!s || !(await accesso(db, s.spazio_id, io.id)) || (await accesso(db, s.spazio_id, io.id)) === 'emergenze') return c.json(NON_TROVATO, 404);
+  if (await inProva(db, s.spazio_id)) return c.json(E_DI_PROVA, 409);
+  if (s.base_giuridica !== 'rappresentante_legale' || !(await eRappresentante(db, s.id, io.id))) return c.json({ errore: 'Un altro rappresentante lo indica chi rappresenta già questa persona per legge' }, 403);
+  const d = NuovoRappresentante.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  const email = d.data.email.toLowerCase();
+  if (email === io.email) return c.json({ errore: 'Sei già tu: scrivi l’email dell’altro rappresentante' }, 400);
+  const gia = await db.prepare(`SELECT 1 FROM rappresentanti r LEFT JOIN utenti u ON u.id = r.utente_id WHERE r.persona_id = ? AND r.tolto IS NULL AND (r.email = ?2 OR u.email = ?2)`)
+    .bind(s.id, email).first();
+  if (gia) return c.json({ errore: 'È già fra chi la rappresenta' }, 409);
+  const id = nuovoId('rap');
+  await db.batch([
+    db.prepare('INSERT INTO rappresentanti (id, persona_id, utente_id, nome, email, tipo, estremi, dal, aggiunto_da) VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?)')
+      .bind(id, s.id, d.data.nome, email, d.data.tipo, d.data.estremi, iso(), io.id),
+    voceRegistro(db, { utenteId: io.id, spazioId: s.spazio_id, personaId: s.id, azione: 'creazione', risorsa: 'rappresentanti/' + id, dettaglio: { tipo: d.data.tipo } }),
+  ]);
+  // se vede già la scheda, lo diventa subito
+  const u = await db.prepare("SELECT u.id, u.email FROM utenti u JOIN membri m ON m.utente_id = u.id AND m.spazio_id = ? WHERE u.email = ? AND u.stato = 'attivo'").bind(s.spazio_id, email)
+    .first<{ id: string; email: string }>();
+  if (u) await prendiRappresentanza(c.env, s, u);
+  return c.json({ id, entrato: Boolean(u) }, 201);
+});
+
+/** Togliere un rappresentante indicato per sbaglio, finché non è entrato. Uno entrato si toglie con una richiesta all'assistenza. */
+accessi.delete('/persone/:id/rappresentanti/:rap', async (c) => {
+  const db = c.env.DB, io = c.get('utente');
+  const s = await scheda(db, c.req.param('id'));
+  if (!s || !(await eRappresentante(db, s.id, io.id))) return c.json(NON_TROVATO, 404);
+  const r = await db.prepare('UPDATE rappresentanti SET tolto = ?, tolto_da = ? WHERE id = ? AND persona_id = ? AND utente_id IS NULL AND tolto IS NULL').bind(iso(), io.id, c.req.param('rap'), s.id).run();
+  if (!r.meta.changes) return c.json({ errore: 'Si toglie solo chi non è ancora entrato' }, 409);
+  await registra(db, { utenteId: io.id, spazioId: s.spazio_id, personaId: s.id, azione: 'eliminazione', risorsa: 'rappresentanti/' + c.req.param('rap') });
+  return c.json({ ok: true });
 });
 
 /* ============================================================ richieste di entrare */

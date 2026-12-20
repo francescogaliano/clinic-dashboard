@@ -141,14 +141,38 @@ describe('il delegato dà e toglie accessi', () => {
     const t = await crea(luca, { nome: 'Tommaso', cognome: 'Bianchi', senza_cf: true, nato: '1990-01-01', famiglia_id: f, base_giuridica: 'rappresentante_legale',
       versione_documento: VERSIONI_DOCUMENTI.rappresentanza, estremi: 'Tribunale di Milano, decreto 1234/2025', rappresentante: 'amministratore_sostegno' });
     expect((await da(luca, t, anna, 'titolare')).status).toBe(201);
-    const r = await da(anna, t, marta, 'lettore');
-    expect([r.status, ((await r.json()) as { serve_rappresentante: boolean }).serve_rappresentante]).toEqual([409, true]);
     expect((await schede(anna)).find((x) => x.id === t.id)!.far_entrare).toBe('rappresentante');
+    // Anna propone Marta: la richiesta arriva a Luca, il rappresentante, e non a lei
+    expect((await da(anna, t, marta, 'lettore')).status).toBe(202);
+    const richieste = async (u: U) => (await schede(u)).find((x) => x.id === t.id)!.richieste.map((r) => [r.nome, r.proposta_da]);
+    expect(await richieste(luca)).toEqual([['Marta', 'Anna']]);
+    expect(await richieste(anna)).toEqual([]);
+    expect(b.posta.some((m) => m.a === 'luca@esempio.it' && /rappresenti per legge/.test(m.testo))).toBe(true);
+    const r = await anna.c.post('/api/inviti', { email: 'nuovo@esempio.it', schede: [{ persona_id: t.id, livello: 'lettore' }] });
+    expect([r.status, ((await r.json()) as { serve_rappresentante: boolean }).serve_rappresentante]).toEqual([409, true]);
     expect((await da(luca, t, marta, 'lettore')).status).toBe(201);
     const rap = (u: U) => schede(u).then((x) => x.find((y) => y.id === t.id)!.rappresentanti.map((r) => [r.nome, r.tipo, r.tu, r.email]));
     expect(await rap(luca)).toEqual([['Luca', 'amministratore_sostegno', true, 'luca@esempio.it']]);
     expect(await rap(anna)).toEqual([['Luca', 'amministratore_sostegno', false, 'luca@esempio.it']]);
     expect(await rap(marta)).toEqual([['Luca', 'amministratore_sostegno', false, '']]);
+  });
+
+  it('un rappresentante ne indica un altro: entra con l’invito e decide anche lui (0058)', async () => {
+    const { luca, anna, f } = await casa();
+    const t = await crea(luca, { nome: 'Leo', cognome: 'Bianchi', senza_cf: true, nato: '2018-01-01', relazione: 'figlio', famiglia_id: f, base_giuridica: 'rappresentante_legale',
+      versione_documento: VERSIONI_DOCUMENTI.rappresentanza, estremi: 'Genitore di un minore (responsabilità genitoriale)' });
+    const nuovo = { nome: 'Sara', email: 'sara@esempio.it', tipo: 'genitore', estremi: 'responsabilità genitoriale' };
+    expect((await anna.c.post(`/api/persone/${t.id}/rappresentanti`, nuovo)).status).toBe(404);   // non lo vede
+    expect((await luca.c.post(`/api/persone/${t.id}/rappresentanti`, nuovo)).status).toBe(201);
+    expect((await luca.c.post(`/api/persone/${t.id}/rappresentanti`, nuovo)).status).toBe(409);
+    const tok = await invita(luca, 'sara@esempio.it', f, [{ persona_id: t.id, livello: 'caregiver' }]);
+    const sara = await entra('sara');
+    expect((await sara.c.post('/api/inviti/accetta', { token: tok })).status).toBe(200);
+    const x = (await schede(sara)).find((y) => y.id === t.id)!;
+    expect([x.mio, x.far_entrare, x.rappresentanti.map((r) => [r.nome, r.tipo, r.tu, r.account])]).toEqual(['titolare', 'si', [['Luca', 'genitore', false, true], ['Sara', 'genitore', true, true]]]);
+    // chi non è ancora entrato si toglie; chi è entrato no
+    const id = x.rappresentanti[1]!.id;
+    expect((await luca.c.del(`/api/persone/${t.id}/rappresentanti/${id}`)).status).toBe(409);
   });
 
   it('«chi la vede» sa il giorno del permesso con una prova, e chi vede solo le emergenze no', async () => {
