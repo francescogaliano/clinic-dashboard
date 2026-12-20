@@ -149,7 +149,7 @@ describe('il delegato dà e toglie accessi', () => {
     expect(await richieste(anna)).toEqual([]);
     expect(b.posta.some((m) => m.a === 'luca@esempio.it' && /rappresenti per legge/.test(m.testo))).toBe(true);
     const r = await anna.c.post('/api/inviti', { email: 'nuovo@esempio.it', schede: [{ persona_id: t.id, livello: 'lettore' }] });
-    expect([r.status, ((await r.json()) as { serve_rappresentante: boolean }).serve_rappresentante]).toEqual([409, true]);
+    expect([r.status, await r.json()]).toEqual([202, { proposta: true }]);   // chiede a Luca (0059)
     expect((await da(luca, t, marta, 'lettore')).status).toBe(201);
     const rap = (u: U) => schede(u).then((x) => x.find((y) => y.id === t.id)!.rappresentanti.map((r) => [r.nome, r.tipo, r.tu, r.email]));
     expect(await rap(luca)).toEqual([['Luca', 'amministratore_sostegno', true, 'luca@esempio.it']]);
@@ -173,6 +173,34 @@ describe('il delegato dà e toglie accessi', () => {
     // chi non è ancora entrato si toglie; chi è entrato no
     const id = x.rappresentanti[1]!.id;
     expect((await luca.c.del(`/api/persone/${t.id}/rappresentanti/${id}`)).status).toBe(409);
+  });
+
+  it('il rappresentante decide dal link dell’email, anche senza account (0059)', async () => {
+    const { luca, anna, marta, f } = await casa();
+    const t = await crea(luca, { nome: 'Tommaso', cognome: 'Bianchi', senza_cf: true, nato: '1990-01-01', famiglia_id: f, base_giuridica: 'rappresentante_legale',
+      versione_documento: VERSIONI_DOCUMENTI.rappresentanza, estremi: 'Tribunale di Milano, decreto 1234/2025', rappresentante: 'tutore' });
+    await da(luca, t, anna, 'titolare');
+    expect((await luca.c.post(`/api/persone/${t.id}/rappresentanti`, { nome: 'Sara', email: 'sara@esempio.it', tipo: 'tutore', estremi: 'decreto 99/2025' })).status).toBe(201);
+    const link = (a: string) => { const m = [...b.posta].reverse().find((x) => x.a === a && /decidi#/.test(x.testo)); return m ? /decidi#(\S+)/.exec(m.testo)![1]! : ''; };
+    const pub = (u: string, corpo: unknown) => client(b).post(u, corpo);
+    // Anna (delegata, non rappresentante) propone Marta: Luca la trova in «Richieste», Sara riceve il link
+    expect((await da(anna, t, marta, 'caregiver')).status).toBe(202);
+    const tok = link('sara@esempio.it');
+    expect(tok).not.toBe('');
+    expect(b.posta.filter((m) => m.a === 'sara@esempio.it').every((m) => !/Tommaso|Marta|Anna/.test(m.testo))).toBe(true);   // nelle email niente nomi
+    expect(await (await pub('/api/decidi/vedi', { token: tok })).json()).toEqual({ persona: 'Tommaso', chiede: 'Anna', entra: 'Marta', livello: 'caregiver' });
+    expect((await pub('/api/decidi', { token: tok, esito: 'si' })).status).toBe(200);
+    expect(await livello(luca, t, marta)).toBe('caregiver');
+    expect((await pub('/api/decidi', { token: tok, esito: 'si' })).status).toBe(404);   // una volta sola
+    // un indirizzo nuovo: Anna chiede, Luca dice sì dal link, l'invito parte e funziona
+    expect((await anna.c.post('/api/inviti', { email: 'nuovo@esempio.it', schede: [{ persona_id: t.id, livello: 'lettore' }] })).status).toBe(202);
+    expect(b.posta.some((m) => m.a === 'nuovo@esempio.it')).toBe(false);
+    expect((await pub('/api/decidi', { token: link('luca@esempio.it'), esito: 'si' })).status).toBe(200);
+    const inv = [...b.posta].reverse().find((m) => m.a === 'nuovo@esempio.it')!;
+    const nuovo = await entra('nuovo');
+    expect((await nuovo.c.post('/api/inviti/accetta', { token: /invito#(\S+)/.exec(inv.testo)![1] })).status).toBe(200);
+    expect(await livello(luca, t, nuovo)).toBe('lettore');
+    expect((await pub('/api/decidi/vedi', { token: 'x'.repeat(40) })).status).toBe(404);
   });
 
   it('«chi la vede» sa il giorno del permesso con una prova, e chi vede solo le emergenze no', async () => {

@@ -197,6 +197,7 @@ export function ChiVede({ c, id, sotto, apriScheda }: { c: Cose; id: string; sot
       {x.inviti.length > 0 && <Sezione eti="Invitati, non ancora entrati">{x.inviti.map((i) => <Voce key={i.id} ico="✉️" t={i.email} s={`${i.e_lei ? `è ${x.nome}` : LIVELLO[i.livello].nome.toLowerCase()} · invito del ${corto(giornoDi(i.creato))}`} az="annulla"
         apri={() => void chiedi('Annullare l’invito?', `Il link mandato a ${i.email} non funzionerà più per questa scheda.`, { si: 'Annulla l’invito' }).then((si) => { if (si) void provo(() => api.revocaInvito(i.id), 'Invito annullato'); })} />)}</Sezione>}
       {possoDare && fuori.map(({ f, chi }) => <Sezione key={f.id} eti={sue.length > 1 ? `Non la vedono · ${f.nome}` : 'In famiglia, ma non la vedono'}>{chi.map((m) => <Voce key={m.utente_id} {...av(m)} t={nomeDiChi(m)} s="non la vede" {...(x.far_entrare === 'permesso' ? {} : { az: x.far_entrare === 'titolare' || x.far_entrare === 'rappresentante' ? 'proponi' : 'dai accesso', apri: () => c.cambia(`${qua}:${m.utente_id}`) })} />)}</Sezione>)}
+      {resp && x.far_entrare === 'rappresentante' && <Sezione><Voce ico="✉️" t="Proponi qualcuno" s="decide chi la rappresenta per legge: gli arriva la richiesta" apri={() => c.cambia(`invita:${sue[0]?.id ?? ''}:${x.id}`)} /></Sezione>}
       {resp && x.far_entrare === 'si' && <Sezione><Voce ico="✉️" t="Invita qualcun altro" s="un’altra figlia, la moglie, una badante" apri={() => c.cambia(`invita:${sue[0]?.id ?? ''}:${x.id}`)} /></Sezione>}
       {x.mia && <Sezione eti="Da ora in poi, chi fa entrare gli altri"><div className="cv-lista"><Lista nome="Chi fa entrare gli altri" val={x.delega_libera ? 'si' : 'no'} scegli={(k) => { if ((k === 'si') !== x.delega_libera) void provo(() => api.delega(x.id, k === 'si'), k === 'si' ? 'Anche i delegati danno accesso' : 'Da adesso decidi solo tu'); }} opz={[
         { k: 'si', t: 'Anche i delegati danno accesso', s: 'come adesso', ico: '👥' }, { k: 'no', t: 'Solo se dico di sì io', s: 'ti arriva una richiesta', ico: '✋' }]} /></div></Sezione>}
@@ -317,20 +318,28 @@ export function Invita({ c, famiglia, scheda, lei }: { c: Cose; famiglia?: strin
   const [vede, setVede] = useState<string[]>(scheda && !lei ? [scheda] : []);
   const [puo, setPuo] = useState<Livello | ''>('');
   const [legami, setLegami] = useState<Record<string, string>>({});
-  const [link, setLink] = useState(''), [copiato, setCopiato] = useState(false);
+  const [link, setLink] = useState(''), [copiato, setCopiato] = useState(false), [chiesto, setChiesto] = useState(false);
   /* mockup CP3: da una scheda si dice prima chi si invita, così l'app sa cosa chiedere e a chi */
   const [chiE, setChiE] = useState<'' | 'familiare' | 'medico' | 'rappresentante'>(scheda && !lei ? '' : 'familiare');
   const chiudi = () => c.cambia(scheda ? `chi-vede:${scheda}` : 'famiglie');
-  if (!mie.length && !tutte.some((x) => x.far_entrare === 'si') && !lei) return <Finestra chiudi={chiudi} nome="Invita"><Pagina ico="✉️" tit="Invita qualcuno" chiudi={chiudi}><p className="pv-nota">Per invitare devi essere delegato di almeno una scheda.</p></Pagina></Finestra>;
+  if (!mie.length && !tutte.some((x) => x.far_entrare === 'si' || (x.id === scheda && x.far_entrare === 'rappresentante')) && !lei) return <Finestra chiudi={chiudi} nome="Invita"><Pagina ico="✉️" tit="Invita qualcuno" chiudi={chiudi}><p className="pv-nota">Per invitare devi essere delegato di almeno una scheda.</p></Pagina></Finestra>;
   const di = lei ? tutte.find((x) => x.id === scheda) : undefined;
-  const aperte = tutte.filter((x) => x.far_entrare === 'si'), ferme = tutte.filter((x) => x.far_entrare === 'permesso');
+  const aperte = tutte.filter((x) => x.far_entrare === 'si' || (x.id === scheda && x.far_entrare === 'rappresentante')), ferme = tutte.filter((x) => x.far_entrare === 'permesso');
   const scelte = aperte.filter((x) => vede.includes(x.id));
   const nessuna = vede.includes(NESSUNA);
   const dove = nessuna ? fam || (mie.find((f) => f.id === famiglia) ?? mie[0])?.id || '' : fam;
   const nomeDove = mie.find((f) => f.id === dove)?.nome ?? '';
   const chi = email.trim().split('@')[0] || 'chi inviti';
   const nomi = scelte.map((x) => (x.mia ? 'la tua scheda' : x.nome)).join(' e ');
+  /* 0059: su una scheda dove decide il rappresentante si chiede a lui, e senza famiglia */
+  const chiede = scelte.length === 1 && scelte[0]!.far_entrare === 'rappresentante';
 
+  if (chiesto) {
+    const q = tutte.find((x) => x.id === scheda);
+    return <Finestra chiudi={chiudi} nome="Richiesta mandata"><Pagina ico="⚖️" tit="Richiesta mandata" sub={email} chiudi={chiudi} piede={<button type="button" className="pv-avanti" onClick={chiudi}>Fatto</button>}>
+      <p className="pv-nota">Per {q?.nome ?? 'questa persona'} decide chi {q?.sesso === 'F' ? 'la' : 'lo'} rappresenta per legge{q?.rappresentanti.length ? ` (${q.rappresentanti.map((r) => r.nome).join(', ')})` : ''}: gli abbiamo scritto, anche se non usa Quadro. Quando dice sì, l’invito parte da solo.</p>
+    </Pagina></Finestra>;
+  }
   if (link) return <Finestra chiudi={chiudi} nome="Invito mandato"><Pagina ico="✅" tit="Invito mandato" sub={email} chiudi={chiudi} piede={<button type="button" className="pv-avanti" onClick={chiudi}>Fatto</button>}>
     <p className="pv-nota">Gli abbiamo scritto un’email. Se non arriva, manda tu questo link: vale 7 giorni e solo per quell’indirizzo.</p>
     <div className="cv-link">{link}</div>
@@ -378,7 +387,7 @@ export function Invita({ c, famiglia, scheda, lei }: { c: Cose; famiglia?: strin
         { k: 'puo', nome: 'Cosa può fare', tit: `Cosa può fare ${chi}?`, ico: '✍️', val: puo ? LIVELLO[puo].nome : '', manca: !puo && 'Scegli cosa può fare.',
           corpo: <><Lista nome="Cosa può fare" val={puo} scegli={(k) => setPuo(k as Livello)} opz={LEGGE.map((l) => ({ k: l, t: LIVELLO[l].nome, s: LIVELLO[l].cosa, ico: LIVELLO[l].ico }))} />
             <p className="pv-nota">{scelte.length > 1 ? 'Vale per tutte le schede scelte; poi lo cambi scheda per scheda. ' : ''}Delegato lo puoi nominare dopo, quando è entrato.</p></> },
-        ...(mie.length ? [passoFamiglia(`solo ${scelte.length > 1 ? 'le schede scelte' : scelte[0]!.mia ? 'la tua scheda' : `la scheda di ${scelte[0]!.nome}`}`)] : []),
+        ...(mie.length && !chiede ? [passoFamiglia(`solo ${scelte.length > 1 ? 'le schede scelte' : scelte[0]!.mia ? 'la tua scheda' : `la scheda di ${scelte[0]!.nome}`}`)] : []),
         ...(scelte.some((x) => !x.mia) ? [{ k: 'legami', nome: 'Chi è', tit: `Chi è ${chi} per ${scelte.filter((x) => !x.mia).map((x) => x.nome).join(' e ')}?`, ico: '👪', val: Object.values(legami).filter(Boolean).join(', '),
           corpo: <>{scelte.filter((x) => !x.mia).map((x) => <div key={x.id} className="pv-sez"><label className="pv-eti" htmlFor={`cv-${x.id}`}>Per {x.nome}</label>
             <select id={`cv-${x.id}`} className="pv-cerca" value={legami[x.id] ?? ''} onChange={(e) => setLegami({ ...legami, [x.id]: e.target.value })}><option value="">non indicato</option>
@@ -390,8 +399,8 @@ export function Invita({ c, famiglia, scheda, lei }: { c: Cose; famiglia?: strin
   return <Finestra chiudi={chiudi} nome="Invita"><APassi ico="✉️" tit={di ? `Invita ${di.nome}` : 'Invita qualcuno'} sub={di ? 'decide lei, o lui, chi la vede' : 'scegli tu cosa vede'} cambia={false} passi={passi} etiSalva="Manda l’invito" sporco={Boolean(email || vede.length > (scheda ? 1 : 0))} chiudi={chiudi}
     frase={di ? `Invito per ${di.nome}: la sua scheda` : `Invito per ${chi}${nessuna ? `: entra in ${nomeDove}` : scelte.length ? `: ${puo === 'caregiver' ? 'aiuta con' : puo === 'emergenze' ? 'vede le emergenze di' : 'vede'} ${nomi}${dove ? `, ed entra in ${nomeDove}` : ''}` : ''}`}
     salva={async () => {
-      const r = await api.invita({ email: email.trim().toLowerCase(), ...(dove ? { famiglia_id: dove } : {}), schede: di ? [{ persona_id: di.id, e_lei: true }] : scelte.map((x) => ({ persona_id: x.id, livello: puo as 'caregiver' | 'lettore' | 'emergenze' })), parentele: Object.fromEntries(Object.entries(legami).filter(([k, v]) => v && scelte.some((x) => x.id === k))) });
-      await c.fatto(); setLink(r.link);
+      const r = await api.invita({ email: email.trim().toLowerCase(), ...(dove && !chiede ? { famiglia_id: dove } : {}), schede: di ? [{ persona_id: di.id, e_lei: true }] : scelte.map((x) => ({ persona_id: x.id, livello: puo as 'caregiver' | 'lettore' | 'emergenze' })), parentele: Object.fromEntries(Object.entries(legami).filter(([k, v]) => v && scelte.some((x) => x.id === k))) });
+      await c.fatto(); if ('link' in r) setLink(r.link); else setChiesto(true);
     }} /></Finestra>;
 }
 
@@ -411,7 +420,7 @@ function NuovoRappresentante({ c, x, chiudi, indietro }: { c: Cose; x: SchedaInF
     try {
       const e = email.trim().toLowerCase();
       const r = await api.rappresentante(x.id, { nome: nome.trim(), email: e, tipo: tipo as 'genitore', estremi: genitore ? 'Genitore di un minore (responsabilità genitoriale)' : estremi.trim() });
-      if (!r.entrato) setLink((await api.invita({ email: e, schede: [{ persona_id: x.id, livello: 'caregiver' }] })).link);
+      if (!r.entrato) { const v = await api.invita({ email: e, schede: [{ persona_id: x.id, livello: 'caregiver' }] }); setLink('link' in v ? v.link : ''); }
       await c.fatto(r.entrato ? `${nome.trim()} ora decide con te` : undefined);
       if (r.entrato) indietro();
     } catch (z) { setErrore(messaggio(z)); } finally { setInvio(false); }

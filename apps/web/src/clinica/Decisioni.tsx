@@ -383,6 +383,36 @@ export function CancellaIMieiDati() {
   </div>;
 }
 
+/** 0059 · Il rappresentante legale dice sì o no dal link della sua email, anche senza account (mockup CP5). Il token resta dopo il #. */
+const COSA: Record<string, string> = { caregiver: 'vedere tutto e aggiungere visite, esami, medicine', lettore: 'vedere tutto, senza cambiare niente', emergenze: 'vedere solo allergie, medicine di adesso e chi chiamare' };
+export function DecidiRappresentante() {
+  const token = location.hash.slice(1);
+  const [d, setD] = useState<{ persona: string; chiede: string; entra: string; livello: string } | null>(null);
+  const [fatto, setFatto] = useState<'' | 'si' | 'no'>('');
+  const [errore, setErrore] = useState(''), [invio, setInvio] = useState(false);
+  useEffect(() => {
+    chiama(z.object({ persona: z.string(), chiede: z.string(), entra: z.string(), livello: z.string() }), '/api/decidi/vedi', post({ token }))
+      .then(setD).catch((x) => setErrore(messaggio(x)));
+  }, [token]);
+  const decidi = async (esito: 'si' | 'no') => { setErrore(''); setInvio(true); try { await chiama(z.unknown(), '/api/decidi', post({ token, esito })); setFatto(esito); } catch (x) { setErrore(messaggio(x)); } finally { setInvio(false); } };
+  return <div className="cs-ov" style={{ position: 'static', minHeight: '100vh' }}>
+    <div className="cs-f">
+      <div className="cs-testa"><small>Quadro Clinico</small></div>
+      {fatto ? <>
+        <h2 className="cs-tit">{fatto === 'si' ? 'Fatto: può entrare' : 'Fatto: non entra'}</h2>
+        <p className="cs-sotto">{fatto === 'si' ? `${d?.entra ?? 'La persona'} può vedere la scheda di ${d?.persona ?? ''}${d?.entra.includes('@') ? ', quando accetta l’invito che abbiamo mandato a quell’indirizzo' : ''}. Se cambi idea, chiedi a chi segue la scheda di togliere l’accesso: lo può fare in ogni momento.` : 'Non vedrà la scheda. Chi aveva chiesto lo saprà dall’app.'}</p>
+      </> : d ? <>
+        <h2 className="cs-tit">Far entrare {d.entra} nella scheda di {d.persona}?</h2>
+        <p className="cs-sotto">Lo chiede {d.chiede || 'chi segue la scheda'}. Decidi tu, come suo rappresentante legale. Con il sì, {d.entra} potrà {COSA[d.livello] ?? 'vedere la scheda'}.</p>
+        <button type="button" className="cs-cta" disabled={invio} onClick={() => void decidi('si')}>Sì, può entrare</button>
+        <button type="button" className="cs-cta" style={{ background: 'none', color: 'var(--ink)', border: '1px solid var(--line)', marginTop: 10 }} disabled={invio} onClick={() => void decidi('no')}>No</button>
+        <p className="cs-nota">Qui vedi solo chi chiede e chi entrerebbe: i dati della scheda si vedono solo dentro Quadro. Il link vale una volta sola.</p>
+      </> : !errore && <p className="cs-sotto">Un momento…</p>}
+      {errore && <p className="im-err" role="alert">{errore}</p>}
+    </div>
+  </div>;
+}
+
 /** Un'azione che diventa richiesta (ruolo di un responsabile, spostare una scheda): cosa succede, poi chi sei. */
 export function ConfermaFoglio({ titolo, sotto, chiudi, esegui }: { titolo: string; sotto: string; chiudi: () => void; esegui: (prova: Prova) => Promise<void> }) {
   return <Foglio testa="Serve una conferma" titolo={titolo} sotto={sotto} chiudi={chiudi}>

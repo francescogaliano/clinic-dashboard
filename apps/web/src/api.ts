@@ -48,7 +48,8 @@ export const api = {
   togliAccesso: (persona: string, utente: string, prova?: unknown) => chiama(Qualsiasi, `/api/persone/${persona}/accessi/${utente}`, { method: 'DELETE', body: JSON.stringify({ prova }) }),
   delega: (persona: string, libera: boolean) => chiama(Qualsiasi, `/api/persone/${persona}/delega`, { method: 'PUT', body: JSON.stringify({ libera }) }),
   emergenza: (persona: string) => chiama(Emergenza, `/api/persone/${persona}/emergenza`),
-  invita: (i: z.input<typeof InvitoSchede>) => chiama(InvitoCreato, '/api/inviti', post(i)),
+  /** 0059: chi non è il rappresentante legale riceve { proposta: true }: l'invito parte con il suo sì */
+  invita: (i: z.input<typeof InvitoSchede>) => chiama(z.union([InvitoCreato, z.object({ proposta: z.literal(true) })]), '/api/inviti', post(i)),
   rappresentante: (persona: string, r: { nome: string; email: string; tipo: 'genitore' | 'tutore' | 'amministratore_sostegno'; estremi: string }) =>
     chiama(z.object({ id: z.string(), entrato: z.boolean() }), `/api/persone/${persona}/rappresentanti`, post(r)),
   togliRappresentante: (persona: string, id: string) => chiama(Qualsiasi, `/api/persone/${persona}/rappresentanti/${id}`, { method: 'DELETE' }),

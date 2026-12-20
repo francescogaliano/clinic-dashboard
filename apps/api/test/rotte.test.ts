@@ -12,7 +12,9 @@ const PUBBLICHE = new Set(['GET /api/salute', 'POST /api/auth/codice', 'POST /ap
   // entrare con Face ID o impronta: si usano prima di essere entrati (sfida limitata per IP, poi firma verificata)
   'POST /api/auth/passkey/accesso/opzioni', 'POST /api/auth/passkey/accesso',
   // la persona assistita chiede di cancellare i suoi dati: non ha un account (codice alla sua email del consenso, risposta sempre uguale)
-  'POST /api/assistito/cancella/codice', 'POST /api/assistito/cancella']);
+  'POST /api/assistito/cancella/codice', 'POST /api/assistito/cancella',
+  // il rappresentante legale dice sì o no dal link della sua email, anche senza account (0059): token di 32 byte, solo nome della persona, mai dati
+  'POST /api/decidi/vedi', 'POST /api/decidi']);
 
 let b: Banco;
 beforeEach(() => { b = nuovoBanco(); });

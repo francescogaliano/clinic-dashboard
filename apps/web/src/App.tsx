@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent } from 'react';
-import { CancellaIMieiDati } from './clinica/Decisioni';
+import { CancellaIMieiDati, DecidiRappresentante } from './clinica/Decisioni';
 import { CONSENSI_ACCOUNT, PersonaSeguita, oggiRoma, versioneInVigore, type AnteprimaInvito, type Io } from '@quadro/shared';
 import { api, chiama, messaggio } from './api';
 import { Accesso } from './Accesso';
@@ -58,6 +58,7 @@ const PASSI_INVITO = ['Email', 'Codice', 'Tu'];
 /* La persona assistita che vuole cancellare i suoi dati (doc 19, blocco 2 bis; Del12): pagina pubblica, senza accesso */
 export function App() {
   if (location.pathname === '/cancella-i-miei-dati') return <CancellaIMieiDati />;
+  if (location.pathname === '/decidi' && location.hash.length > 20) return <DecidiRappresentante />;
   return <AppConAccesso />;
 }
 

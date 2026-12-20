@@ -41,6 +41,8 @@ for (const p of ['/famiglie', '/famiglie/*', '/inviti', '/inviti/*', '/richieste
   accessi.use(p, bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ errore: 'Richiesta troppo grande' }, 413) }));
   accessi.use(p, richiediUtente);
 }
+/* 0059: il rappresentante decide dal link, senza account: niente richiediUtente, solo il limite */
+accessi.use('/decidi/*', bodyLimit({ maxSize: 4 * 1024, onError: (c) => c.json({ errore: 'Richiesta troppo grande' }, 413) }));
 
 /* ============================================================ aiuti */
 
@@ -331,7 +333,7 @@ accessi.put('/persone/:id/accessi/:utente', async (c) => {
   const titolare = await decideLei(db, s.spazio_id, io.id);
   if (sale) {
     const f = await farEntrare(db, s.id, io.id, VERSIONI_CON_DELEGA);
-    if ((f === 'titolare' || f === 'rappresentante') && !prima) return proponi(c, s, altro, f);
+    if ((f === 'titolare' || f === 'rappresentante') && !prima) return proponi(c, s, altro, f, verso === 'titolare' ? undefined : verso);
     if (f !== 'si') return noFarEntrare(c, f);
   }
   if (!titolare && altro !== io.id) {
@@ -357,19 +359,21 @@ accessi.put('/persone/:id/accessi/:utente', async (c) => {
 });
 
 /** «Solo se dico di sì io»: un delegato propone, la persona decide. Con un rappresentante legale (0058) decide un rappresentante con un account. */
-async function proponi(c: Context<Contesto>, s: Scheda, altro: string, chi: 'titolare' | 'rappresentante' = 'titolare') {
+async function proponi(c: Context<Contesto>, s: Scheda, altro: string, chi: 'titolare' | 'rappresentante' = 'titolare', livello?: 'caregiver' | 'lettore' | 'emergenze') {
   const db = c.env.DB, io = c.get('utente');
   if (chi === 'rappresentante') {
     const r = (await db.prepare(`SELECT u.email FROM rappresentanti r JOIN utenti u ON u.id = r.utente_id AND u.stato = 'attivo'
       JOIN membri m ON m.spazio_id = ? AND m.utente_id = r.utente_id AND m.ruolo = 'titolare' WHERE r.persona_id = ? AND r.tolto IS NULL`).bind(s.spazio_id, s.id).all<{ email: string }>()).results;
-    if (!r.length) return noFarEntrare(c, 'rappresentante');
-    if (!(await db.prepare('SELECT 1 FROM richieste_accesso WHERE persona_id = ? AND utente_id = ? AND ignorata IS NULL').bind(s.id, altro).first())) {
+    if (r.length && !(await db.prepare('SELECT 1 FROM richieste_accesso WHERE persona_id = ? AND utente_id = ? AND ignorata IS NULL').bind(s.id, altro).first())) {
       await db.batch([
         db.prepare('INSERT INTO richieste_accesso (id, persona_id, utente_id, creato, proposta_da) VALUES (?, ?, ?, ?, ?)').bind(nuovoId('ri'), s.id, altro, iso(), io.id),
         voceRegistro(db, { utenteId: io.id, spazioId: s.spazio_id, personaId: s.id, azione: 'invito', risorsa: `persone/${s.id}/accessi/${altro}`, dettaglio: { fase: 'proposta', a: 'rappresentante' } }),
       ]);
       for (const { email: a } of r) await email(c.env, a, 'Una richiesta da vedere su Quadro Clinico', 'Chi segue con te una scheda che rappresenti per legge vorrebbe far entrare un’altra persona. Decidi tu: la trovi nell’app, in «Famiglie, persone e inviti» › «Richieste».\n');
     }
+    // chi rappresenta e non usa Quadro decide dal link
+    const n = await chiediAiRappresentanti(c, s, { utente_id: altro }, livello ?? 'lettore', true);
+    if (!r.length && !n) return noFarEntrare(c, 'rappresentante');
     return c.json({ proposta: true }, 202);
   }
   if (!(await db.prepare('SELECT 1 FROM richieste_accesso WHERE persona_id = ? AND utente_id = ? AND ignorata IS NULL').bind(s.id, altro).first())) {
@@ -473,6 +477,14 @@ accessi.post('/inviti', async (c) => {
       if (s.base_giuridica === 'rappresentante_legale') return c.json({ errore: 'Per questa scheda decide un rappresentante legale: scrivici, la guardiamo insieme' }, 409);
     } else {
       const f = await farEntrare(db, s.id, io.id, VERSIONI_CON_DELEGA);
+      /* 0059: per una scheda sola, chi non è il rappresentante chiede a lui; il sì fa partire l'invito */
+      if (f === 'rappresentante' && d.data.schede.length === 1 && !famiglia_id) {
+        if (await db.prepare('SELECT 1 FROM membri m JOIN utenti u ON u.id = m.utente_id WHERE m.spazio_id = ? AND u.email = ?').bind(s.spazio_id, d.data.email).first()) {
+          return c.json({ errore: 'Vede già questa scheda: cambia quello che può fare da «chi la vede»' }, 409);
+        }
+        const n = await chiediAiRappresentanti(c, s, { email: d.data.email }, x.livello, false);
+        return n ? c.json({ proposta: true }, 202) : noFarEntrare(c, f);
+      }
       if (f !== 'si') return noFarEntrare(c, f);
     }
     if (await db.prepare('SELECT 1 FROM membri m JOIN utenti u ON u.id = m.utente_id WHERE m.spazio_id = ? AND u.email = ?').bind(s.spazio_id, d.data.email).first()) {
@@ -555,7 +567,8 @@ accessi.post('/inviti/accetta', async (c) => {
     const f = await farEntrare(db, s.id, inv.creato_da, VERSIONI_CON_DELEGA);
     const suo = await accesso(db, s.spazio_id, inv.creato_da);
     /* «permesso» qui va bene: lo si è controllato quando è partito l'invito (o era partito prima del testo nuovo) */
-    if (await sospesa(db, s.id) || (x.e_lei ? suo !== 'titolare' : f !== 'si' && f !== 'permesso')) continue;
+    const conSi = f === 'rappresentante' && Boolean(await db.prepare("SELECT 1 FROM decisioni_rappresentante WHERE invito_id = ? AND persona_id = ? AND esito = 'si'").bind(inv.id, s.id).first());
+    if (await sospesa(db, s.id) || (x.e_lei ? suo !== 'titolare' : f !== 'si' && f !== 'permesso' && !conSi)) continue;
     if (x.e_lei) { const no = await diventaTitolare(env, s, io.id, inv.creato_da, 'invito di un delegato'); if (no) avviso = no; else aperte.push(s.id); continue; }
     if (!(await accesso(db, s.spazio_id, io.id))) {
       const parola = dette[s.id];
@@ -626,6 +639,89 @@ accessi.delete('/persone/:id/rappresentanti/:rap', async (c) => {
   const r = await db.prepare('UPDATE rappresentanti SET tolto = ?, tolto_da = ? WHERE id = ? AND persona_id = ? AND utente_id IS NULL AND tolto IS NULL').bind(iso(), io.id, c.req.param('rap'), s.id).run();
   if (!r.meta.changes) return c.json({ errore: 'Si toglie solo chi non è ancora entrato' }, 409);
   await registra(db, { utenteId: io.id, spazioId: s.spazio_id, personaId: s.id, azione: 'eliminazione', risorsa: 'rappresentanti/' + c.req.param('rap') });
+  return c.json({ ok: true });
+});
+
+/* ============================================== il rappresentante decide dal link (0059) */
+const DECIDI_GIORNI = 7;
+/** Una richiesta a ogni rappresentante (o solo a chi non ha un account): un link per email, senza nomi. Quante ne sono partite. */
+async function chiediAiRappresentanti(c: Context<Contesto>, s: Scheda, chi: { utente_id?: string; email?: string }, livello: 'caregiver' | 'lettore' | 'emergenze', soloSenzaAccount: boolean) {
+  const db = c.env.DB, io = c.get('utente');
+  const rap = (await db.prepare(`SELECT r.id, COALESCE(u.email, r.email) AS email FROM rappresentanti r LEFT JOIN utenti u ON u.id = r.utente_id AND u.stato = 'attivo'
+    WHERE r.persona_id = ? AND r.tolto IS NULL AND (? = 0 OR r.utente_id IS NULL) AND COALESCE(u.email, r.email, '') <> ''`).bind(s.id, soloSenzaAccount ? 1 : 0).all<{ id: string; email: string }>()).results;
+  let n = 0;
+  for (const r of rap) {
+    const gia = await db.prepare(`SELECT 1 FROM decisioni_rappresentante WHERE persona_id = ? AND rappresentante_id = ? AND deciso IS NULL AND scade > ?
+      AND (utente_id = ? OR (email <> '' AND email = ?))`).bind(s.id, r.id, iso(), chi.utente_id ?? null, chi.email ?? '').first();
+    if (gia) { n++; continue; }
+    const token = casuale(32), id = nuovoId('dr');
+    await db.batch([
+      db.prepare(`INSERT INTO decisioni_rappresentante (id, persona_id, rappresentante_id, chiesto_da, utente_id, email, livello, token_hash, creato, scade)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(id, s.id, r.id, io.id, chi.utente_id ?? null, chi.email ?? '', livello, await sha256(token), iso(), iso(Date.now() + DECIDI_GIORNI * GIORNO)),
+      voceRegistro(db, { utenteId: io.id, spazioId: s.spazio_id, personaId: s.id, azione: 'invito', risorsa: 'decisioni_rappresentante/' + id, dettaglio: { fase: 'chiesta' } }),
+    ]);
+    // il token dopo il #: non arriva ai server né ai log
+    await email(c.env, r.email, 'Una richiesta da decidere su Quadro Clinico',
+      `Chi segue su Quadro Clinico una persona che rappresenti per legge vorrebbe far entrare qualcuno nella sua scheda.\n\nDecidi tu: apri questo link entro ${DECIDI_GIORNI} giorni, anche senza entrare in Quadro, e scegli sì o no:\n${new URL(c.req.url).origin}/decidi#${token}\n\nSe non sai di cosa si tratta, ignora questa email.\n`);
+    n++;
+  }
+  return n;
+}
+
+type Decisione = { id: string; persona_id: string; rappresentante_id: string; chiesto_da: string | null; utente_id: string | null; email: string; livello: Livello };
+const decisione = async (db: D1Database, token: unknown) => typeof token === 'string' && token.length >= 20 && token.length <= 100
+  ? db.prepare(`SELECT d.id, d.persona_id, d.rappresentante_id, d.chiesto_da, d.utente_id, d.email, d.livello FROM decisioni_rappresentante d
+      JOIN rappresentanti r ON r.id = d.rappresentante_id AND r.tolto IS NULL WHERE d.token_hash = ? AND d.deciso IS NULL AND d.scade > ?`).bind(await sha256(token), iso()).first<Decisione>()
+  : null;
+const NON_VALIDA = { errore: 'Il link non vale più: è scaduto, o la richiesta è già stata decisa' };
+
+/** Cosa si decide: chi chiede, chi entrerebbe, cosa potrebbe fare. Della persona solo il nome; nessun dato della scheda. */
+accessi.post('/decidi/vedi', async (c) => {
+  const db = c.env.DB;
+  const d = await decisione(db, ((await leggiJson(c.req.raw)) as { token?: unknown } | null)?.token);
+  if (!d) return c.json(NON_VALIDA, 404);
+  const p = await db.prepare('SELECT nome FROM persone WHERE id = ?').bind(d.persona_id).first<{ nome: string }>();
+  const nome = async (id: string | null) => id ? (await db.prepare("SELECT COALESCE(NULLIF(trim(nome), ''), email) AS n FROM utenti WHERE id = ?").bind(id).first<{ n: string }>())?.n ?? '' : '';
+  return c.json({ persona: p?.nome ?? '', chiede: await nome(d.chiesto_da), entra: d.utente_id ? await nome(d.utente_id) : d.email, livello: d.livello });
+});
+
+accessi.post('/decidi', async (c) => {
+  const env = c.env, db = env.DB;
+  const corpo = (await leggiJson(c.req.raw)) as { token?: unknown; esito?: unknown } | null;
+  if (corpo?.esito !== 'si' && corpo?.esito !== 'no') return c.json({ errore: 'Scegli sì o no' }, 400);
+  const d = await decisione(db, corpo.token);
+  if (!d) return c.json(NON_VALIDA, 404);
+  const preso = await db.prepare('UPDATE decisioni_rappresentante SET deciso = ?, esito = ? WHERE id = ? AND deciso IS NULL').bind(iso(), corpo.esito, d.id).run();
+  if (!preso.meta.changes) return c.json(NON_VALIDA, 404);
+  const s = (await scheda(db, d.persona_id))!;
+  const rap = await db.prepare('SELECT utente_id FROM rappresentanti WHERE id = ?').bind(d.rappresentante_id).first<{ utente_id: string | null }>();
+  // le altre richieste per la stessa persona da far entrare non servono più
+  await db.batch([
+    db.prepare(`UPDATE decisioni_rappresentante SET deciso = ?1, esito = 'no' WHERE persona_id = ?2 AND deciso IS NULL AND id <> ?3 AND (utente_id = ?4 OR (email <> '' AND email = ?5))`)
+      .bind(iso(), d.persona_id, d.id, d.utente_id, d.email),
+    voceRegistro(db, { utenteId: rap?.utente_id ?? null, spazioId: s.spazio_id, personaId: s.id, azione: 'modifica', risorsa: 'decisioni_rappresentante/' + d.id, dettaglio: { esito: corpo.esito } }),
+  ]);
+  if (corpo.esito === 'no' || await sospesa(db, s.id)) return c.json({ ok: true });
+  if (d.utente_id) {
+    if (!(await accesso(db, s.spazio_id, d.utente_id))) {
+      await db.batch([dai(db, s.spazio_id, d.utente_id, d.livello, rap?.utente_id ?? d.chiesto_da),
+        db.prepare('DELETE FROM richieste_accesso WHERE persona_id = ? AND utente_id = ?').bind(s.id, d.utente_id)]);
+      await avvisaIngresso(env, s, rap?.utente_id ?? d.chiesto_da ?? d.utente_id, d.utente_id);
+    }
+    return c.json({ ok: true });
+  }
+  // un indirizzo nuovo: parte l'invito, a nome di chi l'ha chiesto
+  if (!d.chiesto_da) return c.json({ ok: true });
+  const token = casuale(32), id = nuovoId('inv'), adesso = Date.now();
+  await db.batch([
+    db.prepare("INSERT INTO inviti (id, famiglia_id, spazio_id, email, ruolo, token_hash, creato, creato_da, scade, parentele) VALUES (?, NULL, ?, ?, 'lettore', ?, ?, ?, ?, '{}')")
+      .bind(id, s.spazio_id, d.email, await sha256(token), iso(adesso), d.chiesto_da, iso(adesso + INVITO_GIORNI * GIORNO)),
+    db.prepare('INSERT INTO inviti_schede (invito_id, spazio_id, ruolo, solo_emergenze, e_lei) VALUES (?, ?, ?, ?, 0)').bind(id, s.spazio_id, ...colonne(d.livello)),
+    db.prepare('UPDATE decisioni_rappresentante SET invito_id = ? WHERE id = ?').bind(id, d.id),
+  ]);
+  const link = `${new URL(c.req.url).origin}/invito#${token}`;
+  await email(env, d.email, 'Sei stato invitato su Quadro Clinico', `Ti hanno invitato su Quadro Clinico a seguire insieme le informazioni di una persona.\n\n` +
+    `Per accettare apri questo link entro ${INVITO_GIORNI} giorni ed entra con questo indirizzo email:\n${link}\n\nSe non ti aspettavi l'invito, ignora questa email.\n`);
   return c.json({ ok: true });
 });
 
