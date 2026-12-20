@@ -294,7 +294,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
             scheda={() => { setScambia(false); apri({ cosa: 'scheda', id: null }); }} emergenza={() => { setScambia(false); apri({ cosa: 'emergenza', id: null }); }} esci={esci}
             cosaSegui={() => { setScambia(false); apri({ cosa: 'cosa-segui', id: null }); }} guide={() => { setScambia(false); apri({ cosa: 'guide', id: null }); }}
             segnala={() => { setScambia(false); apri({ cosa: `segnala:${location.hash.split('/').slice(0, 2).join('/')}`, id: null }); }}
-            assistenza={puoScrivere ? () => { setScambia(false); apri({ cosa: 'assistenza', id: null }); } : undefined} />}
+            assistenza={puoScrivere && demoDisponibile() ? () => { setScambia(false); apri({ cosa: 'assistenza', id: null }); } : undefined} />}
         </div>
         {!persona.sospesa && !persona.emergenze && <><div className="hrow hrow2">
           <span className="cerca"><input value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder="🔍 Cerca: colesterolo, visita, farmaci…" aria-label="Cerca" /></span>

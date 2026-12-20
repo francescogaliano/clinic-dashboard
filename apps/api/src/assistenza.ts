@@ -45,6 +45,9 @@ const leggiModifiche = async (db: D1Database, personaId: string): Promise<Modifi
 
 /* ================================================================== chi segue la scheda */
 export const assistenza = new Hono<Contesto>();
+/* 20/12/2026: in produzione si accende solo quando informativa e termini la descrivono (fino ad allora 404, come se non ci fosse) */
+const spenta = (c: { env: Contesto['Bindings'] }) => c.env.AMBIENTE === 'prod' && c.env.ASSISTENZA_ATTIVA !== '1';
+assistenza.use('*', async (c, next) => (spenta(c) && /\/(assistenza|assistenze|assistenza-modifiche)(\/|$)/.test(c.req.path) ? c.json(NON_TROVATO, 404) : next()));
 assistenza.use('/persone/:id/assistenza', richiediUtente);
 assistenza.use('/persone/:id/assistenza/*', richiediUtente);
 assistenza.use('/assistenze/*', richiediUtente);
@@ -145,6 +148,8 @@ async function ambitoDi(db: D1Database, a: Riga): Promise<Ev[]> {
 }
 
 export function rotteAssistenzaPannello(p: Hono<Contesto>) {
+  p.use('/pannello/assistenze', async (c, next) => (spenta(c) ? c.json([], 200) : next()));
+  p.use('/pannello/assistenze/*', async (c, next) => (spenta(c) ? c.json(NON_TROVATO, 404) : next()));
   /** Le assistenze aperte: email mascherata, ambito, motivo scritto dall'utente. Nessun nome della persona seguita. */
   p.get('/pannello/assistenze', async (c) => {
     const db = c.env.DB;

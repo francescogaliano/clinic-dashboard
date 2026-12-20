@@ -121,3 +121,13 @@ describe('assistenza su richiesta', () => {
     expect(p(`INSERT INTO assistenze (id, persona_id, ambito, motivo, creata, scade, chiusa) VALUES ('x', '${ada}', 'scheda', 'motivo', '2026-01-01', '2026-01-02', '2026-01-01')`)).toMatch(/constraint failed/);
   });
 });
+
+describe('assistenza in produzione, finché informativa e termini non la descrivono', () => {
+  it('spenta: 404 per l’utente, elenco vuoto nel pannello; accesa con ASSISTENZA_ATTIVA', async () => {
+    b.env.AMBIENTE = 'prod';
+    expect((await apri()).status).toBe(404);
+    expect(await (await admin.get('/api/pannello/assistenze')).json()).toEqual([]);
+    b.env.ASSISTENZA_ATTIVA = '1';
+    expect((await apri()).status).toBe(201);
+  });
+});
