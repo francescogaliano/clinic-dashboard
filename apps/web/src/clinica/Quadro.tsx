@@ -40,6 +40,7 @@ import { TIPI_EVENTO, corto } from './comuni';
 import { NoteSviluppo, noteDisponibili } from './NoteSviluppo';
 import { AvvisoPermesso, Permesso } from './Permesso';
 import { AvvisoAssistenza } from './Assistenza';
+import { AvvisoRipristino } from './Ripristino';
 import { SoloEmergenze } from './ChiVede';
 import { AvvisoRichiesta } from './Decisioni';
 import { FasciaProva } from './FamigliaProva';
@@ -313,6 +314,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
         <AvvisoTesti />
         <InvitoPasskey seguite={seguite} />
         <AvvisoPermesso persona={persona} apri={() => setPermesso(true)} fatto={async () => { await ricaricaSeguite(); await ricarica(); }} />
+        <AvvisoRipristino key={`rp-${persona.id}`} personaId={persona.id} d={d} puoScrivere={puoScrivere} ricarica={ricarica} />
         <AvvisoAssistenza key={`as-${persona.id}`} personaId={persona.id} d={d} puoScrivere={puoScrivere} ricarica={ricarica} />
         <AvvisoRichiesta key={persona.id} personaId={persona.id} vedi={() => apri({ cosa: 'gestione:richieste', id: null })} />
         {permesso && <Permesso persona={persona} io={io} chiudi={() => setPermesso(false)} fatto={async () => { await ricaricaSeguite(); }} />}

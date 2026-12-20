@@ -96,6 +96,7 @@ const casi = [
   ['eventi: durata che non esiste (0056)', "INSERT INTO eventi(id,persona_id,data,tipo,durata) VALUES('e9','p','2026-01-01','nota','sempre')"],
   ['decorso: fastidio oltre 10 (0056)', "INSERT INTO decorso(id,persona_id,evento_id,quando,andamento,fastidio,creato) VALUES('d','p','e','2026-01-01','peggio',11,'x')"],
   ['sintomo_medicine: finisce prima di cominciare (0056)', "INSERT INTO sintomo_medicine(id,persona_id,evento_id,farmaco_id,dal,al,creato) VALUES('s','p','e','f','2026-01-02','2026-01-01','x')"],
+  ['ripristini: pronto senza la copia preparata (0057)', "INSERT INTO ripristini(id,persona_id,chiesto,giorno,motivo,stato,preparato) VALUES('r','p','x','2026-12-01','motivo','pronto','x')"],
   ['ammesso con l\'email in maiuscolo (0037)', "INSERT INTO ammessi(email,aggiunto) VALUES('Anna@X.it','2026-12-14T10:00:00Z')"],
   ['ammesso senza una vera email (0037)', "INSERT INTO ammessi(email,aggiunto) VALUES('anna','2026-12-14T10:00:00Z')"],
   ['sospensione con motivo inventato (0039)', "INSERT INTO sospensioni(id,persona_id,motivo,riferimento,da,dal) VALUES('s1','p1','antipatia','email','a','x')"],

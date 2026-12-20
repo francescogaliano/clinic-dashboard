@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { startAuthentication } from '@simplewebauthn/browser';
 import { z } from 'zod';
+import { ChiediRipristino } from './Ripristino';
 import type { Io, SchedaInFamiglia } from '@quadro/shared';
 import { api, chiama, messaggio, post } from '../api';
 import { corto, giornoDi } from './comuni';
@@ -299,6 +300,7 @@ export function Cestino({ personaId, nome, puoScrivere, chiudi, rimesso }: { per
         dx={puoScrivere ? <button type="button" className="dc-ferma" onClick={() => void chiama(z.unknown(), `/api/cestino/${x.id}/rimetti`, post({})).then(async () => { await carica(); await rimesso(); }).catch((e) => setErrore(messaggio(e)))}>Rimetti</button> : undefined} />)}
     </Gruppo>}
     <p className="cs-nota">Se in un giorno si tolgono più di 10 cose da questa scheda, gli altri delegati ricevono un avviso.</p>
+    {puoScrivere && <ChiediRipristino personaId={personaId} fatto={async () => { await rimesso(); chiudi(); }} />}
   </Foglio>;
 }
 

@@ -240,6 +240,7 @@ function VistaDesk() {
   if (inAssistenza) return <InAssistenza id={inAssistenza} esci={() => setInAssistenza(null)} />;
   return <>
     <AssistenzeAperte entra={setInAssistenza} />
+    <Ripristini />
     <p className="amm-sez">Segnalazioni</p>
     <div className="amm-filtri"><button type="button" aria-current={!chiuse ? 'true' : undefined} onClick={() => setChiuse(false)}>Aperte {chiuse ? '' : l?.length ?? ''}</button><button type="button" aria-current={chiuse ? 'true' : undefined} onClick={() => setChiuse(true)}>Chiuse</button></div>
     {errore && <p className="im-err" role="alert">{errore}</p>}
@@ -380,5 +381,53 @@ function InAssistenza({ id, esci }: { id: string; esci: () => void }) {
     <p className="amm-sez">Chiudi il ticket</p>
     <textarea className="amm-campo amm-area" rows={3} maxLength={500} value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Una riga per l’utente: cosa hai fatto (arriva per email)" />
     <button type="button" className="amm-cta" onClick={() => void chiudi()}>Chiudi il ticket e l’accesso</button>
+  </>;
+}
+
+/* ------------------------------------------------------------------ ripristino di una scheda (0057, AS5) */
+const Rip = z.object({ id: z.string(), giorno: z.string(), motivo: z.string(), stato: z.string(), chiesto: z.string(), chiuso: z.string().nullable(), chi: z.string(),
+  riepilogo: z.record(z.string(), z.record(z.string(), z.number())).nullable(), comando: z.string() });
+const NOMI_T: Record<string, string> = { eventi: 'passi', allegati: 'documenti', farmaci: 'medicine', scadenze: 'cose da fare', misure: 'valori', problemi: 'diagnosi' };
+const STATI: Record<string, string> = { chiesto: 'da preparare', pronto: 'pronto, aspetta la conferma dell’utente', fatto: 'fatto', annullato: 'annullato', fallito: 'non riuscito' };
+const conta = (r: Record<string, number> | undefined) => (r && Object.keys(r).length ? Object.entries(r).map(([t, n]) => `${n} ${NOMI_T[t] ?? t}`).join(', ') : 'niente');
+
+function Ripristini() {
+  const [l, setL] = useState<z.infer<typeof Rip>[] | null>(null);
+  const [scelta, setScelta] = useState<string | null>(null);
+  const [errore, setErrore] = useState('');
+  const [copiato, setCopiato] = useState(false);
+  const carica = useCallback(() => { chiama(z.array(Rip), '/api/pannello/ripristini').then(setL, () => setL([])); }, []);
+  useEffect(carica, [carica]);
+  if (!l?.length) return null;
+  const a = l.find((x) => x.id === scelta);
+  const caricaFile = async (f: File | undefined) => {
+    if (!f || !a) return;
+    setErrore('');
+    try { await chiama(z.unknown(), `/api/pannello/ripristini/${a.id}/foto`, { method: 'POST', body: await f.text() }); carica(); } catch (x) { setErrore(messaggio(x)); }
+  };
+  return <>
+    <p className="amm-sez">Ripristini · {l.filter((x) => x.stato === 'chiesto').length} da preparare</p>
+    <div className="amm-box">{l.map((x) => <button key={x.id} type="button" className="amm-riga amm-tocca" aria-expanded={scelta === x.id} onClick={() => setScelta(scelta === x.id ? null : x.id)}>
+      <span className="amm-ico" aria-hidden="true">🗂️</span>
+      <span><b>{x.chi} · com’era il {x.giorno.split('-').reverse().join('/')}</b><small>{STATI[x.stato] ?? x.stato} · «{x.motivo.slice(0, 60)}{x.motivo.length > 60 ? '…' : ''}»</small></span>
+    </button>)}</div>
+    {a && <div className="amm-box">
+      <p className="amm-testo">«{a.motivo}»</p>
+      {a.stato === 'chiesto' && <>
+        <p className="amm-nota"><b>1.</b> Sul tuo computer, nella cartella del progetto, con la chiave privata delle copie:</p>
+        <pre className="amm-cmd">{a.comando}</pre>
+        <button type="button" className="amm-mini" onClick={() => { void navigator.clipboard?.writeText(a.comando); setCopiato(true); }}>{copiato ? '✓ copiato' : 'Copia il comando'}</button>
+        <p className="amm-nota"><b>2.</b> Carica qui il file che scrive (<code>ripristino-{a.id}.json</code>), poi cancellalo dal computer.</p>
+        <label className="amm-cta" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>Carica il file preparato<input type="file" accept="application/json,.json" hidden onChange={(e) => void caricaFile(e.target.files?.[0])} /></label>
+        <p className="amm-nota">Qui vedi solo quante cose cambiano, mai quali. Annota il ripristino in ACCESSI-AMMINISTRATIVI (motivo: richiesta dell’utente).</p>
+      </>}
+      {a.riepilogo && <>
+        <Riga ico="↩️" t="Tornano" s={conta(a.riepilogo.torna)} />
+        <Riga ico="🔁" t="Tornano com’erano" s={conta(a.riepilogo.cambia)} />
+        <Riga ico="🗑️" t="Spariscono (nel cestino 30 giorni)" s={conta(a.riepilogo.sparisce)} />
+        {a.stato === 'pronto' && <p className="amm-nota">L’utente ha ricevuto un’email: vede l’elenco nella scheda e conferma lui.</p>}
+      </>}
+      {errore && <p className="im-err" role="alert">{errore}</p>}
+    </div>}
   </>;
 }

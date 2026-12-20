@@ -39,8 +39,29 @@ richiede chiavi. Le copie servono se Time Travel non basta (file persi, danno sc
    pipeline, col via di Francesco.
 5. Annotare il ripristino e, se ci sono state perdite di dati, valutare se è una violazione da notificare entro 72 ore.
 
+## Una sola scheda, su richiesta (0057, 20/12/2026)
+
+Quando un utente ha perso o rovinato qualcosa in **una** scheda, non si tocca il database: si riporta solo quella scheda.
+
+1. L'utente lo chiede dal cestino della scheda («Riporta la scheda com'era un giorno degli ultimi 30»), con una riga di motivo.
+2. Nel pannello › Service desk › Ripristini c'è la richiesta (email mascherata, giorno, motivo) con il comando da lanciare
+   sul tuo computer: `node scripts/ripristina-scheda.mjs --chiave chiave-privata.pem --richiesta rp_… --persona p_… --giorno AAAA-MM-GG`.
+   Lo script scarica la copia di quel giorno, la decifra in memoria, tiene solo le righe di quella scheda e scrive
+   `ripristino-<richiesta>.json` senza stampare niente del contenuto.
+3. Carichi il file dal pannello («Carica il file preparato»). Il server controlla che sia la richiesta, la scheda e il giorno
+   giusti, e che non contenga righe di altre schede; tu vedi solo quante cose tornano, spariscono o cambiano. Poi cancelli il file.
+4. L'utente riceve un'email, vede nella scheda l'elenco (titoli e date) e conferma. In un'unica transazione: ciò che è
+   stato aggiunto o cambiato dopo va nel cestino (30 giorni) e si toglie; ciò che c'era torna com'era. Le altre schede non
+   si toccano. Se qualcosa a cui la scheda era legata non c'è più (per esempio un medico tolto), non cambia niente e la
+   richiesta risulta «non riuscita».
+5. Annota il ripristino in `docs/ACCESSI-AMMINISTRATIVI.md` (motivo: richiesta dell'utente).
+
+Si riportano le cose del cestino (passi, documenti, medicine, cose da fare, valori, diagnosi) con tutto ciò che ne dipende.
+I file dei documenti tornano se sono ancora nel bucket (ci restano finché il documento non esce dal cestino).
+
 ## Prove
 
+- `apps/api/test/ripristini.test.ts`: una scheda cambiata dopo la copia torna identica, le altre restano come sono, il file di un'altra scheda è rifiutato.
 - `apps/api/test/copie.test.ts`: copia cifrata dei file e del database, illeggibile senza chiave, ripristino completo in
   un database vuoto con gli stessi conteggi e nessun riferimento rotto, persone eliminate escluse.
 - Su dev: prova di ripristino reale con la chiave di prova di dev (vedi sotto).

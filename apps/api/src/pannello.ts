@@ -17,6 +17,7 @@ import { haPasskey, opzioniConferma, verificaConferma } from './passkey';
 import { registra } from './registro';
 import { inviaEmail } from './email';
 import { rotteAssistenzaPannello } from './assistenza';
+import { rotteRipristiniPannello } from './ripristini';
 import { rotteDesk } from './segnalazioni';
 
 export const PANNELLO_MINUTI = 30;
@@ -26,7 +27,9 @@ const iso = (t: number) => new Date(t).toISOString();
 const NO = { errore: 'Non trovato' } as const;
 
 export const pannello = new Hono<Contesto>();
-pannello.use('/pannello/*', richiediUtente, bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ errore: 'Richiesta troppo grande' }, 413) }));
+const limite16k = bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ errore: 'Richiesta troppo grande' }, 413) });
+/* il file preparato per un ripristino (ripristini.ts) ha il suo limite, più largo */
+pannello.use('/pannello/*', richiediUtente, async (c, next) => (/\/pannello\/ripristini\/[^/]+\/foto$/.test(c.req.path) ? next() : limite16k(c, next)));
 /* chi non amministra non sa nemmeno che il pannello esiste */
 pannello.use('/pannello/*', async (c, next) => (amministra(c) ? next() : c.json(NO, 404)));
 
@@ -243,3 +246,6 @@ rotteDesk(pannello);
 pannello.use('/pannello/assistenze', richiediPannello);
 pannello.use('/pannello/assistenze/*', richiediPannello);
 rotteAssistenzaPannello(pannello);
+pannello.use('/pannello/ripristini', richiediPannello);
+pannello.use('/pannello/ripristini/*', richiediPannello);
+rotteRipristiniPannello(pannello);

@@ -213,7 +213,7 @@ Le azioni fatte dal pannello sono già nel registro degli accessi.
 ## 8. Limiti noti
 
 - C'è un solo amministratore. Se il titolare non è disponibile vale QD-O02 (continuità e persona chiave).
-- Il ripristino di una sola scheda non esiste ancora: quando arriverà, questo documento e i testi legali andranno aggiornati prima del rilascio.
+- Il ripristino di una sola scheda segue `docs/RIPRISTINO.md` («Una sola scheda»): pannello › Service desk › Ripristini.
 
 ## 9. Assistenza su richiesta
 

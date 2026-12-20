@@ -39,8 +39,8 @@ export const FIGLI: Record<string, Arco[]> = {
   scadenze: [["scadenze", "per_id", "id", "null"], ["preparativi", "scadenza_id", "id", "cascata"], ["preparativi", "per_id", "id", "cascata"], ["domande", "scadenza_id", "id", "null"], ["scadenze_aree", "scadenza_id", "id", "cascata"], ["allegati", "scadenza_id", "id", "cascata"], ["passaggi", "scadenza_id", "id", "cascata"], ["provenienze", "scadenza_id", "id", "cascata"], ["collegamenti", "a_scadenza", "id", "cascata"], ["collegamenti", "da_scadenza", "id", "cascata"], ["cartellina", "scadenza_id", "id", "cascata"]],
 };
 
-type Riga = Record<string, unknown>;
-interface Copia {
+export type Riga = Record<string, unknown>;
+export interface Copia {
   righe: { t: string; r: Riga }[];
   /* riferimenti azzerati: rimettendo, `colonna` torna `valore` sulla riga `id` (se vale ancora NULL o `sostituto`) */
   nulli: { t: string; colonna: string; id: string; valore: string; sostituto?: string | null }[];
@@ -49,7 +49,7 @@ interface Copia {
 }
 
 /** Legge tutto ciò che la cancellazione toglierebbe o toccherebbe. Una sola andata al database. */
-async function copia(db: D1Database, tabella: Tabella, id: string): Promise<Copia> {
+export async function copia(db: D1Database, tabella: Tabella, id: string): Promise<Copia> {
   type Nodo = { t: string; dove: string };
   const nodi: Nodo[] = [];
   const nulli: { t: string; colonna: string; dove: string }[] = [];
