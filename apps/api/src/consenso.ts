@@ -24,7 +24,7 @@ import { accessoPersona, leggiJson, primoErrore } from './comuni';
 import { inviaEmail } from './email';
 import { registra, voceRegistro } from './registro';
 import { sha256Byte, tipoDaiByte } from './eventi';
-import { conEmail, emailNote } from './permessi';
+import { conEmail, emailNote, maggiorenneDi } from './permessi';
 
 export const consenso = new Hono<Contesto>();
 consenso.use('/persone/:id/consenso', richiediUtente);
@@ -116,7 +116,14 @@ export async function registraConsenso(c: Context<Contesto>, acc: { personaId: s
   const ora = new Date().toISOString();
   const testoSha = await sha256(testoInformativa(rapp));
   const dest = p.destinatario ? await impronta(c.env.AUTH_SEGRETO ?? '', 'consenso:' + p.destinatario) : '';
+  /* doc 39, punto 4: chi ha compiuto 18 anni dà il suo permesso; da lì decide lui, e i genitori non lo rappresentano più */
+  const diciotto = p.firmatario === 'persona' ? await maggiorenneDi(db, acc.personaId) : null;
   await db.batch([
+    ...(diciotto ? [
+      db.prepare("UPDATE persone SET base_giuridica = 'consenso_interessato' WHERE id = ? AND base_giuridica = 'rappresentante_legale'").bind(acc.personaId),
+      db.prepare("UPDATE rappresentanti SET tolto = ? WHERE persona_id = ? AND tipo = 'genitore' AND tolto IS NULL").bind(ora, acc.personaId),
+      voceRegistro(db, { utenteId: io.id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'persone/' + acc.personaId, dettaglio: { maggiorenne_dal: diciotto } }),
+    ] : []),
     ...(p.extra ?? []),
     db.prepare(`INSERT INTO consensi (id, utente_id, spazio_id, persona_id, tipo, versione_documento, dato, metodo, note, prova, firmatario, testo_sha256, destinatario_hmac, allegati, autorizzati, documento_sha256, controlli)
       VALUES (?, ?, ?, ?, ?, ?, ?, 'app', ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
@@ -298,6 +305,7 @@ consenso.post('/persone/:id/consenso/modulo', limiteFile, async (c) => {
   if (errore) return c.json({ errore }, 400);
   const b = d.data;
   if (b.controlli.firmato !== true) return c.json({ errore: 'Conferma che il modulo è firmato e compilato' }, 400);
+  if (b.modello === 'B' && await maggiorenneDi(c.env.DB, acc.personaId)) return c.json({ errore: 'Ha compiuto 18 anni: il permesso ora lo dà lei o lui (Modulo A, codice o firma)' }, 409);
   if (b.modello === 'B' && !b.genitore && (b.estremi.length < 5 || !b.provvedimento)) return c.json({ errore: 'Per il Modulo B servono gli estremi della nomina e la copia del provvedimento' }, 400);
   const salvati: { chiave: string }[] = [];
   try {

@@ -5,7 +5,7 @@
  * Regola di base: a chi non è membro di uno spazio si risponde 404, non 403.
  * Un 403 confermerebbe che lo spazio (o la persona) esiste.
  */
-import type { Ruolo } from '@quadro/shared';
+import { maggiorenneDal, oggiRoma, type Ruolo } from '@quadro/shared';
 
 export type Capacita = 'leggere' | 'scrivere' | 'gestire';
 
@@ -53,6 +53,14 @@ export const titolareDelloSpazio = async (db: D1Database, spazioId: string) =>
 
 export type FarEntrare = 'si' | 'no' | 'titolare' | 'permesso' | 'rappresentante';
 
+/** Decideva un genitore e ha compiuto 18 anni? Il giorno, o null (doc 39, punto 4). */
+export async function maggiorenneDi(db: D1Database, personaId: string): Promise<string | null> {
+  const p = await db.prepare('SELECT base_giuridica, nato FROM persone WHERE id = ?').bind(personaId).first<{ base_giuridica: string | null; nato: string | null }>();
+  if (!p || p.base_giuridica !== 'rappresentante_legale') return null;
+  const t = (await db.prepare('SELECT tipo FROM rappresentanti WHERE persona_id = ? AND tolto IS NULL').bind(personaId).all<{ tipo: string }>()).results.map((r) => r.tipo);
+  return maggiorenneDal(p, t, oggiRoma());
+}
+
 /** È uno dei rappresentanti legali, ancora in carica, di questa persona (0058)? */
 export const eRappresentante = async (db: D1Database, personaId: string, utenteId: string) =>
   Boolean(await db.prepare('SELECT 1 FROM rappresentanti WHERE persona_id = ? AND utente_id = ? AND tolto IS NULL').bind(personaId, utenteId).first());
@@ -68,7 +76,11 @@ export async function farEntrare(db: D1Database, personaId: string, utenteId: st
   if (!p || p.prova || !puo(p.ruolo, 'gestire')) return 'no';
   if (p.di_utente === utenteId) return 'si';
   if (!p.delega_libera) return 'titolare';
-  if (p.base_giuridica === 'rappresentante_legale') return (await eRappresentante(db, personaId, utenteId)) ? 'si' : 'rappresentante';
+  if (p.base_giuridica === 'rappresentante_legale') {
+    // a 18 anni decide lei o lui: finché non dà il suo permesso, non entra nessun altro
+    if (await maggiorenneDi(db, personaId)) return 'permesso';
+    return (await eRappresentante(db, personaId, utenteId)) ? 'si' : 'rappresentante';
+  }
   if (p.stato === 'bozza') return 'si';
   const k = await db.prepare(`SELECT 1 FROM consensi WHERE persona_id = ? AND prova <> '' AND revocato IS NULL AND versione_documento IN (${conDelega.map(() => '?').join(', ')}) LIMIT 1`)
     .bind(personaId, ...conDelega).first();

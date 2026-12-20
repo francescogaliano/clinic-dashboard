@@ -203,6 +203,23 @@ describe('il delegato dà e toglie accessi', () => {
     expect((await pub('/api/decidi/vedi', { token: 'x'.repeat(40) })).status).toBe(404);
   });
 
+  it('a 18 anni decide lui: niente nuovi ingressi finché non dà il suo permesso, poi i genitori non lo rappresentano più', async () => {
+    const { luca, f } = await casa();
+    const leo = await crea(luca, { nome: 'Leo', cognome: 'Bianchi', senza_cf: true, nato: '2008-12-18', relazione: 'figlio', famiglia_id: f, base_giuridica: 'rappresentante_legale',
+      versione_documento: VERSIONI_DOCUMENTI.rappresentanza, estremi: 'Genitore di un minore (responsabilità genitoriale)' });
+    const x = async () => (await schede(luca)).find((y) => y.id === leo.id)!;
+    expect([(await x()).maggiorenne_dal, (await x()).far_entrare]).toEqual([null, 'si']);
+    vi.setSystemTime(new Date('2026-12-18T09:00:00Z'));
+    expect([(await x()).maggiorenne_dal, (await x()).far_entrare]).toEqual(['2026-12-18', 'permesso']);
+    expect((await luca.c.post('/api/inviti', { email: 'zia@esempio.it', schede: [{ persona_id: leo.id, livello: 'lettore' }] })).status).toBe(409);
+    // il suo permesso, con il codice alla sua email
+    const email = 'leo@esempio.it', aut = [{ utente_id: luca.id, ruolo: 'titolare' }];
+    expect((await luca.c.post(`/api/persone/${leo.id}/consenso/codice`, { versione: INFORMATIVA_ASSISTITO.versione, firmatario: 'persona', email, autorizzati: aut })).status).toBe(200);
+    expect((await luca.c.post(`/api/persone/${leo.id}/consenso/conferma`, { email, codice: /(\d{6})/.exec(b.posta.filter((m) => m.a === email).at(-1)!.oggetto)![1] })).status).toBe(201);
+    const dopo = await x();
+    expect([dopo.maggiorenne_dal, dopo.rappresentata, dopo.rappresentanti.length, dopo.far_entrare]).toEqual([null, false, 0, 'si']);
+  });
+
   it('«chi la vede» sa il giorno del permesso con una prova, e chi vede solo le emergenze no', async () => {
     const { luca, giulio, anna } = await casa();
     await da(luca, giulio, anna, 'emergenze');

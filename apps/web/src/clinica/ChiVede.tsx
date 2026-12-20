@@ -115,6 +115,7 @@ const nomiRapp = (x: SchedaInFamiglia) => { const n = x.rappresentanti.map((r) =
 export function perche(x: SchedaInFamiglia): string {
   const lei = x.sesso === 'F', lui = lei ? 'lei' : 'lui', lo = lei ? 'la' : 'lo';
   if (x.mia) return 'I dati sono tuoi: decidi tu chi li vede e cosa può fare, e puoi togliere chiunque.';
+  if (x.maggiorenne_dal) return `${x.nome} ha compiuto 18 anni il ${corto(x.maggiorenne_dal)}: da quel giorno i dati sono suoi e decide ${lui}. Serve il suo permesso; finché non arriva, chi già segue la scheda continua, ma non entra nessun altro.`;
   if (x.di_utente) return x.delega_libera
     ? `I dati sono di ${x.nome}, che ha il suo account: ha lasciato ai delegati far entrare altre persone, e può togliere chiunque.`
     : `I dati sono di ${x.nome}, che ha il suo account e decide ${lui} chi entra: i delegati possono solo proporre.`;
@@ -181,8 +182,8 @@ export function ChiVede({ c, id, sotto, apriScheda }: { c: Cose; id: string; sot
       <Sezione><Voce ico="🚪" t="Rinuncia" s="non vedrai più niente di questa scheda" apri={() => void esco(c, x)} /></Sezione>
     </> : <>
       <p className="cv-perche"><span aria-hidden="true">⚖️</span><span>{perche(x)}</span></p>
-      {resp && x.far_entrare === 'permesso' && <div className="cv-serve"><b>Per far entrare altre persone serve il permesso aggiornato di {x.nome}</b>
-        <span>Quello che ha dato non dice che i delegati possono farlo. Si chiede una volta sola; chi la vede adesso resta.</span>
+      {resp && x.far_entrare === 'permesso' && <div className="cv-serve"><b>{x.maggiorenne_dal ? `Serve il permesso di ${x.nome}, ora che ha 18 anni` : `Per far entrare altre persone serve il permesso aggiornato di ${x.nome}`}</b>
+        <span>{x.maggiorenne_dal ? 'Glielo chiedi una volta sola, con il codice alla sua email, la firma o il modulo. Chi la vede adesso resta.' : 'Quello che ha dato non dice che i delegati possono farlo. Si chiede una volta sola; chi la vede adesso resta.'}</span>
         <button type="button" className="pv-avanti" onClick={() => c.cambia(`permesso:${x.id}`)}>Vai al permesso</button></div>}
       <Sezione eti="La scheda è di"><Voce ico={x.nome[0]!.toUpperCase()} bg="#B4573A" t={x.mia ? `${x.nome} (tu)` : x.nome} s={dilui}
         {...(resp && !x.di_utente && !x.rappresentata ? { az: x.sesso === 'F' ? 'invitala' : 'invitalo', apri: () => c.cambia(`invita:${sue[0]?.id ?? ''}:${x.id}:lei`) } : {})} /></Sezione>

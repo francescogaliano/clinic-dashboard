@@ -155,6 +155,7 @@ export function Permesso({ persona, io, chiudi, fatto }: { persona: PersonaSegui
   const [errore, setErrore] = useState('');
   const [passo, setPasso] = useState<'chi' | 'come' | 'leggi' | 'chivede' | 'codice' | 'firma' | 'modulo' | 'fatto'>('chi');
   const [chi, setChi] = useState<Chi>(persona.relazione === 'io' ? 'se_stesso' : 'persona');
+  const diciotto = Boolean(persona.maggiorenne_dal);
   const [come, setCome] = useState<Come>('codice');
   const [grande, setGrande] = useState(false);
   const [aut, setAut] = useState<Record<string, boolean>>({ [io.id]: true });
@@ -210,7 +211,7 @@ export function Permesso({ persona, io, chiudi, fatto }: { persona: PersonaSegui
 
   if (passo === 'chi') return scheda(`Chi decide per ${nome}?`, 'Il permesso lo dà la persona, oppure chi la rappresenta per legge.', <>
     <Riga ico="🙂" t={`${nome}, da sé`} s="può leggere e decidere" on={chi === 'persona'} onClick={() => setChi('persona')} />
-    <Riga ico="⚖️" t="Un rappresentante legale" s="tutore, amministratore di sostegno con poteri sulla salute, genitore di un minore" on={chi === 'rappresentante'} onClick={() => setChi('rappresentante')} />
+    {diciotto ? <p className="cs-nota">{nome} ha compiuto 18 anni: il permesso ora lo dà {persona.sesso === 'F' ? 'lei' : 'lui'}, non più un genitore.</p> : <Riga ico="⚖️" t="Un rappresentante legale" s="tutore, amministratore di sostegno con poteri sulla salute, genitore di un minore" on={chi === 'rappresentante'} onClick={() => setChi('rappresentante')} />}
     <p className="cs-nota">Se {nome} non può più decidere e non ha un rappresentante legale, la scheda non si può attivare. Si può chiedere al giudice tutelare la nomina di un amministratore di sostegno.</p>
   </>, <button type="button" className="cs-cta" onClick={() => { if (rapp) { setCome('modulo'); setPasso('modulo'); } else setPasso('come'); }}>Avanti</button>);
 
@@ -331,19 +332,22 @@ function ControlliVisti({ c }: { c: Record<string, string> }) {
   </div>;
 }
 
+const giornoIt = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 /** L'avviso in cima al quadro: scheda in bozza, oppure consenso da completare (schede di prima). */
 export function AvvisoPermesso({ persona, apri, fatto }: { persona: PersonaSeguita; apri: () => void; fatto?: () => Promise<void> }) {
   const [invio, setInvio] = useState(false);
-  if (persona.stato !== 'bozza' && !persona.consenso_da_completare) return null;
-  const bozza = persona.stato === 'bozza';
+  const diciotto = persona.maggiorenne_dal;
+  if (persona.stato !== 'bozza' && !persona.consenso_da_completare && !diciotto) return null;
+  const bozza = persona.stato === 'bozza' && !diciotto;
   /* solo su dev e staging (20/12/2026): il permesso si segna come dato, con un consenso «dimostrativo», per provare il resto */
   const segnaFatto = async () => {
     setInvio(true);
     try { await chiama(z.unknown(), `/api/persone/${persona.id}/consenso/dimostrativo`, post()); await fatto?.(); } finally { setInvio(false); }
   };
   return <div className={`cs-avviso${bozza ? '' : ' completare'}`}>
-    <b>{bozza ? `✍️ Manca il permesso di ${persona.nome}` : '⚠️ Consenso da completare'}</b>
-    <span>{bozza ? 'Finché non c’è, la scheda è in bozza: puoi scrivere solo i dati anagrafici.' : `La scheda resta com’è; serve solo raccogliere il permesso di ${persona.nome} con la sua prova.`}</span>
+    <b>{diciotto ? `🎂 ${persona.nome} ha compiuto 18 anni` : bozza ? `✍️ Manca il permesso di ${persona.nome}` : '⚠️ Consenso da completare'}</b>
+    <span>{diciotto ? `Dal ${giornoIt(diciotto)} decide ${persona.sesso === 'F' ? 'lei' : 'lui'}: serve il suo permesso. Finché non arriva, chi segue già la scheda continua, ma non entra nessun altro.`
+      : bozza ? 'Finché non c’è, la scheda è in bozza: puoi scrivere solo i dati anagrafici.' : `La scheda resta com’è; serve solo raccogliere il permesso di ${persona.nome} con la sua prova.`}</span>
     {persona.ruolo === 'titolare' ? <button type="button" className="cs-cta" onClick={apri}>Chiedi il permesso</button> : <small>Lo chiede un delegato della scheda.</small>}
     {persona.ruolo === 'titolare' && fatto && demoDisponibile() && <button type="button" className="cs-prova" disabled={invio} onClick={() => void segnaFatto()}>{invio ? 'Segno…' : '🧪 Segna come fatto (solo prova)'}</button>}
   </div>;

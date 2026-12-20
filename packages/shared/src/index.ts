@@ -247,6 +247,8 @@ export const PersonaSeguita = Persona.extend({
   emergenze: z.boolean().default(false),
   /** 0047: persona inventata, della famiglia di prova */
   prova: z.boolean().default(false),
+  /** decideva un genitore e ha compiuto 18 anni: il giorno (serve il suo permesso); null altrimenti */
+  maggiorenne_dal: z.string().nullable().default(null),
   /** scheda sospesa dall'amministratore (si vede solo il nome e l'avviso); assente se non lo è */
   sospesa: z.object({ dal: z.string(), motivo: z.enum(['consenso_negato', 'conflitto', 'rappresentante']) }).optional(),
 });
@@ -1441,6 +1443,18 @@ export const RichiestaAiuto = z.object({
   proposta_da: z.string(),
 });
 /** 0049 · Una scheda con la sua lista di accessi. Chi vede solo le emergenze non vede chi altro la vede. */
+/** Il giorno dei 18 anni (AAAA-MM-GG) di chi è nato il `nato`. */
+export const diciottoAnni = (nato: string) => `${String(Number(nato.slice(0, 4)) + 18).padStart(4, '0')}${nato.slice(4, 10)}`;
+/**
+ * Decideva un genitore e ora ha 18 anni (doc 39, punto 4): il giorno da cui decide lei o lui, oppure null.
+ * Vale solo se chi la rappresenta sono genitori: un tutore o un amministratore di sostegno restano anche dopo i 18 anni.
+ */
+export function maggiorenneDal(p: { base_giuridica: string | null; nato: string | null }, tipi: readonly string[], oggi: string): string | null {
+  if (p.base_giuridica !== 'rappresentante_legale' || !p.nato || !/^\d{4}-\d{2}-\d{2}/.test(p.nato) || !tipi.length || tipi.some((t) => t !== 'genitore')) return null;
+  const d = diciottoAnni(p.nato);
+  return d <= oggi ? d : null;
+}
+
 /** 0058 · Un rappresentante legale in più, indicato da un rappresentante: entra quando accetta l'invito alla sua email. */
 export const NuovoRappresentante = z.object({
   nome: z.string().trim().min(1, 'Scrivi il nome').max(120),
@@ -1465,6 +1479,8 @@ export const SchedaInFamiglia = PersonaInFamiglia.extend({
   /** 0058: chi la rappresenta per legge (vuoto se decide da sé); l'email solo ai delegati */
   rappresentanti: z.array(z.object({ id: z.string(), nome: z.string(), email: z.string(), tipo: z.enum(['genitore', 'tutore', 'amministratore_sostegno', '']),
     tu: z.boolean(), account: z.boolean(), dal: z.string() })),
+  /** ha compiuto 18 anni e prima decideva un genitore: da quel giorno decide lei o lui (serve il suo permesso) */
+  maggiorenne_dal: z.string().nullable(),
   /** il giorno dell'ultimo permesso con una prova, ancora valido; null se manca (o se vedi solo le emergenze) */
   permesso_dal: z.string().nullable(),
   accessi: z.array(z.object({ utente_id: z.string(), nome: z.string(), email: z.string(), livello: Livello, aggiunto: z.string(), titolare_dal: z.string().nullable(),

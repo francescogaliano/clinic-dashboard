@@ -9,7 +9,7 @@ import { sospesa, rispostaSospesa, type Sospesa } from './sospensioni';
 import { z } from 'zod';
 import { bodyLimit } from 'hono/body-limit';
 import {
-  AREE_BASE, CONSENSI_ACCOUNT, NuovaParentela, NuovaPersona, NuovoConsensoAccount, VERSIONI_DOCUMENTI, PROSSIME_VERSIONI, versioneInVigore, oggiRoma, inversa, leggiCodiceFiscale,
+  AREE_BASE, CONSENSI_ACCOUNT, NuovaParentela, NuovaPersona, NuovoConsensoAccount, VERSIONI_DOCUMENTI, PROSSIME_VERSIONI, versioneInVigore, oggiRoma, inversa, maggiorenneDal, leggiCodiceFiscale,
   sessoDaRelazione, type Consenso, type Persona, type PersonaSeguita, type Ruolo, type Sesso,
 } from '@quadro/shared';
 import type { Contesto } from './env';
@@ -143,7 +143,7 @@ function istruzioniPersona(db: D1Database, utenteId: string, spazioId: string, p
 spazi.get('/persone', async (c) => {
   const io = c.get('utente');
   const db = c.env.DB;
-  const [pers, altri, fam] = await db.batch([
+  const [pers, altri, fam, rapT] = await db.batch([
     db.prepare(
       `SELECT p.id, p.spazio_id, p.nome, p.cognome, p.nato, p.base_giuridica, p.sesso, m.ruolo, m.solo_emergenze AS emergenze, p.di_utente = ?1 AS mia, p.stato, s.prova,
               COALESCE(pa.relazione, '') AS relazione,
@@ -160,7 +160,13 @@ spazi.get('/persone', async (c) => {
     ).bind(io.id, io.id),
     /* solo le famiglie di cui faccio parte: delle altre non si dice nemmeno che ci sono */
     db.prepare(`SELECT x.spazio_id, f.id, f.nome FROM spazi_famiglie x JOIN famiglie f ON f.id = x.famiglia_id JOIN famiglie_membri m ON m.famiglia_id = f.id AND m.utente_id = ? ORDER BY f.creato`).bind(io.id),
+    /* 0058: di che tipo sono i rappresentanti, per sapere chi ha compiuto 18 anni */
+    db.prepare(`SELECT r.persona_id, r.tipo FROM rappresentanti r JOIN persone p ON p.id = r.persona_id JOIN membri m ON m.spazio_id = p.spazio_id AND m.utente_id = ? AND m.solo_emergenze = 0
+      WHERE r.tolto IS NULL`).bind(io.id),
   ]);
+  const tipiRapp = new Map<string, string[]>();
+  for (const r of rapT!.results as { persona_id: string; tipo: string }[]) tipiRapp.set(r.persona_id, [...(tipiRapp.get(r.persona_id) ?? []), r.tipo]);
+  const oggi = oggiRoma();
   const note = await emailNote(db, io.id);
   const etichette = fam!.results as { spazio_id: string; id: string; nome: string }[];
   const mieDeleghe = new Set((pers!.results as { spazio_id: string; ruolo: Ruolo }[]).filter((p) => p.ruolo === 'titolare').map((p) => p.spazio_id));
@@ -169,7 +175,7 @@ spazi.get('/persone', async (c) => {
     perGruppo.set(a.spazio_id, [...(perGruppo.get(a.spazio_id) ?? []), { utente_id: a.utente_id, ruolo: a.ruolo, ...conEmail(a, mieDeleghe.has(a.spazio_id) || note.has(a.utente_id)) }]);
   }
   const lista: PersonaSeguita[] = (pers!.results as (Persona & { ruolo: Ruolo; sesso: Sesso; relazione: string; emergenze: number; mia: number; prova: number; sosp_dal: string | null; sosp_motivo: Sospesa['motivo'] | null })[])
-    .map(({ sosp_dal, sosp_motivo, ...p }) => ({ ...p, prova: Boolean(p.prova), emergenze: Boolean(p.emergenze), mia: Boolean(p.mia), consenso_da_completare: Boolean(p.consenso_da_completare) && !p.emergenze, aiutanti: perGruppo.get(p.spazio_id) ?? [],
+    .map(({ sosp_dal, sosp_motivo, ...p }) => ({ ...p, maggiorenne_dal: p.emergenze ? null : maggiorenneDal(p, tipiRapp.get(p.id) ?? [], oggi), prova: Boolean(p.prova), emergenze: Boolean(p.emergenze), mia: Boolean(p.mia), consenso_da_completare: Boolean(p.consenso_da_completare) && !p.emergenze, aiutanti: perGruppo.get(p.spazio_id) ?? [],
       famiglie: etichette.filter((e) => e.spazio_id === p.spazio_id).map(({ id, nome }) => ({ id, nome })),
       ...(sosp_dal && sosp_motivo ? { sospesa: { dal: sosp_dal, motivo: sosp_motivo } } : {}) }));
   await registra(db, { utenteId: io.id, azione: 'lettura', risorsa: 'persone', dettaglio: { righe: lista.length } });

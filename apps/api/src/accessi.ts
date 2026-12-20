@@ -10,14 +10,14 @@ import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import {
-  AccettaInvito, CambiaAccesso, InvitoSchede, NuovoRappresentante, RinominaSpazio, FamiglieDellaScheda, VERSIONI_CON_DELEGA, inversa, leggiCodiceFiscale,
+  AccettaInvito, CambiaAccesso, InvitoSchede, NuovoRappresentante, maggiorenneDal, RinominaSpazio, FamiglieDellaScheda, VERSIONI_CON_DELEGA, inversa, leggiCodiceFiscale,
   type Emergenza, type Famiglia, type InvitoCreato, type Livello, type SchedaInFamiglia, type Sesso,
 } from '@quadro/shared';
 import type { Contesto, Env } from './env';
 import { richiediUtente } from './accesso';
 import { amministra } from './ammessi';
 import { eliminaPersona } from './cancellazioni';
-import { NON_TROVATO, leggiJson, primoErrore } from './comuni';
+import { NON_TROVATO, leggiJson, oggiRoma, primoErrore } from './comuni';
 import { casuale, codiceSeiCifre, impronta, nuovoId, sha256 } from './cripto';
 import { avvisa, chiSei, nuovaRichiesta, Prova, richiestaApertaNelloSpazio } from './decisioni';
 import { inviaEmail } from './email';
@@ -185,6 +185,7 @@ accessi.get('/famiglie', async (c) => {
       codice_fiscale: !pieno || mio === 'lettore' || !x.codice_fiscale ? '' : `${x.codice_fiscale.slice(0, 3)}•••••••••${x.codice_fiscale.slice(-4)}`,
       // il giorno del permesso con una prova: serve a dire perché si può far entrare qualcuno (chi vede solo le emergenze non lo sa)
       permesso_dal: pieno ? x.permesso_dal : null,
+      maggiorenne_dal: !pieno ? null : maggiorenneDal({ base_giuridica: x.rappresentata ? 'rappresentante_legale' : null, nato: x.nato }, rap.filter((r) => r.persona_id === x.id).map((r) => r.tipo), oggiRoma()),
       rappresentanti: pieno ? rap.filter((r) => r.persona_id === x.id).map((r) => ({ id: r.id, nome: r.nome, email: resp ? r.email : '', tipo: r.tipo, tu: r.utente_id === io.id, account: Boolean(r.utente_id), dal: r.dal })) : [],
       far_entrare: resp ? await farEntrare(db, x.id, io.id, VERSIONI_CON_DELEGA) : 'no',
       accessi: pieno ? (mem!.results as M[]).filter((m) => m.spazio_id === x.spazio_id).map((m) => ({
