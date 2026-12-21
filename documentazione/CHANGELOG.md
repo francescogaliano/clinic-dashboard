@@ -1,6 +1,7 @@
 # Cambiamenti
 
 ## (prossima versione)
+- QD-T02 S5: Dependabot ogni mese invece che ogni settimana (21/12/2026); `npm audit` resta a ogni verifica.
 - QD-O04 §8: ripristino di una sola scheda (procedura in RIPRISTINO.md).
 - Informativa e termini beta-2027-01 (aggiornati il 20/12/2026, validi dal 2/1/2027): assistenza su richiesta. QD-L05 T8 aggiornato.
 - QD-O04 §9: assistenza su richiesta (come si entra, cosa si vede, come si chiude). Informativa e termini da aggiornare prima del rilascio in produzione.

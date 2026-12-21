@@ -4,8 +4,13 @@
 # - Poi staging. Produzione solo a mano con «Run workflow» e la casella «produzione» spuntata.
 name: CI
 on:
+  # 21/12/2026: solo main e le pull request (prima ogni push su ogni ramo, e le PR giravano due volte);
+  # una modifica che tocca solo documenti o sito non rifà la verifica (il sito ha il suo workflow)
   push:
+    branches: [main]
+    paths-ignore: ['docs/**', 'documentazione/**', 'sito/**', '**/*.md']
   pull_request:
+    paths-ignore: ['docs/**', 'documentazione/**', 'sito/**', '**/*.md']
   workflow_dispatch:   # «Run workflow» su GitHub: ripubblica (per esempio dopo aver cambiato un segreto) o porta in produzione
     inputs:
       produzione:

@@ -1,9 +1,10 @@
-# Aggiornamenti di sicurezza e di versione delle librerie (QD-T02, lacuna S5): una proposta a settimana, raggruppata.
+# Aggiornamenti di sicurezza e di versione delle librerie (QD-T02, lacuna S5): una proposta al mese, raggruppata
+# (dal 21/12/2026; le falle note le segnala comunque `npm audit` a ogni verifica, e GitHub apre subito quelle di sicurezza).
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
-    schedule: { interval: weekly, day: monday }
+    schedule: { interval: monthly }
     open-pull-requests-limit: 3
     ignore:
       # i tipi di Node seguono la versione di Node che usiamo (22): niente salti di versione maggiore
