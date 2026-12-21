@@ -16,7 +16,7 @@ import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import {
   generateAuthenticationOptions, generateRegistrationOptions, verifyAuthenticationResponse, verifyRegistrationResponse,
-  type AuthenticationResponseJSON, type AuthenticatorTransportFuture, type RegistrationResponseJSON,
+  type AuthenticationResponseJSON, type AuthenticatorTransport, type RegistrationResponseJSON,
 } from '@simplewebauthn/server';
 import { isoBase64URL, isoUint8Array } from '@simplewebauthn/server/helpers';
 import { RinominaPasskey, RispostaPasskey, type PasskeyMia } from '@quadro/shared';
@@ -96,7 +96,7 @@ passkey.post('/registra/opzioni', richiediUtente, async (c) => {
     userID: isoUint8Array.fromUTF8String(io.id),
     attestationType: 'none',
     // lo stesso dispositivo non si registra due volte
-    excludeCredentials: esistenti.map((p) => ({ id: p.id, transports: p.trasporti ? (p.trasporti.split(',') as AuthenticatorTransportFuture[]) : [] })),
+    excludeCredentials: esistenti.map((p) => ({ id: p.id, transports: p.trasporti ? (p.trasporti.split(',') as AuthenticatorTransport[]) : [] })),
     // passkey vera (si trova da sola, senza scrivere l'email) e sempre con Face ID, impronta o PIN
     authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
   });
@@ -228,7 +228,7 @@ passkey.post('/accesso', async (c) => {
       expectedChallenge: async (ch) => (await sha256(ch)) === sfidaHash,
       expectedOrigin: origine, expectedRPID: rpID, requireUserVerification: true,
       credential: { id: p.id, publicKey: isoBase64URL.toBuffer(p.chiave_pubblica), counter: p.contatore,
-        transports: p.trasporti ? (p.trasporti.split(',') as AuthenticatorTransportFuture[]) : [] },
+        transports: p.trasporti ? (p.trasporti.split(',') as AuthenticatorTransport[]) : [] },
     });
     if (!v.verified) throw new Error('non verificata');
     nuovo = v.authenticationInfo.newCounter;
@@ -255,7 +255,7 @@ export async function opzioniConferma(c: Context<Contesto>, utenteId: string) {
   const mie = (await env.DB.prepare('SELECT id, trasporti FROM passkey WHERE utente_id = ?').bind(utenteId).all<{ id: string; trasporti: string }>()).results;
   const opzioni = await generateAuthenticationOptions({
     rpID: sito(c).rpID, userVerification: 'required',
-    allowCredentials: mie.map((p) => ({ id: p.id, transports: p.trasporti ? (p.trasporti.split(',') as AuthenticatorTransportFuture[]) : [] })),
+    allowCredentials: mie.map((p) => ({ id: p.id, transports: p.trasporti ? (p.trasporti.split(',') as AuthenticatorTransport[]) : [] })),
   });
   const id = nuovoId('sf');
   await env.DB.prepare('INSERT INTO sfide_passkey (id, scopo, sfida_hash, creata, scade, ip_hash) VALUES (?, ?, ?, ?, ?, ?)')
@@ -279,7 +279,7 @@ export async function verificaConferma(c: Context<Contesto>, utenteId: string, d
       expectedChallenge: async (ch) => (await sha256(ch)) === sfidaHash,
       expectedOrigin: origine, expectedRPID: rpID, requireUserVerification: true,
       credential: { id: p.id, publicKey: isoBase64URL.toBuffer(p.chiave_pubblica), counter: p.contatore,
-        transports: p.trasporti ? (p.trasporti.split(',') as AuthenticatorTransportFuture[]) : [] },
+        transports: p.trasporti ? (p.trasporti.split(',') as AuthenticatorTransport[]) : [] },
     });
     if (!v.verified) return false;
     await c.env.DB.prepare('UPDATE passkey SET contatore = ?, ultimo_uso = ? WHERE id = ?').bind(v.authenticationInfo.newCounter, iso(Date.now()), p.id).run();
