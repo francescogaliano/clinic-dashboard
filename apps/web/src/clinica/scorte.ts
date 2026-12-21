@@ -5,6 +5,7 @@
  */
 import type { Dose, Farmaco } from '@quadro/shared';
 import { gg, giorno, oggiIso } from './comuni';
+import { quandoDopo } from './parole';
 
 const SETT = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
 
@@ -63,6 +64,8 @@ export function previsteIl(f0: Farmaco, iso: string, tutti?: Farmaco[], prof = 0
   if (f.sospeso || !f.orari.length || f.modo === 'bisogno') return [];
   if (f.dal && iso < f.dal) return [];
   if (f.fine && iso > f.fine) return [];
+  /* 0060: legata alle sedute di una terapia: vale solo nei suoi giorni; dopo un rinvio non deciso quei giorni non ci sono */
+  if (f.terapia && !f.terapia.finestre.some(([dal, al]) => dal <= iso && iso <= al)) return [];
   if (!giornoSi(f, iso, tutti, prof)) return [];
   if (interrottaIl(f, iso)) return [];
   return f.orari;
@@ -76,7 +79,12 @@ const DETTO: Record<string, string> = { '08:00': 'la mattina', '13:00': 'a pranz
 export const nomeOra = (o: string) => { const m = MOMENTI.find((x) => x[2] === o); return m ? `${m[1]} (${o})` : o; };
 const orariDetti = (orari: string[]) => orari.map((o) => (DETTO[o] ? `${DETTO[o]} (${o})` : `alle ${o}`)).join(' e ');
 
+/** Legata alle sedute di una terapia: prima quando, poi gli orari. Nei giorni fuori non si prende. */
 export function comeSiPrende(f0: Farmaco, tutti: Farmaco[] = [], iso: string = oggiIso()): string {
+  const base = ritmoScritto(f0, tutti, iso), x = f0.terapia;
+  return x ? `${quandoDopo(x.dopo, x.per, 'ogni seduta')} (${x.nome}): ${base}${x.fermo ? ' · promemoria fermi, da decidere' : ''}` : base;
+}
+function ritmoScritto(f0: Farmaco, tutti: Farmaco[], iso: string): string {
   const f = comeIl(f0, iso);
   const ore = f.orari.length ? `, ${orariDetti(f.orari)}` : '';
   const nomi: Record<string, string> = { lun: 'lunedì', mar: 'martedì', mer: 'mercoledì', gio: 'giovedì', ven: 'venerdì', sab: 'sabato', dom: 'domenica' };
@@ -213,6 +221,8 @@ export function residuo(f: Farmaco, dosi: Dose[]): number | null {
 export function autonomia(f: Farmaco, dosi: Dose[]): number | null {
   const r = residuo(f, dosi);
   if (r === null) return null;
+  /* legata a sedute che possono cambiare giorno: per quanto basta non si dice */
+  if (f.terapia) return null;
   if (!f.orari.length || f.modo === 'bisogno') {
     const usi = dosi.filter((x) => x.farmaco_id === f.id && gg(x.giorno) >= -30).length;
     return usi ? Math.round((r / usi) * 30) : null;

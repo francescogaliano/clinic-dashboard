@@ -22,6 +22,8 @@ import type { Fase } from '@quadro/shared';
 import { Scalini } from './Binario';
 import { Asse, BarraCura, finestra } from './Tempo';
 import { MedicineDiOggi } from './Oggi';
+import { quandoDopo } from './parole';
+import { LegataA, TerapieInCure } from './Terapia';
 import { autonomia, comeIl, comeSiPrende, dosiPreviste, faseIl, giorniIndietro, previsteIl, residuo, icoCura, paroleCura, quanteFatte, siConta } from './scorte';
 
 /** Dose in vigore OGGI: lo scalino con data fino a oggi (quelli futuri di un programma a scalare non ancora), o quella iniziale. */
@@ -83,6 +85,7 @@ export function Cure(c: Comuni) {
   return (
     <>
       <MedicineDiOggi {...c} />
+      <TerapieInCure c={c} />
       <CosaSuccede c={c} />
       <p className="lead">Le medicine{gruppi.size > 1 || ordine[0] ? ', per diagnosi' : ''}{puoScrivere && <button className="act" onClick={() => nuovo('farmaci')}>+ aggiungi</button>}</p>
       {!attivi.length && <p className="empty">Nessuna terapia in corso.</p>}
@@ -233,7 +236,7 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
           <section className="md-come">
             <small>{paroleCura(f).come}</small>
             {cur.interrotta ? <b className="md-dose">Interrotta</b> : <b className="md-dose">{cur.dose || '—'}</b>}
-            <span className="md-freq">{cur.interrotta ? cur.testo : senzaCome(f) ? `${paroleCura(f).come.toLowerCase()} è da scrivere` : f.modo ? comeSiPrende(f, d.farmaci) : cur.freq || (fisso ? '' : 'al bisogno')}</span>
+            <span className="md-freq">{cur.interrotta ? cur.testo : senzaCome(f) ? `${paroleCura(f).come.toLowerCase()} è da scrivere` : f.terapia ? quandoDopo(f.terapia.dopo, f.terapia.per, 'ogni seduta') : f.modo ? comeSiPrende(f, d.farmaci) : cur.freq || (fisso ? '' : 'al bisogno')}</span>
             {prossima && <span className="md-poi">dal {corto(prossima.dal)}: {prossima.sospesa ? 'pausa' : prossima.dose || prossima.freq}</span>}
             {f.fine && f.fine >= oggiIso() && <span className="md-poi">fine programmata: {corto(f.fine)}</span>}
             <Scalini f={f} />
@@ -245,7 +248,7 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
           </section>
           {(siConta(f) || f.scorta_quantita !== null) && <section className={`md-scorta${aut === null ? ' vuota' : bassa ? ' bassa' : ''}`} aria-label="Scorta">
             {aut === null ? (r !== null && f.scorta_data
-              ? <><span className="md-anello-vuoto" aria-hidden="true">{r}</span><small>{f.unita || 'dosi'} rimaste · al bisogno, i giorni non si contano</small></>
+              ? <><span className="md-anello-vuoto" aria-hidden="true">{r}</span><small>{f.unita || 'dosi'} rimaste · {f.terapia ? 'legata alle sedute' : 'al bisogno'}, i giorni non si contano</small></>
               : <><span className="md-anello-vuoto" aria-hidden="true">?</span><small>Scorta non contata</small></>) : <>
               <svg width="86" height="86" viewBox="0 0 86 86" aria-hidden="true">
                 <circle cx="43" cy="43" r="35" fill="none" stroke="var(--line)" strokeWidth="9" />
@@ -257,6 +260,8 @@ export function FarmacoPagina({ f, c }: { f: Farmaco; c: Comuni }) {
           </section>}
         </div>
       )}
+
+      <LegataA f={f} c={c} />
 
       {/* al bisogno: segnare che l'ha presa è il motivo per cui si apre la scheda, quindi sta in cima con la regola scritta dal medico */}
       {!f.sospeso && !fisso && <div className="md-adesso">

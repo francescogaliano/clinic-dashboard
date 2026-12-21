@@ -3495,3 +3495,34 @@ button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align
 .as-sez{margin:8px 0 2px; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-2)}
 .rp-chiedi{margin-top:14px; padding-top:12px; border-top:1px solid var(--line); display:flex; flex-direction:column; gap:10px}
 .amm-cmd{white-space:pre-wrap; word-break:break-all; font-size:12.5px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px; margin:6px 0}
+
+/* ---- terapie a cicli (0060, 21/12/2026, mockup TC1–TC7): righe piatte, un colore solo (l'ocra delle terapie) */
+.tc-lista{border-top:1px solid var(--line)}
+.tc-riga{display:flex; gap:12px; align-items:flex-start; width:100%; min-height:44px; padding:12px 4px; text-align:left; border-bottom:1px solid var(--line)}
+.tc-riga > em{font-style:normal; color:var(--ink-3); font-size:20px}
+.tc-riga .pv-t{flex:1; min-width:0}
+.tc-avanza{display:block; padding:2px 0 6px}
+.im > .tc-avanza{padding:14px 14px 14px}
+.im > .tc-avanza b{display:block; font-size:22px; line-height:1.2}
+.tc-riga .tc-avanza b{font-size:14px; font-weight:600; margin-right:8px}
+.tc-avanza small{font-size:13px; color:var(--ink-2)}
+.tc-barra{display:block; height:6px; margin-top:8px; border-radius:3px; background:var(--line-soft); overflow:hidden}
+.tc-barra i{display:block; height:100%; background:var(--terapia)}
+.tc-manca{color:var(--terapia) !important; font-weight:600}
+.im-adesso .tc-due{margin-top:10px} .im-adesso .tc-due .im-btn{margin:0}
+.tc-due{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.im-adesso .tc-due .im-btn.tc-sec{background:none !important; color:var(--ink) !important; border:1px solid var(--line) !important}
+.tc-nota{margin:6px 14px 10px; font-size:13px; color:var(--ink-3)}
+.tc-testo{padding:8px 14px; border-top:1px solid var(--line-soft)}
+.tc-testo small{color:var(--ink-3); font-size:12.5px}
+.tc-testo p{margin:2px 0 0; white-space:pre-line; font-size:15px}
+.tc-via{display:block; margin:6px auto 18px; min-height:44px; color:var(--male)}
+.tc-foglio{display:flex; flex-direction:column; gap:14px; padding:4px 18px 22px}
+.tc-oggi .im-r em, .tc-dec .im-r em{font-size:14px; font-weight:600; color:var(--terapia); white-space:nowrap}
+.tc-schede{display:grid; grid-template-columns:1fr 1fr; border-bottom:1px solid var(--line); margin-bottom:6px}
+.tc-schede button{min-height:48px; padding:6px 8px; text-align:left; border-bottom:3px solid transparent; margin-bottom:-1px}
+.tc-schede button[aria-selected="true"]{border-bottom-color:var(--terapia)}
+.tc-schede b{display:block; font-size:15px} .tc-schede small{display:block; font-size:12.5px; color:var(--ink-3)}
+.tc-mezzo{position:relative; z-index:1; display:block; width:100%; min-height:44px; text-align:left; font-size:13.5px; font-weight:600; color:var(--terapia)}
+.bin-r > button.tc-mezzo{display:block; min-height:44px}
+.tc-mezzo-l{position:absolute; left:0; bottom:0; height:44px; width:var(--bin-w); pointer-events:none}

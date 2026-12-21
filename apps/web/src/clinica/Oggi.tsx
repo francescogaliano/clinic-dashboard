@@ -23,6 +23,7 @@ import { autonomia, comeIl, comeSiPrende, doseAllOra, doseIl, icoCura, inRitardo
 import { titoloDoc } from './Documenti';
 import { ORIZZONTE, inFila, type Cosa, type Stato } from './oggi';
 import type { Comuni } from './Quadro';
+import { TerapieInOggi } from './Terapia';
 
 type Props = Comuni & { fatto: (id: string) => void };
 
@@ -95,6 +96,7 @@ export function Oggi(props: Props) {
       <QuadroInCima {...props} />
       <CarteDaScrivere c={props} />
       <CartePassata c={props} />
+      <TerapieInOggi c={props} />
 
       {(allergie || scadono.length > 0) && (
         <div className="alrt">

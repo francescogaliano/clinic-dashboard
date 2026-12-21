@@ -7,7 +7,7 @@ import type { Fenotipo } from '@quadro/shared';
 import { ada, leo, type Attrezzi, type PersonaInventata } from './famiglia-inventata';
 
 /** Marta, 58 anni: un tumore al seno, l'intervento, la chemioterapia in day hospital ogni tre settimane. */
-function marta({ f, g, natoDa, apri }: Attrezzi): PersonaInventata {
+function marta({ f, g, natoDa, apri, nuovoId }: Attrezzi): PersonaInventata {
   const m = apri({ nome: 'Marta', nato: natoDa(58, -200), sesso: 'F', gruppo_sanguigno: 'A Rh+', telefono: '06 0000011' }, 'madre');
   m.medico('Dott.ssa Giulia Ferri', 'Medico di base', { di_base: 1, orari: 'dal lunedì al venerdì 9–12' });
   const onco = m.medico('Dott. Marco Sala', 'Oncologia', { preferito: 1, struttura: 'Ospedale di prova', note: 'Day hospital al secondo piano.' });
@@ -17,21 +17,32 @@ function marta({ f, g, natoDa, apri }: Attrezzi): PersonaInventata {
   const v1 = m.evento(f(-130), 'visita', 'Visita dalla chirurga', ['cute'], { origine_id: bio, medico_id: chir, modalita: 'presenza', testo: 'Spiegato l’intervento e i giorni di ricovero.' });
   m.guarda(v1, bio);
   const op = m.evento(f(-115), 'visita', 'Intervento al seno sinistro', ['cute'], { genere: 'intervento', origine_id: v1, dove: 'Ospedale di prova', data_fine: f(-112), testo: 'Tre giorni di ricovero.' });
-  const v2 = m.evento(f(-100), 'visita', 'Prima visita dall’oncologo', ['cute'], { origine_id: op, medico_id: onco, modalita: 'presenza', testo: 'Deciso il piano: quattro cicli, uno ogni tre settimane, con gli esami del sangue prima di ognuno.' });
+  const v2 = m.evento(f(-100), 'visita', 'Prima visita dall’oncologo', ['cute'], { origine_id: op, medico_id: onco, modalita: 'presenza', testo: 'Deciso il piano: sei cicli, uno ogni tre settimane, con gli esami del sangue prima di ognuno.' });
   m.nome(mx, 'Tumore al seno');
   m.diagnosi('Tumore al seno sinistro', 'cute', f(-130), v1, { certezza: 'certo' }, [op, v2]);
-  /* quattro sedute ogni 21 giorni esatti, così «a che giorno del ciclo siete» si vede subito */
-  let prima = v2;
-  for (const n of [75, 54, 33, 12]) {
-    const es = m.evento(g(-n - 2), 'esame', 'Esami del sangue prima del ciclo', ['sangue'], { origine_id: v2, dove: 'Laboratorio di prova' });
-    prima = m.evento(g(-n), 'terapia', 'Chemioterapia in day hospital', ['cute'], { origine_id: v2, medico_id: onco, dove: 'Ospedale di prova', testo: 'Seduta fatta. Riposo il giorno dopo.' });
-    m.guarda(prima, es);
-  }
-  m.cura('Medicina per la nausea', ['gastro'], { dose: 'come scritto dall’oncologo', modo: 'bisogno', bisogno_se: 'ha nausea nei giorni dopo la seduta', dal: g(-75), font_id: v2 });
-  m.evento(g(-10), 'nota', 'Stanchezza', ['generale'], { testo: 'Due giorni sul divano dopo la seduta. Annotato per dirlo all’oncologo.' });
-  m.impegno('Esami del sangue prima del ciclo', 'esame', { data: g(7), ora: '08:00' }, ['sangue'], { origine_id: v2, dove: 'Laboratorio di prova' });
-  m.impegno('Chemioterapia in day hospital', 'terapia', { data: g(9), ora: '09:00' }, ['cute'], { origine_id: prima, medico_id: onco, dove: 'Ospedale di prova', porta: 'Esami del sangue\nTessera sanitaria' });
-  m.impegno('Visita dall’oncologo dopo il quarto ciclo', 'visita', { entro: g(40) }, ['cute'], { medico_id: onco });
+  /* 0060: la terapia a cicli, con lo schema: quattro cicli fatti, il quinto in agenda, il sesto solo previsto */
+  const te = nuovoId('te');
+  m.metti('terapie', { id: te, persona_id: m.P, nome: 'Chemioterapia', genere: 'chemio', farmaci: 'Come scritto nella lettera del day hospital (nomi e dosi si ricopiano da lì).', ritmo: 'ogni', ogni: 21, cicli: 6, dal: g(-75),
+    ora: '09:00', dove: 'Ospedale di prova', accompagna: 'Tu', medico_id: onco, origine_id: v2, creato: `${g(-100)}T10:00:00.000Z` });
+  m.metti('terapia_prima', { id: nuovoId('tp'), persona_id: m.P, terapia_id: te, tit: 'Esami del sangue', tipo: 'esame', giorni: 2 });
+  const seduta = (ciclo: number, data: string, x: Record<string, unknown> = {}) => m.metti('terapia_sedute', { id: nuovoId('se'), persona_id: m.P, terapia_id: te, ciclo, giorno: 1, data, ...x });
+  [75, 54, 33, 12].forEach((n, i) => {
+    const es = m.evento(g(-n - 2), 'esame', 'Esami del sangue', ['sangue'], { origine_id: v2, dove: 'Laboratorio di prova' });
+    const ev = m.evento(g(-n), 'terapia', `Chemioterapia, ciclo ${i + 1}`, ['cute'], { origine_id: v2, medico_id: onco, dove: 'Ospedale di prova', testo: 'Seduta fatta. Riposo il giorno dopo.' });
+    m.guarda(ev, es);
+    m.metti('esiti_evento', { evento_id: es, persona_id: m.P, stato: 'ricevuto', segnato: `${g(-n - 1)}T10:00:00.000Z` });
+    seduta(i + 1, g(-n), { evento_id: ev });
+  });
+  const nausea = m.cura('Medicina per la nausea', ['gastro'], { dose: '1 compressa', freq: 'ogni giorno', orari_json: '["08:00","20:00"]', dal: g(-75), font_id: v2 });
+  m.metti('terapia_medicine', { id: nuovoId('tm'), persona_id: m.P, terapia_id: te, farmaco_id: nausea, dopo: 1, per: 3 });
+  m.evento(g(-41), 'visita', 'Visita con l’oncologo', ['cute'], { origine_id: v2, medico_id: onco, modalita: 'presenza', testo: 'Ci ha chiesto come vanno i giorni dopo la seduta. Avanti con il piano.' });
+  m.evento(g(-72), 'nota', 'Nausea', ['gastro'], { origine_id: v2, testo: 'Due giorni, soprattutto la mattina.' });
+  m.evento(g(-10), 'nota', 'Stanchezza', ['generale'], { origine_id: v2, testo: 'Due giorni sul divano dopo la seduta. Annotato per dirlo all’oncologo.' });
+  const c5 = m.impegno('Chemioterapia, ciclo 5', 'terapia', { data: g(9), ora: '09:00' }, ['cute'], { origine_id: v2, medico_id: onco, dove: 'Ospedale di prova', accompagna: 'Tu', porta: 'Esami del sangue\nTessera sanitaria' });
+  m.impegno('Esami del sangue', 'esame', { data: g(7), ora: '08:00' }, ['sangue'], { origine_id: v2, per_id: c5, dove: 'Laboratorio di prova' });
+  seduta(5, g(9), { scadenza_id: c5 });
+  seduta(6, g(30));
+  m.impegno('Visita di controllo dall’oncologo', 'visita', { entro: g(40) }, ['cute'], { origine_id: v2, medico_id: onco });
   return m.fine();
 }
 

@@ -32,6 +32,7 @@ import { DocInScheda } from './Documenti';
 import { nomeDi, percorsi, percorsoDi } from './Percorsi';
 import { statoEsito, statoEvento } from './Evento';
 import { servePer } from './rami';
+import { ICO_TERAPIA, nome, nomeS, sedutaDi } from './terapie';
 const conEsitoTipo = (t: string) => t === 'esame' || t === 'imaging';
 
 export const TIPI_SCHEDA = ['visita', 'esame', 'imaging'];
@@ -178,6 +179,8 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
   const niente = !haCartellina && !s.preparazione && !s.note && !s.domande && !s.accompagna && s.costo_cent === null;
   const nreScaduta = s.nre_scade ? s.nre_scade < oggiIso() : false;
 
+  /* 0060: una seduta di una terapia a cicli */
+  const seduta = sedutaDi(d, { scadenza: s.id });
   if (s.non_si_fa) return <SchedaNonSiFa s={s} c={c} />;
   return (
     <div className="im sn" style={{ ['--t' as string]: t.colore }}>
@@ -210,6 +213,7 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
         </div>
       )}
 
+      {seduta && <section className="im-sez"><Riga ico={ICO_TERAPIA[seduta.t.genere]} tit={nome(seduta.t)} sotto={`${nomeS(seduta.t, seduta.s)}${seduta.t.cicli ? ` di ${seduta.t.cicli}` : ''} · le altre sedute, le medicine legate`} onClick={() => vai('terapia', seduta.t.id)} /></section>}
       <DoveSta perc={p ? { nome: nomeDi(p, d), apri: () => vai('percorso', p.radice.id) } : null} prima={[...nasceDa].sort((a, b) => a.data.localeCompare(b.data)).map((x) => nodoEvento(x, c))}
         qui={{ t: s.tit, s: s.data ? cortoEv(s) : s.fatto ? 'fatto' : daFare(s), ico: t.icona, col: t.colore, futuro: !s.fatto }} vuoto="non nasce da nessun passo"
         dopo={[...(ev ? [{ ...nodoEvento(ev, c), nato: false, s: `${maiusc(parole(s.tipo).reg)} · ${cortoEv(ev)}` }] : []), ...prima.map((x) => ({ ...nodoImpegno(x, c), nato: false, s: `da fare prima · ${nodoImpegno(x, c).s}` })), ...serve.map((x) => ({ ...nodoImpegno(x, c), nato: false, s: `questo serve per lei · ${nodoImpegno(x, c).s}` }))]}
@@ -264,7 +268,8 @@ export function SchedaImpegno({ s, c, chiudiFoglio }: { s: Impegno; c: Comuni; c
           {!s.fatto && <Riga ico="🖨" tit="Il foglio da portare" sotto="da stampare: dove, quando, cosa portare, domande" onClick={() => c.nuovo(`foglio:${s.id}`)} />}
         </section>
         <section className="im-sez"><h3>Se è cambiato qualcosa</h3>
-          {!s.fatto && s.data && <Riga ico="✕" tit={prenotabile ? "L'appuntamento è saltato" : "Non più quel giorno"} sotto={`togli la data: torna ${daFissare(s)}`} onClick={() => void esegui(azioni.sfissa(s.id))} />}
+          {!s.fatto && seduta && <Riga ico="↪" tit="È rinviata" sotto="il giorno nuovo, i cicli dopo, gli esami e le medicine legate" onClick={() => c.nuovo(`seduta:${seduta.s.id}`)} />}
+          {!s.fatto && s.data && !seduta && <Riga ico="✕" tit={prenotabile ? "L'appuntamento è saltato" : "Non più quel giorno"} sotto={`togli la data: torna ${daFissare(s)}`} onClick={() => void esegui(azioni.sfissa(s.id))} />}
           {s.fatto && <Riga ico="↩" tit="Non è stato fatto" sotto="rimettilo da fare" onClick={() => setFoglio('fattoGia')} />}
           {!s.fatto && <Riga ico="⊘" tit="Non si farà più" sotto="resta nello storico, barrato, con il motivo (non si cancella)" onClick={() => c.nuovo(`andata:${s.id}:no`)} />}
           <Riga ico="🗑" tit="Elimina" sotto="solo se è stato inserito per errore: per 30 giorni si può rimettere" onClick={() => {

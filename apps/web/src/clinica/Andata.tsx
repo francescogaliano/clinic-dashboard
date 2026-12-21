@@ -11,6 +11,7 @@ import { Testo } from './Guidato';
 import type { Props } from './Modulo';
 import { Frase, Lista, NelPercorso, Testata, type Opz } from './PezziVisita';
 import { usePasso } from './ritorno';
+import { sedutaDi } from './terapie';
 
 type Come = '' | 'previsto' | 'altro_giorno' | 'archivio' | 'rimandata' | 'no';
 const gruppo = (t: string) => (t === 'visita' || t === 'sentire' ? 'v' : t === 'esame' || t === 'imaging' ? 'e' : t);
@@ -20,7 +21,7 @@ const piu = (n: number) => { const t = new Date(`${oggiIso()}T12:00:00`); t.setD
 const MOTIVI: Opz[] = [{ k: 'non_serve', t: 'Il medico ha detto che non serve più', ico: '🩺' }, { k: 'deciso', t: 'Abbiamo deciso di non farlo', ico: '🙅' }, { k: 'referto_perso', t: 'Il referto non arriverà', s: 'il centro l’ha perso, o non lo rilascia', ico: '📄' }, { k: 'altro', t: 'Un altro motivo', ico: '✎' }];
 
 /** le parole giuste per il genere della cosa */
-const f = (s: Impegno) => (s.tipo === 'visita' || s.genere === 'fisioterapia' ? 'a' : 'o');
+const f = (s: Impegno) => (s.tipo === 'visita' || s.tipo === 'terapia' || s.genere === 'fisioterapia' ? 'a' : 'o');
 
 export function Andata({ richiesta, d, personaId, chiudi, salvato, uscita, cambia, passaA, ricarica }: Props) {
   const s = d.agenda.find((x) => x.id === richiesta.cosa.split(':')[1]);
@@ -31,6 +32,7 @@ export function Andata({ richiesta, d, personaId, chiudi, salvato, uscita, cambi
   const [motivo, setMotivo] = useState(''), [nota, setNota] = useState('');
   const [poi, setPoi] = useState(false);
   const [invio, setInvio] = useState(false), [errore, setErrore] = useState('');
+  const seduta = s ? sedutaDi(d, { scadenza: s.id }) : null;
   const visita = s?.tipo === 'visita' || s?.tipo === 'sentire', esame = s?.tipo === 'esame' || s?.tipo === 'imaging';
   /* si racconta con le schermate della visita: anche un ricovero, un intervento, un vaccino */
   const raccontabile = visita || s?.tipo === 'vaccino' || Boolean(s?.genere && s.genere !== 'altro');
@@ -83,7 +85,7 @@ export function Andata({ richiesta, d, personaId, chiudi, salvato, uscita, cambi
         sub={[s.tit, s.data ? cortoEv(s) : ''].filter(Boolean).join(' · ')} indietro={Boolean(come)} chiudi={esci} cima={`${come}${pronta}`} />
       <div className="mbody pv-corpo">
         <Frase t={frase} />
-        {!come && <Lista nome="Com’è andata" val="" scegli={(k) => setCome(k as Come)} opz={opz} />}
+        {!come && <Lista nome="Com’è andata" val="" scegli={(k) => { if (k === 'rimandata' && seduta) { const r = { cosa: `seduta:${seduta.s.id}`, id: null }; if (passaA) passaA(r); else cambia(r); } else setCome(k as Come); }} opz={opz} />}
         {come === 'altro_giorno' && <><Lista nome="Quando" chiude val={giorno} scegli={(k) => { setErrore(''); setGiorno(k); }} opz={[...(passata ? [{ k: oggi, t: 'Oggi', ico: '📍' }] : []), { k: ieri(), t: 'Ieri', ico: '⏪' }, { k: 'altro', t: 'Un altro giorno', s: 'dal calendario', ico: '📅' }]} />
           {giorno === 'altro' && <label className="gd-campo"><span>Che giorno</span><input type="date" max={oggi} value={altro} onChange={(e) => setAltro(e.target.value)} /></label>}
           {giorno === 'altro' && altro > oggi && <p className="pv-err" role="alert">È nel futuro: se non è ancora stat{a} fatt{a}, torna indietro e scegli «rimandat{a}».</p>}</>}

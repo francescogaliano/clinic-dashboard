@@ -14,6 +14,7 @@
  */
 import { SintomoNelTempo } from './Sintomo';
 import { icoCura } from './scorte';
+import { delCiclo, ICO_TERAPIA, nome, nomeS, sedutaDi } from './terapie';
 import { eEsame, guardatoDa } from './legami';
 import { testoElimina } from './elimina';
 import { mancaDaScrivere, nonServe, nonMancaPiu, restaDaCompletare } from './DaScrivere';
@@ -203,6 +204,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
     { ico: '📄', t: visita ? 'Foto del referto o della lettera' : 'Il documento', s: 'così lo ritrovi quando serve', ok: semplice || (visita ? docs.length > 0 : haReferto(e, d)), az: ['＋ Foto', carica] as [string, () => void], col: 'var(--nota)' },
   ] : [];
 
+  const seduta = sedutaDi(d, { evento: e.id }), nelCiclo = delCiclo(d, e);
   const statoImpegno = (s: (typeof n.prescritti)[number]) => (s.non_si_fa ? `non si farà · ${MOTIVO_ETI[s.non_si_fa_motivo]?.toLowerCase() ?? ''}` : s.data ? (gg(s.data) < 0 ? 'passato: fatto?' : `fissato ${cortoEv(s)}`) : `${daFissare(s)}${s.entro ? ` entro ${corto(s.entro)}` : ''}`);
 
   return (
@@ -226,6 +228,8 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
       <DoveSta perc={perc ? { nome: nomeDi(perc, d), apri: () => vai('percorso', perc.radice.id) } : null} prima={[...nasceDa].sort((a, b) => a.data.localeCompare(b.data)).map((x) => nodoEvento(x, c))}
         qui={{ t: e.tit || t.eti, s: cortoEv(e), ico: misura(e) ? '📊' : t.icona, col: t.colore }} vuoto={semplice ? 'non è legata a nessun altro passo' : 'è l’inizio del percorso'}
         dopo={[...n.prescritti.map((x) => nodoImpegno(x, c)), ...n.figli.map((x) => nodoEvento(x, c)), ...n.terapie.map((f) => nodoCura(f, c))]} cambia={puoScrivere ? () => modifica('collega', `e:${e.id}`) : null} etiCambia={'collega, sposta o stacca'} />
+      {seduta ? <section className="im-sez"><Riga ico={ICO_TERAPIA[seduta.t.genere]} tit={nome(seduta.t)} sotto={`${nomeS(seduta.t, seduta.s)}${seduta.t.cicli ? ` di ${seduta.t.cicli}` : ''}`} onClick={() => vai('terapia', seduta.t.id)} /></section>
+        : nelCiclo && <section className="im-sez"><Riga ico="🗓️" tit={nelCiclo.testo.replace(/^g/, 'G')} sotto={`${nome(nelCiclo.t)} · contato dal giorno della seduta`} onClick={() => vai('terapia', nelCiclo.t.id)} /></section>}
       <CosaManca voci={manca} />
       {((visita && (e.dove || chi)) || e.accompagna || e.canale || e.indirizzo || e.telefono || e.codice || e.altri_medici.length > 0) && (
         <section className="im-sez"><h3>Chi e dove{puoScrivere && <button type="button" className="im-mod-t" onClick={() => modifica('eventi:chi', e.id)}>cambia</button>}</h3>

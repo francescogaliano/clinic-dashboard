@@ -17,6 +17,7 @@ export * from './risolvi';
 export * from './codiceFiscale';
 export * from './relazioni';
 export * from './informativa';
+export * from './terapie';
 
 export const AMBIENTI = ['dev', 'staging', 'prod'] as const;
 export const Ambiente = z.enum(AMBIENTI);
@@ -853,6 +854,8 @@ export const Farmaco = z.object({
   bisogno_se: z.string(), bisogno_max: z.number().nullable(), bisogno_per: z.enum(['', 'giorno', 'settimana']), bisogno_ore: z.number().nullable(),
   quantita: z.record(z.string(), z.number()),
   da_completare: z.array(z.string()), deciso_da: z.string().nullable(),
+  /** 0060: legata alle sedute di una terapia a cicli: i tratti di giorni in cui si prende, e se è ferma perché c'è da decidere */
+  terapia: z.object({ id: z.string(), nome: z.string(), dopo: z.number(), per: z.number(), finestre: z.array(z.tuple([z.string(), z.string()])), fermo: z.boolean() }).nullable(),
 });
 export type Farmaco = z.infer<typeof Farmaco>;
 

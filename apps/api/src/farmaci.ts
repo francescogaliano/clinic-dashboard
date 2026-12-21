@@ -17,6 +17,7 @@ import type { Capacita } from './permessi';
 import { NON_TROVATO, oggiRoma, accessoPersona, accessoRiga, dellaPersona, leggiJson, limiteJson, primoErrore, type Accesso } from './comuni';
 import { registra, voceRegistro } from './registro';
 import { forseAvvisa, nelCestino } from './cestino';
+import { terapiaDelleMedicine } from './terapie';
 
 export const farmaci = new Hono<Contesto>();
 for (const p of ['/persone/:id/farmaci', '/persone/:id/dosi', '/farmaci/*', '/fasi/*']) farmaci.use(p, richiediUtente);
@@ -42,6 +43,7 @@ type RigaFarmaco = {
 type RigaFase = { id: string; farmaco_id: string; dal: string; dose: string; freq: string; nota: string; font_id: string | null; sospesa: number; causa: string; come: string; deciso_da: string | null };
 
 export async function caricaFarmaci(db: D1Database, personaId: string, soloId?: string): Promise<Farmaco[]> {
+  const legate = await terapiaDelleMedicine(db, personaId);
   const f = soloId ? ' AND f.id = ?' : '';
   const v = soloId ? [personaId, soloId] : [personaId];
   const [base, aree, fasi] = await db.batch([
@@ -69,7 +71,7 @@ export async function caricaFarmaci(db: D1Database, personaId: string, soloId?: 
     modo: r.modo, giorni: r.giorni ? r.giorni.split(',') : [], giorno_mese: r.giorno_mese, ogni: r.ogni, ciclo_si: r.ciclo_si, ciclo_no: r.ciclo_no,
     dopo_id: r.dopo_id, dopo_giorni: r.dopo_giorni, bisogno_se: r.bisogno_se, bisogno_max: r.bisogno_max, bisogno_per: r.bisogno_per, bisogno_ore: r.bisogno_ore,
     quantita: JSON.parse(r.quantita || '{}') as Record<string, number>,
-    da_completare: leggiDaCompletare(r.da_completare), deciso_da: r.deciso_da,
+    da_completare: leggiDaCompletare(r.da_completare), deciso_da: r.deciso_da, terapia: legate.get(r.id) ?? null,
   }));
 }
 

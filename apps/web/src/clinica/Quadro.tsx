@@ -26,6 +26,8 @@ import { CondizionePagina, QuadroPagina, RiepilogoPagina, bandaCondizione } from
 import { Storia } from './Storia';
 import { Valori } from './Valori';
 import { Cure } from './Cure';
+import { bandaTerapia, TerapiaPagina } from './Terapia';
+import { sedutaDi } from './terapie';
 import { Ricerca } from './Ricerca';
 import { Modulo, type Richiesta } from './Modulo';
 import { Pannello, chiaveVoce, type Banda, type Voce } from './Pannello';
@@ -224,7 +226,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
   const [daAprire, setDaAprire] = useState<{ t: string; id: string } | null>(null);
   useEffect(() => {
     if (!daAprire || !d) return;
-    if (d.agenda.some((x) => x.id === daAprire.id) || d.eventi.some((x) => x.id === daAprire.id) || d.condizioni.some((x) => x.id === daAprire.id)) { const x = daAprire; setDaAprire(null); vai(x.t, x.id); }
+    if (d.agenda.some((x) => x.id === daAprire.id) || d.eventi.some((x) => x.id === daAprire.id) || d.condizioni.some((x) => x.id === daAprire.id) || d.terapie.some((x) => x.id === daAprire.id)) { const x = daAprire; setDaAprire(null); vai(x.t, x.id); }
   });
   const vai = (t: string, id?: string) => {
     // un dettaglio preciso si apre nel pannello, da ovunque (anche da un altro pannello)
@@ -236,6 +238,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
     if (t === 'quadro') { apriVoce({ cosa: 'quadro', id: 'tutto' }); return; }
     if (t === 'riepilogo') { apriVoce({ cosa: 'riepilogo', id: 'tutto' }); return; }
     if (t === 'cronologia') { apriVoce({ cosa: 'cronologia', id: 'tutto' }); return; }
+    if (id && t === 'terapia') { apriVoce({ cosa: 'terapia', id }); return; }
     if (id && t === 'condizione') { apriVoce({ cosa: 'condizione', id }); return; }
     // un farmaco preciso si apre nel pannello (da ovunque: diario, percorso, calendario, cure)
     if (id && (t === 'farmaco' || t === 'cure') && d?.farmaci.some((f) => f.id === id)) { apriVoce({ cosa: 'farmaco', id }); return; }
@@ -251,7 +254,10 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
     window.scrollTo({ top: 0 });
   };
   /* un modulo è un passo nella cronologia; un modulo aperto sopra un modulo no: si sostituisce */
-  const apri = (r: Richiesta) => {
+  const apri = (r0: Richiesta) => {
+    /* 0060: il giorno di una seduta si cambia dal rinvio, da qualunque «quando» si arrivi */
+    const sed = d && (r0.id && r0.cosa.startsWith('agenda:quando') ? sedutaDi(d, { scadenza: r0.id }) : /^andata:[^:]+:rimandata$/.test(r0.cosa) ? sedutaDi(d, { scadenza: r0.cosa.split(':')[1]! }) : null);
+    const r: Richiesta = sed ? { cosa: `seduta:${sed.s.id}`, id: null } : r0;
     if (r.cosa === 'evento' && r.id) { apriVoce({ cosa: 'evento', id: r.id }); return; }
     if (r.cosa === 'impegno' && r.id) { apriVoce({ cosa: 'impegno', id: r.id }); return; }
     const st = history.state as Stato | null;
@@ -386,6 +392,7 @@ function testaVoce(v: Voce | null, c: Comuni): { titolo: string; sotto?: string;
   if (v.cosa === 'cronologia') return { titolo: 'Cosa è cambiato', sotto: 'Cronologia' };
   if (v.cosa === 'condizione') { const p = d.condizioni.find((x) => x.id === v.id); return p ? bandaCondizione(p, c) : { titolo: 'Diagnosi' }; }
   if (v.cosa === 'diario') return { titolo: 'Diario', sotto: 'le cose a sé, per mese' };
+  if (v.cosa === 'terapia') { const t = d.terapie.find((x) => x.id === v.id); return t ? bandaTerapia(t, c) : { titolo: 'Terapia' }; }
   if (v.cosa === 'farmaco') { const f = d.farmaci.find((x) => x.id === v.id); return f ? bandaFarmaco(f, c) : { titolo: 'Farmaco' }; }
   /* un valore: verde degli esami, icona e area a parte; il nome comune in grande */
   const sv = serie(d.analiti, d.misure).find((x) => x.chiave === v.id);
@@ -412,12 +419,13 @@ function ContenutoVoce({ v, c, chiudi }: { v: Voce; c: Comuni; chiudi: () => voi
   if (v.cosa === 'riepilogo') return <RiepilogoPagina c={c} />;
   if (v.cosa === 'cronologia') return <CronologiaPagina c={c} />;
   if (v.cosa === 'condizione') { const p = c.d.condizioni.find((x) => x.id === v.id); return p ? <CondizionePagina p={p} c={c} /> : via; }
+  if (v.cosa === 'terapia') { const t = c.d.terapie.find((x) => x.id === v.id); return t ? <TerapiaPagina t={t} c={c} chiudi={chiudi} /> : via; }
   if (v.cosa === 'farmaco') { const f = c.d.farmaci.find((x) => x.id === v.id); return f ? <FarmacoPagina f={f} c={c} /> : via; }
   const s = serie(c.d.analiti, c.d.misure).find((x) => x.chiave === v.id);
   return s ? <ValorePagina s={s} c={c} chiudi={chiudi} nelPannello /> : via;
 }
 
-const vuoto = (d: Dati) => !d.eventi.length && !d.agenda.length && !d.farmaci.length && !d.misure.length && !d.condizioni.length;
+const vuoto = (d: Dati) => !d.eventi.length && !d.agenda.length && !d.farmaci.length && !d.misure.length && !d.condizioni.length && !d.terapie.length;
 
 /** un impegno aperto, fatto o chiuso come «non si farà» */
 const trovaImpegno = (d: Dati, id: string) => d.agenda.find((x) => x.id === id) ?? d.nonSiFa.find((x) => x.id === id);

@@ -27,11 +27,12 @@ import { voceRegistro } from './registro';
 export const TABELLE_FOTO = ['aree', 'eventi', 'eventi_aree', 'eventi_medici', 'misure', 'scadenze', 'scadenze_aree', 'farmaci', 'farmaci_aree', 'problemi',
   'problemi_eventi', 'problemi_scartati', 'problemi_volte', 'allegati', 'passaggi', 'provenienze', 'collegamenti', 'cartellina', 'preparativi', 'domande',
   'esiti_evento', 'nomi_percorso', 'percorsi_conclusi', 'percorsi_continui', 'percorsi_riaperti', 'unioni_percorso', 'monitoraggi', 'analiti', 'analiti_aree',
-  'alias_analiti', 'fusioni', 'richieste_valori', 'sintomo_medicine', 'decorso', 'medici', 'presidi', 'pannelli', 'contatti_emergenza', 'segue', 'segue_proposte'] as const;
+  'alias_analiti', 'fusioni', 'richieste_valori', 'sintomo_medicine', 'decorso', 'medici', 'presidi', 'pannelli', 'contatti_emergenza', 'segue', 'segue_proposte',
+  'terapie', 'terapia_sedute', 'terapia_prima', 'terapia_medicine', 'terapia_scelte'] as const;
 /** Figlie senza persona_id: [tabella, colonna, tabella madre]. */
 export const FIGLIE_FOTO: [string, string, string][] = [['farmaci_fasi', 'farmaco_id', 'farmaci'], ['dosi_prese', 'farmaco_id', 'farmaci'], ['decorso_prese', 'decorso_id', 'decorso'], ['pannelli_righe', 'pannello_id', 'pannelli']];
-const RADICI: Tabella[] = ['problemi', 'farmaci', 'eventi', 'scadenze', 'allegati', 'misure'];
-const NOMI: Record<Tabella, string> = { eventi: 'passi', allegati: 'documenti', farmaci: 'medicine', scadenze: 'cose da fare', misure: 'valori', problemi: 'diagnosi' };
+const RADICI: Tabella[] = ['terapie', 'problemi', 'farmaci', 'eventi', 'scadenze', 'allegati', 'misure'];
+const NOMI: Record<Tabella, string> = { eventi: 'passi', allegati: 'documenti', farmaci: 'medicine', scadenze: 'cose da fare', misure: 'valori', problemi: 'diagnosi', terapie: 'terapie a cicli' };
 
 type Foto = Record<string, Riga[]>;
 const Caricata = z.object({ formato: z.literal('QRS1'), ripristino: z.string(), persona_id: z.string(), giorno: z.string(), tabelle: z.record(z.string(), z.array(z.record(z.string(), z.unknown()))) });

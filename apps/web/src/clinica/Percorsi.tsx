@@ -11,7 +11,7 @@ import { statoDi, statoInParole } from './Cammino';
 import { Punti } from './Passaggi';
 import { useEffect, useRef, useState } from 'react';
 import { prossimaMossa } from './Passaggi';
-import { ICONE_MODALITA, NOMI_MODALITA, type Condizione, type Evento, type Farmaco, type Impegno } from '@quadro/shared';
+import { ICONE_MODALITA, NOMI_MODALITA, type Condizione, type Evento, type Farmaco, type Impegno, type Seduta, type Terapia } from '@quadro/shared';
 import { TIPI_EVENTO, corto, oggiIso, cortoEv, daFissare } from './comuni';
 import type { Comuni } from './Quadro';
 import type { Dati } from './dati';
@@ -26,6 +26,8 @@ export type Nodo =
   | { k: string; tipo: 'terapia'; f: Farmaco; come: 'avvio' | 'variazione'; testo: string; figli: Nodo[];
       /** 13/12/2026: le cure decise nella stessa visita stanno in UNA fermata; i cambi di dose dentro la loro medicina */
       cure?: { f: Farmaco; come: 'avvio' | 'variazione'; testo: string }[] }
+  /** 0060: una seduta solo prevista: non è ancora fra le cose da fare, sulla linea è tratteggiata */
+  | { k: string; tipo: 'prevista'; t: Terapia; s: Seduta; figli: Nodo[] }
   | { k: string; tipo: 'condizione'; c: Condizione; figli: Nodo[] };
 
 const perId = (d: Dati) => new Map(d.eventi.map((e) => [e.id, e]));

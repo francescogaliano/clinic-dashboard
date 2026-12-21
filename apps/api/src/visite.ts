@@ -22,6 +22,7 @@ import { nuovoId, sha256 } from './cripto';
 import { NON_TROVATO, accessoPersona, leggiJson, limiteJson, oggiRoma, primoErrore, type Accesso } from './comuni';
 import { registra, voceRegistro } from './registro';
 import { caricaEventi, giornoPerOrdine, inserisciEvento, verificaEvento } from './eventi';
+import { ERRORE_SEDUTA, sedutaDi } from './terapie';
 import { caricaImpegni, inserisciImpegno, istruzioniAspetta, istruzioniFatto, nomeDelPercorso, riferimenti, verificaChiusura } from './agenda';
 import { DOPPIA_FASE, ERRORE_MODO, caricaFarmaci, erroreModo, inserisciFarmaco, inserisciFase } from './farmaci';
 import { caricaCondizioni, inserisciCondizione, inserisciMedico, istruzioniTornata } from './schede';
@@ -290,6 +291,7 @@ async function prepara(db: D1Database, P: string, v: ReturnType<typeof NuovaVisi
     const s = await db.prepare('SELECT fatto, non_si_fa FROM scadenze WHERE id = ?').bind(id).first<{ fatto: number; non_si_fa: string | null }>();
     if (s?.fatto) throw new Rifiuto('È già segnato fatto: se non è stato fatto, prima rimettilo da fare');
     if (s?.non_si_fa) throw new Rifiuto('È segnato «non si farà»: prima rimettilo da fare');
+    if (v.agenda.sposta.some((x) => x.id === id) && await sedutaDi(db, id)) throw new Rifiuto(ERRORE_SEDUTA.errore);
   }
   for (const x of v.agenda.non_si_fa) {
     lista.push(db.prepare('UPDATE scadenze SET non_si_fa = ?, non_si_fa_motivo = ?, non_si_fa_nota = ? WHERE id = ?').bind(oggi, x.motivo, x.nota, x.id));

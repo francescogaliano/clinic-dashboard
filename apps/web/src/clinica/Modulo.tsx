@@ -22,6 +22,8 @@ import { PassiProfilo } from './ProfiloPassi';
 import { Collega } from './Collega';
 import { Riunisci } from './Riunisci';
 import { Prepararsi } from './Prepararsi';
+import { DecidiLegata, GiornoSeduta } from './Rinvio';
+import { DoveSiFa, PassiTerapia } from './TerapiaPassi';
 import { portaA } from './cose';
 import { ContestoRitorno, Indietro, ritornoAperto, type Passo } from './ritorno';
 import { useEffect, useMemo, useRef, useState, type ComponentType, type MutableRefObject, type ReactNode } from 'react';
@@ -56,9 +58,9 @@ export type Props = { richiesta: Richiesta; d: Dati; aree: Aree; personaId: stri
   passaA?: (r: Richiesta, da?: Richiesta) => void };
 
 /** Cambiare: la stessa forma per ogni cosa; `cosa:domanda` apre quella domanda sola. */
-const CAMBIA: Record<string, ComponentType<Props>> = { collega: Collega, eventi: CambiaEvento, agenda: CambiaImpegno, farmaci: CambiaMedicina, condizioni: PassiDiagnosi, medici: PassiMedico, presidi: PassiApparecchio, documento: PassiDocumento, analiti: CambiaParametro, pannelli: CambiaParametro, prescrizioni: PassiPrescrizioni };
+const CAMBIA: Record<string, ComponentType<Props>> = { collega: Collega, eventi: CambiaEvento, agenda: CambiaImpegno, farmaci: CambiaMedicina, condizioni: PassiDiagnosi, medici: PassiMedico, presidi: PassiApparecchio, documento: PassiDocumento, analiti: CambiaParametro, pannelli: CambiaParametro, prescrizioni: PassiPrescrizioni, terapie: PassiTerapia };
 /** Inserire: le visite, gli esami e le cose da fare hanno le loro porte in `cose.ts`. */
-const NUOVE: Record<string, ComponentType<Props>> = { condizioni: PassiDiagnosi, medici: PassiMedico, presidi: PassiApparecchio, documento: PassiDocumento, valore: PassiValore, profilo: PassiProfilo, scegli: Aggiungi, 'chi-segui': ChiSegui, 'cosa-segui': CosaSegui, guide: Guide, segnala: Segnala, assistenza: ChiediAssistenza, andata: Andata, prepararsi: Prepararsi, primadopo: PrimaDopo };
+const NUOVE: Record<string, ComponentType<Props>> = { condizioni: PassiDiagnosi, medici: PassiMedico, presidi: PassiApparecchio, documento: PassiDocumento, valore: PassiValore, profilo: PassiProfilo, scegli: Aggiungi, 'chi-segui': ChiSegui, 'cosa-segui': CosaSegui, guide: Guide, segnala: Segnala, assistenza: ChiediAssistenza, andata: Andata, prepararsi: Prepararsi, primadopo: PrimaDopo, terapie: PassiTerapia, seduta: GiornoSeduta, decidi: DecidiLegata };
 
 export function Modulo(p0: Props) {
   /* anche le porte di prima aprono i percorsi guidati, con le stesse voci del ＋ */
@@ -90,11 +92,14 @@ export function Modulo(p0: Props) {
     return () => window.removeEventListener('keydown', tasto);
   });
   let corpo: ReactNode;
+  /* 0060: una cura nuova comincia da «dove si fa» */
+  const [aCasa, setACasa] = useState<Richiesta | null>(null);
   const base = richiesta.cosa.split(':')[0]!, cambio = richiesta.id !== null ? CAMBIA[base] : undefined, Nuova = richiesta.id === null ? NUOVE[base] : undefined;
   if (cambio) { const C = cambio; corpo = <C {...p} />; }
   else if (Nuova) corpo = <Nuova {...p} />;
   else if (richiesta.id === null && RACCONTO.test(richiesta.cosa)) corpo = <PercorsoVisita {...p} />;
   else if (richiesta.id === null && GUIDATI.test(richiesta.cosa)) corpo = <Guidato {...p} />;
+  else if (base === 'farmaci' && !richiesta.cosa.startsWith('farmaci:terapia:') && aCasa !== p0.richiesta) corpo = <DoveSiFa chiudi={esci} scegli={(k) => { const v = richiesta.cosa.startsWith('farmaci:da:') ? richiesta.cosa.slice(11) : ''; if (k === 'casa') setACasa(p0.richiesta); else passaA({ cosa: v ? `terapie:da:${v}` : 'terapie', id: null, ...(richiesta.giorno ? { giorno: richiesta.giorno } : {}) }); }} />;
   else if (base === 'farmaci') corpo = <>
     {/* 14/12/2026 (mockup Med0–Med7): una medicina nuova è un percorso a passi, l'unità subito */}
     <Testa tit="Una nuova cura" chiudi={esci} />

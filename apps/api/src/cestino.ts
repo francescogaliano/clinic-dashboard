@@ -25,18 +25,20 @@ export const SOGLIA_AVVISO = 10;
 const GIORNO = 86_400_000;
 const iso = (t: number) => new Date(t).toISOString();
 
-export type Tabella = 'eventi' | 'allegati' | 'farmaci' | 'scadenze' | 'misure' | 'problemi';
+export type Tabella = 'eventi' | 'allegati' | 'farmaci' | 'scadenze' | 'misure' | 'problemi' | 'terapie';
 type Arco = [figlio: string, colonna: string, verso: string, azione: 'cascata' | 'null'];
 /** Chi rimanda a chi (dallo schema, 0036). Se una migrazione aggiunge un riferimento, test/cestino.test.ts lo nota. */
 export const FIGLI: Record<string, Arco[]> = {
   allegati: [["allegati", "sostituito_da", "id", "null"], ["passaggi", "allegato_id", "id", "null"], ["collegamenti", "a_allegato", "id", "cascata"], ["cartellina", "allegato_id", "id", "cascata"]],
-  eventi: [["eventi", "scopo_disturbo", "id", "null"], ["eventi", "origine_id", "id", "null"], ["eventi", "percorso_id", "id", "null"], ["scadenze", "percorso_id", "id", "null"], ["eventi_medici", "evento_id", "id", "cascata"], ["domande", "risposta_in", "id", "null"], ["salvataggi", "evento_id", "id", "cascata"], ["eventi_aree", "evento_id", "id", "cascata"], ["eventi_collegati", "b", "id", "cascata"], ["eventi_collegati", "a", "id", "cascata"], ["misure", "evento_id", "id", "cascata"], ["scadenze", "origine_id", "id", "null"], ["scadenze", "evento_id", "id", "null"], ["farmaci", "font_id", "id", "null"], ["farmaci_fasi", "font_id", "id", "null"], ["problemi", "font_id", "id", "null"], ["allegati", "evento_id", "id", "cascata"], ["provenienze", "evento_id", "id", "cascata"], ["provenienze", "da_id", "id", "cascata"], ["nomi_percorso", "radice_id", "id", "cascata"], ["richieste_valori", "da_id", "id", "cascata"], ["richieste_valori", "evento_id", "id", "cascata"], ["collegamenti", "da_evento", "id", "cascata"], ["percorsi_conclusi", "radice_id", "id", "cascata"], ["unioni_percorso", "attacco_id", "id", "cascata"], ["unioni_percorso", "ramo_id", "id", "cascata"], ["unioni_percorso", "tronco_id", "id", "cascata"], ["esiti_evento", "evento_id", "id", "cascata"], ["problemi_eventi", "evento_id", "id", "cascata"], ["problemi_scartati", "evento_id", "id", "cascata"], ["percorsi_continui", "radice_id", "id", "cascata"], ["percorsi_riaperti", "radice_id", "id", "cascata"], ["cartellina", "evento_id", "id", "cascata"], ["assistenze", "oggetto_id", "id", "cascata"], ["assistenza_modifiche", "evento_id", "id", "cascata"], ["sintomo_medicine", "evento_id", "id", "cascata"], ["decorso", "evento_id", "id", "cascata"]],
+  eventi: [["terapie", "origine_id", "id", "null"], ["terapia_sedute", "evento_id", "id", "null"], ["eventi", "scopo_disturbo", "id", "null"], ["eventi", "origine_id", "id", "null"], ["eventi", "percorso_id", "id", "null"], ["scadenze", "percorso_id", "id", "null"], ["eventi_medici", "evento_id", "id", "cascata"], ["domande", "risposta_in", "id", "null"], ["salvataggi", "evento_id", "id", "cascata"], ["eventi_aree", "evento_id", "id", "cascata"], ["eventi_collegati", "b", "id", "cascata"], ["eventi_collegati", "a", "id", "cascata"], ["misure", "evento_id", "id", "cascata"], ["scadenze", "origine_id", "id", "null"], ["scadenze", "evento_id", "id", "null"], ["farmaci", "font_id", "id", "null"], ["farmaci_fasi", "font_id", "id", "null"], ["problemi", "font_id", "id", "null"], ["allegati", "evento_id", "id", "cascata"], ["provenienze", "evento_id", "id", "cascata"], ["provenienze", "da_id", "id", "cascata"], ["nomi_percorso", "radice_id", "id", "cascata"], ["richieste_valori", "da_id", "id", "cascata"], ["richieste_valori", "evento_id", "id", "cascata"], ["collegamenti", "da_evento", "id", "cascata"], ["percorsi_conclusi", "radice_id", "id", "cascata"], ["unioni_percorso", "attacco_id", "id", "cascata"], ["unioni_percorso", "ramo_id", "id", "cascata"], ["unioni_percorso", "tronco_id", "id", "cascata"], ["esiti_evento", "evento_id", "id", "cascata"], ["problemi_eventi", "evento_id", "id", "cascata"], ["problemi_scartati", "evento_id", "id", "cascata"], ["percorsi_continui", "radice_id", "id", "cascata"], ["percorsi_riaperti", "radice_id", "id", "cascata"], ["cartellina", "evento_id", "id", "cascata"], ["assistenze", "oggetto_id", "id", "cascata"], ["assistenza_modifiche", "evento_id", "id", "cascata"], ["sintomo_medicine", "evento_id", "id", "cascata"], ["decorso", "evento_id", "id", "cascata"]],
   sintomo_medicine: [["decorso_prese", "uso_id", "id", "cascata"]],
   decorso: [["decorso_prese", "decorso_id", "id", "cascata"]],
   assistenze: [["assistenza_modifiche", "assistenza_id", "id", "cascata"]],
-  farmaci: [["farmaci", "dopo_id", "id", "null"], ["farmaci_aree", "farmaco_id", "id", "cascata"], ["farmaci_fasi", "farmaco_id", "id", "cascata"], ["dosi_prese", "farmaco_id", "id", "cascata"], ["collegamenti", "a_farmaco", "id", "cascata"], ["problemi_scartati", "farmaco_id", "id", "cascata"], ["sintomo_medicine", "farmaco_id", "id", "cascata"]],
+  farmaci: [["farmaci", "dopo_id", "id", "null"], ["farmaci_aree", "farmaco_id", "id", "cascata"], ["farmaci_fasi", "farmaco_id", "id", "cascata"], ["dosi_prese", "farmaco_id", "id", "cascata"], ["collegamenti", "a_farmaco", "id", "cascata"], ["problemi_scartati", "farmaco_id", "id", "cascata"], ["sintomo_medicine", "farmaco_id", "id", "cascata"], ["terapia_medicine", "farmaco_id", "id", "cascata"], ["terapia_scelte", "farmaco_id", "id", "cascata"]],
   problemi: [["farmaci", "problema_id", "id", "null"], ["problemi_eventi", "problema_id", "id", "cascata"], ["problemi_scartati", "problema_id", "id", "cascata"], ["problemi_volte", "problema_id", "id", "cascata"]],
-  scadenze: [["scadenze", "per_id", "id", "null"], ["preparativi", "scadenza_id", "id", "cascata"], ["preparativi", "per_id", "id", "cascata"], ["domande", "scadenza_id", "id", "null"], ["scadenze_aree", "scadenza_id", "id", "cascata"], ["allegati", "scadenza_id", "id", "cascata"], ["passaggi", "scadenza_id", "id", "cascata"], ["provenienze", "scadenza_id", "id", "cascata"], ["collegamenti", "a_scadenza", "id", "cascata"], ["collegamenti", "da_scadenza", "id", "cascata"], ["cartellina", "scadenza_id", "id", "cascata"]],
+  scadenze: [["scadenze", "per_id", "id", "null"], ["preparativi", "scadenza_id", "id", "cascata"], ["preparativi", "per_id", "id", "cascata"], ["domande", "scadenza_id", "id", "null"], ["scadenze_aree", "scadenza_id", "id", "cascata"], ["allegati", "scadenza_id", "id", "cascata"], ["passaggi", "scadenza_id", "id", "cascata"], ["provenienze", "scadenza_id", "id", "cascata"], ["collegamenti", "a_scadenza", "id", "cascata"], ["collegamenti", "da_scadenza", "id", "cascata"], ["cartellina", "scadenza_id", "id", "cascata"], ["terapia_sedute", "scadenza_id", "id", "null"], ["terapia_scelte", "scadenza_id", "id", "cascata"]],
+  terapie: [["terapia_sedute", "terapia_id", "id", "cascata"], ["terapia_prima", "terapia_id", "id", "cascata"], ["terapia_medicine", "terapia_id", "id", "cascata"]],
+  terapia_sedute: [["terapia_scelte", "seduta_id", "id", "cascata"]],
 };
 
 export type Riga = Record<string, unknown>;
@@ -100,9 +102,19 @@ export async function copia(db: D1Database, tabella: Tabella, id: string): Promi
  * Da chiamare PRIMA di cancellare: ritorna l'istruzione che mette la copia nel cestino (da mettere nello stesso
  * batch della cancellazione) e le chiavi dei file, che la rotta NON deve più togliere da R2.
  */
-export async function nelCestino(c: Context<Contesto>, o: { personaId: string; tabella: Tabella; id: string; titolo: string; sostituto?: string | null }) {
+export async function nelCestino(c: Context<Contesto>, o: { personaId: string; tabella: Tabella; id: string; titolo: string; sostituto?: string | null;
+  /** cose tolte insieme e che tornano insieme (le sedute in agenda di una terapia) */
+  insieme?: [Tabella, string][] }) {
   const db = c.env.DB;
   const x = await copia(db, o.tabella, o.id);
+  if (o.insieme?.length) {
+    const viste = new Set(x.righe.map((r) => r.t + JSON.stringify(r.r)));
+    for (const [t, id] of o.insieme) { const y = await copia(db, t, id);
+      for (const r of y.righe) { const k = r.t + JSON.stringify(r.r); if (!viste.has(k)) { viste.add(k); x.righe.push(r); } }
+      x.nulli.push(...y.nulli); }
+    const tolti = new Set(x.righe.map((r) => `${r.t}:${String(r.r.id ?? '')}`));
+    x.nulli = x.nulli.filter((n) => !tolti.has(`${n.t}:${n.id}`));
+  }
   /* cancellando un passo, chi ne discendeva passa al passo prima: rimettendo, torna a lui se nessuno l'ha cambiato */
   if (o.sostituto !== undefined) for (const n of x.nulli) if (n.colonna === 'origine_id') n.sostituto = o.sostituto;
   const file = x.righe.filter((r) => r.t === 'allegati' && typeof r.r.chiave === 'string' && r.r.chiave).map((r) => String(r.r.chiave));

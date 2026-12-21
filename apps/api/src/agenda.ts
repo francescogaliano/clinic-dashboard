@@ -12,6 +12,7 @@ import { accessoPersona, accessoRiga, dellaPersona, leggiJson, limiteJson, oggiR
 import { COLONNE_ALLEGATO, giornoPerOrdine, limiteAllegato, salvaAllegato } from './eventi';
 import { registra, voceRegistro } from './registro';
 import { forseAvvisa, nelCestino } from './cestino';
+import { ERRORE_SEDUTA, sedutaDi } from './terapie';
 import { annullaFatto, caricaPassaggi, canaleAbituale, istruzioneSpunta, istruzioniCambioCanale, istruzioniModello } from './passaggi';
 
 import { caricaProvenienze, controllaOrigini, istruzioniProvenienze } from './provenienze';
@@ -246,6 +247,7 @@ agenda.patch('/agenda/:id', limiteJson, async (c) => {
   const prima = await c.env.DB.prepare('SELECT fatto, data FROM scadenze WHERE id = ?').bind(id).first<{ fatto: number; data: string | null }>();
   if (prima?.fatto && (m.data !== undefined || m.entro !== undefined || m.tipo !== undefined))
     return c.json({ errore: "È già segnato fatto: giorno e tipo si correggono nella visita (o nell'esame) registrata" }, 400);
+  if (prima?.data && (m.data !== undefined && m.data !== prima.data || m.entro) && await sedutaDi(c.env.DB, id)) return c.json(ERRORE_SEDUTA, 409);
   if (m.percorso_id && m.percorso_nome === undefined) m.percorso_nome = '';
   if (m.percorso_nome && m.percorso_id === undefined) m.percorso_id = null;
   const campi = COLONNE.filter((k) => m[k] !== undefined);
@@ -314,7 +316,8 @@ agenda.post('/agenda/:id/fissa', limiteJson, async (c) => {
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const f = d.data;
   if (f.medico_id && !(await dellaPersona(c.env.DB, 'medici', f.medico_id, acc.personaId))) return c.json({ errore: 'Medico non valido' }, 400);
-  const st = await c.env.DB.prepare('SELECT fatto, non_si_fa FROM scadenze WHERE id = ?').bind(id).first<{ fatto: number; non_si_fa: string | null }>();
+  const st = await c.env.DB.prepare('SELECT fatto, non_si_fa, data FROM scadenze WHERE id = ?').bind(id).first<{ fatto: number; non_si_fa: string | null; data: string | null }>();
+  if (st?.data && st.data !== f.data && !st.fatto && await sedutaDi(c.env.DB, id)) return c.json(ERRORE_SEDUTA, 409);
   if (st?.fatto) return c.json({ errore: "È già segnato fatto: per cambiare il giorno, correggilo nella visita (o nell'esame) registrata" }, 400);
   if (st?.non_si_fa) return c.json({ errore: "È segnato «non si farà»: prima rimettilo da fare" }, 400);
   if (f.data < oggiRoma()) return c.json({ errore: "Quel giorno è già passato: se è stato fatto, segnalo fatto; se è stato spostato, metti il giorno nuovo" }, 400);
@@ -338,6 +341,7 @@ agenda.post('/agenda/:id/sfissa', async (c) => {
   if (acc instanceof Response) return acc;
   const s = await c.env.DB.prepare('SELECT fatto FROM scadenze WHERE id = ?').bind(id).first<{ fatto: number }>();
   if (s?.fatto) return c.json({ errore: "È già segnato fatto: prima rimettilo da fare" }, 400);
+  if (await sedutaDi(c.env.DB, id)) return c.json(ERRORE_SEDUTA, 409);
   await c.env.DB.batch([
     c.env.DB.prepare("UPDATE scadenze SET data = NULL, ora = '' WHERE id = ?").bind(id),
     c.env.DB.prepare(`UPDATE passaggi SET stato = 'da_fare', fatto_il = NULL WHERE scadenza_id = ? AND chiave = 'prenotazione'`).bind(id),
@@ -400,18 +404,20 @@ agenda.post('/agenda/:id/fatto', limiteJson, async (c) => {
     if (err) return c.json({ errore: err }, 400);
     if (ev) dataFatto = ev.data;
   }
+  /* 0060: la seduta di una terapia a cicli, fatta, entra nell'archivio e nel percorso come una visita */
+  const seduta = await sedutaDi(c.env.DB, id);
   /* una visita o un esame chiusi senza dire con quale evento: si registrano comunque (alla data fissata, se
      è già passata; se no oggi), così non resta mai «fatto» senza niente nell'archivio ne' sulla linea */
   if (!d.data.evento_id && !d.data.crea) {
     const s = await c.env.DB.prepare('SELECT data, tipo FROM scadenze WHERE id = ?').bind(id).first<{ data: string | null; tipo: string }>();
-    if (s && ['visita', 'esame', 'imaging', 'sentire'].includes(s.tipo)) d.data.crea = { data: s.data && s.data < oggi ? s.data : oggi };
+    if (s && (seduta || ['visita', 'esame', 'imaging', 'sentire'].includes(s.tipo))) d.data.crea = { data: s.data && s.data < oggi ? s.data : oggi };
   }
   /* «Segna fatto il …»: l'impegno diventa un evento dell'archivio (stessi dati, stesse origini, stesse
      aree), così entra nel percorso e, se è un esame, aspetta l'esito. Mai nel futuro. */
   /* un promemoria, un certificato, un vaccino, una medicina da iniziare: fatto e basta (la medicina vive
      nelle Cure, non diventa una visita ne' un evento a parte), senza un evento nell'archivio (non e' un
      episodio da diario ne' una tappa del percorso) */
-  if (!d.data.evento_id && d.data.crea && s1 && !['visita', 'esame', 'imaging', 'sentire'].includes(s1.tipo)) {
+  if (!seduta && !d.data.evento_id && d.data.crea && s1 && !['visita', 'esame', 'imaging', 'sentire'].includes(s1.tipo)) {
     if (d.data.crea.data > oggi) return c.json({ errore: 'Non si puo\' segnare fatto nel futuro' }, 400);
     dataFatto = d.data.crea.data; // il giorno detto resta sul passo «fatto»
     d.data.crea = undefined;
@@ -455,6 +461,8 @@ agenda.post('/agenda/:id/fatto', limiteJson, async (c) => {
   await c.env.DB.batch([
     ...nuovo,
     ...istruzioniFatto(c.env.DB, id, eventoId, d.data.crea?.data ?? dataFatto),
+    /* senza la visita che l'ha decisa, le sedute dopo nascono dalla prima fatta: un percorso solo */
+    ...(seduta && !seduta.origine_id && eventoId ? [c.env.DB.prepare('UPDATE scadenze SET origine_id = ?1 WHERE origine_id IS NULL AND fatto = 0 AND id <> ?3 AND id IN (SELECT scadenza_id FROM terapia_sedute WHERE terapia_id = ?2)').bind(eventoId, seduta.terapia_id, id)] : []),
     // se l'evento ha già il suo referto, anche il referto
     ...(d.data.evento_id ? [c.env.DB.prepare(`UPDATE passaggi SET stato = 'fatto', fatto_il = ?, allegato_id = COALESCE(allegato_id,
         (SELECT a.id FROM allegati a WHERE a.evento_id = ? AND a.tipo_doc IN ('referto', 'lettera_dimissione') ORDER BY a.ordine LIMIT 1))
@@ -552,6 +560,7 @@ agenda.post('/eventi/:id/da-fare', async (c) => {
       db.prepare(`INSERT INTO provenienze (persona_id, da_id, scadenza_id) SELECT persona_id, da_id, ? FROM provenienze WHERE evento_id = ?`).bind(impegnoId, id),
       db.prepare(`INSERT INTO scadenze_aree (scadenza_id, persona_id, area_id, ordine) SELECT ?, persona_id, area_id, ordine FROM eventi_aree WHERE evento_id = ?`).bind(impegnoId, id),
       ...passi,
+      db.prepare('UPDATE terapia_sedute SET scadenza_id = ?, evento_id = NULL WHERE evento_id = ?').bind(impegnoId, id),
       voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: 'agenda/' + impegnoId, dettaglio: { da_evento: true } }),
       ...fine,
     ]);
@@ -588,6 +597,8 @@ agenda.delete('/agenda/:id', async (c) => {
   const ces = await nelCestino(c, { personaId: acc.personaId, tabella: 'scadenze', id, titolo: sc?.tit ?? '' });
   await c.env.DB.batch([
     ces.istruzione,
+    /* una seduta già fatta resta fatta anche senza il suo impegno */
+    c.env.DB.prepare('UPDATE terapia_sedute SET evento_id = (SELECT evento_id FROM scadenze WHERE id = ?1) WHERE scadenza_id = ?1 AND evento_id IS NULL').bind(id),
     c.env.DB.prepare('DELETE FROM scadenze WHERE id = ?').bind(id),
     voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'eliminazione', risorsa: 'agenda/' + id, dettaglio: { cestino: ces.id } }),
   ]);
