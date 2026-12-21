@@ -315,14 +315,11 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
 
       {/* modificare: una riga per cosa, con quello che c'è adesso; niente pulsanti sparsi */}
       {puoScrivere && <Fondo>{(visita || e.tipo === 'esame' || imaging) && <button type="button" className="sn-sec" onClick={() => setFoglio('fatto')}>{visita ? 'Non è stata fatta?' : 'Non è stato fatto?'}</button>}
-        <ApriFoglio ico="✎" tit="Apri e cambia" sotto="quando, dove, cosa ha detto, da dove nasce, doppione">
-        <section className="im-sez"><h3>Correggi</h3>
-          <Riga ico="📅" tit="Quando" sotto={[cortoEv(e), e.ora && `ore ${e.ora}`].filter(Boolean).join(' · ')} onClick={() => modifica('eventi:quando', e.id)} />
-          {e.tipo !== 'nota' && <Riga ico="🩺" tit="Chi e dove" sotto={[chi, e.dove].filter(Boolean).join(' · ') || 'non scritto'} onClick={() => modifica('eventi:chi', e.id)} />}
-          <Riga ico="✍" tit={visita ? 'Cosa ha detto il medico' : imaging ? 'Il testo del referto' : TIPI_REFERTO.has(e.tipo) ? 'La conclusione del referto' : 'Note'} sotto={e.testo.trim() ? `${e.testo.trim().slice(0, 70)}${e.testo.trim().length > 70 ? '…' : ''}` : 'non ancora scritto'} onClick={() => modifica('eventi:detto', e.id)} />
+        {/* 21/12/2026 (Francesco): «Apri e cambia» apre il percorso nel pannello, con indietro; il resto sta in «Altro» */}
+        <button type="button" className="sn-prim" onClick={() => modifica('eventi', e.id)}>Apri e cambia</button>
+        <ApriFoglio ico="⋯" tit="Altro" sotto="aggiungi un documento o il passo dopo, collegamenti, doppione, elimina">
+        <section className="im-sez"><h3>Collegamenti</h3>
           <Riga ico="🔗" tit="Cosa c’è prima e dopo" sotto={nasceDa.length ? nasceDa.map((x) => `${x.tit || TIPI_EVENTO[x.tipo]?.eti}, ${cortoEv(x)}`).join(' + ') : 'da nessun passo: apre un percorso suo'} onClick={() => modifica('collega', `e:${e.id}`)} />
-          <Riga ico="🏷" tit="Nome e tipo" sotto={`${e.tit || '—'} · ${t.eti}`} onClick={() => modifica('eventi:cosa', e.id)} />
-          <Riga ico="🗂" tit="Aree del corpo" sotto={e.aree.length ? e.aree.map((a) => c.aree.nome(a)).join(', ') : 'nessuna: sceglila, serve per i percorsi'} onClick={() => modifica('eventi:aree', e.id)} />
           {!visita && !semplice && <Riga ico="📄" tit="L'esito" sotto={st.esito ? 'arrivato' : 'da ricevere'} onClick={() => setFoglio('esito')} />}
         </section>
         <section className="im-sez"><h3>Aggiungi</h3>
@@ -338,7 +335,6 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
               .then((ok) => { if (ok) void esegui(azioni.elimina('eventi', e.id)); });
           }} />
         </section>
-        <button type="button" className="tf-link im-tutto" onClick={() => modifica('eventi', e.id)}>oppure rivedi tutto insieme</button>
       </ApriFoglio></Fondo>}
       {collega && <CollegaA x={{ tipo: 'evento', id: e.id }} c={c} propri={e.allegati.map((a) => `documento:${a.id}`)} chiudi={() => setCollega(false)} />}
       {foglio === 'doppione' && <FoglioDoppione e={e} c={c} chiudi={() => setFoglio(null)} />}

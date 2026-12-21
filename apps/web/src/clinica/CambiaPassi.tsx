@@ -38,11 +38,12 @@ export function ScegliEntro({ val, metti, dal, max, niente = 'Non c’è una sca
 }
 
 /** «Da dove nasce», dentro il percorso: la riga con quello che c'è, e il foglio con la linea. */
-function NasceDa({ d, nome, ico, val, metti, escludi, data }: { d: Dati; nome: string; ico: string; val: string[]; metti: (x: string[]) => void; escludi: string | null; data: string | null }) {
-  const [apri, setApri] = useState(false);
+function NasceDa({ d, nome, ico, val, metti, escludi, data, sintomo }: { d: Dati; nome: string; ico: string; val: string[]; metti: (x: string[]) => void; escludi: string | null; data: string | null; sintomo?: boolean }) {
+  /* 21/12/2026 (Francesco): la scelta sta nel pannello, non in un foglio sopra; «da niente» vale come risposta */
   const di = useMemo(() => percorsoDi(percorsi(d)), [d]);
-  return <><Sezione eti="Nasce da">{val.length ? val.map((id) => { const e = d.eventi.find((x) => x.id === id); return e && <Riga key={id} ico={TIPI_EVENTO[e.tipo]?.icona ?? '•'} t={e.tit || 'Passo'} s={cortoEv(e)} az="cambia" apri={() => setApri(true)} />; }) : <Riga ico="▶️" t="Da niente: è l’inizio" s="tocca per scegliere un passo sulla linea" az="scegli" apri={() => setApri(true)} />}</Sezione>
-    {apri && <FoglioNasceDa d={d} titolo={`Da dove nasce «${nome}»?`} ico={ico} ora={val} escludi={escludi} data={data} primo={val[0] ? di.get(val[0])?.radice.id ?? null : escludi ? di.get(escludi)?.radice.id ?? null : null} salva={metti} chiudi={() => setApri(false)} />}</>;
+  return <FoglioNasceDa inline d={d} titolo={`Da dove nasce «${nome}»?`} ico={ico} ora={val} escludi={escludi} data={data} salva={metti} chiudi={() => undefined}
+    primo={val[0] ? di.get(val[0])?.radice.id ?? null : escludi ? di.get(escludi)?.radice.id ?? null : null}
+    {...(sintomo ? { niente: { t: 'Da niente in particolare', s: 'non nasce da una visita, un esame o un altro passo' } } : {})} />;
 }
 const nasceT = (d: Dati, l: string[]) => l.map((id) => { const e = d.eventi.find((x) => x.id === id); return e ? `«${e.tit}» ${delEv(e)}` : ''; }).filter(Boolean).join(' e ');
 const medicoVero = async (personaId: string, k: string, una: ReturnType<typeof useUna>): Promise<string | null> => {
@@ -55,7 +56,9 @@ export function CambiaEvento({ richiesta, d, personaId, chiudi, salvato, uscita,
   const e = d.eventi.find((x) => x.id === richiesta.id) as Evento;
   const prima = useMemo(() => ({ tit: e.tit, tipo: e.tipo as string, modalita: (e.modalita || (e.tipo === 'visita' ? 'presenza' : '')) as string, data: e.data, mese: e.data_precisa === 'mese', ora: e.ora, momento: e.momento as string, fine: e.data_fine ?? '', medico: e.medico_id ?? '', chi: e.medico_id ? '' : e.chi,
     dove: e.dove, accompagna: e.accompagna, testo: e.testo, durata: e.durata as string, rimedio: e.rimedio, link: e.link_immagini,
-    usi: e.usi.map((u) => ({ ...u, nuova: '' })) as UsoBozza[], aree: e.aree, origini: [...new Set([e.origine_id, ...e.anche_da].filter((x): x is string => Boolean(x)))] }), [e]);
+    usi: e.usi.map((u) => ({ ...u, nuova: '' })) as UsoBozza[], aree: e.aree, origini: [...new Set([e.origine_id, ...e.anche_da].filter((x): x is string => Boolean(x)))],
+    /* 21/12/2026: un sintomo si lega a una diagnosi anche dopo, come quando lo si scrive (il suo diario) */
+    diagnosi: d.condizioni.filter((c) => c.referti.includes(e.id)).map((c) => c.id) }), [e, d.condizioni]);
   const [v, setV] = useState(prima), [righe, setRighe] = useState<RigaValore[]>([rigaVuota()]);
   const metti = (x: Partial<typeof v>) => setV((y) => ({ ...y, ...x }));
   const una = useUna();
@@ -84,11 +87,16 @@ export function CambiaEvento({ richiesta, d, personaId, chiudi, salvato, uscita,
         corpo: <><Lista nome="Durata" chiude val={v.durata} scegli={(k) => metti({ durata: v.durata === k ? '' : k })} opz={DURATE_SINTOMO.filter(Boolean).map((x) => ({ k: x, t: NOMI_DURATA[x], ico: '⏱️' }))} />
           <p className="pv-nota">Se è ancora in corso, lo chiudi con «È finito» nella scheda del sintomo: lì c’è anche «Come va», giorno per giorno.</p></> },
       { k: 'fatto', nome: 'Cosa è stato fatto', tit: 'Cosa è stato fatto?', ico: '🩹', val: unisci(v.usi.map((u) => nomeUso(u, d)).join(', '), v.rimedio),
-        corpo: <MedicineSintomo d={d} usi={v.usi} dal={v.data} metti={(usi) => metti({ usi })} rimedio={v.rimedio} mettiRimedio={(x) => metti({ rimedio: x })} /> }] : []),
+        corpo: <MedicineSintomo d={d} usi={v.usi} dal={v.data} metti={(usi) => metti({ usi })} rimedio={v.rimedio} mettiRimedio={(x) => metti({ rimedio: x })} /> },
+      { k: 'diagnosi', nome: 'Di quale diagnosi', tit: 'Di quale diagnosi è?', ico: '🏷️', val: d.condizioni.filter((c) => v.diagnosi.includes(c.id)).map((c) => c.nome).join(' · ') || 'di nessuna',
+        corpo: <>{d.condizioni.length ? <Lista multi nome="Diagnosi" val={v.diagnosi} scegli={(k) => metti({ diagnosi: v.diagnosi.includes(k) ? v.diagnosi.filter((x) => x !== k) : [...v.diagnosi, k] })}
+          opz={[...d.condizioni].sort((a, b) => Number(['attivo', 'cronico'].includes(b.stato)) - Number(['attivo', 'cronico'].includes(a.stato)) || a.nome.localeCompare(b.nome)).map((c) => ({ k: c.id, t: c.nome, s: ['attivo', 'cronico'].includes(c.stato) ? undefined : 'non più attiva', ico: '🏷️' }))} />
+          : <p className="pv-nota">Non ci sono ancora diagnosi: si aggiungono dal Quadro clinico.</p>}
+          <p className="pv-nota">Va nel diario della diagnosi: lo ritrovi aprendola, da mostrare al medico. Se non è legato a nessuna, lascia tutto vuoto.</p></> }] : []),
     { k: 'detto', nome: visita ? 'Cosa ha detto' : esito ? 'Cosa dice il referto' : 'Cosa è successo', tit: visita ? 'Cosa ha detto il medico?' : esito ? 'Cosa dice il referto?' : 'Cosa è successo?', ico: '💬', val: v.testo.trim().slice(0, 140), corpo: <><Testo lungo eti={visita ? 'A parole, come lo ricordi' : esito ? 'Le conclusioni, come sono scritte' : 'Con parole tue'} val={v.testo} metti={(x) => metti({ testo: x })} ph={visita ? 'per esempio: pressione buona, continuare la terapia, esami fra 3 mesi' : ''} />
       {v.tipo === 'imaging' && <Testo eti="Link alle immagini · se c’è" val={v.link} metti={(x) => metti({ link: x })} ph="l’indirizzo del portale del centro" />}</> },
     ...(esito || visita || (nota && /^Misura:/.test(e.tit)) ? [{ k: 'valori', nome: 'Valori', tit: 'Quali valori aggiungi?', ico: '📊', val: [nVal && `${nVal} già scritti`, scritti.length && `${scritti.length} da aggiungere`].filter(Boolean).join(' · '), errore: ambigui.length > 0 && testoAmbigui(ambigui), corpo: <>{nVal > 0 && <p className="pv-nota">Ce ne sono già {nVal}: per correggerne uno, toccalo nella scheda.</p>}<ValoriReferto d={d} righe={righe} setRighe={setRighe} /></> }] : []),
-    { k: 'nasce', nome: 'Da dove nasce', tit: 'Da dove nasce?', ico: '🚇', val: nasceT(d, v.origini) || 'è l’inizio', corpo: <NasceDa d={d} nome={v.tit || 'questo passo'} ico={TIPI_EVENTO[v.tipo]?.icona ?? '•'} val={v.origini} metti={(x) => metti({ origini: x })} escludi={e.id} data={v.data} /> },
+    { k: 'nasce', nome: 'Da dove nasce', tit: 'Da dove nasce?', ico: '🚇', val: nasceT(d, v.origini) || (nota ? 'da niente in particolare' : 'è l’inizio'), corpo: <NasceDa d={d} nome={v.tit || 'questo passo'} ico={TIPI_EVENTO[v.tipo]?.icona ?? '•'} val={v.origini} metti={(x) => metti({ origini: x })} escludi={e.id} data={v.data} sintomo={nota} /> },
     { k: 'aree', nome: 'Parti del corpo', tit: 'Che parte del corpo?', ico: '🫀', val: nomiAree(d, v.aree), corpo: <ScegliAree d={d} val={v.aree} metti={(x) => metti({ aree: x })} /> },
   ];
   async function salva() {
@@ -99,6 +107,8 @@ export function CambiaEvento({ richiesta, d, personaId, chiudi, salvato, uscita,
     const m: Record<string, unknown> = Object.fromEntries(Object.entries(dopo).filter(([k, x]) => diverso(x, ora[k]) && !(k === 'modalita' && !ora[k] && x === 'presenza')));
     if (diverso(v.origini, prima.origini)) { m.origine_id = v.origini[0] ?? null; m.anche_da = v.origini.slice(1); }
     if (Object.keys(m).length) await una('passo', () => azioni.modifica('eventi', e.id, m));
+    for (const c of v.diagnosi) if (!prima.diagnosi.includes(c)) await una(`dg${c}`, () => azioni.collegaReferto(c, e.id));
+    for (const c of prima.diagnosi) if (!v.diagnosi.includes(c)) await una(`dt${c}`, () => azioni.togliReferto(c, e.id));
     /* 0056: le medicine del sintomo, una per una: tolte, cambiate, aggiunte */
     if (nota) {
       for (const u of e.usi) if (!v.usi.some((x) => x.id === u.id)) await una(`via${u.id}`, () => chiama(z.unknown(), `/api/medicine-sintomo/${u.id}`, { method: 'DELETE' }));
