@@ -50,6 +50,8 @@ export async function istruzioniModello(db: D1Database, personaId: string, scade
     const inEntrambi = (f: (r: (typeof righe)[number]) => boolean) =>
       new Set([...new Set(righe.filter(f).map((r) => r.chiave))].filter((k) => simili.every((id) => righe.some((r) => r.scadenza_id === id && r.chiave === k && f(r)))));
     saltati = inEntrambi((r) => r.stato === 'saltato');
+    // senza disciplina «simile» vuol dire solo «un'altra visita»: due dal ginecologo senza ricetta non dicono niente del cardiologo
+    if (!disciplina) saltati.delete('impegnativa');
     aggiunti = [...inEntrambi((r) => r.aggiunto === 1)].filter((k) => !MODELLI_PASSAGGI[canale].includes(k));
   }
   // il referto si ritira per esami e immagini; per una visita cosa ha detto il medico si scrive nella visita

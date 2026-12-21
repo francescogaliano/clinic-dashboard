@@ -52,6 +52,26 @@ describe('passaggi', () => {
     expect(stato(e)).toEqual(['impegnativa:fatto', 'prenotazione:fatto', 'fatto:da_fare', 'referto:da_fare']);
   });
 
+  it('la ricetta detta scrivendo l’impegno: c’è, manca, non serve; e due «non serve» senza disciplina non valgono per le altre visite', async () => {
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const { impegno } = await prepara(anna);
+    const visita = (tit: string, corpo: Record<string, unknown> = {}) => impegno({ tit, tipo: 'visita', canale: 'pubblico', ...corpo });
+    const r = (i: Impegno) => i.passaggi.find((p) => p.chiave === 'impegnativa')?.stato;
+    const ce = await visita('Visita dermatologica', { ricetta: 'c_e' });
+    expect([r(ce), ce.passaggi[0]!.fatto_il]).toEqual(['fatto', null]);
+    // con un giorno fissato la ricetta nasce fatta; se non serve, o manca, vale la risposta
+    expect(r(await visita('Visita fissata', { data: '2026-12-20', ricetta: 'manca' }))).toBe('da_fare');
+    expect(r(await visita('Visita ginecologica', { data: '2026-12-20', ricetta: 'non_serve' }))).toBe('saltato');
+    expect(r(await visita('Visita in consultorio', { ricetta: 'non_serve' }))).toBe('saltato');
+    expect(r(await visita('Visita cardiologica'))).toBe('da_fare');
+    // con la stessa disciplina invece l'abitudine vale, e la risposta la supera
+    for (const t of ['Prima', 'Seconda']) await visita(t, { disciplina: 'ginecologia', ricetta: 'non_serve' });
+    expect(r(await visita('Terza', { disciplina: 'ginecologia' }))).toBe('saltato');
+    expect(r(await visita('Quarta', { disciplina: 'ginecologia', ricetta: 'manca' }))).toBe('da_fare');
+    // privato: nessuna ricetta, qualunque cosa si dica
+    expect(r(await visita('Visita privata', { canale: 'privato', ricetta: 'non_serve' }))).toBeUndefined();
+  });
+
   it('il canale si impara: dopo un privato, lo stesso tipo e disciplina nasce privato', async () => {
     const anna = await entraConConsensi(b, 'anna@esempio.it');
     const { impegno } = await prepara(anna);

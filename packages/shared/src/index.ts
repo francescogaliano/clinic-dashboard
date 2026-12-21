@@ -1035,6 +1035,8 @@ export const NuovoImpegno = CampiImpegno.extend({
   percorso_id: CampiImpegno.shape.percorso_id.default(null),
   percorso_nome: CampiImpegno.shape.percorso_nome.default(''),
   ricetta_gruppo: CampiImpegno.shape.ricetta_gruppo.default(''),
+  /** 21/12/2026: com'è la ricetta quando lo si scrive ('' = non detto, valgono le abitudini). Diventa lo stato del passaggio «impegnativa». */
+  ricetta: z.enum(['', 'c_e', 'manca', 'non_serve']).default(''),
 }).refine(unaSolaData, MSG_DATE);
 export type NuovoImpegno = z.input<typeof NuovoImpegno>;
 

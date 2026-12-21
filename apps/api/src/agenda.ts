@@ -169,6 +169,9 @@ export async function inserisciImpegno(db: D1Database, personaId: string, id: st
     ...(m.anche_per.length ? righePreparativi(db, personaId, id, m.anche_per, m.per_id) : []),
     ...istruzioniAspetta(db, personaId, m.aspetta, id),
     ...passi,
+    // la risposta sulla ricetta vale più delle abitudini; «c'è» non dice da quando
+    ...(m.ricetta && passi.length ? [db.prepare("UPDATE passaggi SET stato = ?, fatto_il = NULL WHERE scadenza_id = ? AND chiave = 'impegnativa'")
+      .bind(({ c_e: 'fatto', manca: 'da_fare', non_serve: 'saltato' } as const)[m.ricetta], id)] : []),
     ...righeAree(db, id, personaId, m.aree),
     ...(m.cartellina.length ? righeCartellina(db, id, personaId, m.cartellina) : []),
   ];

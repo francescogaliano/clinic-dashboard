@@ -123,7 +123,7 @@ export function Scelte({ opz, val, multi, scegli, nome, nuovo }: { opz: Opz[]; v
 /** L'icona di una scelta scritta senza: prima per domanda e voce, poi per voce, poi per domanda. */
 const ICONE: Record<string, string> = {
   si: '✅', no: '➖', oggi: '📍', ieri: '⏪', adesso: '⏱️', altro: '📅', mese: '🗓️', sett: '7️⃣', data: '📅', 1: '1️⃣', 2: '2️⃣', 3: '3️⃣', 6: '6️⃣', 12: '📅', prio: '📋', fissata: '📍', entro: '⏳', nonso: '🤷', non_so: '🤷', x: '🤷', se: '•',
-  privato: '💶', pubblico: '🏥', telefono: '📞', messaggio: '💬', email: '✉️', video: '🎥', U: '🔴', B: '🟠', D: '🟡', P: '🟢', ricetta: '📋', referto: '📄', documento: '🪪', prenotare: '📞', medicina: '💊', medico: '📞', niente: '➖',
+  privato: '💶', pubblico: '🏥', nonserve: '🚫', telefono: '📞', messaggio: '💬', email: '✉️', video: '🎥', U: '🔴', B: '🟠', D: '🟡', P: '🟢', ricetta: '📋', referto: '📄', documento: '🪪', prenotare: '📞', medicina: '💊', medico: '📞', niente: '➖',
   finisce: '💊', scade: '🪪', segue: '🏷️', capire: '❔', questa: '🧪', prima: '↳', nonso2: '🤷', 'A digiuno': '🍽️', 'Vescica piena': '💧', 'Preparazione intestinale': '🧴', 'Sospendere una medicina': '⏸', 'Portare la richiesta': '📋',
   'Impegnativa': '📋', 'Esami precedenti': '🧪', 'Elenco delle cure': '💊', 'Riepilogo per il medico': '📝', 'Tessera sanitaria': '🪪', 'Ticket da pagare': '💶',
   'Meno di un’ora': '⏱️', 'Qualche ora': '🕐', 'Tutto il giorno': '🌞', 'Più giorni': '↔️', 'È ancora in corso': '▶️',
@@ -262,11 +262,17 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
 
   /* -------------------------------------------------- i passi */
   const P: Record<string, Passo> = {};
-  P.ricetta = { k: 'ricetta', w: 'Ricetta', ico: 'serve', domanda: 'C’è una ricetta?', vuoto: 'Impegnativa, priorità', se: true,
-    val: s.ricetta === 'si' ? ['Impegnativa', prioVera && `priorità ${prioVera}`, s.nre && `NRE ${s.nre}`].filter(Boolean).join(' · ') : s.ricetta === 'privato' ? 'Privato: non serve' : s.ricetta === 'no' ? 'Non ancora' : null,
+  /* 21/12/2026 (Francesco): per una visita prima «pubblico o privato», e la ricetta solo se è pubblica. «Non serve» = pubblico ad accesso diretto:
+     quali siano lo decide la regione, quindi lo dice chi scrive, non l'app. */
+  const visitaDaFare = genere === 'da-visita' && s.tipo === 'visita';
+  const conCanale = (k: string): Partial<S> => ({ canale: k, ricetta: k === 'privato' ? 'privato' : s.ricetta === 'privato' || (!k && visitaDaFare) ? '' : s.ricetta });
+  P.ricetta = { k: 'ricetta', w: visitaDaFare ? 'Pubblico o privato' : 'Ricetta', ico: 'serve', domanda: visitaDaFare ? 'Pubblico o privato?' : 'C’è una ricetta?', vuoto: visitaDaFare ? 'E la ricetta, se serve' : 'Impegnativa, priorità', se: true,
+    val: s.ricetta === 'nonserve' ? 'Servizio sanitario, senza ricetta' : visitaDaFare && s.canale === 'pubblico' && !s.ricetta ? 'Servizio sanitario' : s.ricetta === 'si' ? ['Impegnativa', prioVera && `priorità ${prioVera}`, s.nre && `NRE ${s.nre}`].filter(Boolean).join(' · ') : s.ricetta === 'privato' ? 'Privato: non serve' : s.ricetta === 'no' ? 'Non ancora' : null,
     corpo: <>
-      <Scelte nome="Ricetta" val={s.ricetta} scegli={(k) => metti({ ricetta: k, canale: k === 'privato' ? 'privato' : k === 'si' ? 'pubblico' : s.canale })}
-        opz={[{ k: 'si', t: 'Sì, c’è l’impegnativa', s: 'del medico di base o dello specialista' }, { k: 'privato', t: 'Privato: non serve' }, { k: 'no', t: 'Non ancora', s: 'va chiesta al medico' }]} />
+      {visitaDaFare && <Scelte nome="Pubblico o privato" val={s.canale} scegli={(k) => metti(conCanale(s.canale === k ? '' : k))} opz={[{ k: 'pubblico', t: 'Servizio sanitario', s: 'con il ticket o esente' }, { k: 'privato', t: 'Privato', s: 'la ricetta non serve' }]} />}
+      {visitaDaFare && s.canale === 'pubblico' && <p className="pv-domanda"><b>C’è una ricetta?</b></p>}
+      {(!visitaDaFare || s.canale === 'pubblico') && <Scelte nome="Ricetta" val={s.ricetta} scegli={(k) => metti({ ricetta: k, canale: k === 'privato' ? 'privato' : 'pubblico' })}
+        opz={[{ k: 'si', t: 'Sì, c’è l’impegnativa', s: 'del medico di base o dello specialista' }, { k: 'no', t: 'Non ancora', s: 'va chiesta al medico' }, { k: 'nonserve', t: 'Non serve', s: 'pubblico, ad accesso diretto' }, ...(visitaDaFare ? [] : [{ k: 'privato', t: 'Privato: non serve' }])]} />}
       {s.ricetta === 'si' && <>
         <p className="gd-sotto">La priorità è la lettera stampata vicino al codice NRE: decide entro quando va fatta.</p>
         <Scelte nome="Priorità" val={s.priorita} scegli={(k) => { const vera = k !== 'x'; metti({ priorita: k, ...(s.quando === '' || s.entroK === 'prio' ? { quando: vera ? 'entro' : s.quando, entroK: vera ? 'prio' : '' } : {}) }); }}
@@ -285,7 +291,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
           ...(guidata && !prioVera && genere !== 'sentire' ? [{ k: 'prio', t: 'Lo dice la ricetta', s: 'la lettera della priorità' }] : []),
           ...(genere === 'sentire' ? [{ k: 'sett', t: 'Entro una settimana', s: lungo(piu(7)) }] : []),
           { k: '1', t: 'Entro 1 mese', s: lungo(piuMesi(1)) }, { k: '3', t: 'Entro 3 mesi', s: lungo(piuMesi(3)) }, { k: '6', t: 'Entro 6 mesi', s: lungo(piuMesi(6)) }, { k: 'data', t: 'Entro un’altra data' }]} />
-        {guidata && s.entroK === 'prio' && <><p className="pv-domanda"><b>Che lettera c’è sulla ricetta?</b></p><Scelte nome="Priorità" val={prioVera} scegli={(k) => metti({ priorita: k, ricetta: 'si', canale: s.canale || 'pubblico' })}
+        {guidata && s.entroK === 'prio' && <><p className="pv-domanda"><b>Che lettera c’è sulla ricetta?</b></p><Scelte nome="Priorità" val={prioVera} scegli={(k) => metti({ priorita: k, ricetta: 'si', canale: 'pubblico' })}
           opz={[{ k: 'U', t: 'U · urgente', s: 'entro 72 ore' }, { k: 'B', t: 'B · breve', s: 'entro 10 giorni' }, { k: 'D', t: 'D · differibile', s: `entro ${s.tipo === 'visita' ? 30 : 60} giorni` }, { k: 'P', t: 'P · programmata', s: 'entro 120 giorni' }]} /></>}
         {s.entroK === 'data' && <Testo eti="Entro il" tipo="date" val={s.entro} metti={(x) => metti({ entro: x })} />}
       </>}
@@ -297,7 +303,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
       {luoghi.length > 0 && <Scelte nome="Dove" val={s.dove} scegli={(k) => metti({ dove: s.dove === k ? '' : k })} opz={luoghi.map((l) => ({ k: l, t: l }))} />}
       <Testo eti={luoghi.length ? 'Altro…' : 'Il nome del posto'} val={luoghi.includes(s.dove) ? '' : s.dove} metti={(x) => metti({ dove: x })} ph="ospedale, poliambulatorio, studio" />
       {guidata && !recapiti ? <Sezione><Riga ico="📍" sopra="Recapiti e prenotazione · se li hai" t={[s.canale === 'pubblico' ? 'servizio sanitario' : s.canale, s.indirizzo, s.telefono, s.codice && `codice ${s.codice}`].filter(Boolean).join(' · ') || 'Indirizzo, telefono, codice, pubblico o privato'} az={s.canale || s.indirizzo || s.telefono || s.codice ? 'cambia' : 'aggiungi'} apri={() => setRecapiti(true)} /></Sezione> : <>
-      <Scelte nome="Pubblico o privato" val={s.canale} scegli={(k) => metti({ canale: s.canale === k ? '' : k })} opz={[{ k: 'pubblico', t: 'Servizio sanitario', s: 'con il ticket o esente' }, { k: 'privato', t: 'Privato' }]} />
+      <Scelte nome="Pubblico o privato" val={s.canale} scegli={(k) => metti(conCanale(s.canale === k ? '' : k))} opz={[{ k: 'pubblico', t: 'Servizio sanitario', s: 'con il ticket o esente' }, { k: 'privato', t: 'Privato' }]} />
       <div className="gd-due"><Testo eti="Telefono" val={s.telefono} metti={(x) => metti({ telefono: x })} /><Testo eti="Codice prenotazione" val={s.codice} metti={(x) => metti({ codice: x })} /></div>
       <Testo eti="Indirizzo" val={s.indirizzo} metti={(x) => metti({ indirizzo: x })} ph="via e città" /></>}
     </> };
@@ -309,7 +315,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
       {genere !== 'sentire' && <Testo eti="Chi accompagna" val={s.accompagna} metti={(x) => metti({ accompagna: x })} ph="per esempio Francesca, passa alle 7:45" />}
     </> };
   /* 0043: cosa portare si sceglie dall'archivio, come in «Prepararsi» */
-  const perCosa = { id: null, tipo: genere === 'sentire' ? 'sentire' : s.tipo, tit: s.tit, origine_id: s.origine || null, medico_id: s.medico && !nomeNuovo(s.medico) ? s.medico : null, canale: s.canale as '' | 'pubblico' | 'privato' };
+  const perCosa = { id: null, tipo: genere === 'sentire' ? 'sentire' : s.tipo, tit: s.tit, origine_id: s.origine || null, medico_id: s.medico && !nomeNuovo(s.medico) ? s.medico : null, canale: s.canale as '' | 'pubblico' | 'privato', senzaRicetta: s.ricetta === 'nonserve' };
   const portaVal = inBreve({ cartellina: s.cartellina, porta: scriviOggetti(s.portaOgg) }, d);
   const portaCorpo = <SceltaCartellina x={perCosa} d={d} voci={s.cartellina} ogg={s.portaOgg} metti={(cartellina, portaOgg) => metti({ cartellina, portaOgg })} />;
   P.serve = { k: 'serve', w: 'Cosa portare', ico: 'serve', domanda: genere === 'sentire' ? 'Cosa tieni sottomano?' : 'Cosa porti?', vuoto: 'Cosa portare', se: true, val: portaVal || null, corpo: portaCorpo };
@@ -563,6 +569,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
           tit: s.tit.trim(), tipo: genere === 'sentire' ? 'sentire' : s.tipo, genere: variante === 'altro' ? '' : variante, data: s.quando === 'fissata' ? s.data || null : null, ora: s.quando === 'fissata' ? s.ora : '', entro,
           dove: genere === 'sentire' ? NOMI_MODALITA[s.modalita as keyof typeof NOMI_MODALITA] ?? '' : s.dove.trim(), indirizzo: s.indirizzo.trim(), telefono: s.telefono.trim(), codice: s.codice.trim(),
           canale: s.canale, priorita: s.ricetta === 'si' ? prioVera : '', nre: s.ricetta === 'si' ? s.nre.trim() : '', nre_scade: s.ricetta === 'si' && s.nre_scade ? s.nre_scade : null,
+          ricetta: ({ si: 'c_e', no: 'manca', nonserve: 'non_serve' } as Record<string, string>)[s.ricetta] ?? '',
           medico_id: s.medico || null, accompagna: s.accompagna.trim(),
           cartellina: s.cartellina, porta: scriviOggetti(s.portaOgg),
           preparazione: [...s.prep, s.prepAltro.trim()].filter(Boolean).join('\n'),

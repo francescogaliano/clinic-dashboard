@@ -9,7 +9,7 @@ import { servePer } from './rami';
 
 export type DatiCartellina = { eventi: Evento[]; agenda: Impegno[]; documenti: Documento[]; misure: Misura[]; analiti: Analita[]; presidi: Presidio[]; farmaci: { sospeso: unknown }[]; medici: { id: string; nome: string }[] };
 /** L'impegno per cui ci si prepara: basta questo, così serve anche mentre lo si sta ancora scrivendo. */
-export type PerCosa = Pick<Impegno, 'tipo' | 'tit' | 'origine_id' | 'medico_id' | 'canale'> & { id: string | null };
+export type PerCosa = Pick<Impegno, 'tipo' | 'tit' | 'origine_id' | 'medico_id' | 'canale'> & { id: string | null; /** pubblico ad accesso diretto: l'impegnativa non si propone */ senzaRicetta?: boolean; passaggi?: Impegno['passaggi'] };
 export type Voce = Omit<VoceCartellina, 'preso'>;
 export type Dettaglio = { ico: string; t: string; s: string; /** il file da aprire, se c'è */ doc: Documento | null; /** non c'è niente da mostrare sul telefono: serve l'originale */ originale: boolean };
 export type Gruppo = { k: string; eti: string; voci: Voce[] };
@@ -108,7 +108,7 @@ export const ancoraDaFare = (x: PerCosa, d: DatiCartellina, oggi: string): Impeg
 export function oggetti(x: PerCosa, d: DatiCartellina): { t: string; ico: string }[] {
   const base: [string, string][] = x.tipo === 'sentire' ? []
     : x.tipo === 'altro' || x.tipo === 'certificato' || x.tipo === 'terapia' ? [['Tessera sanitaria', '💳'], ['Documento d’identità', '🪪'], ['Delega firmata', '✍️'], ['Ricevuta o prenotazione', '🧾'], ['La scatola della medicina', '💊']]
-    : [['Tessera sanitaria', '💳'], ...(x.canale === 'privato' ? [] : [['Impegnativa', '📋'] as [string, string]]), ['Documento d’identità', '🪪'], ['CD con le immagini', '💿'], ['Ticket pagato', '🧾']];
+    : [['Tessera sanitaria', '💳'], ...(x.canale === 'privato' || x.senzaRicetta || x.passaggi?.some((p) => p.chiave === 'impegnativa' && p.stato === 'saltato') ? [] : [['Impegnativa', '📋'] as [string, string]]), ['Documento d’identità', '🪪'], ['CD con le immagini', '💿'], ['Ticket pagato', '🧾']];
   const gia = d.agenda.filter((s) => s.tipo === x.tipo && s.id !== x.id && ((x.medico_id !== null && s.medico_id === x.medico_id) || norm(s.tit) === norm(x.tit))).flatMap((s) => righeOggetti(s.porta)).map((r) => r.t).filter((t) => t.length <= 40);
   const visti = new Set<string>();
   return [...base, ...(x.tipo === 'sentire' ? [] : d.presidi.map((p) => [p.nome, '🦻'] as [string, string])), ...gia.map((t) => [t, '🎒'] as [string, string])]
