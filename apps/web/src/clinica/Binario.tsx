@@ -297,6 +297,8 @@ function FoglioPasso({ r, catena, diretti, visite, chiesti, c, scegli, apri, chi
 
 export function Binario({ p, c, legami }: { p: Percorso; c: Comuni; legami?: Legame[] }) {
   const [scelto, setScelto] = useState<string | null>(null);
+  /* 21/12/2026 (mockup CP9–CP10): con più di 2 cure decise nella stessa visita se ne vedono 2, le altre si aprono */
+  const [curePiene, setCurePiene] = useState<Set<string>>(new Set());
   /* tenendo premuto un passo: il menu delle azioni; «Sposta»: da quale passo nasce */
   const [menu, setMenu] = useState<string | null>(null);
   const [sposta, setSposta] = useState<string | null>(null);
@@ -410,8 +412,15 @@ export function Binario({ p, c, legami }: { p: Percorso; c: Comuni; legami?: Leg
                   {s.da && <em className="bin-da" style={{ ['--col' as string]: col } as CSSProperties}> · {s.da}</em>}
                 </small>
                 {daPort && <small className="bin-porta">da portare alla visita</small>}
-                {n.tipo === 'terapia' && <span className="bin-cure">{(n.cure ?? [n]).map((x) => (
-                  <span key={x.f.id} className="bin-cura"><b>{x.f.nome}</b><small>{comeSiPrende(x.f, c.d.farmaci)}</small><Scalini f={x.f} /></span>))}</span>}
+                {n.tipo === 'terapia' && (() => {
+                  const tutte = n.cure ?? [n], piene = curePiene.has(r.k), corte = tutte.length > 2 && !piene;
+                  const gira = (ev: { stopPropagation: () => void }) => { ev.stopPropagation(); setCurePiene((x) => { const y = new Set(x); if (piene) y.delete(r.k); else y.add(r.k); return y; }); };
+                  return <span className="bin-cure">{(corte ? tutte.slice(0, 2) : tutte).map((x) => (
+                    <span key={x.f.id} className="bin-cura"><b>{x.f.nome}</b><small>{comeSiPrende(x.f, c.d.farmaci)}</small><Scalini f={x.f} /></span>))}
+                    {tutte.length > 2 && <span className="bin-cure-piu" onClick={gira}>{corte
+                      ? <>e altre {tutte.length - 2}: {tutte.slice(2, 4).map((x) => x.f.nome).join(', ')}{tutte.length > 4 ? '…' : ''} · <u>Mostra tutte ▾</u></>
+                      : <u>Mostra meno ▴</u>}</span>}</span>;
+                })()}
               </span>
             </TastoPasso>
           </li>
