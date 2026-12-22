@@ -1,6 +1,7 @@
 # Cambiamenti
 
 ## (prossima versione)
+- **Informativa `beta-2027-01c` (22/12/2026, vale dall'8/1/2027)**: QD-L02, L07, T05, R01, O03. Ingresso da un dispositivo nuovo e codice di riserva: quali dati, per quanto tempo.
 - **Codice di riserva (22/12/2026, 0063)**: QD-T01, T02, L05 (T1), L07, R01, O03, O04 §4.1 e §5.1. QD-L10 (sezione 3): il «non ora» del codice di riserva.
 - **Ingresso da un dispositivo nuovo (22/12/2026, 0062)**: QD-T01, T02, T05, L05 (T1), L07, R01, O03, O04 §5.1. QD-L10 (sezione 3): il segno dell'ingresso in attesa, 15 minuti.
 - **Rilettura di tutti i testi (22/12/2026, con Claude: non è un parere legale).** Termini e informativa `beta-2027-01b`, che valgono dall'8/1/2027 al posto della `beta-2027-01`: segnalazioni di contenuti, informativa fuori dal contratto, accordo dei genitori, basi giuridiche mancanti (scheda in attesa, terzi, assistenza, conteggi, errori). Informativa per la persona `assistito-beta-2027-01`: assistenza e durata. QD-L03 riallineato al testo dell'app. QD-L05: T11, T12, T13. QD-L06, L07, L08 (§4 ter), L09, F01, R01, R02 (R14, R15), R03 (§4 spazio europeo dei dati sanitari, §5 servizi digitali) aggiornati.

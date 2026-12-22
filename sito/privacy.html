@@ -108,7 +108,7 @@ main>section.stampa{display:block !important;border:0 !important}
 </div>
 <div style="border-top: 1px solid #DDD6CE; padding: 26px 0; display: flex; flex-wrap: wrap; gap: 6px 40px">
 <h2 style="margin: 0; flex: 0 0 260px; font-family: Bitter, Georgia, serif; font-weight: 600; font-size: 24px; line-height: 1.25">Un accesso senza password</h2>
-<p style="margin: 0; flex: 1 1 420px; color: #2B3230">Entri con un codice che arriva per email, vale dieci minuti e si usa una volta sola, oppure con Face ID, impronta o passkey. La sessione scade dopo sette giorni senza uso, e comunque dopo trenta. Usiamo un solo cookie, quello che ti tiene dentro.</p>
+<p style="margin: 0; flex: 1 1 420px; color: #2B3230">Entri con un codice che arriva per email, vale dieci minuti e si usa una volta sola, oppure con Face ID, impronta o passkey. Se hai attivato Face ID, da un dispositivo nuovo il codice via email non basta: serve anche la tua conferma o il codice di riserva. La sessione scade dopo sette giorni senza uso, e comunque dopo trenta. Usiamo un solo cookie, quello che ti tiene dentro.</p>
 </div>
 <div style="border-top: 1px solid #DDD6CE; padding: 26px 0; display: flex; flex-wrap: wrap; gap: 6px 40px">
 <h2 style="margin: 0; flex: 0 0 260px; font-family: Bitter, Georgia, serif; font-weight: 600; font-size: 24px; line-height: 1.25">Email senza dati sanitari</h2>
@@ -165,12 +165,12 @@ main>section.stampa{display:block !important;border:0 !important}
 <tbody>
 <tr>
 <td>Dati del tuo account</td>
-<td>email, nome, dispositivi con Face ID, impronta o passkey (solo la chiave pubblica), data di accettazione dei documenti e della dichiarazione di avere almeno 18 anni</td>
+<td>email, nome, dispositivi con Face ID, impronta o passkey (solo la chiave pubblica), impronta del codice di riserva (mai il codice), data di accettazione dei documenti e della dichiarazione di avere almeno 18 anni</td>
 <td>da te</td>
 </tr>
 <tr>
 <td>Dati di accesso e sicurezza</td>
-<td>impronta cifrata dell'indirizzo IP, tipo di browser, orari di accesso, sessioni aperte</td>
+<td>impronta cifrata dell'indirizzo IP, tipo di browser, orari di accesso, sessioni aperte, ingressi da un dispositivo nuovo (tipo di dispositivo, orario, com'è finito)</td>
 <td>dal tuo dispositivo</td>
 </tr>
 <tr>
@@ -396,6 +396,14 @@ main>section.stampa{display:block !important;border:0 !important}
 <td>validi 10 minuti, cancellati entro 30 giorni</td>
 </tr>
 <tr>
+<td>Ingressi da un dispositivo nuovo</td>
+<td>validi 15 minuti, o fino a 10 giorni se hai perso sia il dispositivo sia il codice di riserva; cancellati 30 giorni dopo la scadenza</td>
+</tr>
+<tr>
+<td>Codice di riserva (solo l'impronta)</td>
+<td>finché vale; quando lo usi o ne crei un altro, si cancella dopo 30 giorni; con l'account, subito</td>
+</tr>
+<tr>
 <td>Inviti non usati</td>
 <td>cancellati 90 giorni dopo la scadenza o la revoca</td>
 </tr>
@@ -437,7 +445,7 @@ main>section.stampa{display:block !important;border:0 !important}
 <ul>
 <li>Collegamenti sempre cifrati e dati cifrati sui server.</li>
 <li>Ogni giorno una copia di sicurezza cifrata di tutti i dati, in un archivio separato nell'Unione europea, conservata 30 giorni. La chiave per aprirla la tiene solo il titolare.</li>
-<li>Accesso senza password: un codice via email valido 10 minuti e usabile una volta, oppure Face ID, impronta o passkey.</li>
+<li>Accesso senza password: un codice via email valido 10 minuti e usabile una volta, oppure Face ID, impronta o passkey. Con Face ID attivo, da un dispositivo nuovo serve anche una conferma, il codice di riserva o un'attesa di 3 giorni con avvisi.</li>
 <li>Ogni lettura e modifica dei dati di una persona resta registrata, e un controllo settimanale segnala se qualcuno altera il registro.</li>
 <li>Le operazioni più delicate, come eliminare una scheda o togliere un delegato, le conferma un altro delegato, se c'è; la persona della scheda, se ha un account, decide da sola; ciò che si toglie da una scheda resta 30 giorni nel cestino.</li>
 <li>Le email non contengono dati sulla salute, e i dati reali stanno solo nell'ambiente di produzione.</li>
@@ -509,7 +517,7 @@ main>section.stampa{display:block !important;border:0 !important}
 <h2>Minori e modifiche</h2>
 <p>Per creare un account devi avere almeno 18 anni e lo dichiari al momento della registrazione: non ti chiediamo documenti né la data di nascita, e conserviamo solo il giorno della dichiarazione. Se risulta che un account è di un minore, lo chiudiamo. Un minore può essere seguito solo da chi ne esercita la responsabilità genitoriale o ne è tutore.</p>
 <p>Questa informativa non si accetta: ti chiediamo solo di confermare che l'hai letta. Se la cambiamo in modo rilevante, te lo diciamo nell'app almeno 15 giorni prima che le modifiche valgano, salvo che la legge imponga di farlo prima, e, quando serve, ti chiediamo di nuovo il consenso. Le versioni precedenti restano disponibili su richiesta.</p>
-<p class="versione">Versione beta-2027-01b · aggiornata il 22 dicembre 2026 · vale dall'8 gennaio 2027 (sostituisce la beta-2027-01, annunciata per il 2 gennaio). Cosa cambia rispetto alla beta-2026-12b: più basi giuridiche spiegate (scheda in attesa del permesso, dati di altre persone, assistenza, conteggi d'uso ed errori tecnici); c'è l'assistenza su richiesta, aperta da te per una parte della scheda e per un tempo limitato; chi vede i dati si decide scheda per scheda, e non più per tutta la famiglia; chi aveva accesso a una scheda lo mantiene</p>
+<p class="versione">Versione beta-2027-01c · aggiornata il 22 dicembre 2026 · vale dall'8 gennaio 2027 (sostituisce la beta-2027-01b, pubblicata lo stesso giorno, e la beta-2027-01, annunciata per il 2 gennaio). Cosa cambia rispetto alla beta-2026-12b: più basi giuridiche spiegate (scheda in attesa del permesso, dati di altre persone, assistenza, conteggi d'uso ed errori tecnici); c'è l'assistenza su richiesta, aperta da te per una parte della scheda e per un tempo limitato; chi vede i dati si decide scheda per scheda, e non più per tutta la famiglia; chi aveva accesso a una scheda lo mantiene; sono spiegati l'ingresso da un dispositivo nuovo e il codice di riserva</p>
 <p class="scarica"><a href="/quadro-clinico-informativa-privacy.pdf" download>Scarica l'informativa in PDF</a></p>
 </div>
 </div>

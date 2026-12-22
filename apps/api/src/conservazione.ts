@@ -7,6 +7,7 @@
  * | sfide_passkey        | cancellate dopo la scadenza                                            |
  * | sessioni             | cancellate 30 giorni dopo la scadenza (anche se revocate prima)        |
  * | ingressi             | in attesa o decisi (0062): cancellati 30 giorni dopo la scadenza       |
+ * | codici_riserva       | usati o sostituiti (0063): cancellati dopo 30 giorni                   |
  * | inviti               | scaduti o revocati: cancellati dopo 90 giorni                          |
  * | registro_accessi     | righe più vecchie di 24 mesi cancellate (i sigilli restano)           |
  * | account inattivi     | 24 mesi senza accesso: email di avviso; 60 giorni dopo, cancellazione |
@@ -36,6 +37,7 @@ export async function pulizia(env: Env, ora = Date.now()) {
     via(db, 'sfide_passkey', 'scade < ?', iso(ora)),
     via(db, 'sessioni', 'scade < ?', iso(ora - 30 * GIORNO)),
     via(db, 'ingressi', 'scade < ?', iso(ora - 30 * GIORNO)),   // 0062: come le sessioni
+    via(db, 'codici_riserva', 'finito < ?', iso(ora - 30 * GIORNO)),   // 0063: usati o sostituiti; quello che vale resta
     via(db, 'inviti', '(accettato IS NULL AND scade < ?1) OR (revocato IS NOT NULL AND revocato < ?1)', iso(ora - 90 * GIORNO)),
     via(db, 'registro_accessi', 'quando < ?', iso(ora - 730 * GIORNO).slice(0, 10)),   // a giorni interi: i sigilli dei giorni rimasti tornano
     via(db, 'consensi', 'revocato IS NOT NULL AND revocato < ?', iso(ora - 3650 * GIORNO)),
@@ -43,7 +45,7 @@ export async function pulizia(env: Env, ora = Date.now()) {
     via(db, 'invii', 'creato < ?', iso(ora - GIORNO)),   // 0045: idem, per ogni altra cosa nuova
     via(db, 'segnalazioni', 'chiusa < ?', iso(ora - 730 * GIORNO)),   // 0054: come i messaggi al supporto, 24 mesi dalla chiusura
   ]);
-  const nomi = ['codici', 'codici_consenso', 'sfide', 'sessioni', 'ingressi', 'inviti', 'registro', 'consensi', 'salvataggi', 'invii', 'segnalazioni'];
+  const nomi = ['codici', 'codici_consenso', 'sfide', 'sessioni', 'ingressi', 'riserva', 'inviti', 'registro', 'consensi', 'salvataggi', 'invii', 'segnalazioni'];
   return Object.fromEntries(nomi.map((n, i) => [n, r[i]!.meta.changes]).filter(([, n]) => n));
 }
 

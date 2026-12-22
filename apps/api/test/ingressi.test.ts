@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IngressoInAttesa, OpzioniPasskey, ServeConferma } from '@quadro/shared';
 import { ORIGINE, client, dopoGiorni, entra, nuovoBanco, type Banco } from './aiuti';
+import { pulizia } from '../src/conservazione';
 import { eseguiCancellaAccount } from '../src/cancellazioni';
 import { crea, firma, type Credenziale } from './autenticatore';
 
@@ -230,6 +231,18 @@ describe('codice di riserva (0063)', () => {
     expect((await usa(await inAttesa(), riserva)).status).toBe(200);
     avanti(4 * GIORNO);
     expect((await codice()).status).toBe(202);
+  });
+
+  it('un codice finito si cancella dopo 30 giorni; quello che vale resta', async () => {
+    const { u, c, cred } = await conRiserva();
+    expect((await crea_(c, { prova: await prova(c, cred) })).status).toBe(201);
+    const n = () => (b.sqlite.prepare('SELECT COUNT(*) AS n FROM codici_riserva WHERE utente_id = ?').get(u.io.id) as { n: number }).n;
+    expect(n()).toBe(2);
+    await pulizia(b.env, Date.now() + 29 * GIORNO);
+    expect(n()).toBe(2);
+    await pulizia(b.env, Date.now() + 31 * GIORNO);
+    expect(n()).toBe(1);
+    expect(b.sqlite.prepare('SELECT finito FROM codici_riserva WHERE utente_id = ?').get(u.io.id)).toEqual({ finito: null });
   });
 
   it('cancellato l’account, non restano né l’impronta del codice né gli ingressi', async () => {

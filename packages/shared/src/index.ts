@@ -135,7 +135,7 @@ export const VERSIONI_DOCUMENTI = {
 export type VersioneFutura = { versione: string; annunciata: string; dal: string; cosa: string };
 export const PROSSIME_VERSIONI: Partial<Record<'termini' | 'privacy', VersioneFutura>> = {
   termini: { versione: 'beta-2027-01b', annunciata: '2026-12-22', dal: '2027-01-08', cosa: 'Il «responsabile» si chiama «delegato»; puoi chiedere aiuto all’assistenza aprendo una parte della scheda per un tempo limitato; è scritto come segnalare un contenuto e come rispondiamo' },
-  privacy: { versione: 'beta-2027-01b', annunciata: '2026-12-22', dal: '2027-01-08', cosa: 'Essere in famiglia non apre più nessuna scheda: ogni scheda ha la sua lista di chi la vede; è spiegata l’assistenza e su quale base usiamo ogni dato' },
+  privacy: { versione: 'beta-2027-01c', annunciata: '2026-12-22', dal: '2027-01-08', cosa: 'Essere in famiglia non apre più nessuna scheda: ogni scheda ha la sua lista di chi la vede; è spiegata l’assistenza e su quale base usiamo ogni dato; sono spiegati l’ingresso da un dispositivo nuovo e il codice di riserva' },
 };
 export const GIORNI_PREAVVISO = 15;
 

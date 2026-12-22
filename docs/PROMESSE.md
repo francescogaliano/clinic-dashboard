@@ -43,7 +43,7 @@ Prove: file in `apps/api/test/`, salvo dove indicato.
 | Nessuna AI sui dati (Inf. «Cosa non facciamo») | nessuna chiamata a un modello nel codice | verificato con ricerca nel codice il 14/12 |
 | Nessun cookie di terzi, nessun tracciamento; il sito non usa cookie (Inf.) | `sito/` senza servizi di terzi (CLAUDE.md) | regola di lavoro |
 
-| Testi accettati nell'app = testi pubblicati (versione `beta-2027-01b` dall'8/1/2027; assistito `assistito-beta-2027-01`) (doc 25) | `VERSIONI_DOCUMENTI`, `informativa.ts`, `documenti.ts` con i link al sito | `testi.test.ts` |
+| Testi accettati nell'app = testi pubblicati (versione `beta-2027-01b` (termini) e `beta-2027-01c` (informativa) dall'8/1/2027; assistito `assistito-beta-2027-01`) (doc 25) | `VERSIONI_DOCUMENTI`, `informativa.ts`, `documenti.ts` con i link al sito | `testi.test.ts` |
 | Chi aveva accettato una versione precedente riaccetta, e l'app lo dice (doc 25) | `motivoAccountNonValido` in `spazi.ts`; schermata «Prima di continuare» | `testi.test.ts` |
 | Avviso nell'app almeno 15 giorni prima che una modifica dei termini valga (Termini §8) | `PROSSIME_VERSIONI` e `versioneInVigore` (shared), `AvvisoTesti.tsx` | `testi.test.ts` (15 giorni e passaggio automatico) |
 | Le prove del consenso (modulo, firma, foto) si cancellano con la scheda (doc 24 §1.3) | `consenso.ts` le salva sotto `persone/<id>/`; `eliminaPersona` cancella il prefisso | `cancellazioni.test.ts` |
