@@ -237,8 +237,8 @@ function esitoDi(n: Nodo, c: Comuni): { testo?: string; nota: string; aperto?: b
 }
 
 /** Il foglio del passo: basso e senza velo, così la catena accesa sul binario si vede ancora. */
-function FoglioPasso({ r, catena, diretti, visite, chiesti, c, scegli, apri, chiudi, azioni: az }: {
-  r: Riga; catena: Riga[]; /** da chi nasce proprio lui */ diretti: Riga[]; visite: Riga[]; chiesti: Riga[]; c: Comuni;
+function FoglioPasso({ r, catena, diretti, visite, chiesti, c, zona, scegli, apri, chiudi, azioni: az }: {
+  r: Riga; catena: Riga[]; /** da chi nasce proprio lui */ diretti: Riga[]; visite: Riga[]; chiesti: Riga[]; c: Comuni; /** l'area del percorso */ zona: string | undefined;
   scegli: (k: string) => void; apri: (n: Nodo) => void; chiudi: () => void;
   azioni: { menu: () => void; sposta: () => void } | null;
 }) {
@@ -268,7 +268,7 @@ function FoglioPasso({ r, catena, diretti, visite, chiesti, c, scegli, apri, chi
       <div className="tf-maniglia" aria-hidden="true" />
       {/* chi è: colore e icona del tipo, poi giorno, posto e stato in etichette */}
       <div className="bin-f-testa">
-        <span className="bin-f-pal" aria-hidden="true">{n.tipo === 'terapia' ? (n.cure?.length ?? 1) > 1 ? '💊' : icoCura((n.cure ?? [n])[0]!.f) : iconaNodo(n, c)}</span>
+        <span className="bin-f-pal" aria-hidden="true">{n.tipo === 'terapia' ? (n.cure?.length ?? 1) > 1 ? '💊' : icoCura((n.cure ?? [n])[0]!.f) : iconaNodo(n, c, zona)}</span>
         <span className="bin-f-tt"><small>{s.testo.split(' · ')[0]}</small><h2>{titolo(n)}</h2></span>
         <button type="button" className="icon bin-f-x" onClick={chiudi} aria-label="chiudi">✕</button>
       </div>
@@ -455,7 +455,7 @@ export function Binario({ p, c, legami }: { p: Percorso; c: Comuni; legami?: Leg
               <span className="bin-rotaia" aria-hidden="true">
                 {pezzi}
                 <span className={`bin-pallino${aperto ? ' aperto' : ''}${ilProssimo ? ' grande' : ''}`} style={{ left: xDi(r.corsia), ['--col' as string]: ilProssimo ? 'var(--terapia)' : col } as CSSProperties}>
-                  {r.sed ? r.sed.s.ciclo : n.tipo === 'terapia' ? (n.cure?.length ?? 1) > 1 ? '💊' : icoCura((n.cure ?? [n])[0]!.f) : iconaNodo(n, c)}
+                  {r.sed ? r.sed.s.ciclo : n.tipo === 'terapia' ? (n.cure?.length ?? 1) > 1 ? '💊' : icoCura((n.cure ?? [n])[0]!.f) : iconaNodo(n, c, p.radice.aree[0])}
                 </span>
               </span>
               <span className="bin-t">
@@ -485,7 +485,7 @@ export function Binario({ p, c, legami }: { p: Percorso; c: Comuni; legami?: Leg
         );
       })}
     </ol>
-    {sel && !menu && !sposta && <FoglioPasso r={sel} catena={catena} diretti={su(sel)} visite={visite} chiesti={chiesti} c={c} scegli={setScelto} apri={apri} chiudi={() => setScelto(null)}
+    {sel && !menu && !sposta && <FoglioPasso r={sel} catena={catena} diretti={su(sel)} visite={visite} chiesti={chiesti} c={c} zona={p.radice.aree[0]} scegli={setScelto} apri={apri} chiudi={() => setScelto(null)}
       azioni={c.puoScrivere ? { menu: () => setMenu(sel.k), sposta: () => muovi(sel) } : null} />}
     {menuR?.n && <MenuAzioni n={menuR.n} c={c} chiudi={() => setMenu(null)} apri={() => { setMenu(null); apri(menuR.n!); }}
       sposta={() => { setMenu(null); muovi(menuR); }} />}

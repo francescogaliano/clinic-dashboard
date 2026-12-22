@@ -11,6 +11,7 @@ import { statoDi, statoInParole } from './Cammino';
 import { Punti } from './Passaggi';
 import { useEffect, useRef, useState } from 'react';
 import { prossimaMossa } from './Passaggi';
+import { iconaFermata } from './fermata';
 import { ICONE_MODALITA, NOMI_MODALITA, type Condizione, type Evento, type Farmaco, type Impegno, type Seduta, type Terapia } from '@quadro/shared';
 import { TIPI_EVENTO, corto, oggiIso, cortoEv, daFissare } from './comuni';
 import type { Comuni } from './Quadro';
@@ -200,12 +201,9 @@ function inComune(id: string, origine: string | null, c: Comuni): string {
   return q ? nomeDi(q, c.d) : 'un altro percorso';
 }
 
-export function iconaNodo(n: Nodo, c: Comuni): string {
-  if (n.tipo === 'evento' && ICONE_MODALITA[n.ev.modalita]) return ICONE_MODALITA[n.ev.modalita];
-  const ar = n.tipo === 'evento' ? n.ev.aree[0] : n.tipo === 'impegno' ? n.s.aree[0] : undefined;
-  if (ar) return c.aree.icona(ar);
-  const t = n.tipo === 'evento' ? n.ev.tipo : n.tipo === 'impegno' ? n.s.tipo : '';
-  return TIPI_EVENTO[t as keyof typeof TIPI_EVENTO]?.icona ?? '•';
+/** La fermata di un passo; `zona` è l'area del percorso (vedi fermata.ts). */
+export function iconaNodo(n: Nodo, c: Comuni, zona: string | undefined): string {
+  return n.tipo === 'evento' ? iconaFermata(n.ev, zona, c.aree.icona) : n.tipo === 'impegno' ? iconaFermata(n.s, zona, c.aree.icona) : '•';
 }
 /* passi = eventi e impegni (fatti o da fare); il resto sono etichette */
 export function passi(n: Nodo): Nodo[] { return n.figli.filter((f) => f.tipo === 'evento' || f.tipo === 'impegno'); }
@@ -239,8 +237,8 @@ function Cascata({ p, c, aperto, gira }: { p: Percorso; c: Comuni; aperto: boole
         <span className="casc-giu" aria-hidden="true">{aperto ? '▲' : '▼'}</span>
       </button>
       {aperto && <div className="casc-corpo">
-        <Passo n={radice} c={c} primo />
-        <Seguiti n={radice} c={c} />
+        <Passo n={radice} c={c} zona={p.radice.aree[0]} primo />
+        <Seguiti n={radice} c={c} zona={p.radice.aree[0]} />
         {m && <button className="casc-mossa" onClick={() => c.vai('agenda', m.s.id)}><b>Prossimo passo:</b> {m.testo}</button>}
         <button className="riunisci-btn" onClick={() => c.vai('percorso', p.radice.id)}>Apri il percorso ›</button>
       </div>}
@@ -250,11 +248,11 @@ function Cascata({ p, c, aperto, gira }: { p: Percorso; c: Comuni; aperto: boole
 
 /** I passi di un percorso come nelle Schede (annidati), per la pagina del percorso. */
 export function PassiAnnidati({ p, c }: { p: Percorso; c: Comuni }) {
-  const radice = albero(c.d, p.radice);
-  return <div className="casc-corpo casc-pag"><Passo n={radice} c={c} primo /><Seguiti n={radice} c={c} /></div>;
+  const radice = albero(c.d, p.radice), zona = p.radice.aree[0];
+  return <div className="casc-corpo casc-pag"><Passo n={radice} c={c} zona={zona} primo /><Seguiti n={radice} c={c} zona={zona} /></div>;
 }
 
-function Seguiti({ n, c }: { n: Nodo; c: Comuni }) {
+function Seguiti({ n, c, zona }: { n: Nodo; c: Comuni; zona: string | undefined }) {
   const figli = passi(n);
   const [aperto, setAperto] = useState(true);
   if (!figli.length) return null;
@@ -262,12 +260,12 @@ function Seguiti({ n, c }: { n: Nodo; c: Comuni }) {
   return (
     <div className="casc-ramo">
       <button className="casc-grp" onClick={() => setAperto(!aperto)} aria-expanded={aperto}>↳ {eti} <i>{figli.length}</i> <span>{aperto ? '▾' : '▸'}</span></button>
-      {aperto && <div className="casc-rami">{figli.map((f) => <div key={f.k}><Passo n={f} c={c} /><Seguiti n={f} c={c} /></div>)}</div>}
+      {aperto && <div className="casc-rami">{figli.map((f) => <div key={f.k}><Passo n={f} c={c} zona={zona} /><Seguiti n={f} c={c} zona={zona} /></div>)}</div>}
     </div>
   );
 }
 
-function Passo({ n, c, primo = false }: { n: Nodo; c: Comuni; primo?: boolean }) {
+function Passo({ n, c, zona, primo = false }: { n: Nodo; c: Comuni; zona: string | undefined; primo?: boolean }) {
   const { d, vai } = c;
   const etichette = n.figli.filter((f) => f.tipo === 'terapia' || f.tipo === 'condizione');
   const extra = etichette.map((f) => f.tipo === 'terapia'
@@ -280,7 +278,7 @@ function Passo({ n, c, primo = false }: { n: Nodo; c: Comuni; primo?: boolean })
     const att = esitoAtteso(ev, d);
     return (<>
       <button className={`casc-st${primo ? ' primo' : ''}`} style={{ ['--t' as string]: t?.colore }} onClick={() => vai('storia', ev.id)}>
-        <span className="casc-pin" aria-hidden="true">{iconaNodo(n, c)}</span>
+        <span className="casc-pin" aria-hidden="true">{iconaNodo(n, c, zona)}</span>
         <span className="q"><b>{t?.eti}</b>{ICONE_MODALITA[ev.modalita] && ` ${NOMI_MODALITA[ev.modalita]}`} · {cortoEv(ev)}{ev.dove && ` · ${ev.dove}`}</span>
         <span className="tt">{ICONE_MODALITA[ev.modalita] && `${ICONE_MODALITA[ev.modalita]} `}{ev.tit}</span>
         {n.ospite ? <span className="casc-anche comune">⇄ in comune con «{inComune(ev.id, ev.origine_id, c)}»</span>
@@ -295,7 +293,7 @@ function Passo({ n, c, primo = false }: { n: Nodo; c: Comuni; primo?: boolean })
     const s = n.s, t = TIPI_EVENTO[s.tipo];
     return (
       <button className="casc-st fut" style={{ ['--t' as string]: t?.colore ?? 'var(--terapia)' }} onClick={() => vai('agenda', s.id)}>
-        <span className="casc-pin" aria-hidden="true">{iconaNodo(n, c)}</span>
+        <span className="casc-pin" aria-hidden="true">{iconaNodo(n, c, zona)}</span>
         <span className="q"><b>{t?.eti ?? 'Impegno'}</b> · {s.data ? cortoEv(s) : s.entro ? `entro ${corto(s.entro)}` : daFissare(s)}{s.priorita && ` · priorità ${s.priorita}`}</span>
         <span className="tt">{s.tit}</span>
         {n.ospite ? <span className="casc-anche comune">⇄ in comune con «{inComune(s.id, s.origine_id, c)}»</span>
@@ -424,8 +422,8 @@ function Metro({ p, c }: { p: Percorso; c: Comuni }) {
               <g key={x.n.k} className={`metro-f${x.n.k === prossimoK ? ' ora' : ''}`} onClick={apri} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') apri(); }}>
                 {x.n.k === prossimoK && <circle className="metro-pulsa" cx={x.x} cy={x.y} r={15} />}
                 <circle cx={x.x} cy={x.y} r={x.da ? 13 : 15} fill="var(--panel)" stroke={x.n.k === prossimoK ? '#E9B949' : col} strokeWidth={x.da ? 3.5 : 4.5} strokeDasharray={x.fut ? '3 3' : undefined} />
-                {/* l'icona dell'area della tappa (o del tipo, se non ha area) */}
-                <text x={x.x} y={x.y + 0.5} textAnchor="middle" dominantBaseline="central" className="metro-ico" opacity={x.fut ? 0.75 : 1}>{iconaNodo(n, c)}</text>
+                {/* l'icona della tappa: che cos'è, o la zona se è un'altra (fermata.ts) */}
+                <text x={x.x} y={x.y + 0.5} textAnchor="middle" dominantBaseline="central" className="metro-ico" opacity={x.fut ? 0.75 : 1}>{iconaNodo(n, c, p.radice.aree[0])}</text>
                 <text x={x.x} y={x.y - 22} textAnchor="middle" className="metro-d">{dt}</text>
                 <text x={x.x} y={x.y + 30} textAnchor="middle" className="metro-n">{((n.tipo === 'evento' || n.tipo === 'impegno') && n.ospite) || (n.tipo === 'evento' && anchePercorsi(n.ev.anche_da, p.radice.id, c).length > 0) ? `⇄ ${corto20(tit)}` : corto20(tit)}</text>
                 {et.length > 0 && <text x={x.x} y={x.y + 46} textAnchor="middle" className="metro-e">

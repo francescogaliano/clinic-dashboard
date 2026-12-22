@@ -14,12 +14,13 @@ const ilGiorno = (x: string | null | undefined) => { const t = lungo(x); return 
 const lungo = (x: string | null | undefined) => { if (!x) return ''; const d = new Date(x.slice(0, 10) + 'T12:00:00'); return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }); };
 import { inCima } from './Pannello';
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
-import { ICONE_MODALITA, type Condizione, type Evento, type Impegno } from '@quadro/shared';
+import { type Condizione, type Evento, type Impegno } from '@quadro/shared';
 import { TIPI_EVENTO, corto, fraQuanto, gg, mese, oggiIso, cortoEv, delEv, ilEv, daFissare } from './comuni';
 import type { Comuni } from './Quadro';
 import { Premibile, useMenuCosa } from './MenuCosa';
 import { ultimoGiorno } from './passato';
 import { azioni, type Dati } from './dati';
+import { iconaFermata } from './fermata';
 import { Percorsi, albero, nomeDi, percorsi, percorsoDi, tutti, coloreDi, type Percorso } from './Percorsi';
 import { passoBreve } from './Agenda';
 import { disponi, dividi, servePer, type PassoR } from './rami';
@@ -111,7 +112,6 @@ function nodiDi(p: Percorso, d: Dati) {
 }
 /** Un esame in comune con un altro percorso: chiesto o guardato anche da una visita che qui non c'è. */
 const condiviso = (x: Evento | Impegno, passo: Map<string, unknown>, d: Dati) => !eTappa(x) && [...vieneDa(d, x), ...guardatoDa(d, x.id)].some((k) => !passo.has(k));
-const iconaPasso = (x: Evento | Impegno, c: Comuni) => ('modalita' in x && x.modalita && ICONE_MODALITA[x.modalita as keyof typeof ICONE_MODALITA]) || (x.aree[0] ? c.aree.icona(x.aree[0]) : TIPI_EVENTO[x.tipo]?.icona ?? '•');
 
 /** Il disegno di un percorso per scegliere i collegamenti di `qui`: le fermate accese sono legate a lui, toccandole si lega e si slega. */
 export function DisegnoLegami({ p, c, qui, accese, era, si: buone, tocca }: { p: Percorso; c: Comuni; qui: string; accese: string[]; /** collegate prima, adesso tolte */ era?: string[]; /** quali si possono toccare */ si?: Set<string>; tocca?: (id: string) => void }) {
@@ -123,7 +123,7 @@ export function DisegnoLegami({ p, c, qui, accese, era, si: buone, tocca }: { p:
     {dis.prima > 0 && <em className="ml-n" style={{ left: 18, top: dis.riga }}>…{dis.prima}</em>}
     {dis.posti.map((q) => { const x = passo.get(q.id); if (!x) return null; const si = Boolean(tocca && buone?.has(x.id)), on = accese.includes(x.id);
       return <i key={q.id} className={`${futuri.has(x.id) ? 'v' : ''}${x.id === qui ? ' io' : on ? ' on' : era?.includes(x.id) ? ' era' : si ? ' si' : tocca ? ' fuori' : ''}`} style={{ left: q.x, top: q.y, ['--s' as string]: TIPI_EVENTO[x.tipo]?.colore }}
-        {...(si ? { role: 'checkbox', tabIndex: 0, 'aria-checked': on, 'aria-label': x.tit, onClick: () => tocca!(x.id) } : { 'aria-hidden': true })}>{iconaPasso(x, c)}</i>; })}
+        {...(si ? { role: 'checkbox', tabIndex: 0, 'aria-checked': on, 'aria-label': x.tit, onClick: () => tocca!(x.id) } : { 'aria-hidden': true })}>{iconaFermata(x, p.radice.aree[0], c.aree.icona)}</i>; })}
   </span>;
 }
 
@@ -186,7 +186,7 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
      Sul telefono non c'è «hover»: il tocco sulla fermata apre il fumetto, il tocco altrove apre il percorso */
   const scelta = scelto !== undefined;
   const premuto = useMenuCosa(c);
-  const ico = (x: { aree: string[]; tipo: string; modalita?: string }) => (x.modalita && ICONE_MODALITA[x.modalita as keyof typeof ICONE_MODALITA]) || (x.aree[0] ? c.aree.icona(x.aree[0]) : TIPI_EVENTO[x.tipo]?.icona ?? '•');
+  const ico = (x: Evento | Impegno) => iconaFermata(x, p.radice.aree[0], c.aree.icona);
   const fermata = (k: string, x: Evento | Impegno, cls: string, futuro: boolean, dove: CSSProperties) => (
     <i key={k} data-k={k} className={`${cls}${fumetto?.k === k ? ' su' : ''}`} style={{ ['--s' as string]: colTipo(x.tipo), ...dove }}
       role={scelta ? undefined : 'button'} tabIndex={scelta ? undefined : 0} aria-label={`${x.tit}, ${corto(futuro ? (x as Impegno).data ?? (x as Impegno).entro : (x as Evento).data)}`}
@@ -195,7 +195,7 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
         // col mouse il fumetto c'è già (hover): il clic apre il passo; col dito il tocco apre/chiude il fumetto
         if (puntatore) { tieni(); setFumetto(null); c.vai(futuro ? 'agenda' : 'storia', x.id); } else setFumetto(fumetto?.k === k ? null : { k, x, futuro }); }}
       onMouseEnter={scelta || !puntatore ? undefined : () => { tieni(); setFumetto({ k, x, futuro }); }}
-      onMouseLeave={scelta || !puntatore ? undefined : lascia}>{ico(x as Evento)}</i>
+      onMouseLeave={scelta || !puntatore ? undefined : lascia}>{ico(x)}</i>
   );
   return (<>
     <div role="button" tabIndex={0} aria-pressed={scelto} className={`ml${spento ? ' spento' : ''}${scelto ? ' scelto' : ''}`} style={{ ['--c' as string]: coloreDi(p, c) }}
@@ -230,7 +230,7 @@ export function LineaMetro({ p, c, apri, spento, scelto }: { p: Percorso; c: Com
         const quandoF = fumetto.futuro ? quando(x as Impegno) : corto((x as Evento).data);
         return (
           <span className="ml-fumetto" role="status" onMouseEnter={tieni} onMouseLeave={puntatore ? lascia : undefined} onClick={(e) => e.stopPropagation()}>
-            <span className="ml-f-ico" aria-hidden="true">{ico(x as Evento)}</span>
+            <span className="ml-f-ico" aria-hidden="true">{ico(x)}</span>
             <span className="ml-f-t"><b>{x.tit || t.eti}</b><small>{t.eti} · {quandoF}{(x as Evento).dove ? ` · ${(x as Evento).dove}` : ''}</small></span>
             <button type="button" className="tf-link" onClick={(e) => { e.stopPropagation(); setFumetto(null); c.vai(fumetto.futuro ? 'agenda' : 'storia', x.id); }}>apri ›</button>
             {/* 17/12/2026 (canvas LG): di un esame si legge chi l'ha chiesto e chi l'ha guardato; le proposte stanno in «collega, sposta o stacca» */}
@@ -725,7 +725,9 @@ function Legenda({ c }: { c: Comuni }) {
           <div className="leg-r"><span className="leg-ico leg-oggi">OGGI</span><span>la riga di oggi</span></div>
           <div className="leg-r"><span className="leg-ico">👆</span><span>tocca una fermata per vedere cos'è; tocca il riquadro per aprire il percorso</span></div>
 
-          {aree.length > 0 && <><h4>L'icona nella fermata: l'area</h4>
+          {aree.length > 0 && <><h4>L'icona nella fermata</h4>
+            <div className="leg-r"><span className="leg-ico">🩺</span><span>di solito dice <b>che cos'è</b>: 🩺 visita, 🔬 esame, 📡 ecografia o radiografia</span></div>
+            <div className="leg-r"><span className="leg-ico">👁️</span><span>se riguarda <b>un'altra parte del corpo</b> rispetto al percorso, si vede quella:</span></div>
             <div className="leg-aree">{aree.map((a) => <span key={a.id} className="leg-r"><span className="leg-banda piccola" style={{ ['--c' as string]: c.aree.colore(a.id) }}>{c.aree.icona(a.id)}</span><span>{a.nome}</span></span>)}</div></>}
         </div>
       </FoglioBasso>}

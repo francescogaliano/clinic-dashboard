@@ -16,6 +16,7 @@ import { Testo } from './Guidato';
 import type { Props } from './Modulo';
 import { PercorsoMedicina } from './PercorsoMedicina';
 import { chiedi } from './Conferma';
+import { ICO_GENERE } from './fermata';
 import { usePasso } from './ritorno';
 import { nomeDi, percorsi } from './Percorsi';
 import { Barra, Cerca, Frase, Lista, Linea, Riga, ScegliMese, Sezione, TestaGruppo, Testata, type Fermata, type Opz } from './PezziVisita';
@@ -40,7 +41,6 @@ const nomeMese = (iso: string) => new Date(`${iso.slice(0, 7)}-15T12:00:00`).toL
 const quandoEv = (e: Pick<Evento, 'data' | 'data_precisa'>) => (e.data_precisa === 'mese' ? nomeMese(e.data) : giornoMese(e.data));
 const elenco = (v: string[]) => (v.length < 2 ? v.join('') : `${v.slice(0, -1).join(', ')} e ${v.at(-1)}`);
 
-const ICO_GENERE: Record<string, string> = { visita: '🩺', sentito: '📞', pronto_soccorso: '🚑', ricovero: '🏥', intervento: '🔧', fisioterapia: '🦶', vaccino: '💉', certificato: '📑', altro: '✎' };
 const DECISIONI_OPZ: Opz[] = [
   { k: 'medicine', t: 'Medicine nuove', s: 'una o più', ico: '💊', gruppo: 'Medicine' }, { k: 'cambi', t: 'Cambi a medicine che prende', s: 'dose, orari', ico: '🔁', gruppo: 'Medicine' }, { k: 'smesse', t: 'Medicine da smettere', ico: '⏸', gruppo: 'Medicine' },
   { k: 'esami', t: 'Esami', s: 'uno o più', ico: '🧪', gruppo: 'Da fare' }, { k: 'visite', t: 'Altre visite', s: 'una o più, anche da altri specialisti', ico: '🩺', gruppo: 'Da fare' }, { k: 'controllo', t: 'Un controllo', s: 'tornare da lui', ico: '🔁', gruppo: 'Da fare' },
