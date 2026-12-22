@@ -7,7 +7,7 @@ author: "Francesco Galiano, titolare"
 
 | Codice | Versione | Data | Stato |
 |---|---|---|---|
-| QD-L02 | beta-2027-01c | 2026-12-22 | Pubblicato su www.quadroclinico.it/privacy; vale dall'8/1/2027 |
+| QD-L02 | beta-2027-01c | 2026-12-22 | Pubblicato su www.quadroclinico.it/privacy; vale dal 23/12/2026 |
 
 > Fonte: sito/privacy.html
 
@@ -212,4 +212,4 @@ Per creare un account devi avere almeno 18 anni e lo dichiari al momento della r
 
 Questa informativa non si accetta: ti chiediamo solo di confermare che l'hai letta. Se la cambiamo in modo rilevante, te lo diciamo nell'app almeno 15 giorni prima che le modifiche valgano, salvo che la legge imponga di farlo prima, e, quando serve, ti chiediamo di nuovo il consenso. Le versioni precedenti restano disponibili su richiesta.
 
-Versione beta-2027-01c · aggiornata il 22 dicembre 2026 · vale dall'8 gennaio 2027 (sostituisce la beta-2027-01b, pubblicata lo stesso giorno, e la beta-2027-01, annunciata per il 2 gennaio). Cosa cambia rispetto alla beta-2026-12b: chi vede i dati si decide scheda per scheda, e non più per tutta la famiglia. Chi aveva accesso a una scheda lo mantiene. C'è l'assistenza su richiesta, aperta da te per una parte della scheda e per un tempo limitato. Sono spiegati l'ingresso da un dispositivo nuovo e il codice di riserva. Ci sono più basi giuridiche spiegate (scheda in attesa del permesso, dati di altre persone, assistenza, conteggi d'uso ed errori tecnici).
+Versione beta-2027-01c · aggiornata il 22 dicembre 2026 · vale dal 23 dicembre 2026. Cosa cambia rispetto alla beta-2026-12b: chi vede i dati si decide scheda per scheda, e non più per tutta la famiglia. Chi aveva accesso a una scheda lo mantiene. C'è l'assistenza su richiesta, aperta da te per una parte della scheda e per un tempo limitato. Sono spiegati l'ingresso da un dispositivo nuovo e il codice di riserva. Ci sono più basi giuridiche spiegate (scheda in attesa del permesso, dati di altre persone, assistenza, conteggi d'uso ed errori tecnici).

@@ -7,7 +7,7 @@ author: "Francesco Galiano, titolare"
 
 | Codice | Versione | Data | Stato |
 |---|---|---|---|
-| QD-L01 | beta-2027-01c | 2026-12-22 | Pubblicato su www.quadroclinico.it/termini; vale dall'8/1/2027 |
+| QD-L01 | beta-2027-01c | 2026-12-22 | Pubblicato su www.quadroclinico.it/termini; vale dal 23/12/2026 |
 
 > Fonte: sito/termini.html
 
@@ -89,4 +89,4 @@ Il software, il nome e il marchio Quadro Clinico e l'aspetto dell'app appartengo
 - Prima di andare dal giudice, scrivici: proviamo a risolvere. Puoi anche ricorrere a un organismo di risoluzione alternativa delle controversie (ADR) riconosciuto.
 - Per qualsiasi domanda: <supporto@quadroclinico.it>.
 
-Versione beta-2027-01c · aggiornata il 22 dicembre 2026 · vale dall'8 gennaio 2027 (sostituisce la beta-2027-01b, pubblicata lo stesso giorno e uguale nella sostanza, e la beta-2027-01, annunciata per il 2 gennaio). Cosa cambia rispetto alla beta-2026-12: come si segnala un contenuto e come rispondiamo (§5), l'informativa privacy non fa parte del contratto (§1), per un minore serve l'accordo dei genitori (§4.1), c'è l'assistenza su richiesta (§3), gli accessi si danno scheda per scheda (§4.3, §4.4) e il «responsabile» si chiama «delegato». Chi aveva accesso a una scheda lo mantiene
+Versione beta-2027-01c · aggiornata il 22 dicembre 2026 · vale dal 23 dicembre 2026. Cosa cambia rispetto alla beta-2026-12: come si segnala un contenuto e come rispondiamo (§5), l'informativa privacy non fa parte del contratto (§1), per un minore serve l'accordo dei genitori (§4.1), c'è l'assistenza su richiesta (§3), gli accessi si danno scheda per scheda (§4.3, §4.4) e il «responsabile» si chiama «delegato». Chi aveva accesso a una scheda lo mantiene

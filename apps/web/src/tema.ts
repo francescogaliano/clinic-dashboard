@@ -1,10 +1,10 @@
-/* Tema chiaro o scuro (15/12/2026). Di predefinito chiaro: è il più immediato per chi non è abituato.
+/* Tema chiaro o scuro (15/12/2026). Di predefinito scuro (23/12/2026, scelta di Francesco): il chiaro si sceglie in «Account».
    La scelta resta su questo dispositivo (non sul server): è una preferenza di vista, non un dato. */
 export type Tema = 'chiaro' | 'scuro';
 const CHIAVE = 'quadro-tema';
 
 export function temaScelto(): Tema {
-  try { return localStorage.getItem(CHIAVE) === 'scuro' ? 'scuro' : 'chiaro'; } catch { return 'chiaro'; }
+  try { return localStorage.getItem(CHIAVE) === 'chiaro' ? 'chiaro' : 'scuro'; } catch { return 'scuro'; }
 }
 
 export function applicaTema(t: Tema = temaScelto()) {

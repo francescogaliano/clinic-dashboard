@@ -118,8 +118,8 @@ export type CodiceInviato = z.infer<typeof CodiceInviato>;
  * «La trascrizione con l'intelligenza artificiale»); oggi solo in prova per il titolare (regola 6).
  */
 export const VERSIONI_DOCUMENTI = {
-  termini: 'beta-2026-12',
-  privacy: 'beta-2026-12b',
+  termini: 'beta-2027-01c',
+  privacy: 'beta-2027-01c',
   dati_salute: 'beta-2026-12',
   rappresentanza: 'beta-2026-12',
   ai_estrazione: 'beta-2026-12',
@@ -133,18 +133,7 @@ export const VERSIONI_DOCUMENTI = {
  * Esempio: termini: { versione: 'v2-2027-02', annunciata: '2027-01-10', dal: '2027-01-25', cosa: ['Prezzi e rinnovo.'] }
  */
 export type VersioneFutura = { versione: string; annunciata: string; dal: string; cosa: string[] };
-export const PROSSIME_VERSIONI: Partial<Record<'termini' | 'privacy', VersioneFutura>> = {
-  termini: { versione: 'beta-2027-01c', annunciata: '2026-12-22', dal: '2027-01-08', cosa: [
-    'Se ti serve una mano, puoi aprire all’assistenza una parte della scheda, per il tempo che decidi tu.',
-    'Per la scheda di un minore i genitori devono essere d’accordo.',
-    'È scritto come segnalare un contenuto che non va.',
-    'Chi gestisce una scheda si chiama «delegato», non più «responsabile».',
-  ] },
-  privacy: { versione: 'beta-2027-01c', annunciata: '2026-12-22', dal: '2027-01-08', cosa: [
-    'Ogni scheda ha la sua lista di chi la vede. Essere in famiglia non basta più.',
-    'È spiegato come rientri se cambi o perdi il telefono.',
-  ] },
-};
+export const PROSSIME_VERSIONI: Partial<Record<'termini' | 'privacy', VersioneFutura>> = {};
 export const GIORNI_PREAVVISO = 15;
 
 /** La versione che vale in un giorno (AAAA-MM-GG, fuso di Roma): quella futura appena arriva il suo giorno. */

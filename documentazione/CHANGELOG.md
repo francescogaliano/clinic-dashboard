@@ -1,6 +1,7 @@
 # Cambiamenti
 
 ## (prossima versione)
+- **Informativa e termini `beta-2027-01c` in vigore dal 23/12/2026** invece che dall'8/1/2027: QD-L01, L02, L05, T05, R01, O03. Assistenza su richiesta accesa in produzione.
 - **Informativa per la persona `assistito-beta-2027-01b`**: QD-L03, T05, O03. Divisa in quattro parti, senza punti e virgola.
 - **Informativa e termini `beta-2027-01c` (22/12/2026, valgono dall'8/1/2027)**: QD-L01 (solo punteggiatura), L10 (idem), PDF delle versioni di prima in `01-legale/versioni/`. QD-L02, L07, T05, R01, O03. Ingresso da un dispositivo nuovo e codice di riserva: quali dati, per quanto tempo.
 - **Codice di riserva (22/12/2026, 0063)**: QD-T01, T02, L05 (T1), L07, R01, O03, O04 §4.1 e §5.1. QD-L10 (sezione 3): il «non ora» del codice di riserva.

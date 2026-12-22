@@ -12,7 +12,7 @@
  * dai permessi della persona (accessoPersona): l'unica porta è l'assistenza aperta, controllata qui a ogni richiesta.
  */
 import { Hono } from 'hono';
-import { PROSSIME_VERSIONI, VERSIONI_CON_ASSISTENZA, ChiudiAssistenza, CorrezioneAssistenza, DURATE_ASSISTENZA, NuovaAssistenza, eventiDelPercorso, type Assistenza, type ModificaAssistenza } from '@quadro/shared';
+import { VERSIONI_CON_ASSISTENZA, ChiudiAssistenza, CorrezioneAssistenza, DURATE_ASSISTENZA, NuovaAssistenza, eventiDelPercorso, type Assistenza, type ModificaAssistenza } from '@quadro/shared';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { NON_TROVATO, accessoPersona, leggiJson, limiteJson, oggiRoma, primoErrore } from './comuni';
@@ -46,9 +46,9 @@ const leggiModifiche = async (db: D1Database, personaId: string): Promise<Modifi
 
 /* ================================================================== chi segue la scheda */
 export const assistenza = new Hono<Contesto>();
-/* 20/12/2026: in produzione si accende quando valgono informativa e termini che la descrivono (beta-2027-01b, dall'8 gennaio 2027);
+/* In produzione è accesa da quando valgono informativa e termini che la descrivono (beta-2027-01c, dal 23/12/2026);
    prima risponde 404, come se non ci fosse. ASSISTENZA_ATTIVA = '1' la accende prima, '0' la tiene spenta anche dopo. */
-export const ASSISTENZA_DAL = PROSSIME_VERSIONI.privacy!.dal;
+export const ASSISTENZA_DAL = '2026-12-23';
 const spenta = (c: { env: Contesto['Bindings'] }) => c.env.AMBIENTE === 'prod'
   && (c.env.ASSISTENZA_ATTIVA === '0' || (c.env.ASSISTENZA_ATTIVA !== '1' && oggiRoma() < ASSISTENZA_DAL));
 assistenza.use('*', async (c, next) => (spenta(c) && /\/(persone\/[^/]+\/assistenza|assistenze|assistenza-modifiche)(\/|$)/.test(c.req.path) ? c.json(NON_TROVATO, 404) : next()));

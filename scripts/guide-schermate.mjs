@@ -26,7 +26,7 @@ const codice = /\b(\d{6})\b/.exec(posta.filter((m) => m.a === email).pop().testo
 await r.post(`${BASE}/api/auth/verifica`, { data: { email, codice } });
 await r.patch(`${BASE}/api/auth/io`, { data: { nome: 'Laura' } });
 await r.post(`${BASE}/api/auth/maggiorenne`, { data: {} });
-const V = { termini: 'beta-2026-12', privacy: 'beta-2026-12b' };
+const V = { termini: 'beta-2027-01c', privacy: 'beta-2027-01c' };
 for (const tipo of ['termini', 'privacy']) await r.post(`${BASE}/api/consensi`, { data: { tipo, versione_documento: V?.[tipo] ?? 'beta-2026-12' } });
 const fam = await r.post(`${BASE}/api/famiglia-di-prova`, { data: {} });
 console.log('famiglia', fam.status());
