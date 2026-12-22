@@ -3641,3 +3641,7 @@ button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align
 .amm-quieto{align-self:flex-start; min-height:44px; padding:0 4px; border:0; background:none; font:inherit; font-size:15px; color:var(--ink-3); text-decoration:underline; text-underline-offset:3px; cursor:pointer}
 @media print{.amm-quieto{display:none !important}}
 .pf-porta .pf-tondo{align-self:flex-start; margin-top:2px}
+
+/* informativa della persona: quattro parti */
+.cs-leggi section{margin-top:26px; padding-top:18px; border-top:1px solid var(--line)}
+.cs-leggi h3{margin:0 0 12px; font-family:Bitter, Georgia, serif; font-weight:600; font-size:1.3em; line-height:1.25}

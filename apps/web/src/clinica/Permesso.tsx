@@ -90,7 +90,7 @@ async function creaPdf(o: { titolo: string; persona: string; dichiarazione: stri
   const i = INFORMATIVA_ASSISTITO;
   scrivi(o.titolo, { b: true, s: 15, spazio: 10 });
   scrivi(`${i.titolo} ${i.apertura}`, { b: false });
-  for (const [a, b] of i.paragrafi) scrivi(`${a} ${b}`);
+  for (const x of i.sezioni) { scrivi(x.titolo, { b: true, s: 12, spazio: 3 }); for (const [a, b] of x.punti) scrivi(`${a} ${b}`); }
   scrivi(i.chiusura, { spazio: 14 });
   scrivi(`Persona: ${o.persona}`, { b: true });
   scrivi(o.dichiarazione, { spazio: 10 });
@@ -226,7 +226,7 @@ export function Permesso({ persona, io, chiudi, fatto }: { persona: PersonaSegui
     const i = INFORMATIVA_ASSISTITO;
     return scheda(chi === 'se_stesso' ? 'La tua scheda: cosa succede' : `${nome}, ${io.nome || 'un tuo familiare'} vuole tenere in ordine le informazioni sulla tua salute`, chi === 'se_stesso' ? null : 'Prima ti chiediamo il permesso. Leggi con calma.', <div className="cs-leggi">
       <p>{i.titolo} {i.apertura}</p>
-      {i.paragrafi.map(([a, b]) => <p key={a}><b>{a}</b> {b}</p>)}
+      {i.sezioni.map((x) => <section key={x.titolo}><h3>{x.titolo}</h3>{x.punti.map(([a, b]) => <p key={a}><b>{a}</b> {b}</p>)}</section>)}
       <p className="cs-nota">{i.chiusura}</p>
     </div>, <><button type="button" className="pm-indietro" onClick={() => setPasso(chi === 'se_stesso' ? 'leggi' : 'come')}>Indietro</button>
       <button type="button" className="cs-cta" onClick={() => setPasso('chivede')}>Ho letto: avanti</button></>);
