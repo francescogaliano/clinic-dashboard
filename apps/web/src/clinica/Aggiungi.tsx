@@ -3,7 +3,7 @@
  * scheda), poi quale. Le voci e i percorsi sono gli stessi delle Linee (cose.ts). Da un giorno del calendario, la data va già scritta.
  */
 import { useEffect, useState } from 'react';
-import { DatiAi, ScenaAi } from './InfoAi';
+import { AI_NON_ATTIVA, AvvisoAi, DatiAi, ScenaAi } from './InfoAi';
 import { oggiIso } from './comuni';
 import { percorsoPer, vociCose } from './cose';
 import { GRUPPO_PRIMA, ordinaPerSegue } from './fenotipi';
@@ -46,18 +46,19 @@ export function Aggiungi({ richiesta, chiudi, cambia, passaA, d }: Props) {
     { k: 'scheda', t: 'Qualcosa per la sua scheda', s: 'un documento, un valore, un medico, una diagnosi…', ico: '🗂️' }];
   return (
     <div className="pv">
-      <Testata ico={tempo === 'ai' ? '✨' : tempo === 'fatto' ? '✅' : tempo === 'dafare' ? '📅' : tempo === 'scheda' ? '🗂️' : '＋'} tit={tempo === 'ai' ? 'Leggere un documento con l’AI' : tempo === 'fatto' ? 'Cosa è successo?' : tempo === 'dafare' ? 'Cosa c’è da fare?' : tempo === 'scheda' ? 'Cosa aggiungi alla scheda?' : 'Cosa vuoi aggiungere?'}
-        sub={tempo === 'ai' ? 'arriva con Quadro Pro' : quando || undefined} indietro={Boolean(tempo)} chiudi={chiudi} cima={tempo} aiuto={() => setGuide(true)} />
+      <Testata ico={tempo === 'ai' ? '✨' : tempo === 'fatto' ? '✅' : tempo === 'dafare' ? '📅' : tempo === 'scheda' ? '🗂️' : '＋'} tit={tempo === 'ai' ? 'Con l’AI' : tempo === 'fatto' ? 'Cosa è successo?' : tempo === 'dafare' ? 'Cosa c’è da fare?' : tempo === 'scheda' ? 'Cosa aggiungi alla scheda?' : 'Cosa vuoi aggiungere?'}
+        sub={tempo === 'ai' ? 'leggere un documento' : quando || undefined} indietro={Boolean(tempo)} chiudi={chiudi} cima={tempo} aiuto={() => setGuide(true)} />
       {guide && <GuideInFoglio chiudi={() => setGuide(false)} primo={tempo === 'ai' ? 'ai' : tempo === 'dafare' ? 'esame' : tempo === 'fatto' ? 'visita' : undefined} />}
       <div className="mbody pv-corpo">
         {tempo === 'ai' ? <div className="ai-pro">
+            <AvvisoAi />
             <ScenaAi />
-            <ul className="ai-tre"><li><span aria-hidden="true">📸</span>Fai una foto o scegli il PDF del referto.</li><li><span aria-hidden="true">✨</span>L’AI lo legge e prepara il percorso: visita, esami, medicine, cose da fare.</li><li><span aria-hidden="true">✅</span>Tu controlli passo per passo e salvi. Niente entra senza di te.</li></ul>
+            <ul className="ai-tre"><li><span aria-hidden="true">📸</span>Farai una foto o sceglierai il PDF del referto.</li><li><span aria-hidden="true">✨</span>L’AI lo leggerà e preparerà il percorso: visita, esami, medicine, cose da fare.</li><li><span aria-hidden="true">✅</span>Tu controllerai passo per passo e salverai. Niente entrerà senza di te.</li></ul>
             <DatiAi />
             <button type="button" className="pv-avanti" onClick={() => setTempo('')}>Ho capito</button>
             <div className="pv-sotto"><button type="button" onClick={() => setTempo('fatto')}>intanto scrivilo a mano: «È già successo»</button></div></div>
         : !tempo ? <><Lista nome="Il modo più veloce" val="" scegli={conAi} gruppi={{ 'Il modo più veloce': { col: 'var(--imaging)', ico: '✨' } }}
-            opz={[{ k: 'ai', t: 'Da un documento, con l’AI', s: amm ? 'foto o PDF: leggo e preparo il percorso già compilato' : 'arriva con Quadro Pro · scopri cosa fa', ico: '✨', gruppo: 'Il modo più veloce' }]} />
+            opz={[{ k: 'ai', t: 'Da un documento, con l’AI', s: amm ? 'foto o PDF: leggo e preparo il percorso già compilato' : AI_NON_ATTIVA, ico: '✨', gruppo: 'Il modo più veloce' }]} />
           <Lista nome="Cosa vuoi aggiungere" val="" gruppi={{ 'Oppure, a mano': { col: 'var(--ink-3)', ico: '✎' } }} scegli={(k) => (k === 'farmaci' ? apri('farmaci', true) : setTempo(k as Tempo))} opz={primo.map((o) => ({ ...o, gruppo: 'Oppure, a mano' }))} /></>
           : tempo === 'scheda' ? <Lista nome="La sua scheda" val="" scegli={(k) => apri(k, false)} opz={SCHEDA} />
           : <Lista nome="Che cosa" val="" scegli={(k) => apri(percorsoPer(tempo, k), tempo === 'fatto' ? !giorno || giorno <= oggi : !giorno || giorno >= oggi)} opz={ordinaPerSegue(vociCose(tempo), d.segue)} gruppi={{ [GRUPPO_PRIMA]: { col: 'var(--visita)', ico: '🧭' } }} />}

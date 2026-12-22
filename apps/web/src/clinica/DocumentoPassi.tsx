@@ -2,14 +2,14 @@
  * Un documento, guidato (16/12/2026): prima il file, poi che cos'è, a che cosa appartiene, i suoi dati. Il tipo e il titolo
  * si propongono (dal nome del file e da dove lo si attacca) e si cambiano con un tocco; mai imposti.
  */
-import { inviaFile } from '../invio';
+import { FILE_OK, inviaFile } from '../invio';
 import { useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
 import { suggerisciTipoDoc, TIPI_DOCUMENTO, type TipoDocumento } from '@quadro/shared';
 import { chiama } from '../api';
 import { APassi, nomeMedicoDi, ScegliMedico, ScegliPosto, useUna, type PassoA } from './APassi';
 import { chiedi } from './Conferma';
-import { corto, cortoEv, delEv, TIPI_EVENTO } from './comuni';
+import { corto, giornoDi, cortoEv, delEv, TIPI_EVENTO } from './comuni';
 import { azioni } from './dati';
 import { ICONA_DOC } from './Documenti';
 import { nomeNuovo, Testo } from './Guidato';
@@ -17,7 +17,6 @@ import type { Props } from './Modulo';
 import { Cerca, Lista, Riga, Sezione, type Opz } from './PezziVisita';
 
 const Id = z.object({ id: z.string() }).passthrough();
-const FILE_OK = 'application/pdf,image/jpeg,image/png,image/webp,image/heic,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const GRUPPI: [string, [TipoDocumento, string?][]][] = [
   ['Esiti', [['referto', 'di un esame o di una visita'], ['lettera_dimissione', 'dopo un ricovero o il pronto soccorso']]],
   ['Dal medico', [['impegnativa', 'per prenotare un esame o una visita'], ['ricetta', 'per le medicine'], ['piano_terapeutico', 'per le medicine che lo chiedono'], ['certificato']]],
@@ -43,8 +42,9 @@ export function PassiDocumento({ richiesta, d, personaId, chiudi, salvato, uscit
   const prendi = (f: File) => { setFile(f); if (!v.tipo_doc) { const s = suggerisciTipoDoc(f.name, contesto(v.collegato)); if (s) { metti({ tipo_doc: s.tipo }); setPerche(s.perche); } } };
   const titolo = v.etichetta.trim() || nomeAuto(v.tipo_doc, v.collegato);
   const ev = evDi(v.collegato);
-  /* la data proposta è quella del passo: un referto ha quasi sempre quel giorno */
-  const data = v.data_doc || (!x && ev && ev.data_precisa !== 'mese' ? ev.data : '');
+  /* la data proposta è quella del passo: un referto ha quasi sempre quel giorno. Tolta o cambiata a mano, non torna da sola */
+  const [dataMia, setDataMia] = useState(false);
+  const data = v.data_doc || (!x && !dataMia && ev && ev.data_precisa !== 'mese' ? ev.data : '');
 
   const impPadre = v.collegato.startsWith('s:') ? d.agenda.find((y) => y.id === v.collegato.slice(2)) : null;
   const fratelli = !x && v.tipo_doc === 'impegnativa' && impPadre?.origine_id ? d.agenda.filter((y) => y.id !== impPadre.id && y.origine_id === impPadre.origine_id && !y.fatto && y.passaggi.some((q) => q.chiave === 'impegnativa' && q.stato === 'da_fare')) : [];
@@ -71,7 +71,7 @@ export function PassiDocumento({ richiesta, d, personaId, chiudi, salvato, uscit
       {fratelli.length > 0 && <Lista multi nome="Vale anche per" eti="Questa impegnativa vale anche per" val={anche} scegli={(k) => setAnche(anche.includes(k) ? anche.filter((y) => y !== k) : [...anche, k])} opz={fratelli.map((f) => ({ k: f.id, t: f.tit, s: 'chiesto nella stessa visita', ico: TIPI_EVENTO[f.tipo]?.icona ?? '📌' }))} />}</> },
     { k: 'dati', nome: 'I suoi dati', tit: 'Cosa c’è scritto?', ico: '🗓️', val: [titolo, data && `del ${corto(data)}`, v.valido_fino && `vale fino al ${corto(v.valido_fino)}`].filter(Boolean).join(' · '), manca: !titolo && 'Dagli un nome: è quello che leggerai nell’archivio.', corpo: <>
       <Testo eti="Come lo chiami" val={v.etichetta || titolo} metti={(t) => metti({ etichetta: t })} ph="per esempio: referto ecografia addome" />
-      <Testo eti="La data scritta sul documento" tipo="date" val={data} metti={(t) => metti({ data_doc: t })} />{!v.data_doc && data && <p className="pv-nota">Ho messo il giorno {ev ? `di «${ev.tit}»` : 'del passo'}: cambialo se sul foglio c’è un’altra data.</p>}
+      <Testo eti="La data scritta sul documento" tipo="date" val={data} metti={(t) => { setDataMia(true); metti({ data_doc: t }); }} />{!v.data_doc && data && <p className="pv-nota">Ho messo il giorno {ev ? `di «${ev.tit}»` : 'del passo'}: cambialo se sul foglio c’è un’altra data.</p>}
       {ev && !x && <p className="pv-nota">È solo la data del foglio: «{ev.tit}» resta al {corto(ev.data)}.</p>}
       {(SCADE.has(v.tipo_doc) || v.valido_fino) && <Testo eti="Vale fino al · se c’è scritto" tipo="date" val={v.valido_fino} metti={(t) => metti({ valido_fino: t })} />}</> },
     { k: 'chi', nome: 'Chi l’ha fatto', tit: 'Chi l’ha fatto?', ico: '🏥', val: [v.emesso_da, nomeMedicoDi(d, v.medico_id)].filter(Boolean).join(' · '), corpo: <>
@@ -98,7 +98,7 @@ export function PassiDocumento({ richiesta, d, personaId, chiudi, salvato, uscit
     }
     await salvato();
   }
-  return <APassi ico={v.tipo_doc ? ICONA_DOC[v.tipo_doc] : '📄'} tit={x ? x.etichetta || 'Documento' : 'Un documento'} sub={x ? `${x.nome_file}${x.caricato ? `, caricato il ${corto(x.caricato)}` : ''}` : titDi(colP ?? '') ? `per «${titDi(colP!)}»${ev && colP?.startsWith('e:') ? ` ${delEv(ev)}` : ''}` : undefined} passi={passi} cambia={Boolean(x)} da={x ? richiesta.cosa.split(':')[1] : undefined}
+  return <APassi ico={v.tipo_doc ? ICONA_DOC[v.tipo_doc] : '📄'} tit={x ? x.etichetta || 'Documento' : 'Un documento'} sub={x ? `${x.nome_file}${x.caricato ? `, caricato il ${corto(giornoDi(x.caricato))}` : ''}` : titDi(colP ?? '') ? `per «${titDi(colP!)}»${ev && colP?.startsWith('e:') ? ` ${delEv(ev)}` : ''}` : undefined} passi={passi} cambia={Boolean(x)} da={x ? richiesta.cosa.split(':')[1] : undefined}
     frase={titolo ? [titolo, data && `del ${corto(data)}`].filter(Boolean).join(' ') : ''} sporco={file !== null || JSON.stringify(v) !== JSON.stringify(prima)} salva={salva} chiudi={chiudi} uscita={uscita} etiSalva={x ? 'Salva' : 'Carica'}
-    fondo={x && <Sezione eti="Se è sbagliato"><Riga ico="🗑️" t="Elimina il documento" s="per 30 giorni si può rimettere" apri={() => void chiedi('Eliminare questo documento?', 'Lo trovi per 30 giorni in «Tolti di recente», poi il file si cancella davvero.', { si: 'Elimina', rosso: true }).then(async (ok) => { if (ok) { await chiama(z.unknown(), `/api/allegati/${x.id}`, { method: 'DELETE' }); await salvato(); } })} /></Sezione>} />;
+    fondo={x && <Sezione eti="Se è sbagliato"><Riga ico="🗑️" t="Elimina il documento" s="per 30 giorni si può rimettere" apri={() => void chiedi('Eliminare questo documento?', x.versione > 1 ? `Con tutte le sue ${x.versione} versioni. Lo trovi per 30 giorni in «Tolti di recente», poi i file si cancellano davvero.` : 'Lo trovi per 30 giorni in «Tolti di recente», poi il file si cancella davvero.', { si: 'Elimina', rosso: true }).then(async (ok) => { if (ok) { await chiama(z.unknown(), `/api/allegati/${x.id}?tutte=1`, { method: 'DELETE' }); await salvato(); } })} /></Sezione>} />;
 }

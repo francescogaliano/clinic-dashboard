@@ -4,7 +4,7 @@
  * _sezioneDocValidi). Ogni documento rimanda alla visita o all'impegno a cui
  * appartiene. Si aprono e si scaricano solo da /api/allegati/<id>.
  */
-import { inviaFile } from '../invio';
+import { FILE_OK, inviaFile } from '../invio';
 import { RecuperaDrive } from './Importa';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
@@ -15,6 +15,7 @@ import { TIPI_DOCUMENTO, type Documento, type TipoDocumento, sembraNomeFile, for
 import { TIPI_EVENTO, corto, gg, giornoDi, delEv } from './comuni';
 import type { Comuni } from './Quadro';
 import { FoglioBasso, Tendina, useTelefono } from './Telefono';
+import { Lista } from './PezziVisita';
 
 export const ICONA_DOC: Record<TipoDocumento, string> = {
   referto: '📄', lettera_dimissione: '🏥', impegnativa: '📝', ricetta: '💊', certificato: '📑', esenzione: '🪪',
@@ -42,8 +43,8 @@ export function scadenza(d: Documento): { testo: string; colore: string } | null
 
 
 /** Il titolo da mostrare: quello scritto dall'utente; mai il nome del file. Senza titolo valido: categoria (e a cosa appartiene). */
-export function titoloDoc(a: { etichetta: string; tipo_doc: string }, contesto?: string): string {
-  if (a.etichetta.trim() && !sembraNomeFile(a.etichetta)) return a.etichetta;
+export function titoloDoc(a: { etichetta: string; tipo_doc: string; nome_file: string }, contesto?: string): string {
+  if (a.etichetta.trim() && !sembraNomeFile(a.etichetta, a.nome_file)) return a.etichetta;
   return TIPI_DOCUMENTO[a.tipo_doc as TipoDocumento] + (contesto ? ` · ${contesto}` : '');
 }
 /** Etichetta del formato accanto al titolo (PDF, JPG, DOCX…). */
@@ -68,7 +69,7 @@ export function DocInScheda({ a, c, apriModifica }: { a: { id: string; etichetta
   const doc = c.d.documenti.find((x) => x.id === a.id);
   const tipo = a.tipo_doc as TipoDocumento;
   const dentro = <><i aria-hidden="true">{ICONA_DOC[tipo] ?? '📎'}</i>
-    <span><b>{titoloDoc(a)} <Formato a={a} /></b><span className="im-s">{[a.etichetta.trim() && !sembraNomeFile(a.etichetta) ? TIPI_DOCUMENTO[tipo] : '', doc && corto(quandoDoc(doc)), !a.disponibile && 'file non ancora caricato'].filter(Boolean).join(' · ')}</span></span></>;
+    <span><b>{titoloDoc(a)} <Formato a={a} /></b><span className="im-s">{[a.etichetta.trim() && !sembraNomeFile(a.etichetta, a.nome_file) ? TIPI_DOCUMENTO[tipo] : '', doc && corto(quandoDoc(doc)), !a.disponibile && 'file non ancora caricato'].filter(Boolean).join(' · ')}</span></span></>;
   return (
     <div className="im-r-due doc-sc">
       {a.disponibile ? <a className="im-r" href={`/api/allegati/${a.id}?vedi=1`} target="_blank" rel="noopener">{dentro}<span /></a> : <div className="im-r">{dentro}<span /></div>}
@@ -80,12 +81,13 @@ export function DocInScheda({ a, c, apriModifica }: { a: { id: string; etichetta
 
 export function RigaDocumento({ doc, c }: { doc: Documento; c: Comuni }) {
   const { d, modifica, vai, puoScrivere } = c;
+  const [foglio, setFoglio] = useState(false);
   const ev = doc.evento_id ? d.eventi.find((e) => e.id === doc.evento_id) : null;
   const imp = doc.scadenza_id ? d.agenda.find((s) => s.id === doc.scadenza_id) : null;
   const medico = doc.medico_id ? d.medici.find((m) => m.id === doc.medico_id)?.nome : '';
   const sc = scadenza(doc);
   const titolo = titoloDoc(doc, ev?.tit ?? imp?.tit);
-  const daRinominare = !doc.etichetta.trim() || sembraNomeFile(doc.etichetta);
+  const daRinominare = !doc.etichetta.trim() || sembraNomeFile(doc.etichetta, doc.nome_file);
   return (
     <div className="r riga-doc" style={{ padding: '10px 14px', alignItems: 'flex-start', borderLeft: `4px solid ${coloreDoc(doc.tipo_doc)}` }}>
       <span style={{ fontSize: 19, lineHeight: 1.2, flexShrink: 0 }} title={TIPI_DOCUMENTO[doc.tipo_doc]}>{ICONA_DOC[doc.tipo_doc]}</span>
@@ -106,6 +108,8 @@ export function RigaDocumento({ doc, c }: { doc: Documento; c: Comuni }) {
           <a className="mini" href={`/api/allegati/${doc.id}`}>scarica</a>
         </> : <span className="z">solo il nome (file non caricato)</span>}
         {puoScrivere && <button className="icon" onClick={() => modifica('documento', doc.id)} title="modifica">✏</button>}
+        <button className="icon" onClick={() => setFoglio(true)} title="altro: versioni, sostituisci il file, elimina" aria-label={`Altro su «${titolo}»`}>⋯</button>
+        {foglio && <FoglioDoc doc={doc} c={c} chiudi={() => setFoglio(false)} />}
       </span>
     </div>
   );
@@ -119,7 +123,7 @@ function RigaDocTelefono({ doc, c, apri }: { doc: Documento; c: Comuni; apri: ()
   const ev = doc.evento_id ? d.eventi.find((e) => e.id === doc.evento_id) : null;
   const imp = doc.scadenza_id ? d.agenda.find((s) => s.id === doc.scadenza_id) : null;
   const sc = scadenza(doc);
-  const senza = !doc.etichetta.trim() || sembraNomeFile(doc.etichetta);
+  const senza = !doc.etichetta.trim() || sembraNomeFile(doc.etichetta, doc.nome_file);
   const fmt = formatoFile(doc.nome_file, doc.mime);
   return (
     <button type="button" className="tf-riga" style={{ ['--c' as string]: coloreDoc(doc.tipo_doc) }} onClick={apri}>
@@ -156,8 +160,8 @@ export function FoglioDoc({ doc, c, chiudi, inScheda }: { doc: Documento; c: Com
         <span aria-hidden="true">↪</span>{ev ? `${TIPI_EVENTO[ev.tipo]?.eti ?? 'Evento'} «${ev.tit}» ${delEv(ev)}` : `Impegno «${imp!.tit}»`}</button>}
       {puoScrivere && <button type="button" className="tf-az dv-nuova" onClick={() => { chiudi(); modifica('documento', doc.id); }}><span aria-hidden="true">✎</span><span className="dv-t"><b>Cambia nome, tipo o data</b><small>anche a cosa appartiene, chi l’ha fatto e le note</small></span></button>}
       <Versioni doc={doc} c={c} chiudi={chiudi} />
-      {puoScrivere && <button type="button" className="tf-az rosso" onClick={() => void chiedi('Eliminare questo documento?', 'Lo trovi per 30 giorni in «Tolti di recente», poi il file si cancella davvero.', { si: 'Elimina', rosso: true })
-        .then((ok) => { if (ok) { chiudi(); void c.esegui(chiama(z.unknown(), `/api/allegati/${doc.id}`, { method: 'DELETE' })); } })}><span aria-hidden="true">🗑️</span>Elimina il documento</button>}
+      {puoScrivere && <button type="button" className="tf-az rosso" onClick={() => void chiedi('Eliminare questo documento?', doc.versione > 1 ? `Con tutte le sue ${doc.versione} versioni. Lo trovi per 30 giorni in «Tolti di recente», poi i file si cancellano davvero.` : 'Lo trovi per 30 giorni in «Tolti di recente», poi il file si cancella davvero.', { si: 'Elimina', rosso: true })
+        .then((ok) => { if (ok) { chiudi(); void c.esegui(chiama(z.unknown(), `/api/allegati/${doc.id}?tutte=1`, { method: 'DELETE' })); } })}><span aria-hidden="true">🗑️</span>Elimina il documento</button>}
     </FoglioBasso>
   );
 }
@@ -165,8 +169,9 @@ export function FoglioDoc({ doc, c, chiudi, inScheda }: { doc: Documento; c: Com
 /* ------------------------------------------------------------ versioni (0041, mockup Ver0-Ver4)
    Quando arriva il rinnovo, la versione nuova prende il posto di questa: nell'elenco, nel collegamento e nella
    scadenza. Le precedenti restano qui sotto, ognuna con il suo file e la sua «valida fino al». */
-async function caricaVersione(id: string, file: File, validoFino: string | null) {
-  await inviaFile(`/api/allegati/${id}/versione`, { nome: file.name, valido_fino: validoFino ?? '' }, file);
+/** `stesso`: il documento è quello, era sbagliato solo il file: data, scadenza e note restano. */
+async function caricaVersione(doc: Documento, file: File, validoFino: string | null, stesso: boolean) {
+  await inviaFile(`/api/allegati/${doc.id}/versione`, { nome: file.name, valido_fino: (stesso ? doc.valido_fino : validoFino) ?? '', ...(stesso ? { data_doc: doc.data_doc ?? '', note: doc.note } : {}) }, file);
 }
 
 function Versioni({ doc, c, chiudi }: { doc: Documento; c: Comuni; chiudi: () => void }) {
@@ -174,6 +179,7 @@ function Versioni({ doc, c, chiudi }: { doc: Documento; c: Comuni; chiudi: () =>
   const [file, setFile] = useState<File | null>(null);
   const [fino, setFino] = useState('');
   const [senza, setSenza] = useState(false);
+  const [perche, setPerche] = useState<'' | 'rinnovo' | 'sbagliato'>('');
   const [errore, setErrore] = useState('');
   const [togli, setTogli] = useState(false);
   const [lavoro, setLavoro] = useState(false);
@@ -186,7 +192,7 @@ function Versioni({ doc, c, chiudi }: { doc: Documento; c: Comuni; chiudi: () =>
   const salva = async () => {
     if (!file) return;
     setLavoro(true); setErrore('');
-    try { await c.esegui(caricaVersione(doc.id, file, senza || !fino ? null : fino)); chiudi(); }
+    try { await c.esegui(caricaVersione(doc, file, senza || !fino ? null : fino, perche === 'sbagliato')); chiudi(); }
     catch (x) { setErrore(x instanceof Error ? x.message : 'Caricamento non riuscito'); setLavoro(false); }
   };
   const toglila = async () => {
@@ -198,19 +204,23 @@ function Versioni({ doc, c, chiudi }: { doc: Documento; c: Comuni; chiudi: () =>
     {c.puoScrivere && doc.disponibile && !file && (
       <label className="tf-az dv-nuova"><span aria-hidden="true">⟳</span>
         <span className="dv-t"><b>Sostituisci il file</b><small>un rinnovo, o un file sbagliato: il nuovo prende il posto di questo</small></span>
-        <input type="file" accept="application/pdf,image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFile(f); setFino(''); setSenza(false); } }} />
+        <input type="file" accept={FILE_OK} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFile(f); setFino(''); setSenza(false); setPerche(''); } e.target.value = ''; }} />
       </label>
     )}
     {file && (
       <div className="dv-passo">
-        <p className="dv-dom">Fino a quando vale la nuova?</p>
-        <p className="dv-sotto">È la data scritta sul documento. Se non c’è, lascia vuoto. File: {file.name}</p>
+        <p className="dv-dom">Perché lo cambi?</p>
+        <p className="dv-sotto">Il file nuovo: {file.name}</p>
+        <Lista nome="Perché lo cambi" chiude val={perche} scegli={(k) => setPerche(k as 'rinnovo')} opz={[
+          { k: 'rinnovo', t: 'È un rinnovo', s: 'un documento nuovo al posto di questo', ico: '⟳' }, { k: 'sbagliato', t: 'Avevo messo il file sbagliato', s: 'nome, data, scadenza e note restano', ico: '✎' }]} />
+        {perche === 'rinnovo' && <><p className="dv-dom">Fino a quando vale la nuova?</p>
+        <p className="dv-sotto">È la data scritta sul documento. Se non c’è, lascia vuoto.</p>
         {!senza && <input className="acc-campo" type="date" value={fino} onChange={(e) => setFino(e.target.value)} aria-label="Valida fino al" />}
-        <label className="dv-senza"><input type="checkbox" checked={senza} onChange={(e) => setSenza(e.target.checked)} /> Non ha una scadenza</label>
-        <p className="dv-cosa">La nuova prende il posto di questa{doc.valido_fino ? `, che resta sotto «Versioni», valida fino al ${corto(doc.valido_fino)}` : ', che resta sotto «Versioni»'}.{doc.valido_fino ? ' L’avviso di scadenza guarderà la nuova.' : ''}</p>
+        <label className="dv-senza"><input type="checkbox" checked={senza} onChange={(e) => setSenza(e.target.checked)} /> Non ha una scadenza</label></>}
+        {perche && <p className="dv-cosa">{perche === 'sbagliato' ? 'Il file nuovo prende il posto di questo, che resta sotto «Versioni».' : `La nuova prende il posto di questa, che resta sotto «Versioni»${doc.valido_fino ? `, valida fino al ${corto(doc.valido_fino)}. L’avviso di scadenza guarderà la nuova` : ''}.`}</p>}
         {errore && <p className="err">{errore}</p>}
         <div className="dv-azioni">
-          <button type="button" className="ges-bt p" disabled={lavoro} onClick={() => void salva()}>{lavoro ? 'Carico…' : 'Salva la versione nuova'}</button>
+          {perche && <button type="button" className="ges-bt p" disabled={lavoro} onClick={() => void salva()}>{lavoro ? 'Carico…' : perche === 'sbagliato' ? 'Metti il file giusto' : 'Salva la versione nuova'}</button>}
           <button type="button" className="ges-bt" disabled={lavoro} onClick={() => setFile(null)}>Annulla</button>
         </div>
       </div>

@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from 'react';
 import { GRUPPI_GUIDE, GUIDE, schermata, type Guida } from './guide';
+import { AI_NON_ATTIVA, AvvisoAi } from './InfoAi';
 import type { Props } from './Modulo';
 import { Testata } from './PezziVisita';
 import { FoglioBasso } from './Telefono';
@@ -49,6 +50,7 @@ export function GuidaVista({ g, prova }: { g: Guida; prova?: (() => void) | unde
   const [anim, setAnim] = useState(false);
   return (
     <div className="gu">
+      {g.nonAttiva && <AvvisoAi />}
       {g.nota && <p className="sg-nota">{g.nota}</p>}
       <button type="button" className="pv-r" aria-expanded={anim} onClick={() => setAnim(!anim)}>
         <span className="pv-ico" aria-hidden="true">{anim ? '📝' : '▶️'}</span>
@@ -74,7 +76,7 @@ export function ElencoGuide({ apri }: { apri: (id: string) => void }) {
           <div className="pv-l">{GUIDE.filter((g) => g.gruppo === gr).map((g) => (
             <button key={g.id} type="button" className="pv-r" onClick={() => apri(g.id)}>
               <span className="pv-ico" aria-hidden="true">{g.ico}</span>
-              <span className="pv-t"><b>{g.t}</b><small>{g.passi.length} passi, con le schermate</small></span>
+              <span className="pv-t"><b>{g.t}</b><small>{g.nonAttiva ? AI_NON_ATTIVA : `${g.passi.length} passi, con le schermate`}</small></span>
               <i aria-hidden="true">›</i>
             </button>))}</div>
         </div>))}

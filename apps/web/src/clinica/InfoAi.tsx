@@ -6,6 +6,12 @@
  */
 import { useState } from 'react';
 
+/** Lo stesso avviso ovunque si parli della lettura con AI (＋, guida), finché non è attiva per tutti. */
+export const AI_NON_ATTIVA = 'non è ancora attiva · arriva più avanti';
+export function AvvisoAi() {
+  return <div className="ai-presto" role="status"><span aria-hidden="true">⏳</span><p><b>Non è ancora attiva</b><small>Arriverà più avanti, con Quadro Pro. Intanto puoi scrivere tutto a mano e caricare i tuoi documenti.</small></p></div>;
+}
+
 /** Il foglio passato allo scanner, da cui escono i passi del percorso (si ferma con «riduci movimento»). */
 export function ScenaAi() {
   return (

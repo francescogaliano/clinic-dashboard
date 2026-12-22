@@ -3645,3 +3645,7 @@ button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align
 /* informativa della persona: quattro parti */
 .cs-leggi section{margin-top:26px; padding-top:18px; border-top:1px solid var(--line)}
 .cs-leggi h3{margin:0 0 12px; font-family:Bitter, Georgia, serif; font-weight:600; font-size:1.3em; line-height:1.25}
+
+/* AI non ancora attiva: lo stesso avviso ovunque */
+.ai-presto{display:flex; gap:12px; align-items:flex-start; padding:12px 14px; border-left:4px solid var(--terapia); background:color-mix(in srgb, var(--terapia) 9%, transparent)}
+.ai-presto p{margin:0} .ai-presto b{display:block} .ai-presto small{display:block; margin-top:3px; font-size:14.5px; line-height:1.45; color:var(--ink-2)}

@@ -729,15 +729,23 @@ eventi.delete('/allegati/:id', async (c) => {
   const r = await allegatoConAccesso(c, c.req.param('id'), 'scrivere');
   if ('risposta' in r) return r.risposta;
   const { a, acc } = r;
-  const ces = await nelCestino(c, { personaId: acc.personaId, tabella: 'allegati', id: a.id, titolo: a.etichetta || a.nome_file || 'documento' });
+  /* ?tutte=1: «Elimina il documento» si porta via anche le versioni di prima, e dal cestino tornano insieme. Senza, si toglie
+     solo questa versione e quella di prima torna in uso (23/12/2026: eliminando ricompariva il file vecchio). */
+  const vecchie: string[] = [];
+  if (c.req.query('tutte') === '1') for (let cerca = a.id; vecchie.length < 100;) {
+    const p = await c.env.DB.prepare('SELECT id FROM allegati WHERE sostituito_da = ? AND persona_id = ?').bind(cerca, acc.personaId).first<{ id: string }>();
+    if (!p) break;
+    vecchie.push(p.id); cerca = p.id;
+  }
+  const ces = await nelCestino(c, { personaId: acc.personaId, tabella: 'allegati', id: a.id, titolo: a.etichetta || a.nome_file || 'documento', insieme: vecchie.map((v) => ['allegati', v]) });
   await c.env.DB.batch([
     ces.istruzione,
     /* 0041: se era la versione nuova di un documento, quella di prima torna in uso dove stava questa (il resto lo fa ON DELETE SET NULL) */
     c.env.DB.prepare(`UPDATE allegati SET evento_id = (SELECT evento_id FROM allegati WHERE id = ?1), scadenza_id = (SELECT scadenza_id FROM allegati WHERE id = ?1)
                       WHERE sostituito_da = ?1`).bind(a.id),
     c.env.DB.prepare('UPDATE cartellina SET allegato_id = (SELECT id FROM allegati WHERE sostituito_da = ?1), preso = 0 WHERE allegato_id = ?1 AND EXISTS (SELECT 1 FROM allegati WHERE sostituito_da = ?1)').bind(a.id),
-    c.env.DB.prepare('DELETE FROM allegati WHERE id = ?').bind(a.id),
-    voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'eliminazione', risorsa: 'allegati/' + a.id, dettaglio: { cestino: ces.id } }),
+    ...[a.id, ...vecchie].map((v) => c.env.DB.prepare('DELETE FROM allegati WHERE id = ?').bind(v)),
+    voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'eliminazione', risorsa: 'allegati/' + a.id, dettaglio: { cestino: ces.id, ...(vecchie.length ? { versioni: vecchie.length + 1 } : {}) } }),
   ]);
   await forseAvvisa(c, acc.personaId, acc.spazioId);
   return c.json({ eliminato: true, cestino: ces.id });

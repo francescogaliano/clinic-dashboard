@@ -1397,8 +1397,12 @@ export function suggerisciTipoDoc(nomeFile: string, contesto?: string | null): {
   if (contesto === 'agenda') return { tipo: 'impegnativa', perche: 'e\' attaccato a un appuntamento' };
   return null;
 }
-/** Un titolo che in realta' e' il nome di un file («scan_0034.pdf»): non va mostrato come titolo. */
-export const sembraNomeFile = (s: string) => /\.(pdf|jpe?g|png|webp|heic|docx?|txt|tiff?)$/i.test(s.trim()) || /^(img|scan|dsc|whatsapp|documento?)[ _-]?\d/i.test(s.trim());
+/**
+ * Un titolo che in realta' e' il nome di un file («scan_0034.pdf»): non va mostrato come titolo. «IMG_2041» o «Documento 1» lo sono solo
+ * se il file si chiama davvero cosi': se il nome l'ha scritto la persona, si mostra (23/12/2026).
+ */
+export const sembraNomeFile = (s: string, nomeFile?: string) => /\.(pdf|jpe?g|png|webp|heic|docx?|txt|tiff?)$/i.test(s.trim())
+  || (/^(img|scan|dsc|whatsapp|documento?)[ _-]?\d/i.test(s.trim()) && (nomeFile === undefined || nomeFile.trim().toLowerCase().startsWith(s.trim().toLowerCase())));
 /** Il formato del file in breve, per l'etichetta accanto al titolo. */
 export function formatoFile(nomeFile: string, mime: string): string {
   const da: Record<string, string> = { 'application/pdf': 'PDF', 'image/jpeg': 'JPG', 'image/png': 'PNG', 'image/webp': 'WEBP', 'image/heic': 'HEIC', 'application/msword': 'DOC',

@@ -45,3 +45,6 @@ export async function inviaFile(percorso: string, descrizione: Record<string, un
   if (!r.ok) throw new Error(((await r.json().catch(() => null)) as { errore?: string } | null)?.errore ?? 'Il file non è partito: riprova.');
   return (await r.json()) as { id: string };
 }
+
+/** I file che si possono caricare, uguali ovunque: PDF, foto, Word. */
+export const FILE_OK = 'application/pdf,image/jpeg,image/png,image/webp,image/heic,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document';

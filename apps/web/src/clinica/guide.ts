@@ -5,7 +5,7 @@
  */
 
 export type Passo = { t: string; s: string; img?: string };
-export type Guida = { id: string; t: string; ico: string; gruppo: string; passi: Passo[]; prova?: Prova; nota?: string };
+export type Guida = { id: string; t: string; ico: string; gruppo: string; passi: Passo[]; prova?: Prova; nota?: string; /** una funzione che ancora non c'è per tutti: si vede, con lo stesso avviso del ＋ */ nonAttiva?: boolean };
 /** «Prova adesso»: apre il ＋ già al punto giusto (la stessa forma di Richiesta in Modulo.tsx) */
 export type Prova = { cosa: string; id: null; tempo?: 'fatto' | 'dafare' };
 
@@ -25,7 +25,7 @@ export const GUIDE: Guida[] = [
     { t: 'Cosa ha deciso', s: 'medicine, esami, controlli: ognuno poi ha il suo passo', img: 'visita-9' },
     { t: 'Ricontrolla e salva', s: 'niente si salva prima', img: 'visita-10' },
   ] },
-  { id: 'ai', t: 'Leggere un documento con l’AI', ico: '✨', gruppo: 'Per cominciare', nota: 'Arriva con Quadro Pro: oggi la prova solo l’amministratore.', passi: [
+  { id: 'ai', t: 'Leggere un documento con l’AI', ico: '✨', gruppo: 'Per cominciare', nonAttiva: true, passi: [
     { t: 'Tocca ＋, poi «Da un documento, con l’AI»', s: 'è la prima voce in alto', img: 'ai-1' },
     { t: 'Fai una foto o scegli il PDF', s: 'fino a 4 pagine' },
     { t: 'Controlla, passo per passo', s: 'il percorso arriva già compilato, con il documento accanto' },

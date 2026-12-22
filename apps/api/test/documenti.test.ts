@@ -126,6 +126,25 @@ describe('documenti', () => {
     expect(b.file.size).toBe(1);
   });
 
+  it('eliminando un documento con più versioni non ricompare quella di prima; dal cestino tornano tutte insieme', async () => {
+    const anna = await entraConConsensi(b, 'anna@esempio.it');
+    const { c, persona, visita } = await prepara(anna);
+    const v1 = await (await c.carica(`/api/eventi/${visita.id}/allegati?${qs({ nome: 'a.pdf', etichetta: 'Referto' })}`, PDF)).json() as { id: string };
+    const v2 = await (await c.carica(`/api/allegati/${v1.id}/versione?nome=b.pdf`, PDF)).json() as { id: string };
+    const v3 = await (await c.carica(`/api/allegati/${v2.id}/versione?nome=c.pdf`, PDF)).json() as { id: string };
+    const ora = async () => ((await (await c.get(`/api/persone/${persona.id}/documenti`)).json()) as Documento[]).map((d) => [d.id, d.versione, d.evento_id]);
+    /* solo l'ultima versione: torna quella di prima, al suo posto */
+    await c.del(`/api/allegati/${v3.id}`);
+    expect(await ora()).toEqual([[v2.id, 2, visita.id]]);
+    const { cestino } = await (await c.del(`/api/allegati/${v2.id}?tutte=1`)).json() as { cestino: string };
+    expect(await ora()).toEqual([]);
+    expect(b.sqlite.prepare('SELECT COUNT(*) AS n FROM allegati').get()).toEqual({ n: 0 });
+    expect((await c.post(`/api/cestino/${cestino}/rimetti`, {})).status).toBe(200);
+    expect(await ora()).toEqual([[v2.id, 2, visita.id]]);
+    expect(b.sqlite.prepare('SELECT sostituito_da FROM allegati WHERE id = ?').get(v1.id)).toEqual({ sostituito_da: v2.id });
+    expect((await c.get(`/api/allegati/${v1.id}`)).status).toBe(200);
+  });
+
   it('un lettore vede e scarica ma non carica ne\' modifica; un estraneo riceve 404', async () => {
     const anna = await entraConConsensi(b, 'anna@esempio.it');
     const { c, spazio, persona, doc } = await prepara(anna);
@@ -169,6 +188,9 @@ describe('titolo e categoria dei documenti', () => {
     expect(suggerisciTipoDoc('IMG_2041.jpg', 'agenda')?.tipo).toBe('impegnativa');
     expect(sembraNomeFile('referto-agosto.pdf')).toBe(true);
     expect(sembraNomeFile('IMG_2041')).toBe(true);
+    /* scritto da una persona, non dal file: è un titolo */
+    expect(sembraNomeFile('IMG_2041', 'IMG_2041.jpg')).toBe(true);
+    expect(sembraNomeFile('Documento 1 esenzione', 'IMG_2041.jpg')).toBe(false);
     expect(sembraNomeFile('Referto ecografia addome')).toBe(false);
     expect(formatoFile('x.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')).toBe('DOCX');
     expect(formatoFile('foto.heic', '')).toBe('HEIC');

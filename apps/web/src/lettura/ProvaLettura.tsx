@@ -127,7 +127,8 @@ export default function ProvaLettura({ persona, onChiudi }: { persona: PersonaSe
   const file = useRef<HTMLInputElement>(null);
   /* doc 26: per l'amministratore il referto va subito alla lettura con AI e da lì al percorso guidato */
   const [amm, setAmm] = useState(false);
-  useEffect(() => { void fetch('/api/ammessi/io').then((r) => (r.ok ? r.json() : null)).then((x: { amministratore?: boolean } | null) => setAmm(Boolean(x?.amministratore))).catch(() => undefined); }, []);
+  useEffect(() => { void fetch('/api/ammessi/io').then((r) => (r.ok ? r.json() : null)).then((x: { amministratore?: boolean } | null) => { if (x?.amministratore) setAmm(true); else onChiudi(); }).catch(() => onChiudi()); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  /* 23/12/2026: la pagina di prova è dell'amministratore; chi ci arriva dall'indirizzo torna al suo quadro */
   const ultimo = useRef<File | null>(null);
   const foto = useRef<HTMLInputElement>(null);
 

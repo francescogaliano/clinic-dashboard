@@ -132,11 +132,19 @@ const ICONE: Record<string, string> = {
 const ICONE_DOMANDA: Record<string, string> = { Medico: '👨‍⚕️', Dove: '🏥', 'Quale medicina': '💊', Medicina: '💊', Documento: '🪪', Diagnosi: '🏷️', 'Diagnosi vicine': '🏷️', 'Altre diagnosi': '🏷️', Disturbo: '⚡', 'Domande aperte': '❓', 'Nasce da': '↳', 'Era in programma': '📅' };
 export const icoDi = (nome: string, k: string) => ICONE[`${nome}|${k}`] ?? ICONE[k] ?? ICONE_DOMANDA[nome] ?? '•';
 const tog = (a: string[], k: string) => (a.includes(k) ? a.filter((x) => x !== k) : [...a, k]);
+/**
+ * Un campo da scrivere. Mentre ci si scrive mostra esattamente quello che si batte (23/12/2026): molte domande propongono un
+ * valore quando il campo è vuoto, o lo svuotano quando coincide con una voce dell'elenco, e così cancellando il testo tornava
+ * da solo e «12,5» si fermava a «1». Uscendo dal campo, o toccando una voce dell'elenco, torna a mostrare il valore vero.
+ */
 export function Testo({ eti, val, metti, lungo: l, tipo, ph }: { eti: string; val: string; metti: (x: string) => void; lungo?: boolean; tipo?: string; ph?: string }) {
+  const [batte, setBatte] = useState<string | null>(null);
+  const prima = useRef(val), mio = useRef(false);
+  useEffect(() => { if (prima.current !== val) { if (!mio.current) setBatte(null); prima.current = val; } mio.current = false; });
+  const comune = { value: batte ?? val, placeholder: ph, onBlur: () => setBatte(null), onChange: (e: { target: { value: string } }) => { mio.current = true; setBatte(e.target.value); metti(e.target.value); } };
   return (
     <label className="gd-campo"><span>{eti}</span>
-      {l ? <textarea rows={3} value={val} placeholder={ph} onChange={(e) => metti(e.target.value)} />
-        : <input type={tipo ?? 'text'} value={val} placeholder={ph} onChange={(e) => metti(e.target.value)} />}
+      {l ? <textarea rows={3} {...comune} /> : <input type={tipo ?? 'text'} {...comune} />}
     </label>
   );
 }
