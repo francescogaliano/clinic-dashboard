@@ -15,9 +15,9 @@ Titolare: Francesco Galiano · supporto@quadroclinico.it
 ## Indice
 | Codice | Documento | Versione | Stato |
 |---|---|---|---|
-| QD-L01 | [Termini d'uso](01-legale/QD-L01-termini-d-uso.md) | beta-2027-01 | Pubblicato su www.quadroclinico.it/termini; vale dal 2/1/2027 |
-| QD-L02 | [Informativa privacy per chi usa l'app](01-legale/QD-L02-informativa-privacy-utenti.md) | beta-2026-12b | Pubblicato su www.quadroclinico.it/privacy |
-| QD-L03 | [Informativa e moduli per la persona assistita (A consenso, B rappresentante legale, C revoca)](01-legale/QD-L03-informativa-e-moduli-persona-assistita.md) | assistito-beta-2026-12b | In uso nell'app (testo e versione nel codice, packages/shared/src/informativa.ts) |
+| QD-L01 | [Termini d'uso](01-legale/QD-L01-termini-d-uso.md) | beta-2027-01b | Pubblicato su www.quadroclinico.it/termini; vale dall'8/1/2027 |
+| QD-L02 | [Informativa privacy per chi usa l'app](01-legale/QD-L02-informativa-privacy-utenti.md) | beta-2027-01b | Pubblicato su www.quadroclinico.it/privacy; vale dall'8/1/2027 |
+| QD-L03 | [Informativa e moduli per la persona assistita (A consenso, B rappresentante legale, C revoca)](01-legale/QD-L03-informativa-e-moduli-persona-assistita.md) | assistito-beta-2027-01 | In uso nell'app (testo e versione nel codice, packages/shared/src/informativa.ts) |
 | QD-L04 | [Trascrizione con l'intelligenza artificiale: informativa e consenso](01-legale/QD-L04-trascrizione-ai-informativa-e-consenso.md) | beta-2026-12 | In uso: solo per l'amministratore, consenso ai_estrazione |
 | QD-L05 | [Registro delle attività di trattamento (art. 30 GDPR)](01-legale/QD-L05-registro-dei-trattamenti.md) | 0.1 | Bozza da rivedere con un legale |
 | QD-L06 | [Procedura per le richieste sui diritti (artt. 15-22 GDPR)](01-legale/QD-L06-procedura-diritti-degli-interessati.md) | 0.1 | Bozza da rivedere con un legale |
@@ -52,7 +52,7 @@ Titolare: Francesco Galiano · supporto@quadroclinico.it
 - `05-ai` scheda e controlli della trascrizione con AI
 - `06-operativo` gestione della documentazione, continuità, registro delle decisioni
 
-## Da fare prima della revisione legale (2/1/2027)
+## Da fare prima della revisione legale
 1. Scaricare i documenti dei fornitori in `allegati/fornitori` (elenco nel README della cartella).
 2. Far rivedere: QD-L01, L02, L03, L04, L05, R01, R03.
-3. Chiudere le lacune di sicurezza S1 e S5 (QD-T02 §9) e le azioni medie del registro dei rischi (R4, R7, R8, R12).
+3. Chiudere le azioni medie del registro dei rischi (R4, R7, R8, R14, R15).

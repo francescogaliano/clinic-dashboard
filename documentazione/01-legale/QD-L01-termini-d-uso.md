@@ -1,13 +1,13 @@
 ---
 title: "Termini d'uso"
-subtitle: "Quadro Clinico · QD-L01 · versione beta-2027-01"
-date: "2026-12-19"
+subtitle: "Quadro Clinico · QD-L01 · versione beta-2027-01b"
+date: "2026-12-22"
 author: "Francesco Galiano, titolare"
 ---
 
 | Codice | Versione | Data | Stato |
 |---|---|---|---|
-| QD-L01 | beta-2027-01 | 2026-12-19 | Pubblicato su www.quadroclinico.it/termini; vale dal 2/1/2027 |
+| QD-L01 | beta-2027-01b | 2026-12-22 | Pubblicato su www.quadroclinico.it/termini; vale dall'8/1/2027 |
 
 > Fonte: sito/termini.html
 
@@ -21,7 +21,7 @@ Quadro Clinico è un'applicazione web, raggiungibile su app.quadroclinico.it, pe
 
 **Fase di prova.** Oggi il servizio è in prova ed è **gratuito**. Alcune funzioni possono cambiare o avere difetti. I dati che salvi restano come li hai inseriti: ne facciamo ogni giorno una copia di sicurezza cifrata, puoi scaricarli tutti quando vuoi, e ti chiediamo di conservare comunque gli originali. Se in futuro diventerà a pagamento, te lo diremo con almeno 30 giorni di anticipo e niente ti sarà addebitato senza un tuo nuovo consenso esplicito.
 
-Usando il servizio accetti questi termini. Il trattamento dei dati personali è descritto nell'informativa privacy, che fa parte di questi termini.
+Usando il servizio accetti questi termini. Come trattiamo i dati personali è spiegato nell'[informativa privacy](/privacy#informativa): è un'informazione che ti dobbiamo, non una parte del contratto, e accettando i termini non dai nessun consenso sui dati sanitari. Quello lo dà, a parte, la persona a cui si riferiscono (§4).
 
 ## 2. Cosa Quadro Clinico non è
 
@@ -43,7 +43,7 @@ Usando il servizio accetti questi termini. Il trattamento dei dati personali è 
 
 Quasi sempre in Quadro Clinico inserirai dati sulla salute di **un'altra persona**. Quei dati sono suoi. Per questo:
 
-1.  Puoi aggiungere una persona solo se lei ti autorizza e dà il suo consenso, oppure se sei il suo rappresentante legale (tutore, amministratore di sostegno con poteri sulla salute, genitore di un minore). Le procedure sono nell'informativa per la persona assistita.
+1.  Puoi aggiungere una persona solo se lei ti autorizza e dà il suo consenso, oppure se sei il suo rappresentante legale (tutore, amministratore di sostegno con poteri sulla salute, genitore di un minore, d'accordo con l'altro genitore se la responsabilità è di entrambi). Le procedure sono nell'informativa per la persona assistita.
 2.  Dichiari il vero sulla tua veste e sul consenso. Se cambia qualcosa (la persona ritira il consenso, la nomina cessa), lo comunichi e smetti di usare quei dati.
 3.  Inviti solo persone che la persona assistita, o chi la rappresenta, vuole far partecipare, scheda per scheda, scegliendo cosa possono fare: **Delegato** (gestisce la scheda e fa entrare altri), **Aiuta** (legge e scrive), **Guarda** (legge), **Solo le emergenze** (allergie, medicine in corso, chi chiamare). Far parte della stessa famiglia nell'app non apre nessuna scheda.
 4.  Un delegato può far entrare altre persone e togliere il loro accesso in qualsiasi momento. Per togliere o limitare un altro delegato serve la conferma di un terzo, se c'è, e per 7 giorni la si può fermare. La persona assistita, se ha un suo account, decide su tutti, delegati compresi; se non ce l'ha, può chiederci di togliere qualcuno anche senza passare dai delegati.
@@ -63,6 +63,8 @@ I documenti e i dati che carichi restano tuoi o della persona a cui si riferisco
 
 I referti possono contenere dati di altre persone (per esempio di un medico). Caricali solo per lo scopo dell'app.
 
+**Segnalazioni.** Chiunque, anche senza account, può segnalarci un contenuto che ritiene illecito o dati caricati senza permesso scrivendo a <supporto@quadroclinico.it>: basta dire di cosa si tratta, perché è illecito e come ricontattarlo. Confermiamo di aver ricevuto, valutiamo con una persona (non usiamo strumenti automatici per controllare i contenuti) e comunichiamo cosa abbiamo deciso. Se per questo limitiamo un contenuto, una scheda o un account, diciamo a chi lo usa il motivo e come contestarlo: rispondendo alla stessa email, con un organismo ADR o davanti al giudice. Lo stesso indirizzo è il punto di contatto per gli utenti e per le autorità previsto dal Regolamento (UE) 2022/2065, in italiano o in inglese.
+
 Il software, il nome e il marchio Quadro Clinico e l'aspetto dell'app appartengono a noi.
 
 ## 6. Disponibilità, copie e responsabilità
@@ -71,7 +73,7 @@ Il software, il nome e il marchio Quadro Clinico e l'aspetto dell'app appartengo
 - **Tieni sempre gli originali.** Quadro Clinico non è l'unico posto in cui conservare referti e prescrizioni: conserva le copie cartacee o quelle del fascicolo sanitario elettronico.
 - Facciamo ogni giorno copie di sicurezza dei dati, cifrate, nell'Unione europea, e le conserviamo per 30 giorni; ma non possiamo escludere del tutto una perdita.
 - Non rispondiamo dei danni dovuti a: dati inseriti in modo errato da te o dai tuoi familiari; decisioni sulla salute prese basandosi sull'app invece che sui documenti originali o sul parere del medico; uso dell'account da parte di chi ha avuto accesso alla tua email o ai tuoi dispositivi; interruzioni dovute a fornitori o cause fuori dal nostro controllo.
-- Queste limitazioni non valgono per i danni causati da nostro dolo o colpa grave, per i danni alla persona, né negli altri casi in cui la legge non permette di limitare la responsabilità. Restano fermi i tuoi diritti di consumatore.
+- Queste limitazioni non valgono per i danni causati da nostro dolo o colpa grave, per i danni alla persona, per la responsabilità verso chi subisce un danno da un trattamento illecito dei suoi dati (art. 82 GDPR), né negli altri casi in cui la legge non permette di limitare la responsabilità. Restano fermi i tuoi diritti di consumatore.
 
 ## 7. Durata, chiusura e restituzione dei dati
 
@@ -83,8 +85,8 @@ Il software, il nome e il marchio Quadro Clinico e l'aspetto dell'app appartengo
 ## 8. Modifiche, legge e contatti
 
 - Possiamo modificare questi termini per motivi legali, di sicurezza o per l'evoluzione del servizio. Ti avvisiamo nell'app almeno 15 giorni prima che valgano, salvo modifiche imposte dalla legge. Se non le accetti, puoi chiudere l'account e scaricare i dati.
-- Si applica la legge italiana. Per le controversie con un consumatore è competente il giudice del luogo in cui il consumatore risiede.
+- Si applica la legge italiana. Per le controversie con un consumatore è competente il giudice del luogo in cui il consumatore ha la residenza o il domicilio.
 - Prima di andare dal giudice, scrivici: proviamo a risolvere. Puoi anche ricorrere a un organismo di risoluzione alternativa delle controversie (ADR) riconosciuto.
 - Per qualsiasi domanda: <supporto@quadroclinico.it>.
 
-Versione beta-2027-01 · aggiornata il 20 dicembre 2026 · vale dal 2 gennaio 2027. Cosa cambia rispetto alla beta-2026-12: l'assistenza su richiesta (§3); gli accessi si danno scheda per scheda (§4.3, §4.4) e il «responsabile» si chiama «delegato»; chi aveva accesso a una scheda lo mantiene
+Versione beta-2027-01b · aggiornata il 22 dicembre 2026 · vale dall'8 gennaio 2027 (sostituisce la beta-2027-01, annunciata per il 2 gennaio). Cosa cambia rispetto alla beta-2026-12: come si segnala un contenuto e come rispondiamo (§5); l'informativa privacy non fa parte del contratto (§1); per un minore serve l'accordo dei genitori (§4.1); l'assistenza su richiesta (§3); gli accessi si danno scheda per scheda (§4.3, §4.4) e il «responsabile» si chiama «delegato»; chi aveva accesso a una scheda lo mantiene

@@ -24,5 +24,7 @@ author: "Francesco Galiano, titolare"
 1. Si registra la richiesta (data, chi, cosa) nella casella del supporto.
 2. Si verifica l'identità: account, codice all'email o documento. Mai dati sanitari per email.
 3. Se servono dati che il titolare non vede per lavoro ordinario, l'accesso segue QD-L08 e si annota.
-4. Si risponde entro un mese. Gratis, salvo richieste manifestamente infondate o eccessive.
-5. Reclamo: Garante per la protezione dei dati personali, www.garanteprivacy.it.
+4. Si risponde entro un mese da quando la richiesta arriva; se serve più tempo (al massimo altri due mesi), lo si dice entro il primo mese con il motivo. Anche un rifiuto si motiva, indicando il reclamo al Garante e il ricorso al giudice. Gratis, salvo richieste manifestamente infondate o eccessive.
+5. Dopo una rettifica, una cancellazione o una limitazione si avvisano i destinatari a cui i dati erano stati comunicati (art. 19), se ce ne sono.
+6. Chi chiede per un'altra persona dimostra il titolo: nomina, responsabilità genitoriale o delega scritta. Per una persona morta vale l'art. 2-terdecies del Codice privacy.
+7. Reclamo: Garante per la protezione dei dati personali, www.garanteprivacy.it.

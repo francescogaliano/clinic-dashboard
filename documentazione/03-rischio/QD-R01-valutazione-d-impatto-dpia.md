@@ -28,7 +28,7 @@ inseriti da familiari. Dati particolari + interessati vulnerabili + trattamento 
 | Dati della persona assistita | anagrafica essenziale, referti e allegati, esami e misure, medicine e dosi, appuntamenti, problemi, medici, contatti d'emergenza; la sua email, solo se vuole essere avvisata quando entra qualcuno |
 | Dati degli utenti | email, nome, passkey (chiave pubblica), sessioni, accessi alle schede, registro delle azioni |
 | Finalità | archiviare e organizzare la storia clinica per chi assiste; nessuna interpretazione clinica (regola 5) |
-| Base giuridica | consenso esplicito della persona assistita o di chi la rappresenta (art. 9.2.a), raccolto con le prove del blocco 1 |
+| Base giuridica | consenso esplicito della persona assistita o di chi la rappresenta (art. 9.2.a), raccolto con le prove del blocco 1; legittimo interesse per la sola anagrafica in attesa del permesso, per i dati di medici e contatti e per i conteggi d'uso (informativa, «Perché trattiamo i dati») |
 | Destinatari | solo le persone nella lista di quella scheda, con l'accesso scelto da un delegato o dalla persona; essere in famiglia non basta (0049) |
 | Fornitori | Cloudflare (Worker, D1, R2 in giurisdizione UE); Resend (email di servizio, senza dati sanitari né nomi di persone assistite) |
 | AI | trascrizione dei documenti con Claude Haiku 4.5 su AWS Bedrock, solo in 6 Region UE, conservazione `none`; solo con il consenso `ai_estrazione` della persona e conferma di ogni campo; oggi in prova solo per il titolare, poi nei piani a pagamento (regola 6) |
@@ -64,14 +64,17 @@ Probabilità e gravità: B = bassa, M = media, A = alta. «Residuo» è il risch
 
 ## 5. Rischi che restano aperti
 
-- Testi pubblicati il 15/12/2026 e aggiornati il 17/12 (`beta-2027-01`, da accettare dal 2/1/2027): non ancora rivisti da un legale.
+- Testi pubblicati il 15/12/2026, ultima versione `beta-2027-01b` (22/12/2026, vale dall'8/1/2027): riletti con Claude, che non è un avvocato; non ancora rivisti da un legale.
+- **La registrazione è aperta a tutti.** La valutazione della sezione 6 vale per numeri piccoli: si rifà a 100 schede vere, e comunque prima di promuovere il servizio o di farlo pagare. Alla stessa soglia si decide sul DPO.
+- Le schede in attesa del permesso (solo anagrafica) oggi restano finché chi le ha create non le toglie: fissare una durata.
 - Nessuna revisione legale finora; nessun DPO nominato (verificare se serve quando il servizio cresce).
 - Un delegato con l'email compromessa e senza passkey resta il punto più debole: suggerire la passkey all'ingresso.
-- Resend tratta indirizzi email fuori dall'UE: valutare un fornitore UE o le clausole contrattuali standard.
+- Resend conserva gli indirizzi email negli Stati Uniti, con clausole contrattuali tipo e Data Privacy Framework: valutare un fornitore UE. Il Framework è in vigore ma c'è un ricorso alla Corte di giustizia (C-703/25 P): le clausole restano la base che regge da sola.
 - AI: le foto e le scansioni partono con nome e codice fiscale leggibili; valutare di coprirli nel telefono prima dell'invio. AWS è una società statunitense anche se elabora in UE.
 
 ## 6. Esito
 
-Con le misure della sezione 4 il rischio residuo è accettabile per una prova con pochi utenti noti, a patto di
-chiudere i punti della sezione 5 prima di aprire a tutti. Da rivedere a ogni cambiamento importante (AI, nuovi
+Con le misure della sezione 4 il rischio residuo è accettabile finché il servizio è in prova e gli utenti sono pochi. Dal 14/12/2026
+chiunque può registrarsi: è una scelta del titolare, confermata il 22/12/2026, sotto la soglia di 100 schede della sezione 5. I punti
+della sezione 5 vanno chiusi prima di promuoverlo o farlo pagare. Da rivedere a ogni cambiamento importante (AI, nuovi
 fornitori, app per altri paesi) e comunque una volta l'anno.

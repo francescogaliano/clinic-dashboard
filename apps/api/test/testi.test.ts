@@ -15,7 +15,7 @@ describe('testi pubblicati', () => {
     expect(VERSIONI_DOCUMENTI.termini).toBe('beta-2026-12');
     expect(VERSIONI_DOCUMENTI.privacy).toBe('beta-2026-12b');
     expect(Object.values(VERSIONI_DOCUMENTI).some((v) => v.startsWith('bozza'))).toBe(false);
-    expect(INFORMATIVA_ASSISTITO.versione).toBe('assistito-beta-2026-12d');
+    expect(INFORMATIVA_ASSISTITO.versione).toBe('assistito-beta-2027-01');
     expect(testoInformativa()).toContain('app.quadroclinico.it/cancella-i-miei-dati: nessun familiare può fermarlo.');
     expect(testoInformativa()).toContain('Per comunicazioni formali puoi usare anche la PEC francesco.galiano@pec-mail.it.');
   });

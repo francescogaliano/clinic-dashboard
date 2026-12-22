@@ -12,7 +12,7 @@
  * dai permessi della persona (accessoPersona): l'unica porta è l'assistenza aperta, controllata qui a ogni richiesta.
  */
 import { Hono } from 'hono';
-import { ChiudiAssistenza, CorrezioneAssistenza, DURATE_ASSISTENZA, NuovaAssistenza, eventiDelPercorso, type Assistenza, type ModificaAssistenza } from '@quadro/shared';
+import { PROSSIME_VERSIONI, VERSIONI_CON_ASSISTENZA, ChiudiAssistenza, CorrezioneAssistenza, DURATE_ASSISTENZA, NuovaAssistenza, eventiDelPercorso, type Assistenza, type ModificaAssistenza } from '@quadro/shared';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { NON_TROVATO, accessoPersona, leggiJson, limiteJson, oggiRoma, primoErrore } from './comuni';
@@ -46,9 +46,9 @@ const leggiModifiche = async (db: D1Database, personaId: string): Promise<Modifi
 
 /* ================================================================== chi segue la scheda */
 export const assistenza = new Hono<Contesto>();
-/* 20/12/2026: in produzione si accende quando valgono informativa e termini che la descrivono (beta-2027-01, dal 2 gennaio 2027);
+/* 20/12/2026: in produzione si accende quando valgono informativa e termini che la descrivono (beta-2027-01b, dall'8 gennaio 2027);
    prima risponde 404, come se non ci fosse. ASSISTENZA_ATTIVA = '1' la accende prima, '0' la tiene spenta anche dopo. */
-export const ASSISTENZA_DAL = '2027-01-02';
+export const ASSISTENZA_DAL = PROSSIME_VERSIONI.privacy!.dal;
 const spenta = (c: { env: Contesto['Bindings'] }) => c.env.AMBIENTE === 'prod'
   && (c.env.ASSISTENZA_ATTIVA === '0' || (c.env.ASSISTENZA_ATTIVA !== '1' && oggiRoma() < ASSISTENZA_DAL));
 assistenza.use('*', async (c, next) => (spenta(c) && /\/(persone\/[^/]+\/assistenza|assistenze|assistenza-modifiche)(\/|$)/.test(c.req.path) ? c.json(NON_TROVATO, 404) : next()));
@@ -85,6 +85,11 @@ assistenza.post('/persone/:id/assistenza', limiteJson, async (c) => {
     return c.json({ errore: 'C’è già un’assistenza aperta su questa scheda: chiudila prima di aprirne un’altra' }, 409);
   const oggi = await db.prepare('SELECT COUNT(*) AS n FROM assistenze WHERE aperta_da = ? AND creata > ?').bind(io.id, new Date(ora.getTime() - 86_400_000).toISOString()).first<{ n: number }>();
   if ((oggi?.n ?? 0) >= 5) return c.json({ errore: 'Hai già aperto l’assistenza cinque volte oggi: scrivi a supporto@quadroclinico.it' }, 429);
+  /* il permesso della persona deve parlare dell'assistenza: con un testo più vecchio si chiede prima quello nuovo */
+  const permesso = await db.prepare(`SELECT 1 FROM persone p JOIN spazi s ON s.id = p.spazio_id WHERE p.id = ?1 AND s.prova = 1   -- la famiglia inventata non ha permessi
+    UNION ALL SELECT 1 FROM consensi WHERE persona_id = ?1 AND prova <> '' AND revocato IS NULL AND versione_documento IN (SELECT value FROM json_each(?2)) LIMIT 1`)
+    .bind(acc.personaId, JSON.stringify(VERSIONI_CON_ASSISTENZA)).first();
+  if (!permesso) return c.json({ errore: 'Il permesso di questa persona è di prima dell’assistenza e non ne parla: chiediglielo di nuovo da «Il permesso», poi potrai aprire l’assistenza' }, 409);
   const id = nuovoId('ass');
   const scade = new Date(ora.getTime() + DURATE_ASSISTENZA[d.data.durata] * 3600_000).toISOString();
   await db.batch([

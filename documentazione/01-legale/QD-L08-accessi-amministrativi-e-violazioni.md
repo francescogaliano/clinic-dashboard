@@ -70,8 +70,8 @@ fuori posto.
    in R2), se l'accesso è confermato o solo possibile. Prove: log del Worker, `registro_accessi`,
    `verificaRegistro()` sui giorni sigillati (una riga cambiata o tolta si vede).
 3. **Decidere** (entro 48 ore), e scriverlo nel registro con il motivo:
-   - **notifica al Garante** (art. 33) se è probabile un rischio per le persone: con dati sanitari quasi sempre sì,
-     salvo che i dati fossero cifrati e la chiave al sicuro. Modulo online sul sito del Garante;
+   - **notifica al Garante** (art. 33) salvo che sia improbabile un rischio per le persone: con dati sanitari quasi sempre sì,
+     salvo che i dati fossero cifrati e la chiave al sicuro. Procedura online sul sito del Garante;
    - **avviso alle persone** (art. 34) se il rischio è elevato: email ai delegati delle schede coinvolte, senza
      il nome della persona assistita né dati sanitari, con cosa è successo, cosa abbiamo fatto, cosa possono fare.
 4. **Notificare** entro 72 ore dall'ora 0. Se qualcosa non è ancora chiaro si notifica comunque e si integra dopo.
@@ -93,11 +93,23 @@ dati e non si annotano nel registro qui sotto.
   | Cloudflare, Inc. e sue società | USA; dati conservati nell'UE | ospita l'app, il database, i documenti e le copie cifrate | tutti i dati dell'app |
   | Resend (Plus Five Five, Inc.) | USA | invia le email di accesso, inviti e avvisi | indirizzo di chi riceve, compresa la persona seguita per il codice del consenso e la ricevuta; nelle richieste di aiuto il nome del familiare che chiede; mai dati sanitari né il nome della persona seguita |
   | Register.it S.p.A. | Italia | dominio e casella del supporto | i messaggi che ci scrivono |
+  | Amazon Web Services EMEA SARL | Lussemburgo; elaborazione solo nell'UE (gruppo USA) | trascrizione con l'intelligenza artificiale, solo quando è attiva e con il consenso separato | il documento scelto |
 
   Con l'elenco si mandano, se chieste, le garanzie per il trasferimento negli USA (Data Privacy Framework e clausole
   contrattuali tipo).
 - **Copia delle garanzie per gli USA**: come sopra.
 - **Versioni precedenti dei testi**: dal repo (`sito/` nella storia di git) o dai PDF pubblicati.
+
+## 4 ter. Segnalazioni di contenuti (Regolamento UE 2022/2065, artt. 16-18)
+
+Quadro conserva contenuti caricati dagli utenti: è un servizio di hosting, e queste regole valgono anche per chi è piccolo.
+
+1. La segnalazione arriva a supporto@quadroclinico.it, anche da chi non ha un account. Si risponde **subito** che è arrivata.
+2. Si valuta senza aprire i dati, se si può: cosa, dove, perché è illecito. Se bisogna guardare, vale la sezione 2 e si annota.
+3. Si decide senza ritardo. Se si limita un contenuto, una scheda (sospensione) o un account, si scrive a chi lo usa: cosa,
+   per quale fatto, su quale regola dei termini o della legge, e come contestarlo.
+4. A chi ha segnalato si comunica la decisione e come contestarla.
+5. Se il contenuto fa sospettare un reato che minaccia la vita o la sicurezza di qualcuno, si avvisano le autorità (art. 18).
 
 ## 5. Registro degli accessi
 

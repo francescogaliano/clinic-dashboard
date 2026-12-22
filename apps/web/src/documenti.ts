@@ -9,7 +9,7 @@ export const DOCUMENTI = {
     url: 'https://www.quadroclinico.it/termini',
     testo: [
       'Quadro Clinico archivia e ordina referti, esami, medicine e appuntamenti. Non è un dispositivo medico: non fa diagnosi, non giudica i valori e non sostituisce il medico.',
-      'Puoi aggiungere una persona solo se te lo permette, o se sei il suo rappresentante legale.',
+      'Puoi aggiungere una persona solo se te lo permette, o se sei il suo rappresentante legale (per un minore, d’accordo con l’altro genitore).',
       'Il servizio è in prova e gratuito. I dati restano tuoi: puoi scaricarli o chiudere l’account quando vuoi.',
     ],
   },
@@ -17,7 +17,7 @@ export const DOCUMENTI = {
     titolo: 'Informativa privacy',
     url: 'https://www.quadroclinico.it/privacy#informativa',
     testo: [
-      'I dati stanno su server nell’Unione europea e li vedono solo le persone invitate nella famiglia.',
+      'I dati stanno su server nell’Unione europea e li vedono solo le persone scelte per ogni scheda: essere in famiglia non basta.',
       'Non vendiamo dati e non facciamo pubblicità. Nessun servizio di intelligenza artificiale riceve i dati senza un consenso separato della persona o del suo rappresentante legale. La trascrizione dei documenti, oggi in prova, arriverà nei piani a pagamento, nell’Unione europea e senza conservazione.',
       'Ogni accesso alla scheda resta registrato: puoi vedere chi ha visto cosa, scaricare tutto o cancellare.',
     ],

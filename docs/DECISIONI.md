@@ -184,6 +184,10 @@ con «(sostituisce …)».
 | 15/12/2026 | Modifiche annunciate con `PROSSIME_VERSIONI` (annuncio, entrata in vigore, cosa cambia): avviso nell'app fino a quel giorno, poi la versione passa in vigore da sola e va riaccettata; una prova esige almeno 15 giorni | Termini §8 | togliere la promessa dai termini | `index.ts` (shared), `AvvisoTesti.tsx` |
 | 15/12/2026 | Le dichiarazioni di chi aggiunge una persona dicono che la scheda resta in bozza finché arriva il permesso con una prova | prima sembravano sostituire il consenso della persona | — | `documenti.ts` |
 | 17/12/2026 | Termini e privacy `beta-2027-01`, annunciati il 17/12 e da accettare dal 2/1/2027: descrivono gli accessi per scheda. Sul sito il testo nuovo con scritto cosa cambia | i testi devono dire il vero dal giorno in cui l'app cambia; Termini §8 chiede 15 giorni | cambiare i testi senza versione | `PROSSIME_VERSIONI`, `sito/` |
+| 22/12/2026 | Termini e informativa **`beta-2027-01b`, dall'8/1/2027** (non più dal 2/1): l'assistenza era stata aggiunta il 20/12, cioè meno di 15 giorni prima. L'assistenza in produzione si accende quel giorno | il preavviso promesso dai termini deve essere vero | lasciare il 2/1 | `PROSSIME_VERSIONI`, `sito/` |
+| 22/12/2026 | I termini si **accettano**, l'informativa si conferma di averla **letta** | l'informativa è un obbligo di chi tratta i dati, non un contratto né un consenso | una casella sola «accetto» | `App.tsx`, `AvvisoTesti.tsx` |
+| 22/12/2026 | Una scheda si apre all'assistenza solo se il **permesso della persona ne parla** (`assistito-beta-2027-01`) | il testo di prima diceva «nessun altro» | valere per tutti da subito | `assistenza.ts` |
+| 22/12/2026 | **Registrazione aperta** a tutti, confermata da Francesco; DPIA e DPO si rivedono a 100 schede | crescere senza inviti, ma con una soglia scritta | tornare su invito | `DPIA.md` §5 |
 
 ## Decisioni aperte
 

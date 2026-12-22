@@ -25,3 +25,4 @@ Quadro **responsabile**. Oggi non c'è nessun cliente aziendale: questo è lo sc
 10. Cancellazione o restituzione alla fine (esportazione, QD-L06).
 11. Audit: documentazione su richiesta; ispezioni con preavviso.
 12. Trasferimenti: QD-F01 (DPF + SCC).
+13. Consenso: nel rapporto con un datore di lavoro il consenso del dipendente di solito non è libero; il cliente non deve poter sapere chi usa il servizio né per chi. Da chiarire prima di qualunque offerta di welfare aziendale.

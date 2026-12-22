@@ -1,6 +1,7 @@
 # Cambiamenti
 
 ## (prossima versione)
+- **Rilettura di tutti i testi (22/12/2026, con Claude: non è un parere legale).** Termini e informativa `beta-2027-01b`, che valgono dall'8/1/2027 al posto della `beta-2027-01`: segnalazioni di contenuti, informativa fuori dal contratto, accordo dei genitori, basi giuridiche mancanti (scheda in attesa, terzi, assistenza, conteggi, errori). Informativa per la persona `assistito-beta-2027-01`: assistenza e durata. QD-L03 riallineato al testo dell'app. QD-L05: T11, T12, T13. QD-L06, L07, L08 (§4 ter), L09, F01, R01, R02 (R14, R15), R03 (§4 spazio europeo dei dati sanitari, §5 servizi digitali) aggiornati.
 - QD-T02, QD-T07, QD-O04, QD-T01, QD-T03, QD-O03: passkey aggiunte dopo, una porta sola per chi amministra, copie compresse, tetti, credenziali della pipeline (22/12/2026). QD-T07: registrata PS-2026-02 (analisi del codice; rapporto riservato).
 - QD-T02 S5: Dependabot ogni mese invece che ogni settimana (21/12/2026); `npm audit` resta a ogni verifica.
 - QD-O04 §8: ripristino di una sola scheda (procedura in RIPRISTINO.md).

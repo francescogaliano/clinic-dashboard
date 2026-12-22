@@ -173,7 +173,7 @@ function Tu({ io, mancanti, passi, onFatto }: { io: Io; mancanti: Mancante[]; pa
     <form onSubmit={avanti}>
       <Passi nomi={passi} ora={2} />
       <h2 className="tit">{nuovo ? 'Benvenuto in Quadro' : 'Prima di continuare'}</h2>
-      <p className="acc-sub">{nuovo ? 'Solo la prima volta: il tuo nome, così chi ti aiuta sa chi ha aggiunto cosa.' : soloEta ? 'Una sola volta: ci serve una conferma che prima non chiedevamo.' : 'Abbiamo aggiornato alcuni documenti: leggili e accettali per continuare.'}</p>
+      <p className="acc-sub">{nuovo ? 'Solo la prima volta: il tuo nome, così chi ti aiuta sa chi ha aggiunto cosa.' : soloEta ? 'Una sola volta: ci serve una conferma che prima non chiedevamo.' : 'Abbiamo aggiornato alcuni documenti: leggili per continuare.'}</p>
       {!soloEta && <>
         <label className="acc-lab" htmlFor="tu-nome">Come ti chiami</label>
         <input id="tu-nome" className="acc-campo" value={nome} onChange={(e) => setNome(e.target.value)} required maxLength={80} autoComplete="name" autoFocus={nuovo} />
@@ -192,7 +192,9 @@ function Tu({ io, mancanti, passi, onFatto }: { io: Io; mancanti: Mancante[]; pa
         </div>
         <p className="acc-nota">In breve: i dati sono tuoi, restano in Europa e li vede solo chi inviti. Quadro non dà pareri medici. Puoi cancellare tutto quando vuoi.</p>
         <label className="acc-spunta"><input type="checkbox" required />
-          <span>Ho letto e accetto {mancanti.map((t, i) => <span key={t}>{i > 0 && ' e '}<a href={DOCUMENTI[t].url} target="_blank" rel="noopener">{DOCUMENTI[t].titolo.toLowerCase()}</a></span>)}.</span></label>
+          {/* i termini si accettano; l'informativa è un'informazione: si conferma solo di averla letta */}
+          <span>{mancanti.includes('termini') && <>Ho letto e accetto i <a href={DOCUMENTI.termini.url} target="_blank" rel="noopener">termini d’uso</a>. </>}
+            {mancanti.includes('privacy') && <>Ho letto l’<a href={DOCUMENTI.privacy.url} target="_blank" rel="noopener">informativa privacy</a>.</>}</span></label>
       </>}
       {!io.maggiorenne && <>
         <label className="acc-spunta"><input type="checkbox" required />

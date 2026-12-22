@@ -11,7 +11,7 @@ author: "Francesco Galiano, titolare"
 
 
 Titolare: **Francesco Galiano**, persona fisica · supporto@quadroclinico.it · PEC francesco.galiano@pec-mail.it.
-DPO: non nominato (fase di prova, trattamento non su larga scala; da rivalutare a ogni nuova fase, vedi QD-R01).
+DPO: non nominato (fase di prova, trattamento non su larga scala; si rivaluta a 100 schede vere, vedi QD-R01 §5).
 
 | # | Trattamento | Finalità | Interessati | Categorie di dati | Base giuridica | Destinatari | Trasferimenti extra UE | Conservazione | Misure (rimandi) |
 |---|---|---|---|---|---|---|---|---|---|
@@ -22,8 +22,11 @@ DPO: non nominato (fase di prova, trattamento non su larga scala; da rivalutare 
 | T5 | Registro delle attività e sicurezza | dimostrare chi ha visto cosa, prevenire abusi | utenti, persone seguite | chi, cosa, quando; mai contenuti clinici | obbligo (32, 6.1.c) e legittimo interesse (6.1.f) | Cloudflare | come T2 | 24 mesi, sigilli giornalieri | QD-T02 §5 |
 | T6 | Consensi e deleghe | dimostrare il consenso | utenti, persone seguite, rappresentanti | consensi, prove, nomine | obbligo (7.1, 6.1.c) | Cloudflare | come T2 | durata del trattamento + 10 anni | QD-L03 |
 | T7 | Email di servizio | codici, inviti, avvisi | utenti, persone seguite (codice del consenso) | indirizzo email; mai dati sanitari | contratto | Resend | Stati Uniti: DPF + SCC | 30 giorni presso il fornitore | QD-F01 |
-| T8 | Supporto | rispondere alle richieste; assistenza su richiesta (dal 2/1/2027): vedere e, se permesso, correggere la parte di scheda aperta dall’utente, per il tempo scelto | chi scrive; la persona della scheda aperta | messaggi email e segnalazioni dall’app (testo, schermata, tipo di telefono); dati della parte di scheda aperta | contratto e art. 12 | Register.it (casella), Cloudflare (segnalazioni), Resend (risposte) | UE; Resend: DPF + SCC | 24 mesi dalla chiusura | QD-L06 |
+| T8 | Supporto | rispondere alle richieste; assistenza su richiesta (dall'8/1/2027): vedere e, se permesso, correggere la parte di scheda aperta dall’utente, per il tempo scelto | chi scrive; la persona della scheda aperta | messaggi email e segnalazioni dall’app (testo, schermata, tipo di telefono); dati della parte di scheda aperta | contratto e art. 12; per la parte di scheda aperta, il consenso esplicito per l'archivio (9.2.a), solo se il permesso parla dell'assistenza | Register.it (casella), Cloudflare (segnalazioni), Resend (risposte) | UE; Resend: DPF + SCC | 24 mesi dalla chiusura | QD-L06 |
 | T10 | Errori tecnici | accorgersi dei malfunzionamenti | nessun interessato identificabile: tipo d'errore, messaggio ripulito, schermata | — | legittimo interesse (6.1.f) e sicurezza (32) | Cloudflare, Resend (riepilogo agli amministratori) | come T2 | 30 giorni | QD-T02 §9 S4 |
+| T11 | Scheda in attesa del permesso; ricerca di una scheda già esistente | chiedere il permesso, evitare doppioni, avvisare i delegati | persone da seguire | anagrafica e codice fiscale; mai dati sanitari | legittimo interesse (6.1.f) | Cloudflare | come T2 | finché chi l'ha creata la toglie (durata massima da fissare) | QD-T02 §2 |
+| T12 | Dati di terzi nella scheda | sapere chi cura e chi chiamare | medici, contatti d'emergenza, persone citate nei documenti | nome, recapito, ruolo | legittimo interesse (6.1.f); informazione con QD-L02 (art. 14.5.b) | Cloudflare | come T2 | come T2 | — |
+| T13 | Conteggi d'uso | capire se il servizio funziona | nessuno identificabile nel risultato | numeri totali | legittimo interesse (6.1.f) | — | — | non si conservano: si calcolano al momento | QD-T02 §2 |
 | T9 | Copie di sicurezza | ripristino | tutti | tutti i dati, cifrati | obbligo (32) | Cloudflare (R2, UE) | conservazione UE | 30 giorni | QD-T03 |
 
 Aggiornare questo registro a ogni nuovo trattamento o fornitore, nello stesso rilascio (CHANGELOG).

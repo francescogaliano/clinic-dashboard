@@ -1,6 +1,7 @@
 /* Assistenza su richiesta (0055): l'utente apre una parte della scheda, per un tempo; chi amministra vede solo quella,
    corregge solo se permesso, e ogni correzione si annulla. Dati inventati (famiglia inventata resa «vera»). */
 import { beforeEach, describe, expect, it } from 'vitest';
+import { INFORMATIVA_ASSISTITO } from '@quadro/shared';
 import { client, entraConConsensi, nuovoBanco, type Banco } from './aiuti';
 
 let b: Banco;
@@ -15,6 +16,9 @@ beforeEach(async () => {
   anna = client(b, (await entraConConsensi(b, 'anna@esempio.it')).cookie);
   await anna.post('/api/famiglia-di-prova', {});
   b.sqlite.exec('UPDATE spazi SET prova = 0');
+  /* la famiglia inventata non ha permessi: resa «vera», le si dà quello di oggi */
+  b.sqlite.prepare(`INSERT INTO consensi (id, utente_id, spazio_id, persona_id, tipo, versione_documento, dato, metodo, prova, firmatario)
+    SELECT 'k_' || p.id, s.creato_da, s.id, p.id, 'dati_salute', ?, p.creato, 'web', 'dimostrativo', 'persona' FROM persone p JOIN spazi s ON s.id = p.spazio_id`).run(INFORMATIVA_ASSISTITO.versione);
   ada = (b.sqlite.prepare("SELECT id FROM persone WHERE nome = 'Ada'").get() as { id: string }).id;
   radice = ev('Prima visita dal cardiologo'); eco = ev('Ecografia del cuore');
   fuori = (b.sqlite.prepare("SELECT id FROM eventi WHERE persona_id = ? AND id NOT IN (?, ?) AND tit NOT LIKE '%cardio%' AND tit NOT LIKE '%pressione%' AND tit LIKE '%polso%' LIMIT 1").get(ada, radice, eco) as { id: string } | undefined)?.id
@@ -42,6 +46,12 @@ describe('assistenza su richiesta', () => {
     const ids = dentro.eventi.map((e) => e.id);
     expect(ids).toContain(radice); expect(ids).toContain(eco); expect(ids).not.toContain(fuori);
     expect(b.sqlite.prepare("SELECT count(*) AS n FROM registro_accessi WHERE azione = 'lettura' AND risorsa = ?").get('assistenze/' + a.id)).toEqual({ n: 1 });
+  });
+
+  it('con un permesso che non parla dell’assistenza non si apre niente: prima si chiede quello nuovo', async () => {
+    b.sqlite.prepare("UPDATE consensi SET versione_documento = 'assistito-beta-2026-12d' WHERE persona_id = ?").run(ada);
+    expect((await apri()).status).toBe(409);
+    expect(b.sqlite.prepare('SELECT count(*) AS n FROM assistenze').get()).toEqual({ n: 0 });
   });
 
   it('corregge solo dentro l’ambito; l’utente vede la correzione e la annulla', async () => {

@@ -43,7 +43,7 @@ Prove: file in `apps/api/test/`, salvo dove indicato.
 | Nessuna AI sui dati (Inf. «Cosa non facciamo») | nessuna chiamata a un modello nel codice | verificato con ricerca nel codice il 14/12 |
 | Nessun cookie di terzi, nessun tracciamento; il sito non usa cookie (Inf.) | `sito/` senza servizi di terzi (CLAUDE.md) | regola di lavoro |
 
-| Testi accettati nell'app = testi pubblicati (versione `beta-2026-12`; assistito `assistito-beta-2026-12d`) (doc 25) | `VERSIONI_DOCUMENTI`, `informativa.ts`, `documenti.ts` con i link al sito | `testi.test.ts` |
+| Testi accettati nell'app = testi pubblicati (versione `beta-2027-01b` dall'8/1/2027; assistito `assistito-beta-2027-01`) (doc 25) | `VERSIONI_DOCUMENTI`, `informativa.ts`, `documenti.ts` con i link al sito | `testi.test.ts` |
 | Chi aveva accettato una versione precedente riaccetta, e l'app lo dice (doc 25) | `motivoAccountNonValido` in `spazi.ts`; schermata «Prima di continuare» | `testi.test.ts` |
 | Avviso nell'app almeno 15 giorni prima che una modifica dei termini valga (Termini §8) | `PROSSIME_VERSIONI` e `versioneInVigore` (shared), `AvvisoTesti.tsx` | `testi.test.ts` (15 giorni e passaggio automatico) |
 | Le prove del consenso (modulo, firma, foto) si cancellano con la scheda (doc 24 §1.3) | `consenso.ts` le salva sotto `persone/<id>/`; `eliminaPersona` cancella il prefisso | `cancellazioni.test.ts` |
@@ -52,6 +52,9 @@ Prove: file in `apps/api/test/`, salvo dove indicato.
 | Scheda sospesa: nessuno la apre, modifica o scarica; richieste e cestino fermi; la persona può chiedere la cancellazione (doc 24 §1.3) | `sospensioni.ts`, `comuni.ts`, `cancellazioni.ts` | `sospensioni.test.ts` |
 | Un controllo settimanale segnala se qualcuno altera il registro (informativa) | `controlliPeriodici` in `conservazione.ts` | `conservazione.test.ts` |
 | Eliminare una scheda o togliere un delegato lo conferma un altro delegato, se c'è (informativa) | `decisioni.ts` | `decisioni.test.ts` |
+| Una scheda si apre all'assistenza solo se il permesso della persona ne parla (informativa, base giuridica dell'assistenza) | `VERSIONI_CON_ASSISTENZA`, `assistenza.ts` | `assistenza.test.ts` |
+| Il titolare conta quanto è usato il servizio solo con numeri totali (informativa) | `panoramica` in `pannello.ts` | `pannello.test.ts` |
+| Chi segnala un contenuto riceve conferma e decisione motivata (Termini §5, Reg. UE 2022/2065 artt. 16-17) | procedura in `docs/ACCESSI-AMMINISTRATIVI.md` §4 ter | procedura (manuale) |
 | L'elenco dei fornitori su richiesta (informativa) | procedura in `docs/ACCESSI-AMMINISTRATIVI.md` §4 bis | procedura (manuale) |
 
 ## 2. Promesse non mantenute o da correggere nei testi

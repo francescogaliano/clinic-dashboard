@@ -1,18 +1,16 @@
 ---
 title: "Informativa e moduli per la persona assistita (A consenso, B rappresentante legale, C revoca)"
-subtitle: "Quadro Clinico · QD-L03 · versione assistito-beta-2026-12b"
+subtitle: "Quadro Clinico · QD-L03 · versione assistito-beta-2027-01"
 date: "2026-12-19"
 author: "Francesco Galiano, titolare"
 ---
 
 | Codice | Versione | Data | Stato |
 |---|---|---|---|
-| QD-L03 | assistito-beta-2026-12b | 2026-12-19 | In uso nell'app (testo e versione nel codice, packages/shared/src/informativa.ts) |
+| QD-L03 | assistito-beta-2027-01 | 2026-12-22 | In uso nell'app (testo e versione nel codice, packages/shared/src/informativa.ts) |
 
 
 # Quadro Clinico — Informativa e moduli per la persona assistita
-
-Dec 15, 2026 · @Francesco Galiano
 
 ## Informativa per te, che sei seguito da un familiare
 
@@ -22,9 +20,13 @@ Dec 15, 2026 · @Francesco Galiano
 
 **A cosa serve.** Solo a tenere tutto in ordine, in un posto solo, per chi ti aiuta. L'app non fa diagnosi, non giudica i risultati e non sostituisce il medico.
 
-**Chi lo vede.** Solo i familiari o le persone che vengono invitati nel tuo spazio. Nessun altro: non i medici, non le assicurazioni, non le aziende. I dati non si vendono e non si usano per pubblicità.
+**Chi lo vede.** Solo le persone che indichi adesso e quelle che i tuoi delegati faranno entrare, una per una: far parte della famiglia non basta. Nessun altro: non i medici, non le assicurazioni, non le aziende. I dati non si vendono e non si usano per pubblicità. Chi gestisce Quadro Clinico non guarda la tua scheda: può vederne una parte solo se chi ti aiuta chiede assistenza e gliela apre, per 24 ore o 7 giorni, oppure per rimediare a una perdita o a una violazione dei dati. Anche questo resta scritto.
+
+**Per quanto tempo.** Finché serve a chi ti aiuta e tu sei d'accordo. Se ritiri il permesso o chiedi di cancellare, i dati si cancellano; le copie di sicurezza spariscono entro 30 giorni. Resta solo la prova che il permesso c'era, senza dati sulla salute.
 
 **Dove sono.** Su server in Europa, cifrati, presso un fornitore specializzato. Ogni volta che qualcuno apre la tua scheda, resta scritto chi è stato e quando.
+
+**L'intelligenza artificiale.** Nessun servizio di intelligenza artificiale legge i tuoi documenti, a meno che tu non abbia dato un permesso apposito. Chi ti aiuta potrà chiederti questo permesso in più, separato da questo, per far trascrivere i documenti da un'intelligenza artificiale che lavora nell'Unione europea e non li conserva. Senza quel permesso non succede.
 
 **Chi è responsabile.** Francesco Galiano, che gestisce Quadro Clinico. Puoi scrivergli a supporto@quadroclinico.it, anche senza passare dal tuo familiare. Per comunicazioni formali puoi usare anche la PEC francesco.galiano@pec-mail.it.
 
@@ -34,7 +36,11 @@ Dec 15, 2026 · @Francesco Galiano
 
 L'informativa completa, con tutti i dettagli previsti dalla legge (articoli 13 e 14 del Regolamento europeo 2016/679), è su www.quadroclinico.it/privacy e il tuo familiare può stamparla per te.
 
-Versione assistito-beta-2026-12b · aggiornata il 15 dicembre 2026
+Versione assistito-beta-2027-01 · aggiornata il 22 dicembre 2026
+
+**Dichiarazione della persona (nell'app e nel Modulo A).** Acconsento che i dati sulla mia salute siano conservati e organizzati in Quadro Clinico, per le finalità descritte, e autorizzo le persone indicate a vedere e aggiornare la mia scheda. Chi indico come delegato può far entrare altri familiari o persone che mi aiutano, e togliere il loro accesso. Posso sapere in ogni momento chi vede la mia scheda e togliere chiunque, delegato compreso, o revocare questo consenso, senza conseguenze sulle mie cure.
+
+**Dichiarazione di chi la rappresenta (nell'app e nel Modulo B).** Dichiaro di aver letto l'informativa e, per conto della persona rappresentata, acconsento che i dati sulla sua salute siano conservati e organizzati in Quadro Clinico e resi visibili alle persone indicate. Dichiaro che i miei poteri sono in vigore e che comunicherò se dovessero cessare o cambiare; se sono un genitore, che l'altro genitore è d'accordo, salvo che la responsabilità spetti solo a me. Quando possibile, ho informato la persona e ne ho tenuto conto.
 
 ## Modulo A — Consenso della persona assistita
 
@@ -44,13 +50,13 @@ Io sottoscritto/a
 - Codice fiscale: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 - Nato/a a \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ il \_\_\_\_ / \_\_\_\_ / \_\_\_\_\_\_\_\_
 
-dichiaro di aver letto, o di essermi fatto leggere, l'informativa qui sopra (versione assistito-beta-2026-12b) e:
+dichiaro di aver letto, o di essermi fatto leggere, l'informativa qui sopra (versione assistito-beta-2027-01) e:
 
 - [ ] **acconsento** che i dati sulla mia salute siano conservati e organizzati in Quadro Clinico, per le finalità descritte;
 - [ ] **autorizzo** a vedere e aggiornare la mia scheda queste persone (nome, cognome, email, ruolo):
-  - \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ · ruolo: Responsabile
-  - \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ · ruolo: Aiuta / Guarda
-  - \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ · ruolo: Aiuta / Guarda
+  - \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ · ruolo: Delegato (può far entrare e togliere altre persone)
+  - \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ · ruolo: Aiuta / Guarda / Solo le emergenze
+  - \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ · ruolo: Aiuta / Guarda / Solo le emergenze
 
 So che posso revocare questo consenso o togliere una di queste persone in qualsiasi momento, senza conseguenze sulle mie cure.
 
@@ -76,12 +82,12 @@ di \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_, codice fiscale 
 
 nominato/a con provvedimento del Tribunale di \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ n. \_\_\_\_\_\_\_\_\_\_\_\_ del \_\_\_\_ / \_\_\_\_ / \_\_\_\_\_\_\_\_ (non serve per il genitore),
 
-dichiaro di aver letto l'informativa (versione assistito-beta-2026-12b) e, per conto della persona rappresentata, **acconsento** che i dati sulla sua salute siano conservati e organizzati in Quadro Clinico e resi visibili alle persone indicate qui sotto:
+dichiaro di aver letto l'informativa (versione assistito-beta-2027-01) e, per conto della persona rappresentata, **acconsento** che i dati sulla sua salute siano conservati e organizzati in Quadro Clinico e resi visibili alle persone indicate qui sotto:
 
 - \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ · ruolo: \_\_\_\_\_\_\_\_\_\_\_\_
 - \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ · ruolo: \_\_\_\_\_\_\_\_\_\_\_\_
 
-Dichiaro che la nomina è in vigore e che la comunicherò se dovesse cessare o cambiare. Quando possibile, ho informato la persona rappresentata e ne ho tenuto conto.
+Dichiaro che i miei poteri sono in vigore e che comunicherò se dovessero cessare o cambiare; se sono un genitore, che l'altro genitore è d'accordo, salvo che la responsabilità spetti solo a me. Quando possibile, ho informato la persona e ne ho tenuto conto.
 
 Luogo e data: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 
@@ -104,4 +110,4 @@ Luogo e data: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 
 Firma: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 
-Da inviare a supporto@quadroclinico.it con un documento d'identità, oppure da consegnare al familiare responsabile. Riceverai una risposta entro un mese. La revoca non rende illecito quanto fatto prima.
+Da inviare a supporto@quadroclinico.it con un documento d'identità, oppure da consegnare al familiare delegato. Riceverai una risposta entro un mese. La revoca non rende illecito quanto fatto prima.

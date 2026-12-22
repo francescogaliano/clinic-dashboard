@@ -15,6 +15,8 @@ Le durate sono quelle dell'informativa (QD-L02, «Quanto conserviamo i dati») e
 | Dati | Durata | Dove è nel codice |
 |---|---|---|
 | Scheda e documenti | fino a eliminazione o revoca, poi subito | `cancellazioni.ts`, `consenso.ts` |
+| Scheda in attesa del permesso (solo anagrafica) | finché chi l'ha creata la toglie; **durata massima da fissare** | — |
+| Errori tecnici, senza dati personali | 30 giorni | `conservazione.ts` |
 | Cestino | 30 giorni | lavoro programmato, punto 2 (`decisioni.ts`, `cestino.ts`) |
 | Account inattivo | avviso a 24 mesi, cancellazione 60 giorni dopo | `conservazione.ts` |
 | Copie cifrate | 30 giorni (regola del bucket R2 e `copie.ts`) | `copie.ts`, infrastruttura |

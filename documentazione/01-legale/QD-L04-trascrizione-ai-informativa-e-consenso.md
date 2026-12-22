@@ -44,4 +44,5 @@ e dove lo fa il codice. Il testo che vale per gli utenti è la sezione «La tras
 ## Da sistemare prima di aprirla agli utenti
 1. Testo dell'informativa: dire che nelle foto le righe con nome e codice fiscale si coprono quando vengono riconosciute (oggi dice che possono restare leggibili: è prudente e resta vero).
 2. Consenso raccolto dalla persona stessa (oggi lo registra chi la segue): con il codice alla sua email, come per il consenso all'archivio.
-3. Valutazione AI Act (QD-A03) vista da un legale.
+3. Valutazione AI Act (QD-R03 §2) vista da un legale.
+4. Far leggere alla persona un testo apposito, breve, prima del permesso per l'AI: chi lo registra per lei deve poterlo dimostrare (art. 7.1 GDPR).

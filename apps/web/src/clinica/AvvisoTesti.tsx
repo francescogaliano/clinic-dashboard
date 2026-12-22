@@ -24,7 +24,7 @@ export function AvvisoTesti() {
   return <>{gruppi.map((g) => (
     <div key={g[0]!.t} className="cs-avviso" role="status">
       <b>📄 Dal {data(g[0]!.dal)} {insieme ? 'cambiano termini e privacy' : g[0]!.t === 'termini' ? 'cambiano i termini d’uso' : 'cambia l’informativa privacy'}</b>
-      <span>{g.map((v) => v.cosa).join('. ')}. Da quel giorno ti chiederemo di accettarli. Se non ti va bene, puoi scaricare i dati e chiudere l’account.</span>
+      <span>{g.map((v) => v.cosa).join('. ')}. Da quel giorno, entrando, ti chiederemo {g.length > 1 ? 'di accettare i termini e di confermare che hai letto l’informativa' : g[0]!.t === 'termini' ? 'di accettarli' : 'di confermare che l’hai letta'}. Se non ti va bene, puoi scaricare i dati e chiudere l’account.</span>
       <span>{g.map((v) => <a key={v.t} style={{ marginRight: 16 }} href={DOCUMENTI[v.t].url} target="_blank" rel="noopener">Leggi {v.t === 'termini' ? 'i termini' : 'l’informativa'} ↗</a>)}</span>
       <button type="button" className="tf-link" style={{ alignSelf: 'flex-start', minHeight: 44 }} onClick={() => { try { localStorage.setItem(VISTO, chiave); } catch { /* resta visibile */ } setVisto(chiave); }}>Ho letto</button>
     </div>
