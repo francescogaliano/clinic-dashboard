@@ -14,7 +14,9 @@ const PUBBLICHE = new Set(['GET /api/salute', 'POST /api/auth/codice', 'POST /ap
   // la persona assistita chiede di cancellare i suoi dati: non ha un account (codice alla sua email del consenso, risposta sempre uguale)
   'POST /api/assistito/cancella/codice', 'POST /api/assistito/cancella',
   // il rappresentante legale dice sì o no dal link della sua email, anche senza account (0059): token di 32 byte, solo nome della persona, mai dati
-  'POST /api/decidi/vedi', 'POST /api/decidi']);
+  'POST /api/decidi/vedi', 'POST /api/decidi',
+  // chi aspetta la conferma da un altro dispositivo non è ancora entrato (0062): il gettone di 32 byte è il segreto
+  'POST /api/ingressi/stato', 'POST /api/ingressi/aspetta']);
 
 let b: Banco;
 beforeEach(() => { b = nuovoBanco(); });

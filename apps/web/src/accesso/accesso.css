@@ -141,3 +141,12 @@
 .acc-punti{display:grid; gap:12px; margin:18px 0 22px}
 .acc-punti div{display:flex; gap:10px; align-items:flex-start; font-size:14px; line-height:1.45}
 .acc-punti i{font-style:normal; width:28px; height:28px; border-radius:8px; background:rgba(127,127,127,.12); display:grid; place-items:center; flex:none}
+
+/* ingresso da un dispositivo nuovo (0062) */
+.acc-att{list-style:none; margin:0 0 6px; padding:0}
+.acc-att li{border-top:1px solid var(--a-line); padding:13px 0; font-size:15.5px; line-height:1.45}
+.acc-att li:last-child{border-bottom:1px solid var(--a-line)}
+.acc-att li > b{display:block}
+.acc-att li > b + span{color:var(--a-ink2)}
+.acc-att-altro{margin:18px 0 0}
+.acc-att-altro button{min-height:44px}

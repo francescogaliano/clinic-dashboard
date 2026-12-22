@@ -10,6 +10,7 @@ import { ModuloPersona } from './accesso/Persona';
 import { DOCUMENTI } from './documenti';
 import { Quadro } from './clinica/Quadro';
 import * as passkey from './accesso/passkey';
+import { AvvisoIngressi } from './clinica/AvvisoIngressi';
 
 const ULTIMA = 'quadro-persona-aperta';
 
@@ -105,8 +106,8 @@ function AppConAccesso() {
   }, [fase, invito, anteprima]);
 
   if (fase.tipo === 'dentro') {
-    return <Dentro io={fase.io} avviso={avviso} invitato={Boolean(invito)} onIo={(io) => setFase({ tipo: 'dentro', io })}
-      onEsci={async () => { await api.esci().catch(() => undefined); setFase({ tipo: 'fuori' }); }} />;
+    return <><AvvisoIngressi /><Dentro io={fase.io} avviso={avviso} invitato={Boolean(invito)} onIo={(io) => setFase({ tipo: 'dentro', io })}
+      onEsci={async () => { await api.esci().catch(() => undefined); setFase({ tipo: 'fuori' }); }} /></>;
   }
   const passi = invito ? PASSI_INVITO : PASSI;
   return (
@@ -135,11 +136,11 @@ function ProponiPasskey({ avanti }: { avanti: () => void }) {
   return (
     <section>
       <div className="acc-fid" aria-hidden="true">🙂</div>
-      <h2 className="tit">La prossima volta, entra con {sblocco}</h2>
-      <p className="acc-sub">Un tocco invece del codice via email. Vale per questo dispositivo{sblocco === 'Face ID' || sblocco === 'Touch ID' ? ' e per quelli Apple con il tuo stesso account' : ''}.</p>
+      <h2 className="tit">Chiudi la porta con {sblocco}</h2>
+      <p className="acc-sub">Chi leggesse la tua email non potrà entrare da un altro dispositivo. E tu entri con un tocco. Vale per questo dispositivo{sblocco === 'Face ID' || sblocco === 'Touch ID' ? ' e per quelli Apple con il tuo stesso account' : ''}.</p>
       <div className="acc-punti">
         <div><i aria-hidden="true">🔒</i><span>Il tuo volto o l'impronta non escono dal dispositivo: a Quadro arriva solo una firma che dimostra che sei tu.</span></div>
-        <div><i aria-hidden="true">✉️</i><span>Il codice via email resta sempre: per un telefono nuovo o se cambi idea.</span></div>
+        <div><i aria-hidden="true">✉️</i><span>Da un dispositivo nuovo il codice via email non basterà più: confermi da qui. Se perdi il telefono, rientri dopo 3 giorni.</span></div>
         <div><i aria-hidden="true">🗂</i><span>Puoi toglierlo quando vuoi da «Il tuo account».</span></div>
       </div>
       {errore && <p role="alert" className="acc-err">{errore}</p>}

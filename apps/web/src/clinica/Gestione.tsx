@@ -382,7 +382,7 @@ function Account({ c }: { c: Comune }) {
 
     <p className="ges-sez">Come entri</p>
     <div className="ges-righe">
-      <div className="ges-riga"><span className="ges-ico" aria-hidden="true">✉️</span><span className="ges-t"><b>Codice via email</b><span>ogni volta un codice nuovo, valido 10 minuti</span></span><span className="ges-stato on">attivo</span></div>
+      <div className="ges-riga"><span className="ges-ico" aria-hidden="true">✉️</span><span className="ges-t"><b>Codice via email</b><span>valido 10 minuti; con {passkey.nomeSblocco()} attivo, da un dispositivo nuovo serve anche la tua conferma</span></span><span className="ges-stato on">attivo</span></div>
     </div>
     <Dispositivi c={c} />
 

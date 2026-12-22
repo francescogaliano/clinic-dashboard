@@ -1531,6 +1531,29 @@ export const RispostaPasskey = z.object({
   nome: z.string().trim().max(60).optional(),
 });
 
+/* --------------------------------------- ingresso da un dispositivo nuovo (0062) */
+
+/** Il codice è giusto, ma l'account ha una passkey: il browser aspetta la conferma. */
+export const ServeConferma = z.object({
+  serve_conferma: z.literal(true),
+  /** il segreto di questo browser, da rimandare per sapere com'è andata */
+  gettone: z.string(),
+  /** se qualcuno ha già detto di aver perso il telefono: da quando basta un codice nuovo */
+  entra_dal: z.string().nullable(),
+});
+export type ServeConferma = z.infer<typeof ServeConferma>;
+export const EsitoVerifica = z.union([ServeConferma, Io]);
+export const StatoIngresso = z.discriminatedUnion('stato', [
+  z.object({ stato: z.literal('attesa'), entra_dal: z.string().nullable() }),
+  z.object({ stato: z.literal('bloccato') }),
+  z.object({ stato: z.literal('scaduto') }),
+  z.object({ stato: z.literal('entrato'), io: Io }),
+]);
+export type StatoIngresso = z.infer<typeof StatoIngresso>;
+/** Chi prova a entrare nel mio account, come lo vede chi è già dentro. */
+export const IngressoInAttesa = z.object({ id: z.string(), dispositivo: z.string(), creato: z.string(), entra_dal: z.string().nullable() });
+export type IngressoInAttesa = z.infer<typeof IngressoInAttesa>;
+
 /* ------------------------------------------------------- nomi dei percorsi */
 
 /** Il nome dato a un percorso (facoltativo): il percorso e' identificato dal passo da cui parte. */

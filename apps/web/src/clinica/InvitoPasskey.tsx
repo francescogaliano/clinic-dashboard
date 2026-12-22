@@ -1,6 +1,6 @@
 /*
  * Invito alla passkey per chi è responsabile (DPIA, R1): l'email rubata da sola è il punto più debole. Non è un obbligo:
- * si mostra solo a chi è responsabile di almeno una scheda, non ha nessuna passkey e usa un dispositivo che la sa fare.
+ * con una passkey il codice via email non basta più a entrare (0062). Si mostra solo a chi è responsabile di almeno una scheda, non ha nessuna passkey e usa un dispositivo che la sa fare.
  * «Non ora» lo nasconde per 30 giorni su questo dispositivo.
  */
 import { useEffect, useState } from 'react';
@@ -27,7 +27,7 @@ export function InvitoPasskey({ seguite }: { seguite: PersonaSeguita[] }) {
   if (stato === 'fatto') return <div className="cs-avviso pk-ok" role="status"><b>✓ {sblocco} attivo su questo dispositivo</b><span>Da ora le azioni importanti si confermano con {sblocco}.</span></div>;
   return <div className="cs-avviso pk-invito">
     <b>🔐 Proteggi le schede di cui sei delegato</b>
-    <span>Con {sblocco} su questo dispositivo, chi riuscisse a entrare nella tua email non potrebbe eliminare o spostare niente: servirebbe anche il tuo telefono.</span>
+    <span>Con {sblocco} su questo dispositivo, chi riuscisse a leggere la tua email non potrebbe entrare: servirebbe anche il tuo telefono.</span>
     <span className="pk-tasti">
       <button type="button" className="cs-cta" disabled={stato === 'attivo'} onClick={async () => {
         setStato('attivo');

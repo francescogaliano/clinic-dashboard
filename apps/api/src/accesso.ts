@@ -16,7 +16,8 @@
  *   token di sessione (256 bit casuali, non indovinabile);
  * - cookie __Host- (solo HTTPS, solo questo dominio), HttpOnly (JavaScript non
  *   lo legge), SameSite=Strict (non parte da altri siti);
- * - sessione di 30 giorni al massimo, che scade dopo 7 giorni senza uso.
+ * - sessione di 30 giorni al massimo, che scade dopo 7 giorni senza uso;
+ * - chi ha una passkey non entra con il solo codice: serve una conferma (ingressi.ts, 0062).
  */
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -161,6 +162,9 @@ accesso.post('/verifica', async (c) => {
     return c.json({ errore: 'Account non attivo' }, 403);
   }
 
+  /* 0062: chi ha una passkey non entra con il solo codice (import qui: passkey.ts usa già questo file) */
+  const attesa = await (await import('./ingressi')).serveConferma(c, utente);
+  if (attesa) return c.json(attesa, 202);
   return c.json(await apriSessione(c, utente, 'codice'));
 });
 
@@ -168,7 +172,7 @@ accesso.post('/verifica', async (c) => {
  * Apre una sessione per un utente già riconosciuto (codice via email o passkey):
  * cookie HttpOnly con il token, nel database solo la sua impronta.
  */
-export async function apriSessione(c: Context<Contesto>, utente: { id: string; email: string; nome: string }, come: 'codice' | 'passkey'): Promise<Io> {
+export async function apriSessione(c: Context<Contesto>, utente: { id: string; email: string; nome: string }, come: 'codice' | 'passkey' | 'conferma'): Promise<Io> {
   const env = c.env;
   const adesso = Date.now();
   const token = casuale(32);

@@ -36,7 +36,7 @@ Probabilità e gravità: B = bassa, M = media, A = alta. «Residuo» è il risch
 
 | # | Rischio per le persone | Prima | Misure | Dove / prova | Residuo |
 |---|---|---|---|---|---|
-| R1 | Un estraneo entra in un account (furto di email o sessione) | M/A | passkey (una aggiunta dopo vale per le azioni gravi solo dopo 7 giorni); codici email a scadenza breve, 5 tentativi contati prima del confronto; sessioni con impronta del token, mai il token; conferma «chi sei» per le azioni gravi | `accesso.ts`, `decisioni.ts` · `accesso.test.ts`, `decisioni.test.ts` | B/A |
+| R1 | Un estraneo entra in un account (furto di email o sessione) | M/A | passkey (una aggiunta dopo vale per le azioni gravi solo dopo 7 giorni); codici email a scadenza breve, 5 tentativi contati prima del confronto; con una passkey il solo codice non basta, serve una conferma o 3 giorni di avvisi (0062); sessioni con impronta del token, mai il token; conferma «chi sei» per le azioni gravi | `accesso.ts`, `ingressi.ts`, `decisioni.ts` · `accesso.test.ts`, `ingressi.test.ts`, `decisioni.test.ts` | B/A |
 | R2 | Un familiare vede più di quanto deve, o tiene l'accesso dopo una lite | M/M | accessi scheda per scheda, con «solo le emergenze»; la persona con un account toglie chiunque; avviso quando entra qualcuno; registro «chi ha visto cosa» visibile ai delegati | `accessi.ts`, `chivisto.ts` · `accessi.test.ts`, `rotte.test.ts`, `chivisto.test.ts` | B/M |
 | R3 | Un delegato elimina una scheda o toglie un altro delegato contro la sua volontà | M/A | decisioni condivise con conferma degli altri delegati, attese, cestino di 30 giorni, avvisi | `decisioni.ts`, `cestino.ts` · `decisioni.test.ts`, `cestino.test.ts` | B/M |
 | R13 | Qualcuno si fa passare per la persona della scheda | B/A | il codice fiscale non basta e la risposta è sempre uguale; codice all'email del permesso, conferma di un delegato o documento; 5 tentativi l'ora; vale solo la prima email verificata; se conferma un delegato, 7 giorni di conferme verso gli altri delegati | `accessi.ts`, `decideLei` · `accessi.test.ts` | B/M |
@@ -57,7 +57,7 @@ Probabilità e gravità: B = bassa, M = media, A = alta. «Residuo» è il risch
 - **La registrazione è aperta a tutti.** La valutazione della sezione 6 vale per numeri piccoli: si rifà a 100 schede vere, e comunque prima di promuovere il servizio o di farlo pagare. Alla stessa soglia si decide sul DPO.
 - Le schede in attesa del permesso (solo anagrafica) oggi restano finché chi le ha create non le toglie: fissare una durata.
 - Nessuna revisione legale finora; nessun DPO nominato (verificare se serve quando il servizio cresce).
-- Un delegato con l'email compromessa e senza passkey resta il punto più debole: suggerire la passkey all'ingresso.
+- Un delegato con l'email compromessa e **senza** passkey resta il punto più debole: l'app la propone all'ingresso e nel quadro. Con una passkey il solo codice via email non fa più entrare (0062).
 - Resend conserva gli indirizzi email negli Stati Uniti, con clausole contrattuali tipo e Data Privacy Framework: valutare un fornitore UE. Il Framework è in vigore ma c'è un ricorso alla Corte di giustizia (C-703/25 P): le clausole restano la base che regge da sola.
 - AI: le foto e le scansioni partono con nome e codice fiscale leggibili; valutare di coprirli nel telefono prima dell'invio. AWS è una società statunitense anche se elabora in UE.
 

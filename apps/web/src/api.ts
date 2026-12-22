@@ -3,7 +3,7 @@
  * usato dal server: se le due parti divergono, l'errore emerge subito qui.
  */
 import {
-  AnteprimaInvito, CodiceInviato, Consenso, Emergenza, ErroreApi, Famiglia, InvitoCreato, InvitoSchede, Io, OpzioniPasskey, PasskeyMia, type Livello, type TipoConsenso,
+  AnteprimaInvito, CodiceInviato, Consenso, Emergenza, ErroreApi, Famiglia, InvitoCreato, InvitoSchede, Io, EsitoVerifica, IngressoInAttesa, OpzioniPasskey, StatoIngresso, PasskeyMia, type Livello, type TipoConsenso,
 } from '@quadro/shared';
 import { z } from 'zod';
 import { invia, protetta } from './invio';
@@ -33,7 +33,7 @@ export const api = {
   io: () => chiama(Io, '/api/auth/io'),
   maggiorenne: () => chiama(Qualsiasi, '/api/auth/maggiorenne', post({})),
   chiediCodice: (email: string) => chiama(CodiceInviato, '/api/auth/codice', post({ email })),
-  verifica: (email: string, codice: string) => chiama(Io, '/api/auth/verifica', post({ email, codice })),
+  verifica: (email: string, codice: string) => chiama(EsitoVerifica, '/api/auth/verifica', post({ email, codice })),
   esci: () => chiama(Qualsiasi, '/api/auth/esci', post()),
   mioNome: (nome: string) => chiama(Io, '/api/auth/io', { method: 'PATCH', body: JSON.stringify({ nome }) }),
   anteprimaInvito: (token: string) => chiama(AnteprimaInvito, '/api/auth/invito', post({ token })),
@@ -67,6 +67,14 @@ export const api = {
   togliPasskey: (id: string, prova?: unknown) => chiama(Qualsiasi, `/api/auth/passkey/${encodeURIComponent(id)}`, { method: 'DELETE', body: JSON.stringify(prova ? { prova } : {}) }),
   opzioniEntra: () => chiama(OpzioniPasskey, '/api/auth/passkey/accesso/opzioni', post()),
   entraPasskey: (sfida: string, risposta: unknown) => chiama(Io, '/api/auth/passkey/accesso', post({ sfida, risposta })),
+
+  /* ingresso da un dispositivo nuovo (0062) */
+  statoIngresso: (gettone: string) => chiama(StatoIngresso, '/api/ingressi/stato', post({ gettone })),
+  aspettaIngresso: (gettone: string) => chiama(StatoIngresso, '/api/ingressi/aspetta', post({ gettone })),
+  ingressi: () => chiama(IngressoInAttesa.array(), '/api/ingressi'),
+  opzioniConferma: () => chiama(OpzioniPasskey, '/api/auth/conferma/opzioni', post({ perche: 'ingresso' })),
+  confermaIngresso: (id: string, prova: unknown) => chiama(Qualsiasi, `/api/ingressi/${encodeURIComponent(id)}/si`, post({ prova })),
+  bloccaIngresso: (id: string) => chiama(Qualsiasi, `/api/ingressi/${encodeURIComponent(id)}/no`, post()),
 
   famiglie: () => chiama(Famiglia.array(), '/api/famiglie'),
   rinominaFamiglia: (id: string, nome: string) => chiama(Qualsiasi, `/api/famiglie/${id}`, { method: 'PATCH', body: JSON.stringify({ nome }) }),

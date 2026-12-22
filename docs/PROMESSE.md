@@ -12,7 +12,7 @@ Prove: file in `apps/api/test/`, salvo dove indicato.
 | Promessa (testo) | Dove | Prova |
 |---|---|---|
 | Codice via email valido 10 minuti e usabile una volta (Inf. «Come proteggiamo») | `accesso.ts` `CODICE_MINUTI` | `accesso.test.ts` |
-| Face ID, impronta o passkey; nessuna password (Inf., Termini §3) | `passkey.ts` | `passkey.test.ts` |
+| Face ID, impronta o passkey; nessuna password (Inf., Termini §3). Con una passkey il solo codice non basta (testo dell'app) | `passkey.ts`, `ingressi.ts` | `passkey.test.ts`, `ingressi.test.ts` |
 | Sessioni: scadono dopo 7 giorni senza uso, comunque dopo 30 (Inf. «Quanto conserviamo») | `accesso.ts` `SESSIONE_GIORNI`, `INATTIVITA_GIORNI` | `accesso.test.ts` |
 | Un solo cookie `__Host-quadro`, HttpOnly, SameSite=Strict (Inf. «Cookie») | `accesso.ts` | `accesso.test.ts` |
 | Nel database solo impronte di codici, token e IP (Inf.) | `accesso.ts`, `cripto.ts` | `accesso.test.ts`; esportazione toglie le colonne `*_hash` (`esporta.test.ts`) |

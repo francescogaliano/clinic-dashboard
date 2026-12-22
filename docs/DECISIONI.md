@@ -189,6 +189,7 @@ con «(sostituisce …)».
 | 22/12/2026 | I termini si **accettano**, l'informativa si conferma di averla **letta** | l'informativa è un obbligo di chi tratta i dati, non un contratto né un consenso | una casella sola «accetto» | `App.tsx`, `AvvisoTesti.tsx` |
 | 22/12/2026 | Una scheda si apre all'assistenza solo se il **permesso della persona ne parla** (`assistito-beta-2027-01`) | il testo di prima diceva «nessun altro» | valere per tutti da subito | `assistenza.ts` |
 | 22/12/2026 | **Registrazione aperta** a tutti, confermata da Francesco; DPIA e DPO si rivedono a 100 schede | crescere senza inviti, ma con una soglia scritta | tornare su invito | `DPIA.md` §5 |
+| 22/12/2026 | **Ingresso da un dispositivo nuovo**: chi ha una passkey non entra più con il solo codice via email. Conferma con la passkey lì, oppure da un dispositivo dove è già dentro («Sì, sono io»); chi ha perso tutto aspetta 3 giorni, con avvisi, e chi è dentro può bloccare. Chi non ha una passkey entra come prima (0062) | chi legge la posta non deve poter leggere le schede: prima la passkey proteggeva solo le azioni gravi | quadratino da inquadrare (da un telefono non si può); app con codici a tempo (un'altra app, e un codice si può farsi dettare al telefono); ricordare i dispositivi con un secondo cookie (il sito promette un cookie solo) | `ingressi.ts`, `Attesa.tsx`, `AvvisoIngressi.tsx` |
 
 ## Decisioni aperte
 

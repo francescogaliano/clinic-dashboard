@@ -10,7 +10,7 @@
  *
  * L'identita' del sito (rpID) è il nome a dominio da cui arriva la richiesta:
  * una passkey di app.quadroclinico.it non vale altrove (dev, staging, imitazioni).
- * Il codice via email resta sempre come riserva.
+ * Il codice via email resta come riserva, ma per chi ha una passkey non basta da solo: vedi ingressi.ts (0062).
  *
  * Entrare e confermare non sono la stessa cosa (0061). Una passkey aggiunta serve subito per entrare, ma per confermare
  * le azioni importanti chi ha già una passkey deve aspettare 7 giorni: chi ha rubato solo la casella email non può

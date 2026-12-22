@@ -179,6 +179,7 @@ export async function lavoriProgrammati(env: Env, ora = Date.now(), max = 2): Pr
         OR (richieste_gestione.tipo = 'account' AND EXISTS (SELECT 1 FROM membri m WHERE m.spazio_id = p.spazio_id AND m.utente_id = richieste_gestione.richiesto_da AND m.ruolo = 'titolare'
           AND NOT EXISTS (SELECT 1 FROM membri x WHERE x.spazio_id = m.spazio_id AND x.ruolo = 'titolare' AND x.utente_id <> m.utente_id))))) ORDER BY esegui_dopo LIMIT ?`).bind(iso(ora), max).all<RigaRichiesta>()).results;
   for (const r of pronte) await eseguiRichiesta(env, r);
+  await (await import('./ingressi')).promemoriaIngressi(env, ora);   // 0062
   const { svuotaCestino } = await import('./cestino');
   const cestino = await svuotaCestino(env, ora);
   await (await import('./cancellazioni')).riprovaFile(env);

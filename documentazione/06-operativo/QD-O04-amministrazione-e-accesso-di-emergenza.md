@@ -107,7 +107,7 @@ Ogni azione nel pannello va nel registro degli accessi, con chi, quando e su qua
 
 **Una passkey nuova apre il pannello solo se la aggiungi mentre il pannello è aperto** (dal 22/12/2026; quelle di prima valgono già). Quindi: prima apri il pannello, poi attiva il secondo dispositivo.
 
-**Tieni almeno due passkey su due dispositivi diversi**, per esempio il telefono e il computer. Si aggiungono da «Il tuo account» › Face ID, Touch ID e impronte › «＋ Attiva … su questo dispositivo». Se sono sincronizzate con il portachiavi di Apple o di Google, cambiare telefono non le fa perdere.
+**Tieni almeno due passkey su due dispositivi diversi** (con una sola, se perdi quel dispositivo resti fuori 3 giorni), per esempio il telefono e il computer. Si aggiungono da «Il tuo account» › Face ID, Touch ID e impronte › «＋ Attiva … su questo dispositivo». Se sono sincronizzate con il portachiavi di Apple o di Google, cambiare telefono non le fa perdere.
 
 ### 4.2 Codice di recupero (se hai perso la passkey)
 
@@ -144,7 +144,7 @@ Chi ha accesso al tuo account Cloudflare può creare questa chiave. Per questo l
 ## 5. Sono rimasto chiuso fuori: cosa fare
 
 ### 5.1 Ho perso il telefono
-1. Entra dal computer: con la passkey del computer, oppure con il codice via email.
+1. Entra dal computer con la passkey del computer. **Con il solo codice via email non si entra più subito** (0062): se il telefono perso era l'unico con una passkey, tocca «Non ho più quel telefono» e aspetta 3 giorni. Vale anche per §4.2 e §4.3: per questo servono due passkey su due dispositivi.
 2. Da «Il tuo account» › Face ID, Touch ID e impronte, togli la passkey del telefono perso. Per una passkey di più di 7 giorni serve la conferma con un'altra passkey: quella del computer, oppure una nuova aggiunta dopo aver aperto il pannello (§4.2).
 3. Se nel pannello dovevi entrare con un codice di recupero, segui §4.2.
 

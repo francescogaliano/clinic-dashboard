@@ -32,6 +32,7 @@ import { importa } from './importa';
 import { cronologia } from './cronologia';
 import { passaggi } from './passaggi';
 import { passkey } from './passkey';
+import { ingressi } from './ingressi';
 import { percorsi } from './percorsi';
 import { legami } from './legami';
 import { fileDiAmbiente } from './ambiente';
@@ -91,6 +92,7 @@ app.use('/api/*', stessaOrigine);
 
 app.route('/api/auth/passkey', passkey);
 app.route('/api/auth', accesso);
+app.route('/api/ingressi', ingressi);
 
 /**
  * Stato del servizio. Non legge nessun dato personale: verifica solo che

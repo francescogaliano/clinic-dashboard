@@ -217,6 +217,10 @@ const casi = [
   ['tentativi su un codice che diminuiscono (0061)', "INSERT INTO codici_accesso(id,email,codice_hash,creato,scade,tentativi) VALUES('ct','x@x.it','h'," + T + "," + T + ",3); UPDATE codici_accesso SET tentativi = 0 WHERE id = 'ct'"],
   ['sesto tentativo su un codice (0061)', "INSERT INTO codici_accesso(id,email,codice_hash,creato,scade,tentativi) VALUES('c6','x@x.it','h'," + T + "," + T + ",6)"],
   ['due richieste aperte della stessa persona per la stessa scheda (0061)', "INSERT INTO utenti(id,email,creato) VALUES('ur','r@x.it'," + T + "); INSERT INTO richieste_accesso(id,persona_id,utente_id,creato) VALUES('ra1','p','ur'," + T + "); INSERT INTO richieste_accesso(id,persona_id,utente_id,creato) VALUES('ra2','p','ur'," + T + ")"],
+  ['due attese lunghe della stessa persona (0062)', "INSERT INTO utenti(id,email,creato) VALUES('ug','g@x.it','2026-12-22'); INSERT INTO ingressi(id,utente_id,gettone_hash,dispositivo,creato,scade,entra_dal) VALUES('g1','ug','h1','Mac','2026-12-22','2027-01-01','2026-12-25'),('g2','ug','h2','Mac','2026-12-22','2027-01-01','2026-12-25')"],
+  ['attesa che si accorcia (0062)', "INSERT INTO utenti(id,email,creato) VALUES('ug','g@x.it','2026-12-22'); INSERT INTO ingressi(id,utente_id,gettone_hash,dispositivo,creato,scade,entra_dal) VALUES('g1','ug','h1','Mac','2026-12-22','2027-01-01','2026-12-25'); UPDATE ingressi SET entra_dal = '2026-12-23' WHERE id = 'g1'"],
+  ['ingresso bloccato che viene approvato (0062)', "INSERT INTO utenti(id,email,creato) VALUES('ug','g@x.it','2026-12-22'); INSERT INTO ingressi(id,utente_id,gettone_hash,dispositivo,creato,scade,stato,deciso) VALUES('g1','ug','h1','Mac','2026-12-22','2027-01-01','bloccato','2026-12-22'); UPDATE ingressi SET stato = 'approvato' WHERE id = 'g1'"],
+  ['ingresso deciso senza data (0062)', "INSERT INTO utenti(id,email,creato) VALUES('ug','g@x.it','2026-12-22'); INSERT INTO ingressi(id,utente_id,gettone_hash,dispositivo,creato,scade,stato) VALUES('g1','ug','h1','Mac','2026-12-22','2027-01-01','approvato')"],
   ['data del documento scritta male', "INSERT INTO allegati(id,persona_id,data_doc) VALUES('al7','p','16/11/2026')"],
 ];
 let ko = 0;

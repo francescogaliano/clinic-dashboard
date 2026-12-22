@@ -114,7 +114,10 @@ describe('le passkey nuove', () => {
     const prima = await attiva(c);
     expect(prima.p.conferma_dal).toBe(prima.p.creata);
     vi.setSystemTime(new Date('2026-12-18T09:00:00Z'));
-    const c2 = client(b, (await entra(b, 'anna@esempio.it')).cookie);
+    /* con una passkey il solo codice non fa più entrare (0062): si rientra con quella, poi se ne aggiunge un'altra */
+    const so = OpzioniPasskey.parse(await (await client(b).post('/api/auth/passkey/accesso/opzioni')).json());
+    const dentro = await client(b).post('/api/auth/passkey/accesso', { sfida: so.sfida, risposta: await firma(prima.cred, so.opzioni as never, ORIGINE) });
+    const c2 = client(b, dentro.headers.get('Set-Cookie')!.split(';')[0]!);
     const seconda = await attiva(c2);
     expect(seconda.p.conferma_dal).toBe('2026-12-25T09:00:00.000Z');
     expect((await c2.del(`/api/auth/passkey/${prima.p.id}`)).status).toBe(403);

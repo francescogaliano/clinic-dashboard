@@ -3,6 +3,7 @@ import type { AnteprimaInvito, Io } from '@quadro/shared';
 import { ErroreRichiesta, api, messaggio } from './api';
 import * as passkey from './accesso/passkey';
 import { Passi, Piede, SITO } from './accesso/Guscio';
+import { Attesa } from './accesso/Attesa';
 
 /* Il passo «inserisci il codice» sopravvive a un ricaricamento della pagina (sul telefono succede
    passando all'app della posta e tornando): senza, si richiedeva un codice nuovo e quello appena
@@ -11,15 +12,17 @@ const CHIAVE = 'quadro-accesso-in-corso';
 const DURATA = 10 * 60 * 1000;
 /* attesa prima di poter chiedere un altro codice: evita doppi invii, l'API ha i suoi limiti */
 const ATTESA = 30;
-function inCorso(): string | null {
+type InCorso = { email: string; fino: number; gettone?: string | undefined; dal?: string | null | undefined };
+function inCorso(): InCorso | null {
   try {
-    const v = JSON.parse(localStorage.getItem(CHIAVE) ?? 'null') as { email: string; fino: number } | null;
-    return v && v.fino > Date.now() ? v.email : null;
+    const v = JSON.parse(localStorage.getItem(CHIAVE) ?? 'null') as InCorso | null;
+    return v && v.fino > Date.now() ? v : null;
   } catch { return null; }
 }
-function ricorda(email: string | null) {
+/** Con l'ingresso in attesa di conferma (0062) si ricorda anche il suo segno: 15 minuti, come sul server. */
+function ricorda(email: string | null, attesa?: { gettone: string; dal: string | null }) {
   try {
-    if (email) localStorage.setItem(CHIAVE, JSON.stringify({ email, fino: Date.now() + DURATA }));
+    if (email) localStorage.setItem(CHIAVE, JSON.stringify({ email, fino: Date.now() + (attesa ? 1.5 : 1) * DURATA, ...attesa }));
     else localStorage.removeItem(CHIAVE);
   } catch { /* senza memoria del browser si resta nella pagina */ }
 }
@@ -37,10 +40,12 @@ function postaDi(email: string): [string, string] | null {
 
 /** Ingresso con codice via email: email, poi codice. Registrarsi è entrare la prima volta. */
 export function Accesso({ onEntrato, invito, passi }: { onEntrato: (io: Io) => void; invito: AnteprimaInvito | null; passi: string[] }) {
-  const [email, setEmailStato] = useState<string | null>(inCorso);
-  const setEmail = (e: string | null) => { ricorda(e); setEmailStato(e); };
+  const [email, setEmailStato] = useState<string | null>(() => inCorso()?.email ?? null);
+  const [attesa, setAttesaStato] = useState(() => { const v = inCorso(); return v?.gettone ? { gettone: v.gettone, dal: v.dal ?? null } : null; });
+  const setEmail = (e: string | null) => { ricorda(e); setEmailStato(e); setAttesaStato(null); };
+  if (email && attesa) return <Attesa key={attesa.gettone} {...attesa} onEntrato={(io) => { ricorda(null); onEntrato(io); }} ricomincia={() => setEmail(null)} />;
   return email
-    ? <Codice email={email} cambia={() => setEmail(null)} onEntrato={onEntrato} passi={passi} />
+    ? <Codice email={email} cambia={() => setEmail(null)} aspetta={(a) => { ricorda(email, a); setAttesaStato(a); }} onEntrato={onEntrato} passi={passi} />
     : <Email invito={invito} passi={passi} inviato={(e) => setEmail(e)} onEntrato={onEntrato} />;
 }
 
@@ -106,7 +111,7 @@ function Email({ invito, passi, inviato, onEntrato }: { invito: AnteprimaInvito 
   );
 }
 
-function Codice({ email, cambia, onEntrato, passi }: { email: string; cambia: () => void; onEntrato: (io: Io) => void; passi: string[] }) {
+function Codice({ email, cambia, aspetta, onEntrato, passi }: { email: string; cambia: () => void; aspetta: (a: { gettone: string; dal: string | null }) => void; onEntrato: (io: Io) => void; passi: string[] }) {
   const [codice, setCodice] = useState('');
   const [errore, setErrore] = useState<string>();
   const [invio, setInvio] = useState(false);
@@ -125,6 +130,7 @@ function Codice({ email, cambia, onEntrato, passi }: { email: string; cambia: ()
     setInvio(true); setErrore(undefined);
     try {
       const io = await api.verifica(email, c);
+      if ('serve_conferma' in io) { aspetta({ gettone: io.gettone, dal: io.entra_dal }); return; }
       ricorda(null);
       onEntrato(io);
     } catch (x) {
