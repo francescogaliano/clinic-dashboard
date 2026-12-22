@@ -6,7 +6,7 @@ name: Sito
 on:
   push:
     branches: [main]
-    paths: ['sito/**', '.github/workflows/sito.yml', 'scripts/sito-pdf.sh']
+    paths: ['sito/**', 'documentazione/01-legale/versioni/**', '.github/workflows/sito.yml', 'scripts/sito-pdf.sh']
   workflow_dispatch:
 permissions:
   contents: read
@@ -53,7 +53,7 @@ jobs:
         # un progetto Pages appena creato puo' rispondere 522 per qualche minuto: si riprova
         run: |
           for i in $(seq 1 12); do
-            if curl -sS -f https://quadro-sito.pages.dev/privacy | grep -q "Chi tratta i tuoi dati" && curl -sS -f https://quadro-sito.pages.dev/termini | grep -q "Chi siamo" && curl -sS -f -o /dev/null https://quadro-sito.pages.dev/quadro-clinico-termini-d-uso.pdf; then echo "sito online"; exit 0; fi
+            if curl -sS -f https://quadro-sito.pages.dev/privacy | grep -q "Chi tratta i tuoi dati" && curl -sS -f https://quadro-sito.pages.dev/termini | grep -q "Chi siamo" && curl -sS -f -o /dev/null https://quadro-sito.pages.dev/quadro-clinico-termini-d-uso.pdf && curl -sS -f -o /dev/null https://quadro-sito.pages.dev/quadro-clinico-termini-beta-2026-12.pdf && curl -sS -f -o /dev/null https://quadro-sito.pages.dev/quadro-clinico-informativa-beta-2026-12b.pdf; then echo "sito online"; exit 0; fi
             sleep 15
           done
           echo "::error::Il sito non risponde dopo 3 minuti"; exit 1

@@ -7,11 +7,14 @@ import { Guscio, Passi, Piede } from './accesso/Guscio';
 import { SchedaMia } from './clinica/ChiVede';
 import { ProvaInventata } from './clinica/FamigliaProva';
 import { ModuloPersona } from './accesso/Persona';
-import { DOCUMENTI } from './documenti';
+import { DOCUMENTI, pdfDi } from './documenti';
 import { Quadro } from './clinica/Quadro';
 import * as passkey from './accesso/passkey';
 import { MostraCodice, primoCodice } from './accesso/Riserva';
 import { AvvisoIngressi } from './clinica/AvvisoIngressi';
+
+/** Il testo che si accetta oggi, non quello annunciato per dopo. */
+const testo = (t: 'termini' | 'privacy') => pdfDi(t, versioneInVigore(t, oggiRoma())) ?? DOCUMENTI[t].url;
 
 const ULTIMA = 'quadro-persona-aperta';
 
@@ -189,7 +192,7 @@ function Tu({ io, mancanti, passi, onFatto }: { io: Io; mancanti: Mancante[]; pa
             <details key={t} className="acc-doc">
               <summary><span>{t === 'termini' ? '📄' : '🔒'} {DOCUMENTI[t].titolo}</span><span>leggi</span></summary>
               {DOCUMENTI[t].testo.map((p) => <p key={p}>{p}</p>)}
-              <p><a href={DOCUMENTI[t].url} target="_blank" rel="noopener">Leggi il testo completo ↗</a></p>
+              <p><a href={testo(t)} target="_blank" rel="noopener">Leggi il testo completo (PDF) ↗</a></p>
               <p style={{ fontSize: 12, color: 'var(--a-ink3)' }}>Versione {versioneInVigore(t, oggiRoma())}</p>
             </details>
           ))}
@@ -197,8 +200,8 @@ function Tu({ io, mancanti, passi, onFatto }: { io: Io; mancanti: Mancante[]; pa
         <p className="acc-nota">In breve: i dati sono tuoi, restano in Europa e li vede solo chi inviti. Quadro non dà pareri medici. Puoi cancellare tutto quando vuoi.</p>
         <label className="acc-spunta"><input type="checkbox" required />
           {/* i termini si accettano; l'informativa è un'informazione: si conferma solo di averla letta */}
-          <span>{mancanti.includes('termini') && <>Ho letto e accetto i <a href={DOCUMENTI.termini.url} target="_blank" rel="noopener">termini d’uso</a>. </>}
-            {mancanti.includes('privacy') && <>Ho letto l’<a href={DOCUMENTI.privacy.url} target="_blank" rel="noopener">informativa privacy</a>.</>}</span></label>
+          <span>{mancanti.includes('termini') && <>Ho letto e accetto i <a href={testo('termini')} target="_blank" rel="noopener">termini d’uso</a>. </>}
+            {mancanti.includes('privacy') && <>Ho letto l’<a href={testo('privacy')} target="_blank" rel="noopener">informativa privacy</a>.</>}</span></label>
       </>}
       {!io.maggiorenne && <>
         <label className="acc-spunta"><input type="checkbox" required />

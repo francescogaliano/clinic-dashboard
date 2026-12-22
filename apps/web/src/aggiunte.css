@@ -3625,3 +3625,13 @@ button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align
 .ris-campo{font-family:'IBM Plex Mono', ui-monospace, monospace; letter-spacing:.04em}
 .ris-ov{background:var(--a-bg); color:var(--a-ink)} .ris-ov .tit{font:600 28px/1.15 Bitter, Georgia, serif; margin:0}
 @media print{ body:has(.ris) *{visibility:hidden} body:has(.ris) .ris, body:has(.ris) .ris *{visibility:visible} body:has(.ris) .ris{position:fixed; inset:0; padding:40px; background:#fff; color:#000} .ris button{display:none !important} }
+
+/* avviso dei testi legali: novità in elenco */
+.at-novita{margin:0;padding:0;list-style:none}
+.at-novita li{padding:8px 0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);line-height:1.45}
+.at-novita li:last-child{border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent)}
+.at-det summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;font-weight:600;cursor:pointer;list-style:none}
+.at-det summary::-webkit-details-marker{display:none}
+.at-det summary::after{content:'⌄'}
+.at-det[open] summary::after{content:'⌃'}
+.cs-avviso.pk-invito button:not(.pk-no){padding-left:20px;padding-right:20px}

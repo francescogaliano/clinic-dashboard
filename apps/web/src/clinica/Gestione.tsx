@@ -6,6 +6,7 @@
  * Il modello (0049): una famiglia è un'etichetta che dice chi c'è; ogni scheda ha la sua lista di chi la vede
  * (ChiVede.tsx). La riga di una persona apre la scheda; chi la vede si apre solo dal suo pulsante.
  */
+import { pdfDi } from '../documenti';
 import { ElencoGuide, GuidaVista } from './Guide';
 import { GUIDE } from './guide';
 import { scegliTema, temaScelto, type Tema } from '../tema';
@@ -617,7 +618,7 @@ function Privacy({ c }: { c: Comune }) {
       <Voce ico="📄" t="Consensi che hai dato" s="termini, informativa e permessi, con la data" apri={() => setMostra((m) => !m)} dx={<span className="pf-v" aria-hidden="true">{mostra ? '⌃' : '⌄'}</span>} />
       {mostra && <div className="pf-sotto">{consensi === null ? <p className="pf-s">Carico…</p> : consensi.map((k) => {
         const per = k.persona_id ? schede.get(k.persona_id)?.nome : null;
-        return <p key={k.id}><b>{NOMI_CONSENSO[k.tipo] ?? k.tipo}{per ? `, ${per}` : ''}</b><br /><span className="pf-s">dato il {corto(giornoDi(k.dato))}, versione {k.versione_documento}</span></p>;
+        return <p key={k.id}><b>{NOMI_CONSENSO[k.tipo] ?? k.tipo}{per ? `, ${per}` : ''}</b><br /><span className="pf-s">dato il {corto(giornoDi(k.dato))}, versione {k.versione_documento}</span>{pdfDi(k.tipo, k.versione_documento) && <><br /><a href={pdfDi(k.tipo, k.versione_documento)!} target="_blank" rel="noopener">Scarica il testo (PDF) ↗</a></>}</p>;
       })}</div>}
     </div>
     <p className="pf-s" style={{ marginTop: 16 }}>Lo scarico è un file ZIP che si apre ovunque, con i documenti originali. Resta scritto in «chi ha visto cosa» e gli altri delegati ricevono un avviso.</p>

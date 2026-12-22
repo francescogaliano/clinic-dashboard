@@ -127,15 +127,23 @@ export const VERSIONI_DOCUMENTI = {
 
 /**
  * Termini §8: una modifica si annuncia nell'app almeno 15 giorni prima che valga. Una versione nuova si scrive qui
- * (non in VERSIONI_DOCUMENTI) con il giorno dell'annuncio, il giorno in cui vale e cosa cambia in una riga; l'app
+ * (non in VERSIONI_DOCUMENTI) con il giorno dell'annuncio, il giorno in cui vale e cosa cambia (frasi brevi, una per riga, senza punti e virgola); l'app
  * mostra l'avviso fino a quel giorno, poi la versione passa in vigore da sola e va riaccettata.
  * Una prova controlla che fra `annunciata` e `dal` ci siano almeno 15 giorni.
- * Esempio: termini: { versione: 'v2-2027-02', annunciata: '2027-01-10', dal: '2027-01-25', cosa: 'Prezzi e rinnovo' }
+ * Esempio: termini: { versione: 'v2-2027-02', annunciata: '2027-01-10', dal: '2027-01-25', cosa: ['Prezzi e rinnovo.'] }
  */
-export type VersioneFutura = { versione: string; annunciata: string; dal: string; cosa: string };
+export type VersioneFutura = { versione: string; annunciata: string; dal: string; cosa: string[] };
 export const PROSSIME_VERSIONI: Partial<Record<'termini' | 'privacy', VersioneFutura>> = {
-  termini: { versione: 'beta-2027-01b', annunciata: '2026-12-22', dal: '2027-01-08', cosa: 'Il «responsabile» si chiama «delegato»; puoi chiedere aiuto all’assistenza aprendo una parte della scheda per un tempo limitato; è scritto come segnalare un contenuto e come rispondiamo' },
-  privacy: { versione: 'beta-2027-01c', annunciata: '2026-12-22', dal: '2027-01-08', cosa: 'Essere in famiglia non apre più nessuna scheda: ogni scheda ha la sua lista di chi la vede; è spiegata l’assistenza e su quale base usiamo ogni dato; sono spiegati l’ingresso da un dispositivo nuovo e il codice di riserva' },
+  termini: { versione: 'beta-2027-01c', annunciata: '2026-12-22', dal: '2027-01-08', cosa: [
+    'Se ti serve una mano, puoi aprire all’assistenza una parte della scheda, per il tempo che decidi tu.',
+    'Per la scheda di un minore i genitori devono essere d’accordo.',
+    'È scritto come segnalare un contenuto che non va.',
+    'Chi gestisce una scheda si chiama «delegato», non più «responsabile».',
+  ] },
+  privacy: { versione: 'beta-2027-01c', annunciata: '2026-12-22', dal: '2027-01-08', cosa: [
+    'Ogni scheda ha la sua lista di chi la vede. Essere in famiglia non basta più.',
+    'È spiegato come rientri se cambi o perdi il telefono.',
+  ] },
 };
 export const GIORNI_PREAVVISO = 15;
 

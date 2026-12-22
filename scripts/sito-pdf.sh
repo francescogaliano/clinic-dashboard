@@ -21,3 +21,9 @@ stampa() {  # pagina, file
 }
 stampa privacy.html quadro-clinico-informativa-privacy.pdf
 stampa termini.html quadro-clinico-termini-d-uso.pdf
+# le versioni di prima, come sono state accettate: una pagina provvisoria, che non si pubblica
+for v in informativa-beta-2026-12b termini-beta-2026-12; do
+  cp "documentazione/01-legale/versioni/$v.html" sito/_versione.html
+  stampa _versione.html "quadro-clinico-$v.pdf"
+  rm -f sito/_versione.html
+done

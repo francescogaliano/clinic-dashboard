@@ -50,7 +50,7 @@ describe('testi pubblicati', () => {
     const dal = new Date(Date.now() + 20 * 86_400_000).toISOString().slice(0, 10);
     const vere = { ...PROSSIME_VERSIONI };
     delete (PROSSIME_VERSIONI as Record<string, unknown>).privacy;   // qui si prova una versione sola
-    (PROSSIME_VERSIONI as Record<string, unknown>).termini = { versione: 'prova-2027', annunciata: new Date().toISOString().slice(0, 10), dal, cosa: 'Prova' };
+    (PROSSIME_VERSIONI as Record<string, unknown>).termini = { versione: 'prova-2027', annunciata: new Date().toISOString().slice(0, 10), dal, cosa: ['Prova.'] };
     try {
       expect(await motivoAccountNonValido(b.env.DB, u.io.id)).toBeNull();
       expect(await motivoAccountNonValido(b.env.DB, u.io.id, Date.parse(dal + 'T12:00:00Z'))).toMatch(/aggiornati/);

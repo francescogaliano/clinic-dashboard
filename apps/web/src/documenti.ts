@@ -3,6 +3,16 @@
  * versione di VERSIONI_DOCUMENTI (packages/shared). Un testo legale cambia in tre posti insieme: il documento
  * pubblicabile, il sito (sito/termini.html, sito/privacy.html) e la versione qui (doc 25).
  */
+const SITO = 'https://www.quadroclinico.it';
+/** Il PDF di ogni versione accettata: la pagina del sito mostra solo l'ultima (scripts/sito-pdf.sh). */
+const PDF: Record<'termini' | 'privacy', Record<string, string>> = {
+  termini: { 'beta-2026-12': '/quadro-clinico-termini-beta-2026-12.pdf', 'beta-2027-01c': '/quadro-clinico-termini-d-uso.pdf' },
+  privacy: { 'beta-2026-12b': '/quadro-clinico-informativa-beta-2026-12b.pdf', 'beta-2027-01c': '/quadro-clinico-informativa-privacy.pdf' },
+};
+export const pdfDi = (t: string, versione: string): string | null => {
+  const p = (PDF as Record<string, Record<string, string>>)[t]?.[versione];
+  return p ? SITO + p : null;
+};
 export const DOCUMENTI = {
   termini: {
     titolo: "Termini d'uso",
