@@ -47,7 +47,7 @@ in `infra/README.md`. Tutto vive su un account Cloudflare dedicato, con il piano
 
 | Area | Moduli |
 |---|---|
-| Ingresso e identità | `accesso.ts` (codice email, sessioni, cookie `__Host-quadro`, maggiorenni), `passkey.ts`, `ingressi.ts` (dispositivo nuovo: conferma, blocco, attesa di 3 giorni), `ammessi.ts` (solo su invito e amministratori), `sicurezza.ts` (intestazioni, anti-CSRF), `cripto.ts` |
+| Ingresso e identità | `accesso.ts` (codice email, sessioni, cookie `__Host-quadro`, maggiorenni), `passkey.ts`, `ingressi.ts` (dispositivo nuovo: conferma, blocco, attesa di 3 giorni, codice di riserva), `ammessi.ts` (solo su invito e amministratori), `sicurezza.ts` (intestazioni, anti-CSRF), `cripto.ts` |
 | Famiglie e permessi | `accessi.ts` (famiglie, accessi a una scheda, inviti, richieste di entrare, «Questa scheda è tua?», foglio d'emergenza), `spazi.ts` (consensi dell'account, persone, parentele), `permessi.ts` (`ruoloSullaPersona`, `farEntrare`, `decideLei`, `puo`), `comuni.ts` (`accessoPersona`: ruolo, bozza, sospensione) |
 | Dati clinici | `eventi.ts` (visite, esami, referti, allegati), `misure.ts` (valori), `farmaci.ts`, `agenda.ts` (impegni e scadenze), `passaggi.ts`, `percorsi.ts`, `legami.ts`, `schede.ts`, `pannelli.ts`, `profilo.ts`, `documenti.ts`, `provenienze.ts`, `cronologia.ts`, `importa.ts` |
 | Privacy | `consenso.ts` (permesso della persona assistita), `decisioni.ts` (decisioni condivise, lavoro programmato), `cestino.ts`, `cancellazioni.ts` (unica strada per togliere una persona o un account), `esporta.ts`, `chivisto.ts`, `conservazione.ts` (pulizia, inattivi, sigilli, controlli periodici), `copie.ts` (copie cifrate), `sospensioni.ts`, `registro.ts` |
@@ -61,7 +61,7 @@ errore di vincolo.
 
 | Gruppo | Tabelle principali | Migrazioni |
 |---|---|---|
-| Identità e accesso | `utenti`, `sessioni`, `codici_accesso`, `passkey`, `sfide_passkey`, `ingressi`, `ammessi` | 0001, 0003, 0015, 0037, 0039, 0062 |
+| Identità e accesso | `utenti`, `sessioni`, `codici_accesso`, `passkey`, `sfide_passkey`, `ingressi`, `codici_riserva`, `ammessi` | 0001, 0003, 0015, 0037, 0039, 0062, 0063 |
 | Famiglie | `spazi`, `membri` (ruoli `titolare`/`editore`/`lettore`, `titolare_dal`), `inviti`, `parentele`, `richieste_accesso` | 0001, 0013, 0014, 0036 |
 | Persona assistita | `persone` (anagrafica, `stato` bozza/attiva), `consensi` (con `prova`), `consenso_codici` | 0001, 0008, 0035 |
 | Clinica | `eventi` (visite, esami, referti), `allegati`, `misure`, `analiti` (parametri) con `alias_analiti`, `aree`, `pannelli`, `farmaci`, `farmaci_fasi`, `dosi_prese`, `scadenze` (impegni) con `passaggi`, `problemi` (diagnosi e condizioni) con `problemi_volte`, `presidi`, `medici`, `monitoraggi`, `collegamenti`, `percorsi_*`, `esiti_evento` | 0002-0034 |
@@ -121,7 +121,9 @@ errore di vincolo.
    ingresso in attesa (15 minuti). Il browser tiene un gettone di 32 byte e chiede ogni 3 secondi com'è andata; la sessione nasce lì,
    una volta sola, dopo «Sì, sono io» confermato con la passkey da un altro dispositivo. «No» non chiede la passkey. Chi non ha più
    nessun dispositivo chiede l'attesa: 3 giorni con avvisi, poi un codice nuovo basta (entro 7 giorni). Il database impedisce di
-   accorciare l'attesa, di averne due e di riaprire un ingresso bloccato.
+   accorciare l'attesa, di averne due e di riaprire un ingresso bloccato. **Codice di riserva** (0063): 16 caratteri creati quando si
+   attiva la passkey e mostrati una volta sola; con il codice via email fa entrare subito. Si conserva solo l'impronta (HMAC), si
+   sbaglia al massimo 5 volte per ingresso, vale una volta e ne nasce uno nuovo. Rifarlo chiede la passkey.
 
 Ogni rotta sotto `/api` è protetta per definizione: `test/rotte.test.ts` lo verifica, tranne le rotte pubbliche
 dichiarate (accesso, salute, cancellazione da parte della persona assistita).

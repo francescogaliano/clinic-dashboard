@@ -172,7 +172,7 @@ accesso.post('/verifica', async (c) => {
  * Apre una sessione per un utente già riconosciuto (codice via email o passkey):
  * cookie HttpOnly con il token, nel database solo la sua impronta.
  */
-export async function apriSessione(c: Context<Contesto>, utente: { id: string; email: string; nome: string }, come: 'codice' | 'passkey' | 'conferma'): Promise<Io> {
+export async function apriSessione(c: Context<Contesto>, utente: { id: string; email: string; nome: string }, come: 'codice' | 'passkey' | 'conferma' | 'riserva'): Promise<Io> {
   const env = c.env;
   const adesso = Date.now();
   const token = casuale(32);

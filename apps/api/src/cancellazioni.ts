@@ -160,6 +160,8 @@ export async function eseguiCancellaAccount(env: Env, utenteId: string): Promise
     db.prepare('DELETE FROM sessioni WHERE utente_id = ?').bind(utenteId),
     db.prepare('DELETE FROM passkey WHERE utente_id = ?').bind(utenteId),
     db.prepare('DELETE FROM sfide_passkey WHERE utente_id = ?').bind(utenteId),
+    db.prepare('DELETE FROM codici_riserva WHERE utente_id = ?').bind(utenteId),
+    db.prepare('DELETE FROM ingressi WHERE utente_id = ?').bind(utenteId),
     db.prepare('DELETE FROM richieste_accesso WHERE utente_id = ?').bind(utenteId),
     db.prepare('DELETE FROM parentele WHERE utente_id = ?').bind(utenteId),
     /* chi rappresentava qualcuno non riceve più richieste e non resta scritto con nome ed email */

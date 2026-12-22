@@ -89,7 +89,7 @@ sviluppo.post('/sviluppo/profili', async (c) => {
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const io = c.get('utente'), db = c.env.DB;
   const ora = new Date().toISOString(), oggi = oggiRoma();
-  const spazioId = nuovoId('sp'), famigliaId = nuovoId('fam');
+  const famigliaId = nuovoId('fam');
   const nomi: Record<Fenotipo, string> = { anziano: 'anziana', oncologico: 'oncologica', bambino: 'bambino', disabilita: 'disabilità', cronico: 'cronico', cicli: 'cicli' };
   const nomeFam = `Prova: ${d.data.fenotipi.map((f) => nomi[f]).join(', ')}`.slice(0, 80);
   const s = attrezzi(oggi, nuovoId);
@@ -103,16 +103,18 @@ sviluppo.post('/sviluppo/profili', async (c) => {
   const lista: D1PreparedStatement[] = [
     db.prepare('INSERT INTO famiglie (id, nome, creato, creato_da) VALUES (?, ?, ?, ?)').bind(famigliaId, nomeFam, ora, io.id),
     db.prepare('INSERT INTO famiglie_membri (famiglia_id, utente_id, aggiunto) VALUES (?, ?, ?)').bind(famigliaId, io.id, ora),
-    db.prepare('INSERT INTO spazi (id, nome, creato, creato_da, prova) VALUES (?, ?, ?, ?, 0)').bind(spazioId, nomeFam, ora, io.id),
-    db.prepare('INSERT INTO spazi_famiglie (spazio_id, famiglia_id) VALUES (?, ?)').bind(spazioId, famigliaId),
-    db.prepare("INSERT INTO membri (spazio_id, utente_id, ruolo, aggiunto, titolare_dal) VALUES (?, ?, 'titolare', ?, ?)").bind(spazioId, io.id, ora, ora),
-    voceRegistro(db, { utenteId: io.id, spazioId, azione: 'creazione', risorsa: 'spazi/' + spazioId, dettaglio: { sviluppo: true } }),
   ];
+  /* come per le persone vere (0049): ogni scheda ha la sua lista di chi la vede */
+  const spazi = new Map([...schede.keys()].map((k) => [k, nuovoId('sp')]));
   let i = 0;
-  for (const { p, voci } of schede.values()) {
-    const personaId = p.persona.id as string;
+  for (const [k, { p, voci }] of schede) {
+    const personaId = p.persona.id as string, spazioId = spazi.get(k)!;
     const creato = new Date(Date.parse(ora) + i++).toISOString();
-    lista.push(inserisci(db, 'persone', { ...p.persona, spazio_id: spazioId, stato: 'bozza', creato, modificato: creato, base_giuridica: 'consenso_interessato', segue_chiesto: d.data.chiedi_segue ? null : ora }),
+    lista.push(db.prepare('INSERT INTO spazi (id, nome, creato, creato_da, prova) VALUES (?, ?, ?, ?, 0)').bind(spazioId, 'Scheda', ora, io.id),
+      db.prepare('INSERT INTO spazi_famiglie (spazio_id, famiglia_id) VALUES (?, ?)').bind(spazioId, famigliaId),
+      db.prepare("INSERT INTO membri (spazio_id, utente_id, ruolo, aggiunto, titolare_dal) VALUES (?, ?, 'titolare', ?, ?)").bind(spazioId, io.id, ora, ora),
+      voceRegistro(db, { utenteId: io.id, spazioId, azione: 'creazione', risorsa: 'spazi/' + spazioId, dettaglio: { sviluppo: true } }),
+      inserisci(db, 'persone', { ...p.persona, spazio_id: spazioId, stato: 'bozza', creato, modificato: creato, base_giuridica: 'consenso_interessato', segue_chiesto: d.data.chiedi_segue ? null : ora }),
       inserisci(db, 'parentele', { persona_id: personaId, utente_id: io.id, relazione: p.relazione }),
       ...AREE_BASE.map((a, n) => inserisci(db, 'aree', { persona_id: personaId, id: a.id, nome: a.nome, colore: a.colore, gruppo: a.gruppo, ordine: n })),
       ...p.righe.map(([tab, r]) => inserisci(db, tab, r)),
@@ -121,9 +123,9 @@ sviluppo.post('/sviluppo/profili', async (c) => {
   }
   await db.batch(lista);
   /* il permesso della persona: quello «dimostrativo», come per il profilo dimostrativo (mai in produzione) */
-  for (const { p } of schede.values())
-    await registraConsenso(c, { personaId: p.persona.id as string, spazioId }, { prova: 'dimostrativo', firmatario: 'persona', autorizzati: [{ utente_id: io.id, ruolo: 'titolare' }], allegati: [] });
-  return c.json({ spazio_id: spazioId, famiglia_id: famigliaId, persone: [...schede.values()].map(({ p, voci }) => ({ id: p.persona.id, nome: p.persona.nome, voci })) }, 201);
+  for (const [k, { p }] of schede)
+    await registraConsenso(c, { personaId: p.persona.id as string, spazioId: spazi.get(k)! }, { prova: 'dimostrativo', firmatario: 'persona', autorizzati: [{ utente_id: io.id, ruolo: 'titolare' }], allegati: [] });
+  return c.json({ spazio_id: [...spazi.values()][0], famiglia_id: famigliaId, persone: [...schede.values()].map(({ p, voci }) => ({ id: p.persona.id, nome: p.persona.nome, voci })) }, 201);
 });
 
 /* ------------------------------------------------------------------ ricominciare come utente nuovo */

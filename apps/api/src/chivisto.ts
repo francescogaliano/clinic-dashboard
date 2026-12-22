@@ -13,6 +13,7 @@ import { registra } from './registro';
 
 export const chivisto = new Hono<Contesto>();
 chivisto.use('/persone/:id/registro', richiediUtente);
+chivisto.use('/ultime-letture', richiediUtente);
 
 const TITOLI: Record<string, string> = {
   eventi: "SELECT COALESCE(NULLIF(tit, ''), tipo) || ' · ' || data FROM eventi WHERE id = ?",
@@ -21,6 +22,22 @@ const TITOLI: Record<string, string> = {
   allegati: "SELECT COALESCE(NULLIF(etichetta, ''), nome_file) FROM allegati WHERE id = ?",
   condizioni: 'SELECT nome FROM problemi WHERE id = ?',
 };
+
+/**
+ * Per la pagina «Privacy»: chi, oltre a me, ha guardato per ultimo ogni scheda di cui sono delegato. Una riga per scheda, senza
+ * dire cosa ha guardato: il dettaglio sta nel registro della scheda, che resta scritto quando si apre.
+ */
+chivisto.get('/ultime-letture', async (c) => {
+  const io = c.get('utente');
+  const r = (await c.env.DB.prepare(`SELECT p.id AS persona_id, r.quando, u.nome, u.email, u.stato FROM persone p
+    JOIN membri m ON m.spazio_id = p.spazio_id AND m.utente_id = ?1 AND m.ruolo = 'titolare'
+    JOIN registro_accessi r ON r.id = (SELECT x.id FROM registro_accessi x WHERE x.persona_id = p.id AND x.azione = 'lettura' AND x.esito = 'ok'
+      AND x.utente_id IS NOT NULL AND x.utente_id <> ?1 ORDER BY x.quando DESC LIMIT 1)
+    JOIN utenti u ON u.id = r.utente_id
+    WHERE NOT EXISTS (SELECT 1 FROM sospensioni so WHERE so.persona_id = p.id AND so.chiusa IS NULL)`).bind(io.id)
+    .all<{ persona_id: string; quando: string; nome: string; email: string; stato: string }>()).results;
+  return c.json(r.map((x) => ({ persona_id: x.persona_id, quando: x.quando, chi: x.stato === 'cancellato' ? 'un account cancellato' : x.nome || x.email.split('@')[0] })));
+});
 
 chivisto.get('/persone/:id/registro', async (c) => {
   const db = c.env.DB;

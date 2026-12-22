@@ -25,7 +25,8 @@ Il formato è JSON: si apre con qualsiasi editor di testo e si può importare in
 Conserva questo file con cura: contiene dati sulla salute.
 `;
 
-export function ScaricaDati({ seguite }: { seguite: PersonaSeguita[] }) {
+/** Lo scarico, con il suo stato: la pagina «Privacy» lo usa per tutto e per ogni scheda. */
+export function useScarica(seguite: PersonaSeguita[]) {
   const mie = seguite.filter((x) => x.ruolo === 'titolare' && !x.sospesa);
   const [stato, setStato] = useState('');
   const [errore, setErrore] = useState('');
@@ -60,16 +61,5 @@ export function ScaricaDati({ seguite }: { seguite: PersonaSeguita[] }) {
     } catch (x) { setErrore(messaggio(x)); setStato(''); } finally { setInvio(false); }
   }
   const oggi = new Date().toISOString().slice(0, 10);
-  return <>
-    <p className="ges-sez">Scarica i tuoi dati</p>
-    <p className="ges-nota">Un file ZIP con tutto, in un formato che si apre ovunque, compresi i documenti originali. Resta scritto in «Chi ha visto cosa» e gli altri delegati ricevono un avviso.</p>
-    <div className="ges-righe">
-      <button type="button" className="ges-riga" disabled={invio} onClick={() => void scarica(mie, true, `quadro-${oggi}.zip`)}>
-        <span className="ges-ico" aria-hidden="true">⬇️</span><span className="ges-t"><b>Scarica tutto</b><span>il tuo account e {mie.length === 1 ? 'la scheda' : `le ${mie.length} schede`} di cui sei delegato</span></span><span aria-hidden="true">›</span></button>
-      {mie.map((p) => <button key={p.id} type="button" className="ges-riga" disabled={invio} onClick={() => void scarica([p], false, `quadro-${pulito(p.nome)}-${oggi}.zip`)}>
-        <span className="ges-ico" aria-hidden="true">📦</span><span className="ges-t"><b>Solo {`${p.nome} ${p.cognome}`.trim()}</b><span>i dati e i documenti di questa scheda</span></span><span aria-hidden="true">›</span></button>)}
-    </div>
-    {stato && <p className="ges-ok" role="status">{stato}</p>}
-    {errore && <p className="acc-err" role="alert">{errore}</p>}
-  </>;
+  return { mie, stato, errore, invio, tutto: () => scarica(mie, true, `quadro-${oggi}.zip`), una: (p: PersonaSeguita) => scarica([p], false, `quadro-${pulito(p.nome)}-${oggi}.zip`) };
 }

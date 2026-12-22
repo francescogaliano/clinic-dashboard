@@ -16,7 +16,9 @@ const PUBBLICHE = new Set(['GET /api/salute', 'POST /api/auth/codice', 'POST /ap
   // il rappresentante legale dice sì o no dal link della sua email, anche senza account (0059): token di 32 byte, solo nome della persona, mai dati
   'POST /api/decidi/vedi', 'POST /api/decidi',
   // chi aspetta la conferma da un altro dispositivo non è ancora entrato (0062): il gettone di 32 byte è il segreto
-  'POST /api/ingressi/stato', 'POST /api/ingressi/aspetta']);
+  'POST /api/ingressi/stato', 'POST /api/ingressi/aspetta',
+  // idem, con il codice di riserva (0063): cinque tentativi per ingresso, contati prima del confronto
+  'POST /api/ingressi/riserva/usa']);
 
 let b: Banco;
 beforeEach(() => { b = nuovoBanco(); });

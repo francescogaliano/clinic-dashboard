@@ -10,7 +10,7 @@ import { ElencoGuide, GuidaVista } from './Guide';
 import { GUIDE } from './guide';
 import { scegliTema, temaScelto, type Tema } from '../tema';
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { tuo, type Consenso, type Famiglia, type Io, type PasskeyMia, type PersonaSeguita } from '@quadro/shared';
+import { tuo, type Consenso, type Famiglia, type Io, type PasskeyMia, type PersonaSeguita, type SchedaInFamiglia, type StatoRiserva, type UltimaLettura } from '@quadro/shared';
 import { api, chiama, ErroreRichiesta, messaggio, post } from '../api';
 import { z } from 'zod';
 import { ModuloPersona } from '../accesso/Persona';
@@ -22,7 +22,9 @@ import '../accesso/accesso.css';
 import { Avatar } from './Chi';
 import { anni, corto, giornoDi } from './comuni';
 import { PermessoScheda } from './Permesso';
-import { ScaricaDati } from './Scarica';
+import { useScarica } from './Scarica';
+import { Tacche } from './Tacche';
+import { altroCodice, FoglioCodice, primoCodice } from '../accesso/Riserva';
 import { ChiHaVisto } from './ChiHaVisto';
 import { CancellaAccount, ConfermaChiSei, RichiesteGestione } from './Decisioni';
 import { demoDisponibile } from './demo';
@@ -71,12 +73,13 @@ export function Gestione(p: Props) {
   const inviti = invitiMiei(famiglie ?? []).length;
   const richieste = schedeDi(famiglie ?? []).reduce((k, x) => k + x.richieste.length, 0);
   const conti: Record<string, number> = { inviti, richieste };
-  const attiva = sez === 'permesso' || sez === 'registro' ? 'privacy' : sez === 'guide' || sez === 'prove' ? 'account' : sez === 'accetta' ? 'richieste' : sez === 'scheda-mia' ? 'account' : sez === 'invita' && !arg2 ? 'inviti' : ['invita', 'nuova-persona', 'nuovo-gruppo', 'chi-vede'].includes(sez) ? 'famiglie' : sez;
+  const attiva = sez === 'permesso' || sez === 'registro' ? 'privacy' : sez === 'guide' || sez === 'prove' ? 'account' : sez === 'accetta' ? 'richieste' : sez === 'scheda-mia' ? 'account' : sez === 'invita' && !arg2 ? 'inviti' : ['invita', 'nuova-persona', 'nuovo-gruppo', 'chi-vede', 'aggiungi'].includes(sez) ? 'famiglie' : sez;
   const c: Comune = { ...p, famiglie: (famiglie ?? []).filter((f) => !f.prova), esegui, fatto, setErrore };
 
   let corpo: ReactNode;
   if (!famiglie) corpo = <p className="acc-sub">{errore ? '' : 'Carico…'}</p>;
   else if (sez === 'famiglie') corpo = <Famiglie c={c} />;
+  else if (sez === 'aggiungi') corpo = <Aggiungi c={c} />;
   else if (sez === 'inviti') corpo = <Inviti c={c} />;
   else if (sez === 'chi-vede') corpo = <><Famiglie c={c} /><ChiVede key={p.sezione} c={c} id={arg ?? ''} sotto={arg2} apriScheda={c.apriScheda} /></>;
   else if (sez === 'invita') corpo = <>{arg2 ? <Famiglie c={c} /> : <Inviti c={c} />}<Invita c={c} famiglia={arg} scheda={arg2} lei={arg3 === 'lei'} /></>;
@@ -146,181 +149,177 @@ function Bottone({ children, primario, ...r }: { children: ReactNode; primario?:
 
 /* ================================================================ famiglie */
 
+/** I volti di chi vede una scheda, e la frase che li dice. Tocca: «chi vede questa scheda». */
+function ChiGuarda({ c, x, verbo }: { c: Comune; x: SchedaInFamiglia; verbo?: boolean }) {
+  const v = chiLaVede(x, c.io.id);
+  return <button type="button" className={`pf-chi${v.tono === 'eme' ? ' eme' : ''}`} aria-label={`Chi vede la scheda di ${x.nome}: ${v.t}. Apri gli accessi`} onClick={() => c.cambia(`chi-vede:${x.id}`)}>
+    <span className="pf-facce" aria-hidden="true">{v.facce.length ? v.facce.map((a) => <i key={a.utente_id} style={{ background: tinta(a.utente_id, c.io.id) }}>{nomeDiChi(a)[0]!.toUpperCase()}</i>)
+      : v.tono === 'eme' ? <b>{v.ico}</b> : <i style={{ background: tinta(c.io.id, c.io.id) }}>{(c.io.nome || c.io.email)[0]!.toUpperCase()}</i>}</span>
+    <span>{v.t}</span>{verbo === false ? <span className="pf-v" aria-hidden="true">›</span> : <em>{x.mio === 'titolare' ? 'cambia' : 'vedi'}</em>}</button>;
+}
+
 function Famiglie({ c }: { c: Comune }) {
   return <>
-    <Titolo t="Famiglie e persone" sub="Essere in famiglia non apre nessuna scheda: ogni scheda ha la sua lista di chi la vede." />
-    {c.famiglie.length === 0 && <p className="acc-sub">Nessuna famiglia, per ora.</p>}
+    <div className="pf-testa"><h1 className="tit">Famiglie</h1><button type="button" className="pf-link" onClick={() => c.cambia('aggiungi')}>＋ Aggiungi</button></div>
+    {c.famiglie.length === 0 && <><p className="acc-sub" style={{ margin: '10px 0 18px' }}>Qui trovi le persone che segui e chi ti aiuta. Comincia aggiungendo qualcuno.</p>
+      <button type="button" className="acc-cta" onClick={() => c.cambia('nuova-persona')}>Aggiungi una persona</button></>}
     {c.famiglie.map((f) => <Gruppo key={f.id || 'fuori'} c={c} f={f} />)}
-    <div className="ges-azioni">
-      <Bottone primario onClick={() => c.cambia('nuova-persona')}>＋ Segui un’altra persona</Bottone>
-      <Bottone onClick={() => c.cambia('nuovo-gruppo')}>＋ Nuova famiglia</Bottone>
+    {c.seguite.some((x) => x.prova) && <section className="pf-blocco" aria-label="Famiglia inventata">
+      <div className="pf-testa"><h2 className="tit">Famiglia inventata</h2></div>
+      <p className="pf-s">Ada e Leo non esistono: servono per provare. Si toglie da sola dopo 14 giorni.</p>
+      <div className="pf-due"><button type="button" className="acc-cta2" onClick={() => { const a = c.seguite.find((x) => x.prova)!; c.scegli(a.id); c.chiudi(); }}>Apri</button>
+        <button type="button" className="acc-cta2" onClick={() => void togliFamigliaProva().then(async (si) => { if (!si) return; const v = c.seguite.find((x) => !x.prova); if (c.persona.prova && v) c.scegli(v.id); await c.fatto('Famiglia inventata tolta'); }).catch((x) => c.setErrore(messaggio(x)))}>Togli</button></div>
+    </section>}
+  </>;
+}
+
+/** «Aggiungi»: una scelta sola per volta, dalla più comune. */
+function Aggiungi({ c }: { c: Comune }) {
+  const mia = c.famiglie.flatMap((f) => f.persone).some((x) => x.mia || x.relazione === 'io');
+  return <>
+    <Titolo t="Cosa vuoi aggiungere?" indietro={() => c.cambia('famiglie')} />
+    <div className="pf-righe">
+      <Voce ico="🧓" t="Una persona da seguire" s="un familiare, un amico" apri={() => c.cambia('nuova-persona')} />
+      {!mia && <Voce ico="🙂" t="La tua scheda" s="per tenere in ordine la tua salute: scegli «Sono io»" apri={() => c.cambia('nuova-persona')} />}
+      {!mia && <Voce ico="🙋" t="Qualcuno ti segue già su Quadro?" s="trova la tua scheda e decidi tu chi la vede" apri={() => c.cambia('scheda-mia')} />}
+      <Voce ico="👥" t="Una famiglia" s="per tenere insieme più schede" apri={() => c.cambia('nuovo-gruppo')} />
     </div>
-    <p className="ges-sez">Per provare</p>
-    {c.seguite.some((x) => x.prova)
-      ? <div className="ges-righe"><div className="ges-riga"><span className="ges-ico" aria-hidden="true">👵🧒</span><span className="ges-t"><b>Famiglia inventata</b><span>Ada e Leo: non esistono. Si toglie da sola dopo 14 giorni</span></span>
-        <span className="ges-azioni ges-dx"><Bottone onClick={() => { const a = c.seguite.find((x) => x.prova)!; c.scegli(a.id); c.chiudi(); }}>Apri</Bottone>
-          <Bottone onClick={() => void togliFamigliaProva().then(async (si) => { if (!si) return; const v = c.seguite.find((x) => !x.prova); if (c.persona.prova && v) c.scegli(v.id); await c.fatto('Famiglia inventata tolta'); }).catch((x) => c.setErrore(messaggio(x)))}>Togli</Bottone></span></div></div>
-      : <ProvaInventata apri={async (id) => { await c.fatto(); c.scegli(id); c.chiudi(); }} />}
+    {!c.seguite.some((x) => x.prova) && <div style={{ marginTop: 22 }}><ProvaInventata apri={async (id) => { await c.fatto(); c.scegli(id); c.chiudi(); }} /></div>}
   </>;
 }
 
 function Gruppo({ c, f }: { c: Comune; f: Famiglia }) {
   const [rinomina, setRinomina] = useState<string | null>(null);
+  const [scelto, setScelto] = useState<string | null>(null);
   async function salvaNome(ev: FormEvent) {
     ev.preventDefault();
     if (rinomina === null) return;
     await c.esegui(() => api.rinominaFamiglia(f.id, rinomina), 'Nome cambiato');
     setRinomina(null);
   }
-  const insieme = (id: string) => f.persone.filter((x) => x.accessi.some((a) => a.utente_id === id)).map((x) => (x.di_utente === id ? 'la sua' : x.mia ? 'la tua' : `${x.nome}`));
+  const insieme = (id: string) => f.persone.filter((x) => x.accessi.some((a) => a.utente_id === id)).map((x) => (x.di_utente === id ? 'la sua scheda' : x.mia ? 'la tua' : x.nome));
+  const m = f.membri.find((x) => x.utente_id === scelto), inv = f.inviti.find((x) => x.id === scelto);
+  const tocca = (id: string) => setScelto((s) => (s === id ? null : id));
+  const sonoIo = m?.utente_id === c.io.id, con = m && !sonoIo ? insieme(m.utente_id) : [];
   return (
-    <section className="ges-gruppo" aria-label={f.nome}>
-      <div className="ges-gtesta">
-        {rinomina === null ? (
-          <div>
-            <h2 className="tit">{f.nome}</h2>
-            <p className="ges-meta">{f.id ? <>👥 {f.persone.length === 1 ? '1 scheda che vedi' : `${f.persone.length} schede che vedi`} · {f.membri.length === 1 ? 'in famiglia solo tu' : `${f.membri.length} in famiglia`}</> : 'non stanno in nessuna delle tue famiglie'}</p>
-          </div>
-        ) : (
-          <form onSubmit={salvaNome} className="ges-rinomina">
-            <label className="acc-lab" htmlFor={`rin-${f.id}`}>Nome della famiglia</label>
-            <input id={`rin-${f.id}`} className="acc-campo" value={rinomina} onChange={(e) => setRinomina(e.target.value)} maxLength={80} required autoFocus />
-            <div className="ges-azioni"><button className="ges-bt p">Salva</button><Bottone onClick={() => setRinomina(null)}>Annulla</Bottone></div>
-          </form>
-        )}
-        {rinomina === null && f.id && <div className="ges-azioni">
-          <Bottone onClick={() => setRinomina(f.nome)}>Rinomina</Bottone>
-          <Bottone onClick={() => c.cambia(`nuova-persona:${f.id}`)}>＋ Persona</Bottone>
-          {f.invito_io && <Bottone primario onClick={() => c.cambia(`invita:${f.id}`)}>Invita qualcuno</Bottone>}
-        </div>}
-      </div>
+    <section className="pf-blocco" aria-label={f.nome}>
+      {rinomina === null ? <div className="pf-testa"><h2 className="tit">{f.nome}</h2>{f.id && <button type="button" className="pf-link grigio" onClick={() => setRinomina(f.nome)}>Rinomina</button>}</div> : (
+        <form onSubmit={salvaNome} className="ges-rinomina">
+          <label className="acc-lab" htmlFor={`rin-${f.id}`}>Nome della famiglia</label>
+          <input id={`rin-${f.id}`} className="acc-campo" value={rinomina} onChange={(e) => setRinomina(e.target.value)} maxLength={80} required autoFocus />
+          <div className="ges-azioni"><button className="ges-bt p">Salva</button><Bottone onClick={() => setRinomina(null)}>Annulla</Bottone></div>
+        </form>)}
+      {!f.id && <p className="pf-s">Non stanno in nessuna delle tue famiglie.</p>}
 
-      <div className="ges-righe">
-        {f.persone.length === 0 && <p className="ges-vuoto">Qui non vedi nessuna scheda. Se ce ne sono, chi le segue può dartene l’accesso.</p>}
-        {f.persone.map((x) => {
-          const eta = anni(x.nato);
-          const v = chiLaVede(x, c.io.id);
-          return (
-            <div key={x.id} className="ges-pers">
-              {/* la riga apre la scheda, sempre; i permessi stanno solo nel pulsante qui sotto */}
-              <button type="button" className="ges-riga ges-apre" aria-label={`Apri la scheda di ${nomeDi(x)}`} onClick={() => { c.scegli(x.id); c.chiudi(); }}>
+      {f.persone.length === 0 ? <p className="pf-s" style={{ marginTop: 10 }}>Qui non vedi nessuna scheda. Se ce ne sono, chi le segue può dartene l’accesso. <button type="button" className="pf-link" onClick={() => c.cambia(`nuova-persona:${f.id}`)}>Aggiungi una persona</button></p>
+        : <div className="pf-linea">
+          {f.persone.map((x) => {
+            const eta = anni(x.nato);
+            return <div key={x.id} className="pf-pers">
+              {/* la riga apre la scheda, sempre; i permessi stanno solo nella riga dei volti */}
+              <button type="button" className="pf-apre" aria-label={`Apri la scheda di ${nomeDi(x)}`} onClick={() => { c.scegli(x.id); c.chiudi(); }}>
                 <Avatar id={x.id} nome={x.nome} grande />
-                <span className="ges-t">
-                  <b className="tit">{nomeDi(x)}</b>
-                  <span>{[x.mia ? 'sei tu' : tuo(x.relazione), eta !== null ? `${eta} anni` : '', x.nato ? `${x.sesso === 'F' ? 'nata' : 'nato'} il ${corto(x.nato)}` : ''].filter(Boolean).join(' · ')}</span>
-                  {x.famiglie.length > 1 && <span>👥 anche in {c.famiglie.filter((g) => g.id !== f.id && x.famiglie.includes(g.id)).map((g) => g.nome).join(', ')}</span>}
-                  {x.sospesa && <span className="sos-riga-fam">🔒 sospesa dal {corto(x.sospesa.dal.slice(0, 10))} · segnalazione in corso</span>}
-                </span>
-                <span className="ges-freccia" aria-hidden="true">›</span>
-              </button>
-              {!x.sospesa && <button type="button" className={`ges-vede${v.tono ? ` ${v.tono}` : ''}`} aria-label={`Chi vede la scheda di ${x.nome}: ${v.t}. Apri gli accessi`} onClick={() => c.cambia(`chi-vede:${x.id}`)}>
-                {v.facce.length ? <span className="ges-facce" aria-hidden="true">{v.facce.map((a) => <i key={a.utente_id} style={{ background: tinta(a.utente_id, c.io.id) }}>{nomeDiChi(a)[0]!.toUpperCase()}</i>)}</span> : <span aria-hidden="true">{v.ico}</span>}
-                <b>{v.t}</b><em>{x.mio === 'titolare' ? 'cambia' : 'vedi'}</em></button>}
-              {x.richieste.length > 0 && <button type="button" className="ges-vede eme" onClick={() => c.cambia('richieste')}><span aria-hidden="true">🙋</span><b>{x.richieste.length === 1 ? 'Una richiesta da vedere' : `${x.richieste.length} richieste da vedere`}</b><em>apri</em></button>}
-            </div>
-          );
-        })}
-      </div>
+                <span className="pf-t"><b className="tit">{nomeDi(x)}</b>
+                  <span>{[x.mia ? 'sei tu' : tuo(x.relazione), eta !== null ? `${eta} anni` : ''].filter(Boolean).join(', ') || 'chi è per te: non indicato'}</span>
+                  {x.famiglie.length > 1 && <span>anche in {c.famiglie.filter((g) => g.id !== f.id && x.famiglie.includes(g.id)).map((g) => g.nome).join(', ')}</span>}
+                  {x.sospesa && <span className="sos-riga-fam">🔒 sospesa dal {corto(x.sospesa.dal.slice(0, 10))}, segnalazione in corso</span>}
+                </span><span className="pf-v" aria-hidden="true">›</span></button>
+              {!x.sospesa && <ChiGuarda c={c} x={x} />}
+              {x.richieste.length > 0 && <button type="button" className="pf-chi req" onClick={() => c.cambia('richieste')}><span className="pf-facce" aria-hidden="true"><b>🙋</b></span><span>{x.richieste.length === 1 ? 'una richiesta da vedere' : `${x.richieste.length} richieste da vedere`}</span><em>apri</em></button>}
+            </div>;
+          })}
+        </div>}
 
-      {f.id && <><p className="ges-sez">Chi è in famiglia</p>
-      <div className="ges-righe">
-        {f.membri.map((m) => {
-          const sonoIo = m.utente_id === c.io.id, con = insieme(m.utente_id);
-          return (
-            <div key={m.utente_id} className="ges-riga ges-membro">
-              <span className="av" style={{ background: tinta(m.utente_id, c.io.id) }} aria-hidden="true">{nomeDiChi(m)[0]!.toUpperCase()}</span>
-              <span className="ges-t"><b>{nomeDiChi(m)}{sonoIo ? ' (tu)' : ''}</b><span>{[sonoIo ? '' : con.length ? `vede ${con.join(', ')}` : f.persone.length > 0 && f.persone.every((x) => x.mio !== 'emergenze') ? 'non vede nessuna delle schede che vedi tu' : '', m.email].filter(Boolean).join(' · ')}</span></span>
-              {(sonoIo || f.invito_io) && <span className="ges-azioni ges-dx"><button type="button" className="ges-togli" onClick={() => void chiedi(sonoIo ? `Uscire da «${f.nome}»?` : `Togliere ${nomeDiChi(m)} da «${f.nome}»?`,
-                `È solo l’elenco di chi c’è: ${sonoIo ? 'le schede che vedi continui a vederle' : 'le schede che vede continua a vederle. Per toglierne una, tocca «chi la vede» sotto la scheda'}.`, { si: sonoIo ? 'Esci' : 'Togli', rosso: true })
-                .then((si) => { if (si) void c.esegui(() => api.togliDallaFamiglia(f.id, m.utente_id), sonoIo ? `Sei uscito da «${f.nome}»` : `${nomeDiChi(m)} non è più in famiglia`); })}>{sonoIo ? 'esci' : 'togli'}</button></span>}
-            </div>
-          );
-        })}
-        {f.inviti.map((i) => (
-          <div key={i.id} className="ges-riga ges-membro ges-attesa">
-            <span className="av ges-av-vuoto" aria-hidden="true">?</span>
-            <span className="ges-t"><b>{i.email}</b><span>{[cosaApre(c, i.schede), `invitato il ${corto(giornoDi(i.creato))}`, `scade tra ${giorni(i.scade)} giorni`].join(' · ')}</span></span>
-            <span className="ges-azioni ges-dx"><button type="button" className="ges-togli" onClick={() => void c.esegui(() => api.revocaInvito(i.id), 'Invito annullato')}>annulla</button></span>
-          </div>
-        ))}
-      </div></>}
+      {f.id && <div className="pf-membri">
+        <p className="pf-e">Chi c’è in famiglia</p>
+        <div className="pf-volti">
+          {f.membri.map((y) => <button key={y.utente_id} type="button" aria-expanded={scelto === y.utente_id} onClick={() => tocca(y.utente_id)}>
+            <span className="av" style={{ background: tinta(y.utente_id, c.io.id) }} aria-hidden="true">{nomeDiChi(y)[0]!.toUpperCase()}</span><span>{y.utente_id === c.io.id ? 'Tu' : nomeDiChi(y).split(' ')[0]}</span></button>)}
+          {f.inviti.map((i) => <button key={i.id} type="button" className="attesa" aria-expanded={scelto === i.id} aria-label={`${i.email}, invitato`} onClick={() => tocca(i.id)}>
+            <span className="av" aria-hidden="true">{i.email[0]!.toUpperCase()}</span><span>invitato</span></button>)}
+          {f.invito_io && <button type="button" className="piu" onClick={() => c.cambia(`invita:${f.id}`)}><span className="av" aria-hidden="true">＋</span><span>Invita</span></button>}
+        </div>
+        {m && <div className="pf-det"><b>{nomeDiChi(m)}{sonoIo ? ' (tu)' : ''}</b>
+          <p className="pf-s">{[m.email, sonoIo ? '' : con.length ? `vede ${con.join(', ')}` : f.persone.length > 0 && f.persone.every((x) => x.mio !== 'emergenze') ? 'non vede nessuna delle schede che vedi tu' : ''].filter(Boolean).join(': ')}</p>
+          {(sonoIo || f.invito_io) && <button type="button" className="pf-link male" onClick={() => void chiedi(sonoIo ? `Uscire da «${f.nome}»?` : `Togliere ${nomeDiChi(m)} da «${f.nome}»?`,
+            `È solo l’elenco di chi c’è: ${sonoIo ? 'le schede che vedi continui a vederle' : 'le schede che vede continua a vederle. Per toglierne una, tocca «cambia» sotto la scheda'}.`, { si: sonoIo ? 'Esci' : 'Togli', rosso: true })
+            .then((si) => { if (si) void c.esegui(() => api.togliDallaFamiglia(f.id, m.utente_id), sonoIo ? `Sei uscito da «${f.nome}»` : `${nomeDiChi(m)} non è più in famiglia`); })}>{sonoIo ? 'Esci dalla famiglia' : 'Togli dalla famiglia'}</button>}</div>}
+        {inv && <div className="pf-det"><Invitato c={c} i={{ ...inv, famiglia: '' }} /></div>}
+      </div>}
     </section>
   );
 }
-const cosaApre = (c: Comune, schede: string[]) => (schede.length ? `vedrà ${schede.map((id) => schedeDi(c.famiglie).find((x) => x.id === id)?.nome).filter(Boolean).join(', ')}` : 'nessuna scheda, per ora');
 
 /* ================================================================== inviti */
+
+/** Un invito che aspetta: chi, cosa vedrà, quanti giorni restano (in tacche). */
+function Invitato({ c, i }: { c: Comune; i: ReturnType<typeof invitiMiei>[number] }) {
+  const restano = Math.min(7, giorni(i.scade)), sue = i.schede.map((id) => schedeDi(c.famiglie).find((x) => x.id === id)).filter((x): x is SchedaInFamiglia => Boolean(x));
+  return <div className="pf-inv">
+    <span className="av pf-vuoto" aria-hidden="true">{i.email[0]!.toUpperCase()}</span>
+    <div>
+      <b>{i.email}</b>
+      <p className="pf-s">{i.famiglia ? `entra in ${i.famiglia}` : `invitato il ${corto(giornoDi(i.creato))}`}</p>
+      <p className="pf-vedra">{sue.length ? <><span className="pf-s">Vedrà</span>{sue.map((x) => <span key={x.id}><Avatar id={x.id} nome={x.nome} />{x.nome}</span>)}</> : <span className="pf-s">Nessuna scheda, per ora</span>}</p>
+      <Tacche n={restano} da={7 - restano} di={7} tono="oro" dice={`Restano ${restano} giorni su 7`} />
+      <div className="pf-testa"><span className="pf-s">{restano === 1 ? 'scade domani' : restano ? `scade tra ${restano} giorni` : 'scade oggi'}</span>
+        <button type="button" className="pf-link male" onClick={() => void c.esegui(() => api.revocaInvito(i.id), 'Invito annullato')}>Annulla</button></div>
+    </div>
+  </div>;
+}
 
 function Inviti({ c }: { c: Comune }) {
   const posso = c.famiglie.some((f) => f.invito_io) || schedeDi(c.famiglie).some((x) => x.far_entrare === 'si');
   const aperti = invitiMiei(c.famiglie);
   return <>
-    <Titolo t="Inviti" sub="Chi inviti riceve un link via email, valido 7 giorni, e entra solo con l'indirizzo che hai scritto. Vede solo le schede che scegli tu." />
-    {posso ? <div className="ges-azioni"><Bottone primario onClick={() => c.cambia('invita')}>＋ Invita qualcuno</Bottone></div>
+    <Titolo t="Inviti" sub="Chi inviti entra solo con quell’email, e vede solo le schede che scegli." />
+    {posso ? <button type="button" className="acc-cta" onClick={() => c.cambia('invita')}>Invita qualcuno</button>
       : <p className="acc-sub">Per invitare devi essere delegato di almeno una scheda.</p>}
-    <p className="ges-sez">In attesa, mandati da te</p>
-    <div className="ges-righe">
-      {aperti.length === 0 && <p className="ges-vuoto">Nessun invito in attesa.</p>}
-      {aperti.map((i) => (
-        <div key={i.id} className="ges-riga">
-          <span className="av ges-av-vuoto" aria-hidden="true">✉</span>
-          <span className="ges-t"><b>{i.email}</b><span>{i.famiglia ? `in «${i.famiglia}»` : 'senza famiglia'} · {cosaApre(c, i.schede)} · scade tra {giorni(i.scade)} giorni</span></span>
-          <span className="ges-azioni ges-dx"><button type="button" className="ges-togli" onClick={() => void c.esegui(() => api.revocaInvito(i.id), 'Invito annullato')}>annulla</button></span>
-        </div>
-      ))}
+    <div className="pf-elenco">
+      {aperti.length === 0 ? <p className="pf-s">Nessun invito in attesa.</p> : aperti.map((i) => <Invitato key={i.id} c={c} i={i} />)}
     </div>
   </>;
 }
 
 /* =============================================================== richieste */
 
+const Freccia = () => <svg aria-hidden="true" width="58" height="16" viewBox="0 0 58 16" fill="none" stroke="var(--a-accento)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8h50M46 2l7 6-7 6" /></svg>;
 function Richieste({ c }: { c: Comune }) {
   const tutte = schedeDi(c.famiglie).flatMap((x) => x.richieste.map((r) => ({ ...r, x })));
-  const sue = tutte.filter((r) => r.e_lei), altre = tutte.filter((r) => !r.e_lei);
-  const ignora = (r: (typeof tutte)[number]) => <Bottone onClick={() => void c.esegui(() => api.ignoraRichiesta(r.id), 'Richiesta ignorata')}>{r.e_lei ? 'Non è' : 'Ignora'}</Bottone>;
-  const riga = (r: (typeof tutte)[number], testo: string, az: ReactNode) => (
-    <div key={r.id} className="ges-riga ges-req">
-      <span className="av" style={{ background: '#2E5FA3' }} aria-hidden="true">{nomeDiChi(r)[0]!.toUpperCase()}</span>
-      <span className="ges-t"><b>{nomeDiChi(r)} <span className="ges-email">({r.email})</span></b><span>{testo}</span></span>
-      <span className="ges-azioni ges-dx">{az}{ignora(r)}</span>
-    </div>);
+  const riga = (r: (typeof tutte)[number]) => {
+    const lui = r.x.sesso === 'F' ? 'lei' : 'lui', sua = r.x.mia ? 'la tua scheda' : `la scheda di ${r.x.nome}`;
+    return <section key={r.id} className="pf-req" aria-label={`Richiesta di ${nomeDiChi(r)}`}>
+      <div className="pf-verso"><span className="av" style={{ background: '#6B4FA0' }} aria-hidden="true">{nomeDiChi(r)[0]!.toUpperCase()}</span>{r.e_lei ? <span className="pf-ug" aria-hidden="true">=</span> : <Freccia />}<Avatar id={r.x.id} nome={r.x.nome} grande /></div>
+      <h2 className="tit">{r.e_lei ? `${nomeDiChi(r)} dice di essere ${nomeDi(r.x)}` : r.proposta_da ? `${r.proposta_da} propone di far vedere ${sua} a ${nomeDiChi(r)}` : `${nomeDiChi(r)} vorrebbe vedere ${sua}`}</h2>
+      <p className="pf-s">{r.email}, dal {corto(giornoDi(r.creato))}. {r.e_lei ? `Conferma solo se sei sicuro che l’indirizzo è suo: da quel momento decide ${lui} chi vede la scheda, anche su di te.`
+        : r.proposta_da ? 'Finché non decidi non vede niente.' : `Ha aggiunto ${r.persona}, con lo stesso codice fiscale. Finché non decidi non vede niente e non sa niente.`}</p>
+      <div className="pf-due largo">{r.e_lei ? <button type="button" className="acc-cta" onClick={() => void chiedi(`È ${r.x.nome}?`, `${r.email} diventa titolare della scheda di ${r.x.nome}: la vede tutta e decide chi la vede. Tu resti, finché lo vuole.`, { si: `Sì, è ${r.x.nome}` })
+        .then((si) => { if (si) void c.esegui(() => api.accettaRichiesta(r.id), `${r.x.nome} ora decide sulla sua scheda`); })}>È {lui}</button>
+        : <button type="button" className="acc-cta" onClick={() => c.cambia(`accetta:${r.id}`)}>Scegli cosa può fare</button>}
+        <button type="button" className="acc-cta2" onClick={() => void c.esegui(() => api.ignoraRichiesta(r.id), 'Richiesta ignorata')}>{r.e_lei ? 'Non è' : 'Ignora'}</button></div>
+    </section>;
+  };
   return <>
-    <Titolo t="Richieste" sub="Le decisioni da confermare o fermare, e chi chiede di entrare in una scheda che segui." />
+    <Titolo t="Richieste" />
+    {tutte.length === 0 && <p className="acc-sub">Nessuno chiede di entrare nelle schede che segui.</p>}
+    {[...tutte.filter((r) => r.e_lei), ...tutte.filter((r) => !r.e_lei)].map(riga)}
     <RichiesteGestione esci={() => c.cambia('famiglie')} />
-    {sue.length > 0 && <><p className="ges-sez">«Questa scheda è mia»</p>
-      <p className="ges-nota">Conferma solo se sei sicuro che l’indirizzo è della persona: da quel momento decide lei chi vede la scheda, anche su di te.</p>
-      <div className="ges-righe">{sue.map((r) => riga(r, `dice di essere ${nomeDi(r.x)}`, <Bottone primario onClick={() => void chiedi(`È ${r.x.nome}?`, `${r.email} diventa titolare della scheda di ${r.x.nome}: la vede tutta e decide chi la vede. Tu resti, finché lo vuole.`, { si: `Sì, è ${r.x.nome}` })
-        .then((si) => { if (si) void c.esegui(() => api.accettaRichiesta(r.id), `${r.x.nome} ora decide sulla sua scheda`); })}>È {r.x.sesso === 'F' ? 'lei' : 'lui'}</Bottone>))}</div></>}
-    <p className="ges-sez">Chi chiede di entrare</p>
-    <p className="ges-nota">Qualcuno ha aggiunto su Quadro una persona che segui tu (stesso codice fiscale), oppure un tuo delegato propone di farlo entrare. Finché non decidi non vede niente e non sa niente.</p>
-    <div className="ges-righe">
-      {altre.length === 0 && <p className="ges-vuoto">Nessuna richiesta.</p>}
-      {altre.map((r) => riga(r, r.proposta_da ? `lo propone ${r.proposta_da} per ${r.x.mia ? 'la tua scheda' : `la scheda di ${r.x.nome}`} · ${corto(giornoDi(r.creato))}` : `ha aggiunto ${r.persona} il ${corto(giornoDi(r.creato))} e vorrebbe aiutarti`,
-        <Bottone primario onClick={() => c.cambia(`accetta:${r.id}`)}>Dai accesso</Bottone>))}
-    </div>
   </>;
 }
 
 /* ================================================================= account */
 
-/** Chiaro o scuro: due righe, la scelta vale su questo dispositivo. */
+/** Una riga che porta altrove: icona, nome, una spiegazione. */
+function Voce({ ico, t, s, apri, dx }: { ico: ReactNode; t: string; s?: string; apri?: () => void; dx?: ReactNode }) {
+  const d = <><span className="pf-ico" aria-hidden="true">{ico}</span><span className="pf-t"><b>{t}</b>{s && <span>{s}</span>}</span>{dx ?? (apri && <span className="pf-v" aria-hidden="true">›</span>)}</>;
+  return apri ? <button type="button" className="pf-voce" onClick={apri}>{d}</button> : <div className="pf-voce">{d}</div>;
+}
+
+/** Chiaro o scuro: la scelta vale su questo dispositivo. */
 function Aspetto() {
   const [t, setT] = useState<Tema>(temaScelto);
-  const voce = (k: Tema, ico: string, nome: string, sotto: string) => (
-    <button type="button" className="ges-riga" aria-pressed={t === k} onClick={() => { scegliTema(k); setT(k); }}>
-      <span className="ges-ico" aria-hidden="true">{ico}</span>
-      <span className="ges-t"><b>{nome}</b><span>{sotto}</span></span>
-      {t === k && <span className="ges-stato on">in uso</span>}
-    </button>
-  );
-  return <>
-    <p className="ges-sez">Aspetto</p>
-    <div className="ges-righe">
-      {voce('chiaro', '☀️', 'Chiaro', 'fondo chiaro, il più facile da leggere di giorno')}
-      {voce('scuro', '🌙', 'Scuro', 'fondo scuro, riposa gli occhi la sera')}
-    </div>
-    <p className="ges-nota" style={{ fontSize: 13, color: 'var(--ink-3)', margin: '6px 2px 0' }}>Vale su questo dispositivo.</p>
-  </>;
+  return <Voce ico={t === 'scuro' ? '🌙' : '☀️'} t="Aspetto" dx={<span className="pf-seg" role="group" aria-label="Aspetto">
+    {(['chiaro', 'scuro'] as const).map((k) => <button key={k} type="button" aria-pressed={t === k} onClick={() => { scegliTema(k); setT(k); }}>{k === 'chiaro' ? 'Chiaro' : 'Scuro'}</button>)}</span>} />;
 }
 
 function Account({ c }: { c: Comune }) {
@@ -334,71 +333,32 @@ function Account({ c }: { c: Comune }) {
     try { c.ioCambiato(await api.mioNome(nome.trim())); setNome(null); await c.fatto('Nome salvato'); } catch (x) { c.setErrore(messaggio(x)); }
   }
   return <>
-    <Titolo t="Il tuo account" />
-    <div className="ges-righe">
-      {nome === null ? (
-        <div className="ges-riga">
-          <span className="av av-g" style={{ background: '#8C2F5C' }} aria-hidden="true">{(c.io.nome || c.io.email)[0]!.toUpperCase()}</span>
-          <span className="ges-t"><b className="tit" style={{ fontSize: 21 }}>{c.io.nome || 'Senza nome'}</b><span>{c.io.email}</span></span>
-          <span className="ges-dx"><Bottone onClick={() => setNome(c.io.nome)}>Modifica</Bottone></span>
-        </div>
-      ) : (
-        <form onSubmit={salva} className="ges-rinomina">
-          <label className="acc-lab" htmlFor="acc-nome">Come ti chiami</label>
-          <input id="acc-nome" className="acc-campo" value={nome} onChange={(e) => setNome(e.target.value)} required maxLength={80} autoComplete="name" autoFocus />
-          <div className="ges-azioni"><button className="ges-bt p">Salva</button><Bottone onClick={() => setNome(null)}>Annulla</Bottone></div>
-        </form>
-      )}
-    </div>
+    {nome === null ? <div className="pf-io">
+      <span className="av" style={{ background: '#8C2F5C' }} aria-hidden="true">{(c.io.nome || c.io.email)[0]!.toUpperCase()}</span>
+      <span className="pf-t"><h1 className="tit">{c.io.nome || 'Il tuo account'}</h1><span>{c.io.email}</span></span>
+      <button type="button" className="pf-link" onClick={() => setNome(c.io.nome)}>Modifica</button>
+    </div> : <form onSubmit={salva} className="ges-rinomina">
+      <label className="acc-lab" htmlFor="acc-nome">Come ti chiami</label>
+      <input id="acc-nome" className="acc-campo" value={nome} onChange={(e) => setNome(e.target.value)} required maxLength={80} autoComplete="name" autoFocus />
+      <div className="ges-azioni"><button className="ges-bt p">Salva</button><Bottone onClick={() => setNome(null)}>Annulla</Bottone></div>
+    </form>}
 
-    <p className="ges-sez">Il tuo profilo di salute</p>
-    <div className="ges-righe">
-      {profilo ? <div className="ges-riga"><span className="ges-ico" aria-hidden="true">🙂</span><span className="ges-t"><b>{nomeDi(profilo)}</b><span>segui anche la tua salute</span></span>
-        <span className="ges-dx"><Bottone onClick={() => { c.scegli(profilo.id); c.chiudi(); }}>Apri</Bottone></span></div>
-        : <div className="ges-riga"><span className="ges-ico" aria-hidden="true">🙂</span><span className="ges-t"><b>Vuoi tenere in ordine anche la tua salute?</b><span>aggiungi te stesso, scegliendo «Sono io»</span></span>
-          <span className="ges-dx"><Bottone onClick={() => c.cambia('nuova-persona')}>Aggiungi</Bottone></span></div>}
-      {!profilo && <button type="button" className="ges-riga" onClick={() => c.cambia('scheda-mia')}><span className="ges-ico" aria-hidden="true">🙋</span><span className="ges-t"><b>Qualcuno ti segue già su Quadro?</b><span>trova la tua scheda e decidi tu chi la vede</span></span><span aria-hidden="true">›</span></button>}
-    </div>
-
-    {amm && <><p className="ges-sez">Amministrazione</p>
-    <div className="ges-righe">
-      <button type="button" className="ges-riga" onClick={() => { location.replace('/?pannello#/pannello'); /* ricarica: l'app non riscrive l'indirizzo */ }}><span className="ges-ico" aria-hidden="true">🛡️</span>
-        <span className="ges-t"><b>Pannello di Quadro</b><span>uso, utenti, service desk, sistema · si apre con la passkey</span></span><span aria-hidden="true">›</span></button>
-    </div></>}
-
-    {demoDisponibile() && <><p className="ges-sez">Solo per provare · non c’è in produzione</p>
-    <div className="ges-righe">
-      <button type="button" className="ges-riga" onClick={() => c.cambia('prove')}><span className="ges-ico" aria-hidden="true">🧪</span>
-        <span className="ges-t"><b>Profili inventati e registrazione da capo</b><span>schede per ogni «Chi segui», account nuovo</span></span><span aria-hidden="true">›</span></button>
-    </div></>}
-
-    <p className="ges-sez">Aiuto</p>
-    <div className="ges-righe">
-      <button type="button" className="ges-riga" onClick={() => c.cambia('guide')}><span className="ges-ico gu-ico-aiuto" aria-hidden="true">?</span>
-        <span className="ges-t"><b>Come si fa</b><span>brevi guide, con le schermate e cosa toccare</span></span><span aria-hidden="true">›</span></button>
-    </div>
-
-    <Aspetto />
-
-    <p className="ges-sez">Come entri</p>
-    <div className="ges-righe">
-      <div className="ges-riga"><span className="ges-ico" aria-hidden="true">✉️</span><span className="ges-t"><b>Codice via email</b><span>valido 10 minuti; con {passkey.nomeSblocco()} attivo, da un dispositivo nuovo serve anche la tua conferma</span></span><span className="ges-stato on">attivo</span></div>
-    </div>
     <Dispositivi c={c} />
 
-    <p className="ges-sez">Le tue famiglie</p>
-    <div className="ges-righe">
-      {c.famiglie.map((f) => (
-        <button type="button" key={f.id || 'fuori'} className="ges-riga" onClick={() => c.cambia('famiglie')}>
-          <span className="ges-ico" aria-hidden="true">👥</span>
-          <span className="ges-t"><b>{f.nome}</b><span>{f.persone.map((x) => [x.nome, tuo(x.relazione)].filter(Boolean).join(', ')).join(' · ') || 'nessuna scheda che vedi'}</span></span><span aria-hidden="true">›</span>
-        </button>
-      ))}
+    <h2 className="tit pf-h">La tua salute</h2>
+    <div className="pf-righe">
+      {profilo ? <Voce ico="🙂" t={nomeDi(profilo)} s="la tua scheda" apri={() => { c.scegli(profilo.id); c.chiudi(); }} /> : <>
+        <Voce ico="🙂" t="Tieni in ordine anche la tua salute" s="aggiungi te stesso, scegliendo «Sono io»" apri={() => c.cambia('nuova-persona')} />
+        <Voce ico="🙋" t="Qualcuno ti segue già su Quadro?" s="trova la tua scheda e decidi tu chi la vede" apri={() => c.cambia('scheda-mia')} /></>}
     </div>
 
-    <div className="ges-azioni" style={{ marginTop: 26 }}>
-      <Bottone onClick={c.esci} title="Esci e rientra con un altro indirizzo email">Cambia account</Bottone>
-      <Bottone onClick={c.esci}>Esci</Bottone>
+    <h2 className="tit pf-h">L’app</h2>
+    <div className="pf-righe">
+      <Aspetto />
+      <Voce ico="❓" t="Come si fa" s="brevi guide, con le schermate" apri={() => c.cambia('guide')} />
+      {amm && <Voce ico="🛡️" t="Pannello di Quadro" s="uso, utenti, service desk, sistema" apri={() => { location.replace('/?pannello#/pannello'); /* ricarica: l'app non riscrive l'indirizzo */ }} />}
+      {demoDisponibile() && <Voce ico="🧪" t="Solo per provare" s="profili inventati, registrazione da capo; non c’è in produzione" apri={() => c.cambia('prove')} />}
+      <Voce ico="🚪" t="Esci" s="anche per entrare con un’altra email" apri={c.esci} />
     </div>
     <CancellaAccount />
   </>;
@@ -556,7 +516,7 @@ function Dispositivi({ c }: { c: Comune }) {
 
   async function attiva() {
     setInvio(true); c.setErrore(undefined);
-    try { const p = await passkey.attiva(); await ricarica(); await c.fatto(vale(p) ? `${sblocco} attivo su «${p.nome}»` : `${sblocco} attivo su «${p.nome}» per entrare. ${quandoVale(p)}`); }
+    try { const p = await passkey.attiva(); await ricarica(); const k = await primoCodice(); if (k) setCodice(k); await c.fatto(vale(p) ? `${sblocco} attivo su «${p.nome}»` : `${sblocco} attivo su «${p.nome}» per entrare. ${quandoVale(p)}`); }
     catch (x) { if (!passkey.annullato(x)) c.setErrore(x instanceof Error && 'stato' in x ? x.message : `Non sono riuscito ad attivare ${sblocco} su questo dispositivo.`); }
     finally { setInvio(false); }
   }
@@ -577,69 +537,90 @@ function Dispositivi({ c }: { c: Comune }) {
     setDaTogliere(null);
     await ricarica(); await c.fatto(`«${p.nome}» tolto`);
   }
+  const [aperto, setAperto] = useState<string | null>(null);
+  const [riserva, setRiserva] = useState<StatoRiserva | null>(null);
+  const [codice, setCodice] = useState<string | null>(null);
+  const leggiRiserva = useCallback(async () => { try { setRiserva(await api.riserva()); } catch { /* la riga non si mostra */ } }, []);
+  useEffect(() => { void leggiRiserva(); }, [leggiRiserva, lista]);
+  async function nuovoCodice() {
+    if (riserva?.creato && !(await chiedi('Fare un codice nuovo?', 'Quello che hai adesso smette di valere. Il nuovo si vede una volta sola.', { si: 'Fanne uno nuovo' }))) return;
+    try { setCodice(await altroCodice()); } catch (x) { if (!passkey.annullato(x)) c.setErrore(messaggio(x)); }
+  }
+  const conPasskey = Boolean(lista?.length);
   return <>
-    <p className="ges-sez">Face ID, Touch ID e impronte</p>
-    <div className="ges-righe">
-      {lista === null && <p className="ges-vuoto">Carico…</p>}
-      {lista?.length === 0 && <p className="ges-vuoto">Nessuno, per ora: entri con il codice via email.</p>}
+    {codice && <FoglioCodice codice={codice} fatto={() => { setCodice(null); void leggiRiserva(); }} />}
+    <h2 className="tit pf-h">Come entri</h2>
+    <div className="pf-porte">
       {lista?.map((p) => rinomina?.id === p.id ? (
         <form key={p.id} onSubmit={salvaNome} className="ges-rinomina" style={{ padding: '12px 0' }}>
           <label className="acc-lab" htmlFor={`pk-${p.id}`}>Nome del dispositivo</label>
           <input id={`pk-${p.id}`} className="acc-campo" value={rinomina.nome} onChange={(e) => setRinomina({ ...rinomina, nome: e.target.value })} maxLength={60} required autoFocus />
           <div className="ges-azioni"><button className="ges-bt p">Salva</button><Bottone onClick={() => setRinomina(null)}>Annulla</Bottone></div>
         </form>
-      ) : (
-        <div key={p.id} className="ges-riga">
-          <span className="ges-ico" aria-hidden="true">{ico(p.nome)}</span>
-          <span className="ges-t"><b>{p.nome}{p.id === qui && <span className="ges-questo"> · questo</span>}</b>
-            <span>{[`attivato il ${corto(giornoDi(p.creata))}`, p.ultimo_uso ? `usato il ${corto(giornoDi(p.ultimo_uso))}` : 'mai usato', p.sincronizzata ? 'anche sui tuoi altri dispositivi' : '', vale(p) ? '' : quandoVale(p)].filter(Boolean).join(' · ')}</span></span>
-          <span className="ges-azioni ges-dx">
-            <button type="button" className="ges-togli ges-neutro" onClick={() => setRinomina({ id: p.id, nome: p.nome })}>rinomina</button>
-            <button type="button" className="ges-togli" onClick={() => void togli(p)}>togli</button>
-          </span>
-        </div>
-      ))}
+      ) : <div key={p.id} className="pf-porta">
+        <button type="button" className="pf-voce" aria-expanded={aperto === p.id} onClick={() => setAperto((a) => (a === p.id ? null : p.id))}>
+          <span className="pf-tondo" aria-hidden="true">{ico(p.nome)}</span>
+          <span className="pf-t"><b>{p.nome}</b><span>{[p.id === qui ? 'questo dispositivo' : '', p.ultimo_uso ? `usato il ${corto(giornoDi(p.ultimo_uso))}` : `attivo dal ${corto(giornoDi(p.creata))}`].filter(Boolean).join(', ')}</span>
+            {!vale(p) && <span>{quandoVale(p)}</span>}</span>
+          <span className="pf-v" aria-hidden="true">{aperto === p.id ? '⌃' : '⌄'}</span></button>
+        {aperto === p.id && <div className="pf-sotto">
+          <p className="pf-s">Attivato il {corto(giornoDi(p.creata))}{p.sincronizzata ? ', vale anche sui tuoi altri dispositivi con lo stesso account' : ''}.</p>
+          <button type="button" className="pf-link" onClick={() => setRinomina({ id: p.id, nome: p.nome })}>Cambia nome</button><button type="button" className="pf-link male" onClick={() => void togli(p)}>Togli</button></div>}
+      </div>)}
+      {attivaQui && <div className="pf-porta spenta"><button type="button" className="pf-voce" disabled={invio} onClick={() => void attiva()}><span className="pf-tondo" aria-hidden="true">🔐</span>
+        <span className="pf-t"><b>{invio ? 'Aspetto lo sblocco…' : `Attiva ${sblocco} su questo dispositivo`}</b><span>entri con un tocco, e chi legge la tua posta no</span></span><span className="pf-v" aria-hidden="true">›</span></button></div>}
+      <div className="pf-porta"><div className="pf-voce"><span className="pf-tondo" aria-hidden="true">✉️</span>
+        <span className="pf-t"><b>Codice via email</b><span>{conPasskey ? 'da un dispositivo nuovo serve anche la tua conferma' : 'un codice nuovo ogni volta, valido 10 minuti'}</span></span></div></div>
+      {riserva?.ha_passkey && <div className={`pf-porta${riserva.creato ? '' : ' spenta'}`}><button type="button" className="pf-voce" onClick={() => void nuovoCodice()}><span className="pf-tondo" aria-hidden="true">🗝️</span>
+        <span className="pf-t"><b>Codice di riserva</b><span>{riserva.creato ? `creato il ${corto(giornoDi(riserva.creato))}; se l’hai perso, fanne un altro` : 'non ce l’hai: serve se perdi il telefono'}</span></span>
+        <em>{riserva.creato ? 'rifai' : 'crea'}</em></button></div>}
     </div>
-    {daTogliere && <div style={{ marginTop: 12 }}><p className="ges-nota">Per togliere «{daTogliere.nome}» conferma che sei tu, con una passkey che usi già. Se le hai perse tutte, attivane una nuova qui: dopo 7 giorni potrai togliere quella vecchia.</p>
+    {daTogliere && <div style={{ marginTop: 12 }}><p className="pf-s">Per togliere «{daTogliere.nome}» conferma che sei tu, con una passkey che usi già. Se le hai perse tutte, attivane una nuova qui: dopo 7 giorni potrai togliere quella vecchia.</p>
       <ConfermaChiSei perche="passkey" etichetta="Togli" pronto={(p) => tolta(daTogliere, p)} />
       <Bottone onClick={() => setDaTogliere(null)}>Annulla</Bottone></div>}
-    {attivaQui && <div className="ges-azioni" style={{ marginTop: 12 }}><Bottone onClick={() => void attiva()} disabled={invio}>{invio ? 'Aspetto lo sblocco…' : `＋ Attiva ${sblocco} su questo dispositivo`}</Bottone></div>}
-    <p className="acc-nota">Se li togli tutti, entri di nuovo con il codice via email. Ogni attivazione e ogni rimozione ti arriva anche per email, così te ne accorgi se non sei stato tu.</p>
+    <p className="pf-s" style={{ marginTop: 12 }}>Ogni volta che aggiungi o togli un dispositivo ti arriva un’email.</p>
   </>;
 }
 
 /* ================================================================= privacy */
 
 const NOMI_CONSENSO: Record<string, string> = { termini: "Termini d'uso", privacy: 'Informativa privacy', dati_salute: 'Dati di salute di una persona', ai_estrazione: 'Trascrizione dei referti con AI', rappresentanza: 'Rappresentanza legale' };
+const quandoLetta = (t: string) => `${corto(giornoDi(t)) === corto(giornoDi(new Date().toISOString())) ? 'oggi' : `il ${corto(giornoDi(t))}`} alle ${new Date(t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`;
 function Privacy({ c }: { c: Comune }) {
   const [consensi, setConsensi] = useState<Consenso[] | null>(null);
-  useEffect(() => { api.consensi().then(setConsensi).catch(() => setConsensi([])); }, []);
-  const persone = useMemo(() => new Map(c.famiglie.flatMap((f) => f.persone).map((x) => [x.id, x.nome])), [c.famiglie]);
+  const [letture, setLetture] = useState<Map<string, UltimaLettura> | null>(null);
+  const [mostra, setMostra] = useState(false);
+  const zip = useScarica(c.seguite);
+  useEffect(() => { api.consensi().then(setConsensi).catch(() => setConsensi([])); api.ultimeLetture().then((l) => setLetture(new Map(l.map((x) => [x.persona_id, x])))).catch(() => undefined); }, []);
+  const schede = useMemo(() => new Map(c.famiglie.flatMap((f) => f.persone).map((x) => [x.id, x])), [c.famiglie]);
+  const riga = (ico: string, t: string, apri: () => void, fermo = false) => <button type="button" className="pf-chi" disabled={fermo} onClick={apri}><span className="pf-facce" aria-hidden="true"><b>{ico}</b></span><span>{t}</span><span className="pf-v" aria-hidden="true">›</span></button>;
   return <>
-    <Titolo t="Privacy e consensi" sub="I dati restano in Europa e ogni scheda la vede solo chi è nella sua lista. Quadro non dà pareri medici. Ogni lettura e modifica resta registrata." />
-    <p className="ges-sez">Il permesso delle persone che segui</p>
-    <div className="ges-righe">
-      {c.seguite.filter((x) => x.ruolo === 'titolare').map((x) => (
-        <button key={x.id} type="button" className="ges-riga" onClick={() => c.cambia(`permesso:${x.id}`)}>
-          <span className="ges-ico" aria-hidden="true">{x.stato === 'bozza' ? '✍️' : x.consenso_da_completare ? '⚠️' : '✅'}</span>
-          <span className="ges-t"><b>{nomeDi(x)}</b><span>{x.stato === 'bozza' ? 'in bozza: manca il permesso' : x.consenso_da_completare ? 'consenso da completare' : 'permesso dato, con la sua prova'}</span></span><span aria-hidden="true">›</span></button>))}
-    </div>
-    <p className="ges-sez">Consensi che hai dato</p>
-    <div className="ges-righe">
-      {consensi === null && <p className="ges-vuoto">Carico…</p>}
-      {consensi?.map((k) => {
-        const per = k.persona_id ? persone.get(k.persona_id) : null;
-        return <div key={k.id} className="ges-riga"><span className="ges-ico" aria-hidden="true">📄</span>
-          <span className="ges-t"><b>{NOMI_CONSENSO[k.tipo] ?? k.tipo}{per ? ` · ${per}` : ''}</b><span>dato il {corto(giornoDi(k.dato))} · versione {k.versione_documento}</span></span></div>;
+    <Titolo t="Privacy" sub="I dati restano in Europa. Ogni lettura resta scritta." />
+    {zip.stato && <p className="ges-ok" role="status">{zip.stato}</p>}
+    {zip.errore && <p className="acc-err" role="alert">{zip.errore}</p>}
+    <div className="pf-elenco">
+      {c.seguite.filter((x) => x.ruolo === 'titolare').map((x) => {
+        const s = schede.get(x.id), l = letture?.get(x.id), manca = x.stato === 'bozza' || x.consenso_da_completare;
+        return <section key={x.id} className="pf-priv" aria-label={nomeDi(x)}>
+          <div className="pf-apre"><Avatar id={x.id} nome={x.nome} grande />
+            <span className="pf-t"><b className="tit">{nomeDi(x)}</b><span className={manca ? 'pf-manca' : 'pf-ok'}>{x.stato === 'bozza' ? 'manca il permesso: scheda in bozza' : x.consenso_da_completare ? 'permesso da completare' : `✓ permesso dato${s?.permesso_dal ? ` il ${corto(giornoDi(s.permesso_dal))}` : ''}`}</span></span>
+            <button type="button" className="pf-link" onClick={() => c.cambia(`permesso:${x.id}`)}>{manca ? 'Chiedilo' : 'Vedi'}</button></div>
+          {s && !s.sospesa && <ChiGuarda c={c} x={s} verbo={false} />}
+          {riga('👁', l ? `ultimo a guardare: ${l.chi}, ${quandoLetta(l.quando)}` : letture ? 'nessun altro l’ha guardata' : 'chi ha visto cosa', () => c.cambia(`registro:${x.id}`))}
+          {!x.sospesa && riga('⬇️', 'scarica questa scheda', () => void zip.una(x), zip.invio)}
+        </section>;
       })}
     </div>
-    <ScaricaDati seguite={c.seguite} />
-    <p className="ges-sez">Chi ha visto cosa</p>
-    <div className="ges-righe">
-      {c.seguite.filter((x) => x.ruolo === 'titolare').map((x) => (
-        <button key={x.id} type="button" className="ges-riga" onClick={() => c.cambia(`registro:${x.id}`)}>
-          <span className="ges-ico" aria-hidden="true">👁</span><span className="ges-t"><b>{nomeDi(x)}</b><span>chi ha aperto, aggiunto, cambiato o scaricato, e quando</span></span><span aria-hidden="true">›</span></button>))}
+    <h2 className="tit pf-h">I tuoi dati</h2>
+    <div className="pf-righe">
+      <Voce ico="⬇️" t="Scarica tutto" s={`il tuo account${zip.mie.length ? ` e ${zip.mie.length === 1 ? 'la scheda' : `le ${zip.mie.length} schede`} di cui sei delegato` : ''}`} apri={() => { if (!zip.invio) void zip.tutto(); }} />
+      <Voce ico="📄" t="Consensi che hai dato" s="termini, informativa e permessi, con la data" apri={() => setMostra((m) => !m)} dx={<span className="pf-v" aria-hidden="true">{mostra ? '⌃' : '⌄'}</span>} />
+      {mostra && <div className="pf-sotto">{consensi === null ? <p className="pf-s">Carico…</p> : consensi.map((k) => {
+        const per = k.persona_id ? schede.get(k.persona_id)?.nome : null;
+        return <p key={k.id}><b>{NOMI_CONSENSO[k.tipo] ?? k.tipo}{per ? `, ${per}` : ''}</b><br /><span className="pf-s">dato il {corto(giornoDi(k.dato))}, versione {k.versione_documento}</span></p>;
+      })}</div>}
     </div>
+    <p className="pf-s" style={{ marginTop: 16 }}>Lo scarico è un file ZIP che si apre ovunque, con i documenti originali. Resta scritto in «chi ha visto cosa» e gli altri delegati ricevono un avviso.</p>
   </>;
 }
 

@@ -15,6 +15,7 @@ import { ConfermaFoglio, type Prova } from './Decisioni';
 import { chiedi } from './Conferma';
 import { Testo } from './Guidato';
 import { Frase, Lista, Sezione, type Opz } from './PezziVisita';
+import { Tacche } from './Tacche';
 import { ContestoRitorno, ritornoAperto, usePasso, type Passo } from './ritorno';
 
 export const LIVELLO: Record<Livello, { nome: string; ico: string; cosa: string }> = {
@@ -56,7 +57,9 @@ export function chiLaVede(x: SchedaInFamiglia, io: string): { ico: string; t: st
   if (x.mio === 'emergenze') return { ico: '🆘', t: 'vedi solo le emergenze', tono: 'eme', facce: [] };
   const altri = x.accessi.filter((a) => a.utente_id !== io);
   if (!altri.length) return { ico: '🔒', t: 'la vedi solo tu', tono: 'solo', facce: [] };
-  const n = altri.map(nomeDiChi);
+  /* il nome basta, se non ce ne sono due uguali: così la frase sta in una riga */
+  const corti = altri.map((a) => nomeDiChi(a).split(' ')[0]!);
+  const n = altri.map((a, i) => (corti.filter((k) => k === corti[i]).length > 1 ? nomeDiChi(a) : corti[i]!));
   const t = n.length === 1 ? `la vedete tu e ${n[0]}` : n.length === 2 ? `la vedete tu, ${n[0]} e ${n[1]}` : `la vedete tu, ${n[0]} e altri ${n.length - 1}`;
   return { ico: '', t, tono: '', facce: [...x.accessi.filter((a) => a.utente_id === io), ...altri].slice(0, 4) };
 }
@@ -93,9 +96,9 @@ function Pagina({ ico, bg, tit, sub, indietro, chiudi, children, piede }: { ico:
       {piede && <div className="mfoot pv-piede">{piede}</div>}
     </div>);
 }
-function Voce({ ico, bg, t, s, az, apri }: { ico: string; bg?: string; t: string; s?: string | undefined; az?: string | undefined; apri?: (() => void) | undefined }) {
+function Voce({ ico, bg, t, s, az, apri, liv }: { liv?: number | undefined; ico: string; bg?: string; t: string; s?: string | undefined; az?: string | undefined; apri?: (() => void) | undefined }) {
   const dentro = <><span className="pv-ico" style={bg ? { background: bg, borderColor: bg, color: '#fff', font: '700 15px Lexend, sans-serif' } : undefined} aria-hidden="true">{ico}</span>
-    <span className="pv-t"><b>{t}</b>{s && <small>{s}</small>}</span>{az ? <em>{az}</em> : apri ? <i aria-hidden="true">›</i> : null}</>;
+    <span className="pv-t"><b>{t}</b>{s && <small>{s}</small>}{liv && <Tacche n={liv} di={4} dice={`accesso ${liv} su 4`} />}</span>{az ? <em>{az}</em> : apri ? <i aria-hidden="true">›</i> : null}</>;
   return apri ? <button type="button" className="pv-r piana" onClick={apri}>{dentro}</button> : <div className="pv-r piana">{dentro}</div>;
 }
 
@@ -192,7 +195,7 @@ export function ChiVede({ c, id, sotto, apriScheda }: { c: Cose; id: string; sot
         {...(!r.account && x.rappresentanti.some((y) => y.tu) ? { az: 'togli', apri: () => void chiedi(`Togliere ${r.nome}?`, 'Non sarà più fra chi la rappresenta. L’invito che ha ricevuto resta: annullalo qui sotto, se serve.', { si: 'Togli' }).then((si) => { if (si) void provo(() => api.togliRappresentante(x.id, r.id), 'Tolto'); }) } : {})} />)}
         {x.rappresentanti.some((y) => y.tu) && <Voce ico="＋" t={`Aggiungi chi ${x.sesso === 'F' ? 'la' : 'lo'} rappresenta`} s="l’altro genitore, un tutore, un amministratore di sostegno" apri={() => c.cambia(`${qua}:rappresentante`)} />}</Sezione>}
       {resp && x.far_entrare === 'rappresentante' && <p className="pv-nota">Per far entrare altre persone serve il sì di {nomiRapp(x) || 'chi rappresenta per legge ' + x.nome}: tu scrivi nella scheda, ma chi entra lo decide chi {x.sesso === 'F' ? 'la' : 'lo'} rappresenta per legge.</p>}
-      {seguono.length > 0 && <Sezione eti={x.mia ? 'La vedono anche' : 'La seguono'}>{seguono.map((a) => <Voce key={a.utente_id} {...av(a)} t={a.utente_id === c.io.id ? 'Tu' : nomeDiChi(a)} s={frase(a)}
+      {seguono.length > 0 && <Sezione eti={x.mia ? 'La vedono anche' : 'La seguono'}>{seguono.map((a) => <Voce key={a.utente_id} {...av(a)} t={a.utente_id === c.io.id ? 'Tu' : nomeDiChi(a)} s={frase(a)} liv={{ emergenze: 1, lettore: 2, caregiver: 3, titolare: 4 }[a.livello]}
         {...(resp || a.utente_id === c.io.id ? { az: 'cambia', apri: () => c.cambia(`${qua}:${a.utente_id}`) } : {})} />)}</Sezione>}
       {x.mia && !seguono.length && <p className="pv-nota">🔒 La vedi solo tu. Essere in famiglia non la apre a nessuno.</p>}
       {x.inviti.length > 0 && <Sezione eti="Invitati, non ancora entrati">{x.inviti.map((i) => <Voce key={i.id} ico="✉️" t={i.email} s={`${i.e_lei ? `è ${x.nome}` : LIVELLO[i.livello].nome.toLowerCase()} · invito del ${corto(giornoDi(i.creato))}`} az="annulla"

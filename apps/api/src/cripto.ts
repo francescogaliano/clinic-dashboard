@@ -58,3 +58,12 @@ export function uguali(a: string, b: string): boolean {
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
+
+/** Senza le lettere e le cifre che si confondono (0/O, 1/I/L, 2/Z, 5/S, 8/B, U/V). */
+const LEGGIBILI = 'ACDEFGHJKMNPQRTWXY34679';
+/** Codice di riserva: 16 segni leggibili, a gruppi di 4 (circa 72 bit). */
+export function codiceDiRiserva(): string {
+  const n = LEGGIBILI.length, limite = 256 - (256 % n), segni: string[] = [];
+  while (segni.length < 16) for (const b of crypto.getRandomValues(new Uint8Array(32))) if (b < limite && segni.length < 16) segni.push(LEGGIBILI[b % n]!);
+  return segni.join('').replace(/(.{4})(?=.)/g, '$1-');
+}

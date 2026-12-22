@@ -1550,6 +1550,17 @@ export const StatoIngresso = z.discriminatedUnion('stato', [
   z.object({ stato: z.literal('entrato'), io: Io }),
 ]);
 export type StatoIngresso = z.infer<typeof StatoIngresso>;
+/** Codice di riserva (0063): si vede solo quando nasce. */
+export const CodiceRiserva = z.object({ codice: z.string() });
+export const StatoRiserva = z.object({ creato: z.string().nullable(), ha_passkey: z.boolean() });
+export type StatoRiserva = z.infer<typeof StatoRiserva>;
+export const UsaRiserva = z.object({ gettone: z.string().min(20).max(200), codice: z.string().min(8).max(40) });
+/** Entrato con il codice di riserva: quello usato non vale più, e qui c'è il nuovo. */
+export const EntratoConRiserva = z.object({ io: Io, codice: z.string() });
+/** Chi, oltre a me, ha guardato per ultimo le schede di cui sono delegato. */
+export const UltimaLettura = z.object({ persona_id: z.string(), chi: z.string(), quando: z.string() });
+export type UltimaLettura = z.infer<typeof UltimaLettura>;
+
 /** Chi prova a entrare nel mio account, come lo vede chi è già dentro. */
 export const IngressoInAttesa = z.object({ id: z.string(), dispositivo: z.string(), creato: z.string(), entra_dal: z.string().nullable() });
 export type IngressoInAttesa = z.infer<typeof IngressoInAttesa>;

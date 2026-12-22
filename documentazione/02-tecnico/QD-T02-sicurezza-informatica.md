@@ -15,6 +15,7 @@ Fotografia del 19/12/2026, produzione `69b98e8`. Ogni misura indica dove sta; ci
 ## 1. Identità e accesso
 - Accesso senza password: codice a 6 cifre per email (10 minuti, una volta sola, al massimo 5 tentativi, contati prima del confronto; all'ora 5 codici per email dallo stesso indirizzo IP, 10 per email e 20 per indirizzo IP; 30 al giorno per email) oppure **passkey** (WebAuthn: sul server solo la chiave pubblica).
 - **Dispositivo nuovo** (0062): chi ha una passkey non entra con il solo codice. Serve la passkey, oppure la conferma con passkey da un dispositivo già dentro, oppure 3 giorni di attesa con avvisi via email e nell'app, che chi è dentro può bloccare.
+- **Codice di riserva** (0063): 16 caratteri, mostrati una volta sola; con il codice via email fa entrare subito chi ha perso l'unico dispositivo. Nel database c'è solo l'impronta (HMAC); 5 tentativi per ingresso, contati prima del confronto; vale una volta; l'uso arriva per email. Non si può rileggere né rimandare: se ne crea uno nuovo con la passkey.
 - Una passkey aggiunta a chi ne ha già una fa entrare subito, ma conferma le azioni importanti solo dopo 7 giorni; una di più di 7 giorni si toglie solo confermando con una passkey. Ogni aggiunta e rimozione arriva per email.
 - La risposta alla richiesta di codice è uguale per email registrate e no: non si scopre chi usa il servizio.
 - Sessione: token casuale di 256 bit; nel database solo l'impronta SHA-256. Cookie `__Host-quadro`, HttpOnly, Secure, SameSite=Strict. Scadenza 7 giorni senza uso, 30 al massimo.

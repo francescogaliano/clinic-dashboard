@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IngressoInAttesa, OpzioniPasskey, ServeConferma } from '@quadro/shared';
 import { ORIGINE, client, dopoGiorni, entra, nuovoBanco, type Banco } from './aiuti';
+import { eseguiCancellaAccount } from '../src/cancellazioni';
 import { crea, firma, type Credenziale } from './autenticatore';
 
 let b: Banco;
@@ -165,6 +166,79 @@ describe('telefono perso: 3 giorni', () => {
     await dopoGiorni(b, 1); expect(quanti()).toBe(1);
     await dopoGiorni(b, 2); expect(quanti()).toBe(2);
     await dopoGiorni(b, 5); expect(quanti()).toBe(2);
+  });
+});
+
+describe('codice di riserva (0063)', () => {
+  const crea_ = async (c: ReturnType<typeof client>, corpo: unknown = {}) => c.post('/api/ingressi/riserva', corpo);
+  async function conRiserva() {
+    const k = await conPasskey();
+    const r = await crea_(k.c);
+    expect(r.status).toBe(201);
+    return { ...k, riserva: (await r.json() as { codice: string }).codice };
+  }
+  const usa = (gettone: string, codice_: string) => client(b).post('/api/ingressi/riserva/usa', { gettone, codice: codice_ });
+  const inAttesa = async () => ServeConferma.parse(await (await codice()).json()).gettone;
+
+  it('appena attivata la prima passkey nasce senza richiedere Face ID; dopo serve; nel database e nelle email non c’è', async () => {
+    const { c, cred, riserva } = await conRiserva();
+    expect(riserva).toMatch(/^[A-Z0-9]{4}(-[A-Z0-9]{4}){3}$/);
+    expect(JSON.stringify(b.sqlite.prepare('SELECT * FROM codici_riserva').all())).not.toContain(riserva);
+    expect(JSON.stringify(b.posta)).not.toContain(riserva);
+    expect((await crea_(c)).status).toBe(403);
+    const r = await crea_(c, { prova: await prova(c, cred) });
+    expect(r.status).toBe(201);
+    expect((await r.json() as { codice: string }).codice).not.toBe(riserva);
+    // quello di prima non vale più
+    expect((await usa(await inAttesa(), riserva)).status).toBe(400);
+  });
+
+  it('chi non ha una passkey non ne ha bisogno; dopo 10 minuti la prima passkey non basta più', async () => {
+    const u = await entra(b, 'anna@esempio.it');
+    expect((await crea_(client(b, u.cookie))).status).toBe(409);
+    const { c } = await conPasskey();
+    avanti(11 * 60_000);
+    expect((await crea_(c)).status).toBe(403);
+  });
+
+  it('email e codice: si rientra subito, una volta sola, e se ne riceve un altro', async () => {
+    const { riserva } = await conRiserva();
+    const r = await usa(await inAttesa(), riserva.toLowerCase().replace(/-/g, ' '));
+    expect(r.status).toBe(200);
+    const j = await r.json() as { io: { email: string }; codice: string };
+    expect(j.io.email).toBe(MARCO);
+    expect((await client(b, r.headers.get('Set-Cookie')!.split(';')[0]!).get('/api/auth/io')).status).toBe(200);
+    expect((await usa(await inAttesa(), riserva)).status).toBe(400);
+    expect((await usa(await inAttesa(), j.codice)).status).toBe(200);
+  });
+
+  it('cinque tentativi e basta, anche se il sesto è giusto; il codice di un altro non vale; da solo, senza email, non serve', async () => {
+    const { riserva } = await conRiserva();
+    const anna = await conPasskey('anna@esempio.it');
+    const sua = (await (await crea_(anna.c)).json() as { codice: string }).codice;
+    const g = await inAttesa();
+    expect((await usa(g, sua)).status).toBe(400);
+    for (let i = 0; i < 4; i++) expect((await usa(g, 'AAAA-AAAA-AAAA-AAAA')).status).toBe(400);
+    expect((await usa(g, riserva)).status).toBe(409);
+    expect((await usa('x'.repeat(43), riserva)).status).toBe(409);
+  });
+
+  it('chiude anche l’attesa di 3 giorni', async () => {
+    const { riserva } = await conRiserva();
+    const g = await inAttesa();
+    await client(b).post('/api/ingressi/aspetta', { gettone: g });
+    expect((await usa(await inAttesa(), riserva)).status).toBe(200);
+    avanti(4 * GIORNO);
+    expect((await codice()).status).toBe(202);
+  });
+
+  it('cancellato l’account, non restano né l’impronta del codice né gli ingressi', async () => {
+    const { u } = await conRiserva();
+    await inAttesa();
+    const n = (t: string) => (b.sqlite.prepare(`SELECT COUNT(*) AS n FROM ${t} WHERE utente_id = ?`).get(u.io.id) as { n: number }).n;
+    expect([n('codici_riserva'), n('ingressi')]).toEqual([1, 1]);
+    await eseguiCancellaAccount(b.env, u.io.id);
+    expect([n('codici_riserva'), n('ingressi')]).toEqual([0, 0]);
   });
 });
 

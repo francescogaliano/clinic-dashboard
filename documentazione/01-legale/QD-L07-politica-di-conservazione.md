@@ -24,6 +24,7 @@ Le durate sono quelle dell'informativa (QD-L02, «Quanto conserviamo i dati») e
 | Inviti | cancellati 90 giorni dopo scadenza o revoca | `conservazione.ts` |
 | Sessioni | 7 giorni senza uso, 30 al massimo, cancellate 30 giorni dopo | `accesso.ts`, `conservazione.ts` |
 | Ingressi da un dispositivo nuovo (tipo di dispositivo, orario, esito) | valgono 15 minuti, o 10 giorni se si aspettano i 3 giorni; cancellati 30 giorni dopo la scadenza | `ingressi.ts`, `conservazione.ts` |
+| Codice di riserva (solo l'impronta) | finché vale; usato o sostituito, si cancella alla prima creazione dopo 30 giorni; con l'account, subito | `ingressi.ts`, `cancellazioni.ts` |
 | Registro delle attività | 24 mesi | `conservazione.ts` |
 | Consensi | durata del trattamento + 10 anni | `conservazione.ts` |
 | Registro delle chiamate AI | finché esiste la scheda, senza contenuto | `chiamate_ai` (cancellazione a cascata) |

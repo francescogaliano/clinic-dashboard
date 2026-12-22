@@ -14,6 +14,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { startAuthentication } from '@simplewebauthn/browser';
 import { z } from 'zod';
 import { ChiediRipristino } from './Ripristino';
+import { Tacche } from './Tacche';
 import type { Io, SchedaInFamiglia } from '@quadro/shared';
 import { api, chiama, messaggio, post } from '../api';
 import { corto, giornoDi } from './comuni';
@@ -132,6 +133,15 @@ export function Binario({ r }: { r: RichiestaVista }) {
   return <div className="dc-binario">{passi}</div>;
 }
 
+/** I 7 giorni per ripensarci, contati in tacche: quanti ne sono passati e quando succede. */
+function InCorso({ r, fra }: { r: RichiestaVista; fra: string }) {
+  const passati = Math.min(7, Math.max(0, 7 - Math.ceil((Date.parse(fra) - Date.now()) / GIORNO)));
+  return <div className="dc-corso">
+    <Tacche n={passati} di={7} tono="male" dice={`Passati ${passati} giorni su 7`} />
+    <p>{r.mia ? 'L’hai chiesto tu' : `L’ha chiesto ${r.richiesto_nome}`} il {giorno(r.creato)}{r.confermato_nome ? `, con la conferma di ${r.confermato_nome}` : ''}. {FINALE[r.tipo]} il {giorno(fra)}, se nessuno la ferma.</p>
+  </div>;
+}
+
 /** Le azioni su una richiesta: confermo anch'io, fermala, annulla. */
 function Azioni({ r, fatto }: { r: RichiestaVista; fatto: () => Promise<void> }) {
   const [conferma, setConferma] = useState(false);
@@ -165,7 +175,7 @@ export function RichiesteGestione({ esci }: { esci?: () => void }) {
       <section key={r.id} className={`dc-carta${aperta(r) ? '' : ' chiusa'}`} aria-label={cosaChiede(r)}>
         <b className="dc-cosa">{r.tipo === 'elimina_persona' ? '🗑️' : r.tipo === 'ruolo' ? '⭐' : r.tipo === 'account' ? '👤' : '↪'} {cosaChiede(r)}</b>
         {r.spazio_nome && <small className="dc-dove">famiglia «{r.spazio_nome}»</small>}
-        <Binario r={r} />
+        {r.stato === 'in_attesa' && r.esegui_dopo ? <InCorso r={r} fra={r.esegui_dopo} /> : <Binario r={r} />}
         {aperta(r) && <Azioni r={r} fatto={carica} />}
         {r.stato === 'fermata' && r.mia && <div className="dc-dopo">
           <p className="cs-eti">Cosa puoi fare</p>
@@ -326,9 +336,7 @@ export function CancellaAccount() {
     <div className="dc-azioni riga"><button type="button" className="dc-ferma" onClick={() => void chiama(z.unknown(), '/api/auth/cancella/annulla', post({})).then(carica).catch((x) => setErrore(messaggio(x)))}>Annulla la cancellazione</button></div>
     {errore && <p className="im-err" role="alert">{errore}</p>}
   </div>;
-  if (!aperto) return <div className="ges-righe" style={{ marginTop: 26 }}>
-    <button type="button" className="ges-riga" onClick={() => setAperto(true)}>
-      <span className="ges-ico" aria-hidden="true">🗑️</span><span className="ges-t"><b>Cancella il mio account</b><span>prima ti mostro cosa succede; poi 7 giorni per ripensarci</span></span><span aria-hidden="true">›</span></button></div>;
+  if (!aperto) return <button type="button" className="pf-link male" style={{ marginTop: 20 }} onClick={() => setAperto(true)}>Cancella il mio account</button>;
   return <div className="cs-avviso completare" style={{ marginTop: 26 }}>
     <b>Cancellare il tuo account: cosa succede</b>
     <Gruppo>

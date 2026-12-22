@@ -3,7 +3,7 @@
  * usato dal server: se le due parti divergono, l'errore emerge subito qui.
  */
 import {
-  AnteprimaInvito, CodiceInviato, Consenso, Emergenza, ErroreApi, Famiglia, InvitoCreato, InvitoSchede, Io, EsitoVerifica, IngressoInAttesa, OpzioniPasskey, StatoIngresso, PasskeyMia, type Livello, type TipoConsenso,
+  AnteprimaInvito, CodiceInviato, Consenso, Emergenza, ErroreApi, Famiglia, InvitoCreato, InvitoSchede, Io, CodiceRiserva, EntratoConRiserva, EsitoVerifica, IngressoInAttesa, StatoRiserva, UltimaLettura, OpzioniPasskey, StatoIngresso, PasskeyMia, type Livello, type TipoConsenso,
 } from '@quadro/shared';
 import { z } from 'zod';
 import { invia, protetta } from './invio';
@@ -72,6 +72,11 @@ export const api = {
   statoIngresso: (gettone: string) => chiama(StatoIngresso, '/api/ingressi/stato', post({ gettone })),
   aspettaIngresso: (gettone: string) => chiama(StatoIngresso, '/api/ingressi/aspetta', post({ gettone })),
   ingressi: () => chiama(IngressoInAttesa.array(), '/api/ingressi'),
+  /* codice di riserva (0063) */
+  riserva: () => chiama(StatoRiserva, '/api/ingressi/riserva'),
+  creaRiserva: (prova?: unknown) => chiama(CodiceRiserva, '/api/ingressi/riserva', post(prova ? { prova } : {})),
+  usaRiserva: (gettone: string, codice: string) => chiama(EntratoConRiserva, '/api/ingressi/riserva/usa', post({ gettone, codice })),
+  ultimeLetture: () => chiama(UltimaLettura.array(), '/api/ultime-letture'),
   opzioniConferma: () => chiama(OpzioniPasskey, '/api/auth/conferma/opzioni', post({ perche: 'ingresso' })),
   confermaIngresso: (id: string, prova: unknown) => chiama(Qualsiasi, `/api/ingressi/${encodeURIComponent(id)}/si`, post({ prova })),
   bloccaIngresso: (id: string) => chiama(Qualsiasi, `/api/ingressi/${encodeURIComponent(id)}/no`, post()),
