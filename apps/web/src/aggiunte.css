@@ -3635,3 +3635,9 @@ button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align
 .at-det summary::after{content:'⌄'}
 .at-det[open] summary::after{content:'⌃'}
 .cs-avviso.pk-invito button:not(.pk-no){padding-left:20px;padding-right:20px}
+
+/* azioni che si fanno di rado: si trovano, ma non attirano */
+.pf-voce > em.quieto{font-weight:400; color:var(--a-ink3)}
+.amm-quieto{align-self:flex-start; min-height:44px; padding:0 4px; border:0; background:none; font:inherit; font-size:15px; color:var(--ink-3); text-decoration:underline; text-underline-offset:3px; cursor:pointer}
+@media print{.amm-quieto{display:none !important}}
+.pf-porta .pf-tondo{align-self:flex-start; margin-top:2px}

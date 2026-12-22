@@ -8,6 +8,7 @@ import { startAuthentication } from '@simplewebauthn/browser';
 import { z } from 'zod';
 import { chiama, ErroreRichiesta, messaggio, post } from '../api';
 import { Ammessi, Sospensioni } from '../clinica/Gestione';
+import { Conferma, chiedi as conferma } from '../clinica/Conferma';
 
 const Stato = z.object({ aperto: z.boolean(), modo: z.string().nullable(), codici_rimasti: z.number(), passkey: z.number(), emergenza_impostata: z.boolean() });
 const Panoramica = z.object({
@@ -102,7 +103,12 @@ function VistaSistema({ stato, ricarica }: { stato: z.infer<typeof Stato>; ricar
   const [fatto, setFatto] = useState('');
   const [errore, setErrore] = useState('');
   const nuovi = async () => {
-    if (stato.codici_rimasti && !confirm('I codici che hai adesso smetteranno di valere. Continuo?')) return;
+    const n = stato.codici_rimasti;
+    if (!(await conferma(n ? 'Rifare i codici di recupero?' : 'Generare i codici di recupero?',
+      (n ? `${n === 1 ? 'Il codice che ti resta smette' : `I ${n} codici che ti restano smettono`} di valere subito. Se li hai stampati, quel foglio è da buttare.\n\nFallo solo se li hai persi, li hai quasi finiti o qualcuno li ha visti.\n\n`
+        : 'Servono ad aprire questo pannello se perdi la passkey. Sono 10 e ognuno vale una volta sola.\n\n')
+      + 'I codici nuovi si vedono una volta sola, appena confermi: tieni pronta la stampante o un foglio.',
+      { si: n ? 'Rifai i codici' : 'Genera i codici', rosso: Boolean(n) }))) return;
     try { setCodici((await chiama(z.object({ codici: z.array(z.string()) }), '/api/pannello/codici', post())).codici); ricarica(); } catch (x) { setErrore(messaggio(x)); }
   };
   return <>
@@ -116,7 +122,8 @@ function VistaSistema({ stato, ricarica }: { stato: z.infer<typeof Stato>; ricar
       <p><b>Ecco i tuoi 10 codici.</b> Si vedono solo adesso: stampali o scrivili e tienili lontano dal telefono. Ognuno vale una volta.</p>
       <ol>{codici.map((k) => <li key={k}>{k}</li>)}</ol>
       <button type="button" className="amm-cta" onClick={() => window.print()}>Stampa</button>
-    </div> : <button type="button" className="amm-cta" onClick={() => void nuovi()}>{stato.codici_rimasti ? 'Genera codici nuovi' : 'Genera i codici di recupero'}</button>}
+    </div> : stato.codici_rimasti ? <button type="button" className="amm-quieto" onClick={() => void nuovi()}>Li hai persi? Rifai i codici</button>
+      : <button type="button" className="amm-cta" onClick={() => void nuovi()}>Genera i codici di recupero</button>}
     <p className="amm-sez">Copie</p>
     <div className="amm-box">
       <Riga ico="🧪" t="Prova di ripristino del mese" s="si fa dal tuo computer (docs/RIPRISTINO.md); poi segnala qui" />
@@ -166,8 +173,8 @@ function UnUtente({ id, indietro }: { id: string; indietro: () => void }) {
   const [errore, setErrore] = useState('');
   const carica = useCallback(() => { chiama(Dettaglio, `/api/pannello/utenti/${id}`).then(setD, (x) => setErrore(messaggio(x))); }, [id]);
   useEffect(carica, [carica]);
-  const fai = (url: string, corpo: unknown, ok: string, chiedi?: string) => {
-    if (chiedi && !confirm(chiedi)) return;
+  const fai = async (url: string, corpo: unknown, ok: string, domanda?: [titolo: string, testo: string, si: string]) => {
+    if (domanda && !(await conferma(domanda[0], domanda[1], { si: domanda[2], rosso: true }))) return;
     setErrore(''); chiama(Ok, url, post(corpo)).then(() => { setEsito(ok); carica(); }, (x) => setErrore(messaggio(x)));
   };
   if (!d) return <p className="amm-nota">{errore || 'Carico…'}</p>;
@@ -182,11 +189,11 @@ function UnUtente({ id, indietro }: { id: string; indietro: () => void }) {
     </div>
     <p className="amm-sez">Azioni</p>
     <div className="amm-box">
-      {d.stato === 'attivo' && <button type="button" className="amm-riga amm-tocca" onClick={() => fai(`/api/pannello/utenti/${id}/come-entrare`, {}, 'Email mandata')}><span className="amm-ico" aria-hidden="true">✉️</span><span><b>Mandagli come entrare</b><small>se il codice non arriva o non sa come fare</small></span></button>}
-      <button type="button" className="amm-riga amm-tocca" onClick={() => fai(`/api/pannello/utenti/${id}/sessioni-chiudi`, {}, 'Sessioni chiuse', 'Dovrà rientrare su ogni dispositivo. Continuo?')}><span className="amm-ico" aria-hidden="true">🚪</span><span><b>Chiudi tutte le sessioni</b><small>deve rientrare su ogni dispositivo</small></span></button>
+      {d.stato === 'attivo' && <button type="button" className="amm-riga amm-tocca" onClick={() => void fai(`/api/pannello/utenti/${id}/come-entrare`, {}, 'Email mandata')}><span className="amm-ico" aria-hidden="true">✉️</span><span><b>Mandagli come entrare</b><small>se il codice non arriva o non sa come fare</small></span></button>}
+      <button type="button" className="amm-riga amm-tocca" onClick={() => void fai(`/api/pannello/utenti/${id}/sessioni-chiudi`, {}, 'Sessioni chiuse', ['Chiudere tutte le sessioni?', 'Dovrà rientrare su ogni dispositivo.', 'Chiudi le sessioni'])}><span className="amm-ico" aria-hidden="true">🚪</span><span><b>Chiudi tutte le sessioni</b><small>deve rientrare su ogni dispositivo</small></span></button>
       {!d.sei_tu && (d.stato === 'attivo'
-        ? <button type="button" className="amm-riga amm-tocca" onClick={() => fai(`/api/pannello/utenti/${id}/stato`, { stato: 'sospeso' }, 'Account sospeso', 'Non potrà entrare finché non lo riattivi. Continuo?')}><span className="amm-ico" style={{ borderColor: 'var(--terapia)' }} aria-hidden="true">⏸</span><span><b>Sospendi l’account</b><small>non entra finché non lo riattivi; le sue schede restano</small></span></button>
-        : <button type="button" className="amm-riga amm-tocca" onClick={() => fai(`/api/pannello/utenti/${id}/stato`, { stato: 'attivo' }, 'Account riattivato')}><span className="amm-ico" aria-hidden="true">▶️</span><span><b>Riattiva l’account</b><small>può entrare di nuovo</small></span></button>)}
+        ? <button type="button" className="amm-riga amm-tocca" onClick={() => void fai(`/api/pannello/utenti/${id}/stato`, { stato: 'sospeso' }, 'Account sospeso', ['Sospendere l’account?', 'Non potrà entrare finché non lo riattivi.', 'Sospendi'])}><span className="amm-ico" style={{ borderColor: 'var(--terapia)' }} aria-hidden="true">⏸</span><span><b>Sospendi l’account</b><small>non entra finché non lo riattivi; le sue schede restano</small></span></button>
+        : <button type="button" className="amm-riga amm-tocca" onClick={() => void fai(`/api/pannello/utenti/${id}/stato`, { stato: 'attivo' }, 'Account riattivato')}><span className="amm-ico" aria-hidden="true">▶️</span><span><b>Riattiva l’account</b><small>può entrare di nuovo</small></span></button>)}
     </div>
     {esito && <p className="amm-ok" role="status">✓ {esito}</p>}
     {errore && <p className="im-err" role="alert">{errore}</p>}
@@ -281,7 +288,7 @@ export default function Pannello({ onChiudi }: { onChiudi: () => void }) {
   }, []);
   useEffect(carica, [carica]);
   const chiudi = async () => { await chiama(Ok, '/api/pannello/chiudi', post()).catch(() => undefined); onChiudi(); };
-  return <div className="amm">
+  return <div className="amm"><Conferma />
     <div className="amm-testa"><b>🛡️ Pannello</b><button type="button" onClick={() => void (stato?.aperto ? chiudi() : onChiudi())}>{stato?.aperto ? 'Chiudi ed esci' : '‹ Torna a Quadro'}</button></div>
     {errore && <p className="amm-nota" role="alert">{errore}</p>}
     {stato && !stato.aperto && <Entrata stato={stato} aperto={carica} />}

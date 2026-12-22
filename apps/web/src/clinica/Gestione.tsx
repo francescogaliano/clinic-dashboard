@@ -527,7 +527,7 @@ function Dispositivi({ c }: { c: Comune }) {
     try { await api.rinominaPasskey(rinomina.id, rinomina.nome); setRinomina(null); await ricarica(); } catch (x) { c.setErrore(messaggio(x)); }
   }
   async function togli(p: PasskeyMia) {
-    if (!confirm(`Togliere «${p.nome}»? Da lì si entrerà di nuovo con il codice via email.`)) return;
+    if (!(await chiedi(`Togliere «${p.nome}»?`, 'Da lì si entrerà di nuovo con il codice via email.', { si: 'Togli', rosso: true }))) return;
     try { await tolta(p); }
     catch (x) { if (x instanceof ErroreRichiesta && x.stato === 403) setDaTogliere(p); else c.setErrore(messaggio(x)); }
   }
@@ -544,7 +544,11 @@ function Dispositivi({ c }: { c: Comune }) {
   const leggiRiserva = useCallback(async () => { try { setRiserva(await api.riserva()); } catch { /* la riga non si mostra */ } }, []);
   useEffect(() => { void leggiRiserva(); }, [leggiRiserva, lista]);
   async function nuovoCodice() {
-    if (riserva?.creato && !(await chiedi('Fare un codice nuovo?', 'Quello che hai adesso smette di valere. Il nuovo si vede una volta sola.', { si: 'Fanne uno nuovo' }))) return;
+    const c_e = Boolean(riserva?.creato);
+    if (!(await chiedi(c_e ? 'Rifare il codice di riserva?' : 'Creare il codice di riserva?',
+      (c_e ? 'Quello che hai salvato smette di valere subito. Rifallo solo se l’hai perso o se qualcuno l’ha visto.\n\n' : 'Serve a rientrare subito se perdi il telefono. Senza, dovresti aspettare 3 giorni.\n\n')
+      + `Ti chiediamo ${sblocco}, poi il codice compare una volta sola: tieni pronto il posto dove salvarlo.`,
+      { si: c_e ? 'Rifai il codice' : 'Crea il codice', rosso: c_e }))) return;
     try { setCodice(await altroCodice()); } catch (x) { if (!passkey.annullato(x)) c.setErrore(messaggio(x)); }
   }
   const conPasskey = Boolean(lista?.length);
@@ -571,10 +575,10 @@ function Dispositivi({ c }: { c: Comune }) {
       {attivaQui && <div className="pf-porta spenta"><button type="button" className="pf-voce" disabled={invio} onClick={() => void attiva()}><span className="pf-tondo" aria-hidden="true">🔐</span>
         <span className="pf-t"><b>{invio ? 'Aspetto lo sblocco…' : `Attiva ${sblocco} su questo dispositivo`}</b><span>entri con un tocco, e chi legge la tua posta no</span></span><span className="pf-v" aria-hidden="true">›</span></button></div>}
       <div className="pf-porta"><div className="pf-voce"><span className="pf-tondo" aria-hidden="true">✉️</span>
-        <span className="pf-t"><b>Codice via email</b><span>{conPasskey ? 'da un dispositivo nuovo serve anche la tua conferma' : 'un codice nuovo ogni volta, valido 10 minuti'}</span></span></div></div>
+        <span className="pf-t"><b>Codice via email</b><span>{(riserva ? riserva.ha_passkey : conPasskey) ? 'da un dispositivo nuovo serve anche la tua conferma' : 'un codice nuovo ogni volta, valido 10 minuti'}</span></span></div></div>
       {riserva?.ha_passkey && <div className={`pf-porta${riserva.creato ? '' : ' spenta'}`}><button type="button" className="pf-voce" onClick={() => void nuovoCodice()}><span className="pf-tondo" aria-hidden="true">🗝️</span>
-        <span className="pf-t"><b>Codice di riserva</b><span>{riserva.creato ? `creato il ${corto(giornoDi(riserva.creato))}; se l’hai perso, fanne un altro` : 'non ce l’hai: serve se perdi il telefono'}</span></span>
-        <em>{riserva.creato ? 'rifai' : 'crea'}</em></button></div>}
+        <span className="pf-t"><b>Codice di riserva</b><span>{riserva.creato ? `creato il ${corto(giornoDi(riserva.creato))}. Se l’hai perso, fanne un altro` : 'non ce l’hai: serve se perdi il telefono'}</span></span>
+        <em className={riserva.creato ? 'quieto' : undefined}>{riserva.creato ? 'rifai' : 'crea'}</em></button></div>}
     </div>
     {daTogliere && <div style={{ marginTop: 12 }}><p className="pf-s">Per togliere «{daTogliere.nome}» conferma che sei tu, con una passkey che usi già. Se le hai perse tutte, attivane una nuova qui: dopo 7 giorni potrai togliere quella vecchia.</p>
       <ConfermaChiSei perche="passkey" etichetta="Togli" pronto={(p) => tolta(daTogliere, p)} />

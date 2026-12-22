@@ -10,6 +10,7 @@
  *  - CancellaAccount: piano, conferma, 7 giorni con «Annulla» (Del10);
  *  - CancellaIMieiDati: la pagina pubblica per la persona assistita (Del12).
  */
+import { chiedi } from './Conferma';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { startAuthentication } from '@simplewebauthn/browser';
 import { z } from 'zod';
@@ -264,8 +265,8 @@ export function ChiediEliminazione({ persona, io, chiudi, fatto }: { persona: { 
     sotto={`${altri.map(nomeM).join(' e ')} ${altri.length === 1 ? 'vede' : 'vedono'} ${nome}. Se uno di loro diventa delegato, puoi uscire e la scheda resta a loro.`}>
     <Gruppo>
       {altri.map((m) => <Riga key={m.utente_id} ico="🤝" t={`Rendi delegato ${nomeM(m)}`} s="e poi esci dalla scheda" colore="var(--info, #7FA9E0)" onClick={() => {
-        if (!confirm(`${nomeM(m)} diventa delegato e tu non vedi più la scheda di ${nome}. Continuare?`)) return;
         void (async () => {
+          if (!(await chiedi(`Passare la scheda a ${nomeM(m)}?`, `${nomeM(m)} diventa delegato e tu non vedi più la scheda di ${nome}.`, { si: 'Passa la scheda', rosso: true }))) return;
           try { await api.daiAccesso(f.id, m.utente_id, 'titolare'); await api.togliAccesso(f.id, io.id); await fatto(); location.assign('/'); }
           catch (x) { setErrore(messaggio(x)); }
         })();
