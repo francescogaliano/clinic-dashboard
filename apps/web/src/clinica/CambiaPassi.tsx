@@ -9,7 +9,7 @@ import { DURATE_SINTOMO, Impegno, NOMI_DURATA, type Evento } from '@quadro/share
 import { chiama, post } from '../api';
 import { APassi, nomeMedicoDi, nomiAree, ScegliAree, ScegliGiorno, ScegliMedico, ScegliPosto, useUna, type PassoA } from './APassi';
 import { chiedi } from './Conferma';
-import { corto, cortoEv, delEv, mese, oggiIso, TIPI_EVENTO, siPrenota } from './comuni';
+import { conHttps, corto, cortoEv, delEv, mese, oggiIso, TIPI_EVENTO, siPrenota } from './comuni';
 import { azioni, type Dati } from './dati';
 import { nomeNuovo, Testo } from './Guidato';
 import { RigaCome, rigaVuota, salvaValori, testoAmbigui, valoriAmbigui, ValoriReferto, type Props, type RigaValore } from './Modulo';
@@ -102,7 +102,7 @@ export function CambiaEvento({ richiesta, d, personaId, chiudi, salvato, uscita,
   async function salva() {
     const medico_id = v.medico !== prima.medico ? await medicoVero(personaId, v.medico, una) : e.medico_id;
     const nomeM = nomeMedicoDi(d, v.medico);
-    const dopo: Record<string, unknown> = { tit: v.tit.trim(), tipo: v.tipo, data: v.data, data_precisa: v.mese ? 'mese' : 'giorno', ora: v.mese ? '' : v.ora, momento: v.mese || v.ora ? '' : v.momento, data_fine: v.mese || !v.fine || v.fine === v.data ? null : v.fine, medico_id, chi: medico_id === e.medico_id && medico_id ? e.chi : medico_id ? nomeM || e.chi : v.chi.trim(), dove: v.dove.trim(), accompagna: v.accompagna.trim(), testo: v.testo.trim(), aree: v.aree, ...(nota ? { durata: v.durata, rimedio: v.rimedio.trim() } : {}), ...(v.tipo === 'imaging' ? { link_immagini: v.link.trim() } : {}), ...(visita ? { modalita: v.modalita } : e.modalita ? { modalita: '' } : {}) };
+    const dopo: Record<string, unknown> = { tit: v.tit.trim(), tipo: v.tipo, data: v.data, data_precisa: v.mese ? 'mese' : 'giorno', ora: v.mese ? '' : v.ora, momento: v.mese || v.ora ? '' : v.momento, data_fine: v.mese || !v.fine || v.fine === v.data ? null : v.fine, medico_id, chi: medico_id === e.medico_id && medico_id ? e.chi : medico_id ? nomeM || e.chi : v.chi.trim(), dove: v.dove.trim(), accompagna: v.accompagna.trim(), testo: v.testo.trim(), aree: v.aree, ...(nota ? { durata: v.durata, rimedio: v.rimedio.trim() } : {}), ...(v.tipo === 'imaging' ? { link_immagini: conHttps(v.link) } : {}), ...(visita ? { modalita: v.modalita } : e.modalita ? { modalita: '' } : {}) };
     const ora = e as unknown as Record<string, unknown>;
     const m: Record<string, unknown> = Object.fromEntries(Object.entries(dopo).filter(([k, x]) => diverso(x, ora[k]) && !(k === 'modalita' && !ora[k] && x === 'presenza')));
     if (diverso(v.origini, prima.origini)) { m.origine_id = v.origini[0] ?? null; m.anche_da = v.origini.slice(1); }

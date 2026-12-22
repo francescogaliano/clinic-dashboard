@@ -11,7 +11,7 @@ import { GUIDE } from './guide';
 import { scegliTema, temaScelto, type Tema } from '../tema';
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { tuo, type Consenso, type Famiglia, type Io, type PasskeyMia, type PersonaSeguita } from '@quadro/shared';
-import { api, chiama, messaggio, post } from '../api';
+import { api, chiama, ErroreRichiesta, messaggio, post } from '../api';
 import { z } from 'zod';
 import { ModuloPersona } from '../accesso/Persona';
 import { Conferma, chiedi } from './Conferma';
@@ -24,7 +24,7 @@ import { anni, corto, giornoDi } from './comuni';
 import { PermessoScheda } from './Permesso';
 import { ScaricaDati } from './Scarica';
 import { ChiHaVisto } from './ChiHaVisto';
-import { CancellaAccount, RichiesteGestione } from './Decisioni';
+import { CancellaAccount, ConfermaChiSei, RichiesteGestione } from './Decisioni';
 import { demoDisponibile } from './demo';
 import { VOCI_SEGUE } from './fenotipi';
 import { FENOTIPI, type Fenotipo } from '@quadro/shared';
@@ -396,9 +396,6 @@ function Account({ c }: { c: Comune }) {
       ))}
     </div>
 
-    <Ammessi />
-    <Sospensioni />
-
     <div className="ges-azioni" style={{ marginTop: 26 }}>
       <Bottone onClick={c.esci} title="Esci e rientra con un altro indirizzo email">Cambia account</Bottone>
       <Bottone onClick={c.esci}>Esci</Bottone>
@@ -408,7 +405,7 @@ function Account({ c }: { c: Comune }) {
 }
 
 /** 19 · blocco 9: solo per chi amministra Quadro. Chi entra nella prova: si aggiunge un'email e parte l'invito. */
-function Ammessi() {
+export function Ammessi() {
   const Riga = z.object({ email: z.string(), aggiunto: z.string(), usato: z.string().nullable() });
   const [lista, setLista] = useState<z.infer<typeof Riga>[] | null>(null);
   const [email, setEmail] = useState('');
@@ -458,8 +455,21 @@ function Riconosci({ personaId, fai }: { personaId: string; fai: (f: () => Promi
     <div className="ges-azioni"><button className="ges-bt">È la sua scheda</button></div>
   </form>;
 }
+/** Una nomina finita, o un rappresentante tolto dalla scheda: visto l'atto, smette di decidere chi entra. */
+function TogliRappresentante({ personaId, fai }: { personaId: string; fai: (f: () => Promise<unknown>, testo: string) => Promise<void> }) {
+  const [email, setEmail] = useState(''), [rif, setRif] = useState('');
+  return <form onSubmit={(e) => { e.preventDefault(); void fai(() => chiama(z.unknown(), '/api/amministrazione/rappresentanti/togli', post({ persona_id: personaId, email, riferimento: rif })), 'Non la rappresenta più: i delegati sono avvisati'); }}>
+    <p className="ges-sez">Chi la rappresentava per legge non la rappresenta più</p>
+    <p className="ges-nota">Solo dopo aver visto l’atto. Deve restarne almeno un altro.</p>
+    <label className="acc-lab" htmlFor="rap-email">Email del rappresentante da togliere</label>
+    <input id="rap-email" className="acc-campo" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+    <label className="acc-lab" htmlFor="rap-rif">Riferimento dell’atto</label>
+    <input id="rap-rif" className="acc-campo" value={rif} onChange={(e) => setRif(e.target.value)} placeholder="decreto di revoca visto il 18/12" required minLength={3} maxLength={200} />
+    <div className="ges-azioni"><button className="ges-bt">Non la rappresenta più</button></div>
+  </form>;
+}
 const METODO: Record<string, string> = { firma_grafica: 'firmato col dito', modulo_caricato: 'con modulo caricato', otp_email: 'confermato via email', dimostrativo: 'dimostrativo' };
-function Sospensioni() {
+export function Sospensioni() {
   const Aperta = z.object({ id: z.string(), persona_id: z.string(), motivo: z.string(), riferimento: z.string(), dal: z.string() });
   const Trovata = z.object({ persona_id: z.string(), creato: z.string(), stato: z.string(), responsabili: z.number(), consenso: z.string().nullable(), sospesa_dal: z.string().nullable() });
   const [aperte, setAperte] = useState<z.infer<typeof Aperta>[] | null>(null);
@@ -511,6 +521,7 @@ function Sospensioni() {
       </button>)}
     </div>}
     {scelta && <Riconosci personaId={scelta} fai={fai} />}
+    {scelta && <TogliRappresentante personaId={scelta} fai={fai} />}
     {scelta && <form onSubmit={(e) => { e.preventDefault(); if (motivo) void fai(() => chiama(z.unknown(), '/api/amministrazione/sospensioni', post({ persona_id: scelta, motivo, riferimento: rif })), 'Scheda sospesa: i delegati ricevono subito l’avviso'); }}>
       <p className="ges-sez">Perché</p>
       <div className="ges-righe">
@@ -527,11 +538,15 @@ function Sospensioni() {
   </>;
 }
 
+/** Vale già per confermare le azioni importanti? Una aggiunta a chi ne ha un'altra aspetta 7 giorni (chi amministra: a pannello aperto). */
+const vale = (p: PasskeyMia) => Boolean(p.conferma_dal && Date.parse(p.conferma_dal) <= Date.now());
+const quandoVale = (p: PasskeyMia) => (p.conferma_dal ? `Per confermare le azioni importanti vale dal ${corto(giornoDi(p.conferma_dal))}` : 'Non apre il pannello: toglila e aggiungila con il pannello aperto');
 /** Face ID, Touch ID, impronte: i dispositivi da cui si entra senza codice. */
 function Dispositivi({ c }: { c: Comune }) {
   const [lista, setLista] = useState<PasskeyMia[] | null>(null);
   const [rinomina, setRinomina] = useState<{ id: string; nome: string } | null>(null);
   const [invio, setInvio] = useState(false);
+  const [daTogliere, setDaTogliere] = useState<PasskeyMia | null>(null);
   const sblocco = passkey.nomeSblocco();
   const qui = passkey.idQui();
   const ricarica = useCallback(async () => { try { setLista(await api.passkey()); } catch (x) { c.setErrore(messaggio(x)); } }, [c]);
@@ -541,7 +556,7 @@ function Dispositivi({ c }: { c: Comune }) {
 
   async function attiva() {
     setInvio(true); c.setErrore(undefined);
-    try { const p = await passkey.attiva(); await ricarica(); await c.fatto(`${sblocco} attivo su «${p.nome}»`); }
+    try { const p = await passkey.attiva(); await ricarica(); await c.fatto(vale(p) ? `${sblocco} attivo su «${p.nome}»` : `${sblocco} attivo su «${p.nome}» per entrare. ${quandoVale(p)}`); }
     catch (x) { if (!passkey.annullato(x)) c.setErrore(x instanceof Error && 'stato' in x ? x.message : `Non sono riuscito ad attivare ${sblocco} su questo dispositivo.`); }
     finally { setInvio(false); }
   }
@@ -552,11 +567,15 @@ function Dispositivi({ c }: { c: Comune }) {
   }
   async function togli(p: PasskeyMia) {
     if (!confirm(`Togliere «${p.nome}»? Da lì si entrerà di nuovo con il codice via email.`)) return;
-    try {
-      await api.togliPasskey(p.id);
-      if (p.id === qui) passkey.dimenticaQui();
-      await ricarica(); await c.fatto(`«${p.nome}» tolto`);
-    } catch (x) { c.setErrore(messaggio(x)); }
+    try { await tolta(p); }
+    catch (x) { if (x instanceof ErroreRichiesta && x.stato === 403) setDaTogliere(p); else c.setErrore(messaggio(x)); }
+  }
+  /** Una passkey di più di 7 giorni si toglie confermando con una passkey: chi ha rubato solo l'email non ci riesce. */
+  async function tolta(p: PasskeyMia, prova?: unknown) {
+    await api.togliPasskey(p.id, prova);
+    if (p.id === qui) passkey.dimenticaQui();
+    setDaTogliere(null);
+    await ricarica(); await c.fatto(`«${p.nome}» tolto`);
   }
   return <>
     <p className="ges-sez">Face ID, Touch ID e impronte</p>
@@ -573,7 +592,7 @@ function Dispositivi({ c }: { c: Comune }) {
         <div key={p.id} className="ges-riga">
           <span className="ges-ico" aria-hidden="true">{ico(p.nome)}</span>
           <span className="ges-t"><b>{p.nome}{p.id === qui && <span className="ges-questo"> · questo</span>}</b>
-            <span>{[`attivato il ${corto(giornoDi(p.creata))}`, p.ultimo_uso ? `usato il ${corto(giornoDi(p.ultimo_uso))}` : 'mai usato', p.sincronizzata ? 'anche sui tuoi altri dispositivi' : ''].filter(Boolean).join(' · ')}</span></span>
+            <span>{[`attivato il ${corto(giornoDi(p.creata))}`, p.ultimo_uso ? `usato il ${corto(giornoDi(p.ultimo_uso))}` : 'mai usato', p.sincronizzata ? 'anche sui tuoi altri dispositivi' : '', vale(p) ? '' : quandoVale(p)].filter(Boolean).join(' · ')}</span></span>
           <span className="ges-azioni ges-dx">
             <button type="button" className="ges-togli ges-neutro" onClick={() => setRinomina({ id: p.id, nome: p.nome })}>rinomina</button>
             <button type="button" className="ges-togli" onClick={() => void togli(p)}>togli</button>
@@ -581,6 +600,9 @@ function Dispositivi({ c }: { c: Comune }) {
         </div>
       ))}
     </div>
+    {daTogliere && <div style={{ marginTop: 12 }}><p className="ges-nota">Per togliere «{daTogliere.nome}» conferma che sei tu, con una passkey che usi già. Se le hai perse tutte, attivane una nuova qui: dopo 7 giorni potrai togliere quella vecchia.</p>
+      <ConfermaChiSei perche="passkey" etichetta="Togli" pronto={(p) => tolta(daTogliere, p)} />
+      <Bottone onClick={() => setDaTogliere(null)}>Annulla</Bottone></div>}
     {attivaQui && <div className="ges-azioni" style={{ marginTop: 12 }}><Bottone onClick={() => void attiva()} disabled={invio}>{invio ? 'Aspetto lo sblocco…' : `＋ Attiva ${sblocco} su questo dispositivo`}</Bottone></div>}
     <p className="acc-nota">Se li togli tutti, entri di nuovo con il codice via email. Ogni attivazione e ogni rimozione ti arriva anche per email, così te ne accorgi se non sei stato tu.</p>
   </>;

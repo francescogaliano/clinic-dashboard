@@ -213,6 +213,10 @@ const casi = [
   ['due famiglie inventate per la stessa persona (0047)', "INSERT INTO utenti(id,email,creato) VALUES('uf','f@x.it'," + T + "); INSERT INTO spazi(id,nome,creato,creato_da,prova) VALUES('sf1','Inventata'," + T + ",'uf',1); INSERT INTO spazi(id,nome,creato,creato_da,prova) VALUES('sf2','Inventata'," + T + ",'uf',1)"],
   ['la stessa scheda due volte nella stessa famiglia (0050)', "INSERT INTO utenti(id,email,creato) VALUES('ufv','fv@x.it'," + T + "); INSERT INTO famiglie(id,nome,creato,creato_da) VALUES('fv','F'," + T + ",'ufv'); INSERT INTO spazi_famiglie(spazio_id,famiglia_id) SELECT id,'fv' FROM spazi LIMIT 1; INSERT INTO spazi_famiglie(spazio_id,famiglia_id) SELECT id,'fv' FROM spazi LIMIT 1"],
   ['scheda in una famiglia che non esiste (0050)', "INSERT INTO spazi_famiglie(spazio_id,famiglia_id) SELECT id,'boh' FROM spazi LIMIT 1"],
+  ['codice usato che torna nuovo (0061)', "INSERT INTO codici_accesso(id,email,codice_hash,creato,scade,usato) VALUES('cu','x@x.it','h'," + T + "," + T + ",1); UPDATE codici_accesso SET usato = 0 WHERE id = 'cu'"],
+  ['tentativi su un codice che diminuiscono (0061)', "INSERT INTO codici_accesso(id,email,codice_hash,creato,scade,tentativi) VALUES('ct','x@x.it','h'," + T + "," + T + ",3); UPDATE codici_accesso SET tentativi = 0 WHERE id = 'ct'"],
+  ['sesto tentativo su un codice (0061)', "INSERT INTO codici_accesso(id,email,codice_hash,creato,scade,tentativi) VALUES('c6','x@x.it','h'," + T + "," + T + ",6)"],
+  ['due richieste aperte della stessa persona per la stessa scheda (0061)', "INSERT INTO utenti(id,email,creato) VALUES('ur','r@x.it'," + T + "); INSERT INTO richieste_accesso(id,persona_id,utente_id,creato) VALUES('ra1','p','ur'," + T + "); INSERT INTO richieste_accesso(id,persona_id,utente_id,creato) VALUES('ra2','p','ur'," + T + ")"],
   ['data del documento scritta male', "INSERT INTO allegati(id,persona_id,data_doc) VALUES('al7','p','16/11/2026')"],
 ];
 let ko = 0;

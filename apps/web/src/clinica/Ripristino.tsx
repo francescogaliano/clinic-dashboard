@@ -12,7 +12,7 @@ import { chiedi } from './Conferma';
 
 const Voce = z.object({ tipo: z.string(), titolo: z.string() });
 const Stato = z.object({ ripristino: z.object({
-  id: z.string(), giorno: z.string(), motivo: z.string(), stato: z.string(), chiesto: z.string(), chiuso: z.string().nullable(), nota: z.string().nullable(), chi: z.string(),
+  id: z.string(), giorno: z.string(), motivo: z.string(), stato: z.string(), chiesto: z.string(), chiuso: z.string().nullable(), nota: z.string().nullable(), chi: z.string(), impronta: z.string().optional(),
   torna: z.array(Voce).optional(), sparisce: z.array(Voce).optional(), cambia: z.array(Voce).optional(),
 }).nullable() });
 const ICO: Record<string, string> = { eventi: '📌', allegati: '📄', farmaci: '💊', scadenze: '📅', misure: '🔢', problemi: '🏷️' };
@@ -49,7 +49,7 @@ export function AvvisoRipristino({ personaId, puoScrivere, ricarica, d }: { pers
   if (!r) return null;
   const recente = r.chiuso && Date.now() - Date.parse(r.chiuso) < 3 * 86_400_000;
   if (!['chiesto', 'pronto'].includes(r.stato) && !(recente && ['fatto', 'fallito'].includes(r.stato))) return null;
-  const fai = async (azione: () => Promise<unknown>) => { setErrore(''); try { await azione(); await leggi(); await ricarica(); } catch (x) { setErrore(messaggio(x)); } };
+  const fai = async (azione: () => Promise<unknown>) => { setErrore(''); try { await azione(); await leggi(); await ricarica(); } catch (x) { await leggi(); setErrore(messaggio(x)); } };
   const elenco = (l: z.infer<typeof Voce>[] | undefined, testa: string) => l?.length ? <><p className="as-sez">{testa} · {l.length}</p>
     {l.slice(0, 8).map((v, i) => <div key={i} className="as-riga as-mod"><span className="as-ico" aria-hidden="true">{ICO[v.tipo] ?? '•'}</span><span className="as-t"><b>{v.titolo || 'senza titolo'}</b></span></div>)}
     {l.length > 8 && <p className="as-sez">e altre {l.length - 8}</p>}</> : null;
@@ -63,7 +63,7 @@ export function AvvisoRipristino({ personaId, puoScrivere, ricarica, d }: { pers
       {elenco(r.torna, 'Tornano')}{elenco(r.cambia, 'Tornano com’erano')}{elenco(r.sparisce, 'Spariscono (aggiunte dopo)')}
       {!r.torna?.length && !r.cambia?.length && !r.sparisce?.length && <p className="as-sez">Quel giorno la scheda era uguale a adesso: non cambierebbe niente.</p>}
       {puoScrivere && <div className="as-riga"><button type="button" className="as-bt" style={{ flex: 1, background: 'var(--ink)', color: 'var(--bg)' }} onClick={() => void (async () => {
-        if (await chiedi('Riportare la scheda com’era?', `Com’era il ${corto(r.giorno)}. Quello che sparisce resta nel cestino per 30 giorni.`, { si: 'Conferma' })) await fai(() => chiama(z.unknown(), `/api/ripristini/${r.id}/conferma`, post()));
+        if (await chiedi('Riportare la scheda com’era?', `Com’era il ${corto(r.giorno)}. Quello che sparisce resta nel cestino per 30 giorni.`, { si: 'Conferma' })) await fai(() => chiama(z.unknown(), `/api/ripristini/${r.id}/conferma`, post({ impronta: r.impronta ?? '' })));
       })()}>Conferma il ripristino</button>
         <button type="button" className="as-bt" onClick={() => void fai(() => chiama(z.unknown(), `/api/ripristini/${r.id}/annulla`, post()))}>Annulla</button></div>}
     </>}

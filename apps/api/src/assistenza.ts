@@ -18,6 +18,7 @@ import { richiediUtente } from './accesso';
 import { NON_TROVATO, accessoPersona, leggiJson, limiteJson, oggiRoma, primoErrore } from './comuni';
 import { scriviAgliAmministratori } from './conservazione';
 import { nuovoId } from './cripto';
+import { ruoloSullaPersona } from './permessi';
 import { inviaEmail } from './email';
 import { registra, voceRegistro } from './registro';
 import { controllaOrigini } from './provenienze';
@@ -82,6 +83,8 @@ assistenza.post('/persone/:id/assistenza', limiteJson, async (c) => {
   await chiudiScadute(db, oraIso, acc.personaId);
   if (await db.prepare('SELECT 1 FROM assistenze WHERE persona_id = ? AND chiusa IS NULL').bind(acc.personaId).first())
     return c.json({ errore: 'C’è già un’assistenza aperta su questa scheda: chiudila prima di aprirne un’altra' }, 409);
+  const oggi = await db.prepare('SELECT COUNT(*) AS n FROM assistenze WHERE aperta_da = ? AND creata > ?').bind(io.id, new Date(ora.getTime() - 86_400_000).toISOString()).first<{ n: number }>();
+  if ((oggi?.n ?? 0) >= 5) return c.json({ errore: 'Hai già aperto l’assistenza cinque volte oggi: scrivi a supporto@quadroclinico.it' }, 429);
   const id = nuovoId('ass');
   const scade = new Date(ora.getTime() + DURATE_ASSISTENZA[d.data.durata] * 3600_000).toISOString();
   await db.batch([
@@ -101,12 +104,13 @@ assistenza.post('/assistenze/:id/chiudi', async (c) => {
   const a = await db.prepare('SELECT persona_id FROM assistenze WHERE id = ? AND chiusa IS NULL').bind(c.req.param('id')).first<{ persona_id: string }>();
   if (!a) return c.json(NON_TROVATO, 404);
   /* chiudere è sempre possibile per chi vede la scheda: togliere un accesso non deve aspettare nessuno */
-  const acc = await accessoPersona(c, a.persona_id, 'leggere');
-  if (acc instanceof Response) return acc;
+  /* anche con la scheda sospesa: qui basta esserci (niente accessoPersona, che risponderebbe 423) */
+  const acc = await ruoloSullaPersona(db, a.persona_id, c.get('utente').id);
+  if (!acc) return c.json(NON_TROVATO, 404);
   const ora = new Date().toISOString();
   await db.batch([
     db.prepare("UPDATE assistenze SET chiusa = ?, chiusa_da = 'utente' WHERE id = ? AND chiusa IS NULL").bind(ora, c.req.param('id')),
-    voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'assistenze/' + c.req.param('id'), dettaglio: { fase: 'chiusa' } }),
+    voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: a.persona_id, azione: 'modifica', risorsa: 'assistenze/' + c.req.param('id'), dettaglio: { fase: 'chiusa' } }),
   ]);
   return c.json({ chiusa: ora });
 });
@@ -137,10 +141,11 @@ assistenza.post('/assistenza-modifiche/:id/annulla', async (c) => {
 /* ================================================================== chi amministra (dentro il pannello) */
 type Ev = { id: string; data: string; tipo: string; tit: string; origine_id: string | null; percorso_id: string | null; percorso_suo: number };
 
-/** L'assistenza, se è aperta e non scaduta. */
+/** L'assistenza, se è aperta e non scaduta. Una scheda sospesa non la apre nessuno, nemmeno chi amministra. */
 async function aperta(db: D1Database, id: string): Promise<(Riga & { spazio_id: string }) | null> {
   await chiudiScadute(db, new Date().toISOString());
-  return db.prepare(`SELECT ${COLONNE}, p.spazio_id FROM assistenze a LEFT JOIN utenti u ON u.id = a.aperta_da JOIN persone p ON p.id = a.persona_id WHERE a.id = ? AND a.chiusa IS NULL`)
+  return db.prepare(`SELECT ${COLONNE}, p.spazio_id FROM assistenze a LEFT JOIN utenti u ON u.id = a.aperta_da JOIN persone p ON p.id = a.persona_id WHERE a.id = ? AND a.chiusa IS NULL
+    AND NOT EXISTS (SELECT 1 FROM sospensioni s WHERE s.persona_id = a.persona_id AND s.chiusa IS NULL)`)
     .bind(id).first<Riga & { spazio_id: string }>();
 }
 

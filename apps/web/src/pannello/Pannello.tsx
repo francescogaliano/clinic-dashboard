@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { startAuthentication } from '@simplewebauthn/browser';
 import { z } from 'zod';
 import { chiama, ErroreRichiesta, messaggio, post } from '../api';
+import { Ammessi, Sospensioni } from '../clinica/Gestione';
 
 const Stato = z.object({ aperto: z.boolean(), modo: z.string().nullable(), codici_rimasti: z.number(), passkey: z.number(), emergenza_impostata: z.boolean() });
 const Panoramica = z.object({
@@ -107,7 +108,7 @@ function VistaSistema({ stato, ricarica }: { stato: z.infer<typeof Stato>; ricar
   return <>
     <p className="amm-sez">Se perdi la passkey</p>
     <div className="amm-box">
-      <Riga ico="🔐" t="Passkey su questo account" s={stato.passkey ? `${stato.passkey} · meglio averne due (telefono e computer, o una chiavetta)` : 'nessuna: aggiungila da «Il tuo account»'} col={stato.passkey >= 2 ? 'var(--esame)' : 'var(--terapia)'} />
+      <Riga ico="🔐" t="Passkey su questo account" s={stato.passkey ? `${stato.passkey} · meglio averne due (telefono e computer, o una chiavetta)` : 'nessuna che apra il pannello: aggiungila da «Il tuo account» mentre il pannello è aperto'} col={stato.passkey >= 2 ? 'var(--esame)' : 'var(--terapia)'} />
       <Riga ico="🧾" t="Codici di recupero" s={stato.codici_rimasti ? `${stato.codici_rimasti} ancora validi su 10` : 'nessuno: generali e stampali'} col={stato.codici_rimasti ? 'var(--esame)' : 'var(--terapia)'} />
       <Riga ico="🗝️" t="Chiave d’emergenza" s={stato.emergenza_impostata ? 'impostata nei segreti del Worker: toglila se non serve più' : 'non impostata (normale): si mette a mano solo se servono passkey e codici persi'} />
     </div>
@@ -241,6 +242,7 @@ function VistaDesk() {
   return <>
     <AssistenzeAperte entra={setInAssistenza} />
     <Ripristini />
+    <div className="acc-modulo"><Sospensioni /><Ammessi /></div>
     <p className="amm-sez">Segnalazioni</p>
     <div className="amm-filtri"><button type="button" aria-current={!chiuse ? 'true' : undefined} onClick={() => setChiuse(false)}>Aperte {chiuse ? '' : l?.length ?? ''}</button><button type="button" aria-current={chiuse ? 'true' : undefined} onClick={() => setChiuse(true)}>Chiuse</button></div>
     {errore && <p className="im-err" role="alert">{errore}</p>}

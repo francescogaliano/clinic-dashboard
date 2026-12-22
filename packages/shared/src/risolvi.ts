@@ -28,7 +28,13 @@ export function grandezzaAnalita(a: Pick<AnalitaDaRisolvere, 'catalogo' | 'um'>)
 
 /** Nomi dei parametri della persona: uguali a meno di maiuscole, spazi e punteggiatura ai bordi. */
 export function normalizzaNome(n: string): string {
-  return n.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim().replace(/^[\s.,;:()\-]+|[\s.,;:()\-]+$/g, '');
+  /* i bordi si tolgono contando dalle due parti: un'espressione regolare qui costerebbe il quadrato della lunghezza */
+  const s = n.slice(0, 500).normalize('NFC').toLowerCase().replace(/\s+/g, ' ');
+  const via = (c: string | undefined) => c !== undefined && ' .,;:()-'.includes(c);
+  let a = 0, b = s.length;
+  while (a < b && via(s[a])) a++;
+  while (b > a && via(s[b - 1])) b--;
+  return s.slice(a, b);
 }
 
 export function risolviValore(analiti: AnalitaDaRisolvere[], q: { nome: string; um?: string; loinc?: string | null }): EsitoRisoluzione {

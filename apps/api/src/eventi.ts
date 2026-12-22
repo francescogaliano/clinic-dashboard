@@ -380,7 +380,10 @@ eventi.post('/eventi/:id/collegamenti', limiteJson, async (c) => {
   const altro = typeof corpo?.altro === 'string' ? corpo.altro : '';
   if (!altro || altro === id || !(await stessaPersona(c.env.DB, acc.personaId, altro))) return c.json({ errore: 'Collegamento non valido' }, 400);
   const [a, b] = id < altro ? [id, altro] : [altro, id];
-  await c.env.DB.prepare('INSERT INTO eventi_collegati (a, b) VALUES (?, ?) ON CONFLICT DO NOTHING').bind(a, b).run();
+  await c.env.DB.batch([
+    c.env.DB.prepare('INSERT INTO eventi_collegati (a, b) VALUES (?, ?) ON CONFLICT DO NOTHING').bind(a, b),
+    voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'eventi/' + id, dettaglio: { collegato: altro } }),
+  ]);
   return c.json({ collegati: true }, 201);
 });
 
@@ -392,6 +395,7 @@ eventi.delete('/eventi/:id/collegamenti/:altro', async (c) => {
   const [a, b] = id < altro ? [id, altro] : [altro, id];
   const r = await c.env.DB.prepare('DELETE FROM eventi_collegati WHERE a = ? AND b = ?').bind(a, b).run();
   if (r.meta.changes !== 1) return c.json(NON_TROVATO, 404);
+  await registra(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'eventi/' + id, dettaglio: { scollegato: altro } });
   return c.json({ scollegati: true });
 });
 
@@ -440,7 +444,8 @@ export const limiteAllegato = bodyLimit({ maxSize: MAX_BYTE_ALLEGATO, onError: (
  * L'evento :id resta; `da` sparisce dopo aver passato TUTTO cio' che lo
  * riguarda: valori, documenti, aree, collegamenti, eventi e impegni che ne
  * nascono, terapie, fasi e condizioni che lo citano. Il testo si accoda, i
- * campi vuoti si riempiono. Una sola transazione: o tutto o niente.
+ * campi vuoti si riempiono. Una sola transazione: o tutto o niente. Quello tolto resta nel cestino 30 giorni: rimettendolo
+ * riprende con sé ciò che era suo.
  */
 eventi.post('/eventi/:id/fondi', limiteJson, async (c) => {
   const id = c.req.param('id');
@@ -467,7 +472,13 @@ eventi.post('/eventi/:id/fondi', limiteJson, async (c) => {
     if (x === id || x === da) { nuova = null; break; }
     x = await origineDi(x);
   }
+  const via = await db.prepare('SELECT tit, tipo, data FROM eventi WHERE id = ?').bind(da).first<{ tit: string; tipo: string; data: string }>();
+  const ces = await nelCestino(c, { personaId: acc.personaId, tabella: 'eventi', id: da, titolo: [via?.tit || via?.tipo, via?.data, 'unito a un altro'].filter(Boolean).join(' · '), unitoA: id });
   await db.batch([
+    ces.istruzione,
+    /* il sintomo: le medicine prese e com'è andato passano a chi resta (dove c'è già la stessa medicina, o un altro «finito», vince chi resta) */
+    db.prepare('UPDATE sintomo_medicine SET evento_id = ?1 WHERE evento_id = ?2 AND NOT EXISTS (SELECT 1 FROM sintomo_medicine m WHERE m.evento_id = ?1 AND m.farmaco_id = sintomo_medicine.farmaco_id)').bind(id, da),
+    db.prepare("UPDATE decorso SET evento_id = ?1 WHERE evento_id = ?2 AND andamento <> 'inizio' AND NOT (andamento = 'finito' AND EXISTS (SELECT 1 FROM decorso d WHERE d.evento_id = ?1 AND d.andamento = 'finito'))").bind(id, da),
     db.prepare(`UPDATE eventi SET
         testo = CASE WHEN (SELECT testo FROM eventi WHERE id = ?2) = '' THEN testo
                      WHEN testo = '' THEN (SELECT testo FROM eventi WHERE id = ?2)
@@ -485,6 +496,8 @@ eventi.post('/eventi/:id/fondi', limiteJson, async (c) => {
         indirizzo = CASE WHEN indirizzo = '' THEN (SELECT indirizzo FROM eventi WHERE id = ?2) ELSE indirizzo END,
         telefono = CASE WHEN telefono = '' THEN (SELECT telefono FROM eventi WHERE id = ?2) ELSE telefono END,
         codice = CASE WHEN codice = '' THEN (SELECT codice FROM eventi WHERE id = ?2) ELSE codice END,
+        rimedio = CASE WHEN rimedio = '' THEN (SELECT rimedio FROM eventi WHERE id = ?2) ELSE rimedio END,
+        link_immagini = CASE WHEN link_immagini = '' THEN (SELECT link_immagini FROM eventi WHERE id = ?2) ELSE link_immagini END,
         percorso_id = CASE WHEN percorso_id = ?2 THEN NULL ELSE percorso_id END,
         origine_id = ?3
       WHERE id = ?1`).bind(id, da, nuova),
@@ -543,8 +556,9 @@ eventi.post('/eventi/:id/fondi', limiteJson, async (c) => {
     db.prepare(`INSERT INTO problemi_scartati (persona_id, problema_id, evento_id)
       SELECT persona_id, problema_id, ?1 FROM problemi_scartati WHERE evento_id = ?2 ON CONFLICT DO NOTHING`).bind(id, da),
     db.prepare('DELETE FROM eventi WHERE id = ?').bind(da),
-    voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'eventi/' + id, dettaglio: { unito: da } }),
+    voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'eventi/' + id, dettaglio: { unito: da, cestino: ces.id } }),
   ]);
+  await forseAvvisa(c, acc.personaId, acc.spazioId);
   const [ev] = await caricaEventi(db, acc.personaId, id);
   return c.json(ev);
 });
@@ -555,6 +569,19 @@ export const comeAllegato = <T extends { chiave: string | null }>(r: T) => {
   const { chiave, ...resto } = r;
   return { ...resto, disponibile: chiave !== null };
 };
+
+/** Quanto può tenere una scheda, cestino compreso: tanti anni di referti e lastre, non un magazzino. */
+export const MAX_BYTE_SCHEDA = 5 * 1024 ** 3;
+export const MAX_FILE_SCHEDA = 5000;
+export async function spazioFinito(db: D1Database, personaId: string, inArrivo: number): Promise<boolean> {
+  const [ora, mese] = await db.batch([
+    db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(byte), 0) AS b FROM allegati WHERE persona_id = ? AND chiave IS NOT NULL').bind(personaId),
+    /* ciò che è stato caricato negli ultimi 30 giorni, anche se poi tolto: il cestino occupa ancora */
+    db.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(json_extract(dettaglio, '$.byte')), 0) AS b FROM registro_accessi
+      WHERE persona_id = ? AND azione = 'creazione' AND risorsa LIKE 'allegati/%' AND quando > ?`).bind(personaId, new Date(Date.now() - 30 * 86_400_000).toISOString()),
+  ]);
+  return [ora, mese].some((r) => { const x = r!.results[0] as { n: number; b: number }; return x.n >= MAX_FILE_SCHEDA || x.b + inArrivo > MAX_BYTE_SCHEDA; });
+}
 
 /** Descrizione del documento nei parametri del caricamento (?tipo_doc=&etichetta=&data_doc=...). */
 const DescrizioneCaricamento = DatiDocumento.partial();
@@ -585,6 +612,7 @@ export async function salvaAllegato(
 
   const dati = await c.req.arrayBuffer();
   if (dati.byteLength === 0) return c.json({ errore: 'File vuoto' }, 400);
+  if (await spazioFinito(c.env.DB, acc.personaId, dati.byteLength)) return c.json({ errore: 'Questa scheda ha finito lo spazio per i documenti: togli quelli che non servono, o scrivi a supporto@quadroclinico.it' }, 413);
   const tipo = tipoDaiByte(new Uint8Array(dati), q.nome ?? '');
   if (!tipo) return c.json({ errore: `Tipo di file non ammesso: ${TIPI_AMMESSI}` }, 415);
 

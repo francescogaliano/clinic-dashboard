@@ -89,7 +89,7 @@ export function pulisci(s: string): string {
 
 export function analizza(nome: string, contesto: { sezione?: string } = {}): Analisi {
   const rimosso: string[] = [];
-  let s = pulisci(nome);
+  let s = pulisci(nome.slice(0, 200));   // il nome di un esame sta in una riga: oltre è testo finito lì per sbaglio
 
   /* asterischi, croci e rimandi alle note; codici interni in testa («0123», «[A12]», «12.») */
   s = s.replace(/\(\s*[*§†#]+\s*\)|[*§†]+/g, () => { rimosso.push('rimando a nota'); return ' '; });
@@ -116,7 +116,7 @@ export function analizza(nome: string, contesto: { sezione?: string } = {}): Ana
   });
 
   /* sigle puntate: «V.C.M.», «H.D.L.» -> «vcm», «hdl» */
-  s = s.replace(/\b(?:[a-z]\.\s?){2,}(?![a-z])/g, (m) => m.replace(/[.\s]/g, '') + ' ');
+  s = s.replace(/\b(?:[a-z]\.\s?){2,12}(?![a-z])/g, (m) => m.replace(/[.\s]/g, '') + ' ');
 
   /* %, # e «ft3/ft4/fpsa» prima di togliere la punteggiatura */
   s = s.replace(/%/g, ' __perc ').replace(/#/g, ' __ass ');

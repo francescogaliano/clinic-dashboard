@@ -4,7 +4,7 @@
  * Stessa origine per app e API = cookie di sessione stretti (SameSite=Strict),
  * nessuna configurazione CORS, meno superficie d'attacco.
  */
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
 import { conIntestazioni } from './intestazioni';
 import { errori, registraErrore } from './errori';
@@ -55,9 +55,17 @@ export const app = new Hono<Contesto>();
 
 /* Errori imprevisti: risposta generica, nessun dettaglio verso l'esterno.
    Nel log solo il tipo di errore, mai messaggi che potrebbero contenere dati. */
+/** Il modello della rotta che ha risposto, senza quello che c'era al posto dei parametri. */
+function rottaDi(c: Context<Contesto>): string {
+  const r = c.req.matchedRoutes.filter((x) => x.method === c.req.method && !x.path.includes('*')).at(-1)?.path;
+  return r ?? '/api/…';
+}
+
 app.onError((err, c) => {
-  console.error('errore non gestito:', err.name, c.req.method, new URL(c.req.url).pathname);
-  const reg = registraErrore(c.env, 'server', err.name, err.message, `${c.req.method} ${new URL(c.req.url).pathname}`).catch(() => undefined);
+  /* la forma della rotta (/api/persone/:id/discipline/:area/:nome), mai l'indirizzo vero: può contenere parole scritte dall'utente */
+  const via = rottaDi(c);
+  console.error('errore non gestito:', err.name, c.req.method, via);
+  const reg = registraErrore(c.env, 'server', err.name, err.message, `${c.req.method} ${via}`).catch(() => undefined);
   try { c.executionCtx.waitUntil(reg); } catch { /* nelle prove non c'è ExecutionContext: la promessa va avanti da sola */ }
   return c.json({ errore: 'Errore interno: riprova' }, 500);
 });

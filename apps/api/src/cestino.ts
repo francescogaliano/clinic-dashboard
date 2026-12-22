@@ -48,6 +48,8 @@ export interface Copia {
   nulli: { t: string; colonna: string; id: string; valore: string; sostituto?: string | null }[];
   /* righe che l'API cambia di suo cancellando (es. l'impegno che il passo chiudeva): si rimettono com'erano */
   ritocchi: { t: string; id: string; campi: Riga }[];
+  /* tolto perché unito a questo: le righe che erano sue adesso stanno lì, e rimettendo tornano */
+  unitoA?: string;
 }
 
 /** Legge tutto ciò che la cancellazione toglierebbe o toccherebbe. Una sola andata al database. */
@@ -102,7 +104,7 @@ export async function copia(db: D1Database, tabella: Tabella, id: string): Promi
  * Da chiamare PRIMA di cancellare: ritorna l'istruzione che mette la copia nel cestino (da mettere nello stesso
  * batch della cancellazione) e le chiavi dei file, che la rotta NON deve più togliere da R2.
  */
-export async function nelCestino(c: Context<Contesto>, o: { personaId: string; tabella: Tabella; id: string; titolo: string; sostituto?: string | null;
+export async function nelCestino(c: Context<Contesto>, o: { personaId: string; tabella: Tabella; id: string; titolo: string; sostituto?: string | null; unitoA?: string;
   /** cose tolte insieme e che tornano insieme (le sedute in agenda di una terapia) */
   insieme?: [Tabella, string][] }) {
   const db = c.env.DB;
@@ -117,6 +119,7 @@ export async function nelCestino(c: Context<Contesto>, o: { personaId: string; t
   }
   /* cancellando un passo, chi ne discendeva passa al passo prima: rimettendo, torna a lui se nessuno l'ha cambiato */
   if (o.sostituto !== undefined) for (const n of x.nulli) if (n.colonna === 'origine_id') n.sostituto = o.sostituto;
+  if (o.unitoA) { x.unitoA = o.unitoA; for (const n of x.nulli) n.sostituto = o.unitoA; }
   const file = x.righe.filter((r) => r.t === 'allegati' && typeof r.r.chiave === 'string' && r.r.chiave).map((r) => String(r.r.chiave));
   const adesso = Date.now();
   const id = nuovoId('ce');
@@ -127,6 +130,19 @@ export async function nelCestino(c: Context<Contesto>, o: { personaId: string; t
       JSON.stringify([x]), JSON.stringify(file),
       c.get('utente').id, iso(adesso), iso(adesso + GIORNI_CESTINO * GIORNO)),
   };
+}
+
+/** Una fase di dosi tolta da una medicina che resta: nel cestino ci va solo lei. */
+export async function faseNelCestino(c: Context<Contesto>, personaId: string, faseId: string) {
+  const db = c.env.DB;
+  const [f, d] = await db.batch([
+    db.prepare('SELECT * FROM farmaci_fasi WHERE id = ?').bind(faseId),
+    db.prepare('SELECT a.id, a.nome FROM farmaci a JOIN farmaci_fasi x ON x.farmaco_id = a.id WHERE x.id = ?').bind(faseId),
+  ]);
+  const riga = f!.results[0] as Riga, farmaco = d!.results[0] as { id: string; nome: string };
+  const adesso = Date.now(), id = nuovoId('ce'), copiaFase: Copia = { righe: [{ t: 'farmaci_fasi', r: riga }], nulli: [], ritocchi: [] };
+  return { id, istruzione: db.prepare(`INSERT INTO cestino (id, persona_id, tabella, riga_id, titolo, righe, file, tolto_da, tolto, scade) VALUES (?, ?, 'farmaci', ?, ?, ?, '[]', ?, ?, ?)`)
+    .bind(id, personaId, farmaco.id, `${farmaco.nome} · un periodo di dosi`.slice(0, 200), JSON.stringify([copiaFase]), c.get('utente').id, iso(adesso), iso(adesso + GIORNI_CESTINO * GIORNO)) };
 }
 
 /** Dopo la cancellazione: se oggi da questa scheda sono state tolte più di 10 cose, avvisa gli altri responsabili. */
@@ -185,6 +201,13 @@ cestino.post('/cestino/:id/rimetti', async (c) => {
   const ist: D1PreparedStatement[] = [db.prepare('PRAGMA defer_foreign_keys = on')];
   for (const { t, r } of copiaSalvata!.righe) {
     const col = Object.keys(r);
+    /* ciò che era passato all'altro con l'unione esiste ancora: si riattacca, senza toccare quello che ci si è scritto dopo */
+    if (copiaSalvata!.unitoA) {
+      const verso = col.filter((k) => r[k] === x.riga_id && k !== 'id');
+      ist.push(db.prepare(`INSERT INTO ${t} (${col.join(', ')}) VALUES (${col.map(() => '?').join(', ')}) ${col.includes('id') && verso.length
+        ? `ON CONFLICT (id) DO UPDATE SET ${verso.map((k) => `${k} = excluded.${k}`).join(', ')}` : 'ON CONFLICT DO NOTHING'}`).bind(...col.map((k) => r[k] ?? null)));
+      continue;
+    }
     ist.push(db.prepare(`INSERT INTO ${t} (${col.join(', ')}) VALUES (${col.map(() => '?').join(', ')})`).bind(...col.map((k) => r[k] ?? null)));
   }
   for (const n of copiaSalvata!.nulli) {

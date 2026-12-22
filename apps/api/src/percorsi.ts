@@ -8,7 +8,7 @@ import { EsitoEvento, NuovoNomePercorso, PercorsoConcluso, PercorsoContinuo, Uni
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { NON_TROVATO, accessoPersona, dellaPersona, leggiJson, limiteJson, oggiRoma, primoErrore } from './comuni';
-import { voceRegistro } from './registro';
+import { registra, voceRegistro } from './registro';
 import { nuovoId } from './cripto';
 import { controllaOrigini } from './provenienze';
 
@@ -22,6 +22,7 @@ percorsi.get('/persone/:id/percorsi', async (c) => {
   const acc = await accessoPersona(c, c.req.param('id'), 'leggere');
   if (acc instanceof Response) return acc;
   const r = await c.env.DB.prepare('SELECT radice_id, nome FROM nomi_percorso WHERE persona_id = ? ORDER BY nome').bind(acc.personaId).all<NomePercorso>();
+  await registra(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'lettura', risorsa: `persone/${acc.personaId}/percorsi` });
   return c.json(r.results);
 });
 
@@ -76,6 +77,7 @@ async function stato(db: D1Database, personaId: string): Promise<StatoPercorsi> 
 percorsi.get('/persone/:id/percorsi/stato', async (c) => {
   const acc = await accessoPersona(c, c.req.param('id'), 'leggere');
   if (acc instanceof Response) return acc;
+  await registra(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'lettura', risorsa: `persone/${acc.personaId}/percorsi/stato` });
   return c.json(await stato(c.env.DB, acc.personaId));
 });
 

@@ -13,6 +13,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { webcrypto as wc } from 'node:crypto';
+import { gunzipSync } from 'node:zlib';
 
 const daPem = (t) => Uint8Array.from(Buffer.from(t.replace(/-----[^-]+-----/g, '').replace(/\s+/g, ''), 'base64'));
 
@@ -22,8 +23,13 @@ export async function decifra(pemPrivata, b) {
   const n = (b[4] << 8) | b[5];
   const aes = await wc.subtle.decrypt({ name: 'RSA-OAEP' }, chiave, b.slice(6, 6 + n));
   const k = await wc.subtle.importKey('raw', aes, 'AES-GCM', false, ['decrypt']);
-  return new Uint8Array(await wc.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(6 + n, 18 + n) }, k, b.slice(18 + n)));
+  const chiaro = new Uint8Array(await wc.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(6 + n, 18 + n) }, k, b.slice(18 + n)));
+  /* dal 22/12/2026 la copia del database è compressa; quelle di prima no. I documenti non sono mai gzip */
+  return chiaro[0] === 0x1f && chiaro[1] === 0x8b ? new Uint8Array(gunzipSync(chiaro)) : chiaro;
 }
+
+/** Il database in chiaro, anche se è ancora compresso (la pagina delle chiavi decifra e basta). */
+const leggiJson = (b) => (b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b) : b).toString('utf8');
 
 const val = (v) => v === null || v === undefined ? 'NULL' : typeof v === 'number' ? String(v) : `'${String(v).replace(/'/g, "''")}'`;
 
@@ -47,7 +53,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (a[0] === '--sql') {
     const i = a.indexOf('--senza');
     const senza = i >= 0 ? a[i + 1].split(',').filter(Boolean) : [];
-    writeFileSync(a[2], sqlDaCopia(JSON.parse(readFileSync(a[1], 'utf8')), { senza }));
+    writeFileSync(a[2], sqlDaCopia(JSON.parse(leggiJson(readFileSync(a[1]))), { senza }));
     console.log(`scritto ${a[2]}${senza.length ? ` (senza ${senza.length} persone eliminate dopo la copia)` : ''}`);
   } else if (a.length >= 2) {
     const out = a[2] ?? a[1].replace(/\.qcb$/, '');

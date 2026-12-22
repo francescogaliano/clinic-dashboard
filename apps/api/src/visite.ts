@@ -121,6 +121,7 @@ visite.post('/persone/:id/visite', limiteJson, async (c) => {
     if (!s) return null;
     if (s.persona_id !== P) return c.json({ errore: 'Chiave del salvataggio non valida' }, 400);
     if (s.impronta !== impronta) return c.json({ errore: 'Questa visita era già stata salvata, prima delle ultime modifiche: aprila e cambiala da lì', evento_id: s.evento_id }, 409);
+    await registra(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: P, azione: 'lettura', risorsa: 'eventi/' + s.evento_id });
     return c.json(await rileggi(db, P, s.evento_id, true));
   };
   { const r = await giaSalvata(); if (r) return r; }

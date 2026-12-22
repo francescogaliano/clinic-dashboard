@@ -5,13 +5,13 @@
  * sempre chiedere la cancellazione dalla sua pagina pubblica (che non passa di qui).
  *
  * L'amministratore trova la scheda dal codice fiscale della segnalazione e vede solo quanto serve a riconoscerla:
- * mai nome, documenti o dati. Ogni passo va nel registro. Si chiude riattivando, o cancellando con il riferimento
+ * mai nome, documenti o dati. Serve il pannello aperto (passkey), come per tutto ciò che amministra. Ogni passo va nel registro. Si chiude riattivando, o cancellando con il riferimento
  * di una richiesta legittima (vincolo nel database).
  */
 import { Hono, type Context } from 'hono';
 import type { Contesto, Env } from './env';
 import { richiediUtente } from './accesso';
-import { amministra } from './ammessi';
+import { soloAmministra } from './porta';
 import { registra } from './registro';
 import { nuovoId } from './cripto';
 import { avvisa } from './decisioni';
@@ -43,13 +43,13 @@ const OGGETTO_RIATT = 'Una scheda che segui è di nuovo disponibile';
 const TESTO_RIATT = 'La segnalazione è chiarita: la scheda che era sospesa è di nuovo disponibile in Quadro Clinico, com’era prima.\n';
 
 export const sospensioni = new Hono<Contesto>();
-sospensioni.use('/amministrazione/*', richiediUtente);
+/* ogni comando di chi amministra passa dal pannello aperto: l'email da sola non basta */
+sospensioni.use('/amministrazione/*', richiediUtente, soloAmministra);
 const NO = { errore: 'Non trovato' } as const;
 const normaCf = (x: unknown) => String(x ?? '').toUpperCase().replace(/\s+/g, '');
 
 /** Cerca dal codice fiscale: solo quanto serve a riconoscere la scheda. */
 sospensioni.post('/amministrazione/schede/cerca', async (c) => {
-  if (!amministra(c)) return c.json(NO, 404);
   const cf = normaCf(((await leggiJson(c.req.raw)) as { codice_fiscale?: string } | null)?.codice_fiscale);
   if (!/^[A-Z0-9]{16}$/.test(cf)) return c.json({ errore: 'Scrivi un codice fiscale di 16 caratteri' }, 400);
   const r = (await c.env.DB.prepare(
@@ -64,13 +64,11 @@ sospensioni.post('/amministrazione/schede/cerca', async (c) => {
 
 /** Le sospensioni aperte, dalla più vecchia: una dimenticata si vede. */
 sospensioni.get('/amministrazione/sospensioni', async (c) => {
-  if (!amministra(c)) return c.json(NO, 404);
   const r = await c.env.DB.prepare('SELECT id, persona_id, motivo, riferimento, dal FROM sospensioni WHERE chiusa IS NULL ORDER BY dal').all();
   return c.json(r.results);
 });
 
 sospensioni.post('/amministrazione/sospensioni', async (c) => {
-  if (!amministra(c)) return c.json(NO, 404);
   const d = (await leggiJson(c.req.raw)) as { persona_id?: string; motivo?: string; riferimento?: string } | null;
   if (!d?.persona_id || !d.motivo || !(d.motivo in MOTIVI)) return c.json({ errore: 'Scegli la scheda e il motivo' }, 400);
   const riferimento = String(d.riferimento ?? '').trim();
@@ -93,7 +91,6 @@ async function aperta(env: Env, id: string) {
 }
 
 sospensioni.post('/amministrazione/sospensioni/:id/riattiva', async (c) => {
-  if (!amministra(c)) return c.json(NO, 404);
   const s = await aperta(c.env, c.req.param('id'));
   if (!s) return c.json(NO, 404);
   const io = c.get('utente');
@@ -105,7 +102,6 @@ sospensioni.post('/amministrazione/sospensioni/:id/riattiva', async (c) => {
 
 /** Cancellare una scheda sospesa: solo con il riferimento di una richiesta legittima (anche il database lo esige). */
 sospensioni.post('/amministrazione/sospensioni/:id/cancella', async (c) => {
-  if (!amministra(c)) return c.json(NO, 404);
   const s = await aperta(c.env, c.req.param('id'));
   if (!s) return c.json(NO, 404);
   const rif = String(((await leggiJson(c.req.raw)) as { riferimento?: string } | null)?.riferimento ?? '').trim();

@@ -2,22 +2,24 @@
  * La lista degli ammessi alla prova (doc 19, blocco 9). La gestisce solo chi amministra Quadro: le email nel Worker
  * secret AMMINISTRATORI. Aggiungere qualcuno manda un'email di invito (senza dati di nessuno).
  */
-import { Hono, type Context } from 'hono';
+import { Hono } from 'hono';
 import { z } from 'zod';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { leggiJson, primoErrore } from './comuni';
 import { inviaEmail } from './email';
+import { amministra, soloAmministra } from './porta';
 import { registra } from './registro';
+
+export { amministra };
 
 export const ammessi = new Hono<Contesto>();
 ammessi.use('/ammessi', richiediUtente);
 ammessi.use('/ammessi/*', richiediUtente);
+/* leggere e cambiare la lista: solo a pannello aperto. `/ammessi/io` dice soltanto se chi chiede amministra */
+ammessi.use('/ammessi', soloAmministra);
+ammessi.use('/ammessi/togli', soloAmministra);
 
-export function amministra(c: Context<Contesto>): boolean {
-  const chi = (c.env.AMMINISTRATORI ?? '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
-  return chi.includes(c.get('utente').email.toLowerCase());
-}
 const NO = { errore: 'Non trovato' } as const;
 
 /** Se chi chiede amministra: serve solo a mostrare le prove riservate (doc 33). Non dice chi altro amministra. */
@@ -25,13 +27,12 @@ ammessi.get('/ammessi/io', (c) => c.json({ amministratore: amministra(c) }));
 
 ammessi.get('/ammessi', async (c) => {
   /* con la registrazione aperta la lista non serve: la sezione non si mostra */
-  if (!amministra(c) || c.env.REGISTRAZIONE === 'libera') return c.json(NO, 404);
+  if (c.env.REGISTRAZIONE === 'libera') return c.json(NO, 404);
   const r = await c.env.DB.prepare('SELECT email, aggiunto, usato FROM ammessi ORDER BY aggiunto DESC').all<{ email: string; aggiunto: string; usato: string | null }>();
   return c.json(r.results);
 });
 
 ammessi.post('/ammessi', async (c) => {
-  if (!amministra(c)) return c.json(NO, 404);
   const d = z.object({ email: z.string().trim().toLowerCase().email('Email non valida').max(200) }).safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const io = c.get('utente');
@@ -53,7 +54,6 @@ ammessi.post('/ammessi', async (c) => {
 });
 
 ammessi.post('/ammessi/togli', async (c) => {
-  if (!amministra(c)) return c.json(NO, 404);
   const d = z.object({ email: z.string().trim().toLowerCase().max(200) }).safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   /* chi è già entrato resta: si toglie solo l'invito non ancora usato */

@@ -117,8 +117,17 @@ errore di vincolo.
    ogni rotta risponde 423.
 5. **Azioni gravi** (eliminare una scheda, togliere un altro delegato, cancellare l'account) passano da
    `richieste_gestione`: conferma di chi sei, conferma di un secondo delegato (della persona, se ha un account), 7 giorni per fermarle.
-6. **Amministratore**: le email nel secret `AMMINISTRATORI`. Vede solo le rotte `/api/amministrazione/*` e
-   `ammessi`, mai i dati delle persone (regola 9).
+6. **Amministratore**: le email nel secret `AMMINISTRATORI`. Vede solo `/api/pannello/*`, `/api/amministrazione/*` e
+   `/api/ammessi`, tutte dietro la stessa porta (`porta.ts`): il pannello aperto su quella sessione negli ultimi 30 minuti.
+   Mai i dati delle persone (regola 9).
+7. **Codici di 6 cifre**: tutti passano da `tentativi.ts`. Il tentativo si prende prima di confrontare, con una sola istruzione;
+   cinque per codice, e nel database un codice usato non torna nuovo (0061). I limiti sulle richieste (`creaCodice`) contano e
+   inseriscono nella stessa istruzione.
+8. **Passkey** (0061, `conferma_dal`): per entrare valgono subito; per confermare le azioni importanti la prima vale subito,
+   una in più dopo 7 giorni; quella di chi amministra solo se aggiunta a pannello aperto. Una di più di 7 giorni si toglie
+   confermando con una passkey.
+9. **L'email della persona** (`consensi.identita`): vale come identità (cancellare i propri dati, «questa scheda è la mia») solo
+   quella verificata per prima, o la stessa; un consenso raccolto dopo con un'altra email vale come consenso, non come identità.
 
 Ogni rotta sotto `/api` è protetta per definizione: `test/rotte.test.ts` lo verifica, tranne le rotte pubbliche
 dichiarate (accesso, salute, cancellazione da parte della persona assistita).
@@ -129,16 +138,18 @@ In ordine, a lotti, ripreso al giro dopo se non finisce:
 
 1. richieste di gestione scadute o pronte (saltate se la persona è sospesa);
 2. svuotamento del cestino dopo 30 giorni (saltato se la persona è sospesa);
-3. copia cifrata del database del giorno e recupero delle copie di file mancanti;
+3. i file di persone eliminate che il magazzino non aveva tolto (`file_da_togliere`): si riprova;
 4. sigillo dei giorni finiti del registro;
 5. pulizia: codici, sfide, sessioni, inviti, registro oltre 24 mesi, consensi revocati da 10 anni;
 6. account fermi: avviso a 24 mesi, cancellazione 60 giorni dopo;
 7. ogni settimana la verifica dei sigilli, ogni mese il promemoria del supporto (email agli amministratori);
-8. una riga di riepilogo nel registro, solo con i conteggi.
+8. copia cifrata del database del giorno e recupero delle copie di file mancanti: per ultima, perché è il lavoro più pesante.
+   Se da due giorni non c'è una copia nuova, email agli amministratori;
+9. una riga di riepilogo nel registro, solo con i conteggi.
 
 ## 6. Copie e ripristino
 
-Ogni file caricato e ogni giorno il database vengono copiati in formato QCB1:
+Ogni file caricato e ogni giorno il database (compresso con gzip) vengono copiati in formato QCB1:
 - i dati sono cifrati con AES-256-GCM;
 - la chiave AES è a sua volta cifrata con RSA-OAEP-4096 e la chiave pubblica nel secret `BACKUP_CHIAVE_PUBBLICA`;
 - la chiave privata ce l'ha solo Francesco, fuori da Cloudflare e da GitHub.

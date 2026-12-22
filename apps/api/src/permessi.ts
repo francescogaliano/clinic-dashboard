@@ -70,12 +70,13 @@ export const eRappresentante = async (db: D1Database, personaId: string, utenteI
  * Se per la persona decide un rappresentante legale, decide lui (0058): un delegato che non lo è risponde «rappresentante».
  */
 export async function farEntrare(db: D1Database, personaId: string, utenteId: string, conDelega: readonly string[]): Promise<FarEntrare> {
-  const p = await db.prepare(`SELECT p.di_utente, p.delega_libera, p.stato, p.base_giuridica, m.ruolo, s.prova FROM persone p JOIN spazi s ON s.id = p.spazio_id
+  const p = await db.prepare(`SELECT p.spazio_id, p.di_utente, p.delega_libera, p.stato, p.base_giuridica, m.ruolo, s.prova FROM persone p JOIN spazi s ON s.id = p.spazio_id
     JOIN membri m ON m.spazio_id = p.spazio_id AND m.utente_id = ? AND m.solo_emergenze = 0 WHERE p.id = ?`).bind(utenteId, personaId)
-    .first<{ di_utente: string | null; delega_libera: number; stato: string; base_giuridica: string | null; ruolo: Ruolo; prova: number }>();
+    .first<{ spazio_id: string; di_utente: string | null; delega_libera: number; stato: string; base_giuridica: string | null; ruolo: Ruolo; prova: number }>();
   if (!p || p.prova || !puo(p.ruolo, 'gestire')) return 'no';
-  if (p.di_utente === utenteId) return 'si';
-  if (!p.delega_libera) return 'titolare';
+  /* la persona decide lei; se a riconoscerla è stato un delegato, nei primi 7 giorni vale il permesso come per gli altri */
+  if (p.di_utente === utenteId && await decideLei(db, p.spazio_id, utenteId)) return 'si';
+  if (!p.delega_libera && p.di_utente !== utenteId) return 'titolare';
   if (p.base_giuridica === 'rappresentante_legale') {
     // a 18 anni decide lei o lui: finché non dà il suo permesso, non entra nessun altro
     if (await maggiorenneDi(db, personaId)) return 'permesso';
@@ -94,3 +95,16 @@ export async function farEntrare(db: D1Database, personaId: string, utenteId: st
 export const emailNote = async (db: D1Database, utenteId: string) => new Set((await db.prepare(`SELECT DISTINCT a.utente_id AS u FROM famiglie_membri a
   JOIN famiglie_membri b ON b.famiglia_id = a.famiglia_id AND b.utente_id = ?`).bind(utenteId).all<{ u: string }>()).results.map((r) => r.u).concat(utenteId));
 export const conEmail = (m: { nome: string; email: string }, si: boolean) => (si ? { nome: m.nome, email: m.email } : { nome: m.nome || 'Senza nome', email: '' });
+
+/** Il nome che uno si è dato, per metterlo in un'email a un altro: senza indirizzi, link né andate a capo (se no il messaggio lo scrive lui). */
+export function nomePulito(nome: string): string {
+  const n = nome.replace(/\s+/g, ' ').trim().slice(0, 60);
+  return /[/@<>:]|www\.|\w\.\w{2,}/i.test(n) ? '' : n;
+}
+
+/** Il permesso della persona c'è ed è valido (o la scheda è ancora in bozza e si sta preparando), e non è già maggiorenne chi era rappresentato. */
+export async function permessoVivo(db: D1Database, personaId: string): Promise<boolean> {
+  if (await maggiorenneDi(db, personaId)) return false;
+  return Boolean(await db.prepare(`SELECT 1 FROM persone p WHERE p.id = ? AND (p.stato = 'bozza'
+    OR EXISTS (SELECT 1 FROM consensi k WHERE k.persona_id = p.id AND k.prova <> '' AND k.revocato IS NULL))`).bind(personaId).first());
+}

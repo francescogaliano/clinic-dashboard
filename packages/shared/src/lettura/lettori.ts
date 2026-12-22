@@ -5,6 +5,9 @@
  */
 import { costruisciRighe, type DocumentoLetto, type Parola } from './righe';
 
+export const MAX_PAGINE = 60;
+export const MAX_PAROLE = 40_000;
+
 type PdfJs = { getDocument: (o: object) => { promise: Promise<any> } };
 
 /** Testo dei PDF digitali. Se una pagina non ha testo (scansione), lo segnala: va letta con l'OCR. */
@@ -12,13 +15,18 @@ export async function leggiPdf(pdfjs: PdfJs, dati: Uint8Array): Promise<{ doc: D
   const pdf = await pdfjs.getDocument({ data: dati, isEvalSupported: false, disableFontFace: true, useSystemFonts: false }).promise;
   const parole: Parola[] = [];
   const vuote: number[] = [];
-  for (let n = 1; n <= pdf.numPages; n++) {
+  const avvisi: string[] = [];
+  /* un referto ha poche pagine: oltre si legge l'inizio e lo si dice, invece di bloccare il telefono */
+  const pagine = Math.min(pdf.numPages, MAX_PAGINE);
+  if (pagine < pdf.numPages) avvisi.push(`Il documento ha ${pdf.numPages} pagine: ho letto le prime ${MAX_PAGINE}`);
+  for (let n = 1; n <= pagine; n++) {
+    if (parole.length >= MAX_PAROLE) { avvisi.push(`Il documento è molto lungo: mi sono fermato a pagina ${n - 1}`); break; }
     const pagina = await pdf.getPage(n);
     const vp = pagina.getViewport({ scale: 1 });
     const { items } = await pagina.getTextContent();
     let caratteri = 0;
     for (const it of items as { str: string; transform: number[]; width: number; height: number }[]) {
-      if (!it.str?.trim()) continue;
+      if (!it.str?.trim() || parole.length >= MAX_PAROLE) continue;
       caratteri += it.str.length;
       const [, , , d, e, f] = it.transform;
       const h = Math.abs(it.height || d || 10);
@@ -33,7 +41,7 @@ export async function leggiPdf(pdfjs: PdfJs, dati: Uint8Array): Promise<{ doc: D
     }
     if (caratteri < 20) vuote.push(n);
   }
-  return { doc: costruisciRighe(parole, 'pdf_testo', pdf.numPages), pagineSenzaTesto: vuote };
+  return { doc: costruisciRighe(parole.slice(0, MAX_PAROLE), 'pdf_testo', pdf.numPages, avvisi), pagineSenzaTesto: vuote };
 }
 
 type Worker = { recognize: (img: unknown, o?: object, out?: object) => Promise<{ data: any }> };

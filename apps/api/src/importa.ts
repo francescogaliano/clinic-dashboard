@@ -15,22 +15,23 @@
  */
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import { AREE_BASE, MAX_BYTE_ALLEGATO } from '@quadro/shared';
+import { AREE_BASE, leggiCodiceFiscale, MAX_BYTE_ALLEGATO } from '@quadro/shared';
 import { CAMPI_NOTI, inRighe, type Riga, type Righe } from '../../../packages/import-legacy/mappa.js';
-import { copiaFile } from './copie';
-import type { Contesto } from './env';
+import { copiaFile, togliCopieFile } from './copie';
+import type { Contesto, Env } from './env';
 import { richiediUtente } from './accesso';
 import { NON_TROVATO, accessoPersona, oggiRoma } from './comuni';
 import { nuovoId } from './cripto';
 import { medicoDiBaseInRubrica } from './medicobase';
 import { E_DI_PROVA, inProva } from './prova';
 import { voceRegistro, registra } from './registro';
-import { TIPI_AMMESSI, sha256Byte, tipoDaiByte } from './eventi';
+import { TIPI_AMMESSI, sha256Byte, spazioFinito, tipoDaiByte } from './eventi';
 
 export const importa = new Hono<Contesto>();
 for (const p of ['/persone/:id/importa', '/persone/:id/file-su-drive', '/allegati/:id/da-drive']) importa.use(p, richiediUtente);
 
 export const MAX_IMPORT = 25 * 1024 * 1024;
+export const MAX_RIGHE_IMPORT = 20_000;
 const limiteImport = bodyLimit({ maxSize: MAX_IMPORT, onError: (c) => c.json({ errore: 'File troppo grande (massimo 25 MB)' }, 413) });
 
 /* tabelle che, se hanno righe, rendono la persona «non vuota» */
@@ -96,6 +97,7 @@ const lista = (v: unknown): Leg[] => (Array.isArray(v) ? (v as Leg[]) : []);
  */
 export function ripulisci(f: Leg): string[] {
   const avvisi: string[] = [];
+  for (const [k, v] of Object.entries(f)) if (Array.isArray(v) && v.length > MAX_RIGHE_IMPORT) throw new Error(`Troppe righe in «${k}» (${v.length}): al massimo ${MAX_RIGHE_IMPORT}`);
   // campi sconosciuti, tutti insieme
   const ignoti = new Map<string, number>();
   const guarda = (tipo: string, o: unknown, dove: string) => {
@@ -127,14 +129,23 @@ export function ripulisci(f: Leg): string[] {
   const risolutore = (nomi: string[]) => {
     const esatti = new Set(nomi);
     const perNorm = new Map<string, string[]>();
-    for (const n of nomi) perNorm.set(norm(n), [...(perNorm.get(norm(n)) ?? []), n]);
+    for (const n of nomi) { const k = norm(n), gia = perNorm.get(k); if (gia) gia.push(n); else perNorm.set(k, [n]); }
     return (n: unknown): string | null => {
       if (esatti.has(String(n))) return String(n);
       const c = perNorm.get(norm(n));
       return c && c.length === 1 ? c[0]! : null;
     };
   };
-  let trova = risolutore(lista(f.analiti).map((a) => String(a.n)));
+  /* un nome nuovo si aggiunge alle mappe: rifarle per ognuno costerebbe il quadrato dei nomi */
+  const nomiAn = new Set(lista(f.analiti).map((a) => String(a.n)));
+  const perNormAn = new Map<string, string[]>();
+  const conosci = (n: string) => { nomiAn.add(n); const k = norm(n), gia = perNormAn.get(k); if (gia) gia.push(n); else perNormAn.set(k, [n]); };
+  for (const n of [...nomiAn]) conosci(n);
+  const trova = (n: unknown): string | null => {
+    if (nomiAn.has(String(n))) return String(n);
+    const c = perNormAn.get(norm(n));
+    return c && c.length === 1 ? c[0]! : null;
+  };
 
   // misure: mai perse; se il parametro non c'è si crea
   const creati = new Set<string>();
@@ -145,7 +156,7 @@ export function ripulisci(f: Leg): string[] {
     if (!creati.has(nome)) {
       creati.add(nome);
       (f.analiti as Leg[]).push({ n: nome, area: 'generale', tipo: typeof m.valore === 'number' ? 'numero' : 'testo', um: m.um ?? '' });
-      trova = risolutore(lista(f.analiti).map((a) => String(a.n)));
+      conosci(nome);
     }
     m.analita = trova(nome) ?? nome;
   }
@@ -306,16 +317,23 @@ importa.post('/persone/:id/importa', limiteImport, async (c) => {
   }
   const R = p.righe;
   const profilo = R.persone?.[0] ?? {};
+  /* chi è la persona l'ha già detto chi ha creato la scheda: dal file si prende solo quello che manca, e solo se torna */
+  const oggiE = (await db.prepare('SELECT nato, codice_fiscale FROM persone WHERE id = ?').bind(personaId).first<{ nato: string | null; codice_fiscale: string }>())!;
+  const cfFile = leggiCodiceFiscale(String(profilo.codice_fiscale ?? ''));
+  const natoFile = typeof profilo.nato === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(profilo.nato) && profilo.nato <= oggiRoma() ? profilo.nato : null;
+  const cf = oggiE.codice_fiscale || (cfFile && (!oggiE.nato || cfFile.nato === oggiE.nato) ? cfFile.cf : '');
+  const nato = oggiE.nato ?? (cf ? leggiCodiceFiscale(cf)!.nato : natoFile);
+  if ((cfFile && cfFile.cf !== cf) || (natoFile && natoFile !== nato)) p.avvisi.push('Nel file la data di nascita o il codice fiscale sono diversi da quelli della scheda: tenuti quelli della scheda');
 
   const ist: D1PreparedStatement[] = [
     db.prepare('DELETE FROM aree WHERE persona_id = ?').bind(personaId), // le aree di partenza lasciano il posto a quelle del file
     db.prepare('DELETE FROM contatti_emergenza WHERE persona_id = ?').bind(personaId),
     // il profilo si aggiorna; base giuridica, consenso e spazio restano quelli della creazione
     db.prepare(
-      `UPDATE persone SET nome = COALESCE(NULLIF(?, ''), nome), cognome = COALESCE(NULLIF(?, ''), cognome), nato = COALESCE(?, nato),
+      `UPDATE persone SET nome = COALESCE(NULLIF(?, ''), nome), cognome = COALESCE(NULLIF(?, ''), cognome), nato = ?,
          codice_fiscale = ?, gruppo_sanguigno = ?, allergie = ?, indirizzo = ?, telefono = ?, contatti = ?, riassunto = ?, riassunto_paziente = ?,
          mdb_nome = ?, mdb_indirizzo = ?, mdb_telefono = ?, mdb_cellulare = ?, schema_app = ?, modificato = ? WHERE id = ?`,
-    ).bind(profilo.nome ?? '', profilo.cognome ?? '', profilo.nato ?? null, String(profilo.codice_fiscale ?? '').toUpperCase().replace(/\s+/g, ''), profilo.gruppo_sanguigno ?? '', profilo.allergie ?? '',
+    ).bind(profilo.nome ?? '', profilo.cognome ?? '', nato, cf, profilo.gruppo_sanguigno ?? '', profilo.allergie ?? '',
       profilo.indirizzo ?? '', profilo.telefono ?? '', profilo.contatti ?? '', profilo.riassunto ?? '', profilo.riassunto_paziente ?? '',
       profilo.mdb_nome ?? '', profilo.mdb_indirizzo ?? '', profilo.mdb_telefono ?? '', profilo.mdb_cellulare ?? '', profilo.schema_app ?? null, ora, personaId),
   ];
@@ -370,6 +388,30 @@ export function idDrive(url: string): string | null {
   return id && /^[A-Za-z0-9_-]{10,}$/.test(id) ? id : null;
 }
 
+/** Il corpo di una risposta, fermandosi se supera il massimo: la dimensione dichiarata può mancare o non essere vera. */
+async function leggiAlMassimo(r: Response, max: number): Promise<ArrayBuffer | null> {
+  if (!r.body) return new ArrayBuffer(0);
+  const lettore = r.body.getReader(), parti: Uint8Array[] = [];
+  let n = 0;
+  for (;;) {
+    const { done, value } = await lettore.read();
+    if (done) break;
+    n += value.byteLength;
+    if (n > max) { await lettore.cancel(); return null; }
+    parti.push(value);
+  }
+  const out = new Uint8Array(n);
+  let i = 0;
+  for (const x of parti) { out.set(x, i); i += x.byteLength; }
+  return out.buffer;
+}
+
+async function togliSeNessuno(env: Env, id: string, chiave: string) {
+  if (await env.DB.prepare('SELECT 1 FROM allegati WHERE id = ? AND chiave = ?').bind(id, chiave).first()) return;
+  await env.FILES.delete(chiave);
+  await togliCopieFile(env, [chiave]);
+}
+
 async function daDrive(c: Context<Contesto>, id: string) {
   const riga = await c.env.DB.prepare('SELECT persona_id, chiave, drive_url, nome_file FROM allegati WHERE id = ?')
     .bind(id).first<{ persona_id: string; chiave: string | null; drive_url: string; nome_file: string }>();
@@ -391,8 +433,9 @@ async function daDrive(c: Context<Contesto>, id: string) {
   if (!risp.ok || dichiarati > MAX_BYTE_ALLEGATO) {
     return c.json({ errore: risp.ok ? 'File troppo grande (massimo 25 MB)' : 'Drive non ha dato il file (forse non è più condiviso): caricalo a mano' }, 422);
   }
-  const dati = await risp.arrayBuffer();
-  if (dati.byteLength === 0 || dati.byteLength > MAX_BYTE_ALLEGATO) return c.json({ errore: 'File vuoto o troppo grande' }, 422);
+  const dati = await leggiAlMassimo(risp, MAX_BYTE_ALLEGATO);
+  if (!dati || dati.byteLength === 0) return c.json({ errore: 'File vuoto o troppo grande' }, 422);
+  if (await spazioFinito(c.env.DB, acc.personaId, dati.byteLength)) return c.json({ errore: 'Questa scheda ha finito lo spazio per i documenti' }, 413);
   const byte = new Uint8Array(dati);
   const tipo = tipoDaiByte(byte, riga.nome_file);
   if (!tipo) {
@@ -412,9 +455,10 @@ async function daDrive(c: Context<Contesto>, id: string) {
         .bind(chiave, tipo.mime, dati.byteLength, impronta, new Date().toISOString(), id),
       voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'allegati/' + id, dettaglio: { da: 'drive', byte: dati.byteLength } }),
     ]);
-    if (!agg!.meta.changes) { await c.env.FILES.delete(chiave); return c.json({ errore: "Il file è già nell'archivio" }, 409); }
+    /* due richieste insieme: chi arriva secondo toglie il file solo se non è quello buono dell'altra */
+    if (!agg!.meta.changes) { await togliSeNessuno(c.env, id, chiave); return c.json({ errore: "Il file è già nell'archivio" }, 409); }
   } catch (e) {
-    await c.env.FILES.delete(chiave); // niente file senza riga nel database
+    await togliSeNessuno(c.env, id, chiave); // niente file senza riga nel database
     throw e;
   }
   return c.json({ id, byte: dati.byteLength, mime: tipo.mime, sha256: impronta });

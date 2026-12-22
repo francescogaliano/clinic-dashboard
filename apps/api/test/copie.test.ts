@@ -80,8 +80,11 @@ describe('copia del database e ripristino', () => {
     const nuovo = d1Locale();
     nuovo.sqlite.exec('BEGIN;' + sqlDaCopia(dump) + 'COMMIT;');   // D1 esegue il file in una transazione: qui la si apre a mano
     const conta = (db: typeof b.sqlite, t: string) => (db.prepare(`SELECT COUNT(*) AS n FROM "${t}"`).get() as { n: number }).n;
-    /* gli stessi numeri di prima della copia (dopo, il lavoro programmato ha scritto una riga nel registro) */
-    for (const t of Object.keys(dump.tabelle)) expect([t, conta(nuovo.sqlite, t)]).toEqual([t, prima[t]]);
+    /* tutte le righe della copia, e gli stessi numeri di prima (il lavoro programmato, che copia per ultimo, scrive solo registro e sigilli) */
+    for (const [t, righe] of Object.entries(dump.tabelle)) {
+      expect([t, conta(nuovo.sqlite, t)]).toEqual([t, righe.length]);
+      if (!/^(registro_accessi|sigilli)/.test(t)) expect([t, righe.length]).toEqual([t, prima[t]]);
+    }
     expect(nuovo.sqlite.prepare('SELECT nome FROM farmaci WHERE persona_id = ?').get(p.id)).toEqual({ nome: 'Ramipril' });
     expect((nuovo.sqlite.prepare('PRAGMA foreign_key_check').all() as unknown[]).length).toBe(0);
 
@@ -90,6 +93,36 @@ describe('copia del database e ripristino', () => {
     senza.sqlite.exec('BEGIN;' + sqlDaCopia(dump, { senza: [p.id] }) + 'COMMIT;');
     expect(conta(senza.sqlite, 'persone')).toBe(0);
     expect(conta(senza.sqlite, 'farmaci')).toBe(0);
+  });
+
+  it('compressa; e se da due giorni non ce n’è una nuova, chi amministra lo sa (una volta al giorno)', async () => {
+    await prepara();
+    const k = (await dopoGiorni(b, 0)).copia!;
+    expect((await leggi(k)).byteLength).toBeGreaterThan(copie.oggetti.get(k)!.byte.byteLength * 2);
+    const vera = copie.r2.put.bind(copie.r2);
+    copie.r2.put = (async () => { throw new Error('spento'); }) as typeof vera;
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 3 * 86_400_000 });
+    await dopoGiorni(b, 0); await dopoGiorni(b, 0);
+    vi.useRealTimers();
+    expect(b.posta.filter((m) => /copie di sicurezza sono ferme/.test(m.oggetto))).toHaveLength(1);
+    copie.r2.put = vera;
+  });
+
+  it('un database grande si legge a pagine: la copia è la stessa', async () => {
+    await prepara();
+    const k = (await dopoGiorni(b, 0)).copia!;
+    const testo = async () => { const d = JSON.parse(new TextDecoder().decode(await leggi(k))) as { tabelle: Record<string, unknown[]> }; delete d.tabelle.registro_accessi; delete d.tabelle.registro_sigilli; return d.tabelle; };
+    const intera = await testo();
+    copie.oggetti.delete(k);
+    const vera = b.env.DB.prepare.bind(b.env.DB);
+    b.env.DB.prepare = ((q: string) => {
+      const p = vera(q);
+      if (!q.startsWith('SELECT name FROM sqlite_master')) return p;
+      return { all: async () => { const r = await p.all(); return { ...r, meta: { ...r.meta, size_after: 900 * 1024 * 1024 } }; } };
+    }) as typeof vera;
+    const { copiaDatabase } = await import('../src/copie');
+    expect(await copiaDatabase(b.env)).toBe(k);
+    expect(await testo()).toEqual(intera);
   });
 
   it('senza bucket o senza chiave non si copia niente e niente si rompe', async () => {

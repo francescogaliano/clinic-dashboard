@@ -124,6 +124,13 @@ export async function entraConConsensi(b: Banco, email: string): Promise<Utente>
   return u;
 }
 
+/** Il pannello di chi amministra, aperto su questa sessione (la passkey ha le sue prove in pannello.test.ts). */
+export async function apriPannello(b: Banco, c: ReturnType<typeof client>) {
+  b.env.CHIAVE_EMERGENZA_PANNELLO = 'emergenza-di-prova-lunga-abbastanza-1234';
+  const r = await c.post('/api/pannello/apri', { emergenza: b.env.CHIAVE_EMERGENZA_PANNELLO });
+  if (r.status !== 200) throw new Error('pannello: ' + r.status);
+}
+
 /** Il lavoro programmato fra `giorni` giorni (richieste da eseguire, cestino scaduto). */
 export async function dopoGiorni(b: Banco, giorni: number) {
   const { lavoriProgrammati } = await import('../src/decisioni');

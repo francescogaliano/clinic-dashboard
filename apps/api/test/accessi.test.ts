@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Emergenza, Famiglia, INFORMATIVA_ASSISTITO, InvitoCreato, Persona, PersonaSeguita, VERSIONI_CON_DELEGA, VERSIONI_DOCUMENTI } from '@quadro/shared';
-import { client, codiceConferma, dopoGiorni, entraConConsensi, nuovoBanco, type Banco } from './aiuti';
+import { apriPannello, client, codiceConferma, dopoGiorni, entraConConsensi, nuovoBanco, type Banco } from './aiuti';
 
 let b: Banco;
 beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-17T09:00:00Z')); b = nuovoBanco(); });
@@ -365,8 +365,8 @@ describe('la persona decide su tutti', () => {
 
   it('il codice fiscale non basta: risposta uguale con o senza scheda; con il codice alla sua email diventa titolare', async () => {
     const { luca, giulio, anna } = await casa();
-    await da(luca, giulio, anna, 'titolare');
     await conPermesso(luca, giulio);
+    await da(luca, giulio, anna, 'titolare');
     const g = await entra('giulio2');
     const n = b.posta.length;
     for (const x of [{ codice_fiscale: CF.Maria, email: 'giulio@esempio.it' }, { codice_fiscale: CF.Giulio, email: 'giulio2@esempio.it' }]) {
@@ -479,6 +479,8 @@ describe('la persona decide su tutti', () => {
     const g = await entra('giulio'), adm = await entra('admin');
     const corpo = { persona_id: giulio.id, email: 'giulio@esempio.it', riferimento: 'email del 17/12' };
     expect((await luca.c.post('/api/amministrazione/riconosci', corpo)).status).toBe(404);
+    expect((await adm.c.post('/api/amministrazione/riconosci', corpo)).status).toBe(401);   // il pannello è chiuso
+    await apriPannello(b, adm.c);
     expect((await adm.c.post('/api/amministrazione/riconosci', { ...corpo, email: 'nessuno@esempio.it' })).status).toBe(409);
     expect((await adm.c.post('/api/amministrazione/riconosci', corpo)).status).toBe(200);
     expect((await schede(g))[0]!.mia).toBe(true);

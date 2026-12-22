@@ -248,7 +248,7 @@ export function SchedaEvento({ e, c }: { e: Evento; c: Comuni }) {
 
       {valore && <FoglioValore id={valore.id} chiave={valore.chiave} c={c} chiudi={() => setValore(null)} />}
       {e.tipo === 'nota' && !misura(e) && <SintomoNelTempo e={e} c={c} />}
-      {imaging && e.link_immagini && <section className="im-sez"><h3>Le immagini</h3><a className="im-r" href={e.link_immagini} target="_blank" rel="noopener noreferrer"><i aria-hidden="true">🖼️</i><span><b>Apri le immagini</b><span className="im-s">{e.link_immagini.replace(/^https?:\/\//, '').slice(0, 60)}</span></span><em aria-hidden="true">›</em></a></section>}
+      {imaging && /^https?:\/\//i.test(e.link_immagini) && <section className="im-sez"><h3>Le immagini</h3><a className="im-r" href={e.link_immagini} target="_blank" rel="noopener noreferrer"><i aria-hidden="true">🖼️</i><span><b>Apri le immagini</b><span className="im-s">{e.link_immagini.replace(/^https?:\/\//, '').slice(0, 60)}</span></span><em aria-hidden="true">›</em></a></section>}
 
       {e.testo.trim() && (
         <section className="im-sez"><h3>{visita ? 'Cosa ha detto il medico' : imaging ? 'Il referto' : e.tipo === 'nota' ? 'Cosa è successo' : 'Note'}

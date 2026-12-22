@@ -11,6 +11,11 @@
  * L'identita' del sito (rpID) è il nome a dominio da cui arriva la richiesta:
  * una passkey di app.quadroclinico.it non vale altrove (dev, staging, imitazioni).
  * Il codice via email resta sempre come riserva.
+ *
+ * Entrare e confermare non sono la stessa cosa (0061). Una passkey aggiunta serve subito per entrare, ma per confermare
+ * le azioni importanti chi ha già una passkey deve aspettare 7 giorni: chi ha rubato solo la casella email non può
+ * aggiungerne una sua e usarla come se fosse la prova che è lui. Intanto arriva un avviso, e l'altra passkey la può togliere.
+ * Per chi amministra non basta aspettare: vale solo se la aggiunge con il pannello aperto.
  */
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -24,10 +29,15 @@ import type { Contesto } from './env';
 import { apriSessione, richiediUtente } from './accesso';
 import { impronta, nuovoId, sha256 } from './cripto';
 import { inviaEmail } from './email';
+import { scriviAgliAmministratori } from './conservazione';
 import { registra, voceRegistro } from './registro';
+import { emailAmministra, pannelloAperto } from './porta';
 
 export const SFIDA_MINUTI = 5;
 export const MAX_SFIDE_IP_ORA = 30;
+export const GIORNI_NUOVA_PASSKEY = 7;
+export const MAX_PASSKEY = 10;
+export const MAX_CAMBI_GIORNO = 10;
 const MINUTO = 60_000;
 const iso = (t: number) => new Date(t).toISOString();
 const NO = { errore: 'Accesso con Face ID non riuscito: riprova o entra con il codice via email' } as const;
@@ -56,8 +66,17 @@ export function nomeDispositivo(ua: string): string {
   return 'Dispositivo';
 }
 
-type Riga = { id: string; nome: string; creata: string; ultimo_uso: string | null; sincronizzata: number };
-const mia = (r: Riga): PasskeyMia => ({ id: r.id, nome: r.nome, creata: r.creata, ultimo_uso: r.ultimo_uso, sincronizzata: r.sincronizzata === 1 });
+type Riga = { id: string; nome: string; creata: string; ultimo_uso: string | null; sincronizzata: number; conferma_dal: string | null };
+const COLONNE = 'id, nome, creata, ultimo_uso, sincronizzata, conferma_dal';
+const mia = (r: Riga): PasskeyMia => ({ id: r.id, nome: r.nome, creata: r.creata, ultimo_uso: r.ultimo_uso, sincronizzata: r.sincronizzata === 1, conferma_dal: r.conferma_dal });
+
+/** Attivazioni e rimozioni di oggi: ognuna manda un'email, e la posta serve anche ai codici per entrare. */
+async function troppiCambi(db: D1Database, utenteId: string): Promise<boolean> {
+  const n = await db.prepare("SELECT COUNT(*) AS n FROM registro_accessi WHERE utente_id = ? AND risorsa = 'passkey' AND azione = 'accesso' AND esito = 'ok' AND quando > ?")
+    .bind(utenteId, iso(Date.now() - 24 * 60 * MINUTO)).first<{ n: number }>();
+  return (n?.n ?? 0) >= MAX_CAMBI_GIORNO;
+}
+const TROPPI = { errore: 'Hai cambiato troppe volte i dispositivi oggi: riprova domani' } as const;
 
 async function avvisa(env: Contesto['Bindings'], email: string, oggetto: string, testo: string) {
   if (!env.RESEND_API_KEY) return;
@@ -79,7 +98,7 @@ async function consumaSfida(db: D1Database, id: string, scopo: 'registrazione' |
 
 passkey.get('/', richiediUtente, async (c) => {
   const io = c.get('utente');
-  const r = await c.env.DB.prepare('SELECT id, nome, creata, ultimo_uso, sincronizzata FROM passkey WHERE utente_id = ? ORDER BY creata')
+  const r = await c.env.DB.prepare('SELECT ' + COLONNE + ' FROM passkey WHERE utente_id = ? ORDER BY creata')
     .bind(io.id).all<Riga>();
   return c.json(r.results.map(mia));
 });
@@ -87,7 +106,9 @@ passkey.get('/', richiediUtente, async (c) => {
 passkey.post('/registra/opzioni', richiediUtente, async (c) => {
   const io = c.get('utente');
   const { rpID } = sito(c);
+  if (await troppiCambi(c.env.DB, io.id)) return c.json(TROPPI, 429);
   const esistenti = (await c.env.DB.prepare('SELECT id, trasporti FROM passkey WHERE utente_id = ?').bind(io.id).all<{ id: string; trasporti: string }>()).results;
+  if (esistenti.length >= MAX_PASSKEY) return c.json({ errore: `Hai già ${MAX_PASSKEY} dispositivi: prima togline uno` }, 409);
   const opzioni = await generateRegistrationOptions({
     rpName: 'Quadro Clinico',
     rpID,
@@ -134,12 +155,16 @@ passkey.post('/registra', richiediUtente, async (c) => {
   let nome = base;
   for (let i = 2; usati.has(nome); i++) nome = `${base} ${i}`;
   const ora = iso(Date.now());
+  /* da quando vale per confermare: subito se è la prima, o se il pannello è aperto (chi amministra); altrimenti fra 7 giorni */
+  const admin = emailAmministra(c.env, io.email);
+  const conferma = admin ? ((await pannelloAperto(c)) ? ora : null)
+    : (await haPasskey(c.env.DB, io.id)) ? iso(Date.now() + GIORNI_NUOVA_PASSKEY * 24 * 60 * MINUTO) : ora;
   try {
     await c.env.DB.batch([
       c.env.DB.prepare(
-        `INSERT INTO passkey (id, utente_id, chiave_pubblica, contatore, nome, creata, trasporti, sincronizzata) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO passkey (id, utente_id, chiave_pubblica, contatore, nome, creata, trasporti, sincronizzata, conferma_dal) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).bind(info.credential.id, io.id, isoBase64URL.fromBuffer(info.credential.publicKey), info.credential.counter, nome, ora,
-        (info.credential.transports ?? []).join(','), info.credentialBackedUp ? 1 : 0),
+        (info.credential.transports ?? []).join(','), info.credentialBackedUp ? 1 : 0, conferma),
       voceRegistro(c.env.DB, { utenteId: io.id, azione: 'accesso', risorsa: 'passkey', dettaglio: { fase: 'passkey_attivata' } }),
     ]);
   } catch {
@@ -147,8 +172,11 @@ passkey.post('/registra', richiediUtente, async (c) => {
   }
   await avvisa(c.env, io.email, 'Hai attivato l\'accesso con Face ID o impronta',
     `Su Quadro Clinico è stato attivato l'accesso senza codice su «${nome}».\n\n` +
-    `Se sei stato tu, non devi fare niente. Se non sei stato tu, entra con il codice via email e toglilo da «Il tuo account», poi scrivici rispondendo a questa email.\n`);
-  const r = await c.env.DB.prepare('SELECT id, nome, creata, ultimo_uso, sincronizzata FROM passkey WHERE id = ?').bind(info.credential.id).first<Riga>();
+    (conferma === ora ? '' : conferma ? `Per confermare le azioni importanti varrà fra ${GIORNI_NUOVA_PASSKEY} giorni.\n\n` : 'Per aprire il pannello non vale: aggiungila di nuovo con il pannello aperto.\n\n') +
+    `Se sei stato tu, non devi fare niente. Se non sei stato tu, entra con il codice via email e toglilo subito da «Il tuo account», poi scrivici rispondendo a questa email.\n`);
+  if (admin) await scriviAgliAmministratori(c.env, `Quadro (${c.env.AMBIENTE}): una passkey nuova per chi amministra`,
+    `${io.email} ha attivato una passkey il ${ora}${conferma ? ', con il pannello aperto' : ', che NON apre il pannello'}.\nSe non è stato lui: chiudi le sue sessioni e segui docs/ACCESSI-AMMINISTRATIVI.md.\n`).catch(() => {});
+  const r = await c.env.DB.prepare('SELECT ' + COLONNE + ' FROM passkey WHERE id = ?').bind(info.credential.id).first<Riga>();
   return c.json(mia(r!), 201);
 });
 
@@ -162,14 +190,22 @@ passkey.patch('/:id', richiediUtente, async (c) => {
   } catch {
     return c.json({ errore: 'Hai già un dispositivo con questo nome' }, 409);
   }
-  const r = await c.env.DB.prepare('SELECT id, nome, creata, ultimo_uso, sincronizzata FROM passkey WHERE id = ?').bind(c.req.param('id')).first<Riga>();
+  const r = await c.env.DB.prepare('SELECT ' + COLONNE + ' FROM passkey WHERE id = ?').bind(c.req.param('id')).first<Riga>();
   return c.json(mia(r!));
 });
 
 passkey.delete('/:id', richiediUtente, async (c) => {
   const io = c.get('utente');
-  const p = await c.env.DB.prepare('SELECT nome FROM passkey WHERE id = ? AND utente_id = ?').bind(c.req.param('id'), io.id).first<{ nome: string }>();
+  const p = await c.env.DB.prepare('SELECT nome, creata FROM passkey WHERE id = ? AND utente_id = ?').bind(c.req.param('id'), io.id).first<{ nome: string; creata: string }>();
   if (!p) return c.json({ errore: 'Non trovato' }, 404);
+  /* una passkey appena aggiunta si toglie subito (potrebbe non averla messa lui); una di prima solo confermando con una passkey */
+  const recente = Date.parse(p.creata) > Date.now() - GIORNI_NUOVA_PASSKEY * 24 * 60 * MINUTO;
+  if (!recente && (await haPasskey(c.env.DB, io.id))) {
+    const prova = ((await leggiJson(c.req.raw)) as { prova?: unknown } | null)?.prova;
+    if (!prova) return c.json({ errore: 'Conferma con una tua passkey (Face ID, impronta o codice del telefono)', serve_passkey: true }, 403);
+    if (!(await verificaConferma(c, io.id, prova))) return c.json({ errore: 'Passkey non riconosciuta: riprova' }, 403);
+  }
+  if (await troppiCambi(c.env.DB, io.id)) return c.json(TROPPI, 429);
   await c.env.DB.batch([
     c.env.DB.prepare('DELETE FROM passkey WHERE id = ? AND utente_id = ?').bind(c.req.param('id'), io.id),
     voceRegistro(c.env.DB, { utenteId: io.id, azione: 'accesso', risorsa: 'passkey', dettaglio: { fase: 'passkey_tolta' } }),
@@ -245,14 +281,15 @@ passkey.post('/accesso', async (c) => {
  * l'email non basta. La sfida è di scopo «accesso» (senza utente, come per entrare); qui si controlla in più
  * che la passkey firmata sia proprio di chi sta chiedendo.
  */
+/** Ha una passkey che vale per confermare (non una appena aggiunta)? */
 export async function haPasskey(db: D1Database, utenteId: string): Promise<boolean> {
-  return Boolean(await db.prepare('SELECT 1 FROM passkey WHERE utente_id = ? LIMIT 1').bind(utenteId).first());
+  return Boolean(await db.prepare('SELECT 1 FROM passkey WHERE utente_id = ? AND conferma_dal <= ? LIMIT 1').bind(utenteId, iso(Date.now())).first());
 }
 
 export async function opzioniConferma(c: Context<Contesto>, utenteId: string) {
   const env = c.env;
   const adesso = Date.now();
-  const mie = (await env.DB.prepare('SELECT id, trasporti FROM passkey WHERE utente_id = ?').bind(utenteId).all<{ id: string; trasporti: string }>()).results;
+  const mie = (await env.DB.prepare('SELECT id, trasporti FROM passkey WHERE utente_id = ? AND conferma_dal <= ?').bind(utenteId, iso(adesso)).all<{ id: string; trasporti: string }>()).results;
   const opzioni = await generateAuthenticationOptions({
     rpID: sito(c).rpID, userVerification: 'required',
     allowCredentials: mie.map((p) => ({ id: p.id, transports: p.trasporti ? (p.trasporti.split(',') as AuthenticatorTransport[]) : [] })),
@@ -269,8 +306,8 @@ export async function verificaConferma(c: Context<Contesto>, utenteId: string, d
   if (!d.success) return false;
   const sfidaHash = await consumaSfida(c.env.DB, d.data.sfida, 'accesso', null);
   if (!sfidaHash) return false;
-  const p = await c.env.DB.prepare('SELECT id, chiave_pubblica, contatore, trasporti FROM passkey WHERE id = ? AND utente_id = ?')
-    .bind(d.data.risposta.id, utenteId).first<{ id: string; chiave_pubblica: string; contatore: number; trasporti: string }>();
+  const p = await c.env.DB.prepare('SELECT id, chiave_pubblica, contatore, trasporti FROM passkey WHERE id = ? AND utente_id = ? AND conferma_dal <= ?')
+    .bind(d.data.risposta.id, utenteId, iso(Date.now())).first<{ id: string; chiave_pubblica: string; contatore: number; trasporti: string }>();
   if (!p) return false;
   const { rpID, origine } = sito(c);
   try {

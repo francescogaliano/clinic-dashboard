@@ -3,11 +3,13 @@
  * d'emergenza) e le sue aree. Stesse regole delle altre rotte cliniche.
  */
 import { Hono } from 'hono';
-import { ModificaArea, ModificaProfilo, NuovaArea, NuovaDisciplina, normalizzaNome, type Area, type Profilo } from '@quadro/shared';
+import { diciottoAnni, leggiCodiceFiscale, ModificaArea, ModificaProfilo, NuovaArea, NuovaDisciplina, normalizzaNome, type Area, type Profilo } from '@quadro/shared';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { nuovoId } from './cripto';
-import { accessoPersona, IN_BOZZA, leggiJson, limiteJson, primoErrore } from './comuni';
+import { accessoPersona, IN_BOZZA, leggiJson, limiteJson, oggiRoma, primoErrore } from './comuni';
+import { avvisa } from './decisioni';
+import { eRappresentante, maggiorenneDi, puo, ruoloNelloSpazio } from './permessi';
 import { E_DI_PROVA, inProva } from './prova';
 import { registra, voceRegistro } from './registro';
 import { svuotaTestoBase } from './medicobase';
@@ -41,6 +43,29 @@ profilo.get('/persone/:id/profilo', async (c) => {
   return c.json(p);
 });
 
+/**
+ * Nascita e codice fiscale non sono campi come gli altri: dicono chi è la persona (e la fanno trovare a lei stessa) e quando un
+ * genitore smette di decidere. Una volta scritti li cambia solo un delegato; se decide un rappresentante, solo lui, e mai dopo i 18
+ * anni né per spostarli. La data deve tornare con il codice fiscale. Ritorna l'errore, o null.
+ */
+async function identitaNonValida(db: D1Database, acc: { personaId: string; spazioId: string }, utenteId: string, m: { nato?: string | null | undefined; codice_fiscale?: string | undefined }): Promise<string | null> {
+  const p = (await db.prepare('SELECT nato, codice_fiscale, base_giuridica FROM persone WHERE id = ?').bind(acc.personaId).first<{ nato: string | null; codice_fiscale: string; base_giuridica: string | null }>())!;
+  const nato = m.nato === undefined ? p.nato : m.nato, cf = m.codice_fiscale === undefined ? p.codice_fiscale : m.codice_fiscale;
+  const cambiaNato = nato !== p.nato, cambiaCf = cf !== p.codice_fiscale;
+  if (!cambiaNato && !cambiaCf) return null;
+  const letto = cf ? leggiCodiceFiscale(cf) : null;
+  if (letto && nato && letto.nato !== nato) return 'La data di nascita non coincide con il codice fiscale';
+  if (nato && nato > oggiRoma()) return 'La data di nascita è nel futuro';
+  const eraScritto = (cambiaNato && p.nato !== null) || (cambiaCf && p.codice_fiscale !== '');
+  if (p.base_giuridica === 'rappresentante_legale') {
+    if (!(await eRappresentante(db, acc.personaId, utenteId))) return 'Data di nascita e codice fiscale li cambia chi rappresenta la persona per legge';
+    if (await maggiorenneDi(db, acc.personaId)) return 'Ha compiuto 18 anni: la data di nascita non si cambia da qui. Se è sbagliata, scrivi a supporto@quadroclinico.it';
+    if (p.nato && (!nato || diciottoAnni(nato) > diciottoAnni(p.nato))) return 'La data di nascita decide quando la persona potrà scegliere da sé: per spostarla in avanti scrivi a supporto@quadroclinico.it';
+  }
+  if (eraScritto && !puo(await ruoloNelloSpazio(db, acc.spazioId, utenteId), 'gestire')) return 'Data di nascita e codice fiscale li corregge un delegato della scheda';
+  return null;
+}
+
 profilo.patch('/persone/:id/profilo', limiteJson, async (c) => {
   const acc = await accessoPersona(c, c.req.param('id'), 'scrivere', { anagrafica: true });
   if (acc instanceof Response) return acc;
@@ -53,6 +78,9 @@ profilo.patch('/persone/:id/profilo', limiteJson, async (c) => {
   if (acc.stato === 'bozza' && campi.some((k) => SANITARI.includes(k))) return c.json(IN_BOZZA, 403);
   /* chi è una persona inventata non si cambia: se no diventerebbe una scheda vera senza il permesso di nessuno */
   if (campi.some((k) => ['nome', 'cognome', 'nato', 'luogo_nascita', 'codice_fiscale'].includes(k)) && await inProva(db, acc.spazioId)) return c.json(E_DI_PROVA, 409);
+  const prima = m.nato !== undefined || m.codice_fiscale !== undefined
+    ? await db.prepare('SELECT nato, codice_fiscale FROM persone WHERE id = ?').bind(acc.personaId).first<{ nato: string | null; codice_fiscale: string }>() : null;
+  if (prima) { const no = await identitaNonValida(db, acc, c.get('utente').id, m); if (no) return c.json({ errore: no }, 403); }
   const istr: D1PreparedStatement[] = [
     db.prepare(`UPDATE persone SET ${[...campi.map((k) => `${k} = ?`), 'modificato = ?'].join(', ')} WHERE id = ?`)
       .bind(...campi.map((k) => m[k] ?? null), new Date().toISOString(), acc.personaId),
@@ -71,6 +99,9 @@ profilo.patch('/persone/:id/profilo', limiteJson, async (c) => {
   }
   istr.push(voceRegistro(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: `persone/${acc.personaId}/profilo`, dettaglio: { campi: [...campi, ...(m.emergenza ? ['emergenza'] : [])].join(',') } }));
   await db.batch(istr);
+  if (prima && ((prima.nato && m.nato !== undefined && m.nato !== prima.nato) || (prima.codice_fiscale && m.codice_fiscale !== undefined && m.codice_fiscale !== prima.codice_fiscale)))
+    await avvisa(c.env, acc.spazioId, c.get('utente').id, true, 'È cambiata l’anagrafica di una scheda che segui',
+      'In una scheda che segui su Quadro Clinico è stata cambiata la data di nascita o il codice fiscale.\n\nSe non ti torna, aprila e controlla: in «Chi ha visto cosa» c’è chi l’ha fatto.\n');
   return c.json(await carica(db, acc.personaId));
 });
 

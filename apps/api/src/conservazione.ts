@@ -127,7 +127,7 @@ export async function scriviAgliAmministratori(env: Env, oggetto: string, testo:
   }
 }
 /** È passato almeno `giorni` dall'ultima volta che il lavoro `risorsa` è stato fatto? (lo dice il registro) */
-async function daFare(db: D1Database, risorsa: string, giorni: number, ora: number) {
+export async function daFare(db: D1Database, risorsa: string, giorni: number, ora: number) {
   return !(await db.prepare('SELECT 1 FROM registro_accessi WHERE risorsa = ? AND quando > ? LIMIT 1').bind(risorsa, iso(ora - giorni * GIORNO)).first());
 }
 

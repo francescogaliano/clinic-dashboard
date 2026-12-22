@@ -17,11 +17,13 @@ import { z } from 'zod';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { NON_TROVATO, accessoPersona, leggiJson, limiteJson, oggiRoma, primoErrore } from './comuni';
-import { FIGLI, GIORNI_CESTINO, type Copia, type Riga, type Tabella } from './cestino';
+import { FIGLI, GIORNI_CESTINO, forseAvvisa, type Copia, type Riga, type Tabella } from './cestino';
 import { scriviAgliAmministratori } from './conservazione';
 import { nuovoId } from './cripto';
 import { inviaEmail } from './email';
-import { voceRegistro } from './registro';
+import { registra, voceRegistro } from './registro';
+import { avvisa } from './decisioni';
+import { sha256 } from './cripto';
 
 /** Le tabelle di una foto: quelle con persona_id che fanno la scheda, più le figlie senza persona_id. Uguale allo script. */
 export const TABELLE_FOTO = ['aree', 'eventi', 'eventi_aree', 'eventi_medici', 'misure', 'scadenze', 'scadenze_aree', 'farmaci', 'farmaci_aree', 'problemi',
@@ -74,18 +76,51 @@ const titolo = (t: Tabella, r: Riga, f: Foto) => {
   return String(r.nome ?? r.tit ?? '');
 };
 
+/**
+ * I nomi di colonna del file finiscono nel testo dell'istruzione SQL: valgono solo quelli che la tabella ha davvero. E un id che
+ * esiste già su un'altra scheda non passa: ci si attaccherebbero righe figlie. Si controlla al caricamento e di nuovo alla conferma.
+ */
+async function fotoNonValida(db: D1Database, personaId: string, foto: Foto): Promise<string | null> {
+  const madri = new Set<string>(TABELLE_FOTO), figlie = new Map(FIGLIE_FOTO.map((x) => [x[0], x]));
+  for (const [t, righe] of Object.entries(foto)) {
+    if (!madri.has(t) && !figlie.has(t)) return `Tabella non prevista: ${t.slice(0, 40)}`;
+    if (!righe.length) continue;
+    const info = (await db.prepare(`SELECT name, pk FROM pragma_table_info('${t}')`).all<{ name: string; pk: number }>()).results;
+    const col = new Set(info.map((x) => x.name));
+    /* aree e simili hanno id uguali in ogni scheda (la chiave è persona + id): lì non c'è niente da confondere */
+    const unico = info.filter((x) => x.pk).map((x) => x.name).join() === 'id';
+    if (righe.some((r) => Object.keys(r).some((k) => !col.has(k)))) return 'Il file contiene colonne che non esistono';
+    if (madri.has(t) && righe.some((r) => r.persona_id !== personaId)) return 'Il file contiene righe di un’altra scheda';
+    if (madri.has(t) && unico) {
+      const altrui = await db.prepare(`SELECT 1 FROM ${t} WHERE persona_id <> ? AND id IN (SELECT value FROM json_each(?)) LIMIT 1`).bind(personaId, JSON.stringify(righe.map((r) => String(r.id)))).first();
+      if (altrui) return 'Il file contiene righe di un’altra scheda';
+    }
+  }
+  for (const [t, [, c, madre]] of figlie) {
+    const ids = new Set((foto[madre] ?? []).map((r) => r.id));
+    if ((foto[t] ?? []).some((r) => !ids.has(r[c]))) return 'Il file contiene righe di un’altra scheda';
+  }
+  return null;
+}
+/** I documenti che provano un consenso non si toccano, nemmeno con un ripristino. */
+async function proveDi(db: D1Database, personaId: string): Promise<Set<string>> {
+  const k = (await db.prepare("SELECT allegati FROM consensi WHERE persona_id = ? AND allegati <> '[]'").bind(personaId).all<{ allegati: string }>()).results;
+  return new Set(k.flatMap((x) => { try { return JSON.parse(x.allegati) as string[]; } catch { return []; } }));
+}
+
 type Voce = { t: Tabella; id: string; titolo: string; ora?: Copia; prima?: Copia };
 /** Cosa cambia riportando la scheda alla foto: tornano (c'erano), spariscono (aggiunte dopo), tornano com'erano (cambiate). */
-export function piano(foto: Foto, adesso: Foto) {
+export function piano(foto: Foto, adesso: Foto, prove: Set<string> = new Set()) {
   const torna: Voce[] = [], sparisce: Voce[] = [], cambia: Voce[] = [];
   for (const t of RADICI) {
     const f = new Map((foto[t] ?? []).map((r) => [String(r.id), r])), a = new Map((adesso[t] ?? []).map((r) => [String(r.id), r]));
     for (const [id, r] of f) {
+      if (t === 'allegati' && prove.has(id)) continue;
       const prima = copiaDa(foto, t, id);
       if (!a.has(id)) torna.push({ t, id, titolo: titolo(t, r, foto), prima });
       else { const ora = copiaDa(adesso, t, id); if (firma(ora) !== firma(prima)) cambia.push({ t, id, titolo: titolo(t, r, foto), ora, prima }); }
     }
-    for (const [id, r] of a) if (!f.has(id)) sparisce.push({ t, id, titolo: titolo(t, r, adesso), ora: copiaDa(adesso, t, id) });
+    for (const [id, r] of a) if (!f.has(id) && !(t === 'allegati' && prove.has(id))) sparisce.push({ t, id, titolo: titolo(t, r, adesso), ora: copiaDa(adesso, t, id) });
   }
   /* una cosa che sta già dentro un'altra della stessa lista (un valore dentro il suo esame) non si conta due volte */
   const dentro = (l: Voce[], lato: 'ora' | 'prima') => {
@@ -102,11 +137,14 @@ export const ripristini = new Hono<Contesto>();
 for (const p of ['/persone/:id/ripristino', '/ripristini/*']) ripristini.use(p, richiediUtente);
 
 const RIGA = `r.id, r.persona_id, r.giorno, r.motivo, r.stato, r.riepilogo, r.chiesto, r.preparato, r.chiuso, r.nota, u.email AS chi_email, u.nome AS chi_nome`;
-type RigaR = { id: string; persona_id: string; giorno: string; motivo: string; stato: string; riepilogo: string | null; chiesto: string; preparato: string | null; chiuso: string | null; nota: string | null; chi_email: string | null; chi_nome: string | null; foto_chiave?: string | null };
+type RigaR = { id: string; persona_id: string; giorno: string; motivo: string; stato: string; riepilogo: string | null; chiesto: string; preparato: string | null; chiuso: string | null; nota: string | null; chi_email: string | null; chi_nome: string | null; foto_chiave?: string | null; foto_sha256?: string };
 
-async function leggiFoto(c: Context<Contesto>, chiave: string): Promise<Foto | null> {
+async function leggiFoto(c: Context<Contesto>, chiave: string, attesa?: string): Promise<Foto | null> {
   const o = await c.env.FILES.get(chiave);
-  return o ? (JSON.parse(new TextDecoder().decode(await o.arrayBuffer())) as { tabelle: Foto }).tabelle : null;
+  if (!o) return null;
+  const testo = new TextDecoder().decode(await o.arrayBuffer());
+  if (attesa && (await sha256(testo)) !== attesa) return null;
+  return (JSON.parse(testo) as { tabelle: Foto }).tabelle;
 }
 
 /** La richiesta aperta (o l'ultima chiusa) e, se è pronta, cosa cambia con i titoli: li vede solo chi segue la scheda. */
@@ -114,15 +152,16 @@ ripristini.get('/persone/:id/ripristino', async (c) => {
   const acc = await accessoPersona(c, c.req.param('id'), 'leggere');
   if (acc instanceof Response) return acc;
   const db = c.env.DB;
-  const r = await db.prepare(`SELECT ${RIGA}, r.foto_chiave FROM ripristini r LEFT JOIN utenti u ON u.id = r.chiesto_da WHERE r.persona_id = ? ORDER BY r.chiesto DESC LIMIT 1`).bind(acc.personaId).first<RigaR>();
+  const r = await db.prepare(`SELECT ${RIGA}, r.foto_chiave, r.foto_sha256 FROM ripristini r LEFT JOIN utenti u ON u.id = r.chiesto_da WHERE r.persona_id = ? ORDER BY r.chiesto DESC LIMIT 1`).bind(acc.personaId).first<RigaR>();
   if (!r) return c.json({ ripristino: null });
   const base = { id: r.id, giorno: r.giorno, motivo: r.motivo, stato: r.stato, chiesto: r.chiesto, chiuso: r.chiuso, nota: r.nota, chi: r.chi_nome || 'chi segue la scheda' };
   if (r.stato !== 'pronto' || !r.foto_chiave) return c.json({ ripristino: base });
   const foto = await leggiFoto(c, r.foto_chiave);
   if (!foto) return c.json({ ripristino: base });
-  const p = piano(foto, await fotoDiAdesso(db, acc.personaId));
+  const p = piano(foto, await fotoDiAdesso(db, acc.personaId), await proveDi(db, acc.personaId));
+  await registra(db, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'lettura', risorsa: 'ripristini/' + r.id });
   const elenco = (l: Voce[]) => l.map((v) => ({ tipo: v.t, titolo: v.titolo }));
-  return c.json({ ripristino: { ...base, torna: elenco(p.torna), sparisce: elenco(p.sparisce), cambia: elenco(p.cambia) } });
+  return c.json({ ripristino: { ...base, impronta: r.foto_sha256 ?? '', torna: elenco(p.torna), sparisce: elenco(p.sparisce), cambia: elenco(p.cambia) } });
 });
 
 const NuovoRipristino = z.object({ giorno: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), motivo: z.string().trim().min(3, 'Scrivi cosa è successo').max(500) });
@@ -136,6 +175,9 @@ ripristini.post('/persone/:id/ripristino', limiteJson, async (c) => {
   const db = c.env.DB;
   if (await db.prepare("SELECT 1 FROM ripristini WHERE persona_id = ? AND stato IN ('chiesto', 'pronto')").bind(acc.personaId).first())
     return c.json({ errore: 'C’è già una richiesta di ripristino per questa scheda' }, 409);
+  /* anche quelle annullate contano: ogni richiesta scrive a chi amministra */
+  const fatte = await db.prepare('SELECT COUNT(*) AS n FROM ripristini WHERE chiesto > ? AND (persona_id = ? OR chiesto_da = ?)').bind(new Date(Date.now() - 86_400_000).toISOString(), acc.personaId, c.get('utente').id).first<{ n: number }>();
+  if ((fatte?.n ?? 0) >= 3) return c.json({ errore: 'Hai già chiesto tre ripristini oggi: scrivi a supporto@quadroclinico.it' }, 429);
   const id = nuovoId('rp');
   await db.batch([
     db.prepare('INSERT INTO ripristini (id, persona_id, chiesto_da, chiesto, giorno, motivo) VALUES (?, ?, ?, ?, ?, ?)').bind(id, acc.personaId, c.get('utente').id, new Date().toISOString(), d.data.giorno, d.data.motivo),
@@ -162,13 +204,17 @@ ripristini.post('/ripristini/:id/annulla', async (c) => {
 /** Conferma: in un'unica transazione si tolgono (nel cestino) le cose aggiunte o cambiate dopo, e tornano quelle della foto. */
 ripristini.post('/ripristini/:id/conferma', async (c) => {
   const db = c.env.DB;
-  const r = await db.prepare("SELECT id, persona_id, giorno, foto_chiave FROM ripristini WHERE id = ? AND stato = 'pronto'").bind(c.req.param('id')).first<{ id: string; persona_id: string; giorno: string; foto_chiave: string }>();
+  const r = await db.prepare("SELECT id, persona_id, giorno, foto_chiave, foto_sha256 FROM ripristini WHERE id = ? AND stato = 'pronto'").bind(c.req.param('id')).first<{ id: string; persona_id: string; giorno: string; foto_chiave: string; foto_sha256: string }>();
   if (!r) return c.json(NON_TROVATO, 404);
   const acc = await accessoPersona(c, r.persona_id, 'scrivere');
   if (acc instanceof Response) return acc;
-  const foto = await leggiFoto(c, r.foto_chiave);
+  /* si conferma ciò che si è visto: se nel frattempo il file è cambiato, lo si guarda di nuovo */
+  const vista = ((await leggiJson(c.req.raw)) as { impronta?: unknown } | null)?.impronta;
+  if (!r.foto_sha256 || vista !== r.foto_sha256) return c.json({ errore: 'La copia preparata è cambiata: riapri la pagina e guarda di nuovo cosa torna e cosa sparisce', riapri: true }, 409);
+  const foto = await leggiFoto(c, r.foto_chiave, r.foto_sha256);
   if (!foto) return c.json({ errore: 'La copia preparata non c’è più: chiedi di nuovo il ripristino' }, 410);
-  const p = piano(foto, await fotoDiAdesso(db, acc.personaId));
+  { const no = await fotoNonValida(db, acc.personaId, foto); if (no) return c.json({ errore: no }, 409); }
+  const p = piano(foto, await fotoDiAdesso(db, acc.personaId), await proveDi(db, acc.personaId));
   const io = c.get('utente').id, ora = Date.now(), iso = (t: number) => new Date(t).toISOString();
   const ist: D1PreparedStatement[] = [db.prepare('PRAGMA defer_foreign_keys = on')];
   /* 1. ciò che va via o cambia: nel cestino, poi si toglie (il database toglie anche ciò che ne dipende) */
@@ -200,6 +246,9 @@ ripristini.post('/ripristini/:id/conferma', async (c) => {
     return c.json({ errore: 'Non è stato possibile: qualcosa a cui la scheda era legata non c’è più. Niente è stato cambiato; l’assistenza è avvisata.' }, 409);
   }
   await c.env.FILES.delete(r.foto_chiave);
+  await forseAvvisa(c, acc.personaId, acc.spazioId);
+  await avvisa(c.env, acc.spazioId, io, true, 'Una scheda che segui è stata riportata indietro',
+    'Una scheda che segui su Quadro Clinico è stata riportata com’era in un giorno passato. Ciò che c’era di più è nel cestino per 30 giorni: «Scheda» › «Tolti di recente».\n');
   return c.json({ fatto: true, torna: p.torna.length, sparisce: p.sparisce.length, cambia: p.cambia.length });
 });
 
@@ -223,20 +272,15 @@ export function rotteRipristiniPannello(p: Hono<Contesto>) {
     if (!d.success) return c.json({ errore: 'Non è un file preparato da ripristina-scheda.mjs' }, 400);
     const f = d.data;
     if (f.ripristino !== r.id || f.persona_id !== r.persona_id || f.giorno !== r.giorno) return c.json({ errore: 'Il file è di un’altra richiesta, di un’altra scheda o di un altro giorno' }, 400);
-    const ammesse = new Set<string>([...TABELLE_FOTO, ...FIGLIE_FOTO.map((x) => x[0])]);
-    for (const [t, righe] of Object.entries(f.tabelle)) {
-      if (!ammesse.has(t)) return c.json({ errore: `Tabella non prevista: ${t}` }, 400);
-      if ((TABELLE_FOTO as readonly string[]).includes(t) && righe.some((x) => x.persona_id !== r.persona_id)) return c.json({ errore: 'Il file contiene righe di un’altra scheda' }, 400);
-    }
-    const ids = new Set(Object.values(f.tabelle).flat().map((x) => x.id));
-    for (const [t, col] of FIGLIE_FOTO) if ((f.tabelle[t] ?? []).some((x) => !ids.has(x[col]))) return c.json({ errore: 'Il file contiene righe di un’altra scheda' }, 400);
-    const p0 = piano(f.tabelle as Foto, await fotoDiAdesso(db, r.persona_id));
+    { const no = await fotoNonValida(db, r.persona_id, f.tabelle as Foto); if (no) return c.json({ errore: no }, 400); }
+    const p0 = piano(f.tabelle as Foto, await fotoDiAdesso(db, r.persona_id), await proveDi(db, r.persona_id));
     const riepilogo = conteggi(p0);
     const chiave = `ripristini/${r.id}.json`, ora = new Date().toISOString();
-    await c.env.FILES.put(chiave, new TextEncoder().encode(JSON.stringify({ tabelle: f.tabelle })), { httpMetadata: { contentType: 'application/json' } });
+    const testo = JSON.stringify({ tabelle: f.tabelle });
+    await c.env.FILES.put(chiave, new TextEncoder().encode(testo), { httpMetadata: { contentType: 'application/json' } });
     const sp = await db.prepare('SELECT spazio_id FROM persone WHERE id = ?').bind(r.persona_id).first<{ spazio_id: string }>();
     await db.batch([
-      db.prepare("UPDATE ripristini SET stato = 'pronto', foto_chiave = ?, riepilogo = ?, preparato = ? WHERE id = ?").bind(chiave, JSON.stringify(riepilogo), ora, r.id),
+      db.prepare("UPDATE ripristini SET stato = 'pronto', foto_chiave = ?, foto_sha256 = ?, riepilogo = ?, preparato = ? WHERE id = ?").bind(chiave, await sha256(testo), JSON.stringify(riepilogo), ora, r.id),
       voceRegistro(db, { utenteId: c.get('utente').id, spazioId: sp?.spazio_id ?? null, personaId: r.persona_id, azione: 'modifica', risorsa: 'ripristini/' + r.id, dettaglio: { fase: 'preparato' } }),
     ]);
     if (r.chi_email && c.env.RESEND_API_KEY) await inviaEmail(c.env.RESEND_API_KEY, c.env.MITTENTE_EMAIL ?? 'Quadro <onboarding@resend.dev>', {

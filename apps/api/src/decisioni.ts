@@ -16,13 +16,15 @@ import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import type { Contesto, Env } from './env';
-import { CODICE_MINUTI, MAX_CODICI_EMAIL_ORA, MAX_CODICI_IP_ORA, MAX_TENTATIVI, richiediUtente } from './accesso';
+import { CODICE_MINUTI, creaCodice, richiediUtente, verificaCodice } from './accesso';
+import { dopo } from './dopo';
 import { codiceSeiCifre, impronta, nuovoId } from './cripto';
 import { leggiJson, NON_TROVATO, primoErrore } from './comuni';
 import { inviaEmail } from './email';
 import { haPasskey, opzioniConferma, verificaConferma } from './passkey';
 import { decideLei, ruoloNelloSpazio, titolareDelloSpazio } from './permessi';
 import { registra, voceRegistro } from './registro';
+import { rispostaSospesa, sospesa } from './sospensioni';
 import { eliminaPersona, eseguiCancellaAccount } from './cancellazioni';
 
 export const GIORNI_ATTESA = 7;          // per ripensarci, dopo la conferma
@@ -62,16 +64,8 @@ export async function chiSei(c: Context<Contesto>, prova: Prova): Promise<string
   }
   if (!prova || !('codice' in prova)) return 'Serve il codice che ti abbiamo mandato per email';
   if (!env.AUTH_SEGRETO) return 'Non configurato';
-  const r = await env.DB.prepare("SELECT id, codice_hash, tentativi FROM codici_accesso WHERE email = ? AND scopo = 'conferma' AND usato = 0 AND scade > ? ORDER BY creato DESC LIMIT 1")
-    .bind(io.email, iso(Date.now())).first<{ id: string; codice_hash: string; tentativi: number }>();
-  if (!r) return 'Codice scaduto: chiedine un altro';
-  if ((await impronta(env.AUTH_SEGRETO, `conferma:${io.email}:${prova.codice}`)) !== r.codice_hash) {
-    const t = r.tentativi + 1;
-    await env.DB.prepare('UPDATE codici_accesso SET tentativi = ?, usato = ? WHERE id = ?').bind(t, t >= MAX_TENTATIVI ? 1 : 0, r.id).run();
-    return 'Codice sbagliato';
-  }
-  await env.DB.prepare('UPDATE codici_accesso SET usato = 1 WHERE id = ?').bind(r.id).run();
-  return null;
+  const ok = await verificaCodice(env as Env & { AUTH_SEGRETO: string }, io.email, 'conferma', `conferma:${io.email}:${prova.codice}`);
+  return ok ? null : 'Codice sbagliato o scaduto: ricontrolla, o chiedine un altro';
 }
 
 async function mandaEmail(env: Env, a: string, oggetto: string, testo: string) {
@@ -168,7 +162,7 @@ export async function eseguiRichiesta(env: Env, r: RigaRichiesta): Promise<void>
     /* 0049: richieste di prima. Il gruppo era `verso`, adesso è la famiglia con lo stesso nome: cambia solo l'etichetta, non chi vede la scheda */
     await db.prepare("INSERT INTO spazi_famiglie (spazio_id, famiglia_id) SELECT ?2, id FROM famiglie WHERE id = 'fam_' || ?1 ON CONFLICT DO NOTHING").bind(dati.verso, r.spazio_id).run();
   } else if (r.tipo === 'account') {
-    await eseguiCancellaAccount(env, r.richiesto_da);
+    if (!(await eseguiCancellaAccount(env, r.richiesto_da))) return;   // tiene una scheda sospesa: la richiesta resta in attesa
   }
   await db.batch([
     db.prepare("UPDATE richieste_gestione SET stato = 'eseguita', chiuso = ? WHERE id = ? AND stato = 'in_attesa'").bind(iso(Date.now()), r.id),
@@ -180,15 +174,14 @@ export async function eseguiRichiesta(env: Env, r: RigaRichiesta): Promise<void>
 export async function lavoriProgrammati(env: Env, ora = Date.now(), max = 2): Promise<{ scadute: number; eseguite: number; cestino: number; copia: string | null; sigilli: number; pulite: Record<string, number>; inattivi: { avvisati: number; cancellati: number }; controlli: { verifica?: string[]; promemoria?: boolean } }> {
   const db = env.DB;
   const scadute = (await db.prepare("UPDATE richieste_gestione SET stato = 'scaduta', chiuso = ?1 WHERE stato = 'attesa_conferma' AND scade <= ?1").bind(iso(ora)).run()).meta.changes;
-  const pronte = (await db.prepare("SELECT * FROM richieste_gestione WHERE stato = 'in_attesa' AND esegui_dopo <= ? AND (persona_id IS NULL OR persona_id NOT IN (SELECT persona_id FROM sospensioni WHERE chiusa IS NULL)) ORDER BY esegui_dopo LIMIT ?").bind(iso(ora), max).all<RigaRichiesta>()).results;
+  const pronte = (await db.prepare(`SELECT * FROM richieste_gestione WHERE stato = 'in_attesa' AND esegui_dopo <= ? AND NOT EXISTS (SELECT 1 FROM sospensioni so JOIN persone p ON p.id = so.persona_id
+      WHERE so.chiusa IS NULL AND (p.id = richieste_gestione.persona_id OR p.spazio_id = richieste_gestione.spazio_id
+        OR (richieste_gestione.tipo = 'account' AND EXISTS (SELECT 1 FROM membri m WHERE m.spazio_id = p.spazio_id AND m.utente_id = richieste_gestione.richiesto_da AND m.ruolo = 'titolare'
+          AND NOT EXISTS (SELECT 1 FROM membri x WHERE x.spazio_id = m.spazio_id AND x.ruolo = 'titolare' AND x.utente_id <> m.utente_id))))) ORDER BY esegui_dopo LIMIT ?`).bind(iso(ora), max).all<RigaRichiesta>()).results;
   for (const r of pronte) await eseguiRichiesta(env, r);
   const { svuotaCestino } = await import('./cestino');
   const cestino = await svuotaCestino(env, ora);
-  /* 19 · blocco 6: una copia cifrata del database al giorno */
-  let copia: string | null = null;
-  let recuperate = 0;
-  try { const cp = await import('./copie'); copia = await cp.copiaDatabase(env, ora); recuperate = await cp.recuperaCopie(env); }
-  catch { await registra(db, { utenteId: null, azione: 'modifica', risorsa: 'lavori_programmati', esito: 'errore', dettaglio: { fase: 'copia_database' } }); }
+  await (await import('./cancellazioni')).riprovaFile(env);
   /* 19 · blocco 5: conservazione automatica e sigilli del registro (prima il sigillo: la pulizia del registro viene dopo) */
   const cons = await import('./conservazione');
   const sigilli = await cons.sigilla(env, ora);
@@ -196,6 +189,18 @@ export async function lavoriProgrammati(env: Env, ora = Date.now(), max = 2): Pr
   const inattivi = await cons.inattivi(env, ora);
   const prove = await (await import('./prova')).togliProveVecchie(env, ora);   // 0047: le famiglie inventate dimenticate
   const controlli = await cons.controlliPeriodici(env, ora);
+  /* 19 · blocco 6: una copia cifrata del database al giorno. Per ultima: è il lavoro più pesante, e se si interrompe
+     sigilli, pulizia e avvisi sono già fatti. Se per due giorni non riesce, chi amministra riceve un'email */
+  let copia: string | null = null;
+  let recuperate = 0;
+  try { const cp = await import('./copie');
+    const ferma = await cp.copieFerme(env, ora);
+    if (ferma && await cons.daFare(db, 'copie/allarme', 1, ora)) {
+      await registra(db, { utenteId: null, azione: 'lettura', risorsa: 'copie/allarme', esito: 'errore', dettaglio: { ultima: ferma } });
+      await cons.scriviAgliAmministratori(env, `Quadro (${env.AMBIENTE}): le copie di sicurezza sono ferme`, `L'ultima copia del database è del ${ferma}. Guarda i log del lavoro programmato e docs/RIPRISTINO.md.\n`);
+    }
+    copia = await cp.copiaDatabase(env, ora); recuperate = await cp.recuperaCopie(env); }
+  catch { await registra(db, { utenteId: null, azione: 'modifica', risorsa: 'lavori_programmati', esito: 'errore', dettaglio: { fase: 'copia_database' } }); }
   if (scadute || pronte.length || cestino || copia || recuperate || sigilli || Object.keys(pulite).length || inattivi.avvisati || inattivi.cancellati || prove || controlli.verifica?.length) {
     await registra(db, { utenteId: null, azione: 'modifica', risorsa: 'lavori_programmati',
       dettaglio: { scadute, eseguite: pronte.length, cestino, copia: Boolean(copia), recuperate, sigilli, pulite, ...(prove ? { prove_tolte: prove } : {}), ...inattivi, ...(controlli.verifica?.length ? { registro_non_torna: controlli.verifica.join(',') } : {}) } });
@@ -221,14 +226,11 @@ decisioni.post('/auth/conferma/opzioni', async (c) => {
   const corpo = (await leggiJson(c.req.raw)) as { perche?: string } | null;
   const perche = PERCHE[corpo?.perche ?? ''] ?? 'confermare un’azione importante';
   const adesso = Date.now();
-  const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM codici_accesso WHERE email = ? AND scopo = 'conferma' AND creato > ?").bind(io.email, iso(adesso - 3_600_000)).first<{ n: number }>();
-  if ((n?.n ?? 0) >= MAX_CODICI_EMAIL_ORA) return c.json({ errore: 'Troppe richieste: riprova fra un po’' }, 429);
   const codice = codiceSeiCifre();
-  await env.DB.batch([
-    env.DB.prepare("UPDATE codici_accesso SET usato = 1 WHERE email = ? AND scopo = 'conferma' AND usato = 0").bind(io.email),
-    env.DB.prepare("INSERT INTO codici_accesso (id, email, codice_hash, scopo, creato, scade) VALUES (?, ?, ?, 'conferma', ?, ?)")
-      .bind(nuovoId('cod'), io.email, await impronta(env.AUTH_SEGRETO, `conferma:${io.email}:${codice}`), iso(adesso), iso(adesso + CODICE_MINUTI * 60_000)),
-  ]);
+  const ipHash = await impronta(env.AUTH_SEGRETO, 'ip:' + (c.req.header('CF-Connecting-IP') ?? ''));
+  if (!(await creaCodice(env.DB, { id: nuovoId('cod'), email: io.email, hash: await impronta(env.AUTH_SEGRETO, `conferma:${io.email}:${codice}`), scopo: 'conferma', ipHash, adesso }))) {
+    return c.json({ errore: 'Troppe richieste: riprova fra un po’' }, 429);
+  }
   try {
     await inviaEmail(env.RESEND_API_KEY, env.MITTENTE_EMAIL ?? 'Quadro <onboarding@resend.dev>', {
       a: io.email, oggetto: `Codice di conferma: ${codice}`,
@@ -293,6 +295,11 @@ decisioni.post('/richieste-gestione/:id/conferma', async (c) => {
   if (!x) return c.json(NON_TROVATO, 404);
   const { r, ruolo } = x;
   if (r.stato !== 'attesa_conferma' || Date.parse(r.scade) <= Date.now()) return c.json({ errore: 'Questa richiesta non aspetta più una conferma' }, 409);
+  if (r.spazio_id) {
+    const p = await env.DB.prepare('SELECT id FROM persone WHERE spazio_id = ?').bind(r.spazio_id).first<{ id: string }>();
+    const so = p ? await sospesa(env.DB, p.id) : null;
+    if (so) return rispostaSospesa(c, so);
+  }
   if (r.richiesto_da === io.id) return c.json({ errore: 'Chi chiede non può confermare da sé: serve un altro delegato' }, 403);
   const lei = r.spazio_id ? await titolareDelloSpazio(env.DB, r.spazio_id) : null;
   if (r.tipo === 'elimina_persona' && lei && lei !== io.id) return c.json({ errore: 'Decide la persona della scheda' }, 403);
@@ -360,7 +367,7 @@ const EmailPersona = z.object({ email: z.string().trim().toLowerCase().email('Em
 async function schedeDellaPersona(env: Env, email: string) {
   const hmac = await impronta(env.AUTH_SEGRETO!, 'consenso:' + email);
   return (await env.DB.prepare(`SELECT DISTINCT c.persona_id, p.spazio_id FROM consensi c JOIN persone p ON p.id = c.persona_id
-    WHERE c.prova = 'otp_email' AND c.destinatario_hmac = ? AND c.revocato IS NULL`).bind(hmac).all<{ persona_id: string; spazio_id: string }>()).results;
+    WHERE c.prova = 'otp_email' AND c.identita = 1 AND c.destinatario_hmac = ? AND c.revocato IS NULL`).bind(hmac).all<{ persona_id: string; spazio_id: string }>()).results;
 }
 
 decisioni.post('/assistito/cancella/codice', async (c) => {
@@ -371,21 +378,17 @@ decisioni.post('/assistito/cancella/codice', async (c) => {
   const email = d.data.email;
   const adesso = Date.now();
   const ipHash = await impronta(env.AUTH_SEGRETO, 'ip:' + (c.req.header('CF-Connecting-IP') ?? ''));
-  const [perEmail, perIp] = await env.DB.batch([
-    env.DB.prepare("SELECT COUNT(*) AS n FROM codici_accesso WHERE email = ? AND scopo = 'conferma' AND creato > ?").bind(email, iso(adesso - 3_600_000)),
-    env.DB.prepare('SELECT COUNT(*) AS n FROM codici_accesso WHERE ip_hash = ? AND creato > ?').bind(ipHash, iso(adesso - 3_600_000)),
-  ]);
-  if (((perEmail!.results[0] as { n: number }).n >= MAX_CODICI_EMAIL_ORA) || ((perIp!.results[0] as { n: number }).n >= MAX_CODICI_IP_ORA)) {
+  /* il codice si crea sempre, che l'email corrisponda o no: né il limite né il tempo di risposta dicono chi è seguito */
+  const codice = codiceSeiCifre();
+  if (!(await creaCodice(env.DB, { id: nuovoId('cod'), email, hash: await impronta(env.AUTH_SEGRETO, `assistito:${email}:${codice}`), scopo: 'assistito', ipHash, adesso }))) {
     return c.json({ errore: 'Troppe richieste: riprova fra un po’' }, 429);
   }
-  if ((await schedeDellaPersona(env, email)).length) {
-    const codice = codiceSeiCifre();
-    await env.DB.prepare("INSERT INTO codici_accesso (id, email, codice_hash, scopo, creato, scade, ip_hash) VALUES (?, ?, ?, 'conferma', ?, ?, ?)")
-      .bind(nuovoId('cod'), email, await impronta(env.AUTH_SEGRETO, `assistito:${email}:${codice}`), iso(adesso), iso(adesso + CODICE_MINUTI * 60_000), ipHash).run();
+  await dopo(c, async () => {
+    if (!(await schedeDellaPersona(env, email)).length) return;
     await mandaEmail(env, email, `Codice per cancellare i tuoi dati: ${codice}`,
       `Hai chiesto di cancellare i tuoi dati da Quadro Clinico. Il codice è ${codice}, vale ${CODICE_MINUTI} minuti.\n\n` +
       'Confermando, la tua scheda viene eliminata subito, con tutti i documenti. Chi la seguiva riceve un avviso.\nSe non l’hai chiesto tu, ignora questa email.\n');
-  }
+  });
   return c.json({ ok: true });
 });
 
@@ -395,15 +398,9 @@ decisioni.post('/assistito/cancella', async (c) => {
   const d = EmailPersona.extend({ codice: z.string().regex(/^\d{6}$/, 'Il codice ha 6 cifre') }).safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const { email, codice } = d.data;
-  const r = await env.DB.prepare("SELECT id, codice_hash, tentativi FROM codici_accesso WHERE email = ? AND scopo = 'conferma' AND usato = 0 AND scade > ? ORDER BY creato DESC LIMIT 1")
-    .bind(email, iso(Date.now())).first<{ id: string; codice_hash: string; tentativi: number }>();
-  if (!r) return c.json({ errore: 'Codice scaduto o sbagliato: chiedine un altro' }, 400);
-  if ((await impronta(env.AUTH_SEGRETO, `assistito:${email}:${codice}`)) !== r.codice_hash) {
-    const t = r.tentativi + 1;
-    await env.DB.prepare('UPDATE codici_accesso SET tentativi = ?, usato = ? WHERE id = ?').bind(t, t >= MAX_TENTATIVI ? 1 : 0, r.id).run();
+  if (!(await verificaCodice(env as Env & { AUTH_SEGRETO: string }, email, 'assistito', `assistito:${email}:${codice}`))) {
     return c.json({ errore: 'Codice scaduto o sbagliato: chiedine un altro' }, 400);
   }
-  await env.DB.prepare('UPDATE codici_accesso SET usato = 1 WHERE id = ?').bind(r.id).run();
   let n = 0;
   for (const s of await schedeDellaPersona(env, email)) {
     const chi = (await membri(env.DB, s.spazio_id)).filter((m) => m.ruolo === 'titolare');

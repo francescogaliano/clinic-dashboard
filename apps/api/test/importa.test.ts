@@ -82,7 +82,7 @@ describe('import dalla vecchia app', () => {
 
     // profilo aggiornato; base giuridica e consenso restano quelli della creazione
     const p = b.sqlite.prepare('SELECT nome, cognome, codice_fiscale, riassunto, base_giuridica, consenso_id FROM persone WHERE id = ?').get(persona.id) as Record<string, string>;
-    expect(p).toMatchObject({ nome: FIXTURE.profilo.nome, cognome: FIXTURE.profilo.cognome, codice_fiscale: FIXTURE.profilo.codiceFiscale,
+    expect(p).toMatchObject({ nome: FIXTURE.profilo.nome, cognome: FIXTURE.profilo.cognome, codice_fiscale: 'BNCGLI40T10F205G',   // chi è la persona l'ha già detto chi ha creato la scheda
       riassunto: FIXTURE.profilo.riassunto, base_giuridica: 'consenso_interessato' });
     expect(p.consenso_id).toBeTruthy();
     expect(conta('contatti_emergenza', persona.id)).toBe(FIXTURE.profilo.emergenza.length);

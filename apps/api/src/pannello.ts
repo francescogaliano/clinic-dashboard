@@ -9,7 +9,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import type { Contesto, Env } from './env';
 import { richiediUtente } from './accesso';
-import { amministra } from './ammessi';
+import { amministra, PANNELLO_MINUTI, pannelloAperto, richiediPannello } from './porta';
 import { leggiJson } from './comuni';
 import { impronta, nuovoId, sha256, uguali } from './cripto';
 import { scriviAgliAmministratori } from './conservazione';
@@ -20,7 +20,6 @@ import { rotteAssistenzaPannello } from './assistenza';
 import { rotteRipristiniPannello } from './ripristini';
 import { rotteDesk } from './segnalazioni';
 
-export const PANNELLO_MINUTI = 30;
 const TENTATIVI_ORA = 5;
 const MINUTO = 60_000, GIORNO = 86_400_000;
 const iso = (t: number) => new Date(t).toISOString();
@@ -32,15 +31,6 @@ const limite16k = bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ error
 pannello.use('/pannello/*', richiediUtente, async (c, next) => (/\/pannello\/ripristini\/[^/]+\/foto$/.test(c.req.path) ? next() : limite16k(c, next)));
 /* chi non amministra non sa nemmeno che il pannello esiste */
 pannello.use('/pannello/*', async (c, next) => (amministra(c) ? next() : c.json(NO, 404)));
-
-/** Il pannello è aperto su questa sessione e usato negli ultimi 30 minuti; ogni richiesta lo tiene aperto. */
-export const richiediPannello: MiddlewareHandler<Contesto> = async (c, next) => {
-  const a = await c.env.DB.prepare('SELECT ultimo FROM pannello_aperture WHERE sessione_id = ? AND utente_id = ?')
-    .bind(c.get('sessioneId'), c.get('utente').id).first<{ ultimo: string }>();
-  if (!a || Date.parse(a.ultimo) < Date.now() - PANNELLO_MINUTI * MINUTO) return c.json({ errore: 'Il pannello è chiuso: aprilo di nuovo', chiuso: true }, 401);
-  await c.env.DB.prepare('UPDATE pannello_aperture SET ultimo = ? WHERE sessione_id = ?').bind(iso(Date.now()), c.get('sessioneId')).run();
-  return next();
-};
 
 async function apri(c: Parameters<MiddlewareHandler<Contesto>>[0], modo: 'passkey' | 'recupero' | 'emergenza') {
   const ora = iso(Date.now()), io = c.get('utente');
@@ -62,10 +52,10 @@ async function troppiTentativi(env: Env, utenteId: string) {
 
 pannello.get('/pannello/stato', async (c) => {
   const io = c.get('utente'), db = c.env.DB;
-  const a = await db.prepare('SELECT modo, ultimo FROM pannello_aperture WHERE sessione_id = ?').bind(c.get('sessioneId')).first<{ modo: string; ultimo: string }>();
-  const aperto = Boolean(a && Date.parse(a.ultimo) >= Date.now() - PANNELLO_MINUTI * MINUTO);
+  const a = await db.prepare('SELECT modo FROM pannello_aperture WHERE sessione_id = ?').bind(c.get('sessioneId')).first<{ modo: string }>();
+  const aperto = await pannelloAperto(c);
   const codici = await db.prepare('SELECT COUNT(*) AS n FROM codici_recupero WHERE utente_id = ? AND usato IS NULL').bind(io.id).first<{ n: number }>();
-  const passkey = await db.prepare('SELECT COUNT(*) AS n FROM passkey WHERE utente_id = ?').bind(io.id).first<{ n: number }>();
+  const passkey = await db.prepare('SELECT COUNT(*) AS n FROM passkey WHERE utente_id = ? AND conferma_dal <= ?').bind(io.id, iso(Date.now())).first<{ n: number }>();
   return c.json({ aperto, modo: aperto ? a!.modo : null, codici_rimasti: codici?.n ?? 0, passkey: passkey?.n ?? 0, emergenza_impostata: Boolean(c.env.CHIAVE_EMERGENZA_PANNELLO) });
 });
 

@@ -17,14 +17,16 @@ import { z } from 'zod';
 import { INFORMATIVA_ASSISTITO, Livello, testoInformativa } from '@quadro/shared';
 import { copiaFile } from './copie';
 import type { Contesto } from './env';
-import { CODICE_MINUTI, MAX_CODICI_IP_ORA, MAX_TENTATIVI, richiediUtente } from './accesso';
-import { codiceSeiCifre, impronta, nuovoId, sha256 } from './cripto';
+import { CODICE_MINUTI, MAX_CODICI_IP_ORA, richiediUtente } from './accesso';
+import { provaCodice } from './tentativi';
+import { codiceSeiCifre, impronta, nuovoId, sha256, uguali } from './cripto';
 import { medicoDiBaseInRubrica } from './medicobase';
 import { accessoPersona, leggiJson, primoErrore } from './comuni';
 import { inviaEmail } from './email';
 import { registra, voceRegistro } from './registro';
 import { sha256Byte, tipoDaiByte } from './eventi';
-import { conEmail, emailNote, maggiorenneDi } from './permessi';
+import { conEmail, emailNote, maggiorenneDi, nomePulito } from './permessi';
+import { avvisa } from './decisioni';
 
 export const consenso = new Hono<Contesto>();
 consenso.use('/persone/:id/consenso', richiediUtente);
@@ -48,7 +50,7 @@ const Base = z.object({
   versione: z.string().max(64),
   autorizzati: z.array(Autorizzato).min(1).max(20),
   /** esito dei controlli fatti nel browser (trovato / non trovato / diverso) e conferme esplicite del familiare */
-  controlli: z.record(z.string().max(40), z.union([z.string().max(200), z.boolean()])).default({}),
+  controlli: z.record(z.string().max(40), z.union([z.string().max(200), z.boolean()])).default({}).refine((x) => JSON.stringify(x).length <= 4000, 'Troppe informazioni sui controlli del file'),
 });
 const Email = z.string().trim().toLowerCase().email('Indirizzo email non valido').max(200);
 const DataUrl = z.string().max(11_000_000).regex(/^data:[a-z]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+$/, 'File non valido');
@@ -103,6 +105,21 @@ async function salvaProva(c: Context<Contesto>, personaId: string, file: string,
 }
 class ErroreProva extends Error {}
 
+/**
+ * L'email di questo consenso può valere come identità della persona (cancellare tutto, «questa scheda è la mia»)?
+ * Sì quando nasce il permesso (la scheda è in bozza), se è la stessa già verificata, se a confermarla è la persona della scheda con
+ * il suo account, o se non c'è un'altra email già verificata e nessun altro delegato da scavalcare. Altrimenti il consenso vale, ma
+ * quell'email no: un delegato non può registrarne una sua e agire al posto della persona.
+ */
+async function valeComeIdentita(db: D1Database, personaId: string, spazioId: string, io: string, dest: string): Promise<boolean> {
+  const p = await db.prepare('SELECT stato, di_utente FROM persone WHERE id = ?').bind(personaId).first<{ stato: string; di_utente: string | null }>();
+  if (!p) return false;
+  const gia = (await db.prepare("SELECT destinatario_hmac AS d FROM consensi WHERE persona_id = ? AND identita = 1").bind(personaId).all<{ d: string }>()).results;
+  if (gia.length) return p.di_utente === io || gia.some((x) => uguali(x.d, dest));
+  if (p.stato === 'bozza' || p.di_utente === io) return true;
+  return !(await db.prepare("SELECT 1 FROM membri WHERE spazio_id = ? AND ruolo = 'titolare' AND utente_id <> ?").bind(spazioId, io).first());
+}
+
 /** Il consenso registrato e la scheda attiva, in una transazione; poi la ricevuta (se c'è un'email). */
 export async function registraConsenso(c: Context<Contesto>, acc: { personaId: string; spazioId: string }, p: {
   prova: 'otp_email' | 'firma_grafica' | 'modulo_caricato' | 'dimostrativo'; firmatario: 'persona' | 'rappresentante' | 'se_stesso';
@@ -116,6 +133,7 @@ export async function registraConsenso(c: Context<Contesto>, acc: { personaId: s
   const ora = new Date().toISOString();
   const testoSha = await sha256(testoInformativa(rapp));
   const dest = p.destinatario ? await impronta(c.env.AUTH_SEGRETO ?? '', 'consenso:' + p.destinatario) : '';
+  const identita = Boolean(dest) && p.prova === 'otp_email' && await valeComeIdentita(db, acc.personaId, acc.spazioId, io.id, dest);
   /* doc 39, punto 4: chi ha compiuto 18 anni dà il suo permesso; da lì decide lui, e i genitori non lo rappresentano più */
   const diciotto = p.firmatario === 'persona' ? await maggiorenneDi(db, acc.personaId) : null;
   await db.batch([
@@ -125,15 +143,18 @@ export async function registraConsenso(c: Context<Contesto>, acc: { personaId: s
       voceRegistro(db, { utenteId: io.id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'persone/' + acc.personaId, dettaglio: { maggiorenne_dal: diciotto } }),
     ] : []),
     ...(p.extra ?? []),
-    db.prepare(`INSERT INTO consensi (id, utente_id, spazio_id, persona_id, tipo, versione_documento, dato, metodo, note, prova, firmatario, testo_sha256, destinatario_hmac, allegati, autorizzati, documento_sha256, controlli)
-      VALUES (?, ?, ?, ?, ?, ?, ?, 'app', ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    db.prepare(`INSERT INTO consensi (id, utente_id, spazio_id, persona_id, tipo, versione_documento, dato, metodo, note, prova, firmatario, testo_sha256, destinatario_hmac, allegati, autorizzati, documento_sha256, controlli, identita)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 'app', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .bind(id, io.id, acc.spazioId, acc.personaId, rapp ? 'rappresentanza' : 'dati_salute', INFORMATIVA_ASSISTITO.versione, ora, p.note ?? '', p.prova, p.firmatario,
-        testoSha, dest, JSON.stringify(p.allegati), JSON.stringify(p.autorizzati), p.documento_sha256 ?? '', JSON.stringify(p.controlli ?? {}).slice(0, 4000)),
+        testoSha, dest, JSON.stringify(p.allegati), JSON.stringify(p.autorizzati), p.documento_sha256 ?? '', JSON.stringify(p.controlli ?? {}), identita ? 1 : 0),
     db.prepare("UPDATE persone SET stato = 'attiva', consenso_id = ?, modificato = ? WHERE id = ?").bind(id, ora, acc.personaId),
     /* 0044: il medico di base scritto quando la scheda era in bozza entra in rubrica, adesso che c'è */
     ...medicoDiBaseInRubrica(db, acc.personaId, nuovoId('med')),
-    voceRegistro(db, { utenteId: io.id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: 'consensi/' + id, dettaglio: { prova: p.prova, firmatario: p.firmatario } }),
+    voceRegistro(db, { utenteId: io.id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'creazione', risorsa: 'consensi/' + id, dettaglio: { prova: p.prova, firmatario: p.firmatario, ...(dest ? { identita } : {}) } }),
   ]);
+  /* un permesso nuovo su una scheda già attiva lo sanno gli altri delegati */
+  if (dest && !identita) await avvisa(c.env, acc.spazioId, io.id, true, 'Un permesso nuovo su una scheda che segui',
+    'Su una scheda che segui su Quadro Clinico è stato registrato un permesso con un indirizzo email diverso da quello di prima, o con il primo indirizzo.\n\nQuell’indirizzo non può essere usato per cancellare la scheda o prenderne il controllo. Se non ti torna, parlane con chi segue la scheda con te o scrivi a supporto@quadroclinico.it.\n');
   return id;
 }
 
@@ -195,20 +216,24 @@ consenso.post('/persone/:id/consenso/codice', async (c) => {
   if (!env.RESEND_API_KEY || !env.AUTH_SEGRETO) return c.json({ errore: 'L’invio dei codici non è ancora configurato' }, 503);
   const adesso = Date.now();
   const ipHash = await impronta(env.AUTH_SEGRETO, 'ip:' + (c.req.header('CF-Connecting-IP') ?? ''));
-  const [perPersona, perIp] = await Promise.all([
+  const dest = await impronta(env.AUTH_SEGRETO, 'consenso:' + email);
+  const [perPersona, perIp, perDest, perMe] = await Promise.all([
+
     env.DB.prepare('SELECT COUNT(*) AS n FROM consenso_codici WHERE persona_id = ? AND creato > ?').bind(acc.personaId, iso(adesso - 60 * MINUTO)).first<{ n: number }>(),
     env.DB.prepare('SELECT COUNT(*) AS n FROM consenso_codici WHERE ip_hash = ? AND creato > ?').bind(ipHash, iso(adesso - 60 * MINUTO)).first<{ n: number }>(),
+    /* lo stesso indirizzo, da chiunque glielo mandi, e lo stesso mittente, a chiunque scriva: la posta non si inonda */
+    env.DB.prepare('SELECT COUNT(*) AS n FROM consenso_codici WHERE destinatario_hmac = ? AND creato > ?').bind(dest, iso(adesso - 24 * 60 * MINUTO)).first<{ n: number }>(),
+    env.DB.prepare('SELECT COUNT(*) AS n FROM consenso_codici WHERE richiesto_da = ? AND creato > ?').bind(io.id, iso(adesso - 24 * 60 * MINUTO)).first<{ n: number }>(),
   ]);
-  if ((perPersona?.n ?? 0) >= MAX_CODICI_PERSONA_ORA || (perIp?.n ?? 0) >= MAX_CODICI_IP_ORA) return c.json({ errore: 'Troppe richieste: riprova fra un po’' }, 429);
+  if ((perPersona?.n ?? 0) >= MAX_CODICI_PERSONA_ORA || (perIp?.n ?? 0) >= MAX_CODICI_IP_ORA || (perDest?.n ?? 0) >= 10 || (perMe?.n ?? 0) >= 30) return c.json({ errore: 'Troppe richieste: riprova fra un po’' }, 429);
   const codice = codiceSeiCifre();
   const id = nuovoId('cc');
-  const dest = await impronta(env.AUTH_SEGRETO, 'consenso:' + email);
   await env.DB.batch([
     env.DB.prepare('UPDATE consenso_codici SET usato = 1 WHERE persona_id = ? AND usato = 0').bind(acc.personaId),
     env.DB.prepare('INSERT INTO consenso_codici (id, persona_id, richiesto_da, destinatario_hmac, codice_hash, dati, ip_hash, creato, scade) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(id, acc.personaId, io.id, dest, await impronta(env.AUTH_SEGRETO, `${id}:${codice}`), JSON.stringify({ firmatario, autorizzati: d.data.autorizzati, avvisi: d.data.avvisi }), ipHash, iso(adesso), iso(adesso + CODICE_MINUTI * MINUTO)),
   ]);
-  const chi = io.nome || 'Un tuo familiare';
+  const chi = nomePulito(io.nome) || 'Un tuo familiare';
   try {
     await inviaEmail(env.RESEND_API_KEY, env.MITTENTE_EMAIL ?? 'Quadro <onboarding@resend.dev>', {
       a: email,
@@ -240,17 +265,15 @@ consenso.post('/persone/:id/consenso/conferma', async (c) => {
     .first<{ id: string; destinatario_hmac: string; codice_hash: string; dati: string; scade: string; tentativi: number }>();
   const dest = await impronta(env.AUTH_SEGRETO, 'consenso:' + d.data.email);
   if (!r || r.scade < iso(Date.now()) || r.destinatario_hmac !== dest) return c.json({ errore: 'Codice scaduto o non valido: chiedine un altro' }, 400);
-  if ((await impronta(env.AUTH_SEGRETO, `${r.id}:${d.data.codice}`)) !== r.codice_hash) {
-    const t = r.tentativi + 1;
-    await env.DB.prepare('UPDATE consenso_codici SET tentativi = ?, usato = ? WHERE id = ?').bind(t, t >= MAX_TENTATIVI ? 1 : 0, r.id).run();
-    return c.json({ errore: t >= MAX_TENTATIVI ? 'Troppi tentativi: chiedi un altro codice' : 'Codice sbagliato' }, 400);
-  }
+  const segreto = env.AUTH_SEGRETO;
+  const esito = await provaCodice(env.DB, 'consenso_codici', r.id, async () => uguali(await impronta(segreto, `${r.id}:${d.data.codice}`), r.codice_hash));
+  if (esito !== 'giusto') return c.json({ errore: esito === 'finito' ? 'Troppi tentativi: chiedi un altro codice' : 'Codice sbagliato' }, 400);
   const dati = JSON.parse(r.dati) as { firmatario: 'persona' | 'se_stesso'; autorizzati: z.infer<typeof Autorizzato>[]; avvisi?: boolean };
   /* chi è autorizzato potrebbe non essere più nella famiglia: si ricontrolla */
   const err = await controlla(c, acc.spazioId, { versione: INFORMATIVA_ASSISTITO.versione, autorizzati: dati.autorizzati });
   if (err) return c.json({ errore: err }, 400);
   const id = await registraConsenso(c, acc, { prova: 'otp_email', firmatario: dati.firmatario, autorizzati: dati.autorizzati, destinatario: d.data.email, allegati: [],
-    extra: [env.DB.prepare('UPDATE consenso_codici SET usato = 1 WHERE id = ?').bind(r.id),
+    extra: [
       /* la sua email resta solo se vuole sapere chi entra; è quella appena verificata col codice */
       env.DB.prepare('UPDATE persone SET email_avvisi = ? WHERE id = ?').bind(dati.avvisi && dati.firmatario === 'persona' ? d.data.email : '', acc.personaId)] });
   /* la ricevuta alla persona: cosa ha accettato, versione, data, come revocare. Senza nome e senza dati sanitari. */
@@ -286,6 +309,7 @@ consenso.post('/persone/:id/consenso/firma', limiteFile, async (c) => {
     const f = await salvaProva(c, acc.personaId, d.data.firma, 'consenso', 'Firma del consenso', ['image/png']); salvati.push(f);
     const doc = await salvaProva(c, acc.personaId, d.data.documento, 'documento_identita', 'Documento d’identità per il consenso', ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'application/pdf']); salvati.push(doc);
     const id = await registraConsenso(c, acc, { prova: 'firma_grafica', firmatario: 'persona', autorizzati: d.data.autorizzati, allegati: [f.id, doc.id], extra: [f.riga, doc.riga], controlli: d.data.controlli });
+    salvati.length = 0;   // registrato: da qui in poi i file sono la prova, un errore dopo non li toglie
     return c.json({ id, prove: await leggiProve(c.env.DB, acc.personaId) }, 201);
   } catch (e) {
     for (const s of salvati) await c.env.FILES.delete(s.chiave);
@@ -315,6 +339,7 @@ consenso.post('/persone/:id/consenso/modulo', limiteFile, async (c) => {
     if (prov) salvati.push(prov);
     const id = await registraConsenso(c, acc, { prova: 'modulo_caricato', firmatario: b.modello === 'B' ? 'rappresentante' : 'persona', autorizzati: b.autorizzati,
       allegati: [mod.id, ...(prov ? [prov.id] : [])], note: b.estremi, documento_sha256: mod.sha, extra: [mod.riga, ...(prov ? [prov.riga] : [])], controlli: b.controlli });
+    salvati.length = 0;   // registrato: da qui in poi i file sono la prova, un errore dopo non li toglie
     return c.json({ id, prove: await leggiProve(c.env.DB, acc.personaId) }, 201);
   } catch (e) {
     for (const s of salvati) await c.env.FILES.delete(s.chiave);

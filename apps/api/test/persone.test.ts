@@ -104,7 +104,8 @@ describe('persone seguite', () => {
     expect(Object.keys(giulioAnna).sort()).toEqual(['base_giuridica', 'cognome', 'consenso_da_completare', 'id', 'nato', 'nome', 'spazio_id', 'stato']);
     const nuove = b.posta.slice(prima);
     expect(nuove.map((m) => m.a)).toEqual(['marco@esempio.it']);
-    expect(nuove[0]!.testo).toMatch(/Anna \(anna@esempio\.it\)/);
+    expect(nuove[0]!.testo).toMatch(/^Anna vorrebbe/);
+    expect(nuove[0]!.testo).not.toMatch(/anna@/);                       // l'indirizzo si vede nell'app, nella richiesta
     expect(nuove[0]!.testo).not.toMatch(/Ramipril|referto|esame/i);     // niente dati clinici
     // anna non vede il quadro di marco
     expect((await elenco(c)).map((p) => p.id)).toEqual([giulioAnna.id]);

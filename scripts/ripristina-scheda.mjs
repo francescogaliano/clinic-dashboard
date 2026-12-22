@@ -15,7 +15,6 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { gunzipSync } from 'node:zlib';
 import { decifra } from './leggi-copia.mjs';
 
 /* uguali a TABELLE_FOTO e FIGLIE_FOTO di apps/api/src/ripristini.ts (una prova controlla che coincidano) */
@@ -50,8 +49,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       copia = join(tmp, 'copia.qcb');
       execFileSync('npx', ['wrangler', 'r2', 'object', 'get', `${arg('--bucket') ?? 'quadro-backup-prod'}/db/${giorno}.qcb`, '--jurisdiction', 'eu', '--remote', '--file', copia], { stdio: ['ignore', 'ignore', 'inherit'] });
     }
-    let chiaro = await decifra(readFileSync(chiave, 'utf8'), new Uint8Array(readFileSync(copia)));
-    if (chiaro[0] === 0x1f && chiaro[1] === 0x8b) chiaro = gunzipSync(chiaro);
+    const chiaro = await decifra(readFileSync(chiave, 'utf8'), new Uint8Array(readFileSync(copia)));
     const foto = fotoDaCopia(JSON.parse(new TextDecoder().decode(chiaro)), { richiesta, persona, giorno });
     const out = `ripristino-${richiesta}.json`;
     writeFileSync(out, JSON.stringify(foto));

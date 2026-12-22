@@ -3,7 +3,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Spazio } from '@quadro/shared';
-import { client, entraConConsensi, nuovoBanco, type Banco } from './aiuti';
+import { apriPannello, client, entraConConsensi, nuovoBanco, type Banco } from './aiuti';
 
 let b: Banco;
 beforeEach(() => { b = nuovoBanco(); b.env.REGISTRAZIONE = 'invito'; });
@@ -45,6 +45,8 @@ describe('solo su invito', () => {
     /* chi non amministra non vede nemmeno che la lista esiste */
     expect((await client(b, anna.cookie).get('/api/ammessi')).status).toBe(404);
     expect((await client(b, anna.cookie).post('/api/ammessi', { email: 'x@esempio.it' })).status).toBe(404);
+    expect((await ca.get('/api/ammessi')).status).toBe(401);   // amministra, ma il pannello è chiuso
+    await apriPannello(b, ca);
     b.env.REGISTRAZIONE = 'libera';
     expect((await ca.get('/api/ammessi')).status).toBe(404);   // registrazione aperta: la lista non si mostra
     b.env.REGISTRAZIONE = 'invito';

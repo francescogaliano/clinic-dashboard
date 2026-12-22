@@ -21,20 +21,17 @@ export type DocumentoLetto = { fonte: Fonte; pagine: number; righe: Riga[]; avvi
 export function costruisciRighe(parole: Parola[], fonte: Fonte, pagine: number, avvisi: string[] = []): DocumentoLetto {
   const righe: Riga[] = [];
   const perPagina = new Map<number, Parola[]>();
-  for (const p of parole) if (p.t.trim()) perPagina.set(p.pagina, [...(perPagina.get(p.pagina) ?? []), p]);
+  for (const p of parole) if (p.t.trim()) { const l = perPagina.get(p.pagina); if (l) l.push(p); else perPagina.set(p.pagina, [p]); }
   for (const [pagina, ps] of [...perPagina].sort((a, b) => a[0] - b[0])) {
     const ordinate = [...ps].sort((a, b) => a.y + a.h / 2 - (b.y + b.h / 2));
-    const gruppi: Parola[][] = [];
+    /* somme tenute da parte: le medie non si rifanno da capo per ogni parola */
+    const gruppi: { l: Parola[]; c: number; h: number }[] = [];
     for (const p of ordinate) {
       const centro = p.y + p.h / 2;
-      const g = gruppi.find((g) => {
-        const c = g.reduce((s, q) => s + q.y + q.h / 2, 0) / g.length;
-        const h = g.reduce((s, q) => s + q.h, 0) / g.length;
-        return Math.abs(c - centro) < Math.max(h, p.h) * 0.55;
-      });
-      if (g) g.push(p); else gruppi.push([p]);
+      const g = gruppi.find((g) => Math.abs(g.c / g.l.length - centro) < Math.max(g.h / g.l.length, p.h) * 0.55);
+      if (g) { g.l.push(p); g.c += centro; g.h += p.h; } else gruppi.push({ l: [p], c: centro, h: p.h });
     }
-    for (const g of gruppi) {
+    for (const { l: g } of gruppi) {
       g.sort((a, b) => a.x - b.x);
       const h = g.reduce((s, q) => s + q.h, 0) / g.length;
       const celle: Cella[] = [];

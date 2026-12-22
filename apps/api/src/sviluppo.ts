@@ -42,9 +42,9 @@ const fuori = (r: Riga) => ({ ...r, contesto: JSON.parse(r.contesto) as Record<s
 
 sviluppo.get('/sviluppo/note', async (c) => {
   const dove = c.req.query('dove');
-  const q = dove
-    ? c.env.DB.prepare("SELECT * FROM note_sviluppo WHERE dove = ? ORDER BY CASE stato WHEN 'fatta' THEN 1 ELSE 0 END, creata DESC LIMIT 200").bind(dove)
-    : c.env.DB.prepare("SELECT * FROM note_sviluppo ORDER BY CASE stato WHEN 'fatta' THEN 1 ELSE 0 END, creata DESC LIMIT 200");
+  /* chi amministra le vede tutte; gli altri che provano, solo le loro */
+  const q = c.env.DB.prepare("SELECT * FROM note_sviluppo WHERE (?1 IS NULL OR dove = ?1) AND (?2 = 1 OR utente_id = ?3) ORDER BY CASE stato WHEN 'fatta' THEN 1 ELSE 0 END, creata DESC LIMIT 200")
+    .bind(dove ?? null, amministra(c) ? 1 : 0, c.get('utente').id);
   const { results } = await q.all<Riga>();
   return c.json(results.map(fuori));
 });
@@ -52,6 +52,8 @@ sviluppo.get('/sviluppo/note', async (c) => {
 sviluppo.post('/sviluppo/note', bodyLimit({ maxSize: 2_200_000, onError: (c) => c.json({ errore: 'Immagine troppo grande' }, 413) }), async (c) => {
   const d = NuovaNota.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  const oggi = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM note_sviluppo WHERE utente_id = ? AND creata > ?').bind(c.get('utente').id, new Date(Date.now() - 86_400_000).toISOString()).first<{ n: number }>();
+  if ((oggi?.n ?? 0) >= 100) return c.json({ errore: 'Troppe note oggi' }, 429);
   const id = nuovoId('ns');
   let chiave = '';
   if (d.data.immagine) {
@@ -68,7 +70,7 @@ sviluppo.post('/sviluppo/note', bodyLimit({ maxSize: 2_200_000, onError: (c) => 
 });
 
 sviluppo.get('/sviluppo/note/:id/immagine', async (c) => {
-  const r = await c.env.DB.prepare('SELECT immagine FROM note_sviluppo WHERE id = ?').bind(c.req.param('id')).first<{ immagine: string }>();
+  const r = await c.env.DB.prepare('SELECT immagine FROM note_sviluppo WHERE id = ? AND (? = 1 OR utente_id = ?)').bind(c.req.param('id'), amministra(c) ? 1 : 0, c.get('utente').id).first<{ immagine: string }>();
   if (!r?.immagine) return c.json({ errore: 'Nessuna immagine' }, 404);
   const o = await c.env.FILES.get(r.immagine);
   if (!o) return c.json({ errore: 'Nessuna immagine' }, 404);

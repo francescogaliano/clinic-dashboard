@@ -383,7 +383,7 @@ const CampiEvento = z.object({
   /* 0056: il sintomo come dati (prima stavano nel testo) e il link alle immagini */
   durata: z.enum(DURATE_SINTOMO),
   rimedio: Testo(300),
-  link_immagini: Testo(500),
+  link_immagini: Testo(500).refine((x) => !x || /^https?:\/\/\S+$/i.test(x), 'Il link alle immagini comincia con https://'),
 });
 
 export const NuovoEvento = CampiEvento.extend({
@@ -1518,6 +1518,8 @@ export const PasskeyMia = z.object({
   ultimo_uso: z.string().nullable(),
   /** sincronizzata fra i dispositivi dell'utente (Portachiavi iCloud, gestore password di Google) */
   sincronizzata: z.boolean(),
+  /** da quando vale per confermare le azioni importanti (entrare si può da subito); null = mai, finché non è approvata */
+  conferma_dal: z.string().nullable(),
 });
 export type PasskeyMia = z.infer<typeof PasskeyMia>;
 export const RinominaPasskey = z.object({ nome: z.string().trim().min(1, 'Scrivi un nome').max(60) });
@@ -1609,7 +1611,9 @@ export const RispostaProposta = z.object({ fenotipo: z.enum(FENOTIPI), risposta:
 /** Toglie da un messaggio d'errore tutto ciò che potrebbe essere un dato: testo fra virgolette, email, numeri, codici. */
 export function ripulisciErrore(s: string, max = 200): string {
   return s
-    .replace(/[«"“'‘][^»"”'’]*[»"”'’]/g, '«…»')
+    /* ogni virgoletta si chiude con la sua: «dell'anziano» dentro le virgolette non deve lasciare fuori il resto */
+    .replace(/«[^»]*(»|$)|"[^"]*("|$)|“[^”]*(”|$)|`[^`]*(`|$)/g, '«…»')
+    .replace(/(^|[\s(:=,])['‘].*?['’](?![\p{L}])/gu, '$1«…»')
     .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[email]')
     .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, '[id]')
     .replace(/\b[A-Z]{6}\d{2}[A-Z]\d{2}[A-Z]\d{3}[A-Z]\b/gi, '[cf]')

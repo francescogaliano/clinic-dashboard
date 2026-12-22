@@ -164,6 +164,16 @@ con «(sostituisce …)».
 | 14/12/2026 | Procedura scritta per le violazioni entro 72 ore; DPIA semplice; RPO e RTO dichiarati | GDPR artt. 33-35 | — | `DPIA.md`, `RIPRISTINO.md` |
 | 14/12/2026 | **Schede sospese**: l'amministratore le cerca dal codice fiscale senza vederne i dati; la famiglia non apre, non scrive, non scarica; nulla si cancella; si chiude riattivando o cancellando con il riferimento di una richiesta | promesso nei termini; serve nei conflitti | sospendere cancellando, o senza scadenza visibile | `sospensioni.ts` |
 | 14/12/2026 | Nessuna scadenza automatica per una sospensione, ma un elenco con da quanti giorni | una decisione così la prende una persona | scadenza automatica | `sospensioni.ts` |
+| 22/12/2026 | **Una porta sola per chi amministra** (`porta.ts`): schede sospese, invitati alla prova e rappresentanti stanno nel pannello e chiedono il pannello aperto | la sola sessione non basta per azioni sulle schede degli altri | una porta per ogni rotta | `porta.ts`, `Pannello.tsx` |
+| 22/12/2026 | **Passkey aggiunte dopo**: per confermare aspettano 7 giorni; per il pannello valgono solo se aggiunte a pannello aperto; una vecchia si toglie con una passkey (0061) | gli stessi 7 giorni delle decisioni condivise: chi ha un altro dispositivo fa in tempo ad accorgersene | conferma con il codice via email | `passkey.ts` |
+| 22/12/2026 | **Identità della persona = la prima email verificata** (`consensi.identita`, 0061) | chi raccoglie un consenso non decide chi è la persona | qualunque email di un consenso | `consenso.ts` |
+| 22/12/2026 | Data di nascita e codice fiscale: scritti una volta li corregge un delegato (se rappresentata, solo il rappresentante, mai in avanti); gli altri delegati lo sanno; l'import non li cambia | decidono i 18 anni e chi trova la scheda | campo libero | `profilo.ts`, `importa.ts` |
+| 22/12/2026 | Con una scheda **sospesa** aspettano anche la cancellazione dell'account dell'unico delegato e le richieste sui ruoli | sospesa vuol dire che niente si cancella | — | `cancellazioni.ts`, `decisioni.ts` |
+| 22/12/2026 | Il ripristino di una scheda si conferma sul file che si è visto (impronta), non tocca le prove dei consensi e avvisa gli altri delegati | si decide su ciò che si vede | — | `ripristini.ts` |
+| 22/12/2026 | Unire due passi e togliere una fase passano dal **cestino**; il «da fare» si rifiuta se il passo ha medicine o decorso | ogni cosa tolta si riprende | cancellazione diretta | `eventi.ts`, `farmaci.ts`, `agenda.ts` |
+| 22/12/2026 | Copia del database compressa, a pezzi e per ultima; due giorni senza copia = email agli amministratori | regge quando i dati crescono | tutto in memoria in un colpo | `copie.ts` |
+| 22/12/2026 | Tetti larghi su inviti, richieste, email, documenti (5 GB e 5000 file a scheda), sedute di una terapia (150), righe di un import (20 000) | una famiglia vera non li incontra | nessun tetto | nei file delle rotte |
+| 22/12/2026 | Pipeline: le credenziali di Cloudflare solo nei passi che le usano; nella Release della documentazione scrive solo un lavoro senza strumenti di altri | meno programmi vedono le chiavi | — | `.github/workflows/` |
 
 ## Testi legali
 

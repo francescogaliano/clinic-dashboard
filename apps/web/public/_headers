@@ -1,0 +1,10 @@
+# Le stesse intestazioni di apps/api/src/intestazioni.ts, per i file che Cloudflare serve senza passare dal Worker
+# (ogni indirizzo dell'app che non è «/»). test/intestazioni.test.ts controlla che siano uguali.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co; worker-src 'self' blob:; media-src 'self' blob:; object-src 'none'; frame-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Permissions-Policy: geolocation=(), microphone=(), payment=(), usb=(), camera=(self)
+  Cross-Origin-Opener-Policy: same-origin

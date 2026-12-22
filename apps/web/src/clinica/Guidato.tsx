@@ -17,7 +17,7 @@ import { NOMI_DURATA } from '@quadro/shared';
 const DURATA_DA_NOME: Record<string, string> = Object.fromEntries(Object.entries(NOMI_DURATA).filter(([k]) => k).map(([k, v]) => [v, k]));
 import { NOMI_MODALITA, giorniPriorita, type Priorita, type VoceCartellina } from '@quadro/shared';
 import { chiama, messaggio, post } from '../api';
-import { mese, TIPI_EVENTO, corto, oggiIso, cortoEv, delEv, ilEv, daFissare } from './comuni';
+import { conHttps, mese, TIPI_EVENTO, corto, oggiIso, cortoEv, delEv, ilEv, daFissare } from './comuni';
 import { azioni } from './dati';
 import { inBreve, scriviOggetti } from './cartellina';
 import { SceltaCartellina } from './Prepararsi';
@@ -585,7 +585,7 @@ export function Guidato({ richiesta, d, aree: mAree, personaId, chiudi, salvato,
           accompagna: s.accompagna.trim(), canale: s.canale, indirizzo: s.indirizzo.trim(), telefono: s.telefono.trim(), codice: s.codice.trim(),
           testo: s.testo.trim(),
           /* 0056: campi veri, non righe nel testo */
-          durata: genere === 'nota' ? DURATA_DA_NOME[s.durata] ?? '' : '', rimedio: genere === 'nota' && s.fatto.includes('rimedio') ? s.rimedio.trim().replace(/\.$/, '') : '', link_immagini: genere === 'imaging' ? s.link.trim() : '',
+          durata: genere === 'nota' ? DURATA_DA_NOME[s.durata] ?? '' : '', rimedio: genere === 'nota' && s.fatto.includes('rimedio') ? s.rimedio.trim().replace(/\.$/, '') : '', link_immagini: genere === 'imaging' ? conHttps(s.link) : '',
           modalita: genere === 'visita' ? 'presenza' : genere === 'sentito' ? s.modalita || modoDalTitolo(s.tit) : '', aree: aree.length ? aree : passoDopo?.aree.length ? passoDopo.aree : s.diagnosi[0] && genere === 'nota' ? [attive.find((p) => p.id === s.diagnosi[0])?.area ?? ''].filter(Boolean) : [],
           origine_id: prog[0]?.origine_id ?? (s.origine || null), ...(!prog[0]?.origine_id && !s.origine && dopoPasso ? postoIn(d, dopoPasso, dataFatto) : {}), ...(s.origine && s.anche.length ? { anche_da: s.anche } : {}),
           ...(ordine.includes('scopo') ? campiScopo(s.sc) : {}),

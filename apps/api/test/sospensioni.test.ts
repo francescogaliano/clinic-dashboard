@@ -5,7 +5,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Persona, Spazio, VERSIONI_DOCUMENTI } from '@quadro/shared';
-import { client, dopoGiorni, entraConConsensi, nuovoBanco, type Banco } from './aiuti';
+import { apriPannello, client, dopoGiorni, entraConConsensi, nuovoBanco, type Banco } from './aiuti';
 
 let b: Banco;
 beforeEach(() => { b = nuovoBanco(); });
@@ -22,6 +22,7 @@ async function prepara() {
   b.sqlite.prepare('UPDATE persone SET codice_fiscale = ? WHERE id = ?').run(CF, p.id);
   const ev = (await (await c.post(`/api/persone/${p.id}/eventi`, { tipo: 'visita', data: '2026-11-01', tit: 'Visita' })).json()) as { id: string };
   const adm = client(b, (await entraConConsensi(b, 'admin@esempio.it')).cookie);
+  await apriPannello(b, adm);
   return { c, p, ev, adm, spazio };
 }
 
@@ -92,6 +93,7 @@ describe('controllo di Bedrock (doc 26)', () => {
     const altri = await entraConConsensi(b, 'anna@esempio.it');
     b.env.AMMINISTRATORI = 'francesco@esempio.it';
     expect((await client(b, altri.cookie).get('/api/amministrazione/bedrock/controllo')).status).toBe(404);
+    await apriPannello(b, client(b, fr.cookie));
     expect((await client(b, fr.cookie).get('/api/amministrazione/bedrock/controllo')).status).toBe(409);
     expect((await client(b, altri.cookie).post('/api/amministrazione/bedrock/conservazione-zero', {})).status).toBe(404);
     expect((await client(b, fr.cookie).post('/api/amministrazione/bedrock/conservazione-zero', {})).status).toBe(409);

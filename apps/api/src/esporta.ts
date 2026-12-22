@@ -20,7 +20,7 @@ import { avvisa } from './decisioni';
 
 /** Escluse di proposito: codici del consenso in corso, richieste d'aiuto di altre persone, contatori interni. */
 /* sospensioni: atto dell'amministratore, e una scheda sospesa non si scarica comunque */
-export const ESCLUSE = ['consenso_codici', 'richieste_accesso', 'avvisi_cestino', 'sospensioni'];
+export const ESCLUSE = ['consenso_codici', 'richieste_accesso', 'avvisi_cestino', 'sospensioni', 'file_da_togliere'];
 /**
  * Tabelle della persona, lette per `persona_id`. Tutte quelle con la colonna, salvo le ESCLUSE: test/esporta.test.ts
  * controlla contro lo schema che non ne manchi nessuna (una migrazione nuova con persona_id va aggiunta qui).
@@ -51,6 +51,9 @@ esporta.get('/persone/:id/esporta', async (c) => {
   if (!acc || !puo(acc.ruolo, 'leggere')) return c.json(NON_TROVATO, 404);
   { const s = await sospesa(c.env.DB, id); if (s) return rispostaSospesa(c, s); }
   if (!puo(acc.ruolo, 'gestire')) return c.json({ errore: 'Scarica i dati solo il responsabile della scheda' }, 403);
+  const ieri = new Date(Date.now() - 86_400_000).toISOString();
+  const gia = (await db.prepare("SELECT COUNT(*) AS n FROM registro_accessi WHERE utente_id = ? AND persona_id = ? AND azione = 'esportazione' AND quando > ?").bind(io.id, id, ieri).first<{ n: number }>())?.n ?? 0;
+  if (gia >= 10) return c.json({ errore: 'Hai già scaricato questa scheda molte volte oggi: riprova domani' }, 429);
   const conPersona = TABELLE_PERSONA;
   const ist = [
     db.prepare('SELECT * FROM persone WHERE id = ?').bind(id),
@@ -64,7 +67,8 @@ esporta.get('/persone/:id/esporta', async (c) => {
     id: a.id, nome_file: a.nome_file, etichetta: a.etichetta, mime: a.mime, byte: a.byte, sha256: a.sha256, scarica: `/api/allegati/${String(a.id)}`,
   }));
   await registra(db, { utenteId: io.id, spazioId: acc.spazioId, personaId: id, azione: 'esportazione', risorsa: `persone/${id}`, dettaglio: { tabelle: Object.keys(dati).length, file: file.length } });
-  await avvisa(c.env, acc.spazioId, io.id, true, 'Sono stati scaricati i dati di una scheda che segui',
+  /* un avviso al giorno basta: ogni scaricamento resta comunque in «Chi ha visto cosa» */
+  if (!gia) await avvisa(c.env, acc.spazioId, io.id, true, 'Sono stati scaricati i dati di una scheda che segui',
     'Un responsabile ha scaricato tutti i dati di una scheda che segui su Quadro Clinico. Resta scritto in «Chi ha visto cosa».\n');
   return c.json({ formato: FORMATO, creato: new Date().toISOString(), persona_id: id, tabelle: dati, file });
 });

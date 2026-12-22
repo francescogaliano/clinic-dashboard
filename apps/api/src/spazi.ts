@@ -9,17 +9,19 @@ import { sospesa, rispostaSospesa, type Sospesa } from './sospensioni';
 import { z } from 'zod';
 import { bodyLimit } from 'hono/body-limit';
 import {
-  AREE_BASE, CONSENSI_ACCOUNT, NuovaParentela, NuovaPersona, NuovoConsensoAccount, VERSIONI_DOCUMENTI, PROSSIME_VERSIONI, versioneInVigore, oggiRoma, inversa, maggiorenneDal, leggiCodiceFiscale,
+  AREE_BASE, CONSENSI_ACCOUNT, NuovaParentela, NuovaPersona, NuovoConsensoAccount, VERSIONI_DOCUMENTI, PROSSIME_VERSIONI, versioneInVigore, oggiRoma, inversa, diciottoAnni, maggiorenneDal, leggiCodiceFiscale,
   sessoDaRelazione, type Consenso, type Persona, type PersonaSeguita, type Ruolo, type Sesso,
 } from '@quadro/shared';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { nuovoId } from './cripto';
 import { inviaEmail } from './email';
-import { conEmail, emailNote, puo, ruoloSullaPersona } from './permessi';
+import { conEmail, emailNote, nomePulito, puo, ruoloSullaPersona } from './permessi';
+import { dopo } from './dopo';
 import { E_DI_PROVA, famigliaInProva, inProva } from './prova';
 import { registra, voceRegistro } from './registro';
 import { eliminaPersona } from './cancellazioni';
+import { CON_PERMESSO } from './accessi';
 import { chiSei, nuovaRichiesta, Prova } from './decisioni';
 
 const NON_TROVATO = { errore: 'Non trovato' } as const;
@@ -45,12 +47,12 @@ for (const percorso of ['/consensi', '/consensi/*', '/persone', '/persone/:id', 
 
 /* ================================================================ consensi */
 
-/** I consensi validi (non revocati) dell'utente. */
+/** I consensi validi (non revocati) dell'account. Quelli delle persone stanno nella loro scheda: chi li ha raccolti non li possiede. */
 spazi.get('/consensi', async (c) => {
   const io = c.get('utente');
   const r = await c.env.DB.prepare(
     `SELECT id, tipo, versione_documento, spazio_id, persona_id, dato, revocato
-     FROM consensi WHERE utente_id = ? AND revocato IS NULL ORDER BY dato`,
+     FROM consensi WHERE utente_id = ? AND persona_id IS NULL AND spazio_id IS NULL AND revocato IS NULL ORDER BY dato`,
   ).bind(io.id).all<Consenso>();
   return c.json(r.results);
 });
@@ -74,11 +76,11 @@ spazi.post('/consensi', async (c) => {
   return c.json({ id }, 201);
 });
 
-/** Revoca: la riga resta, con la data di revoca. È la prova di cosa valeva e quando. */
+/** Revoca di un consenso del proprio account: la riga resta, con la data di revoca. È la prova di cosa valeva e quando. */
 spazi.post('/consensi/:id/revoca', async (c) => {
   const io = c.get('utente');
   const id = c.req.param('id');
-  const r = await c.env.DB.prepare('UPDATE consensi SET revocato = ? WHERE id = ? AND utente_id = ? AND revocato IS NULL')
+  const r = await c.env.DB.prepare('UPDATE consensi SET revocato = ? WHERE id = ? AND utente_id = ? AND persona_id IS NULL AND spazio_id IS NULL AND revocato IS NULL')
     .bind(new Date().toISOString(), id, io.id).run();
   if (r.meta.changes !== 1) return c.json(NON_TROVATO, 404);
   await registra(c.env.DB, { utenteId: io.id, azione: 'consenso', risorsa: 'consensi/' + id, dettaglio: { revoca: true } });
@@ -127,7 +129,7 @@ function istruzioniPersona(db: D1Database, utenteId: string, spazioId: string, p
     /* 0058: chi la crea dichiarandosi rappresentante legale è il primo dei suoi rappresentanti */
     ...(p.base_giuridica === 'rappresentante_legale' ? [db.prepare(`INSERT INTO rappresentanti (id, persona_id, utente_id, nome, email, tipo, estremi, dal, aggiunto_da)
       SELECT ?, ?, id, CASE WHEN trim(nome) <> '' THEN nome ELSE email END, '', ?, ?, ?, id FROM utenti WHERE id = ?`)
-      .bind(nuovoId('rap'), personaId, p.rappresentante ?? (p.estremi.startsWith('Genitore di un minore') ? 'genitore' : ''), p.estremi, ora, utenteId)] : []),
+      .bind(nuovoId('rap'), personaId, p.rappresentante ?? (p.estremi.startsWith('Genitore di un minore') || (p.nato && diciottoAnni(p.nato) > oggiRoma()) ? 'genitore' : ''), p.estremi, ora, utenteId)] : []),
     ...(p.relazione ? [db.prepare('INSERT INTO parentele (persona_id, utente_id, relazione, inversa) VALUES (?, ?, ?, ?)')
       .bind(personaId, utenteId, p.relazione, p.relazione === 'io' ? 'io' : '')] : []),
     ...AREE_BASE.map((a, i) =>
@@ -198,6 +200,9 @@ async function creaPersona(c: Context<Contesto>, corpo: unknown) {
     if (!(await c.env.DB.prepare('SELECT 1 FROM famiglie_membri WHERE famiglia_id = ? AND utente_id = ?').bind(p.famiglia_id, io.id).first())) return c.json(NON_TROVATO, 404);
     if (await famigliaInProva(c.env.DB, p.famiglia_id)) return c.json(E_DI_PROVA, 409);
   }
+  const oggi = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM registro_accessi WHERE utente_id = ? AND azione = 'creazione' AND risorsa LIKE 'persone/%' AND risorsa NOT LIKE 'persone/%/%' AND quando > ?")
+    .bind(io.id, new Date(Date.now() - 86_400_000).toISOString()).first<{ n: number }>();
+  if ((oggi?.n ?? 0) >= MAX_PERSONE_GIORNO) return c.json({ errore: 'Hai aggiunto molte persone oggi: riprova domani' }, 429);
   const tipo = p.base_giuridica === 'rappresentante_legale' ? 'rappresentanza' : 'dati_salute';
   if (p.versione_documento !== VERSIONI_DOCUMENTI[tipo]) {
     return c.json({ errore: 'Versione del documento non aggiornata: ricarica la pagina' }, 409);
@@ -249,36 +254,44 @@ async function creaPersona(c: Context<Contesto>, corpo: unknown) {
   ]);
   const persona = await c.env.DB.prepare('SELECT id, spazio_id, nome, cognome, nato, base_giuridica, stato FROM persone WHERE id = ?')
     .bind(personaId).first<Persona>();
-  if (cf) await chiediAiResponsabili(c.env, io, cf, personaId);
+  // dopo la risposta: né il testo né il tempo dicono se la persona è già seguita da altri
+  if (cf) await dopo(c, () => chiediAiResponsabili(c.env, io, cf, personaId));
   // risposta identica sia che la persona fosse già seguita da altri sia che no: nessun dato rivelato
   return c.json(persona, 201);
 }
 
 const RICHIESTA_GIORNI = 30;
+export const MAX_PERSONE_GIORNO = 20;
+/** richieste ad altre famiglie: al giorno, da uno stesso utente e verso una stessa scheda */
+const MAX_RICHIESTE_UTENTE = 5, MAX_RICHIESTE_SCHEDA = 5;
 /**
  * La stessa persona (stesso codice fiscale) è seguita in altri quadri: chi la
  * aggiunge non lo sa; i responsabili di quei quadri ricevono una richiesta e
  * decidono se invitarlo. Al massimo una email per persona e richiedente ogni
- * RICHIESTA_GIORNI giorni. Un errore d'invio non cambia la risposta.
+ * RICHIESTA_GIORNI giorni. Un errore d'invio non cambia la risposta. Solo schede vere, con il permesso della persona:
+ * una bozza la può creare chiunque con il codice fiscale di un altro, e saprebbe così chi lo segue.
  */
 async function chiediAiResponsabili(env: Contesto['Bindings'], io: { id: string; email: string; nome: string }, cf: string, nuovaId: string) {
   const db = env.DB;
   const altre = (await db.prepare(
     `SELECT p.id, p.nome, p.spazio_id FROM persone p
-     WHERE p.codice_fiscale = ? AND p.id <> ? AND NOT EXISTS (SELECT 1 FROM membri m WHERE m.spazio_id = p.spazio_id AND m.utente_id = ?)`,
+     WHERE p.codice_fiscale = ? AND p.id <> ? AND ${CON_PERMESSO} AND NOT EXISTS (SELECT 1 FROM membri m WHERE m.spazio_id = p.spazio_id AND m.utente_id = ?)`,
   ).bind(cf, nuovaId, io.id).all<{ id: string; nome: string; spazio_id: string }>()).results;
   const da = new Date(Date.now() - RICHIESTA_GIORNI * 86400000).toISOString();
   for (const a of altre) {
-    if (await db.prepare('SELECT 1 FROM richieste_accesso WHERE persona_id = ? AND utente_id = ? AND creato >= ?').bind(a.id, io.id, da).first()) continue;
-    await db.batch([
-      db.prepare('INSERT INTO richieste_accesso (id, persona_id, utente_id, creato) VALUES (?, ?, ?, ?)').bind(nuovoId('ri'), a.id, io.id, new Date().toISOString()),
-      voceRegistro(db, { utenteId: io.id, spazioId: a.spazio_id, personaId: a.id, azione: 'invito', risorsa: 'persone/' + a.id, dettaglio: { fase: 'richiesta' } }),
-    ]);
+    /* contare e inserire sono una sola istruzione: due richieste insieme non passano tutte e due */
+    const nuova = await db.prepare(`INSERT INTO richieste_accesso (id, persona_id, utente_id, creato) SELECT ?1, ?2, ?3, ?4
+      WHERE NOT EXISTS (SELECT 1 FROM richieste_accesso WHERE persona_id = ?2 AND utente_id = ?3 AND (creato >= ?5 OR ignorata IS NULL))
+        AND (SELECT COUNT(*) FROM richieste_accesso WHERE utente_id = ?3 AND creato >= ?6) < ${MAX_RICHIESTE_UTENTE}
+        AND (SELECT COUNT(*) FROM richieste_accesso WHERE persona_id = ?2 AND creato >= ?6) < ${MAX_RICHIESTE_SCHEDA}`)
+      .bind(nuovoId('ri'), a.id, io.id, new Date().toISOString(), da, new Date(Date.now() - 86_400_000).toISOString()).run();
+    if (!nuova.meta.changes) continue;
+    await registra(db, { utenteId: io.id, spazioId: a.spazio_id, personaId: a.id, azione: 'invito', risorsa: 'persone/' + a.id, dettaglio: { fase: 'richiesta' } });
     if (!env.RESEND_API_KEY) continue;
     const titolari = (await db.prepare(`SELECT u.email FROM membri m JOIN utenti u ON u.id = m.utente_id WHERE m.spazio_id = ? AND m.ruolo = 'titolare' AND u.stato = 'attivo'
       AND NOT EXISTS (SELECT 1 FROM persone p WHERE p.spazio_id = m.spazio_id AND p.delega_libera = 0 AND p.di_utente <> m.utente_id)`)
       .bind(a.spazio_id).all<{ email: string }>()).results;
-    const chi = io.nome ? `${io.nome} (${io.email})` : io.email;
+    const chi = nomePulito(io.nome) || 'Una persona';   // l'indirizzo si vede nell'app, nella richiesta
     for (const t of titolari) {
       try {
         await inviaEmail(env.RESEND_API_KEY, env.MITTENTE_EMAIL ?? 'Quadro <onboarding@resend.dev>', {

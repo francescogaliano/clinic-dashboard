@@ -125,3 +125,6 @@ export function quantoFa(iso: string, oggi = oggiIso()): string {
   if (mesi < 24) return mesi === 1 ? 'un mese fa' : mesi === 12 ? 'un anno fa' : `${mesi} mesi fa`;
   return `${Math.floor(mesi / 12)} anni fa`;
 }
+
+/** Un link incollato senza «https://» davanti (www.ospedale.it/…) lo si completa. */
+export const conHttps = (x: string) => { const t = x.trim(); return !t || /^https?:\/\//i.test(t) ? t : `https://${t}`; };

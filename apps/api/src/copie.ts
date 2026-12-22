@@ -2,7 +2,7 @@
  * Copie di sicurezza (doc 19, blocco 6; scelta di Francesco 14/12: tutto su Cloudflare UE, piano Workers Paid).
  *
  *  - Ogni file caricato ha una copia cifrata nel bucket COPIE, sotto `file/<chiave originale>.qcb`.
- *  - Ogni giorno il lavoro programmato salva una copia cifrata di tutto il database: `db/<giorno>.qcb` (JSON per tabella).
+ *  - Ogni giorno il lavoro programmato salva una copia cifrata di tutto il database: `db/<giorno>.qcb` (JSON per tabella, compresso gzip dal 22/12/2026).
  *  - Il bucket cancella da sé ogni oggetto dopo 30 giorni (regola di ciclo di vita, vedi infra/README.md).
  *  - Eliminando una persona, le copie dei suoi file si tolgono subito; nelle copie del database resta al più 30 giorni.
  *
@@ -58,17 +58,53 @@ export async function togliCopieFile(env: Env, chiavi: string[]) {
 /** Tabelle da non copiare: quelle interne di D1/Cloudflare. */
 const INTERNE = /^(sqlite_|_cf_|d1_)/;
 
+/** Righe lette per volta: un referto può avere un testo lungo, quindi poche. */
+const PAGINA = 500;
+const MAX_INSIEME = 25 * 1024 * 1024;
+
+/** Da due giorni non c'è una copia nuova (e prima c'erano)? Il lavoro può interrompersi senza un errore da leggere: si guarda il risultato. */
+export async function copieFerme(env: Env, ora = Date.now()): Promise<string | null> {
+  if (!attive(env)) return null;
+  const nomi = (await env.COPIE!.list({ prefix: 'db/', limit: 1000 })).objects.map((o) => o.key.slice(3, 13)).sort();
+  const ultima = nomi.at(-1);
+  return ultima && ultima < oggiRoma(new Date(ora - 86_400_000)) ? ultima : null;
+}
+
 /** Una volta al giorno (fuso di Roma): tutto il database, cifrato. Ritorna la chiave scritta, o null se c'era già. */
 export async function copiaDatabase(env: Env, ora = Date.now()): Promise<string | null> {
   if (!attive(env)) return null;
   const chiave = `db/${oggiRoma(new Date(ora))}.qcb`;
   if (await env.COPIE!.head(chiave)) return null;
-  const tabelle = (await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all<{ name: string }>()).results
-    .map((t) => t.name).filter((t) => !INTERNE.test(t));
-  const ris = await env.DB.batch(tabelle.map((t) => env.DB.prepare(`SELECT * FROM "${t}"`)));
-  const dump = { formato: 'quadro-db-1', creato: new Date(ora).toISOString(), ambiente: env.AMBIENTE, versione: env.VERSIONE ?? '',
-    tabelle: Object.fromEntries(tabelle.map((t, i) => [t, ris[i]!.results])) };
-  await env.COPIE!.put(chiave, await cifra(env.BACKUP_CHIAVE_PUBBLICA!, new TextEncoder().encode(JSON.stringify(dump))));
+  const elenco = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all<{ name: string }>();
+  const tabelle = elenco.results.map((t) => t.name).filter((t) => !INTERNE.test(t));
+  /* finché il database è piccolo si legge tutto in una transazione sola, così le tabelle tornano fra loro anche se intanto qualcuno
+     scrive; oltre la soglia non starebbe in memoria e si legge a pagine */
+  const insieme = (((elenco.meta as { size_after?: number } | undefined)?.size_after) ?? 0) <= MAX_INSIEME ? await env.DB.batch<Record<string, unknown>>(tabelle.map((t) => env.DB.prepare(`SELECT * FROM "${t}"`))) : null;
+  /* a pezzi: si legge una pagina di righe per volta, si scrive il JSON e si comprime subito. In memoria restano solo i byte compressi */
+  const { readable, writable } = new CompressionStream('gzip');
+  const scrivi = writable.getWriter(), testo = new TextEncoder();
+  const compressi = new Response(readable).arrayBuffer();
+  const metti = (x: string) => scrivi.write(testo.encode(x));
+  try {
+    await metti(`{"formato":"quadro-db-1","creato":${JSON.stringify(new Date(ora).toISOString())},"ambiente":${JSON.stringify(env.AMBIENTE)},"versione":${JSON.stringify(env.VERSIONE ?? '')},"tabelle":{`);
+    for (const [i, t] of tabelle.entries()) {
+      await metti(`${i ? ',' : ''}${JSON.stringify(t)}:[`);
+      if (insieme) {
+        const r = insieme[i]!.results;
+        for (let k = 0; k < r.length; k += PAGINA) await metti((k ? ',' : '') + r.slice(k, k + PAGINA).map((x) => JSON.stringify(x)).join(','));
+      } else for (let da = -1, prima = true; ;) {
+        const r = (await env.DB.prepare(`SELECT rowid AS _r, * FROM "${t}" WHERE rowid > ? ORDER BY rowid LIMIT ${PAGINA}`).bind(da).all<Record<string, unknown> & { _r: number }>()).results;
+        if (!r.length) break;
+        await metti(r.map(({ _r, ...x }) => `${prima && !(prima = false) ? '' : ','}${JSON.stringify(x)}`).join(''));
+        da = r.at(-1)!._r;
+        if (r.length < PAGINA) break;
+      }
+      await metti(']');
+    }
+    await metti('}}');
+    await scrivi.close();
+  } catch (e) { await scrivi.abort(e).catch(() => {}); await compressi.catch(() => {}); throw e; }
+  await env.COPIE!.put(chiave, await cifra(env.BACKUP_CHIAVE_PUBBLICA!, new Uint8Array(await compressi)));
   return chiave;
 }
 
@@ -78,18 +114,25 @@ export async function copiaDatabase(env: Env, ora = Date.now()): Promise<string 
  */
 export async function recuperaCopie(env: Env, max = 20): Promise<number> {
   if (!attive(env)) return 0;
+  /* si confrontano i due elenchi (mille nomi per volta), invece di chiedere una copia alla volta */
+  const nomi = async (b: R2Bucket, prefix: string) => {
+    const out: string[] = [];
+    let cursor: string | undefined;
+    do { const l = await b.list({ prefix, limit: 1000, ...(cursor ? { cursor } : {}) }); out.push(...l.objects.map((o) => o.key)); cursor = l.truncated ? l.cursor : undefined; } while (cursor);
+    return out;
+  };
+  const ci = new Set(await nomi(env.COPIE!, 'file/persone/'));
+  const mancano = (await nomi(env.FILES, 'persone/')).filter((k) => !ci.has(`file/${k}.qcb`));
+  const vive = new Map<string, boolean>();
   let fatti = 0;
-  let cursore: string | undefined;
-  do {
-    const l = await env.FILES.list({ prefix: 'persone/', limit: 500, ...(cursore ? { cursor: cursore } : {}) });
-    for (const o of l.objects) {
-      if (fatti >= max) return fatti;
-      if (await env.COPIE!.head(`file/${o.key}.qcb`)) continue;
-      const f = await env.FILES.get(o.key);
-      if (!f) continue;
-      if (await copiaFile(env, o.key, new Uint8Array(await f.arrayBuffer()))) fatti++;
-    }
-    cursore = l.truncated ? l.cursor : undefined;
-  } while (cursore);
+  for (const k of mancano) {
+    if (fatti >= max) break;
+    /* i file di una persona eliminata non si copiano: se ne stanno andando */
+    const p = k.split('/')[1] ?? '';
+    if (!vive.has(p)) vive.set(p, Boolean(await env.DB.prepare('SELECT 1 FROM persone WHERE id = ?').bind(p).first()));
+    if (!vive.get(p)) continue;
+    const f = await env.FILES.get(k);
+    if (f && await copiaFile(env, k, new Uint8Array(await f.arrayBuffer()))) fatti++;
+  }
   return fatti;
 }

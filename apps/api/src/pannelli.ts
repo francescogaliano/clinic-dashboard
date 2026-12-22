@@ -8,7 +8,7 @@ import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { nuovoId } from './cripto';
 import { accessoPersona, accessoRiga, leggiJson, limiteJson, primoErrore } from './comuni';
-import { voceRegistro } from './registro';
+import { registra, voceRegistro } from './registro';
 
 export const pannelli = new Hono<Contesto>();
 for (const p of ['/persone/:id/pannelli', '/pannelli/*']) pannelli.use(p, richiediUtente);
@@ -58,6 +58,7 @@ function righe(db: D1Database, pannelloId: string, r: { analita_id: string; spec
 pannelli.get('/persone/:id/pannelli', async (c) => {
   const acc = await accessoPersona(c, c.req.param('id'), 'leggere');
   if (acc instanceof Response) return acc;
+  await registra(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'lettura', risorsa: `persone/${acc.personaId}/pannelli` });
   return c.json(await caricaPannelli(c.env.DB, acc.personaId));
 });
 

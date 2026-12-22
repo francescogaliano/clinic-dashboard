@@ -16,7 +16,7 @@ import { z } from 'zod';
 import type { Contesto, Env } from './env';
 import { richiediUtente } from './accesso';
 import { leggiJson, primoErrore } from './comuni';
-import { voceRegistro } from './registro';
+import { registra, voceRegistro } from './registro';
 import { togliCopiePersona } from './copie';
 import { avvisa, chiSei, nuovaRichiesta, Prova } from './decisioni';
 
@@ -32,9 +32,19 @@ export async function eliminaPersona(env: Env, personaId: string, utenteId: stri
     db.prepare('UPDATE consensi SET revocato = ? WHERE persona_id = ? AND revocato IS NULL').bind(ora, personaId),
     /* una sospensione aperta si chiude: la scheda non c'è più (la riga resta come prova) */
     db.prepare("UPDATE sospensioni SET chiusa = ?, esito = 'cancellata', riferimento_chiusura = ? WHERE persona_id = ? AND chiusa IS NULL").bind(ora, 'cancellazione: ' + (motivo || 'richiesta'), personaId),
+    /* i file si tolgono dopo: se il magazzino non risponde, questa riga lo ricorda e il lavoro programmato riprova */
+    db.prepare('INSERT INTO file_da_togliere (persona_id, chiesto) VALUES (?, ?) ON CONFLICT DO NOTHING').bind(personaId, ora),
     db.prepare('DELETE FROM persone WHERE id = ?').bind(personaId),
     voceRegistro(db, { utenteId, spazioId, personaId, azione: 'eliminazione', risorsa: 'persone/' + personaId, ...(motivo ? { dettaglio: { motivo } } : {}) }),
   ]);
+  let file = 0;
+  try { file = await togliFile(env, personaId); }
+  catch { await registra(db, { utenteId, spazioId, personaId, azione: 'eliminazione', risorsa: 'persone/' + personaId, esito: 'errore', dettaglio: { fase: 'file_da_togliere' } }); }
+  return { file };
+}
+
+/** I file di una persona eliminata e le loro copie; tolti tutti, non c'è più niente da ricordare. */
+async function togliFile(env: Env, personaId: string): Promise<number> {
   /* tutti i file sotto la persona, anche quelli senza riga (caricamenti interrotti, prove del consenso) */
   let file = 0;
   let cursore: string | undefined;
@@ -45,8 +55,20 @@ export async function eliminaPersona(env: Env, personaId: string, utenteId: stri
     cursore = l.truncated ? l.cursor : undefined;
   } while (cursore);
   await togliCopiePersona(env, personaId);   // 19 · blocco 6: anche le copie dei suoi file, subito
-  return { file };
+  await env.DB.prepare('DELETE FROM file_da_togliere WHERE persona_id = ?').bind(personaId).run();
+  return file;
 }
+/** Il lavoro programmato: riprova con ciò che non si era riuscito a togliere. */
+export async function riprovaFile(env: Env, max = 5): Promise<number> {
+  const r = (await env.DB.prepare('SELECT persona_id FROM file_da_togliere ORDER BY chiesto LIMIT ?').bind(max).all<{ persona_id: string }>()).results;
+  let n = 0;
+  for (const x of r) { try { await togliFile(env, x.persona_id); n++; } catch { /* al giro dopo */ } }
+  return n;
+}
+
+/** È l'unico delegato di una scheda sospesa? Finché non è chiarita non si cancella niente: nemmeno passando dall'account. */
+const TIENE_UNA_SOSPESA = `SELECT m.utente_id FROM membri m JOIN persone p ON p.spazio_id = m.spazio_id JOIN sospensioni so ON so.persona_id = p.id AND so.chiusa IS NULL
+  WHERE m.ruolo = 'titolare' AND NOT EXISTS (SELECT 1 FROM membri x WHERE x.spazio_id = m.spazio_id AND x.ruolo = 'titolare' AND x.utente_id <> m.utente_id)`;
 
 export const cancellazioni = new Hono<Contesto>();
 cancellazioni.use('/auth/cancella/*', richiediUtente);
@@ -107,12 +129,16 @@ cancellazioni.post('/auth/cancella/annulla', async (c) => {
 });
 
 /** Alla fine dei 7 giorni (lavoro programmato): si cancella davvero. Il piano si ricalcola adesso. */
-export async function eseguiCancellaAccount(env: Env, utenteId: string) {
+export async function eseguiCancellaAccount(env: Env, utenteId: string): Promise<boolean> {
   const db = env.DB;
+  if (await db.prepare(`SELECT 1 FROM (${TIENE_UNA_SOSPESA}) WHERE utente_id = ?`).bind(utenteId).first()) return false;   // si riprova quando la sospensione si chiude
   const u = await db.prepare("SELECT email FROM utenti WHERE id = ? AND stato <> 'cancellato'").bind(utenteId).first<{ email: string }>();
-  if (!u) return;
+  if (!u) return true;
   const p = await piano(db, utenteId);
   let persone = 0, file = 0;
+  const rappresentate = (await db.prepare('SELECT p.spazio_id FROM rappresentanti r JOIN persone p ON p.id = r.persona_id WHERE r.utente_id = ? AND r.tolto IS NULL').bind(utenteId).all<{ spazio_id: string }>()).results;
+  for (const s of rappresentate) await avvisa(env, s.spazio_id, utenteId, true, 'Chi rappresentava una scheda che segui non c’è più',
+    'Chi rappresentava per legge una scheda che segui su Quadro Clinico ha cancellato il suo account. Se non c’è un altro rappresentante, scrivi a supporto@quadroclinico.it per indicarlo.\n');
   for (const s of [...p.elimina, ...p.vuoti.map((id) => ({ id }))]) {
     const ps = (await db.prepare('SELECT id FROM persone WHERE spazio_id = ?').bind(s.id).all<{ id: string }>()).results;
     for (const x of ps) { file += (await eliminaPersona(env, x.id, utenteId, s.id)).file; persone++; }
@@ -136,6 +162,11 @@ export async function eseguiCancellaAccount(env: Env, utenteId: string) {
     db.prepare('DELETE FROM sfide_passkey WHERE utente_id = ?').bind(utenteId),
     db.prepare('DELETE FROM richieste_accesso WHERE utente_id = ?').bind(utenteId),
     db.prepare('DELETE FROM parentele WHERE utente_id = ?').bind(utenteId),
+    /* chi rappresentava qualcuno non riceve più richieste e non resta scritto con nome ed email */
+    db.prepare("UPDATE decisioni_rappresentante SET deciso = ?2, esito = 'no' WHERE deciso IS NULL AND rappresentante_id IN (SELECT id FROM rappresentanti WHERE utente_id = ?1 OR email = ?3)").bind(utenteId, new Date().toISOString(), u.email.toLowerCase()),
+    db.prepare("UPDATE rappresentanti SET tolto = COALESCE(tolto, ?2), nome = 'account eliminato', email = '' WHERE utente_id = ?1").bind(utenteId, new Date().toISOString()),
+    db.prepare('DELETE FROM rappresentanti WHERE utente_id IS NULL AND email = ?').bind(u.email.toLowerCase()),
+    db.prepare('DELETE FROM ammessi WHERE email = ?').bind(u.email.toLowerCase()),
     db.prepare('DELETE FROM inviti WHERE creato_da = ?').bind(utenteId),
     db.prepare('DELETE FROM inviti WHERE lower(email) = ?').bind(u.email.toLowerCase()),
     db.prepare('DELETE FROM codici_accesso WHERE email = ?').bind(u.email),
@@ -143,4 +174,5 @@ export async function eseguiCancellaAccount(env: Env, utenteId: string) {
     db.prepare("UPDATE utenti SET email = ?, nome = '', stato = 'cancellato', ultimo_accesso = NULL WHERE id = ?").bind(pseudonimo, utenteId),
     voceRegistro(db, { utenteId, azione: 'eliminazione', risorsa: 'utenti/' + utenteId, dettaglio: { spazi_eliminati: p.elimina.length, spazi_lasciati: p.esci.length, persone, file } }),
   ]);
+  return true;
 }

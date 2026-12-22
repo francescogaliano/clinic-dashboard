@@ -70,3 +70,4 @@ Un controllo nuovo prende il numero successivo (S21…) e da quel momento entra 
 | Prova | Data | Ambiente e commit | Esito | Problemi aperti | Rapporto |
 |---|---|---|---|---|---|
 | PS-2026-01 | 2026-12-20 | locale + staging · `93a8406` | 20/20 superati | nessuno (1 osservazione) | QD-T07-PS-2026-01 |
+| PS-2026-02 | 2026-12-21 | analisi del codice, in locale · `b1620ba` (nessun ambiente toccato) | conclusa; correzioni nella versione del 22/12/2026 | vedi rapporto | riservato: lo tiene il titolare, fuori dal repository |

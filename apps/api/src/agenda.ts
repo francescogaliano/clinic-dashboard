@@ -521,11 +521,12 @@ agenda.post('/eventi/:id/da-fare', async (c) => {
         + (SELECT COUNT(*) FROM problemi_eventi WHERE evento_id = ?1) + (SELECT COUNT(*) FROM eventi_medici WHERE evento_id = ?1)
         + (SELECT COUNT(*) FROM domande WHERE risposta_in = ?1) + (SELECT COUNT(*) FROM eventi WHERE percorso_id = ?1) + (SELECT COUNT(*) FROM scadenze WHERE percorso_id = ?1) AS legami,
       (SELECT COUNT(*) FROM nomi_percorso WHERE radice_id = ?1 AND NOT EXISTS (SELECT 1 FROM eventi WHERE id = ?1 AND percorso_suo = 1)) + (SELECT COUNT(*) FROM percorsi_conclusi WHERE radice_id = ?1) AS percorso,
+      (SELECT COUNT(*) FROM sintomo_medicine WHERE evento_id = ?1) + (SELECT COUNT(*) FROM decorso WHERE evento_id = ?1 AND andamento <> 'inizio') AS sintomo,
       (SELECT COUNT(*) FROM richieste_valori WHERE evento_id = ?1 OR da_id = ?1) AS richieste`).bind(id)
-    .first<{ nati: number; valori: number; documenti: number; esito: number; legami: number; percorso: number; richieste: number }>();
+    .first<{ nati: number; valori: number; documenti: number; esito: number; legami: number; percorso: number; richieste: number; sintomo: number }>();
   const ha = [e.testo.trim() ? 'il testo scritto' : '', n?.valori ? `${n.valori} valori` : '', n?.documenti ? `${n.documenti} documenti` : '',
     n?.nati ? 'qualcosa che è nato da qui' : '', n?.esito ? "l'esito segnato" : '', n?.legami ? 'dei collegamenti' : '',
-    n?.percorso ? 'il nome del percorso' : '', n?.richieste ? 'cosa chiedeva il medico' : ''].filter(Boolean);
+    n?.percorso ? 'il nome del percorso' : '', n?.richieste ? 'cosa chiedeva il medico' : '', n?.sintomo ? 'le medicine prese o com’è andato' : ''].filter(Boolean);
   if (ha.length) return c.json({ errore: `Non si può rimettere da fare: c'è già ${ha.join(', ').replace(/, ([^,]*)$/, ' e $1')}. Se è stato fatto davvero, lascialo così; se è sbagliato solo il giorno, correggilo con «Giorno, posto, medico».${n?.esito ? " Se l'esito è stato segnato per sbaglio, toglilo prima: apri «Esito» e scegli «non è ancora arrivato»." : ''}` }, 409);
 
   const oggi = oggiRoma();

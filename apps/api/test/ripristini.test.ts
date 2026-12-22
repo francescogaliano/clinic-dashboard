@@ -69,6 +69,11 @@ describe('ripristino di una sola scheda', () => {
     expect((await admin.post(`/api/pannello/ripristini/${id}/foto`, sbagliata)).status).toBe(400);
     const mista = { ...foto, tabelle: { ...foto.tabelle, eventi: [...foto.tabelle.eventi, ...sbagliata.tabelle.eventi] } };
     expect((await admin.post(`/api/pannello/ripristini/${id}/foto`, mista)).status).toBe(400);
+    /* i nomi di colonna finiscono nell'SQL: solo quelli veri; e un id di un'altra scheda non passa nemmeno se dice di essere di questa */
+    const conCol = { ...foto, tabelle: { ...foto.tabelle, eventi: foto.tabelle.eventi.map((x: object) => ({ ...x, 'tit" = 1 --': 'x' })) } };
+    expect((await admin.post(`/api/pannello/ripristini/${id}/foto`, conCol)).status).toBe(400);
+    const rubata = { ...foto, tabelle: { ...foto.tabelle, eventi: [...foto.tabelle.eventi, { ...sbagliata.tabelle.eventi[0], persona_id: ada }] } };
+    expect((await admin.post(`/api/pannello/ripristini/${id}/foto`, rubata)).status).toBe(400);
     const up = await admin.post(`/api/pannello/ripristini/${id}/foto`, foto);
     expect(up.status, await up.clone().text()).toBe(200);
     const { riepilogo } = (await up.json()) as { riepilogo: { torna: Record<string, number>; sparisce: Record<string, number>; cambia: Record<string, number> } };
@@ -80,10 +85,13 @@ describe('ripristino di una sola scheda', () => {
 
     /* 3. l'utente vede i titoli e conferma */
     const vr = await anna.get(`/api/persone/${ada}/ripristino`); const vt = await vr.text(); expect(vr.status, vt).toBe(200);
-    const v = JSON.parse(vt) as { ripristino: { stato: string; sparisce: { titolo: string }[] } };
+    const v = JSON.parse(vt) as { ripristino: { stato: string; impronta: string; sparisce: { titolo: string }[] } };
     expect(v.ripristino.stato).toBe('pronto');
     expect(v.ripristino.sparisce.map((x) => x.titolo).join()).toContain('Aggiunta dopo la copia');
-    const ok = await anna.post(`/api/ripristini/${id}/conferma`, {});
+    /* si conferma ciò che si è visto */
+    expect((await anna.post(`/api/ripristini/${id}/conferma`, {})).status).toBe(409);
+    expect((await anna.post(`/api/ripristini/${id}/conferma`, { impronta: 'altra' })).status).toBe(409);
+    const ok = await anna.post(`/api/ripristini/${id}/conferma`, { impronta: v.ripristino.impronta });
     expect(ok.status, await ok.clone().text()).toBe(200);
     expect(firmaScheda(ada)).toBe(prima);
     expect(firmaScheda(leo)).toBe(leoPrima);

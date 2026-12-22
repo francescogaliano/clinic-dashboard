@@ -15,14 +15,16 @@ import {
 } from '@quadro/shared';
 import type { Contesto, Env } from './env';
 import { richiediUtente } from './accesso';
-import { amministra } from './ammessi';
+import { soloAmministra } from './porta';
 import { eliminaPersona } from './cancellazioni';
 import { NON_TROVATO, leggiJson, oggiRoma, primoErrore } from './comuni';
-import { casuale, codiceSeiCifre, impronta, nuovoId, sha256 } from './cripto';
+import { casuale, codiceSeiCifre, impronta, nuovoId, sha256, uguali } from './cripto';
+import { provaCodice } from './tentativi';
 import { avvisa, chiSei, nuovaRichiesta, Prova, richiestaApertaNelloSpazio } from './decisioni';
 import { inviaEmail } from './email';
 import { caricaFarmaci } from './farmaci';
-import { conEmail, decideLei, eRappresentante, farEntrare, type FarEntrare } from './permessi';
+import { conEmail, decideLei, eRappresentante, farEntrare, maggiorenneDi, permessoVivo, type FarEntrare } from './permessi';
+import { dopo } from './dopo';
 import { E_DI_PROVA, famigliaInProva, inProva } from './prova';
 import { registra, voceRegistro } from './registro';
 import { rispostaSospesa, sospesa, type Sospesa } from './sospensioni';
@@ -31,16 +33,19 @@ import { motivoAccountNonValido } from './spazi';
 export const INVITO_GIORNI = 7;
 const GIORNO = 86_400_000;
 const CODICE_MINUTI = 15;
-const MAX_TENTATIVI = 5;
 const MAX_PROVE_ORA = 5;
+export const MAX_INVITI_GIORNO = 40;
+export const MAX_INVITI_EMAIL_GIORNO = 5;
+const MAX_DECISIONI_GIORNO = 20;
 const iso = (t = Date.now()) => new Date(t).toISOString();
 
 export const accessi = new Hono<Contesto>();
 for (const p of ['/famiglie', '/famiglie/*', '/inviti', '/inviti/*', '/richieste/*', '/scheda-mia', '/scheda-mia/*', '/persone/:id/accessi/*', '/persone/:id/delega',
-  '/persone/:id/famiglie', '/persone/:id/emergenza', '/persone/:id/rappresentanti', '/persone/:id/rappresentanti/*', '/amministrazione/riconosci']) {
+  '/persone/:id/famiglie', '/persone/:id/emergenza', '/persone/:id/rappresentanti', '/persone/:id/rappresentanti/*', '/amministrazione/riconosci', '/amministrazione/rappresentanti/togli']) {
   accessi.use(p, bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ errore: 'Richiesta troppo grande' }, 413) }));
   accessi.use(p, richiediUtente);
 }
+for (const p of ['/amministrazione/riconosci', '/amministrazione/rappresentanti/togli']) accessi.use(p, soloAmministra);
 /* 0059: il rappresentante decide dal link, senza account: niente richiediUtente, solo il limite */
 accessi.use('/decidi/*', bodyLimit({ maxSize: 4 * 1024, onError: (c) => c.json({ errore: 'Richiesta troppo grande' }, 413) }));
 
@@ -103,13 +108,19 @@ async function diventaTitolare(env: Env, s: Scheda, utenteId: string, da: string
   if (s.di_utente) return 'Questa scheda ha già il suo titolare';
   if (s.base_giuridica === 'rappresentante_legale') return 'Per questa scheda decide un rappresentante legale: scrivici, la guardiamo insieme';
   if (await inProva(db, s.spazio_id)) return E_DI_PROVA.errore;
-  const altra = await db.prepare(`SELECT p.id, p.stato, p.spazio_id FROM persone p WHERE p.id <> ?1 AND (p.di_utente = ?2
-      OR EXISTS (SELECT 1 FROM parentele pa WHERE pa.persona_id = p.id AND pa.utente_id = ?2 AND pa.relazione = 'io'))`).bind(s.id, utenteId).first<{ id: string; stato: string; spazio_id: string }>();
+  const altra = await db.prepare(`SELECT p.id, p.stato, p.spazio_id, (p.di_utente = ?2 OR (SELECT COUNT(*) FROM membri m WHERE m.spazio_id = p.spazio_id AND m.utente_id = ?2 AND m.ruolo = 'titolare')
+      AND NOT EXISTS (SELECT 1 FROM membri m WHERE m.spazio_id = p.spazio_id AND m.utente_id <> ?2)) AS sua FROM persone p WHERE p.id <> ?1 AND (p.di_utente = ?2
+      OR EXISTS (SELECT 1 FROM parentele pa WHERE pa.persona_id = p.id AND pa.utente_id = ?2 AND pa.relazione = 'io'))`).bind(s.id, utenteId).first<{ id: string; stato: string; spazio_id: string; sua: number | null }>();
   /* una bozza ha solo l'anagrafica: quella che si era aperto da sé lascia il posto alla sua vera scheda */
-  if (altra && altra.stato !== 'bozza') return 'C’è già una scheda tua con dei dati: scrivici, le mettiamo insieme senza perdere niente';
-  if (altra) await eliminaPersona(env, altra.id, utenteId, altra.spazio_id, 'sostituita dalla scheda riconosciuta');
-  const r = await db.batch([
-    db.prepare('UPDATE persone SET di_utente = ? WHERE id = ? AND di_utente IS NULL').bind(utenteId, s.id),
+  if (altra && altra.sua && altra.stato !== 'bozza') return 'C’è già una scheda tua con dei dati: scrivici, le mettiamo insieme senza perdere niente';
+  /* prima si prende la scheda, da soli: se intanto l'ha presa un altro non succede nient'altro, nemmeno l'accesso */
+  if (altra?.sua) await db.prepare('UPDATE persone SET di_utente = NULL WHERE id = ? AND di_utente = ?').bind(altra.id, utenteId).run();
+  const presa = await db.prepare('UPDATE persone SET di_utente = ? WHERE id = ? AND di_utente IS NULL').bind(utenteId, s.id).run();
+  if (!presa.meta.changes) return 'Questa scheda ha già il suo titolare';
+  /* la scheda di un altro su cui aveva scritto «sono io» non è sua: si toglie solo quella parola, mai la scheda */
+  if (altra?.sua) await eliminaPersona(env, altra.id, utenteId, altra.spazio_id, 'sostituita dalla scheda riconosciuta');
+  else if (altra) await db.prepare("DELETE FROM parentele WHERE persona_id = ? AND utente_id = ? AND relazione = 'io'").bind(altra.id, utenteId).run();
+  await db.batch([
     dai(db, s.spazio_id, utenteId, 'titolare', da),
     // «sono io» lo scrive ognuno da sé: se qualcun altro l'aveva indicato su questa scheda, non vale più
     db.prepare("DELETE FROM parentele WHERE persona_id = ? AND (utente_id = ? OR relazione = 'io')").bind(s.id, utenteId),
@@ -119,11 +130,36 @@ async function diventaTitolare(env: Env, s: Scheda, utenteId: string, da: string
     db.prepare("UPDATE richieste_gestione SET stato = 'fermata', chiuso_da = ?, chiuso = ? WHERE persona_id = ? AND tipo = 'elimina_persona' AND stato IN ('attesa_conferma','in_attesa')").bind(utenteId, iso(), s.id),
     voceRegistro(db, { utenteId, spazioId: s.spazio_id, personaId: s.id, azione: 'modifica', risorsa: `persone/${s.id}/accessi`, dettaglio: { titolare: true, come } }),
   ]);
-  if (!r[0]!.meta.changes) return 'Questa scheda ha già il suo titolare';
+  /* chi ha lasciato la sua email per sapere chi entra lo sa anche adesso: se non è stata lei, se ne accorge */
+  if (s.email_avvisi) await email(env, s.email_avvisi, 'La tua scheda su Quadro Clinico adesso ha un account',
+    'Qualcuno è stato riconosciuto come la persona della scheda che ti riguarda su Quadro Clinico, e può decidere chi la vede.\n\nSe sei stato tu, non devi fare niente. Se non sei stato tu, rispondi subito a questa email: blocchiamo la scheda e controlliamo.\n');
   await avvisa(env, s.spazio_id, utenteId, true, 'La persona che segui adesso ha il suo account',
     'Una persona che segui su Quadro Clinico è entrata con il suo account: la scheda è sua e da adesso decide lei chi la vede. Tu continui a vederla come prima, finché lei vuole.\n');
   return null;
 }
+
+/**
+ * La persona ha già dato il permesso con una sua email? Allora un delegato può riconoscerla solo con quella: se no farebbe entrare
+ * un indirizzo suo al posto della persona. Con un'altra email decide chi amministra, visto un documento.
+ */
+async function altraEmail(env: Env, personaId: string, posta: string): Promise<boolean> {
+  const k = (await env.DB.prepare('SELECT destinatario_hmac AS d FROM consensi WHERE persona_id = ? AND identita = 1 AND revocato IS NULL').bind(personaId).all<{ d: string }>()).results;
+  if (!k.length || !env.AUTH_SEGRETO) return false;
+  const mia = await impronta(env.AUTH_SEGRETO, 'consenso:' + posta.toLowerCase());
+  return !k.some((x) => uguali(x.d, mia));
+}
+const ALTRA_EMAIL = { errore: 'Ha dato il permesso con un’altra email: usa quella. Se non la usa più, scrivi a supporto@quadroclinico.it' };
+
+/** Quanti inviti ha mandato oggi questo utente, e quanti ne ha ricevuti questo indirizzo: la posta non si inonda. */
+async function troppiInviti(db: D1Database, utenteId: string, posta: string): Promise<boolean> {
+  const da = iso(Date.now() - GIORNO);
+  const [miei, suoi] = await db.batch([
+    db.prepare('SELECT COUNT(*) AS n FROM inviti WHERE creato_da = ? AND creato > ?').bind(utenteId, da),
+    db.prepare('SELECT COUNT(*) AS n FROM inviti WHERE email = ? AND creato > ?').bind(posta, da),
+  ]);
+  return (miei!.results[0] as { n: number }).n >= MAX_INVITI_GIORNO || (suoi!.results[0] as { n: number }).n >= MAX_INVITI_EMAIL_GIORNO;
+}
+const TROPPI_INVITI = { errore: 'Troppi inviti per oggi: riprova domani' };
 
 /* ============================================================ famiglie */
 
@@ -462,6 +498,7 @@ accessi.post('/inviti', async (c) => {
     if (await famigliaInProva(db, famiglia_id)) return c.json(E_DI_PROVA, 409);
     if (!(await invitaInFamiglia(db, famiglia_id, io.id))) return c.json({ errore: 'Per invitare devi essere delegato di almeno una scheda' }, 403);
   }
+  if (await troppiInviti(db, io.id, d.data.email)) return c.json(TROPPI_INVITI, 429);
   if (d.data.email === io.email) return c.json({ errore: 'È la tua email: scrivi quella di chi vuoi invitare' }, 400);
   const schede: { s: Scheda; livello: Livello; e_lei: boolean }[] = [];
   for (const x of d.data.schede) {
@@ -476,6 +513,7 @@ accessi.post('/inviti', async (c) => {
       if (mio !== 'titolare') return c.json({ errore: 'La invita un suo delegato' }, 403);
       if (s.di_utente) return c.json({ errore: 'Ha già il suo account' }, 409);
       if (s.base_giuridica === 'rappresentante_legale') return c.json({ errore: 'Per questa scheda decide un rappresentante legale: scrivici, la guardiamo insieme' }, 409);
+      if (await altraEmail(env, s.id, d.data.email)) return c.json(ALTRA_EMAIL, 409);
     } else {
       const f = await farEntrare(db, s.id, io.id, VERSIONI_CON_DELEGA);
       /* 0059: per una scheda sola, chi non è il rappresentante chiede a lui; il sì fa partire l'invito */
@@ -567,9 +605,10 @@ accessi.post('/inviti/accetta', async (c) => {
     const s = (await scheda(db, x.id))!;
     const f = await farEntrare(db, s.id, inv.creato_da, VERSIONI_CON_DELEGA);
     const suo = await accesso(db, s.spazio_id, inv.creato_da);
-    /* «permesso» qui va bene: lo si è controllato quando è partito l'invito (o era partito prima del testo nuovo) */
+    /* «permesso» va bene se il permesso c'è ancora (è solo di prima del testo nuovo): revocato, o a 18 anni compiuti, no */
+    const vecchioMaVivo = f === 'permesso' && await permessoVivo(db, s.id);
     const conSi = f === 'rappresentante' && Boolean(await db.prepare("SELECT 1 FROM decisioni_rappresentante WHERE invito_id = ? AND persona_id = ? AND esito = 'si'").bind(inv.id, s.id).first());
-    if (await sospesa(db, s.id) || (x.e_lei ? suo !== 'titolare' : f !== 'si' && f !== 'permesso' && !conSi)) continue;
+    if (await sospesa(db, s.id) || (x.e_lei ? suo !== 'titolare' || await altraEmail(env, s.id, io.email) : f !== 'si' && !vecchioMaVivo && !conSi)) continue;
     if (x.e_lei) { const no = await diventaTitolare(env, s, io.id, inv.creato_da, 'invito di un delegato'); if (no) avviso = no; else aperte.push(s.id); continue; }
     if (!(await accesso(db, s.spazio_id, io.id))) {
       const parola = dette[s.id];
@@ -608,10 +647,11 @@ async function prendiRappresentanza(env: Env, s: Scheda, io: { id: string; email
 /** Un rappresentante indica un altro rappresentante (un altro genitore, un tutore): nome, email, tipo, estremi. Poi lo si invita. */
 accessi.post('/persone/:id/rappresentanti', async (c) => {
   const db = c.env.DB, io = c.get('utente');
-  const s = await scheda(db, c.req.param('id'));
-  if (!s || !(await accesso(db, s.spazio_id, io.id)) || (await accesso(db, s.spazio_id, io.id)) === 'emergenze') return c.json(NON_TROVATO, 404);
-  if (await inProva(db, s.spazio_id)) return c.json(E_DI_PROVA, 409);
+  const g = await gestisco(c);   // delegato di adesso, scheda non sospesa
+  if (g instanceof Response) return g;
+  const { s } = g;
   if (s.base_giuridica !== 'rappresentante_legale' || !(await eRappresentante(db, s.id, io.id))) return c.json({ errore: 'Un altro rappresentante lo indica chi rappresenta già questa persona per legge' }, 403);
+  if (await maggiorenneDi(db, s.id)) return c.json({ errore: 'Ha compiuto 18 anni: adesso decide lei o lui. Se la rappresenta qualcun altro per legge, scrivici' }, 409);
   const d = NuovoRappresentante.safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const email = d.data.email.toLowerCase();
@@ -635,12 +675,34 @@ accessi.post('/persone/:id/rappresentanti', async (c) => {
 /** Togliere un rappresentante indicato per sbaglio, finché non è entrato. Uno entrato si toglie con una richiesta all'assistenza. */
 accessi.delete('/persone/:id/rappresentanti/:rap', async (c) => {
   const db = c.env.DB, io = c.get('utente');
-  const s = await scheda(db, c.req.param('id'));
-  if (!s || !(await eRappresentante(db, s.id, io.id))) return c.json(NON_TROVATO, 404);
+  const g = await gestisco(c);
+  if (g instanceof Response) return g;
+  const { s } = g;
+  if (!(await eRappresentante(db, s.id, io.id))) return c.json(NON_TROVATO, 404);
   const r = await db.prepare('UPDATE rappresentanti SET tolto = ?, tolto_da = ? WHERE id = ? AND persona_id = ? AND utente_id IS NULL AND tolto IS NULL').bind(iso(), io.id, c.req.param('rap'), s.id).run();
   if (!r.meta.changes) return c.json({ errore: 'Si toglie solo chi non è ancora entrato' }, 409);
   await registra(db, { utenteId: io.id, spazioId: s.spazio_id, personaId: s.id, azione: 'eliminazione', risorsa: 'rappresentanti/' + c.req.param('rap') });
   return c.json({ ok: true });
+});
+
+/** Un rappresentante che non lo è più (nomina finita, tolto dalla scheda): lo chiude chi amministra, visto l'atto. Ne resta sempre almeno uno. */
+accessi.post('/amministrazione/rappresentanti/togli', async (c) => {
+  const db = c.env.DB, io = c.get('utente');
+  const d = z.object({ persona_id: z.string().max(64), email: Posta, riferimento: z.string().trim().min(3, 'Scrivi il riferimento').max(200) }).safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  const s = await scheda(db, d.data.persona_id);
+  const r = s ? await db.prepare(`SELECT r.id FROM rappresentanti r LEFT JOIN utenti u ON u.id = r.utente_id WHERE r.persona_id = ?1 AND r.tolto IS NULL AND (r.email = ?2 OR u.email = ?2)`)
+    .bind(s.id, d.data.email).first<{ id: string }>() : null;
+  if (!s || !r) return c.json(NON_TROVATO, 404);
+  const tolto = await db.prepare(`UPDATE rappresentanti SET tolto = ?1, tolto_da = ?2 WHERE id = ?3 AND tolto IS NULL
+    AND EXISTS (SELECT 1 FROM rappresentanti x WHERE x.persona_id = ?4 AND x.id <> ?3 AND x.tolto IS NULL)`).bind(iso(), io.id, r.id, s.id).run();
+  if (!tolto.meta.changes) return c.json({ errore: 'È l’unico rappresentante: prima va indicato chi prende il suo posto' }, 409);
+  await db.batch([
+    db.prepare("UPDATE decisioni_rappresentante SET deciso = ?, esito = 'no' WHERE rappresentante_id = ? AND deciso IS NULL").bind(iso(), r.id),
+    voceRegistro(db, { utenteId: io.id, spazioId: s.spazio_id, personaId: s.id, azione: 'eliminazione', risorsa: 'rappresentanti/' + r.id, dettaglio: { da: 'amministrazione', riferimento: d.data.riferimento.slice(0, 60) } }),
+  ]);
+  await avvisa(c.env, s.spazio_id, '', true, 'È cambiato chi rappresenta una scheda che segui', 'Su una scheda che segui su Quadro Clinico è cambiato chi rappresenta la persona per legge.\n\nLo vedi in «Famiglie, persone e inviti».\n');
+  return c.json({ tolto: true });
 });
 
 /* ============================================== il rappresentante decide dal link (0059) */
@@ -651,6 +713,8 @@ async function chiediAiRappresentanti(c: Context<Contesto>, s: Scheda, chi: { ut
   const rap = (await db.prepare(`SELECT r.id, COALESCE(u.email, r.email) AS email FROM rappresentanti r LEFT JOIN utenti u ON u.id = r.utente_id AND u.stato = 'attivo'
     WHERE r.persona_id = ? AND r.tolto IS NULL AND (? = 0 OR r.utente_id IS NULL) AND COALESCE(u.email, r.email, '') <> ''`).bind(s.id, soloSenzaAccount ? 1 : 0).all<{ id: string; email: string }>()).results;
   let n = 0;
+  const oggi = (await db.prepare('SELECT COUNT(*) AS n FROM decisioni_rappresentante WHERE persona_id = ? AND creato > ?').bind(s.id, iso(Date.now() - GIORNO)).first<{ n: number }>())?.n ?? 0;
+  if (oggi >= MAX_DECISIONI_GIORNO) return 0;
   for (const r of rap) {
     const gia = await db.prepare(`SELECT 1 FROM decisioni_rappresentante WHERE persona_id = ? AND rappresentante_id = ? AND deciso IS NULL AND scade > ?
       AND (utente_id = ? OR (email <> '' AND email = ?))`).bind(s.id, r.id, iso(), chi.utente_id ?? null, chi.email ?? '').first();
@@ -703,6 +767,8 @@ accessi.post('/decidi', async (c) => {
     voceRegistro(db, { utenteId: rap?.utente_id ?? null, spazioId: s.spazio_id, personaId: s.id, azione: 'modifica', risorsa: 'decisioni_rappresentante/' + d.id, dettaglio: { esito: corpo.esito } }),
   ]);
   if (corpo.esito === 'no' || await sospesa(db, s.id)) return c.json({ ok: true });
+  /* chi l'aveva chiesto è ancora delegato, e a decidere è ancora un rappresentante? Se nel frattempo è cambiato, il sì non apre niente */
+  if (!d.chiesto_da || !['rappresentante', 'si'].includes(await farEntrare(db, s.id, d.chiesto_da, VERSIONI_CON_DELEGA))) return c.json({ errore: 'Nel frattempo le cose sono cambiate: chi l’aveva chiesto non può più far entrare nessuno in questa scheda' }, 409);
   if (d.utente_id) {
     if (!(await accesso(db, s.spazio_id, d.utente_id))) {
       await db.batch([dai(db, s.spazio_id, d.utente_id, d.livello, rap?.utente_id ?? d.chiesto_da),
@@ -712,7 +778,7 @@ accessi.post('/decidi', async (c) => {
     return c.json({ ok: true });
   }
   // un indirizzo nuovo: parte l'invito, a nome di chi l'ha chiesto
-  if (!d.chiesto_da) return c.json({ ok: true });
+  if (await troppiInviti(db, d.chiesto_da, d.email)) return c.json(TROPPI_INVITI, 429);
   const token = casuale(32), id = nuovoId('inv'), adesso = Date.now();
   await db.batch([
     db.prepare("INSERT INTO inviti (id, famiglia_id, spazio_id, email, ruolo, token_hash, creato, creato_da, scade, parentele) VALUES (?, NULL, ?, ?, 'lettore', ?, ?, ?, ?, '{}')")
@@ -744,6 +810,8 @@ accessi.post('/richieste/:id/accetta', async (c) => {
   const { r, s } = x;
   { const y = await sospesa(db, s.id); if (y) return rispostaSospesa(c, y); }
   if (r.e_lei) {
+    const suo = await db.prepare('SELECT email FROM utenti WHERE id = ?').bind(r.utente_id).first<{ email: string }>();
+    if (!suo || await altraEmail(env, s.id, suo.email)) return c.json({ errore: 'La persona ha dato il permesso con un’altra email: può farsi riconoscere da «Il tuo account» con quella, o scrivere a supporto@quadroclinico.it' }, 409);
     const no = await diventaTitolare(env, s, r.utente_id, io.id, 'conferma di un delegato');
     return no ? c.json({ errore: no }, 409) : c.json({ accettata: true });
   }
@@ -792,9 +860,12 @@ async function troppiTentativi(c: Context<Contesto>) {
 const LIBERE = `FROM persone p JOIN spazi s ON s.id = p.spazio_id WHERE p.codice_fiscale = ?1 AND p.di_utente IS NULL AND s.prova = 0 AND COALESCE(p.base_giuridica, '') <> 'rappresentante_legale'
   AND NOT EXISTS (SELECT 1 FROM sospensioni so WHERE so.persona_id = p.id AND so.chiusa IS NULL)`;
 
+/** Solo una scheda vera, con il permesso della persona: una bozza la può creare chiunque con il codice fiscale di un altro. */
+export const CON_PERMESSO = "p.stato = 'attiva' AND EXISTS (SELECT 1 FROM consensi k WHERE k.persona_id = p.id AND k.prova <> '' AND k.revocato IS NULL)";
+
 async function conLaSuaEmail(env: Env, cf: string, posta: string) {
   const hmac = await impronta(env.AUTH_SEGRETO!, 'consenso:' + posta);
-  return env.DB.prepare(`SELECT p.id ${LIBERE} AND EXISTS (SELECT 1 FROM consensi k WHERE k.persona_id = p.id AND k.prova = 'otp_email' AND k.firmatario = 'persona' AND k.revocato IS NULL AND k.destinatario_hmac = ?2)
+  return env.DB.prepare(`SELECT p.id ${LIBERE} AND EXISTS (SELECT 1 FROM consensi k WHERE k.persona_id = p.id AND k.prova = 'otp_email' AND k.identita = 1 AND k.firmatario = 'persona' AND k.revocato IS NULL AND k.destinatario_hmac = ?2)
     ORDER BY p.creato LIMIT 1`).bind(cf, hmac).first<{ id: string }>();
 }
 
@@ -805,17 +876,21 @@ accessi.post('/scheda-mia/codice', async (c) => {
   const cf = d.success ? leggiCodiceFiscale(d.data.codice_fiscale)?.cf : null;
   if (!d.success || !cf) return c.json({ errore: d.success ? 'Codice fiscale non valido: controlla lettere e cifre (sono 16)' : primoErrore(d.error) }, 400);
   if (await troppiTentativi(c)) return c.json({ errore: 'Troppe richieste: riprova fra un’ora' }, 429);
-  const p = await conLaSuaEmail(env, cf, d.data.email);
+  const posta = d.data.email, segreto = env.AUTH_SEGRETO;
+  /* si cerca e si scrive dopo la risposta: il tempo non dice se la scheda c'è */
+  await dopo(c, async () => {
+  const p = await conLaSuaEmail(env, cf, posta);
   if (p) {
     const codice = codiceSeiCifre(), id = nuovoId('cc');
     await db.batch([
       db.prepare("UPDATE consenso_codici SET usato = 1 WHERE persona_id = ? AND usato = 0 AND json_extract(dati, '$.riconosci') IS NOT NULL").bind(p.id),
       db.prepare('INSERT INTO consenso_codici (id, persona_id, richiesto_da, destinatario_hmac, codice_hash, dati, creato, scade) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-        .bind(id, p.id, io.id, await impronta(env.AUTH_SEGRETO, 'consenso:' + d.data.email), await impronta(env.AUTH_SEGRETO, `${id}:${codice}`), JSON.stringify({ riconosci: io.id }), iso(), iso(Date.now() + CODICE_MINUTI * 60_000)),
+        .bind(id, p.id, io.id, await impronta(segreto, 'consenso:' + posta), await impronta(segreto, `${id}:${codice}`), JSON.stringify({ riconosci: io.id }), iso(), iso(Date.now() + CODICE_MINUTI * 60_000)),
     ]);
-    await email(env, d.data.email, `Il codice per la tua scheda: ${codice}`,
+    await email(env, posta, `Il codice per la tua scheda: ${codice}`,
       `Il codice per confermare che la scheda su Quadro Clinico è la tua è ${codice}. Vale ${CODICE_MINUTI} minuti.\n\nChi lo scrive potrà vedere la tua scheda e decidere chi la vede: non darlo a nessuno. Se non l'hai chiesto tu, ignora questa email.\n`);
   }
+  });
   return c.json({ ok: true });
 });
 
@@ -830,12 +905,8 @@ accessi.post('/scheda-mia/conferma', async (c) => {
   const r = p ? await db.prepare("SELECT id, codice_hash, tentativi FROM consenso_codici WHERE persona_id = ? AND usato = 0 AND scade > ? AND json_extract(dati, '$.riconosci') = ? ORDER BY creato DESC LIMIT 1")
     .bind(p.id, iso(), io.id).first<{ id: string; codice_hash: string; tentativi: number }>() : null;
   if (!p || !r) return c.json(NO, 400);
-  if ((await impronta(env.AUTH_SEGRETO, `${r.id}:${d.data.codice}`)) !== r.codice_hash) {
-    await db.prepare('UPDATE consenso_codici SET tentativi = tentativi + 1, usato = CASE WHEN tentativi + 1 >= ? THEN 1 ELSE 0 END WHERE id = ?').bind(MAX_TENTATIVI, r.id).run();
-    return c.json(NO, 400);
-  }
-  const usato = await db.prepare('UPDATE consenso_codici SET usato = 1 WHERE id = ? AND usato = 0').bind(r.id).run();
-  if (!usato.meta.changes) return c.json(NO, 400);
+  const segreto = env.AUTH_SEGRETO;
+  if ((await provaCodice(db, 'consenso_codici', r.id, async () => uguali(await impronta(segreto, `${r.id}:${d.data.codice}`), r.codice_hash))) !== 'giusto') return c.json(NO, 400);
   const no = await diventaTitolare(env, (await scheda(db, p.id))!, io.id, null, 'codice alla sua email');
   return no ? c.json({ errore: no }, 409) : c.json({ persona_id: p.id });
 });
@@ -847,7 +918,8 @@ accessi.post('/scheda-mia/chiedi', async (c) => {
   const cf = d.success ? leggiCodiceFiscale(d.data.codice_fiscale)?.cf : null;
   if (!cf) return c.json({ errore: 'Codice fiscale non valido: controlla lettere e cifre (sono 16)' }, 400);
   if (await troppiTentativi(c)) return c.json({ errore: 'Troppe richieste: riprova fra un’ora' }, 429);
-  for (const p of (await db.prepare(`SELECT p.id, p.spazio_id ${LIBERE}`).bind(cf).all<{ id: string; spazio_id: string }>()).results) {
+  await dopo(c, async () => {
+  for (const p of (await db.prepare(`SELECT p.id, p.spazio_id ${LIBERE} AND ${CON_PERMESSO}`).bind(cf).all<{ id: string; spazio_id: string }>()).results) {
     if (await db.prepare('SELECT 1 FROM richieste_accesso WHERE persona_id = ? AND utente_id = ? AND e_lei = 1 AND creato > ?').bind(p.id, io.id, iso(Date.now() - 30 * GIORNO)).first()) continue;
     await db.batch([
       db.prepare('DELETE FROM richieste_accesso WHERE persona_id = ? AND utente_id = ?').bind(p.id, io.id),
@@ -856,13 +928,13 @@ accessi.post('/scheda-mia/chiedi', async (c) => {
     ]);
     await avvisa(env, p.spazio_id, io.id, true);
   }
+  });
   return c.json({ ok: true });
 });
 
 /** «Con un documento»: lo guarda chi amministra Quadro, fuori dall'app, e scrive il riferimento. Non vede nome né dati. */
 accessi.post('/amministrazione/riconosci', async (c) => {
   const db = c.env.DB;
-  if (!amministra(c)) return c.json(NON_TROVATO, 404);
   const d = z.object({ persona_id: z.string().max(64), email: Posta, riferimento: z.string().trim().min(3, 'Scrivi il riferimento').max(200) }).safeParse(await leggiJson(c.req.raw));
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const s = await scheda(db, d.data.persona_id);

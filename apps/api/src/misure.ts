@@ -77,6 +77,7 @@ function righeAree(db: D1Database, analitaId: string, personaId: string, aree: s
 misure.get('/persone/:id/analiti', async (c) => {
   const acc = await accessoPersona(c, c.req.param('id'), 'leggere');
   if (acc instanceof Response) return acc;
+  await registra(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'lettura', risorsa: `persone/${acc.personaId}/analiti` });
   return c.json(await caricaAnaliti(c.env.DB, acc.personaId));
 });
 
@@ -192,9 +193,11 @@ misure.get('/persone/:id/analiti/risolvi', async (c) => {
   const acc = await accessoPersona(c, c.req.param('id'), 'leggere');
   if (acc instanceof Response) return acc;
   const nome = c.req.query('nome') ?? '';
+  if (nome.length > 200) return c.json({ errore: 'Nome troppo lungo' }, 400);
   const loinc = c.req.query('loinc') ?? '';
   if (!normalizzaNome(nome) && !loinc) return c.json({ errore: 'Serve un nome o un codice LOINC' }, 400);
   const e = risolviValore(await caricaAnaliti(c.env.DB, acc.personaId), { nome, um: c.req.query('um') ?? '', loinc: loinc || null });
+  await registra(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'lettura', risorsa: `persone/${acc.personaId}/analiti/risolvi` });
   const r: Risoluzione = e.tipo === 'trovato' ? { analita_id: e.analita_id, tramite: e.tramite, proposta: null, ambiguo: false }
     : { analita_id: null, tramite: null, proposta: e.tipo === 'catalogo' ? e.voce.id : null, ambiguo: e.tipo === 'ambiguo' };
   return c.json(r);
@@ -215,6 +218,7 @@ function voceUnica(nomi: string[], g: Grandezza | null): string | null {
 misure.get('/persone/:id/analiti/da-sistemare', async (c) => {
   const acc = await accessoPersona(c, c.req.param('id'), 'leggere');
   if (acc instanceof Response) return acc;
+  await registra(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'lettura', risorsa: `persone/${acc.personaId}/analiti/da-sistemare` });
   const analiti = await caricaAnaliti(c.env.DB, acc.personaId);
   const unita = await unitaMisure(c.env.DB, acc.personaId);
   const collegati = new Map(analiti.filter((a) => a.catalogo).map((a) => [a.catalogo!, a.id]));
@@ -361,7 +365,10 @@ misure.post('/analiti/:id/alias', limiteJson, async (c) => {
   const proprioNome = await c.env.DB.prepare('SELECT nome FROM analiti WHERE id = ?').bind(id).first<{ nome: string }>();
   if (proprioNome && normalizzaNome(proprioNome.nome) === normalizzaNome(d.data.alias)) return c.json({ errore: 'È già il nome del parametro' }, 409);
   try {
-    await c.env.DB.prepare('INSERT INTO alias_analiti (persona_id, alias, analita_id) VALUES (?, ?, ?)').bind(acc.personaId, d.data.alias, id).run();
+    await c.env.DB.batch([
+      c.env.DB.prepare('INSERT INTO alias_analiti (persona_id, alias, analita_id) VALUES (?, ?, ?)').bind(acc.personaId, d.data.alias, id),
+      voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'analiti/' + id, dettaglio: { sinonimo: 'aggiunto' } }),
+    ]);
   } catch (e) {
     if (erroreUnico(e)) return c.json({ errore: 'Questo sinonimo è già usato' }, 409);
     throw e;
@@ -376,6 +383,7 @@ misure.delete('/analiti/:id/alias/:alias', async (c) => {
   if (acc instanceof Response) return acc;
   const r = await c.env.DB.prepare('DELETE FROM alias_analiti WHERE analita_id = ? AND alias = ?').bind(id, c.req.param('alias')).run();
   if (r.meta.changes !== 1) return c.json({ errore: 'Non trovato' }, 404);
+  await registra(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'modifica', risorsa: 'analiti/' + id, dettaglio: { sinonimo: 'tolto' } });
   return c.json({ eliminato: true });
 });
 

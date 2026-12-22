@@ -1,6 +1,7 @@
 /* Intestazioni di sicurezza delle pagine dell'app (QD-T02, lacuna S1). */
 import { describe, expect, it } from 'vitest';
-import { CSP, conIntestazioni } from '../src/intestazioni';
+import { readFileSync } from 'node:fs';
+import { CSP, conIntestazioni, INTESTAZIONI_PAGINA } from '../src/intestazioni';
 
 describe('intestazioni delle pagine', () => {
   it('ogni pagina ha CSP, HSTS, nosniff, niente incorniciamento', () => {
@@ -17,5 +18,10 @@ describe('intestazioni delle pagine', () => {
       expect(v, d).not.toMatch(/https?:|\*/);
     }
     expect(CSP).not.toMatch(/'unsafe-eval'/);
+  });
+  it('i file serviti senza passare dal Worker hanno le stesse intestazioni (_headers)', () => {
+    const t = readFileSync(new URL('../../web/public/_headers', import.meta.url), 'utf8').split('/*\n')[1]!;
+    const h = Object.fromEntries(t.trim().split('\n').map((r) => { const i = r.indexOf(':'); return [r.slice(0, i).trim(), r.slice(i + 1).trim()]; }));
+    expect(h).toEqual(INTESTAZIONI_PAGINA);
   });
 });

@@ -38,6 +38,12 @@ const ritmoIntero = (x: { ritmo?: string | undefined; ogni?: number | null | und
   !(x.ritmo === 'ogni' || x.ritmo === 'giorni') || Boolean(x.ogni) && (x.ritmo !== 'giorni' || Boolean(x.giorni?.length) && x.giorni!.at(-1)! <= x.ogni!);
 const ERR_RITMO = 'Manca ogni quanti giorni comincia un ciclo, o i giorni in cui si fa';
 
+/** Quante sedute può avere una terapia, e quanti impegni può mettere in agenda in un colpo: larghi per una cura vera. */
+export const MAX_SEDUTE = 150, MAX_IMPEGNI_TERAPIA = 300;
+const quante = (x: { ritmo?: string | undefined; giorni?: number[] | undefined; cicli?: number | null | undefined }) => (x.cicli ?? 1) * (x.ritmo === 'giorni' ? x.giorni?.length ?? 1 : 1);
+export const troppeSedute = (x: Parameters<typeof quante>[0]) => quante(x) > MAX_SEDUTE;
+const ERR_SEDUTE = `Sono troppe sedute: al massimo ${MAX_SEDUTE}. Controlla quanti cicli sono e in quali giorni`;
+
 export const NuovaTerapia = Campi.extend({
   farmaci: Campi.shape.farmaci.default(''), ogni: Campi.shape.ogni.default(null), giorni: Giorni.default([]), cicli: Campi.shape.cicli.default(null),
   sedute: Campi.shape.sedute.default('prossima'), ora: Ora.default(''), dove: Campi.shape.dove.default(''), accompagna: Campi.shape.accompagna.default(''),
@@ -47,7 +53,9 @@ export const NuovaTerapia = Campi.extend({
   gia_fatte: z.number().int().min(0).max(99).default(0),
   prima: z.array(Prima).max(6).default([]),
   medicine: z.array(z.object({ farmaco_id: z.string().max(60), dopo: z.number().int().min(-14).max(60), per: z.number().int().min(1).max(60) })).max(10).default([]),
-}).refine(ritmoIntero, ERR_RITMO).refine((x) => !x.gia_fatte || x.dal, 'Per segnare le sedute già fatte serve il primo giorno');
+}).refine(ritmoIntero, ERR_RITMO).refine((x) => !x.gia_fatte || x.dal, 'Per segnare le sedute già fatte serve il primo giorno')
+  .refine((x) => !troppeSedute(x), ERR_SEDUTE)
+  .refine((x) => x.sedute !== 'tutte' || quante(x) * (1 + x.prima.length) <= MAX_IMPEGNI_TERAPIA, 'Sono troppi impegni in una volta: metti in agenda solo la prossima seduta');
 export type NuovaTerapia = z.input<typeof NuovaTerapia>;
 /** Senza predefiniti: si manda solo ciò che cambia. */
 export const ModificaTerapia = Campi.partial().refine((m) => Object.keys(m).length > 0, 'Niente da cambiare');

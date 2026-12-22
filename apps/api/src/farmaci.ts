@@ -16,7 +16,7 @@ import { nuovoId } from './cripto';
 import type { Capacita } from './permessi';
 import { NON_TROVATO, oggiRoma, accessoPersona, accessoRiga, dellaPersona, leggiJson, limiteJson, primoErrore, type Accesso } from './comuni';
 import { registra, voceRegistro } from './registro';
-import { forseAvvisa, nelCestino } from './cestino';
+import { faseNelCestino, forseAvvisa, nelCestino } from './cestino';
 import { terapiaDelleMedicine } from './terapie';
 
 export const farmaci = new Hono<Contesto>();
@@ -342,11 +342,14 @@ farmaci.delete('/fasi/:id', async (c) => {
   const id = c.req.param('id');
   const acc = await accessoFase(c, id, 'scrivere');
   if (acc instanceof Response) return acc;
+  const ces = await faseNelCestino(c, acc.personaId, id);
   await c.env.DB.batch([
+    ces.istruzione,
     c.env.DB.prepare('DELETE FROM farmaci_fasi WHERE id = ?').bind(id),
-    voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'eliminazione', risorsa: 'fasi/' + id }),
+    voceRegistro(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'eliminazione', risorsa: 'fasi/' + id, dettaglio: { cestino: ces.id } }),
   ]);
-  return c.json({ eliminato: true });
+  await forseAvvisa(c, acc.personaId, acc.spazioId);
+  return c.json({ eliminato: true, cestino: ces.id });
 });
 
 /* --------------------------------------------------------------- dosi */

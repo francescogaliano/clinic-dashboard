@@ -64,7 +64,7 @@ export const api = {
   opzioniAttiva: () => chiama(OpzioniPasskey, '/api/auth/passkey/registra/opzioni', post()),
   attivaPasskey: (sfida: string, risposta: unknown) => chiama(PasskeyMia, '/api/auth/passkey/registra', post({ sfida, risposta })),
   rinominaPasskey: (id: string, nome: string) => chiama(PasskeyMia, `/api/auth/passkey/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ nome }) }),
-  togliPasskey: (id: string) => chiama(Qualsiasi, `/api/auth/passkey/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  togliPasskey: (id: string, prova?: unknown) => chiama(Qualsiasi, `/api/auth/passkey/${encodeURIComponent(id)}`, { method: 'DELETE', body: JSON.stringify(prova ? { prova } : {}) }),
   opzioniEntra: () => chiama(OpzioniPasskey, '/api/auth/passkey/accesso/opzioni', post()),
   entraPasskey: (sfida: string, risposta: unknown) => chiama(Io, '/api/auth/passkey/accesso', post({ sfida, risposta })),
 

@@ -10,7 +10,7 @@
 import { Hono, type Context } from 'hono';
 import {
   aggiungiGiorni, aperta, calendario, DecidiScelta, FineTerapia, finestreMedicina, giorniTra, inOrdine, ModificaTerapia, nomeSeduta, NuovaMedicinaTerapia, NuovaPrima, NuovaTerapia,
-  NuovoImpegno, SpostaSeduta, type EsitoScelta, type Farmaco, type Seduta, type Terapia,
+  NuovoImpegno, SpostaSeduta, troppeSedute, type EsitoScelta, type Farmaco, type Seduta, type Terapia,
 } from '@quadro/shared';
 import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
@@ -18,6 +18,7 @@ import { inserisciImpegno } from './agenda';
 import { forseAvvisa, nelCestino } from './cestino';
 import { NON_TROVATO, accessoPersona, accessoRiga, dellaPersona, leggiJson, limiteJson, oggiRoma, primoErrore } from './comuni';
 import { nuovoId } from './cripto';
+import { controllaOrigini } from './provenienze';
 import { registra, voceRegistro } from './registro';
 
 export const terapie = new Hono<Contesto>();
@@ -175,6 +176,8 @@ terapie.patch('/terapie/:id', limiteJson, async (c) => {
   if (err) return c.json({ errore: err }, 400);
   const nuovo = { ritmo: m.ritmo ?? t.ritmo, ogni: m.ogni === undefined ? t.ogni : m.ogni, giorni: m.giorni ?? t.giorni, cicli: m.cicli === undefined ? t.cicli : m.cicli };
   if ((nuovo.ritmo === 'ogni' || nuovo.ritmo === 'giorni') && (!nuovo.ogni || (nuovo.ritmo === 'giorni' && (!nuovo.giorni.length || nuovo.giorni.at(-1)! > nuovo.ogni)))) return c.json({ errore: 'Manca ogni quanti giorni comincia un ciclo, o i giorni in cui si fa' }, 400);
+  if (troppeSedute(nuovo)) return c.json({ errore: 'Sono troppe sedute: controlla quanti cicli sono e in quali giorni' }, 400);
+  if (m.origine_id) for (const s of t.lista) if (s.evento_id) { const giro = await controllaOrigini(db, acc.personaId, [m.origine_id], s.evento_id); if (giro && s.evento_id !== m.origine_id) return c.json({ errore: giro }, 400); }
   const ferme = t.lista.filter((s) => s.stato !== 'prevista').sort(inOrdine), ultima = ferme.at(-1);
   if (nuovo.cicli && ultima && nuovo.cicli < ultima.ciclo) return c.json({ errore: `Il ${nomeSeduta(t, ultima)} è già ${ultima.stato === 'fatta' ? 'fatto' : 'in agenda'}: non possono essere meno` }, 400);
   const campi = Object.keys(m) as (keyof typeof m)[];

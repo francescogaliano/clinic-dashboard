@@ -16,7 +16,7 @@ import type { Contesto } from './env';
 import { richiediUtente } from './accesso';
 import { nuovoId } from './cripto';
 import { NON_TROVATO, accessoPersona, accessoRiga, dellaPersona, leggiJson, limiteJson, primoErrore } from './comuni';
-import { voceRegistro } from './registro';
+import { registra, voceRegistro } from './registro';
 
 export const legami = new Hono<Contesto>();
 for (const p of ['/persone/:id/richieste', '/eventi/:id/richieste/*', '/persone/:id/collegamenti', '/collegamenti/*']) legami.use(p, richiediUtente);
@@ -28,6 +28,7 @@ legami.get('/persone/:id/richieste', async (c) => {
   if (acc instanceof Response) return acc;
   const r = await c.env.DB.prepare('SELECT evento_id, da_id, analita_id FROM richieste_valori WHERE persona_id = ? ORDER BY evento_id, da_id, analita_id')
     .bind(acc.personaId).all<RichiestaValore>();
+  await registra(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'lettura', risorsa: `persone/${acc.personaId}/richieste` });
   return c.json(r.results);
 });
 
@@ -72,6 +73,7 @@ legami.get('/persone/:id/collegamenti', async (c) => {
   const acc = await accessoPersona(c, c.req.param('id'), 'leggere');
   if (acc instanceof Response) return acc;
   const r = await c.env.DB.prepare(`SELECT ${COLONNE} FROM collegamenti WHERE persona_id = ? ORDER BY creato, id`).bind(acc.personaId).all<Riga>();
+  await registra(c.env.DB, { utenteId: c.get('utente').id, spazioId: acc.spazioId, personaId: acc.personaId, azione: 'lettura', risorsa: `persone/${acc.personaId}/collegamenti` });
   return c.json(r.results.map(forma));
 });
 

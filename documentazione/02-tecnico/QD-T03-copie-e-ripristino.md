@@ -35,6 +35,8 @@ richiede chiavi. Le copie servono se Time Travel non basta (file persi, danno sc
 2. Decifrare: `node scripts/leggi-copia.mjs chiave-privata.pem copia.qcb database.json`
    (per un documento: lo stesso comando sul suo `.qcb`; si ottiene il file originale).
    In alternativa, la pagina «Quadro · chiavi delle copie di sicurezza» decifra un file nel browser.
+   Dal 22/12/2026 la copia del database è compressa (gzip) prima di essere cifrata: `leggi-copia.mjs` la apre da solo, sia dal `.qcb`
+   sia dal file decifrato nel browser; le copie di prima si leggono come sempre. I documenti non sono compressi.
 3. La chiave privata non si copia mai nel repository, in una chat o in un servizio online.
 
 ## Rimettere il database

@@ -8,9 +8,10 @@
  * Scelte di sicurezza (ognuna ha un perché):
  * - la risposta alla richiesta di codice è sempre la stessa, che l'email sia
  *   registrata o no: non si può scoprire chi usa il servizio;
- * - il codice vale 10 minuti, una volta sola, con al massimo 5 tentativi; un
- *   nuovo codice invalida i precedenti;
- * - al massimo 5 codici l'ora per email e 20 per indirizzo IP;
+ * - il codice vale 10 minuti, una volta sola, con al massimo 5 tentativi contati PRIMA del confronto (tentativi.ts);
+ *   un nuovo codice invalida quelli chiesti dallo stesso indirizzo IP, non quelli chiesti da altri;
+ * - al massimo 5 codici l'ora per email da uno stesso IP, 10 l'ora e 30 al giorno per email in tutto, 20 l'ora per IP:
+ *   i limiti stanno nella stessa istruzione che crea il codice, quindi valgono anche con richieste insieme;
  * - nel database ci sono solo impronte: HMAC per codici e IP, SHA-256 per il
  *   token di sessione (256 bit casuali, non indovinabile);
  * - cookie __Host- (solo HTTPS, solo questo dominio), HttpOnly (JavaScript non
@@ -26,12 +27,15 @@ import { casuale, codiceSeiCifre, impronta, nuovoId, sha256, uguali } from './cr
 import { conInvio } from './invii';
 import { emailCodice, inviaEmail } from './email';
 import { registra, voceRegistro } from './registro';
+import { MAX_TENTATIVI, provaCodice } from './tentativi';
 
 /** Nome del cookie: Hono aggiunge il prefisso __Host- (opzione prefix: 'host'). */
 export const COOKIE = 'quadro';
 export const CODICE_MINUTI = 10;
-export const MAX_TENTATIVI = 5;
+export { MAX_TENTATIVI };
 export const MAX_CODICI_EMAIL_ORA = 5;
+export const MAX_CODICI_EMAIL_ORA_TUTTI = 10;
+export const MAX_CODICI_EMAIL_GIORNO = 30;
 export const MAX_CODICI_IP_ORA = 20;
 export const SESSIONE_GIORNI = 30;
 export const INATTIVITA_GIORNI = 7;
@@ -61,6 +65,35 @@ const limite4k = bodyLimit({ maxSize: 4 * 1024, onError: (c) => c.json({ errore:
 // le passkey (sotto /api/auth/passkey) hanno il loro limite: le risposte dei dispositivi sono più grandi
 accesso.use('*', (c, next) => (new URL(c.req.url).pathname.startsWith('/api/auth/passkey') ? next() : limite4k(c, next)));
 
+/**
+ * Crea un codice se i limiti lo permettono: contare e inserire sono UNA istruzione, così cento richieste insieme non
+ * passano tutte. I codici aperti chiesti prima dallo stesso indirizzo IP (per lo stesso scopo) non valgono più.
+ */
+export async function creaCodice(db: D1Database, k: { id: string; email: string; hash: string; scopo: 'accesso' | 'conferma' | 'assistito'; ipHash: string; adesso: number }): Promise<boolean> {
+  const ora = iso(k.adesso - 60 * MINUTO), giorno = iso(k.adesso - GIORNO);
+  const r = await db.prepare(`INSERT INTO codici_accesso (id, email, codice_hash, scopo, creato, scade, ip_hash) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7
+    WHERE (SELECT COUNT(*) FROM codici_accesso WHERE email = ?2 AND scopo = ?4 AND ip_hash = ?7 AND creato > ?8) < ${MAX_CODICI_EMAIL_ORA}
+      AND (SELECT COUNT(*) FROM codici_accesso WHERE email = ?2 AND scopo = ?4 AND creato > ?8) < ${MAX_CODICI_EMAIL_ORA_TUTTI}
+      AND (SELECT COUNT(*) FROM codici_accesso WHERE email = ?2 AND scopo = ?4 AND creato > ?9) < ${MAX_CODICI_EMAIL_GIORNO}
+      AND (SELECT COUNT(*) FROM codici_accesso WHERE ip_hash = ?7 AND creato > ?8) < ${MAX_CODICI_IP_ORA}`)
+    .bind(k.id, k.email, k.hash, k.scopo, iso(k.adesso), iso(k.adesso + CODICE_MINUTI * MINUTO), k.ipHash, ora, giorno).run();
+  if (!r.meta.changes) return false;
+  await db.prepare('UPDATE codici_accesso SET usato = 1 WHERE email = ? AND scopo = ? AND ip_hash = ? AND usato = 0 AND id <> ?').bind(k.email, k.scopo, k.ipHash, k.id).run();
+  return true;
+}
+
+/**
+ * Prova un codice contro quelli aperti di quell'email e scopo (più d'uno solo se chiesti da indirizzi diversi).
+ * Il tentativo si prende prima di ogni confronto: mai un confronto gratis.
+ */
+export async function verificaCodice(env: Env & { AUTH_SEGRETO: string }, email: string, scopo: 'accesso' | 'conferma' | 'assistito', testo: string): Promise<string | null> {
+  const aperti = (await env.DB.prepare('SELECT id, codice_hash FROM codici_accesso WHERE email = ? AND scopo = ? AND usato = 0 AND scade > ? ORDER BY creato DESC')
+    .bind(email, scopo, iso(Date.now())).all<{ id: string; codice_hash: string }>()).results;
+  const atteso = await impronta(env.AUTH_SEGRETO, testo);
+  for (const k of aperti) if ((await provaCodice(env.DB, 'codici_accesso', k.id, async () => uguali(atteso, k.codice_hash))) === 'giusto') return k.id;
+  return null;
+}
+
 /* ----------------------------------------------------- 1. chiedi un codice */
 accesso.post('/codice', async (c) => {
   const env = c.env;
@@ -70,28 +103,15 @@ accesso.post('/codice', async (c) => {
 
   const { email } = dati.data;
   const adesso = Date.now();
-  const unOraFa = iso(adesso - 60 * MINUTO);
   const ipHash = await impronta(env.AUTH_SEGRETO, 'ip:' + (c.req.header('CF-Connecting-IP') ?? ''));
 
-  const [perEmail, perIp] = await Promise.all([
-    env.DB.prepare('SELECT COUNT(*) AS n FROM codici_accesso WHERE email = ? AND creato > ?').bind(email, unOraFa).first<{ n: number }>(),
-    env.DB.prepare('SELECT COUNT(*) AS n FROM codici_accesso WHERE ip_hash = ? AND creato > ?').bind(ipHash, unOraFa).first<{ n: number }>(),
-  ]);
-  if ((perEmail?.n ?? 0) >= MAX_CODICI_EMAIL_ORA || (perIp?.n ?? 0) >= MAX_CODICI_IP_ORA) {
+  const codice = codiceSeiCifre();
+  const id = nuovoId('cod');
+  if (!(await creaCodice(env.DB, { id, email, hash: await impronta(env.AUTH_SEGRETO, email + ':' + codice), scopo: 'accesso', ipHash, adesso }))) {
     await registra(env.DB, { azione: 'accesso', esito: 'negato', dettaglio: { fase: 'troppi_codici' } });
     return c.json({ errore: 'Troppe richieste: riprova fra un po\'' }, 429);
   }
 
-  const codice = codiceSeiCifre();
-  const id = nuovoId('cod');
-  await env.DB.batch([
-    // un nuovo codice rende inutilizzabili quelli vecchi
-    env.DB.prepare('UPDATE codici_accesso SET usato = 1 WHERE email = ? AND usato = 0').bind(email),
-    env.DB.prepare(
-      `INSERT INTO codici_accesso (id, email, codice_hash, scopo, creato, scade, ip_hash)
-       VALUES (?, ?, ?, 'accesso', ?, ?, ?)`,
-    ).bind(id, email, await impronta(env.AUTH_SEGRETO, email + ':' + codice), iso(adesso), iso(adesso + CODICE_MINUTI * MINUTO), ipHash),
-  ]);
 
   try {
     await inviaEmail(env.RESEND_API_KEY, env.MITTENTE_EMAIL ?? 'Quadro <onboarding@resend.dev>', { a: email, ...emailCodice(codice, CODICE_MINUTI) }, env.RISPONDI_A_EMAIL);
@@ -116,27 +136,10 @@ accesso.post('/verifica', async (c) => {
 
   const { email, codice } = dati.data;
   const adesso = Date.now();
-  const riga = await env.DB.prepare(
-    `SELECT id, codice_hash, tentativi FROM codici_accesso
-     WHERE email = ? AND usato = 0 AND scopo = 'accesso' AND scade > ?
-     ORDER BY creato DESC LIMIT 1`,
-  ).bind(email, iso(adesso)).first<{ id: string; codice_hash: string; tentativi: number }>();
-
-  if (!riga) return c.json({ errore: ERRORE_CODICE }, 400);
-
-  const atteso = await impronta(env.AUTH_SEGRETO, email + ':' + codice);
-  if (!uguali(atteso, riga.codice_hash)) {
-    const tentativi = riga.tentativi + 1;
-    await env.DB.batch([
-      env.DB.prepare('UPDATE codici_accesso SET tentativi = ?, usato = ? WHERE id = ?').bind(tentativi, tentativi >= MAX_TENTATIVI ? 1 : 0, riga.id),
-      voceRegistro(env.DB, { azione: 'accesso', esito: 'negato', risorsa: 'codici/' + riga.id, dettaglio: { fase: 'codice_errato', tentativi } }),
-    ]);
+  if (!(await verificaCodice(env, email, 'accesso', email + ':' + codice))) {
+    await registra(env.DB, { azione: 'accesso', esito: 'negato', risorsa: 'codici', dettaglio: { fase: 'codice_errato' } });
     return c.json({ errore: ERRORE_CODICE }, 400);
   }
-
-  // il codice si consuma una volta sola, anche con due richieste simultanee
-  const consumato = await env.DB.prepare('UPDATE codici_accesso SET usato = 1 WHERE id = ? AND usato = 0').bind(riga.id).run();
-  if (consumato.meta.changes !== 1) return c.json({ errore: ERRORE_CODICE }, 400);
 
   /* 19 · blocco 9: durante la prova un account nuovo nasce solo con un invito aperto o se l'email è fra gli ammessi */
   const esiste = await env.DB.prepare('SELECT 1 FROM utenti WHERE email = ?').bind(email).first();

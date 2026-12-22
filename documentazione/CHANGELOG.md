@@ -1,6 +1,7 @@
 # Cambiamenti
 
 ## (prossima versione)
+- QD-T02, QD-T07, QD-O04, QD-T01, QD-T03, QD-O03: passkey aggiunte dopo, una porta sola per chi amministra, copie compresse, tetti, credenziali della pipeline (22/12/2026). QD-T07: registrata PS-2026-02 (analisi del codice; rapporto riservato).
 - QD-T02 S5: Dependabot ogni mese invece che ogni settimana (21/12/2026); `npm audit` resta a ogni verifica.
 - QD-O04 §8: ripristino di una sola scheda (procedura in RIPRISTINO.md).
 - Informativa e termini beta-2027-01 (aggiornati il 20/12/2026, validi dal 2/1/2027): assistenza su richiesta. QD-L05 T8 aggiornato.

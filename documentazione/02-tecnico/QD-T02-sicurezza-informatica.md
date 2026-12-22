@@ -13,7 +13,8 @@ author: "Francesco Galiano, titolare"
 Fotografia del 19/12/2026, produzione `69b98e8`. Ogni misura indica dove sta; ciò che manca è scritto nella sezione 9.
 
 ## 1. Identità e accesso
-- Accesso senza password: codice a 6 cifre per email (10 minuti, una volta sola, al massimo 5 tentativi; 5 codici l'ora per email e 20 per indirizzo IP) oppure **passkey** (WebAuthn: sul server solo la chiave pubblica).
+- Accesso senza password: codice a 6 cifre per email (10 minuti, una volta sola, al massimo 5 tentativi, contati prima del confronto; all'ora 5 codici per email dallo stesso indirizzo IP, 10 per email e 20 per indirizzo IP; 30 al giorno per email) oppure **passkey** (WebAuthn: sul server solo la chiave pubblica).
+- Una passkey aggiunta a chi ne ha già una fa entrare subito, ma conferma le azioni importanti solo dopo 7 giorni; una di più di 7 giorni si toglie solo confermando con una passkey. Ogni aggiunta e rimozione arriva per email.
 - La risposta alla richiesta di codice è uguale per email registrate e no: non si scopre chi usa il servizio.
 - Sessione: token casuale di 256 bit; nel database solo l'impronta SHA-256. Cookie `__Host-quadro`, HttpOnly, Secure, SameSite=Strict. Scadenza 7 giorni senza uso, 30 al massimo.
 - Codici e indirizzi IP conservati solo come impronta HMAC-SHA256 con chiave segreta (`apps/api/src/cripto.ts`).
@@ -24,11 +25,12 @@ Fotografia del 19/12/2026, produzione `69b98e8`. Ogni misura indica dove sta; ci
 - Permessi per scheda (`ruoloSullaPersona`): chi non è nella lista riceve 404 e non sa che la scheda esiste.
 - Riferimenti fra dati: il database ne controlla l'esistenza, l'API che appartengano alla stessa persona.
 - Azioni gravi con doppia conferma e 7 giorni per fermarle (`richieste_gestione`).
-- Amministratore: elenco nel secret `AMMINISTRATORI`; vede configurazione e conteggi, mai dati delle persone (regola 9). Il pannello (`#/pannello`) si apre con la passkey a ogni ingresso, si chiude dopo 30 minuti; senza passkey: codici di recupero monouso o chiave d’emergenza nei segreti del Worker, con email a ogni uso; 5 tentativi l’ora.
+- Amministratore: elenco nel secret `AMMINISTRATORI`; vede configurazione e conteggi, mai dati delle persone (regola 9). Il pannello (`#/pannello`) si apre con la passkey a ogni ingresso, si chiude dopo 30 minuti; senza passkey: codici di recupero monouso o chiave d’emergenza nei segreti del Worker, con email a ogni uso; 5 tentativi l’ora. Dietro la stessa porta stanno le schede sospese, gli invitati e i rappresentanti. Una passkey nuova di chi amministra apre il pannello solo se aggiunta a pannello aperto.
 
 ## 3. Applicazione web
 - Anti-CSRF: ogni richiesta che modifica deve venire dalla stessa origine (`stessaOrigine`), in aggiunta a SameSite=Strict.
-- Limiti di dimensione delle richieste (`bodyLimit`) sulle rotte sensibili.
+- Limiti di dimensione delle richieste (`bodyLimit`) sulle rotte sensibili; tetti su inviti, email, documenti e importazioni.
+- Le intestazioni di sicurezza valgono per ogni pagina, anche servita direttamente come file (`apps/web/public/_headers`, provato uguale a quelle del Worker).
 - I documenti scaricati sono serviti con `Content-Security-Policy: sandbox` e `X-Content-Type-Options: nosniff`.
 - Validazione di ogni ingresso con schemi Zod condivisi (`packages/shared`).
 

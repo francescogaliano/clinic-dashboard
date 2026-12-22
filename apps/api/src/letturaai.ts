@@ -37,18 +37,40 @@ async function conservazioneZero(k: string): Promise<string | null> {
   return null;
 }
 
+const senzaAccenti = (x: string) => x.normalize('NFD').replace(/\p{M}/gu, '');
+const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+/** Una parola del nome come può comparire su un foglio: maiuscola o no, con l'accento, senza, o con l'apostrofo («Nicolò», «NICOLO'»). */
+const comeStampata = (parola: string) => [...senzaAccenti(parola)].map((l) => `${l.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\p{M}*`).join('') + "(?:['’`´](?![\\p{L}]))?";
+const pezzi = (x: string) => x.split(/[\s'’`´-]+/).filter(Boolean);
+
 /** Toglie i dati della persona dal testo: nome, cognome, codice fiscale, data di nascita (regola 6). */
 export function pseudonimizzaPersona(t: string, p: { nome: string; cognome: string; codice_fiscale: string; nato: string | null }): string {
-  let s = t.replace(/\b[A-Z]{6}\d{2}[A-Z]\d{2}[A-Z]\d{3}[A-Z]\b/gi, '[CODICE FISCALE]');
+  /* NFD: gli accenti diventano segni a parte, così «ò», «o'» e «o» si riconoscono allo stesso modo; alla fine si ricompone.
+     Codice fiscale: anche con gli spazi, e con le lettere al posto delle cifre (omocodia) */
+  let s = t.normalize('NFD').replace(/\b[A-Z]{3}\s?[A-Z]{3}\s?[0-9LMNP-V]{2}\s?[A-Z]\s?[0-9LMNP-V]{2}\s?[A-Z]\s?[0-9LMNP-V]{3}\s?[A-Z]\b/gi, '[CODICE FISCALE]');
   if (p.codice_fiscale) s = s.split(p.codice_fiscale).join('[CODICE FISCALE]');
-  for (const parola of `${p.nome} ${p.cognome}`.split(/[\s'’-]+/).filter((x) => x.length > 2)) {
-    s = s.replace(new RegExp(`(?<![\\p{L}])${parola.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])`, 'giu'), '[PAZIENTE]');
-  }
+  const togli = (x: string) => { s = s.replace(new RegExp(`(?<![\\p{L}])${x}(?![\\p{L}])`, 'giu'), '[PAZIENTE]'); };
+  /* prima il nome intero (anche con pezzi di una o due lettere: «Lo Bo», «D'Angelo»), nei due ordini; poi ogni parola da sola */
+  const SEP = "[\\s'’`´.,-]*";
+  const n = pezzi(p.nome), k = pezzi(p.cognome);
+  for (const l of [[...n, ...k], [...k, ...n], k, n]) if (l.length > 1) togli(l.map(comeStampata).join(SEP));
+  for (const parola of [...n, ...k].filter((x) => x.length > 2)) togli(comeStampata(parola));
   if (p.nato) {
-    const [a, m, g] = p.nato.split('-');
-    for (const d of [`${g}/${m}/${a}`, `${g}-${m}-${a}`, `${g}.${m}.${a}`, `${Number(g)}/${Number(m)}/${a}`, p.nato]) s = s.split(d).join('[DATA DI NASCITA]');
+    const [a, m, g] = p.nato.split('-') as [string, string, string];
+    const gg = `0?${Number(g)}`, mm = `0?${Number(m)}`, aa = `(?:${a}|${a.slice(2)})`, mese = MESI[Number(m) - 1]!;
+    const sep = '\\s?[/.\\- ]\\s?';
+    for (const r of [`${gg}${sep}${mm}${sep}${aa}`, `${a}${sep}${mm}${sep}${gg}`, `${gg}°?[\\s.\\-/]+(?:${mese}|${mese.slice(0, 3)}\\.?)[\\s.\\-/]+${aa}`])
+      s = s.replace(new RegExp(`(?<!\\d)${r}(?!\\d)`, 'gi'), '[DATA DI NASCITA]');
   }
-  return s;
+  return s.normalize('NFC');
+}
+/** Dopo aver tolto i dati, resta ancora qualcosa che dice chi è? Allora non si manda. */
+export function ancoraRiconoscibile(t: string, p: { nome: string; cognome: string; codice_fiscale: string }): boolean {
+  const piatto = senzaAccenti(t).toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+  const compatto = piatto.replace(/ /g, '');
+  if (p.codice_fiscale && compatto.includes(p.codice_fiscale.toLowerCase())) return true;
+  const c = senzaAccenti(p.cognome).toLowerCase().replace(/[^a-z]+/g, ''), n = senzaAccenti(p.nome).toLowerCase().replace(/[^a-z]+/g, '');
+  return c.length > 2 && n.length > 2 && (compatto.includes(n + c) || compatto.includes(c + n));
 }
 
 async function consensoAi(db: D1Database, personaId: string): Promise<string | null> {
@@ -107,6 +129,7 @@ letturaai.post('/persone/:id/lettura-ai', limite, async (c) => {
   const p = await c.env.DB.prepare('SELECT nome, cognome, codice_fiscale, nato FROM persone WHERE id = ?').bind(acc.personaId)
     .first<{ nome: string; cognome: string; codice_fiscale: string; nato: string | null }>();
   const pulito = testo ? pseudonimizzaPersona(testo, p!) : '';
+  if (pulito && ancoraRiconoscibile(pulito, p!)) return c.json({ errore: 'Nel testo resta il nome della persona e non riesco a toglierlo da solo: non mando niente' }, 422);
   /* per le scansioni il testo letto nel telefono serve solo ai controlli: non va al modello */
   const ocr = !testo && typeof d?.testo_ocr === 'string' ? pseudonimizzaPersona(d.testo_ocr.slice(0, 60_000), p!) : '';
   const contenuto: unknown[] = pulito
