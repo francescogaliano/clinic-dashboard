@@ -27,14 +27,16 @@ Il sito di presentazione non usa cookie e non salva niente nel tuo browser. I ca
 
 Alcune comodità restano nel tuo browser, sul tuo dispositivo. Nessuna contiene dati sulla salute: solo scelte di vista, codici e segni tecnici.
 
-| Cosa                                                                                | Perché                                                          | Quanto resta                             |
-|-------------------------------------------------------------------------------------|-----------------------------------------------------------------|------------------------------------------|
-| l'email scritta per entrare                                                         | non riscriverla se ricarichi la pagina mentre aspetti il codice | pochi minuti                             |
-| l'ultima scheda aperta (un codice, non il nome)                                     | riaprire dove eri                                               | finché non ne apri un'altra              |
-| se questo dispositivo ha una passkey, o se hai detto «non ora»                      | proporre l'accesso rapido, o non riproporlo per 30 giorni       | finché non la togli                      |
-| tema chiaro o scuro; vista di calendario, percorsi e valori                         | ritrovare l'app come l'hai lasciata                             | finché non le cambi                      |
-| i testi legali già letti (la versione)                                              | non mostrarti di nuovo lo stesso avviso                         | finché non cambia il testo               |
-| le proposte di «Da sistemare» che hai messo da parte (solo un'impronta, non i nomi) | non riproportele                                                | finché non svuoti la memoria del browser |
+| Cosa                                                                                                     | Perché                                                          | Quanto resta                             |
+|----------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------|------------------------------------------|
+| l'email scritta per entrare                                                                              | non riscriverla se ricarichi la pagina mentre aspetti il codice | pochi minuti                             |
+| se entri da un dispositivo nuovo, il segno dell'ingresso che aspetta la tua conferma (un codice casuale) | sapere quando hai confermato, anche se ricarichi la pagina      | 15 minuti al massimo                     |
+| l'ultima scheda aperta (un codice, non il nome)                                                          | riaprire dove eri                                               | finché non ne apri un'altra              |
+| se questo dispositivo ha una passkey, o se hai detto «non ora»                                           | proporre l'accesso rapido, o non riproporlo per 30 giorni       | finché non la togli                      |
+| se hai detto «non ora» al codice di riserva                                                              | non riproportelo per 30 giorni                                  | finché non svuoti la memoria del browser |
+| tema chiaro o scuro; vista di calendario, percorsi e valori                                              | ritrovare l'app come l'hai lasciata                             | finché non le cambi                      |
+| i testi legali già letti (la versione)                                                                   | non mostrarti di nuovo lo stesso avviso                         | finché non cambia il testo               |
+| le proposte di «Da sistemare» che hai messo da parte (solo un'impronta, non i nomi)                      | non riproportele                                                | finché non svuoti la memoria del browser |
 
 Solo chi gestisce il servizio, per una prova interna, può avere anche dei modelli di confronto dei nomi salvati nella cache del browser: si scaricano da Hugging Face, che vede l'indirizzo IP di chi scarica, e non contengono dati personali.
 
@@ -50,4 +52,4 @@ Esci dall'app (tocca il nome in alto, poi «Cambia account»): il cookie si canc
 
 Niente cookie di profilazione, di statistica o di terze parti, niente pixel, niente strumenti di tracciamento, niente pubblicità. Se un giorno ne aggiungessimo, prima te lo chiederemmo, con la possibilità di dire di no.
 
-Versione beta-2026-12 · pubblicata il 19 dicembre 2026. Titolare: Francesco Galiano, <supporto@quadroclinico.it>.
+Versione beta-2026-12 · pubblicata il 19 dicembre 2026, aggiornata il 22 dicembre 2026. Titolare: Francesco Galiano, <supporto@quadroclinico.it>.

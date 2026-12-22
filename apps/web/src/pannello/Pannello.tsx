@@ -202,7 +202,7 @@ const STATO: Record<string, string> = { nuova: 'nuova', in_corso: 'in corso', in
 const PRONTE: [string, string][] = [
   ['Come invitare un familiare', 'Per far entrare un familiare: tocca il nome in alto, poi «Chi vede la scheda» e «Invita qualcun altro». Scrivi la sua email e scegli cosa può fare: gli arriva un’email con il link. Trovi i passi con le immagini in «Il tuo account» → «Come si fa».'],
   ['Il codice non arriva', 'Il codice arriva in un minuto all’indirizzo con cui sei registrato: controlla anche la posta indesiderata e che l’indirizzo sia scritto giusto. Se ancora non arriva, rispondi a questa email e lo verifichiamo.'],
-  ['Scaricare i propri dati', 'Puoi scaricare tutti i tuoi dati quando vuoi da «Il tuo account» → «Privacy» → «Scarica i tuoi dati» → «Scarica tutto»: è un file con tutto quello che hai inserito.'],
+  ['Scaricare i propri dati', 'Puoi scaricare tutti i tuoi dati quando vuoi da «Il tuo account» → «Privacy» → «Scarica tutto»: è un file con tutto quello che hai inserito.'],
   ['Cancellare l’account', 'Puoi cancellare l’account da «Il tuo account» → «Cancella il mio account»: prima ti mostriamo cosa succede, poi hai 7 giorni per ripensarci. Se preferisci, rispondi a questa email confermando e lo facciamo noi.'],
 ];
 

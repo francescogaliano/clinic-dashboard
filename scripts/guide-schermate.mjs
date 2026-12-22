@@ -148,17 +148,28 @@ const GUIDE = {
   },
   async famiglia() {
     await inizio('Giulio');
+    /* senza il permesso la scheda è in bozza e la guida mostrerebbe i bottoni di prova */
+    const prova = bt(/Segna come fatto/); if (await prova.count()) { await prova.first().click(); await page.waitForTimeout(1200); await inizio('Giulio'); }
     await foto('famiglia-1', page.locator('.hchi'), 'tocca il nome'); await page.locator('.hchi').click(); await page.waitForTimeout(300);
     const cv = page.getByRole('menuitem', { name: /Chi vede/ });
     await foto('famiglia-2', cv); await cv.click(); await page.waitForTimeout(1200);
     const inv = page.getByRole('dialog').last().getByRole('button', { name: /Invita qualcun/ }).first();
     await foto('famiglia-3', inv); await inv.click(); await page.waitForTimeout(800);
-    const mail = page.getByRole('dialog').last().locator('input').first();
-    await foto('famiglia-4', mail, 'la sua email'); await mail.fill('sorella@esempio.it'); await page.getByRole('dialog').last().locator('.pv-avanti, button', { hasText: 'Avanti' }).last().click(); await page.waitForTimeout(700);
     const d = () => page.getByRole('dialog').last();
-    await foto('famiglia-5', d().locator('.pv-r').first(), 'quali schede vede');
-    await d().locator('button', { hasText: 'Avanti' }).last().click(); await page.waitForTimeout(700);
-    await foto('famiglia-6', d().locator('.pv-r').first(), 'cosa può fare');
+    const chi = d().locator('.pv-r', { hasText: 'Un familiare o un amico' });
+    await foto('famiglia-4', chi, 'chi stai invitando'); await chi.click(); await page.waitForTimeout(700);
+    /* i passi dopo, nell'ordine in cui li mostra l'app */
+    for (let i = 5; i < 9; i++) {
+      const tit = await d().locator('h2').first().innerText();
+      console.log('    famiglia', i, tit);
+      const campo = d().locator('input[type=email]').first();
+      if (await campo.count()) { await foto(`famiglia-${i}`, campo, 'la sua email'); await campo.fill('sorella@esempio.it'); }
+      else await foto(`famiglia-${i}`, d().locator('.pv-r').first(), /fare/.test(tit) ? 'cosa può fare' : 'scegli');
+      const on = d().locator('.pv-r.on'); if (!(await on.count()) && await d().locator('.pv-r').count()) { await d().locator('.pv-r').first().click(); await page.waitForTimeout(500); }
+      const av = d().locator('button:not([disabled])', { hasText: 'Avanti' }).last();
+      if (!(await av.count())) break;
+      await av.click(); await page.waitForTimeout(700);
+    }
   },
   async emergenza() {
     await inizio('Ada');
