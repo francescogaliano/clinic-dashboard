@@ -165,7 +165,7 @@ const mascherata = (e: string) => `${e.split('@')[0]!.slice(0, 8)}@…`;
 pannello.get('/pannello/utenti', richiediPannello, async (c) => {
   const filtro = c.req.query('filtro') ?? 'tutti', q = (c.req.query('q') ?? '').trim().toLowerCase();
   const d30 = iso(Date.now() - 30 * GIORNO);
-  const dove = { tutti: '?1 = ?1', attivi: "x.stato = 'attivo' AND x.ultimo > ?1", fermi: "x.stato = 'attivo' AND (x.ultimo IS NULL OR x.ultimo <= ?1)", sospesi: "x.stato = 'sospeso'" }[filtro] ?? '?1 = ?1';
+  const dove = { tutti: '?1 = ?1', attivi: "x.stato = 'attivo' AND x.ultimo > ?1", fermi: "x.stato = 'attivo' AND (x.ultimo IS NULL OR x.ultimo <= ?1)", sospesi: "?1 = ?1 AND x.stato = 'sospeso'" }[filtro] ?? '?1 = ?1';
   const r = await c.env.DB.prepare(`SELECT * FROM (SELECT u.id, u.email, u.nome, u.stato, u.creato,
       (SELECT MAX(s.ultimo_uso) FROM sessioni s WHERE s.utente_id = u.id) AS ultimo,
       (SELECT COUNT(*) FROM membri m JOIN spazi sp ON sp.id = m.spazio_id WHERE m.utente_id = u.id AND sp.prova = 0) AS schede,

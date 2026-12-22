@@ -141,7 +141,7 @@ function VistaUtenti() {
   const [u, setU] = useState<z.infer<typeof Utenti> | null>(null);
   const [aperto, setAperto] = useState<string | null>(null);
   const [errore, setErrore] = useState('');
-  const carica = useCallback(() => { chiama(Utenti, `/api/pannello/utenti?filtro=${filtro}&q=${encodeURIComponent(q.length >= 3 ? q : '')}`).then(setU, (x) => setErrore(messaggio(x))); }, [filtro, q]);
+  const carica = useCallback(() => { chiama(Utenti, `/api/pannello/utenti?filtro=${filtro}&q=${encodeURIComponent(q.length >= 3 ? q : '')}`).then((r) => { setErrore(''); setU(r); }, (x) => setErrore(messaggio(x))); }, [filtro, q]);
   useEffect(() => { const t = setTimeout(carica, 250); return () => clearTimeout(t); }, [carica]);
   if (aperto) return <UnUtente id={aperto} indietro={() => { setAperto(null); carica(); }} />;
   return <>
@@ -149,13 +149,13 @@ function VistaUtenti() {
     <div className="amm-filtri">{(['tutti', 'attivi', 'fermi', 'sospesi'] as const).map((f) =>
       <button key={f} type="button" aria-current={filtro === f ? 'true' : undefined} onClick={() => setFiltro(f)}>{f[0]!.toUpperCase() + f.slice(1)} {u?.conti[f] ?? ''}</button>)}</div>
     {errore && <p className="im-err" role="alert">{errore}</p>}
-    <div className="amm-box">{u?.utenti.map((x) => (
+    {!errore && <div className="amm-box">{u?.utenti.map((x) => (
       <button key={x.id} type="button" className="amm-riga amm-tocca" onClick={() => setAperto(x.id)}>
         <span className="amm-ico" aria-hidden="true">{(x.nome || x.email)[0]!.toUpperCase()}</span>
         <span><b>{x.email}{x.stato === 'sospeso' ? ' · sospeso' : ''}</b><small>dal {quando(x.creato).split(',')[0]} · {x.ultimo ? `ultimo accesso ${quando(x.ultimo)}` : 'mai rientrato'} · {x.schede} {x.schede === 1 ? 'scheda' : 'schede'}{x.passkey ? ' · passkey' : ''}</small></span>
       </button>))}
       {u && !u.utenti.length && <p className="amm-nota" style={{ padding: 12 }}>Nessuno.</p>}
-    </div>
+    </div>}
     <p className="amm-nota">Le email si vedono intere solo aprendo l’account, e l’apertura va nel registro.</p>
   </>;
 }

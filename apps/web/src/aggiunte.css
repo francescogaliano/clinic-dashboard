@@ -3437,7 +3437,7 @@ button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align
 .amm-nota{margin:4px 2px; font-size:13.5px; line-height:1.5; color:var(--ink-3)}
 .amm-eti{font-size:13px; font-weight:600; color:var(--ink-3)}
 .amm-campo{min-height:48px; padding:0 14px; border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--ink); font:500 17px var(--mono, monospace); letter-spacing:.04em}
-.amm-cta{min-height:52px; border:0; border-radius:14px; background:var(--ink); color:var(--paper, #fff); font:inherit; font-weight:600; font-size:16px; margin:6px 0}
+.amm-cta{min-height:52px; border:0; border-radius:14px; background:var(--ink); color:var(--paper, #fff); font:inherit; font-weight:600; font-size:16px; margin:6px 0; padding-inline:16px}
 .amm-cta.chiaro{background:none; border:1px solid var(--line); color:var(--ink)}
 .amm-cta:disabled{opacity:.55}
 .amm-altri{display:flex; flex-direction:column; align-items:flex-start; gap:2px; margin-top:10px}

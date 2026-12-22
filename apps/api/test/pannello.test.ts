@@ -67,6 +67,15 @@ describe('pannello: utenti e service desk', () => {
     await c.post('/api/pannello/apri', { emergenza: CHIAVE });
     const l = await (await c.get('/api/pannello/utenti')).json() as { conti: Record<string, number>; utenti: { id: string; email: string; schede: number }[] };
     expect(l.conti.tutti).toBe(2);
+    /* ogni filtro, con e senza ricerca: risponde, e dà quanti dice il conto */
+    b.sqlite.exec("UPDATE utenti SET stato = 'sospeso' WHERE email = 'marco.rossi@esempio.it'");
+    for (const [f, quanti] of [['tutti', 2], ['attivi', 1], ['fermi', 0], ['sospesi', 1]] as const) for (const q of ['', 'marco']) {
+      const r = await c.get(`/api/pannello/utenti?filtro=${f}&q=${q}`);
+      expect([f, q, r.status]).toEqual([f, q, 200]);
+      const x = await r.json() as typeof l;
+      if (!q) { expect([f, x.utenti.length]).toEqual([f, quanti]); expect(x.conti[f]).toBe(quanti); }
+    }
+    b.sqlite.exec("UPDATE utenti SET stato = 'attivo'");
     const marco = l.utenti.find((u) => u.email.startsWith('marco'))!;
     expect(marco.email).toBe('marco.ro@…');
     const det = await (await c.get(`/api/pannello/utenti/${marco.id}`)).json() as Record<string, unknown>;
