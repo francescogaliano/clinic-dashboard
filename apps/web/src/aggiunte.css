@@ -3400,15 +3400,15 @@ button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align
 .sg-giorni i.pausa{background:transparent; outline:1px dashed var(--line); outline-offset:-1px}
 
 /* ---- «Come si fa» (19/12/2026, canvas GU1-GU3): miniature schematiche, passi a punti, animazione */
-.pv-aiuto{flex:none; display:inline-flex; align-items:center; gap:6px; min-height:36px; margin:4px 4px 0 0; padding:0 12px 0 4px; border:0; border-radius:18px; background:#D8402B; color:#fff; font:inherit; font-weight:700; font-size:14px}
-.pv-aiuto span{display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:50%; background:#fff; color:#D8402B; font-size:17px; font-weight:800}
-.pv-aiuto.solo{min-height:44px; margin:0; padding:0 4px; background:none}
-.pv-aiuto.solo span{background:#D8402B; color:#fff}
+.pv-aiuto{flex:none; display:inline-flex; align-items:center; gap:8px; min-height:44px; margin:0; padding:0 4px; border:0; background:none; color:var(--visita); font:inherit; font-weight:600; font-size:14.5px; cursor:pointer}
+.pv-aiuto span{display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; box-sizing:border-box; border-radius:50%; border:1.5px solid color-mix(in srgb, var(--visita) 65%, transparent); background:color-mix(in srgb, var(--visita) 12%, transparent);
+  color:var(--visita); font:600 17px/1 Bitter, Georgia, serif; transition:background .15s ease, color .15s ease}
+.pv-aiuto:hover span, .pv-aiuto:focus-visible span{background:var(--visita); color:var(--paper)}
 .gu-foglio{padding:4px 16px 24px}
 .gu-caso{display:flex; align-items:center; gap:10px; width:100%; min-height:48px; padding:8px 4px; border:0; border-bottom:1px solid var(--line); background:none; color:var(--ink); font:inherit; text-align:left}
 .gu-caso b{flex:1; font-weight:600}
 .gu-caso i{font-style:normal; font-size:14px; color:var(--visita)}
-.gu-ico-aiuto{display:inline-flex; align-items:center; justify-content:center; background:#D8402B !important; color:#fff !important; border-radius:50%; font-weight:800}
+.gu-ico-aiuto{display:inline-flex; align-items:center; justify-content:center; background:color-mix(in srgb, var(--visita) 12%, transparent) !important; color:var(--visita) !important; border-radius:50%; font-weight:600; font-family:Bitter, Georgia, serif}
 .gu{display:flex; flex-direction:column; gap:10px}
 .gu-passi{list-style:none; margin:0; padding:0}
 .gu-passi li{display:flex; flex-direction:column; gap:10px; padding:14px 4px; border-top:1px solid var(--line-soft, var(--line))}
@@ -3696,3 +3696,9 @@ button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align
   .pn-testa .pn-maniglia, .pn-testa.banda .pn-maniglia{display:none}
 }
 @media (min-width:900px) and (prefers-color-scheme:dark){ :root:not([data-theme="light"]) .acc.ges{background:var(--paper)} }
+
+/* il ＋ da computer: accanto alla colonna, non nell'angolo dello schermo, e resta anche scorrendo */
+@media (min-width:900px){
+  #fab{right:max(24px, calc(50% - 480px - 72px)); bottom:36px; width:60px; height:60px; box-shadow:0 0 0 6px var(--paper), 0 8px 24px rgba(0,0,0,.35)}
+}
+@media (min-width:1090px){ #fab.via{transform:none; opacity:1; pointer-events:auto} }   /* sotto, coprirebbe i pulsanti a destra */

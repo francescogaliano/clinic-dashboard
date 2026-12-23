@@ -109,7 +109,7 @@ export function Testata({ ico, tit, sub, indietro, senzaIndietro, chiudi, cima, 
   return (
     <div className="mhead pv-testa">{!senzaIndietro && <Indietro se={Boolean(indietro)} />}<span className="pv-pal" style={col ? { borderColor: col } : undefined} aria-hidden="true">{ico}</span>
       <div className="pv-tt"><h2 ref={h} tabIndex={-1}>{tit}</h2>{sub && <small>{sub}</small>}</div>
-      {aiuto && <button type="button" className="pv-aiuto" onClick={aiuto} aria-label="Come si fa: le guide"><span aria-hidden="true">?</span> aiuto</button>}
+      {aiuto && <button type="button" className="pv-aiuto" onClick={aiuto} aria-label="Come si fa: le guide"><span aria-hidden="true">?</span>Come si fa</button>}
       {!aiuto && <TastoAiuto />}
       <button type="button" className="icon" onClick={chiudi} aria-label="chiudi">✕</button></div>);
 }
