@@ -1,13 +1,13 @@
 ---
 title: "Informativa privacy per chi usa l'app"
-subtitle: "Quadro Clinico · QD-L02 · versione beta-2027-01c"
-date: "2026-12-22"
+subtitle: "Quadro Clinico · QD-L02 · versione beta-2027-01d"
+date: "2026-12-23"
 author: "Francesco Galiano, titolare"
 ---
 
 | Codice | Versione | Data | Stato |
 |---|---|---|---|
-| QD-L02 | beta-2027-01c | 2026-12-22 | Pubblicato su www.quadroclinico.it/privacy; vale dal 23/12/2026 |
+| QD-L02 | beta-2027-01d | 2026-12-23 | Pubblicato su www.quadroclinico.it/privacy; vale dal 23/12/2026 |
 
 > Fonte: sito/privacy.html
 
@@ -26,7 +26,7 @@ Per qualsiasi richiesta sui dati scrivi a **<supporto@quadroclinico.it>**. Per c
 
 Non è stato nominato un responsabile della protezione dei dati (DPO): oggi, in prova, il servizio è usato da un numero limitato di famiglie e il trattamento non è su larga scala. Lo ricontrolliamo mentre gli utenti crescono: se le condizioni cambiano, lo nomineremo e lo scriveremo qui.
 
-Questa informativa vale per chi crea un account e usa l'app. Per la persona di cui ti occupi c'è un'informativa a parte, scritta per lei, che le devi far leggere (vedi «I dati della persona che assisti»).
+Questa informativa vale per chi crea un account e usa l'app, e per chi guarda la demo senza account. Per la persona di cui ti occupi c'è un'informativa a parte, scritta per lei, che le devi far leggere (vedi «I dati della persona che assisti»).
 
 ## Quali dati trattiamo
 
@@ -44,6 +44,16 @@ Questa informativa vale per chi crea un account e usa l'app. Per la persona di c
 Se segui anche te stesso («Sono io»), i tuoi dati sulla salute rientrano nella quinta riga.
 
 I dati sulla salute appartengono alle **categorie particolari di dati** dell'art. 9 del Regolamento (UE) 2016/679 (GDPR) e hanno le tutele più alte descritte in questa informativa.
+
+## Se guardi la demo senza account
+
+Prima di registrarti puoi guardare l'app con una famiglia inventata. **Non ti chiediamo il nome né l'email.** Trattiamo solo un codice casuale, che tiene aperta la tua demo, l'impronta cifrata dell'indirizzo IP, il tipo di browser e gli orari.
+
+Le persone della demo sono inventate: non scriverci dati veri, tuoi o di altri. Ognuno ha la sua copia: chi guarda la demo da un altro dispositivo non vede quello che scrivi.
+
+La demo si cancella dopo 24 ore, o prima se esci o se entri con un account. Le copie di sicurezza e il registro delle attività seguono i tempi della tabella «Quanto conserviamo i dati». Nel registro resta solo il codice casuale.
+
+La base giuridica è il nostro legittimo interesse a far provare il servizio e a evitare abusi (art. 6.1.f GDPR). Puoi opporti in ogni momento: basta chiudere la demo.
 
 ## Perché trattiamo i dati e su quale base
 
@@ -151,6 +161,7 @@ Il servizio email conserva i suoi dati negli Stati Uniti: per questo nelle email
 | Codice di riserva (solo l'impronta)                                | finché vale. Quando lo usi o ne crei un altro, si cancella dopo 30 giorni. Se chiudi l'account, si cancella con lui                                                                                                                                                                                                                                                                                                                  |
 | Inviti non usati                                                   | cancellati 90 giorni dopo la scadenza o la revoca                                                                                                                                                                                                                                                                                                                                                                                    |
 | Sessioni                                                           | scadono dopo 7 giorni senza uso e comunque dopo 30 giorni. Si cancellano 30 giorni dopo la scadenza                                                                                                                                                                                                                                                                                                                                  |
+| Demo senza account                                                 | 24 ore, o meno se esci o entri con un account                                                                                                                                                                                                                                                                                                                                                                                        |
 | Registro delle attività                                            | 24 mesi, poi cancellato                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Consensi e revoche                                                 | per tutta la durata del trattamento e per 10 anni dopo, per poter dimostrare che il trattamento era lecito. Dopo la revoca resta solo la registrazione del consenso, senza dati sanitari                                                                                                                                                                                                                                             |
 | Errori tecnici, senza dati personali                               | 30 giorni                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -172,7 +183,7 @@ Nessun sistema è sicuro al 100%. Se una violazione mette a rischio i dati, la s
 
 ## Cookie e memoria del browser
 
-L'app usa **un solo cookie tecnico**, che tiene aperta la sessione dopo l'accesso. Senza di esso non potresti entrare, per questo non chiede il consenso (linee guida del Garante sui cookie del 10 giugno 2021).
+L'app usa **un solo cookie tecnico**, che tiene aperta la sessione dopo l'accesso, o la demo mentre la guardi. Senza di esso non potresti entrare, per questo non chiede il consenso (linee guida del Garante sui cookie del 10 giugno 2021).
 
 Nella memoria del tuo browser l'app salva solo preferenze e informazioni tecniche, per esempio la vista scelta per il calendario o l'email che hai scritto per entrare (per pochi minuti). Non contengono dati sulla salute e restano sul tuo dispositivo.
 
@@ -212,4 +223,4 @@ Per creare un account devi avere almeno 18 anni e lo dichiari al momento della r
 
 Questa informativa non si accetta: ti chiediamo solo di confermare che l'hai letta. Se la cambiamo in modo rilevante, te lo diciamo nell'app almeno 15 giorni prima che le modifiche valgano, salvo che la legge imponga di farlo prima, e, quando serve, ti chiediamo di nuovo il consenso. Le versioni precedenti restano disponibili su richiesta.
 
-Versione beta-2027-01c · aggiornata il 22 dicembre 2026 · vale dal 23 dicembre 2026. Cosa cambia rispetto alla beta-2026-12b: chi vede i dati si decide scheda per scheda, e non più per tutta la famiglia. Chi aveva accesso a una scheda lo mantiene. C'è l'assistenza su richiesta, aperta da te per una parte della scheda e per un tempo limitato. Sono spiegati l'ingresso da un dispositivo nuovo e il codice di riserva. Ci sono più basi giuridiche spiegate (scheda in attesa del permesso, dati di altre persone, assistenza, conteggi d'uso ed errori tecnici).
+Versione beta-2027-01d · aggiornata il 23 dicembre 2026 · vale dal 23 dicembre 2026. Cosa cambia rispetto alla beta-2027-01c: c'è la demo, che si può guardare senza account. Per chi ha già un account non cambia nulla.

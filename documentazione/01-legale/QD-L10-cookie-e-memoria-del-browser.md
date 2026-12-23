@@ -17,9 +17,9 @@ Il sito di presentazione non usa cookie e non salva niente nel tuo browser. I ca
 
 ## 2. L'app app.quadroclinico.it: il cookie
 
-| Nome            | A cosa serve                                                                                          | Quanto dura                                                        | Di chi                                |
-|-----------------|-------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------|---------------------------------------|
-| `__Host-quadro` | tenerti dentro dopo l'accesso. Contiene solo un codice casuale. Sul server ne teniamo solo l'impronta | 7 giorni senza usare l'app, 30 al massimo. Si cancella quando esci | nostro, solo per app.quadroclinico.it |
+| Nome            | A cosa serve                                                                                                                                              | Quanto dura                                                                             | Di chi                                |
+|-----------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|---------------------------------------|
+| `__Host-quadro` | tenerti dentro dopo l'accesso, o tenere aperta la demo se la guardi senza account. Contiene solo un codice casuale. Sul server ne teniamo solo l'impronta | 7 giorni senza usare l'app, 30 al massimo. Per la demo, 24 ore. Si cancella quando esci | nostro, solo per app.quadroclinico.it |
 
 È un cookie **tecnico**: senza non potresti entrare. Per questo non serve il consenso (art. 122 del Codice privacy e linee guida del Garante sui cookie del 10 giugno 2021). È protetto: non è leggibile dal codice della pagina (HttpOnly), viaggia solo cifrato (Secure) e non parte verso altri siti (SameSite=Strict).
 

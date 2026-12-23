@@ -27,6 +27,7 @@ DPO: non nominato (fase di prova, trattamento non su larga scala; si rivaluta a 
 | T11 | Scheda in attesa del permesso; ricerca di una scheda già esistente | chiedere il permesso, evitare doppioni, avvisare i delegati | persone da seguire | anagrafica e codice fiscale; mai dati sanitari | legittimo interesse (6.1.f) | Cloudflare | come T2 | finché chi l'ha creata la toglie (durata massima da fissare) | QD-T02 §2 |
 | T12 | Dati di terzi nella scheda | sapere chi cura e chi chiamare | medici, contatti d'emergenza, persone citate nei documenti | nome, recapito, ruolo | legittimo interesse (6.1.f); informazione con QD-L02 (art. 14.5.b) | Cloudflare | come T2 | come T2 | — |
 | T13 | Conteggi d'uso | capire se il servizio funziona | nessuno identificabile nel risultato | numeri totali | legittimo interesse (6.1.f) | — | — | non si conservano: si calcolano al momento | QD-T02 §2 |
+| T14 | Demo senza account | far provare l'app, evitare abusi | chi guarda la demo | codice casuale, impronta IP, tipo di browser, orari; ciò che scrive nella famiglia inventata (gli si chiede di non scrivere dati veri) | legittimo interesse (6.1.f) | Cloudflare (hosting) | come T1 | 24 ore, o meno se esce o entra con un account; copie 30 giorni; registro 24 mesi senza nome | `demo.ts`, 0064 |
 | T9 | Copie di sicurezza | ripristino | tutti | tutti i dati, cifrati | obbligo (32) | Cloudflare (R2, UE) | conservazione UE | 30 giorni | QD-T03 |
 
 Aggiornare questo registro a ogni nuovo trattamento o fornitore, nello stesso rilascio (CHANGELOG).

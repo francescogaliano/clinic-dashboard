@@ -49,12 +49,13 @@ Prove: file in `apps/api/test/`, salvo dove indicato.
 | Il titolare accede ai dati solo per problemi segnalati, ripristini o violazioni; ogni accesso annotato in un registro che si può chiedere (Inf.) | `docs/ACCESSI-AMMINISTRATIVI.md`, regola 9 di CLAUDE.md | procedura (manuale) |
 | Violazione: Garante entro 72 ore, avviso diretto se il rischio è alto (Inf.) | `docs/ACCESSI-AMMINISTRATIVI.md` §4 | procedura (manuale) |
 | I documenti non si aprono mai come pagine eseguibili (Inf.) | `eventi.ts`: `nosniff`, `Content-Disposition`, sandbox | `eventi.test.ts`, `salute.test.ts` |
+| La demo senza account si cancella dopo 24 ore, uscendo o entrando; non chiede nome né email (Inf.) | `demo.ts`, `decisioni.ts` (ogni ora), 0064 | `demo.test.ts` |
 | Ambiente di prova solo con dati inventati (Inf.) | regola 1 di CLAUDE.md, `scripts/fixture-dimostrativa*.json` | regola di lavoro |
 | Non interpreta i dati, non segnala soglie (Inf., Termini §2) | regola 5; catalogo senza intervalli | `catalogo.test.ts`, `dimostrativa-regola5.test.ts` |
 | Nessuna AI sui dati (Inf. «Cosa non facciamo») | nessuna chiamata a un modello nel codice | verificato con ricerca nel codice il 14/12 |
 | Nessun cookie di terzi, nessun tracciamento; il sito non usa cookie (Inf.) | `sito/` senza servizi di terzi (CLAUDE.md) | regola di lavoro |
 
-| Testi accettati nell'app = testi pubblicati (versione `beta-2027-01c` dal 23/12/2026; assistito `assistito-beta-2027-01b`) (doc 25) | `VERSIONI_DOCUMENTI`, `informativa.ts`, `documenti.ts` con i link al sito | `testi.test.ts` |
+| Testi accettati nell'app = testi pubblicati (termini `beta-2027-01c`, informativa `beta-2027-01d`, dal 23/12/2026; assistito `assistito-beta-2027-01b`) (doc 25) | `VERSIONI_DOCUMENTI`, `informativa.ts`, `documenti.ts` con i link al sito | `testi.test.ts` |
 | Chi aveva accettato una versione precedente riaccetta, e l'app lo dice (doc 25) | `motivoAccountNonValido` in `spazi.ts`; schermata «Prima di continuare» | `testi.test.ts` |
 | Avviso nell'app almeno 15 giorni prima che una modifica dei termini valga (Termini §8) | `PROSSIME_VERSIONI` e `versioneInVigore` (shared), `AvvisoTesti.tsx` | `testi.test.ts` (15 giorni e passaggio automatico) |
 | Le prove del consenso (modulo, firma, foto) si cancellano con la scheda (doc 24 §1.3) | `consenso.ts` le salva sotto `persone/<id>/`; `eliminaPersona` cancella il prefisso | `cancellazioni.test.ts` |
