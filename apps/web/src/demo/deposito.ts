@@ -23,5 +23,9 @@ export async function leggi(): Promise<Salvata | null> {
   if (Date.now() - s.creata < DURA) return s;
   await cancella(); return null;
 }
+/** Per i conteggi (conta.ts): da quale link si è arrivati, e se si è già toccato «Registrati». */
+export type Segno = { da: string; registrati: boolean };
+export const leggiSegno = async (): Promise<Segno | null> => (await con<Segno | undefined>('readonly', (x) => x.get('segno') as IDBRequest<Segno | undefined>)) ?? null;
+export const scriviSegno = async (s: Segno): Promise<void> => { await con('readwrite', (x) => x.put(s, 'segno')); };
 export const scrivi = async (s: Salvata): Promise<void> => { await con('readwrite', (x) => x.put(s, 'demo')); };
 export const cancella = async (): Promise<void> => { await con('readwrite', (x) => x.clear()); };

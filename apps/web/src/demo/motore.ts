@@ -4,6 +4,7 @@
  */
 import sqlite3InitModule, { type Database, type SqlValue } from '@sqlite.org/sqlite-wasm';
 import { preparaDemo, rispondiDemo } from 'quadro-demo-api';
+import { contaAperta } from './conta';
 import { leggi, scrivi, type Salvata } from './deposito';
 
 type Riga = Record<string, SqlValue>;
@@ -41,6 +42,6 @@ export async function avvia(): Promise<Motore> {
   const d1 = comeD1(db);
   const chi: Pick<Salvata, 'gettone' | 'creata'> = prima ?? { gettone: await preparaDemo(d1), creata: Date.now() };
   const salva = () => scrivi({ ...chi, byte: sq.capi.sqlite3_js_db_export(db.pointer!) });
-  if (!prima) await salva();
+  if (!prima) { await salva(); void contaAperta(); }
   return { rispondi: (r) => rispondiDemo(d1, chi.gettone, r), salva };
 }

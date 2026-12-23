@@ -223,6 +223,7 @@ const casi = [
   ['due codici di riserva validi insieme (0063)', "INSERT INTO utenti(id,email,creato) VALUES('ug','g@x.it','2026-12-22'); INSERT INTO codici_riserva(id,utente_id,impronta,creato) VALUES('r1','ug','" + 'a'.repeat(64) + "','2026-12-22'),('r2','ug','" + 'b'.repeat(64) + "','2026-12-22')"],
   ['codice di riserva scritto in chiaro (0063)', "INSERT INTO utenti(id,email,creato) VALUES('ug','g@x.it','2026-12-22'); INSERT INTO codici_riserva(id,utente_id,impronta,creato) VALUES('r1','ug','K7MP-4XRT-9QHD','2026-12-22')"],
   ['codice di riserva usato che torna valido (0063)', "INSERT INTO utenti(id,email,creato) VALUES('ug','g@x.it','2026-12-22'); INSERT INTO codici_riserva(id,utente_id,impronta,creato,finito,perche) VALUES('r1','ug','" + 'a'.repeat(64) + "','2026-12-22','2026-12-22','usato'); UPDATE codici_riserva SET finito = NULL, perche = NULL WHERE id = 'r1'"],
+  ['conteggio della demo con un passo inventato (0066)', "INSERT INTO demo_conteggi(giorno,da,passo) VALUES('2026-12-23','link','nome di qualcuno')"],
   ['ingresso deciso senza data (0062)', "INSERT INTO utenti(id,email,creato) VALUES('ug','g@x.it','2026-12-22'); INSERT INTO ingressi(id,utente_id,gettone_hash,dispositivo,creato,scade,stato) VALUES('g1','ug','h1','Mac','2026-12-22','2027-01-01','approvato')"],
   ['data del documento scritta male', "INSERT INTO allegati(id,persona_id,data_doc) VALUES('al7','p','16/11/2026')"],
 ];

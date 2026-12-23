@@ -1,6 +1,7 @@
 # Cambiamenti
 
 ## (prossima versione)
+- **Conteggio anonimo delle demo (23/12/2026, 0066)**: QD-T01, O03, L05 (T13). QD-L10: l'etichetta del link nella memoria del browser.
 - **Demo prima di registrarsi, tutta nel browser (23/12/2026)**: QD-T01, O03. QD-L10: la demo nella memoria del browser, 24 ore. L'informativa non cambia: della demo non riceviamo nulla.
 - QD-O03: «?» delle guide azzurro, ＋ accanto alla colonna da computer (23/12/2026).
 - QD-O03: da computer, account e pannelli con la stessa struttura e gli stessi margini del resto dell'app (23/12/2026).

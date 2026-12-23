@@ -4,7 +4,8 @@
  */
 import type { Io } from '@quadro/shared';
 import type { Motore } from './motore';
-import { cancella, leggi } from './deposito';
+import { cancella, leggi, leggiSegno } from './deposito';
+import { contaAccount, contaRegistrati } from './conta';
 
 const vera = window.fetch.bind(window);
 let motore: Promise<Motore> | null = null, accesa = false, salvo: ReturnType<typeof setTimeout> | undefined;
@@ -36,5 +37,13 @@ export async function apriDemo(): Promise<Io> {
 /** Le richieste tornano al server: la demo resta lì, per chi torna indietro da «Registrati». */
 export const sospendiDemo = () => { accesa = false; };
 export const cePrima = async () => (await leggi()) !== null;
+/** ha toccato «Registrati», e non aveva già un account aperto */
+export const vuoleRegistrarsi = () => { void contaRegistrati(); };
+let venivaDa: string | null = null;
+/** l'account è nuovo ed è completo: se veniva dalla demo, si conta */
+export const accountNuovo = () => { if (venivaDa) contaAccount(venivaDa); venivaDa = null; };
 /** Entrando con un account: si comincia puliti. */
-export async function buttaDemo(): Promise<void> { accesa = false; motore = null; clearTimeout(salvo); await cancella(); }
+export async function buttaDemo(): Promise<void> {
+  if ((await leggi()) !== null) venivaDa = (await leggiSegno())?.da ?? null;
+  accesa = false; motore = null; clearTimeout(salvo); await cancella();
+}

@@ -5,7 +5,7 @@ import { api, chiama, messaggio } from './api';
 import { Accesso } from './Accesso';
 import { Guscio, Passi, Piede } from './accesso/Guscio';
 import { SchedaMia } from './clinica/ChiVede';
-import { apriDemo, buttaDemo, cePrima, sospendiDemo } from './demo';
+import { accountNuovo, apriDemo, buttaDemo, cePrima, sospendiDemo, vuoleRegistrarsi } from './demo';
 import { ProvaInventata, RiquadroDemo } from './clinica/FamigliaProva';
 import { ModuloPersona } from './accesso/Persona';
 import { DOCUMENTI, pdfDi } from './documenti';
@@ -123,7 +123,7 @@ function AppConAccesso() {
       sospendiDemo();
       if (location.pathname === '/demo') history.replaceState(null, '', '/');
       /* chi era già entrato torna alle sue schede, gli altri alla porta */
-      api.io().then((io) => dopoAccesso(io)).catch(() => setFase({ tipo: 'fuori', demo: true }));
+      api.io().then((io) => dopoAccesso(io)).catch(() => { vuoleRegistrarsi(); setFase({ tipo: 'fuori', demo: true }); });
     };
     return <><Dentro io={fase.io} invitato={false} onIo={() => undefined} onEsci={registrati} />
       <RiquadroDemo registrati={registrati} /></>;
@@ -138,7 +138,7 @@ function AppConAccesso() {
       {fase.tipo === 'carico' && <p className="acc-sub" aria-live="polite">Un momento…</p>}
       {fase.tipo === 'fuori' && <Accesso invito={anteprima} passi={passi} inDemo={Boolean(fase.demo)}
         demo={invito ? undefined : async () => { setFase({ tipo: 'dentro', io: await apriDemo() }); }} onEntrato={(io) => void dopoAccesso(io, !passkey.idQui())} />}
-      {fase.tipo === 'tu' && <Tu io={fase.io} mancanti={fase.mancanti} passi={passi} onFatto={(io) => entraOProponi(io, proporre)} />}
+      {fase.tipo === 'tu' && <Tu io={fase.io} mancanti={fase.mancanti} passi={passi} onFatto={(io) => { if (!fase.io.maggiorenne) accountNuovo(); entraOProponi(io, proporre); }} />}
       {fase.tipo === 'passkey' && <ProponiPasskey avanti={() => setFase({ tipo: 'dentro', io: fase.io })} />}
     </Guscio>
   );

@@ -14,6 +14,7 @@ import { leggiJson } from './comuni';
 import { impronta, nuovoId, sha256, uguali } from './cripto';
 import { scriviAgliAmministratori } from './conservazione';
 import { haPasskey, opzioniConferma, verificaConferma } from './passkey';
+import { conteggiDemo } from './conta-demo';
 import { registra } from './registro';
 import { inviaEmail } from './email';
 import { rotteAssistenzaPannello } from './assistenza';
@@ -144,10 +145,12 @@ pannello.get('/pannello/panoramica', richiediPannello, async (c) => {
   let copia: string | null = null;
   try { const l = await c.env.COPIE?.list({ prefix: 'db/', limit: 1000 }); copia = l?.objects.map((o) => o.uploaded.toISOString()).sort().at(-1) ?? null; } catch { /* copia resta null */ }
   const prova = await db.prepare("SELECT quando FROM registro_accessi WHERE risorsa = 'ripristino/prova' ORDER BY quando DESC LIMIT 1").first<{ quando: string }>();
+  const demo = await conteggiDemo(db);
   await registra(db, { utenteId: c.get('utente').id, azione: 'lettura', risorsa: 'pannello/panoramica' });
   const perc = (a: number, b: number) => (b ? Math.round((100 * a) / b) : null);
   return c.json({
     uso: { attivi, attivi_prima: attiviPrima, utenti, nuovi, nuovi_senza_scheda: nuoviSenza, schede, partono: perc(partiti, partitiBase), partono_su: partitiBase, tornano: perc(tornati, tornatiBase), tornano_su: tornatiBase },
+    demo,
     funzioni: { dosi, eventi, documenti, letture_ai: letture },
     servizio: { versione: c.env.VERSIONE ?? 'sviluppo-locale', ambiente: c.env.AMBIENTE, ultima_copia: copia, ultima_prova_ripristino: prova?.quando ?? null, errori_ieri: errori, accessi_negati_24h: negati },
   });

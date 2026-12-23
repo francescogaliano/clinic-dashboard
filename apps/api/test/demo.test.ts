@@ -32,5 +32,5 @@ describe('la demo nel browser', () => {
     expect(aperte.length).toBeGreaterThan(40);
     expect(rete).not.toHaveBeenCalled();
   });
-  it('sul server non esiste nessuna demo', () => { expect(app.routes.some((r) => /demo/.test(r.path))).toBe(false); });
+  it('sul server non esiste nessuna demo, solo il conteggio', () => { expect(app.routes.filter((r) => /demo/.test(r.path) && r.method !== 'ALL').map((r) => `${r.method} ${r.path}`).filter((x, i, t) => t.indexOf(x) === i)).toEqual(['POST /api/conta-demo']); });
 });

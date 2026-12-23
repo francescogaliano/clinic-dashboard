@@ -149,6 +149,9 @@ export function oggiRoma(ora = Date.now()): string {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date(ora));
 }
 
+/** Quante demo si aprono (0066): solo il passo e l'etichetta del link. Niente altro passa (strict). */
+export const ContaDemo = z.strictObject({ passo: z.enum(['aperta', 'registrati', 'account']), da: z.string().regex(/^[a-z0-9-]{1,24}$/) });
+
 /** Senza questi due consensi validi non si crea nessuno spazio. */
 export const CONSENSI_ACCOUNT = ['termini', 'privacy'] as const;
 

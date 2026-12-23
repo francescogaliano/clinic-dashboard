@@ -11,9 +11,11 @@ import { Ammessi, Sospensioni } from '../clinica/Gestione';
 import { Conferma, chiedi as conferma } from '../clinica/Conferma';
 
 const Stato = z.object({ aperto: z.boolean(), modo: z.string().nullable(), codici_rimasti: z.number(), passkey: z.number(), emergenza_impostata: z.boolean() });
+const PassiDemo = z.object({ aperta: z.number(), registrati: z.number(), account: z.number() });
 const Panoramica = z.object({
   uso: z.object({ attivi: z.number(), attivi_prima: z.number(), utenti: z.number(), nuovi: z.number(), nuovi_senza_scheda: z.number(), schede: z.number(),
     partono: z.number().nullable(), partono_su: z.number(), tornano: z.number().nullable(), tornano_su: z.number() }),
+  demo: z.object({ sette: PassiDemo, trenta: PassiDemo, giorni: z.array(PassiDemo.extend({ giorno: z.string() })), da: z.array(PassiDemo.extend({ da: z.string() })) }),
   funzioni: z.object({ dosi: z.number(), eventi: z.number(), documenti: z.number(), letture_ai: z.number() }),
   servizio: z.object({ versione: z.string(), ambiente: z.string(), ultima_copia: z.string().nullable(), ultima_prova_ripristino: z.string().nullable(), errori_ieri: z.number(), accessi_negati_24h: z.number() }),
 });
@@ -64,6 +66,26 @@ function Entrata({ stato, aperto }: { stato: z.infer<typeof Stato>; aperto: () =
   </div>;
 }
 
+/** Quante demo, e quante arrivano fino all'account (0066). */
+const ETICHETTE: Record<string, string> = { link: 'link senza etichetta', ingresso: 'dalla pagina di ingresso', sito: 'dal sito' };
+function Demo({ d }: { d: z.infer<typeof Panoramica>['demo'] }) {
+  const quota = (n: number, su: number) => (su ? ` · ${Math.round((100 * n) / su)}%` : '');
+  const resto = (x: { registrati: number; account: number }) => `${x.registrati} «Registrati» · ${x.account} account`;
+  return <>
+    <p className="amm-sez">Demo · ultimi 30 giorni</p>
+    <div className="amm-box">
+      <Kpi t="Demo aperte" s={`${d.sette.aperta} negli ultimi 7 giorni`} v={d.trenta.aperta} />
+      <Kpi t="Toccano «Registrati»" s={`su ${d.trenta.aperta} demo aperte${quota(d.trenta.registrati, d.trenta.aperta)}`} v={d.trenta.registrati} />
+      <Kpi t="Creano l’account" s={`su ${d.trenta.aperta} demo aperte${quota(d.trenta.account, d.trenta.aperta)}`} v={d.trenta.account} />
+    </div>
+    {d.da.length > 0 && <><p className="amm-sez">Demo · da dove arrivano</p>
+      <div className="amm-box">{d.da.map((x) => <Kpi key={x.da} t={ETICHETTE[x.da] ?? x.da} s={resto(x)} v={x.aperta} />)}</div></>}
+    {d.giorni.length > 0 && <><p className="amm-sez">Demo · giorno per giorno</p>
+      <div className="amm-box">{d.giorni.map((x) => <Kpi key={x.giorno} t={new Date(x.giorno + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })} s={resto(x)} v={x.aperta} />)}</div></>}
+    <p className="amm-nota">Per sapere da dove arrivano, aggiungi un nome al link: app.quadroclinico.it/demo?da=instagram. Lettere minuscole, numeri e trattini.</p>
+  </>;
+}
+
 function VistaPanoramica() {
   const [p, setP] = useState<z.infer<typeof Panoramica> | null>(null);
   const [errore, setErrore] = useState('');
@@ -80,6 +102,7 @@ function VistaPanoramica() {
       <Kpi t="Partono davvero" s={`scrivono qualcosa nei primi 7 giorni · su ${uso.partono_su}`} v={uso.partono === null ? '—' : `${uso.partono}%`} />
       <Kpi t="Tornano" s={`ancora attivi dopo 2 settimane · su ${uso.tornano_su}`} v={uso.tornano === null ? '—' : `${uso.tornano}%`} />
     </div>
+    <Demo d={p.demo} />
     <p className="amm-sez">Cosa usano · 7 giorni</p>
     <div className="amm-box">
       <Kpi t="Dosi segnate" v={f.dosi} col="var(--terapia)" />

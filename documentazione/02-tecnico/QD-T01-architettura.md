@@ -137,11 +137,11 @@ errore di vincolo.
    sbaglia al massimo 5 volte per ingresso, vale una volta e ne nasce uno nuovo. Rifarlo chiede la passkey.
 11. **La demo senza account** sta tutta nel browser. `apps/web/src/demo/` scarica SQLite in WebAssembly e un database vuoto fatto dalle
    migrazioni (`base-demo.mjs`, a ogni build), poi risponde lui a ogni `fetch` verso `/api` con le rotte di `demo-locale.ts`. Al server non arriva
-   niente. Una copia sta in IndexedDB (`quadro-demo`) per 24 ore. Si può solo ciò che è in `ospitePuo()`: inviti, email, file e AI chiedono un account.
+   niente di ciò che si legge o si scrive: solo un +1 anonimo sui totali del giorno (`POST /api/conta-demo`, tabella `demo_conteggi`, 0066). Una copia sta in IndexedDB (`quadro-demo`) per 24 ore. Si può solo ciò che è in `ospitePuo()`: inviti, email, file e AI chiedono un account.
    `/demo` è l'indirizzo da condividere: la apre senza passaggi. Una rotta nuova della scheda, per funzionare nella demo, va aggiunta lì.
 
 Ogni rotta sotto `/api` è protetta per definizione: `test/rotte.test.ts` lo verifica, tranne le rotte pubbliche
-dichiarate (accesso, salute, cancellazione da parte della persona assistita).
+dichiarate (accesso, conteggio delle demo, salute, cancellazione da parte della persona assistita).
 
 ## 5. Il lavoro programmato (ogni ora, `lavoriProgrammati()`)
 
