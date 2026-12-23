@@ -248,7 +248,7 @@ describe('solo le emergenze', () => {
     await luca.c.patch(`/api/persone/${giulio.id}/profilo`, { allergie: 'penicillina' });
     const med = await (await luca.c.post(`/api/persone/${giulio.id}/farmaci`, { nome: 'Ramipril', dose: '1 compressa', freq: 'ogni giorno', orari: ['08:00'], dal: '2026-01-01' })).json() as { id: string };
     /* dopo un cambio, chi vede solo le emergenze deve leggere la dose di adesso */
-    expect((await luca.c.post(`/api/persone/${giulio.id}/farmaci/${med.id}/fasi`, { dal: '2026-02-01', dose: '2 compresse', freq: 'ogni giorno' })).status).toBe(201);
+    expect((await luca.c.post(`/api/farmaci/${med.id}/fasi`, { dal: '2026-02-01', dose: '2 compresse', freq: 'ogni giorno' })).status).toBe(201);
     await luca.c.post(`/api/persone/${giulio.id}/condizioni`, { nome: 'Demenza', area: 'mente' });
     expect((await da(luca, giulio, marta, 'emergenze')).status).toBe(201);
     const e = await (await marta.c.get(`/api/persone/${giulio.id}/emergenza`)).json();

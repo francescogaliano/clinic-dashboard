@@ -15,3 +15,4 @@ apps/web/public/prova-lettura/
 
 # PDF di informativa e termini: li genera scripts/sito-pdf.sh a ogni pubblicazione
 sito/*.pdf
+__pycache__/
