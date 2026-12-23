@@ -3659,3 +3659,40 @@ button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align
 /* AI non ancora attiva: lo stesso avviso ovunque */
 .ai-presto{display:flex; gap:12px; align-items:flex-start; padding:12px 14px; border-left:4px solid var(--terapia); background:color-mix(in srgb, var(--terapia) 9%, transparent)}
 .ai-presto p{margin:0} .ai-presto b{display:block} .ai-presto small{display:block; margin-top:3px; font-size:14.5px; line-height:1.45; color:var(--ink-2)}
+
+/* ================================================= da computer (23/12/2026, nota di Francesco: «tutto schiacciato, e una struttura diversa dal resto»)
+   Account, famiglie e privacy hanno la stessa struttura del quadro: testata in alto, sezioni in fila sotto, una colonna sola al centro.
+   I pannelli tengono la loro larghezza (note del 14-15/12) ma il testo respira: stesso margine per testata, contenuto e piede. */
+@media (min-width:900px){
+  .acc.ges, :root[data-theme="dark"] .acc.ges{display:block; background:var(--paper)}
+  .acc.ges .ges-nav{position:sticky; top:0; height:auto; z-index:5; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:0 16px; background:var(--panel);
+    border:0; border-bottom:1px solid var(--line); padding:10px max(20px, calc(50% - 460px)) 0}
+  .acc.ges .ges-me{grid-area:1 / 1; justify-self:start; margin:0; padding:0 !important; min-height:44px; background:none !important}
+  .acc.ges .ges-me b{font-size:16.5px; line-height:1.2} .acc.ges .ges-me small{font-size:12.5px}
+  .acc.ges .ges-nav-alto{grid-area:1 / 2; margin:0; padding:0; flex-direction:row; align-items:center}
+  .acc.ges .ges-nav-alto .acc-logo{display:none}
+  .acc.ges .ges-torna{min-height:44px; padding:0 14px !important; border:1px solid var(--line) !important; border-radius:12px; font-size:14.5px !important; font-weight:600; color:var(--ink) !important}
+  .acc.ges nav.ges-voci{grid-area:2 / 1 / auto / 3; flex-direction:row; gap:2px; padding:4px 0 0; overflow-x:auto}
+  .acc.ges nav.ges-voci button{justify-content:center; border-radius:0; border-bottom:2px solid transparent !important; padding:12px 14px 11px !important; font-size:15px !important; color:var(--ink-3) !important}
+  .acc.ges nav.ges-voci button:hover{color:var(--ink) !important}
+  .acc.ges nav.ges-voci button[aria-current="page"]{background:none !important; color:var(--ink) !important; border-bottom-color:var(--ink) !important; font-weight:500}
+  .acc.ges main.ges-main{max-width:960px; margin:0 auto; padding:28px 20px 100px}
+  .acc.ges .ges-main .acc-cta{max-width:420px}
+
+  .ov > .modal, .pn-p{--lato:clamp(24px, 2.6vw, 40px)}
+  .ov .mhead, .ov .mhead.pv-testa{padding:16px var(--lato) 14px}
+  .ov .mbody, .ov .pv .pv-corpo{padding:22px var(--lato) 28px}
+  .ov .pv .pv-corpo{gap:18px}
+  .ov .mfoot, .ov .mfoot.pv-piede{padding:14px var(--lato) 18px}
+  .pn-testa{padding:12px var(--lato)}
+  .pn-corpo{padding-top:22px; padding-bottom:40px}
+  .pn-dentro .qc{gap:16px}
+  .pn-dentro > *, .ov .pm{padding-left:var(--lato) !important; padding-right:var(--lato) !important}
+  .ov .pm{padding-top:20px}
+  .modal.chi .mbody{padding-top:18px}
+  .chi-campo{display:grid !important; grid-template-columns:minmax(150px, 30%) minmax(0,1fr); gap:20px; align-items:baseline; padding-top:14px !important; padding-bottom:14px !important}
+  .qc-sc-corpo{grid-template-columns:minmax(0,1fr) minmax(220px, 34%)}
+  .pn-p{height:100dvh; bottom:auto}
+  .pn-testa .pn-maniglia, .pn-testa.banda .pn-maniglia{display:none}
+}
+@media (min-width:900px) and (prefers-color-scheme:dark){ :root:not([data-theme="light"]) .acc.ges{background:var(--paper)} }
