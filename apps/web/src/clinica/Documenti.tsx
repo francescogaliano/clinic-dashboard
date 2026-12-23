@@ -94,7 +94,7 @@ export function RigaDocumento({ doc, c }: { doc: Documento; c: Comuni }) {
       <span className="w" style={{ fontSize: 12, minWidth: 74 }}>{corto(quandoDoc(doc))}</span>
       <span className="m" style={{ minWidth: 0 }}>
         <b>{titolo} <Formato a={doc} /></b>
-        {daRinominare && puoScrivere && <small><button className="icon" style={{ fontSize: 12, color: 'var(--acc)', padding: 0 }} onClick={() => modifica('documento', doc.id)}>✎ dagli un titolo</button></small>}
+        {daRinominare && puoScrivere && <small><button className="icon" style={{ fontSize: 12, color: 'var(--visita)', padding: 0 }} onClick={() => modifica('documento', doc.id)}>✎ dagli un titolo</button></small>}
         <small>{[TIPI_DOCUMENTO[doc.tipo_doc], doc.emesso_da, medico].filter(Boolean).join(' · ')}</small>
         {sc && <small style={{ color: sc.colore, fontWeight: 600 }}>{sc.testo}</small>}
         {(ev || imp) && <small><button className="link-int" title={ev ? 'apre la visita nella Storia' : "apre l'impegno nell'Agenda"}

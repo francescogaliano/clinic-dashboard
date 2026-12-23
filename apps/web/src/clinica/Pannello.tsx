@@ -5,6 +5,7 @@
  * Lo schema è quello dei pannelli di un altro progetto di Francesco (vedi la conversazione del
  * 11/12/2026): una sola voce di cronologia per pannello, cinque modi di chiudere, gesti sul telefono.
  */
+import { TastoAiuto } from './aiuto';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 export type Banda = { colore: string; icona: string; chip?: { t: string; cl: 'ok' | 'esito' | 'attesa' | 'tardi' | 'chiuso' }; area?: string; tratto?: boolean };
@@ -27,6 +28,8 @@ type Props = {
   indietro: () => void; avanti: () => void; chiudi: () => void;
   /** è aperta una finestra sopra il pannello (un modulo): Esc e gesti sono suoi */
   coperto: boolean;
+  /** la guida «Come si fa» di questa scheda */
+  guida?: string | undefined;
   children: ReactNode;
 };
 
@@ -43,7 +46,7 @@ function esclusoDaGesti(t: EventTarget | null): boolean {
   return false;
 }
 
-export function Pannello({ voce, titolo, sotto, banda, puoIndietro, puoAvanti, indietro, avanti, chiudi, coperto, children }: Props) {
+export function Pannello({ voce, titolo, sotto, banda, puoIndietro, puoAvanti, indietro, avanti, chiudi, coperto, guida, children }: Props) {
   /* resta montato il tempo dell'animazione di chiusura */
   const [visibile, setVisibile] = useState(false);
   const [on, setOn] = useState(false);
@@ -148,6 +151,7 @@ export function Pannello({ voce, titolo, sotto, banda, puoIndietro, puoAvanti, i
             {ultimo.banda && <span className={`pn-area${ultimo.banda.tratto ? ' tratto' : ''}`} aria-hidden="true">{ultimo.banda.icona}</span>}
             <div className="pn-tt">{ultimo.banda && ultimo.sotto && <div className="pn-s pn-s-su">{ultimo.sotto}{ultimo.banda.area && <span className="pn-area-chip">{ultimo.banda.area}</span>}</div>}<div className="pn-t" id="pnT">{ultimo.titolo}</div>{!ultimo.banda && ultimo.sotto && <div className="pn-s">{ultimo.sotto}</div>}</div>
             {ultimo.banda?.chip && <span className={`ml-chip ${ultimo.banda.chip.cl}`}>{ultimo.banda.chip.t}</span>}
+            {voce && <TastoAiuto guida={guida ?? ''} />}
             <button type="button" className="pn-grande" onClick={() => setLargo(!largo)} aria-label={largo ? 'Riduci' : 'A tutto schermo'} title={largo ? 'Riduci' : 'A tutto schermo'}>{largo ? '⤡' : '⤢'}</button>
             <button type="button" className="pn-x" ref={x} onClick={chiudi} aria-label="Chiudi">×</button>
           </div>

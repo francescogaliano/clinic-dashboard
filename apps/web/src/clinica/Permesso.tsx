@@ -154,7 +154,7 @@ export function Permesso({ persona, io, chiudi, fatto }: { persona: PersonaSegui
   const [s, setS] = useState<Stato | null>(null);
   const [errore, setErrore] = useState('');
   const [passo, setPasso] = useState<'chi' | 'come' | 'leggi' | 'chivede' | 'codice' | 'firma' | 'modulo' | 'fatto'>('chi');
-  const [chi, setChi] = useState<Chi>(persona.relazione === 'io' ? 'se_stesso' : 'persona');
+  const [chi, setChi] = useState<Chi>(persona.relazione === 'io' ? 'se_stesso' : persona.base_giuridica === 'rappresentante_legale' && !persona.maggiorenne_dal ? 'rappresentante' : 'persona');
   const diciotto = Boolean(persona.maggiorenne_dal);
   const [come, setCome] = useState<Come>('codice');
   const [grande, setGrande] = useState(false);

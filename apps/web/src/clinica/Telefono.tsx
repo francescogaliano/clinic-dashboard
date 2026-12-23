@@ -43,7 +43,7 @@ export function FoglioBasso({ titolo, chiudi, children }: { titolo: string; chiu
     <div className="tf-ov" onPointerDown={(e) => { daFuori.current = e.target === e.currentTarget; }}
       onClick={(e) => { if (e.target === e.currentTarget && daFuori.current) prova(); daFuori.current = false; }} role="dialog" aria-modal="true" aria-label={titolo} {...tocco}>
       <div className="tf-foglio" ref={foglio} data-sporco={sporco ? '1' : undefined}
-        onInput={(e) => { const t = e.target as HTMLElement; if (t.matches('input:not([type=file]), textarea, select')) setSporco(true); }}
+        onInput={(e) => { const t = e.target as HTMLElement; if (t.matches('input:not([type=file]):not([type=search]), textarea, select')) setSporco(true); }}
         onClick={(e) => { if ((e.target as HTMLElement).closest('[role=radio], [role=checkbox]')) setSporco(true); }}>
         <div className="tf-maniglia" aria-hidden="true" />
         <div className="tf-foglio-testa"><h2>{titolo}</h2><button type="button" className="icon" onClick={prova} aria-label="chiudi">✕</button></div>

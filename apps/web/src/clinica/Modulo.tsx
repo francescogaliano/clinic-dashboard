@@ -5,7 +5,9 @@
  * nelle modifiche parziali). La risposta valida è quella del server.
  */
 import { ChiSegui, CosaSegui } from './Segue';
+import { GuidaQui, TastoAiuto } from './aiuto';
 import { Guide } from './Guide';
+import { guidaDelModulo } from './guide';
 import { Segnala } from './Segnala';
 import { ChiediAssistenza } from './Assistenza';
 import { inviaFile } from '../invio';
@@ -87,7 +89,8 @@ export function Modulo(p0: Props) {
   const indietro = () => { if (passo.current?.()) return; versoPrima.current = haPrima; lascia(); };
   useEffect(() => { ritornoAperto.current = indietro; return () => { if (ritornoAperto.current === indietro) ritornoAperto.current = null; }; });
   useEffect(() => {
-    const tasto = (e: KeyboardEvent) => { if (e.key === 'Escape') esci(); };
+    /* un foglio aperto sopra (una guida, una scelta) ha il suo Esc: chiudere quello non deve chiudere ciò che si sta scrivendo */
+    const tasto = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('.tf-foglio, .cf-corpo')) esci(); };
     window.addEventListener('keydown', tasto);
     return () => window.removeEventListener('keydown', tasto);
   });
@@ -111,17 +114,17 @@ export function Modulo(p0: Props) {
   else if (base === 'foglio' || base === 'emergenza') corpo = <Foglio {...p} />;
   else corpo = <><Testa tit="Non la trovo" chiudi={esci} /><div className="mbody"><p className="pv-nota">Questa cosa non c’è più, o è stata spostata.</p></div></>;
   return (
-    <ContestoRitorno.Provider value={{ passo, indietro, haPrima }}>
+    <ContestoRitorno.Provider value={{ passo, indietro, haPrima }}><GuidaQui.Provider value={guidaDelModulo(richiesta.cosa, richiesta.id)}>
     <div className="ov" onClickCapture={(e) => { if (!(e.target as Element).closest('.esci-chiedi, .pv-uscita, [data-indietro]')) versoPrima.current = false; }}
       onClick={(e) => { if (e.target === e.currentTarget) esci(); }} role="dialog" aria-modal="true" data-dove={`modulo:${richiesta.cosa.split(':')[0]}`}>
       <div className="modal" style={{ maxWidth: 680 }}>{corpo}</div>
     </div>
-    </ContestoRitorno.Provider>
+    </GuidaQui.Provider></ContestoRitorno.Provider>
   );
 }
 
 function Testa({ tit, chiudi }: { tit: string; chiudi: () => void }) {
-  return <div className="mhead"><Indietro /><h2>{tit}</h2><button type="button" className="icon" onClick={chiudi} aria-label="chiudi" title="chiudi">✕</button></div>;
+  return <div className="mhead"><Indietro /><h2>{tit}</h2><TastoAiuto /><button type="button" className="icon" onClick={chiudi} aria-label="chiudi" title="chiudi">✕</button></div>;
 }
 
 export async function carica(percorso: string, file: File) { await inviaFile(percorso, { nome: file.name }, file); }

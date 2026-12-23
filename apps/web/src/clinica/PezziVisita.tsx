@@ -2,6 +2,7 @@
  * I pezzi del percorso della visita (16/12/2026, canvas PV1–PV17): testata, barra dei passi, frase, liste di scelte con
  * l'icona, righe «cambia», la linea con «questa». Stanno da soli perché li useranno anche la visita da fare e «Com'è andata?».
  */
+import { TastoAiuto } from './aiuto';
 import { createContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { piuMesi } from './racconto';
 import type { Opz } from './cose';
@@ -109,6 +110,7 @@ export function Testata({ ico, tit, sub, indietro, senzaIndietro, chiudi, cima, 
     <div className="mhead pv-testa">{!senzaIndietro && <Indietro se={Boolean(indietro)} />}<span className="pv-pal" style={col ? { borderColor: col } : undefined} aria-hidden="true">{ico}</span>
       <div className="pv-tt"><h2 ref={h} tabIndex={-1}>{tit}</h2>{sub && <small>{sub}</small>}</div>
       {aiuto && <button type="button" className="pv-aiuto" onClick={aiuto} aria-label="Come si fa: le guide"><span aria-hidden="true">?</span> aiuto</button>}
+      {!aiuto && <TastoAiuto />}
       <button type="button" className="icon" onClick={chiudi} aria-label="chiudi">✕</button></div>);
 }
 const nomeMese = (iso: string) => new Date(`${iso.slice(0, 7)}-15T12:00:00`).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });

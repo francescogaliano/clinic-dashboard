@@ -2518,7 +2518,7 @@ button.im-r{cursor:pointer} button.im-r:hover{background:var(--line-soft)}
 /* liste a gruppi, con icone (14/12/2026) */
 .gd-gruppi{display:flex; flex-direction:column; gap:4px}
 .gd-gruppo{margin:10px 4px 6px; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-3); font-weight:600}
-.gd-l-ico{flex:none; width:34px; height:34px; border-radius:50%; border:2px solid var(--t, var(--terapia)); background:var(--ink-inv, #141817); display:flex; align-items:center; justify-content:center; font-size:16px}
+.gd-l-ico{flex:none; width:34px; height:34px; border-radius:50%; border:2px solid var(--t, var(--terapia)); background:var(--paper); display:flex; align-items:center; justify-content:center; font-size:16px}
 .ds-sette{display:grid; grid-template-columns:repeat(7, 1fr); gap:4px}
 .ds-sette button{min-height:44px; border-radius:10px; border:1px solid var(--line); background:var(--paper); color:var(--ink); font:inherit; font-size:13px}
 .ds-sette button.on{background:var(--terapia); border-color:var(--terapia); color:#141817; font-weight:650}
@@ -3402,6 +3402,12 @@ button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align
 /* ---- «Come si fa» (19/12/2026, canvas GU1-GU3): miniature schematiche, passi a punti, animazione */
 .pv-aiuto{flex:none; display:inline-flex; align-items:center; gap:6px; min-height:36px; margin:4px 4px 0 0; padding:0 12px 0 4px; border:0; border-radius:18px; background:#D8402B; color:#fff; font:inherit; font-weight:700; font-size:14px}
 .pv-aiuto span{display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:50%; background:#fff; color:#D8402B; font-size:17px; font-weight:800}
+.pv-aiuto.solo{min-height:44px; margin:0; padding:0 4px; background:none}
+.pv-aiuto.solo span{background:#D8402B; color:#fff}
+.gu-foglio{padding:4px 16px 24px}
+.gu-caso{display:flex; align-items:center; gap:10px; width:100%; min-height:48px; padding:8px 4px; border:0; border-bottom:1px solid var(--line); background:none; color:var(--ink); font:inherit; text-align:left}
+.gu-caso b{flex:1; font-weight:600}
+.gu-caso i{font-style:normal; font-size:14px; color:var(--visita)}
 .gu-ico-aiuto{display:inline-flex; align-items:center; justify-content:center; background:#D8402B !important; color:#fff !important; border-radius:50%; font-weight:800}
 .gu{display:flex; flex-direction:column; gap:10px}
 .gu-passi{list-style:none; margin:0; padding:0}

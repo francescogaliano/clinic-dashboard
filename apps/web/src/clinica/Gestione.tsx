@@ -7,8 +7,7 @@
  * (ChiVede.tsx). La riga di una persona apre la scheda; chi la vede si apre solo dal suo pulsante.
  */
 import { pdfDi } from '../documenti';
-import { ElencoGuide, GuidaVista } from './Guide';
-import { GUIDE } from './guide';
+import { ElencoGuide, GuidaVista, guidaPrima, titoloGuide } from './Guide';
 import { scegliTema, temaScelto, type Tema } from '../tema';
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { tuo, type Consenso, type Famiglia, type Io, type PasskeyMia, type PersonaSeguita, type SchedaInFamiglia, type StatoRiserva, type UltimaLettura } from '@quadro/shared';
@@ -89,9 +88,9 @@ export function Gestione(p: Props) {
   else if (sez === 'richieste') corpo = <Richieste c={c} />;
   else if (sez === 'account') corpo = <Account c={c} />;
   else if (sez === 'privacy') corpo = <Privacy c={c} />;
-  else if (sez === 'guide') { const g = GUIDE.find((x) => x.id === arg);
-    corpo = g ? <><Titolo t={g.t} indietro={() => p.cambia('guide')} sub={`${g.passi.length} passi`} /><GuidaVista g={g} /></>
-      : <><Titolo t="Come si fa" indietro={() => p.cambia('account')} sub="Brevi guide, con le schermate e cosa toccare." /><ElencoGuide apri={(id) => p.cambia(`guide:${id}`)} /></>; }
+  else if (sez === 'guide') { const dove = arg ?? '', x = titoloGuide(dove), vai = (v: string) => p.cambia(v ? `guide:${v}` : 'guide');
+    corpo = dove ? <><Titolo t={x.t} indietro={() => vai(guidaPrima(dove))} sub={x.s} /><GuidaVista dove={dove} vai={vai} /></>
+      : <><Titolo t="Come si fa" indietro={() => p.cambia('account')} sub="Brevi guide, con le schermate e cosa toccare." /><ElencoGuide apri={vai} /></>; }
   else if (sez === 'permesso') { const per = p.seguite.find((x) => x.id === arg);
     corpo = per ? <><Titolo t={`Il permesso di ${per.nome}`} indietro={() => p.cambia('privacy')} sub="La prova del consenso della persona: come l’ha dato, chi può vedere la scheda, i documenti." />
       <PermessoScheda persona={per} io={p.io} fatto={() => fatto()} togli={() => p.cambia(`chi-vede:${per.id}`)} /></> : <Privacy c={c} />; }

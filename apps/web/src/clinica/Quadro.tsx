@@ -2,6 +2,7 @@
  * Il quadro di una persona: testata, ricerca, sezioni. Ricalca la vecchia app
  * (legacy/, funzione render) con i dati presi dall'API.
  */
+import { guidaDelPannello } from './guide';
 import { BarraAnnulla, CronologiaPagina } from './Cronologia';
 import { AvvisoTesti } from './AvvisoTesti';
 import { InvitoPasskey } from './InvitoPasskey';
@@ -361,7 +362,8 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
         apriModulo={(c) => setModulo({ cosa: c, id: null })} ricaricaSeguite={ricaricaSeguite} ricaricaQuadro={ricarica} />}
       {comuni && (() => { const t = testaVoce(voce, comuni); return (
         <Pannello voce={voce} titolo={t.titolo} sotto={t.sotto} banda={t.banda} puoIndietro={pila.length > 1} puoAvanti={avantiP.length > 0}
-          indietro={passoIndietro} avanti={passoAvanti} chiudi={chiudiPannello} coperto={Boolean(modulo) || Boolean(foglioChi)}>
+          indietro={passoIndietro} avanti={passoAvanti} chiudi={chiudiPannello} coperto={Boolean(modulo) || Boolean(foglioChi)}
+          guida={voce ? guidaDelPannello(voce.cosa, voce.cosa === 'evento' ? comuni.d.eventi.find((x) => x.id === voce.id)?.tipo : '') : ''}>
           {voce && <ContenutoVoce v={voce} c={comuni} chiudi={pila.length > 1 ? passoIndietro : chiudiPannello} />}
         </Pannello>); })()}
       {modulo && d && !foglioChi && <Modulo richiesta={modulo} d={d} aree={aree} personaId={persona.id} chiudi={chiudiModulo}

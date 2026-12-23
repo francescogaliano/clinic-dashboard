@@ -48,7 +48,7 @@ export function Aggiungi({ richiesta, chiudi, cambia, passaA, d }: Props) {
     <div className="pv">
       <Testata ico={tempo === 'ai' ? '✨' : tempo === 'fatto' ? '✅' : tempo === 'dafare' ? '📅' : tempo === 'scheda' ? '🗂️' : '＋'} tit={tempo === 'ai' ? 'Con l’AI' : tempo === 'fatto' ? 'Cosa è successo?' : tempo === 'dafare' ? 'Cosa c’è da fare?' : tempo === 'scheda' ? 'Cosa aggiungi alla scheda?' : 'Cosa vuoi aggiungere?'}
         sub={tempo === 'ai' ? 'leggere un documento' : quando || undefined} indietro={Boolean(tempo)} chiudi={chiudi} cima={tempo} aiuto={() => setGuide(true)} />
-      {guide && <GuideInFoglio chiudi={() => setGuide(false)} primo={tempo === 'ai' ? 'ai' : tempo === 'dafare' ? 'esame' : tempo === 'fatto' ? 'visita' : undefined} />}
+      {guide && <GuideInFoglio chiudi={() => setGuide(false)} primo={tempo === 'ai' ? 'ai' : undefined} />}
       <div className="mbody pv-corpo">
         {tempo === 'ai' ? <div className="ai-pro">
             <AvvisoAi />
