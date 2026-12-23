@@ -5,7 +5,7 @@
  */
 import { useMemo, useState } from 'react';
 import { z } from 'zod';
-import { DURATE_SINTOMO, Impegno, NOMI_DURATA, type Evento } from '@quadro/shared';
+import { curaIl, testoCura, DURATE_SINTOMO, Impegno, NOMI_DURATA, type Evento } from '@quadro/shared';
 import { chiama, post } from '../api';
 import { APassi, nomeMedicoDi, nomiAree, ScegliAree, ScegliGiorno, ScegliMedico, ScegliPosto, useUna, type PassoA } from './APassi';
 import { chiedi } from './Conferma';
@@ -357,7 +357,7 @@ function MedicineSintomo({ d, usi, dal, metti, rimedio, mettiRimedio }: { d: Dat
       <div className="gd-due"><Testo eti="Dal" tipo="date" val={u.dal} metti={(x) => cambia(i, { dal: x })} /><Testo eti="Fino al · vuoto se continua" tipo="date" val={u.al ?? ''} metti={(x) => cambia(i, { al: x || null })} /></div>
     </section>)}
     <Lista nome="Aggiungi una medicina" eti="Aggiungi una medicina della lista" val="" scegli={(k) => metti([...usi, { id: `nuovo${Date.now()}`, farmaco_id: k, nuova: '', dose: '', quanto: '', dal, al: null }])}
-      opz={altre.map((f) => ({ k: f.id, t: f.nome, s: f.sospeso ? 'non più in corso' : [f.dose, f.freq].filter(Boolean).join(' · ') || 'nella lista delle cure', ico: '💊' }))} />
+      opz={altre.map((f) => ({ k: f.id, t: f.nome, s: f.sospeso ? 'non più in corso' : testoCura(curaIl(f, oggiIso()), ' · ') || 'nella lista delle cure', ico: '💊' }))} />
     <div className="gd-due"><Testo eti="O una nuova · entra nelle cure, al bisogno" val={nuova} metti={setNuova} ph="come si chiama" />
       <button type="button" className="tf-link" disabled={!nuova.trim()} onClick={() => { metti([...usi, { id: `nuovo${Date.now()}`, farmaco_id: '', nuova: nuova.trim(), dose: '', quanto: '', dal, al: null }]); setNuova(''); }}>＋ aggiungi</button></div>
     <p className="pv-nota">La dose scritta qui vale per il sintomo: la cura in lista resta com’è.</p>

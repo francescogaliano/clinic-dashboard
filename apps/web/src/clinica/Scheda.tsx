@@ -5,8 +5,8 @@
  */
 import { icoCura } from './scorte';
 import { useState, type ReactNode } from 'react';
-import { corto, cortoEv, daFissare, TIPI_EVENTO } from './comuni';
-import type { Evento, Farmaco, Impegno } from '@quadro/shared';
+import { corto, cortoEv, daFissare, oggiIso, TIPI_EVENTO } from './comuni';
+import { curaIl, testoCura, type Evento, type Farmaco, type Impegno } from '@quadro/shared';
 import type { Comuni } from './Quadro';
 
 export type Nodo = { k: string; t: string; s: string; ico: string; col: string; futuro?: boolean; /** false: è legata, ma non nasce da qui */ nato?: boolean; vai: () => void };
@@ -16,7 +16,7 @@ export const nodoEvento = (x: Evento, c: Comuni): Nodo => ({ k: x.id, t: x.tit |
 export const daFare = (x: Impegno) => `${daFissare(x)}${x.entro ? ` entro il ${corto(x.entro)}` : ''}`;
 export const nodoImpegno = (x: Impegno, c: Comuni): Nodo => ({ k: x.id, t: x.tit, s: x.non_si_fa ? 'non si farà' : x.fatto ? 'fatto' : x.data ? corto(x.data) : daFare(x),
   ico: TIPI_EVENTO[x.tipo]?.icona ?? '📌', col: TIPI_EVENTO[x.tipo]?.colore ?? 'var(--nota)', futuro: !x.fatto, vai: () => c.vai('agenda', x.id) });
-export const nodoCura = (f: Farmaco, c: Comuni): Nodo => ({ k: f.id, t: f.nome, s: f.sospeso ? 'sospesa' : [f.dose, f.freq].filter(Boolean).join(' · ') || 'in corso', ico: icoCura(f), col: 'var(--terapia)', vai: () => c.vai('farmaco', f.id) });
+export const nodoCura = (f: Farmaco, c: Comuni): Nodo => ({ k: f.id, t: f.nome, s: f.sospeso ? 'sospesa' : testoCura(curaIl(f, oggiIso()), ' · ') || 'in corso', ico: icoCura(f), col: 'var(--terapia)', vai: () => c.vai('farmaco', f.id) });
 
 /**
  * Dove sta: cosa c'è prima, lei, cosa c'è dopo. Ogni fermata si apre; «cambia» è sempre nello stesso posto. Un passo solo sta in fila; più

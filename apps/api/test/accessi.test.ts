@@ -246,11 +246,13 @@ describe('solo le emergenze', () => {
   it('vede il foglio d’emergenza e nient’altro, nemmeno chi altro vede la scheda', async () => {
     const { luca, giulio, marta } = await casa();
     await luca.c.patch(`/api/persone/${giulio.id}/profilo`, { allergie: 'penicillina' });
-    await luca.c.post(`/api/persone/${giulio.id}/farmaci`, { nome: 'Ramipril', orari: ['08:00'] });
+    const med = await (await luca.c.post(`/api/persone/${giulio.id}/farmaci`, { nome: 'Ramipril', dose: '1 compressa', freq: 'ogni giorno', orari: ['08:00'], dal: '2026-01-01' })).json() as { id: string };
+    /* dopo un cambio, chi vede solo le emergenze deve leggere la dose di adesso */
+    expect((await luca.c.post(`/api/persone/${giulio.id}/farmaci/${med.id}/fasi`, { dal: '2026-02-01', dose: '2 compresse', freq: 'ogni giorno' })).status).toBe(201);
     await luca.c.post(`/api/persone/${giulio.id}/condizioni`, { nome: 'Demenza', area: 'mente' });
     expect((await da(luca, giulio, marta, 'emergenze')).status).toBe(201);
     const e = await (await marta.c.get(`/api/persone/${giulio.id}/emergenza`)).json();
-    expect(Emergenza.parse(e)).toMatchObject({ nome: 'Giulio', allergie: 'penicillina', farmaci: [{ nome: 'Ramipril' }] });
+    expect(Emergenza.parse(e)).toMatchObject({ nome: 'Giulio', allergie: 'penicillina', farmaci: [{ nome: 'Ramipril', dose: '2 compresse' }] });
     expect(JSON.stringify(e)).not.toMatch(/Demenza|BNCGLI/);
     for (const r of ['', '/eventi', '/farmaci', '/profilo', '/documenti', '/registro', '/esporta', '/consenso', '/condizioni', '/agenda', '/misure', '/medici']) {
       expect((await marta.c.get(`/api/persone/${giulio.id}${r}`)).status, r).toBe(404);

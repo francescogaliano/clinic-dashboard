@@ -155,7 +155,7 @@ export function ModuloPersona({ dopo, etichetta: testoCta, gruppi = [], gruppo: 
         </div>}
 
         <label className="acc-spunta"><input type="checkbox" required />
-          <span>{minore ? DICHIARAZIONE_GENITORE : DICHIARAZIONI[base].dichiarazione}</span></label>
+          <span>{minore || (per === 'figlio' && !maggiorenne) ? DICHIARAZIONE_GENITORE : DICHIARAZIONI[base].dichiarazione}</span></label>
         {errore && <p role="alert" className="acc-err">{errore}</p>}
         <button className="acc-cta" disabled={invio || !pronto}>{invio ? 'Salvo…' : (testoCta ?? ((n) => `Inizia con ${n}`))(nome.trim() || 'questa persona')}</button>
       </>}

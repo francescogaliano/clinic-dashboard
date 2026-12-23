@@ -3,8 +3,8 @@
  * in ordine e il «riepilogo da leggere al medico». Niente giudizi sui valori (regola 5).
  */
 import { nomeDiagnosi } from './DaScrivere';
-import type { Farmaco, Impegno } from '@quadro/shared';
-import { corto, gg, cortoEv, ilEv } from './comuni';
+import { cureInCorso, testoCura, type Impegno } from '@quadro/shared';
+import { corto, gg, cortoEv, ilEv, oggiIso } from './comuni';
 import type { Dati } from './dati';
 import { dosiPreviste, giorniIndietro } from './scorte';
 
@@ -32,8 +32,8 @@ export function comeStaAndando(d: Dati): string[] {
   const att = d.condizioni.filter((p) => p.stato === 'attivo'), cro = d.condizioni.filter((p) => p.stato === 'cronico' || p.stato === 'esito');
   const parti = [cro.length ? `croniche o esiti: ${cro.map(nomeDiagnosi).join(', ')}` : '', att.length ? `in corso: ${att.map(nomeDiagnosi).join(', ')}` : ''].filter(Boolean);
   if (parti.length) out.push(`Diagnosi registrate — ${parti.join(' · ')}.`);
-  const far = d.farmaci.filter((f) => !f.sospeso);
-  if (far.length) out.push(`In terapia con: ${far.map((f: Farmaco) => [f.nome, f.dose, f.freq].filter(Boolean).join(' ')).join('; ')}.`);
+  const far = cureInCorso(d.farmaci, oggiIso());
+  if (far.length) out.push(`In terapia con: ${far.map((x) => `${x.f.nome} ${testoCura(x)}`.trim()).join('; ')}.`);
   /* gli ultimi valori dei parametri seguiti dalle diagnosi: com'è stampato sul referto, e quando */
   const seguiti = [...new Set(d.condizioni.filter((p) => p.stato !== 'risolto' && p.analita_id).map((p) => p.analita_id!))];
   const valori = seguiti.map((id) => {

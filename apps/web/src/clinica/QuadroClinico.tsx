@@ -9,7 +9,7 @@
  */
 import { icoCura } from './scorte';
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
-import type { Condizione, Evento, Farmaco } from '@quadro/shared';
+import { curaIl, type Condizione, type Evento, type Farmaco } from '@quadro/shared';
 import { TIPI_EVENTO, corto, oggiIso, cortoEv } from './comuni';
 import { z } from 'zod';
 import { chiama, post } from '../api';
@@ -268,7 +268,7 @@ export function CondizionePagina({ p, c }: { p: Condizione; c: Comuni }) {
         voci={x.cure.map((f) => (
           <button key={f.id} type="button" className="qc-riga" onClick={() => vai('farmaco', f.id)}>
             <i className="qc-pal-m" aria-hidden="true" style={{ borderColor: 'var(--terapia)' }}>{icoCura(f)}</i>
-            <span><b>{[f.nome, f.dose].filter(Boolean).join(' ')}</b><small>{[f.freq, f.dal && `dal ${corto(f.dal)}`].filter(Boolean).join(' · ')}</small></span>
+            <span><b>{[f.nome, curaIl(f, oggiIso()).dose].filter(Boolean).join(' ')}</b><small>{[curaIl(f, oggiIso()).freq, f.dal && `dal ${corto(f.dal)}`].filter(Boolean).join(' · ')}</small></span>
             <span aria-hidden="true">›</span>
           </button>))}
         dopo={<>

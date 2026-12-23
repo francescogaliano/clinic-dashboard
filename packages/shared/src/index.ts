@@ -18,6 +18,7 @@ export * from './codiceFiscale';
 export * from './relazioni';
 export * from './informativa';
 export * from './terapie';
+export * from './adesso';
 
 export const AMBIENTI = ['dev', 'staging', 'prod'] as const;
 export const Ambiente = z.enum(AMBIENTI);

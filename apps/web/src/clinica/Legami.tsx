@@ -8,8 +8,8 @@
 import { icoCura } from './scorte';
 import { Modifichi } from './Apri';
 import { useMemo, useState } from 'react';
-import { TIPI_DOCUMENTO, type Evento, type TipoDocumento } from '@quadro/shared';
-import { TIPI_EVENTO, corto, numero, cortoEv, delEv, ilEv, daFissare } from './comuni';
+import { curaIl, TIPI_DOCUMENTO, type Evento, type TipoDocumento } from '@quadro/shared';
+import { TIPI_EVENTO, corto, numero, cortoEv, delEv, ilEv, daFissare, oggiIso } from './comuni';
 import { azioni, type Cosa, type Dati } from './dati';
 import { DocInScheda, ICONA_DOC, quandoDoc } from './Documenti';
 import { nomeDi, percorsi, percorsoDi } from './Percorsi';
@@ -172,7 +172,7 @@ function voci(d: Dati): Voce[] {
       col: 'var(--ink-3)', gruppo: 'documenti', sotto: [corto(quandoDoc(x)), TIPI_DOCUMENTO[x.tipo_doc as TipoDocumento]].filter(Boolean).join(' · ') })),
     ...[...d.farmaci].sort((a, b) => a.nome.localeCompare(b.nome, 'it')).map((f): Voce => {
       const m = f.origine_id ? d.eventi.find((e) => e.id === f.origine_id) : null;
-      return { k: `medicina:${f.id}`, cosa: { tipo: 'medicina', id: f.id }, tit: [f.nome, f.dose].filter(Boolean).join(' '), ico: icoCura(f), col: 'var(--terapia)', gruppo: 'medicine',
+      return { k: `medicina:${f.id}`, cosa: { tipo: 'medicina', id: f.id }, tit: [f.nome, curaIl(f, oggiIso()).dose].filter(Boolean).join(' '), ico: icoCura(f), col: 'var(--terapia)', gruppo: 'medicine',
         sotto: [f.sospeso ? `sospesa dal ${cortoEv(f.sospeso)}` : f.dal ? `in corso dal ${corto(f.dal)}` : 'in corso', m ? breve(d, m) : ''].filter(Boolean).join(' · ') };
     }),
   ];

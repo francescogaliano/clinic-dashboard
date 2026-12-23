@@ -10,7 +10,7 @@ import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import {
-  AccettaInvito, CambiaAccesso, InvitoSchede, NuovoRappresentante, maggiorenneDal, RinominaSpazio, FamiglieDellaScheda, VERSIONI_CON_DELEGA, inversa, leggiCodiceFiscale,
+  AccettaInvito, CambiaAccesso, cureInCorso, InvitoSchede, NuovoRappresentante, maggiorenneDal, RinominaSpazio, FamiglieDellaScheda, VERSIONI_CON_DELEGA, inversa, leggiCodiceFiscale,
   type Emergenza, type Famiglia, type InvitoCreato, type Livello, type SchedaInFamiglia, type Sesso,
 } from '@quadro/shared';
 import type { Contesto, Env } from './env';
@@ -479,7 +479,7 @@ accessi.get('/persone/:id/emergenza', async (c) => {
   const r: Emergenza = {
     nome: x.nome, cognome: x.cognome, nato: x.nato, gruppo_sanguigno: x.gruppo_sanguigno, allergie: x.allergie, contatti: k!.results as Emergenza['contatti'],
     medico: x.mdb_nome ? { nome: x.mdb_nome, tel: x.mdb_telefono, cell: x.mdb_cellulare } : null,
-    farmaci: (await caricaFarmaci(db, id)).filter((f) => !f.sospeso).map((f) => ({ nome: f.nome, dose: f.dose ?? '', freq: f.freq ?? '' })),
+    farmaci: cureInCorso(await caricaFarmaci(db, id), oggiRoma()).map((x) => ({ nome: x.f.nome, dose: x.dose, freq: [x.freq, x.inPausa ? '(in pausa)' : ''].filter(Boolean).join(' ') })),
   };
   await registra(db, { utenteId: io.id, spazioId: s.spazio_id, personaId: id, azione: 'lettura', risorsa: `persone/${id}/emergenza` });
   return c.json(r);
