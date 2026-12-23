@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prova la demo — Quadro Clinico</title>
+<meta name="description" content="Apri l’app già piena, con una famiglia inventata. Senza email e senza registrarti. Quello che scrivi resta sul tuo dispositivo.">
+<link rel="canonical" href="https://www.quadroclinico.it/demo">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#121716">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Prova la demo — Quadro Clinico">
+<meta property="og:description" content="Apri l’app già piena, con una famiglia inventata. Senza email e senza registrarti. Quello che scrivi resta sul tuo dispositivo.">
+<meta property="og:url" content="https://www.quadroclinico.it/demo">
+<meta property="og:image" content="https://www.quadroclinico.it/anteprima.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+@font-face{font-family:Lexend;font-style:normal;font-weight:400;font-display:swap;src:url(/caratteri/lexend-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Lexend;font-style:normal;font-weight:500;font-display:swap;src:url(/caratteri/lexend-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Lexend;font-style:normal;font-weight:600;font-display:swap;src:url(/caratteri/lexend-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Lexend;font-style:normal;font-weight:700;font-display:swap;src:url(/caratteri/lexend-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:Bitter;font-style:normal;font-weight:400;font-display:swap;src:url(/caratteri/bitter-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Bitter;font-style:normal;font-weight:600;font-display:swap;src:url(/caratteri/bitter-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Bitter;font-style:normal;font-weight:700;font-display:swap;src:url(/caratteri/bitter-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;font-display:swap;src:url(/caratteri/ibm-plex-mono-latin-500-normal.woff2) format('woff2')}
+body{margin:0;background:#121716}
+a{color:#8C2F5C}a:hover{color:#6B1F45}
+img{max-width:100%}
+@media (max-width: 640px){h1{font-size:44px !important}h2{font-size:32px !important}}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto !important}}
+html{scroll-behavior:smooth}
+/* Carosello di schermate vere: solo CSS (la CSP non ammette script). 6 schermate, 3.5s ciascuna.
+   Si muove da solo; toccando una barretta si sceglie la schermata e il carosello si ferma lì. */
+.carw{display:flex;flex-direction:column;align-items:center}
+.carw>input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.car{position:relative;width:290px;border-radius:46px;padding:12px;background:#0A0D0C;box-shadow:0 40px 80px rgba(0,0,0,.55),0 0 0 1px #2C3634}
+.car-sch{position:relative;aspect-ratio:1/2;border-radius:36px;overflow:hidden;background:#F4F1EC}
+.car-sch img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;animation:car-vai 21.0s infinite}
+.car-cap{position:relative;height:48px;margin-top:22px;text-align:center;width:330px}
+.car-cap span{position:absolute;inset:0;color:#ECE6DF;font-size:16px;font-weight:500;line-height:1.35;opacity:0;animation:car-cap 21.0s infinite}
+.car-cap b{font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:12px;letter-spacing:.08em;color:#F4B08F;margin-right:6px}
+.car-punti{display:flex;justify-content:center;gap:2px;margin-top:-4px}
+.car-punti label{padding:12px 3px;cursor:pointer;border-radius:6px}
+.car-punti i{display:block;width:24px;height:4px;border-radius:2px;background:rgba(255,255,255,.2);position:relative;overflow:hidden;transition:background .15s}
+.car-punti label:hover i{background:rgba(255,255,255,.45)}
+.car-punti i::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#F08A5D,#E2709A);transform:scaleX(0);transform-origin:0 50%;animation:car-barra 21.0s infinite linear;animation-delay:inherit}
+.carw:has(input:focus-visible) .car-punti{outline:2px solid #F4B08F;outline-offset:2px;border-radius:8px}
+.carw:has(input:checked) .car-sch img,.carw:has(input:checked) .car-cap span{animation:none;opacity:0;transition:opacity .35s}
+.carw:has(input:checked) .car-punti i::after{animation:none;transform:scaleX(0)}
+.carw:has(input:nth-of-type(1):checked) .car-sch img:nth-child(1),.carw:has(input:nth-of-type(1):checked) .car-cap span:nth-child(1){opacity:1;transform:none}.carw:has(input:nth-of-type(1):checked) .car-punti label:nth-of-type(1) i::after{transform:scaleX(1)}.carw:has(input:nth-of-type(2):checked) .car-sch img:nth-child(2),.carw:has(input:nth-of-type(2):checked) .car-cap span:nth-child(2){opacity:1;transform:none}.carw:has(input:nth-of-type(2):checked) .car-punti label:nth-of-type(2) i::after{transform:scaleX(1)}.carw:has(input:nth-of-type(3):checked) .car-sch img:nth-child(3),.carw:has(input:nth-of-type(3):checked) .car-cap span:nth-child(3){opacity:1;transform:none}.carw:has(input:nth-of-type(3):checked) .car-punti label:nth-of-type(3) i::after{transform:scaleX(1)}.carw:has(input:nth-of-type(4):checked) .car-sch img:nth-child(4),.carw:has(input:nth-of-type(4):checked) .car-cap span:nth-child(4){opacity:1;transform:none}.carw:has(input:nth-of-type(4):checked) .car-punti label:nth-of-type(4) i::after{transform:scaleX(1)}.carw:has(input:nth-of-type(5):checked) .car-sch img:nth-child(5),.carw:has(input:nth-of-type(5):checked) .car-cap span:nth-child(5){opacity:1;transform:none}.carw:has(input:nth-of-type(5):checked) .car-punti label:nth-of-type(5) i::after{transform:scaleX(1)}.carw:has(input:nth-of-type(6):checked) .car-sch img:nth-child(6),.carw:has(input:nth-of-type(6):checked) .car-cap span:nth-child(6){opacity:1;transform:none}.carw:has(input:nth-of-type(6):checked) .car-punti label:nth-of-type(6) i::after{transform:scaleX(1)}
+.car-chiaro .car{box-shadow:0 30px 60px rgba(20,24,23,.25),0 0 0 1px #2C3634}
+.car-chiaro .car-cap span{color:#2B3230}.car-chiaro .car-cap b{color:#8C2F5C}
+.car-chiaro .car-punti i{background:rgba(20,24,23,.14)}.car-chiaro .car-punti label:hover i{background:rgba(20,24,23,.3)}
+.car-chiaro .carw:has(input:focus-visible) .car-punti{outline-color:#8C2F5C}
+@keyframes car-vai{0%{opacity:0;transform:translateX(16px) scale(1.02)}2%{opacity:1;transform:none}14.67%{opacity:1;transform:scale(1.015)}16.67%{opacity:0;transform:translateX(-16px) scale(1.015)}100%{opacity:0}}
+@keyframes car-cap{0%{opacity:0;transform:translateY(6px)}2%{opacity:1;transform:none}14.67%{opacity:1}16.67%{opacity:0}100%{opacity:0}}
+@keyframes car-barra{0%{transform:scaleX(0)}16.67%{transform:scaleX(1)}16.68%{transform:scaleX(0)}100%{transform:scaleX(0)}}
+@media (prefers-reduced-motion: reduce){.car-sch img,.car-cap span,.car-punti i::after{animation:none}.carw:not(:has(input:checked)) .car-sch img:first-child,.carw:not(:has(input:checked)) .car-cap span:first-child{opacity:1}}
+/* fine carosello */
+</style>
+</head>
+<body>
+<div style="background: #FFFFFF; color: #0F1413; font-family: Lexend, system-ui, sans-serif; font-size: 17px; line-height: 1.6; min-height: 100vh">
+
+<header style="background: #121716; border-bottom: 1px solid #263030">
+<div style="max-width: 1160px; margin: 0 auto; padding: 16px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px">
+<a href="/" style="display: flex; align-items: center; gap: 12px; text-decoration: none; color: #FFFFFF">
+<img src="/icona.png" alt="" style="width: 40px; height: 40px; border-radius: 10px">
+<span style="font-family: Bitter, Georgia, serif; font-size: 22px; font-weight: 600">Quadro Clinico</span>
+</a>
+<nav aria-label="Pagine del sito" style="display: flex; flex-wrap: wrap; gap: 4px 24px; flex: 1 1 420px; font-size: 15px; font-weight: 500">
+<a href="/" style="color: #B9C2BF; text-decoration: none; padding: 10px 0; border-bottom: 2px solid transparent">Home</a>
+<a href="/demo" style="color: #FFFFFF; text-decoration: none; padding: 10px 0; border-bottom: 2px solid #F08A5D">Demo</a>
+<a href="/come-funziona" style="color: #B9C2BF; text-decoration: none; padding: 10px 0; border-bottom: 2px solid transparent">Come funziona</a>
+<a href="/cosa-contiene" style="color: #B9C2BF; text-decoration: none; padding: 10px 0; border-bottom: 2px solid transparent">Cosa contiene</a>
+<a href="/privacy" style="color: #B9C2BF; text-decoration: none; padding: 10px 0; border-bottom: 2px solid transparent">Privacy e sicurezza</a>
+<a href="/domande" style="color: #B9C2BF; text-decoration: none; padding: 10px 0; border-bottom: 2px solid transparent">Domande</a>
+</nav>
+<a href="https://app.quadroclinico.it" style="background: #FFFFFF; color: #121716; text-decoration: none; font-weight: 700; font-size: 15px; padding: 11px 22px; border-radius: 10px">Entra</a>
+</div>
+</header>
+
+<main>
+<section style="position: relative; overflow: hidden; background: radial-gradient(ellipse 60% 70% at 80% 40%, rgba(169,139,224,0.38), transparent 70%), radial-gradient(ellipse 50% 60% at 62% 85%, rgba(240,138,93,0.34), transparent 70%), #121716; color: #FFFFFF">
+<div style="max-width: 1160px; margin: 0 auto; padding: 96px 24px 104px; display: flex; flex-wrap: wrap; align-items: center; gap: 56px">
+<div style="flex: 999 1 520px; min-width: 0">
+<p style="margin: 0 0 24px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #F4B08F">Demo · senza email</p>
+<h1 style="margin: 0 0 28px; font-family: Bitter, Georgia, serif; font-weight: 600; font-size: 76px; line-height: 1.02; letter-spacing: -0.02em; max-width: 12ch">Prova l’app, già <span style="background: linear-gradient(90deg, #F08A5D, #E2709A 50%, #A98BE0); -webkit-background-clip: text; background-clip: text; color: transparent">piena</span>.</h1>
+<p style="margin: 0 0 40px; font-size: 21px; line-height: 1.55; color: #D3DAD7; max-width: 32em">Ada ha 78 anni, Leo ne ha 6. Sono inventati, ma visite, esami, medicine e percorsi ci sono già. Tocca, aggiungi e cambia quello che vuoi.</p>
+<a href="https://app.quadroclinico.it/demo" style="display: inline-block; background: linear-gradient(90deg, #F08A5D, #E2709A); color: #1A0E12; text-decoration: none; font-weight: 700; font-size: 19px; padding: 19px 38px; border-radius: 12px; box-shadow: 0 10px 30px rgba(226,112,154,0.35)">Apri la demo</a>
+<p style="margin: 18px 0 0; font-size: 16px; color: #B9C2BF; max-width: 34em">Si apre subito, dal telefono o dal computer. Quello che scrivi resta sul tuo dispositivo: a noi non arriva nulla.</p>
+</div>
+
+<div style="flex: 1 1 320px; display: flex; flex-direction: column; align-items: center">
+<div class="carw"><input type="radio" name="car-demo" id="car-demo-1" aria-label="Schermata 1 di 6: Ogni mattina, cosa c’è da fare oggi"><input type="radio" name="car-demo" id="car-demo-2" aria-label="Schermata 2 di 6: I percorsi di cura, dalla prima visita a oggi"><input type="radio" name="car-demo" id="car-demo-3" aria-label="Schermata 3 di 6: Un percorso aperto: cosa è successo e cosa viene dopo"><input type="radio" name="car-demo" id="car-demo-4" aria-label="Schermata 4 di 6: Ogni medicina: come si prende e quanta ne resta"><input type="radio" name="car-demo" id="car-demo-5" aria-label="Schermata 5 di 6: Il calendario del mese, con visite, esami e cure"><input type="radio" name="car-demo" id="car-demo-6" aria-label="Schermata 6 di 6: Come cambia un valore, con le medicine dello stesso periodo">
+<div class="car" role="img" aria-label="Schermate vere dell’app, con dati inventati: Ogni mattina, cosa c’è da fare oggi; I percorsi di cura, dalla prima visita a oggi; Un percorso aperto: cosa è successo e cosa viene dopo; Ogni medicina: come si prende e quanta ne resta; Il calendario del mese, con visite, esami e cure; Come cambia un valore, con le medicine dello stesso periodo."><div class="car-sch"><img src="/schermate/oggi.webp" alt="" width="280" height="560" decoding="async" fetchpriority="high" style="animation-delay:0.0s"><img src="/schermate/percorsi.webp" alt="" width="280" height="560" decoding="async" style="animation-delay:3.5s"><img src="/schermate/percorso.webp" alt="" width="280" height="560" decoding="async" style="animation-delay:7.0s"><img src="/schermate/medicina.webp" alt="" width="280" height="560" decoding="async" style="animation-delay:10.5s"><img src="/schermate/calendario.webp" alt="" width="280" height="560" decoding="async" style="animation-delay:14.0s"><img src="/schermate/valore.webp" alt="" width="280" height="560" decoding="async" style="animation-delay:17.5s"></div></div>
+<div class="car-cap" aria-hidden="true"><span style="animation-delay:0.0s">Ogni mattina, cosa c’è da fare oggi</span><span style="animation-delay:3.5s">I percorsi di cura, dalla prima visita a oggi</span><span style="animation-delay:7.0s">Un percorso aperto: cosa è successo e cosa viene dopo</span><span style="animation-delay:10.5s">Ogni medicina: come si prende e quanta ne resta</span><span style="animation-delay:14.0s">Il calendario del mese, con visite, esami e cure</span><span style="animation-delay:17.5s">Come cambia un valore, con le medicine dello stesso periodo</span></div>
+<div class="car-punti"><label for="car-demo-1" title="Ogni mattina, cosa c’è da fare oggi"><i style="animation-delay:0.0s"></i></label><label for="car-demo-2" title="I percorsi di cura, dalla prima visita a oggi"><i style="animation-delay:3.5s"></i></label><label for="car-demo-3" title="Un percorso aperto: cosa è successo e cosa viene dopo"><i style="animation-delay:7.0s"></i></label><label for="car-demo-4" title="Ogni medicina: come si prende e quanta ne resta"><i style="animation-delay:10.5s"></i></label><label for="car-demo-5" title="Il calendario del mese, con visite, esami e cure"><i style="animation-delay:14.0s"></i></label><label for="car-demo-6" title="Come cambia un valore, con le medicine dello stesso periodo"><i style="animation-delay:17.5s"></i></label></div>
+</div>
+</div>
+</div>
+</section>
+
+<section>
+<div style="max-width: 1160px; margin: 0 auto; padding: 88px 24px 40px">
+<p style="margin: 0 0 14px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #8C2F5C">Da dove cominciare</p>
+<h2 style="margin: 0 0 32px; font-family: Bitter, Georgia, serif; font-weight: 600; font-size: 46px; line-height: 1.08; letter-spacing: -0.01em; max-width: 20ch">Quattro cose da provare.</h2>
+<div style="border-top: 1px solid #DDD6CE; padding: 24px 0; display: flex; flex-wrap: wrap; gap: 6px 40px">
+<h3 style="margin: 0; flex: 0 0 340px; max-width: 100%; font-family: Bitter, Georgia, serif; font-weight: 600; font-size: 23px; line-height: 1.25">Segna una medicina</h3>
+<p style="margin: 0; flex: 1 1 420px; font-size: 18px; color: #2B3230">In «Oggi» tocca «Segna presa». Le compresse rimaste si aggiornano da sole.</p>
+</div>
+<div style="border-top: 1px solid #DDD6CE; padding: 24px 0; display: flex; flex-wrap: wrap; gap: 6px 40px">
+<h3 style="margin: 0; flex: 0 0 340px; max-width: 100%; font-family: Bitter, Georgia, serif; font-weight: 600; font-size: 23px; line-height: 1.25">Apri un percorso</h3>
+<p style="margin: 0; flex: 1 1 420px; font-size: 18px; color: #2B3230">In «Percorsi» vedi cosa è successo, dalla prima visita, e cosa viene dopo.</p>
+</div>
+<div style="border-top: 1px solid #DDD6CE; padding: 24px 0; display: flex; flex-wrap: wrap; gap: 6px 40px">
+<h3 style="margin: 0; flex: 0 0 340px; max-width: 100%; font-family: Bitter, Georgia, serif; font-weight: 600; font-size: 23px; line-height: 1.25">Aggiungi una visita</h3>
+<p style="margin: 0; flex: 1 1 420px; font-size: 18px; color: #2B3230">Tocca il ＋ e scrivi una visita già fatta, o una da prenotare.</p>
+</div>
+<div style="border-top: 1px solid #DDD6CE; padding: 24px 0; display: flex; flex-wrap: wrap; gap: 6px 40px">
+<h3 style="margin: 0; flex: 0 0 340px; max-width: 100%; font-family: Bitter, Georgia, serif; font-weight: 600; font-size: 23px; line-height: 1.25">Passa da Ada a Leo</h3>
+<p style="margin: 0; flex: 1 1 420px; font-size: 18px; color: #2B3230">Tocca il nome in alto. Ogni persona ha la sua scheda.</p>
+</div>
+</div>
+</section>
+
+<section>
+<div style="max-width: 1160px; margin: 0 auto; padding: 48px 24px 96px">
+<p style="margin: 0 0 14px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #8C2F5C">Buono a sapersi</p>
+<h2 style="margin: 0 0 32px; font-family: Bitter, Georgia, serif; font-weight: 600; font-size: 46px; line-height: 1.08; letter-spacing: -0.01em; max-width: 20ch">Una prova, non un account.</h2>
+<div style="border-top: 1px solid #DDD6CE; padding: 24px 0; display: flex; flex-wrap: wrap; gap: 6px 40px">
+<h3 style="margin: 0; flex: 0 0 340px; max-width: 100%; font-family: Bitter, Georgia, serif; font-weight: 600; font-size: 23px; line-height: 1.25">Per quanto tempo</h3>
+<p style="margin: 0; flex: 1 1 420px; font-size: 18px; color: #2B3230">La ritrovi per 24 ore su quel dispositivo. Poi riparte da capo.</p>
+</div>
+<div style="border-top: 1px solid #DDD6CE; padding: 24px 0; display: flex; flex-wrap: wrap; gap: 6px 40px">
+<h3 style="margin: 0; flex: 0 0 340px; max-width: 100%; font-family: Bitter, Georgia, serif; font-weight: 600; font-size: 23px; line-height: 1.25">Cosa manca</h3>
+<p style="margin: 0; flex: 1 1 420px; font-size: 18px; color: #2B3230">Caricare documenti e invitare familiari. Per questi serve un account.</p>
+</div>
+<div style="border-top: 1px solid #DDD6CE; padding: 24px 0; display: flex; flex-wrap: wrap; gap: 6px 40px">
+<h3 style="margin: 0; flex: 0 0 340px; max-width: 100%; font-family: Bitter, Georgia, serif; font-weight: 600; font-size: 23px; line-height: 1.25">Quando ti registri</h3>
+<p style="margin: 0; flex: 1 1 420px; font-size: 18px; color: #2B3230">Cominci da una pagina pulita. Ada e Leo spariscono.</p>
+</div>
+</div>
+</section>
+
+<section style="background: linear-gradient(100deg, #F08A5D, #E2709A 50%, #A98BE0); color: #1A0E12">
+<div style="max-width: 1160px; margin: 0 auto; padding: 88px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 28px 48px">
+<h2 style="margin: 0; flex: 999 1 480px; font-family: Bitter, Georgia, serif; font-weight: 600; font-size: 48px; line-height: 1.08; letter-spacing: -0.01em">Guardala adesso. Decidi dopo.</h2>
+<a href="https://app.quadroclinico.it/demo" style="background: #121716; color: #FFFFFF; text-decoration: none; font-weight: 700; font-size: 17px; padding: 17px 30px; border-radius: 12px">Apri la demo</a>
+</div>
+</section>
+</main>
+
+<footer style="background: #121716; color: #B9C2BF">
+<div style="max-width: 1160px; margin: 0 auto; padding: 48px 24px 64px; display: flex; flex-wrap: wrap; gap: 24px 48px; font-size: 14px">
+<div style="flex: 1 1 300px">
+<p style="margin: 0 0 6px; font-family: Bitter, Georgia, serif; font-size: 20px; font-weight: 600; color: #FFFFFF">Quadro Clinico</p>
+<p style="margin: 0">Non è un dispositivo medico e non sostituisce il parere del medico.</p>
+</div>
+<div style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 6px">
+<a href="mailto:supporto@quadroclinico.it" style="color: #F4B08F">supporto@quadroclinico.it</a>
+<a href="/privacy#informativa" style="color: #F4B08F">Informativa privacy</a>
+<a href="/termini" style="color: #F4B08F">Termini d'uso</a>
+<a href="/cookie" style="color: #F4B08F">Cookie</a>
+</div>
+</div>
+</footer>
+</div>
+</body>
+</html>

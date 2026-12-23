@@ -25,18 +25,19 @@ Il sito di presentazione non usa cookie e non salva niente nel tuo browser. I ca
 
 ## 3. L'app: la memoria del browser
 
-Alcune comodità restano nel tuo browser, sul tuo dispositivo. Nessuna contiene dati sulla salute: solo scelte di vista, codici e segni tecnici.
+Alcune comodità restano nel tuo browser, sul tuo dispositivo. Nessuna contiene dati sulla salute di persone vere: solo scelte di vista, codici, segni tecnici e, se la apri, la demo.
 
-| Cosa                                                                                                     | Perché                                                          | Quanto resta                             |
-|----------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------|------------------------------------------|
-| l'email scritta per entrare                                                                              | non riscriverla se ricarichi la pagina mentre aspetti il codice | pochi minuti                             |
-| se entri da un dispositivo nuovo, il segno dell'ingresso che aspetta la tua conferma (un codice casuale) | sapere quando hai confermato, anche se ricarichi la pagina      | 15 minuti al massimo                     |
-| l'ultima scheda aperta (un codice, non il nome)                                                          | riaprire dove eri                                               | finché non ne apri un'altra              |
-| se questo dispositivo ha una passkey, o se hai detto «non ora»                                           | proporre l'accesso rapido, o non riproporlo per 30 giorni       | finché non la togli                      |
-| se hai detto «non ora» al codice di riserva                                                              | non riproportelo per 30 giorni                                  | finché non svuoti la memoria del browser |
-| tema chiaro o scuro, vista di calendario, percorsi e valori                                              | ritrovare l'app come l'hai lasciata                             | finché non le cambi                      |
-| i testi legali già letti (la versione)                                                                   | non mostrarti di nuovo lo stesso avviso                         | finché non cambia il testo               |
-| le proposte di «Da sistemare» che hai messo da parte (solo un'impronta, non i nomi)                      | non riproportele                                                | finché non svuoti la memoria del browser |
+| Cosa                                                                                                     | Perché                                                          | Quanto resta                                                                               |
+|----------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------|--------------------------------------------------------------------------------------------|
+| l'email scritta per entrare                                                                              | non riscriverla se ricarichi la pagina mentre aspetti il codice | pochi minuti                                                                               |
+| se entri da un dispositivo nuovo, il segno dell'ingresso che aspetta la tua conferma (un codice casuale) | sapere quando hai confermato, anche se ricarichi la pagina      | 15 minuti al massimo                                                                       |
+| la demo, se la apri: la famiglia inventata e quello che ci scrivi. Resta solo qui, a noi non arriva      | ritrovarla se ricarichi la pagina                               | vale 24 ore, poi si cancella alla prima apertura dell'app. Subito, se entri con un account |
+| l'ultima scheda aperta (un codice, non il nome)                                                          | riaprire dove eri                                               | finché non ne apri un'altra                                                                |
+| se questo dispositivo ha una passkey, o se hai detto «non ora»                                           | proporre l'accesso rapido, o non riproporlo per 30 giorni       | finché non la togli                                                                        |
+| se hai detto «non ora» al codice di riserva                                                              | non riproportelo per 30 giorni                                  | finché non svuoti la memoria del browser                                                   |
+| tema chiaro o scuro, vista di calendario, percorsi e valori                                              | ritrovare l'app come l'hai lasciata                             | finché non le cambi                                                                        |
+| i testi legali già letti (la versione)                                                                   | non mostrarti di nuovo lo stesso avviso                         | finché non cambia il testo                                                                 |
+| le proposte di «Da sistemare» che hai messo da parte (solo un'impronta, non i nomi)                      | non riproportele                                                | finché non svuoti la memoria del browser                                                   |
 
 Solo chi gestisce il servizio, per una prova interna, può avere anche dei modelli di confronto dei nomi salvati nella cache del browser: si scaricano da Hugging Face, che vede l'indirizzo IP di chi scarica, e non contengono dati personali.
 

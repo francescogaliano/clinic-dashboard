@@ -32,7 +32,7 @@ jobs:
           if grep -l noindex sito/*.html | grep -v '404.html'; then
             echo "::error::noindex su una pagina pubblicata (ammesso solo nella 404)"; exit 1
           fi
-          for p in index come-funziona cosa-contiene privacy termini cookie domande; do
+          for p in index demo come-funziona cosa-contiene privacy termini cookie domande; do
             test -s "sito/$p.html" || { echo "::error::Manca sito/$p.html"; exit 1; }
           done
           grep -q 'id="informativa"' sito/privacy.html || { echo "::error::Manca l'informativa in /privacy"; exit 1; }
