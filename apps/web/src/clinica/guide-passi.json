@@ -1,0 +1,4153 @@
+{
+ "persona/io": [
+  {
+   "t": "Tocca il nome in alto",
+   "s": "si apre il menu della persona",
+   "img": "0ffc82a88229"
+  },
+  {
+   "t": "Tocca «Segui un’altra persona»",
+   "img": "aa5a5e64a289"
+  },
+  {
+   "t": "Scegli «Per me»",
+   "img": "1bd7984eec58"
+  },
+  {
+   "t": "Scrivi i tuoi dati",
+   "s": "nome, cognome, codice fiscale",
+   "img": "80e59526210a"
+  },
+  {
+   "t": "Metti la spunta e tocca «Aggiungi»",
+   "img": "6a2ef5b1187f"
+  },
+  {
+   "t": "Tocca «Chiedi il permesso»",
+   "s": "finché non c’è, la scheda contiene solo i dati anagrafici",
+   "img": "75678ad8335b"
+  },
+  {
+   "t": "Leggi, poi «Ho letto: avanti»",
+   "s": "dice cosa conserva Quadro, dove, e chi lo vede",
+   "img": "f4b6eeb2c5c8",
+   "tit": "La tua scheda: cosa succede"
+  },
+  {
+   "t": "Tocca «Mandami il codice»",
+   "s": "arriva alla tua email",
+   "img": "0a056720d565",
+   "tit": "Chi può vedere la tua scheda?"
+  },
+  {
+   "t": "Scrivi le 6 cifre, poi «Do il permesso»",
+   "s": "da qui la scheda è attiva",
+   "img": "3bfb5dabd002",
+   "tit": "Scrivi il codice che hai ricevuto"
+  }
+ ],
+ "persona/email": [
+  {
+   "t": "Tocca il nome in alto",
+   "s": "si apre il menu della persona",
+   "img": "0ffc82a88229"
+  },
+  {
+   "t": "Tocca «Segui un’altra persona»",
+   "img": "aa5a5e64a289"
+  },
+  {
+   "t": "Scegli «Per un familiare che decide da sé»",
+   "img": "f4615c4a88d4"
+  },
+  {
+   "t": "Scrivi i suoi dati",
+   "s": "nome, cognome, codice fiscale, e chi è per te",
+   "img": "92d41c9a07f9"
+  },
+  {
+   "t": "Metti la spunta e tocca «Aggiungi»",
+   "img": "a1ef85e182ac"
+  },
+  {
+   "t": "Tocca «Chiedi il permesso»",
+   "s": "finché non c’è, la scheda contiene solo i dati anagrafici",
+   "img": "b820863aa737"
+  },
+  {
+   "t": "Lascia scelto che decide da sé",
+   "img": "aeb40fec06e8",
+   "tit": "Chi decide per Franco?"
+  },
+  {
+   "t": "Scegli «Con un codice sulla sua email»",
+   "s": "il codice arriva a lui, non a te",
+   "img": "e4a588885b11",
+   "tit": "Come dà il permesso Franco?"
+  },
+  {
+   "t": "Passagli il telefono: legge e tocca «Ho letto: avanti»",
+   "s": "con calma, le lettere si ingrandiscono con Aa+",
+   "img": "fd74e39cb5ac",
+   "tit": "Franco, Laura vuole tenere in ordine le informazioni sulla tua salute"
+  },
+  {
+   "t": "Scrivi la sua email e tocca «Mandami il codice»",
+   "img": "b92c11150852",
+   "tit": "Franco, chi può vedere e aggiornare la tua scheda?"
+  },
+  {
+   "t": "Scrive le 6 cifre, poi «Do il permesso»",
+   "s": "la scheda si attiva subito",
+   "img": "c99e4c1456ca",
+   "tit": "Scrivi il codice che hai ricevuto"
+  }
+ ],
+ "persona/firma": [
+  {
+   "t": "Tocca il nome in alto",
+   "s": "si apre il menu della persona",
+   "img": "0ffc82a88229"
+  },
+  {
+   "t": "Tocca «Segui un’altra persona»",
+   "img": "aa5a5e64a289"
+  },
+  {
+   "t": "Scegli «Per un familiare che decide da sé»",
+   "img": "f4615c4a88d4"
+  },
+  {
+   "t": "Scrivi i suoi dati",
+   "s": "nome, cognome, codice fiscale, e chi è per te",
+   "img": "92d41c9a07f9"
+  },
+  {
+   "t": "Metti la spunta e tocca «Aggiungi»",
+   "img": "1f1d7edd9af2"
+  },
+  {
+   "t": "Tocca «Chiedi il permesso»",
+   "s": "finché non c’è, la scheda contiene solo i dati anagrafici",
+   "img": "919bee54311f"
+  },
+  {
+   "t": "Lascia scelto che decide da sé",
+   "img": "1f7738532c8b",
+   "tit": "Chi decide per Bruno?"
+  },
+  {
+   "t": "Scegli «Firmando col dito»",
+   "s": "sul tuo telefono, con te accanto",
+   "img": "c0ca042ccca4",
+   "tit": "Come dà il permesso Bruno?"
+  },
+  {
+   "t": "Passagli il telefono: legge e tocca «Ho letto: avanti»",
+   "img": "95060bd00321",
+   "tit": "Bruno, Laura vuole tenere in ordine le informazioni sulla tua salute"
+  },
+  {
+   "t": "Scegliete chi può vedere la scheda",
+   "s": "chi è spuntato la vede",
+   "img": "ae35a244fbaf",
+   "tit": "Bruno, chi può vedere e aggiornare la tua scheda?"
+  },
+  {
+   "t": "Firma col dito nel riquadro",
+   "s": "se viene male, «cancella» e rifà",
+   "img": "46f33c10b9d8",
+   "tit": "Bruno, firma qui col dito"
+  },
+  {
+   "t": "Sotto, fotografa la sua carta d’identità",
+   "s": "poi la spunta e «Salva il permesso»",
+   "img": "db2ca42c22ae",
+   "tit": "Bruno, firma qui col dito"
+  }
+ ],
+ "persona/modulo": [
+  {
+   "t": "Tocca il nome in alto",
+   "s": "si apre il menu della persona",
+   "img": "0ffc82a88229"
+  },
+  {
+   "t": "Tocca «Segui un’altra persona»",
+   "img": "aa5a5e64a289"
+  },
+  {
+   "t": "Scegli «Per un familiare che decide da sé»",
+   "img": "f4615c4a88d4"
+  },
+  {
+   "t": "Scrivi i suoi dati",
+   "s": "nome, cognome, codice fiscale, e chi è per te",
+   "img": "92d41c9a07f9"
+  },
+  {
+   "t": "Metti la spunta e tocca «Aggiungi»",
+   "img": "5740c09fe1b9"
+  },
+  {
+   "t": "Tocca «Chiedi il permesso»",
+   "s": "finché non c’è, la scheda contiene solo i dati anagrafici",
+   "img": "68496ea16d6f"
+  },
+  {
+   "t": "Lascia scelto che decide da sé",
+   "img": "7c665a601288",
+   "tit": "Chi decide per Carlo?"
+  },
+  {
+   "t": "Scegli «Con il modulo firmato»",
+   "img": "26eb8860cc9c",
+   "tit": "Come dà il permesso Carlo?"
+  },
+  {
+   "t": "Tocca «Scarica e stampa»",
+   "s": "il nome è già scritto. Lui firma a penna",
+   "img": "c1fec0645679",
+   "tit": "Il Modulo A firmato"
+  },
+  {
+   "t": "Quando torna firmato, «Fotografa o carica»",
+   "s": "poi la spunta e «Salva il permesso»",
+   "img": "9f7cf51f53a8",
+   "tit": "Il Modulo A firmato"
+  }
+ ],
+ "persona/figlio": [
+  {
+   "t": "Tocca il nome in alto",
+   "s": "si apre il menu della persona",
+   "img": "0ffc82a88229"
+  },
+  {
+   "t": "Tocca «Segui un’altra persona»",
+   "img": "aa5a5e64a289"
+  },
+  {
+   "t": "Scegli «Per mio figlio minorenne»",
+   "img": "bb9c76b85d63"
+  },
+  {
+   "t": "Scrivi i suoi dati",
+   "s": "nome, cognome, codice fiscale, e chi è per te",
+   "img": "f55c37953210"
+  },
+  {
+   "t": "Metti la spunta e tocca «Aggiungi»",
+   "s": "dichiari di essere il genitore",
+   "img": "330c4859aca4"
+  },
+  {
+   "t": "Tocca «Chiedi il permesso»",
+   "s": "finché non c’è, la scheda contiene solo i dati anagrafici",
+   "img": "68b79b9735c1"
+  },
+  {
+   "t": "Lascia scelto «Un rappresentante legale»",
+   "s": "sei tu",
+   "img": "3d8cd2e2a88d",
+   "tit": "Chi decide per Nina?"
+  },
+  {
+   "t": "Metti la spunta «Sono il genitore»",
+   "s": "non serve la nomina di un giudice",
+   "img": "03ee55d87770",
+   "tit": "Il Modulo B firmato"
+  },
+  {
+   "t": "Tocca «Scarica e stampa»",
+   "s": "è il modulo da firmare",
+   "img": "fa4ca835158e",
+   "tit": "Il Modulo B firmato"
+  },
+  {
+   "t": "Firmalo, poi «Fotografa o carica»",
+   "s": "e in fondo «Salva il permesso»",
+   "img": "583b788d864c",
+   "tit": "Il Modulo B firmato"
+  }
+ ],
+ "persona/tutore": [
+  {
+   "t": "Tocca il nome in alto",
+   "s": "si apre il menu della persona",
+   "img": "0ffc82a88229"
+  },
+  {
+   "t": "Tocca «Segui un’altra persona»",
+   "img": "aa5a5e64a289"
+  },
+  {
+   "t": "Scegli «Per chi rappresento legalmente»",
+   "img": "cd0676441846"
+  },
+  {
+   "t": "Scrivi i suoi dati",
+   "s": "nome, cognome, codice fiscale, e chi è per te",
+   "img": "e4e67cc3a0f9"
+  },
+  {
+   "t": "Più in basso, tocca cosa sei",
+   "img": "55f2789cec91"
+  },
+  {
+   "t": "Scrivi gli estremi della nomina",
+   "s": "tribunale, numero e anno",
+   "img": "44e72e8c1d37"
+  },
+  {
+   "t": "Metti la spunta e tocca «Aggiungi»",
+   "img": "4136e55787ad"
+  },
+  {
+   "t": "Tocca «Chiedi il permesso»",
+   "s": "finché non c’è, la scheda contiene solo i dati anagrafici",
+   "img": "fb60e057848d"
+  },
+  {
+   "t": "Lascia scelto «Un rappresentante legale»",
+   "s": "sei tu",
+   "img": "960e28c83924",
+   "tit": "Chi decide per Pia?"
+  },
+  {
+   "t": "Tocca «Scarica e stampa»",
+   "s": "è il modulo da firmare",
+   "img": "a51fba1b964c",
+   "tit": "Il Modulo B firmato"
+  },
+  {
+   "t": "Firmalo, poi «Fotografa o carica»",
+   "img": "dbcce95abf82",
+   "tit": "Il Modulo B firmato"
+  },
+  {
+   "t": "Aggiungi «La copia del provvedimento»",
+   "s": "poi la spunta e «Salva il permesso»",
+   "img": "36332eb15202",
+   "tit": "Il Modulo B firmato"
+  }
+ ],
+ "segui/anziana": [
+  {
+   "t": "Tocca il nome in alto",
+   "s": "si apre il menu della persona",
+   "img": "5d66fde1a9a6"
+  },
+  {
+   "t": "Tocca «Cosa segui»",
+   "img": "65bd760904a6"
+  },
+  {
+   "t": "Accendi «Una persona anziana»",
+   "s": "il verde vuol dire accesa",
+   "img": "f67af168c5b3",
+   "tit": "Cosa segui"
+  }
+ ],
+ "segui/tumore": [
+  {
+   "t": "Tocca il nome in alto",
+   "s": "si apre il menu della persona",
+   "img": "0ffc82a88229"
+  },
+  {
+   "t": "Tocca «Cosa segui»",
+   "img": "9508295a70a3"
+  },
+  {
+   "t": "Accendi «In cura per un tumore»",
+   "s": "se la terapia è a cicli, accendi anche quella",
+   "img": "5ab0b6de6ad8",
+   "tit": "Cosa segui"
+  }
+ ],
+ "segui/bambino": [
+  {
+   "t": "Tocca il nome in alto",
+   "s": "si apre il menu della persona",
+   "img": "0ffc82a88229"
+  },
+  {
+   "t": "Tocca «Cosa segui»",
+   "img": "9508295a70a3"
+  },
+  {
+   "t": "Accendi «Un bambino o una bambina»",
+   "img": "2f9210aa2759",
+   "tit": "Cosa segui"
+  }
+ ],
+ "segui/disabilita": [
+  {
+   "t": "Tocca il nome in alto",
+   "s": "si apre il menu della persona",
+   "img": "0ffc82a88229"
+  },
+  {
+   "t": "Tocca «Cosa segui»",
+   "img": "9508295a70a3"
+  },
+  {
+   "t": "Accendi «Disabilità o bisogni complessi»",
+   "img": "5eb05e79c565",
+   "tit": "Cosa segui"
+  }
+ ],
+ "segui/cronico": [
+  {
+   "t": "Tocca il nome in alto",
+   "s": "si apre il menu della persona",
+   "img": "0ffc82a88229"
+  },
+  {
+   "t": "Tocca «Cosa segui»",
+   "img": "9508295a70a3"
+  },
+  {
+   "t": "Accendi «Una malattia che dura nel tempo»",
+   "img": "c423e8003792",
+   "tit": "Cosa segui"
+  }
+ ],
+ "segui/cicli": [
+  {
+   "t": "Tocca il nome in alto",
+   "s": "si apre il menu della persona",
+   "img": "0ffc82a88229"
+  },
+  {
+   "t": "Tocca «Cosa segui»",
+   "img": "9508295a70a3"
+  },
+  {
+   "t": "Accendi «Terapie a cicli»",
+   "img": "88673d2bcdbb",
+   "tit": "Cosa segui"
+  }
+ ],
+ "segui/cambiare": [
+  {
+   "t": "Tocca il nome in alto",
+   "s": "si apre il menu della persona",
+   "img": "0ffc82a88229"
+  },
+  {
+   "t": "Tocca «Cosa segui»",
+   "img": "9508295a70a3"
+  },
+  {
+   "t": "Tocca quella accesa per spegnerla",
+   "s": "e accendi quelle che servono, anche più di una",
+   "img": "2f4419026857",
+   "tit": "Cosa segui"
+  }
+ ],
+ "oggi/leggere": [
+  {
+   "t": "In alto, cosa è in ritardo, cosa è oggi, cosa arriva",
+   "img": "2842cff5c1e5"
+  },
+  {
+   "t": "Tocca una cosa sulla linea",
+   "s": "sotto compare la sua scheda",
+   "img": "729bdc68ecc6"
+  },
+  {
+   "t": "Da qui la segni fatta o la apri",
+   "img": "f3914ff36049"
+  }
+ ],
+ "oggi/veloce": [
+  {
+   "t": "Tieni premuto su una cosa della linea",
+   "s": "un secondo",
+   "img": "b9ef4f98dc0b"
+  },
+  {
+   "t": "Scegli cosa fare",
+   "s": "cambiare giorno, collegare, dire com’è andata",
+   "img": "58615cefcabf",
+   "tit": "Controllo dal cardiologo"
+  }
+ ],
+ "oggi/calendario": [
+  {
+   "t": "Tocca «Apri il calendario»",
+   "img": "d15ea0483e03"
+  },
+  {
+   "t": "Tocca un giorno per vedere cosa c’è",
+   "img": "6a20061a565f"
+  }
+ ],
+ "ai": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "c565fdb9fa14"
+  },
+  {
+   "t": "Tocca «Da un documento, con l’AI»",
+   "s": "è la prima voce",
+   "img": "d05c695e6070",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Per ora trovi questo avviso",
+   "s": "intanto carica il documento e scrivi a mano",
+   "img": "a324a1d29dd8",
+   "tit": "Con l’AI"
+  }
+ ],
+ "visita/ambulatorio": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "c565fdb9fa14"
+  },
+  {
+   "t": "Tocca «È già successo»",
+   "img": "bb99c3efff83",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «Una visita»",
+   "img": "1074e9ac87ba",
+   "tit": "Cosa è successo?"
+  },
+  {
+   "t": "Scrivi che visita era",
+   "s": "oppure sceglila fra quelle sotto",
+   "img": "4a7c9cf8bb60",
+   "tit": "Racconta cosa è successo"
+  },
+  {
+   "t": "Quando",
+   "s": "oggi, ieri o un altro giorno",
+   "img": "aced1f9f0878",
+   "tit": "Quando?"
+  },
+  {
+   "t": "Chi l’ha fatta",
+   "s": "uno dei tuoi medici, uno nuovo, o «Non lo so»",
+   "img": "f4ed5af8ae3e",
+   "tit": "Chi, e dove?"
+  },
+  {
+   "t": "Dove va nella storia",
+   "s": "Quadro propone il posto. Se va bene, avanti",
+   "img": "1c1d10c09fbd",
+   "tit": "Dove va nella storia?"
+  },
+  {
+   "t": "Cosa ha detto",
+   "s": "a parole tue. Si può saltare",
+   "img": "fde7d9335f00",
+   "tit": "Cosa ha detto?"
+  },
+  {
+   "t": "Cosa ha deciso",
+   "s": "medicine, esami, controlli: poi te li chiede uno per uno",
+   "img": "980c1498f272",
+   "tit": "Cosa ha deciso?"
+  },
+  {
+   "t": "Ricontrolla e salva",
+   "s": "prima di qui non si salva niente",
+   "img": "e043951306b0",
+   "tit": "Ricontrolla e salva"
+  }
+ ],
+ "visita/mese": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "c565fdb9fa14"
+  },
+  {
+   "t": "Tocca «È già successo»",
+   "img": "bb99c3efff83",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «Una visita»",
+   "img": "1074e9ac87ba",
+   "tit": "Cosa è successo?"
+  },
+  {
+   "t": "Scrivi che visita era",
+   "s": "oppure sceglila fra quelle sotto",
+   "img": "4a7c9cf8bb60",
+   "tit": "Racconta cosa è successo"
+  },
+  {
+   "t": "Tocca «Non ricordo il giorno»",
+   "img": "8f17cc2f6115",
+   "tit": "Quando?"
+  },
+  {
+   "t": "Scegli il mese",
+   "s": "per uno più lontano, «Più indietro»",
+   "img": "36abf4d3f30b",
+   "tit": "Quando?"
+  },
+  {
+   "t": "Chi l’ha fatta",
+   "s": "uno dei tuoi medici, uno nuovo, o «Non lo so»",
+   "img": "9fdbefea3c91",
+   "tit": "Chi, e dove?"
+  },
+  {
+   "t": "Dove va nella storia",
+   "s": "Quadro propone il posto. Se va bene, avanti",
+   "img": "ee864d693faa",
+   "tit": "Dove va nella storia?"
+  },
+  {
+   "t": "Cosa ha detto",
+   "s": "a parole tue. Si può saltare",
+   "img": "49341af9850c",
+   "tit": "Cosa ha detto?"
+  },
+  {
+   "t": "Cosa ha deciso",
+   "s": "medicine, esami, controlli: poi te li chiede uno per uno",
+   "img": "10b22964551a",
+   "tit": "Cosa ha deciso?"
+  },
+  {
+   "t": "Ricontrolla e salva",
+   "s": "prima di qui non si salva niente",
+   "img": "2f8a09bfd9c9",
+   "tit": "Ricontrolla e salva"
+  }
+ ],
+ "visita/telefono": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "c565fdb9fa14"
+  },
+  {
+   "t": "Tocca «È già successo»",
+   "img": "bb99c3efff83",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «Ho sentito il medico»",
+   "img": "8a2c00a465f4",
+   "tit": "Cosa è successo?"
+  },
+  {
+   "t": "Come l’hai sentito",
+   "s": "telefono, messaggio, email, video",
+   "img": "06596709e777",
+   "tit": "Racconta cosa è successo"
+  },
+  {
+   "t": "Quando",
+   "s": "oggi, ieri o un altro giorno",
+   "img": "1f1899ed6d36",
+   "tit": "Quando?"
+  },
+  {
+   "t": "Chi hai sentito?",
+   "s": "scegli e vai avanti. Se non serve, salta",
+   "img": "8e5c7d1ebba4",
+   "tit": "Chi hai sentito?"
+  },
+  {
+   "t": "Dove va nella storia?",
+   "s": "scegli e vai avanti. Se non serve, salta",
+   "img": "c6edde466814",
+   "tit": "Dove va nella storia?"
+  },
+  {
+   "t": "Cosa ha detto?",
+   "s": "scegli e vai avanti. Se non serve, salta",
+   "img": "cd0662998dcb",
+   "tit": "Cosa ha detto?"
+  },
+  {
+   "t": "Cosa ha deciso?",
+   "s": "scegli e vai avanti. Se non serve, salta",
+   "img": "1fbaf7ea323c",
+   "tit": "Cosa ha deciso?"
+  },
+  {
+   "t": "Ricontrolla e tocca «Salva la visita»",
+   "s": "prima di qui non si salva niente",
+   "img": "73b67d4db678",
+   "tit": "Ricontrolla e salva"
+  }
+ ],
+ "visita/ospedale": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "c565fdb9fa14"
+  },
+  {
+   "t": "Tocca «È già successo»",
+   "img": "bb99c3efff83",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «Pronto soccorso»",
+   "s": "o «Ricovero», o «Un intervento»: sono lì sotto",
+   "img": "f6565f2b797f",
+   "tit": "Cosa è successo?"
+  },
+  {
+   "t": "Scrivi per cosa",
+   "img": "06581040732a",
+   "tit": "Racconta cosa è successo"
+  },
+  {
+   "t": "Quando",
+   "img": "02b9488513d0",
+   "tit": "Quando?"
+  },
+  {
+   "t": "Chi, e dove?",
+   "s": "scegli e vai avanti. Se non serve, salta",
+   "img": "d0e803e95d3c",
+   "tit": "Chi, e dove?"
+  },
+  {
+   "t": "Dove va nella storia?",
+   "s": "scegli e vai avanti. Se non serve, salta",
+   "img": "2be218f5bc11",
+   "tit": "Dove va nella storia?"
+  },
+  {
+   "t": "Cosa ha detto?",
+   "s": "scegli e vai avanti. Se non serve, salta",
+   "img": "0a9ec9dc331b",
+   "tit": "Cosa ha detto?"
+  },
+  {
+   "t": "Cosa ha deciso?",
+   "s": "scegli e vai avanti. Se non serve, salta",
+   "img": "4a048c6b985e",
+   "tit": "Cosa ha deciso?"
+  },
+  {
+   "t": "Ricontrolla e tocca «Salva la visita»",
+   "s": "prima di qui non si salva niente",
+   "img": "93afaa1b6eb8",
+   "tit": "Ricontrolla e salva"
+  }
+ ],
+ "visitadafare/fissata": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "c565fdb9fa14"
+  },
+  {
+   "t": "Tocca «C’è da fare»",
+   "img": "41d80a0acc06",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «Una visita»",
+   "img": "5c677ffff72e",
+   "tit": "Cosa c’è da fare?"
+  },
+  {
+   "t": "Scrivi che visita è",
+   "s": "oppure sceglila fra quelle sotto",
+   "img": "c96937ef2035",
+   "tit": "Cosa c’è da fare?"
+  },
+  {
+   "t": "Tocca «È già fissata»",
+   "img": "38f8593aff0f",
+   "tit": "Quando?"
+  },
+  {
+   "t": "Scrivi il giorno e l’ora",
+   "img": "263109ac6183",
+   "tit": "Quando?"
+  },
+  {
+   "t": "Chi, e dove?",
+   "s": "scegli e vai avanti. Se non serve, salta",
+   "img": "6a94d875cd41",
+   "tit": "Chi, e dove?"
+  },
+  {
+   "t": "Dove va nella storia?",
+   "s": "scegli e vai avanti. Se non serve, salta",
+   "img": "4aa6461d17b8",
+   "tit": "Dove va nella storia?"
+  },
+  {
+   "t": "Cosa serve?",
+   "s": "scegli e vai avanti. Se non serve, salta",
+   "img": "8629c92115d0",
+   "tit": "Cosa serve?"
+  },
+  {
+   "t": "Ricontrolla e tocca «Salva»",
+   "s": "prima di qui non si salva niente",
+   "img": "6c2a528a15c4",
+   "tit": "Ricontrolla e salva"
+  }
+ ],
+ "visitadafare/prenotare": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "c565fdb9fa14"
+  },
+  {
+   "t": "Tocca «C’è da fare»",
+   "img": "41d80a0acc06",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «Una visita»",
+   "img": "5c677ffff72e",
+   "tit": "Cosa c’è da fare?"
+  },
+  {
+   "t": "Scrivi che visita è",
+   "s": "oppure sceglila fra quelle sotto",
+   "img": "c96937ef2035",
+   "tit": "Cosa c’è da fare?"
+  },
+  {
+   "t": "Tocca «Da prenotare»",
+   "img": "ab05e5a7a10b",
+   "tit": "Quando?"
+  },
+  {
+   "t": "Entro quando",
+   "s": "un mese, tre, sei, o la data che vuoi",
+   "img": "bcb7aa8e75b0",
+   "tit": "Quando?"
+  },
+  {
+   "t": "Chi, e dove?",
+   "s": "scegli e vai avanti. Se non serve, salta",
+   "img": "e88338743862",
+   "tit": "Chi, e dove?"
+  },
+  {
+   "t": "Dove va nella storia?",
+   "s": "scegli e vai avanti. Se non serve, salta",
+   "img": "b23acc7c3910",
+   "tit": "Dove va nella storia?"
+  },
+  {
+   "t": "Cosa serve?",
+   "s": "scegli e vai avanti. Se non serve, salta",
+   "img": "411d13b9916f",
+   "tit": "Cosa serve?"
+  },
+  {
+   "t": "Ricontrolla e tocca «Salva»",
+   "s": "prima di qui non si salva niente",
+   "img": "5105dbd26030",
+   "tit": "Ricontrolla e salva"
+  }
+ ],
+ "visitadafare/nonso": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "c565fdb9fa14"
+  },
+  {
+   "t": "Tocca «C’è da fare»",
+   "img": "41d80a0acc06",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «Una visita»",
+   "img": "5c677ffff72e",
+   "tit": "Cosa c’è da fare?"
+  },
+  {
+   "t": "Scrivi che visita è",
+   "s": "oppure sceglila fra quelle sotto",
+   "img": "c96937ef2035",
+   "tit": "Cosa c’è da fare?"
+  },
+  {
+   "t": "Tocca «Non si sa ancora»",
+   "img": "7d5ab70d05e5",
+   "tit": "Quando?"
+  },
+  {
+   "t": "Chi, e dove?",
+   "s": "scegli e vai avanti. Se non serve, salta",
+   "img": "483122ed12cb",
+   "tit": "Chi, e dove?"
+  },
+  {
+   "t": "Dove va nella storia?",
+   "s": "scegli e vai avanti. Se non serve, salta",
+   "img": "63bafb530029",
+   "tit": "Dove va nella storia?"
+  },
+  {
+   "t": "Cosa serve?",
+   "s": "scegli e vai avanti. Se non serve, salta",
+   "img": "dc15b1fba17c",
+   "tit": "Cosa serve?"
+  },
+  {
+   "t": "Ricontrolla e tocca «Salva»",
+   "s": "prima di qui non si salva niente",
+   "img": "8fd5cfae4a40",
+   "tit": "Ricontrolla e salva"
+  }
+ ],
+ "visitadafare/prenotata": [
+  {
+   "t": "In Oggi, tocca la visita da prenotare",
+   "s": "quella con il cerchio tratteggiato",
+   "img": "91896c0777af"
+  },
+  {
+   "t": "Tocca «Ho prenotato»",
+   "img": "d86c9c70d68b"
+  },
+  {
+   "t": "Scrivi il giorno e l’ora, poi Salva",
+   "img": "9496b33d1c10",
+   "tit": "Quando?"
+  }
+ ],
+ "esame/analisi": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "c565fdb9fa14"
+  },
+  {
+   "t": "Tocca «C’è da fare»",
+   "img": "41d80a0acc06",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «Analisi»",
+   "img": "304c220bd6fc",
+   "tit": "Cosa c’è da fare?"
+  },
+  {
+   "t": "Scrivi quale",
+   "s": "come sulla ricetta, anche più di uno",
+   "img": "598adb8d4d5c",
+   "tit": "Cosa c’è da fare?"
+  },
+  {
+   "t": "Tocca «Da prenotare»",
+   "s": "o «È già fissata», se hai il giorno",
+   "img": "0452b49e6f5c",
+   "tit": "Quando?"
+  },
+  {
+   "t": "Entro quando",
+   "s": "se c’è la ricetta, «Lo dice la ricetta» calcola il termine",
+   "img": "bb6b8f080e3b",
+   "tit": "Quando?"
+  },
+  {
+   "t": "Dove, e con chi?",
+   "s": "scegli e vai avanti. Se non serve, salta",
+   "img": "e90512940f9a",
+   "tit": "Dove, e con chi?"
+  },
+  {
+   "t": "Dove va nella storia?",
+   "s": "scegli e vai avanti. Se non serve, salta",
+   "img": "fa42a467b9cc",
+   "tit": "Dove va nella storia?"
+  },
+  {
+   "t": "Cosa serve?",
+   "s": "scegli e vai avanti. Se non serve, salta",
+   "img": "08d4b002a29c",
+   "tit": "Cosa serve?"
+  },
+  {
+   "t": "Ricontrolla e tocca «Salva»",
+   "s": "prima di qui non si salva niente",
+   "img": "6edb65738ea9",
+   "tit": "Ricontrolla e salva"
+  }
+ ],
+ "esame/strumentale": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "c565fdb9fa14"
+  },
+  {
+   "t": "Tocca «C’è da fare»",
+   "img": "41d80a0acc06",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «Un esame strumentale»",
+   "img": "1ce865ef65a8",
+   "tit": "Cosa c’è da fare?"
+  },
+  {
+   "t": "Scrivi quale",
+   "s": "come sulla ricetta, anche più di uno",
+   "img": "4b884dfd02be",
+   "tit": "Cosa c’è da fare?"
+  },
+  {
+   "t": "Tocca «Da prenotare»",
+   "s": "o «È già fissata», se hai il giorno",
+   "img": "5a969ff2c695",
+   "tit": "Quando?"
+  },
+  {
+   "t": "Entro quando",
+   "s": "se c’è la ricetta, «Lo dice la ricetta» calcola il termine",
+   "img": "b7ac7f264e77",
+   "tit": "Quando?"
+  },
+  {
+   "t": "Dove, e con chi?",
+   "s": "scegli e vai avanti. Se non serve, salta",
+   "img": "48022f852df6",
+   "tit": "Dove, e con chi?"
+  },
+  {
+   "t": "Dove va nella storia?",
+   "s": "scegli e vai avanti. Se non serve, salta",
+   "img": "57ad0c21b244",
+   "tit": "Dove va nella storia?"
+  },
+  {
+   "t": "Cosa serve?",
+   "s": "scegli e vai avanti. Se non serve, salta",
+   "img": "dea2f6449eb1",
+   "tit": "Cosa serve?"
+  },
+  {
+   "t": "Ricontrolla e tocca «Salva»",
+   "s": "prima di qui non si salva niente",
+   "img": "1633aea5c750",
+   "tit": "Ricontrolla e salva"
+  }
+ ],
+ "esame/porta": [
+  {
+   "t": "In Oggi, tocca la visita",
+   "img": "d5397fd36765"
+  },
+  {
+   "t": "Tocca «Apri ›»",
+   "img": "a23c78c3abd3"
+  },
+  {
+   "t": "In fondo, tocca «Apri e cambia»",
+   "img": "6011093fd0df"
+  },
+  {
+   "t": "Tocca «Una cosa da fare prima»",
+   "img": "7922addf38cc",
+   "tit": "Apri e cambia"
+  },
+  {
+   "t": "Scegli «Un esame»",
+   "s": "poi le stesse domande di un esame da fare. Resta legato alla visita",
+   "img": "3ecdf05a16dd",
+   "tit": "Cosa va fatto prima?"
+  }
+ ],
+ "andata/fatta": [
+  {
+   "t": "In Oggi, tocca la visita o l’esame",
+   "img": "e5b511ba53d8"
+  },
+  {
+   "t": "Tocca «Segna fatto»",
+   "img": "76b59f83c4bc"
+  },
+  {
+   "t": "Tocca «Fatto oggi»",
+   "s": "o un altro giorno, dalle voci sotto",
+   "img": "a610be15af66",
+   "tit": "Com’è andata?"
+  },
+  {
+   "t": "C’è già il referto?",
+   "s": "se sì lo metti adesso, se no te lo segna fra le cose che mancano",
+   "img": "bcf284c0660f",
+   "tit": "C’è già il referto?"
+  }
+ ],
+ "andata/rimandata": [
+  {
+   "t": "In Oggi, tocca la visita o l’esame",
+   "img": "e5b511ba53d8"
+  },
+  {
+   "t": "Tocca «Segna fatto»",
+   "img": "76b59f83c4bc"
+  },
+  {
+   "t": "Tocca «È rimandato»",
+   "img": "b95e35ae2867",
+   "tit": "Com’è andata?"
+  },
+  {
+   "t": "Hai già il giorno nuovo?",
+   "s": "se no, torna fra le cose da prenotare",
+   "img": "cc59b4ad9387",
+   "tit": "Quando si fa?"
+  }
+ ],
+ "andata/mai": [
+  {
+   "t": "In Oggi, tocca la visita o l’esame",
+   "img": "e5b511ba53d8"
+  },
+  {
+   "t": "Tocca «Segna fatto»",
+   "img": "76b59f83c4bc"
+  },
+  {
+   "t": "Tocca «Non si farà più»",
+   "img": "ebe89819e282",
+   "tit": "Com’è andata?"
+  },
+  {
+   "t": "Scegli il motivo, poi salva",
+   "s": "si può sempre rimettere da fare",
+   "img": "272f6ebc5a0c",
+   "tit": "Perché non si farà?"
+  }
+ ],
+ "andata/sbaglio": [
+  {
+   "t": "In Oggi, tocca la visita",
+   "img": "d5397fd36765"
+  },
+  {
+   "t": "Tocca «Apri ›»",
+   "img": "a23c78c3abd3"
+  },
+  {
+   "t": "In fondo, tocca «Apri e cambia»",
+   "img": "6011093fd0df"
+  },
+  {
+   "t": "In fondo, tocca «Elimina»",
+   "s": "per 30 giorni si può rimettere",
+   "img": "6ebb627d3b81",
+   "tit": "Apri e cambia"
+  }
+ ],
+ "esito/referto": [
+  {
+   "t": "Tocca «Archivio» in basso",
+   "img": "ec6b3b60839c"
+  },
+  {
+   "t": "Tocca l’esame",
+   "img": "c4c8079dc44a"
+  },
+  {
+   "t": "Tocca «esito»",
+   "s": "è fra le cose che mancano",
+   "img": "4424548c1193"
+  },
+  {
+   "t": "Tocca «È arrivato: carico il referto»",
+   "img": "180b0978d100",
+   "tit": "L'esito"
+  },
+  {
+   "t": "Fotografalo o scegli il file",
+   "s": "foto, PDF o Word. È già legato all’esame",
+   "img": "cd94d353e573",
+   "tit": "Foto o file?"
+  },
+  {
+   "t": "Controlla e tocca «Avanti»",
+   "s": "poi il nome e la data, e salvi",
+   "img": "38f0780f8301",
+   "tit": "Foto o file?"
+  }
+ ],
+ "esito/parole": [
+  {
+   "t": "Tocca «Archivio» in basso",
+   "img": "ec6b3b60839c"
+  },
+  {
+   "t": "Tocca l’esame",
+   "img": "c4c8079dc44a"
+  },
+  {
+   "t": "Tocca «esito»",
+   "s": "è fra le cose che mancano",
+   "img": "4424548c1193"
+  },
+  {
+   "t": "Tocca «La conclusione, a parole»",
+   "img": "9d6d8df53753",
+   "tit": "L'esito"
+  },
+  {
+   "t": "Scrivila com’è in fondo al referto",
+   "img": "e1bda898488c",
+   "tit": "Cosa dice il referto?"
+  }
+ ],
+ "esito/portale": [
+  {
+   "t": "Tocca «Archivio» in basso",
+   "img": "ec6b3b60839c"
+  },
+  {
+   "t": "Tocca l’esame",
+   "img": "c4c8079dc44a"
+  },
+  {
+   "t": "Tocca «esito»",
+   "s": "è fra le cose che mancano",
+   "img": "4424548c1193"
+  },
+  {
+   "t": "Tocca «Arrivato, niente da caricare»",
+   "img": "d918482963e1",
+   "tit": "L'esito"
+  }
+ ],
+ "esito/mai": [
+  {
+   "t": "Tocca «Archivio» in basso",
+   "img": "ec6b3b60839c"
+  },
+  {
+   "t": "Tocca l’esame",
+   "img": "c4c8079dc44a"
+  },
+  {
+   "t": "Tocca «esito»",
+   "s": "è fra le cose che mancano",
+   "img": "4424548c1193"
+  },
+  {
+   "t": "Tocca «Non arriverà»",
+   "s": "Quadro smette di chiedertelo",
+   "img": "d8af567fbd08",
+   "tit": "L'esito"
+  }
+ ],
+ "esito/valori": [
+  {
+   "t": "Tocca «Archivio» in basso",
+   "img": "ec6b3b60839c"
+  },
+  {
+   "t": "Tocca l’esame",
+   "img": "becc98fda666"
+  },
+  {
+   "t": "Tocca «＋ Valore»",
+   "img": "ac68bb6166da"
+  },
+  {
+   "t": "Nome, numero e unità",
+   "s": "copiali come sono stampati",
+   "img": "347e21ac51e7",
+   "tit": "Quali valori aggiungi?"
+  },
+  {
+   "t": "Un altro? «+ un valore»",
+   "s": "quando hai finito, salva",
+   "img": "42af1bd5387a",
+   "tit": "Quali valori aggiungi?"
+  }
+ ],
+ "valore/referto": [
+  {
+   "t": "Tocca «Archivio» in basso",
+   "img": "ec6b3b60839c"
+  },
+  {
+   "t": "Tocca l’esame",
+   "img": "becc98fda666"
+  },
+  {
+   "t": "Tocca «＋ Valore»",
+   "img": "ac68bb6166da"
+  },
+  {
+   "t": "Nome, numero e unità",
+   "s": "copiali come sono stampati",
+   "img": "347e21ac51e7",
+   "tit": "Quali valori aggiungi?"
+  },
+  {
+   "t": "Un altro? «+ un valore»",
+   "s": "quando hai finito, salva",
+   "img": "42af1bd5387a",
+   "tit": "Quali valori aggiungi?"
+  }
+ ],
+ "esito/nuovo": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "c565fdb9fa14"
+  },
+  {
+   "t": "Tocca «È già successo»",
+   "img": "bb99c3efff83",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «Analisi»",
+   "s": "o «Un esame strumentale»",
+   "img": "5f0d22dce3ce",
+   "tit": "Cosa è successo?"
+  },
+  {
+   "t": "Scrivi quale",
+   "img": "f579ee96c026",
+   "tit": "Racconta cosa è successo"
+  },
+  {
+   "t": "Quando è stato fatto",
+   "s": "il giorno dell’esame, non quello del referto",
+   "img": "92f39c8d2067",
+   "tit": "Quando è stato fatto?"
+  },
+  {
+   "t": "Dove, e con chi?",
+   "s": "scegli e vai avanti. Se non serve, salta",
+   "img": "16d8575be33d",
+   "tit": "Dove, e con chi?"
+  },
+  {
+   "t": "Dove va nella storia?",
+   "s": "scegli e vai avanti. Se non serve, salta",
+   "img": "b8c209d7a4f1",
+   "tit": "Dove va nella storia?"
+  },
+  {
+   "t": "Il referto e i valori",
+   "s": "scegli e vai avanti. Se non serve, salta",
+   "img": "000386c08c81",
+   "tit": "Il referto e i valori"
+  },
+  {
+   "t": "A cosa serve?",
+   "s": "scegli e vai avanti. Se non serve, salta",
+   "img": "df8a23b89ecf",
+   "tit": "A cosa serve?"
+  },
+  {
+   "t": "Ricontrolla e tocca «Salva»",
+   "s": "prima di qui non si salva niente",
+   "img": "d704d76b5000",
+   "tit": "Ricontrolla e salva"
+  }
+ ],
+ "prepararsi/portare": [
+  {
+   "t": "In Oggi, tocca la visita",
+   "img": "d5397fd36765"
+  },
+  {
+   "t": "Tocca «Apri ›»",
+   "img": "a23c78c3abd3"
+  },
+  {
+   "t": "In fondo, tocca «Apri e cambia»",
+   "img": "6011093fd0df"
+  },
+  {
+   "t": "Tocca «Prepararsi»",
+   "img": "5819a00cf044",
+   "tit": "Apri e cambia"
+  },
+  {
+   "t": "Tocca «Da portare»",
+   "img": "780475abf221",
+   "tit": "Prepararsi"
+  },
+  {
+   "t": "Scegli dall’archivio o scrivi, poi conferma",
+   "s": "e in fondo «Salva»",
+   "img": "fa76262c6bdf",
+   "tit": "Cosa porti?"
+  }
+ ],
+ "prepararsi/domande": [
+  {
+   "t": "In Oggi, tocca la visita",
+   "img": "d5397fd36765"
+  },
+  {
+   "t": "Tocca «Apri ›»",
+   "img": "a23c78c3abd3"
+  },
+  {
+   "t": "In fondo, tocca «Apri e cambia»",
+   "img": "6011093fd0df"
+  },
+  {
+   "t": "Tocca «Prepararsi»",
+   "img": "5819a00cf044",
+   "tit": "Apri e cambia"
+  },
+  {
+   "t": "Tocca «Da chiedere»",
+   "img": "2bb62477b66d",
+   "tit": "Prepararsi"
+  },
+  {
+   "t": "Scrivi le domande",
+   "s": "poi conferma, e in fondo «Salva»",
+   "img": "0442932de0e3",
+   "tit": "Cosa vuoi chiedere?"
+  }
+ ],
+ "prepararsi/accompagna": [
+  {
+   "t": "In Oggi, tocca la visita",
+   "img": "d5397fd36765"
+  },
+  {
+   "t": "Tocca «Apri ›»",
+   "img": "a23c78c3abd3"
+  },
+  {
+   "t": "In fondo, tocca «Apri e cambia»",
+   "img": "6011093fd0df"
+  },
+  {
+   "t": "Tocca «Prepararsi»",
+   "img": "5819a00cf044",
+   "tit": "Apri e cambia"
+  },
+  {
+   "t": "Tocca «Chi accompagna»",
+   "img": "149713249b03",
+   "tit": "Prepararsi"
+  },
+  {
+   "t": "Scegli chi va",
+   "s": "poi conferma, e in fondo «Salva»",
+   "img": "47f614b48bf1",
+   "tit": "Chi accompagna?"
+  }
+ ],
+ "prepararsi/digiuno": [
+  {
+   "t": "In Oggi, tocca la visita",
+   "img": "d5397fd36765"
+  },
+  {
+   "t": "Tocca «Apri ›»",
+   "img": "a23c78c3abd3"
+  },
+  {
+   "t": "In fondo, tocca «Apri e cambia»",
+   "img": "6011093fd0df"
+  },
+  {
+   "t": "Tocca «Prepararsi»",
+   "img": "5819a00cf044",
+   "tit": "Apri e cambia"
+  },
+  {
+   "t": "Tocca «Preparazione»",
+   "img": "be3b3778881a",
+   "tit": "Prepararsi"
+  },
+  {
+   "t": "Copiala dal foglio del centro",
+   "s": "poi conferma, e in fondo «Salva»",
+   "img": "97d97ab751a0",
+   "tit": "C’è una preparazione?"
+  }
+ ],
+ "prepararsi/foglio": [
+  {
+   "t": "In Oggi, tocca la visita",
+   "img": "d5397fd36765"
+  },
+  {
+   "t": "Tocca «Apri ›»",
+   "img": "a23c78c3abd3"
+  },
+  {
+   "t": "In fondo, tocca «Apri e cambia»",
+   "img": "6011093fd0df"
+  },
+  {
+   "t": "Tocca «Il foglio da portare»",
+   "img": "b6b030f1f655",
+   "tit": "Apri e cambia"
+  },
+  {
+   "t": "Tocca «Stampa»",
+   "s": "o salvalo come PDF",
+   "img": "217c25e2e1cf",
+   "tit": "Foglio da portare in visita"
+  }
+ ],
+ "prepararsi/riepilogo": [
+  {
+   "t": "In Oggi, tocca la visita",
+   "img": "d5397fd36765"
+  },
+  {
+   "t": "Tocca «Riepilogo per il medico»",
+   "img": "e547dacefa8b"
+  },
+  {
+   "t": "Mostralo, oppure «Stampa»",
+   "s": "o «Condividi»",
+   "img": "6db22f321ca8"
+  }
+ ],
+ "medicina/giorno": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "c565fdb9fa14"
+  },
+  {
+   "t": "Tocca «Una medicina o una medicazione»",
+   "img": "b827b0920de7",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «A casa»",
+   "s": "per quelle fatte in ospedale c’è un’altra guida",
+   "img": "b6e2d3e04bf9",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Scrivi il nome",
+   "s": "com’è scritto sulla scatola",
+   "img": "fdd89ff0cf61",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "In cosa si conta",
+   "s": "compresse, gocce, pomata: spesso è già scelto",
+   "img": "cac7ee5ec50b",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Scegli «Ogni giorno»",
+   "img": "f6930910b7fe",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Quando nella giornata, e quanta",
+   "s": "mattina, pranzo, sera, o un orario preciso",
+   "img": "1111c1ae6d85",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Da quando",
+   "s": "e fino a quando, se c’è una fine",
+   "img": "b33ba07898c1",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Chi l’ha decisa",
+   "s": "la visita, se è in Quadro. Si può saltare",
+   "img": "d8aafebe7995",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Ricontrolla e tocca «Salva la cura»",
+   "img": "e08276e69f64",
+   "tit": "Una nuova cura"
+  }
+ ],
+ "medicina/giorni": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "c565fdb9fa14"
+  },
+  {
+   "t": "Tocca «Una medicina o una medicazione»",
+   "img": "b827b0920de7",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «A casa»",
+   "s": "per quelle fatte in ospedale c’è un’altra guida",
+   "img": "b6e2d3e04bf9",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Scrivi il nome",
+   "s": "com’è scritto sulla scatola",
+   "img": "fdd89ff0cf61",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "In cosa si conta",
+   "s": "compresse, gocce, pomata: spesso è già scelto",
+   "img": "cac7ee5ec50b",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Scegli «Alcuni giorni della settimana»",
+   "img": "a723deb5d3c8",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Tocca i giorni",
+   "s": "quelli accesi sono i giorni in cui si prende",
+   "img": "c40761c09827",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Quando nella giornata, e quanta",
+   "s": "mattina, pranzo, sera, o un orario preciso",
+   "img": "3b00e809a63f",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Da quando",
+   "s": "e fino a quando, se c’è una fine",
+   "img": "c540d46e1801",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Chi l’ha decisa",
+   "s": "la visita, se è in Quadro. Si può saltare",
+   "img": "bf2ff9db1afe",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Ricontrolla e tocca «Salva la cura»",
+   "img": "c8dffcd65dd5",
+   "tit": "Una nuova cura"
+  }
+ ],
+ "medicina/settimana": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "c565fdb9fa14"
+  },
+  {
+   "t": "Tocca «Una medicina o una medicazione»",
+   "img": "b827b0920de7",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «A casa»",
+   "s": "per quelle fatte in ospedale c’è un’altra guida",
+   "img": "b6e2d3e04bf9",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Scrivi il nome",
+   "s": "com’è scritto sulla scatola",
+   "img": "fdd89ff0cf61",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "In cosa si conta",
+   "s": "compresse, gocce, pomata: spesso è già scelto",
+   "img": "cac7ee5ec50b",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Scegli «Ogni settimana»",
+   "img": "060c3029a52d",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Tocca il giorno",
+   "img": "401d3895695a",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Quando nella giornata, e quanta",
+   "s": "mattina, pranzo, sera, o un orario preciso",
+   "img": "4153b4dfc3da",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Da quando",
+   "s": "e fino a quando, se c’è una fine",
+   "img": "dff17541f893",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Chi l’ha decisa",
+   "s": "la visita, se è in Quadro. Si può saltare",
+   "img": "146b110e5047",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Ricontrolla e tocca «Salva la cura»",
+   "img": "b0cd151a2516",
+   "tit": "Una nuova cura"
+  }
+ ],
+ "medicina/tot": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "c565fdb9fa14"
+  },
+  {
+   "t": "Tocca «Una medicina o una medicazione»",
+   "img": "b827b0920de7",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «A casa»",
+   "s": "per quelle fatte in ospedale c’è un’altra guida",
+   "img": "b6e2d3e04bf9",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Scrivi il nome",
+   "s": "com’è scritto sulla scatola",
+   "img": "fdd89ff0cf61",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "In cosa si conta",
+   "s": "compresse, gocce, pomata: spesso è già scelto",
+   "img": "cac7ee5ec50b",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Scegli «Ogni tot giorni»",
+   "img": "0750d38af529",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Scrivi ogni quanti giorni",
+   "img": "60aad5cd70ac",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Quando nella giornata, e quanta",
+   "s": "mattina, pranzo, sera, o un orario preciso",
+   "img": "b98f8c392a4d",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Da quando",
+   "s": "e fino a quando, se c’è una fine",
+   "img": "f8913e20d5b5",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Chi l’ha decisa",
+   "s": "la visita, se è in Quadro. Si può saltare",
+   "img": "5e117bff2198",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Ricontrolla e tocca «Salva la cura»",
+   "img": "28ceaf69fc4c",
+   "tit": "Una nuova cura"
+  }
+ ],
+ "medicina/cicli": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "c565fdb9fa14"
+  },
+  {
+   "t": "Tocca «Una medicina o una medicazione»",
+   "img": "b827b0920de7",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «A casa»",
+   "s": "per quelle fatte in ospedale c’è un’altra guida",
+   "img": "b6e2d3e04bf9",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Scrivi il nome",
+   "s": "com’è scritto sulla scatola",
+   "img": "fdd89ff0cf61",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "In cosa si conta",
+   "s": "compresse, gocce, pomata: spesso è già scelto",
+   "img": "cac7ee5ec50b",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Scegli «A cicli»",
+   "img": "5c8625730a39",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Scrivi quanti giorni sì e quanti no",
+   "s": "per esempio 21 sì e 7 no",
+   "img": "4c16f66220ee",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Quando nella giornata, e quanta",
+   "s": "mattina, pranzo, sera, o un orario preciso",
+   "img": "578596698da3",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Da quando",
+   "s": "e fino a quando, se c’è una fine",
+   "img": "ba54ab558a1b",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Chi l’ha decisa",
+   "s": "la visita, se è in Quadro. Si può saltare",
+   "img": "b4b430536716",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Ricontrolla e tocca «Salva la cura»",
+   "img": "99c4e3b6bf30",
+   "tit": "Una nuova cura"
+  }
+ ],
+ "medicina/mese": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "c565fdb9fa14"
+  },
+  {
+   "t": "Tocca «Una medicina o una medicazione»",
+   "img": "b827b0920de7",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «A casa»",
+   "s": "per quelle fatte in ospedale c’è un’altra guida",
+   "img": "b6e2d3e04bf9",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Scrivi il nome",
+   "s": "com’è scritto sulla scatola",
+   "img": "fdd89ff0cf61",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "In cosa si conta",
+   "s": "compresse, gocce, pomata: spesso è già scelto",
+   "img": "cac7ee5ec50b",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Scegli «Ogni mese»",
+   "img": "856c23e2b2d0",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Scrivi il giorno del mese",
+   "img": "a5a08d299b37",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Quando nella giornata, e quanta",
+   "s": "mattina, pranzo, sera, o un orario preciso",
+   "img": "1a4c31d9ba63",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Da quando",
+   "s": "e fino a quando, se c’è una fine",
+   "img": "0e076cf465ea",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Chi l’ha decisa",
+   "s": "la visita, se è in Quadro. Si può saltare",
+   "img": "eab9e85fd4cc",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Ricontrolla e tocca «Salva la cura»",
+   "img": "41e7eff42c72",
+   "tit": "Una nuova cura"
+  }
+ ],
+ "medicina/legata": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "c565fdb9fa14"
+  },
+  {
+   "t": "Tocca «Una medicina o una medicazione»",
+   "img": "b827b0920de7",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «A casa»",
+   "s": "per quelle fatte in ospedale c’è un’altra guida",
+   "img": "b6e2d3e04bf9",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Scrivi il nome",
+   "s": "com’è scritto sulla scatola",
+   "img": "fdd89ff0cf61",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "In cosa si conta",
+   "s": "compresse, gocce, pomata: spesso è già scelto",
+   "img": "cac7ee5ec50b",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Scegli «Legata a un’altra cura»",
+   "img": "192cf15c70b3",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "A quale",
+   "img": "1c8575961fd0",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Quanti giorni dopo",
+   "img": "0c25d7dd5782",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Quando nella giornata, e quanta",
+   "s": "mattina, pranzo, sera, o un orario preciso",
+   "img": "c6c708aba426",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Da quando",
+   "s": "e fino a quando, se c’è una fine",
+   "img": "57f3d647f609",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Chi l’ha decisa",
+   "s": "la visita, se è in Quadro. Si può saltare",
+   "img": "8c41ab211bb8",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Ricontrolla e tocca «Salva la cura»",
+   "img": "011373d5f0af",
+   "tit": "Una nuova cura"
+  }
+ ],
+ "medicina/volta": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "c565fdb9fa14"
+  },
+  {
+   "t": "Tocca «Una medicina o una medicazione»",
+   "img": "b827b0920de7",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «A casa»",
+   "s": "per quelle fatte in ospedale c’è un’altra guida",
+   "img": "b6e2d3e04bf9",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Scrivi il nome",
+   "s": "com’è scritto sulla scatola",
+   "img": "fdd89ff0cf61",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "In cosa si conta",
+   "s": "compresse, gocce, pomata: spesso è già scelto",
+   "img": "cac7ee5ec50b",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Scegli «Una volta sola»",
+   "s": "il giorno lo scegli fra poco",
+   "img": "546ba2406eb5",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Quando nella giornata, e quanta",
+   "s": "mattina, pranzo, sera, o un orario preciso",
+   "img": "0875af048f2b",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Da quando",
+   "s": "e fino a quando, se c’è una fine",
+   "img": "b5038cbfc574",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Chi l’ha decisa",
+   "s": "la visita, se è in Quadro. Si può saltare",
+   "img": "0b8bab43bc42",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Ricontrolla e tocca «Salva la cura»",
+   "img": "5d62fec42bc0",
+   "tit": "Una nuova cura"
+  }
+ ],
+ "medicina/bisogno": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "c565fdb9fa14"
+  },
+  {
+   "t": "Tocca «Una medicina o una medicazione»",
+   "img": "b827b0920de7",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «A casa»",
+   "s": "per quelle fatte in ospedale c’è un’altra guida",
+   "img": "b6e2d3e04bf9",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Scrivi il nome",
+   "s": "com’è scritto sulla scatola",
+   "img": "fdd89ff0cf61",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "In cosa si conta",
+   "s": "compresse, gocce, pomata: spesso è già scelto",
+   "img": "cac7ee5ec50b",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Scegli «Solo al bisogno»",
+   "img": "60d6044809e3",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Quando serve",
+   "s": "con le parole del medico",
+   "img": "92c2b0dda9a0",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Quante al massimo",
+   "s": "come ha detto il medico, o «non è scritto»",
+   "img": "9c2d3d9d4cc9",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Quante ne restano",
+   "s": "se lo scrivi, ti avvisa prima che finiscano. Si può saltare",
+   "img": "1d167f466177",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Da quando",
+   "s": "e fino a quando, se c’è una fine",
+   "img": "93ad9fd9d0a6",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Chi l’ha decisa",
+   "s": "la visita, se è in Quadro. Si può saltare",
+   "img": "79fbcb22a64f",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Ricontrolla e tocca «Salva la cura»",
+   "img": "b47b5329747e",
+   "tit": "Una nuova cura"
+  }
+ ],
+ "cambiamedicina/dose": [
+  {
+   "t": "Tocca «Cure» in basso",
+   "img": "d656701190a0"
+  },
+  {
+   "t": "Tocca la medicina",
+   "img": "4f4aec1b57ac"
+  },
+  {
+   "t": "Tocca «Cambia la dose»",
+   "img": "556c012950bf"
+  },
+  {
+   "t": "Scegli «La dose»",
+   "img": "4490f77a8909",
+   "tit": "Cambia Ramipril"
+  },
+  {
+   "t": "In cosa si conta",
+   "s": "di solito resta la stessa: vai avanti",
+   "img": "4827760afc76",
+   "tit": "Cambia Ramipril"
+  },
+  {
+   "t": "Metti la quantità nuova",
+   "s": "con − e +",
+   "img": "93213fd66547",
+   "tit": "Cambia Ramipril"
+  },
+  {
+   "t": "Da quando vale",
+   "s": "anche da un giorno futuro",
+   "img": "b2ea4596656f",
+   "tit": "Cambia Ramipril"
+  },
+  {
+   "t": "Ricontrolla e salva",
+   "s": "vedi il prima e il dopo",
+   "img": "f5448917de8a",
+   "tit": "Cambia Ramipril"
+  }
+ ],
+ "cambiamedicina/ritmo": [
+  {
+   "t": "Tocca «Cure» in basso",
+   "img": "d656701190a0"
+  },
+  {
+   "t": "Tocca la medicina",
+   "img": "4f4aec1b57ac"
+  },
+  {
+   "t": "Tocca «Cambia la dose»",
+   "s": "è la stessa voce anche per i giorni e gli orari",
+   "img": "556c012950bf"
+  },
+  {
+   "t": "Scegli «Il ritmo o gli orari»",
+   "img": "d28e8c5b0f0c",
+   "tit": "Cambia Ramipril"
+  },
+  {
+   "t": "In cosa si conta",
+   "s": "di solito resta la stessa: vai avanti",
+   "img": "dafbc37a0518",
+   "tit": "Cambia Ramipril"
+  },
+  {
+   "t": "Per cambiare i giorni, «cambia il ritmo»",
+   "s": "se cambia solo l’ora, vai avanti",
+   "img": "77f5dbce22e8",
+   "tit": "Cambia Ramipril"
+  },
+  {
+   "t": "Tocca il momento nuovo",
+   "s": "tocca anche quello vecchio, per toglierlo",
+   "img": "e327fe59b812",
+   "tit": "Cambia Ramipril"
+  },
+  {
+   "t": "Da quando vale",
+   "img": "9c6e39bf19a8",
+   "tit": "Cambia Ramipril"
+  },
+  {
+   "t": "Ricontrolla e salva",
+   "img": "f6e63904894a",
+   "tit": "Cambia Ramipril"
+  }
+ ],
+ "cambiamedicina/smette": [
+  {
+   "t": "Tocca «Cure» in basso",
+   "img": "d656701190a0"
+  },
+  {
+   "t": "Tocca la medicina",
+   "img": "4f4aec1b57ac"
+  },
+  {
+   "t": "Tocca «Ha smesso di prenderla»",
+   "img": "704332127ecd"
+  },
+  {
+   "t": "Il giorno e il motivo, poi «Sospendi»",
+   "s": "resta nella storia e si può riprendere",
+   "img": "dac2ef3b23f3",
+   "tit": "Sospendere Ramipril?"
+  }
+ ],
+ "cambiamedicina/errore": [
+  {
+   "t": "Tocca «Cure» in basso",
+   "img": "d656701190a0"
+  },
+  {
+   "t": "Tocca la medicina",
+   "img": "4f4aec1b57ac"
+  },
+  {
+   "t": "In fondo, tocca «Apri e cambia»",
+   "img": "c9b7476caafb"
+  },
+  {
+   "t": "Tocca la riga sbagliata e correggi",
+   "s": "nome, dose, giorno di inizio, quante ne restano",
+   "img": "d12101f672d1",
+   "tit": "Ramipril"
+  }
+ ],
+ "dose": [
+  {
+   "t": "In Oggi, tocca «Medicine di oggi»",
+   "s": "dice quante ne mancano",
+   "img": "7ff39cc1b2c3"
+  },
+  {
+   "t": "Tocca la medicina presa",
+   "s": "il cerchio diventa verde",
+   "img": "13023279a173"
+  },
+  {
+   "t": "Hai sbagliato? Tocca «Annulla»",
+   "s": "compare in basso, subito dopo",
+   "img": "918bb05b2415"
+  }
+ ],
+ "ospedale/uno": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "908a86a30977"
+  },
+  {
+   "t": "Tocca «Una medicina o una medicazione»",
+   "img": "32988326cd02",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «In ospedale, a cicli»",
+   "img": "25ae36cc25dc",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Che terapia è",
+   "img": "2fe6c63e690d",
+   "tit": "Che terapia è?"
+  },
+  {
+   "t": "Scegli «Un giorno ogni tanto»",
+   "img": "20a7838eb2c7",
+   "tit": "Lo schema"
+  },
+  {
+   "t": "Ogni quanti giorni, quanti cicli, da quando",
+   "s": "copiali dalla lettera",
+   "img": "2515f363cb13",
+   "tit": "Lo schema"
+  },
+  {
+   "t": "I farmaci, ricopiati dalla lettera",
+   "s": "si può saltare",
+   "img": "71769d98caf2",
+   "tit": "I farmaci, come sono scritti"
+  },
+  {
+   "t": "Chi l’ha decisa e dove si fa",
+   "s": "anche chi accompagna",
+   "img": "818def086ad2",
+   "tit": "Chi l’ha decisa, e dove si fa"
+  },
+  {
+   "t": "Cosa fare prima di ogni seduta",
+   "s": "per esempio gli esami del sangue",
+   "img": "c39c29256f19",
+   "tit": "Le sedute"
+  },
+  {
+   "t": "Ricontrolla e salva",
+   "s": "le date sono una previsione: vale quella dell’ospedale",
+   "img": "78c8d5ef272c",
+   "tit": "Nuova terapia"
+  }
+ ],
+ "ospedale/piu": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "908a86a30977"
+  },
+  {
+   "t": "Tocca «Una medicina o una medicazione»",
+   "img": "32988326cd02",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «In ospedale, a cicli»",
+   "img": "25ae36cc25dc",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Che terapia è",
+   "img": "2fe6c63e690d",
+   "tit": "Che terapia è?"
+  },
+  {
+   "t": "Scegli «Più giorni in ogni ciclo»",
+   "img": "bcb2e23c5005",
+   "tit": "Lo schema"
+  },
+  {
+   "t": "Quanto dura il ciclo, e in quali giorni",
+   "s": "per esempio 21 giorni, nei giorni 1 e 8. Poi quanti cicli e da quando",
+   "img": "2a263c698bf0",
+   "tit": "Lo schema"
+  },
+  {
+   "t": "I farmaci, ricopiati dalla lettera",
+   "s": "si può saltare",
+   "img": "00c5e0bace3f",
+   "tit": "I farmaci, come sono scritti"
+  },
+  {
+   "t": "Chi l’ha decisa e dove si fa",
+   "s": "anche chi accompagna",
+   "img": "029ae91c8fd5",
+   "tit": "Chi l’ha decisa, e dove si fa"
+  },
+  {
+   "t": "Cosa fare prima di ogni seduta",
+   "s": "per esempio gli esami del sangue",
+   "img": "a1a828a09d7c",
+   "tit": "Le sedute"
+  },
+  {
+   "t": "Ricontrolla e salva",
+   "s": "le date sono una previsione: vale quella dell’ospedale",
+   "img": "b449634f3b1f",
+   "tit": "Nuova terapia"
+  }
+ ],
+ "ospedale/feriali": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "908a86a30977"
+  },
+  {
+   "t": "Tocca «Una medicina o una medicazione»",
+   "img": "32988326cd02",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «In ospedale, a cicli»",
+   "img": "25ae36cc25dc",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Che terapia è",
+   "img": "e7b8aca67ac0",
+   "tit": "Che terapia è?"
+  },
+  {
+   "t": "Scegli «Tutti i giorni feriali»",
+   "img": "6e09d75e79c4",
+   "tit": "Lo schema"
+  },
+  {
+   "t": "Quante sedute, e da quando",
+   "img": "17c433b3032f",
+   "tit": "Lo schema"
+  },
+  {
+   "t": "I farmaci, ricopiati dalla lettera",
+   "s": "si può saltare",
+   "img": "328d402658ec",
+   "tit": "I farmaci, come sono scritti"
+  },
+  {
+   "t": "Chi l’ha decisa e dove si fa",
+   "s": "anche chi accompagna",
+   "img": "13966da92b7c",
+   "tit": "Chi l’ha decisa, e dove si fa"
+  },
+  {
+   "t": "Cosa fare prima di ogni seduta",
+   "s": "per esempio gli esami del sangue",
+   "img": "f1683354989f",
+   "tit": "Le sedute"
+  },
+  {
+   "t": "Ricontrolla e salva",
+   "s": "le date sono una previsione: vale quella dell’ospedale",
+   "img": "67188c5c585c",
+   "tit": "Nuova terapia"
+  }
+ ],
+ "ospedale/volta": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "908a86a30977"
+  },
+  {
+   "t": "Tocca «Una medicina o una medicazione»",
+   "img": "32988326cd02",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «In ospedale, a cicli»",
+   "img": "25ae36cc25dc",
+   "tit": "Una nuova cura"
+  },
+  {
+   "t": "Che terapia è",
+   "img": "2fe6c63e690d",
+   "tit": "Che terapia è?"
+  },
+  {
+   "t": "Scegli «Lo decidono di volta in volta»",
+   "img": "98969507f6d6",
+   "tit": "Lo schema"
+  },
+  {
+   "t": "Scrivi il primo giorno",
+   "s": "gli altri quando li sai",
+   "img": "7ad3d6dd0b61",
+   "tit": "Lo schema"
+  },
+  {
+   "t": "I farmaci, ricopiati dalla lettera",
+   "s": "si può saltare",
+   "img": "a9e7d20b6aa9",
+   "tit": "I farmaci, come sono scritti"
+  },
+  {
+   "t": "Chi l’ha decisa e dove si fa",
+   "s": "anche chi accompagna",
+   "img": "d75a3f096d06",
+   "tit": "Chi l’ha decisa, e dove si fa"
+  },
+  {
+   "t": "Cosa fare prima di ogni seduta",
+   "s": "per esempio gli esami del sangue",
+   "img": "dc601ac7503b",
+   "tit": "Le sedute"
+  },
+  {
+   "t": "Ricontrolla e salva",
+   "s": "le date sono una previsione: vale quella dell’ospedale",
+   "img": "c8026357aba2",
+   "tit": "Nuova terapia"
+  }
+ ],
+ "rinvio/so": [
+  {
+   "t": "Tocca «Cure» in basso",
+   "img": "d4047b15de65"
+  },
+  {
+   "t": "Tocca la terapia",
+   "img": "8ad0bfd7d153"
+  },
+  {
+   "t": "Tocca «È rinviata»",
+   "img": "85d6c7da6ac8"
+  },
+  {
+   "t": "Tocca «So il nuovo giorno»",
+   "img": "1fa1ef300588",
+   "tit": "A quando?"
+  },
+  {
+   "t": "Scrivi il giorno",
+   "img": "f7d456cec81f",
+   "tit": "A quando?"
+  },
+  {
+   "t": "Cosa fanno i cicli dopo",
+   "s": "si spostano, restano, o non lo sai",
+   "img": "69276df537ab",
+   "tit": "E i cicli dopo?"
+  },
+  {
+   "t": "Esami, medicine, chi accompagna: toccali uno per uno",
+   "s": "niente si sposta da solo",
+   "img": "660e4b89997d",
+   "tit": "Cosa cambia per ognuna?"
+  },
+  {
+   "t": "Scegli cosa succede",
+   "s": "se non lo sai, «Non lo so, lo chiedo»",
+   "img": "bddd68ce7810",
+   "tit": "Esami del sangue"
+  },
+  {
+   "t": "Fai lo stesso con gli altri, poi vai avanti e salva",
+   "img": "862e38a0f4dd",
+   "tit": "Cosa cambia per ognuna?"
+  }
+ ],
+ "rinvio/nonso": [
+  {
+   "t": "Tocca «Cure» in basso",
+   "img": "d4047b15de65"
+  },
+  {
+   "t": "Tocca la terapia",
+   "img": "8ad0bfd7d153"
+  },
+  {
+   "t": "Tocca «È rinviata»",
+   "img": "85d6c7da6ac8"
+  },
+  {
+   "t": "Tocca «Non lo so ancora»",
+   "s": "resta «da fissare» finché l’ospedale lo dice",
+   "img": "96f3e175d737",
+   "tit": "A quando?"
+  },
+  {
+   "t": "Cosa fanno i cicli dopo",
+   "s": "si spostano, restano, o non lo sai",
+   "img": "57eb06df29a8",
+   "tit": "E i cicli dopo?"
+  },
+  {
+   "t": "Esami, medicine, chi accompagna: toccali uno per uno",
+   "s": "niente si sposta da solo",
+   "img": "d753b476a8c6",
+   "tit": "Cosa cambia per ognuna?"
+  },
+  {
+   "t": "Scegli cosa succede",
+   "s": "se non lo sai, «Non lo so, lo chiedo»",
+   "img": "eb37367e421e",
+   "tit": "Esami del sangue"
+  },
+  {
+   "t": "Fai lo stesso con gli altri, poi vai avanti e salva",
+   "img": "d42e1bb67bf6",
+   "tit": "Cosa cambia per ognuna?"
+  }
+ ],
+ "sintomo/finito": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "c565fdb9fa14"
+  },
+  {
+   "t": "Tocca «È già successo»",
+   "img": "bb99c3efff83",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «Un sintomo o un episodio»",
+   "s": "è in fondo all’elenco",
+   "img": "d2e054878cd3",
+   "tit": "Cosa è successo?"
+  },
+  {
+   "t": "Scrivi cosa è successo",
+   "s": "con parole tue",
+   "img": "9c3193ca233d",
+   "tit": "Racconta cosa è successo"
+  },
+  {
+   "t": "Quando",
+   "img": "080b158e1cfe",
+   "tit": "Quando è successo?"
+  },
+  {
+   "t": "Quanto è durato",
+   "img": "f71468e2a574",
+   "tit": "Quando è successo?"
+  },
+  {
+   "t": "Cosa hai fatto",
+   "s": "una medicina, un rimedio, il medico, o niente",
+   "img": "7a3886c2be23",
+   "tit": "Cosa è stato fatto?"
+  },
+  {
+   "t": "Di quale diagnosi, se lo sai",
+   "s": "va nel suo diario, da mostrare al medico. Si può saltare",
+   "img": "5a31a4e9f11a",
+   "tit": "Di quale diagnosi?"
+  },
+  {
+   "t": "Ricontrolla e salva",
+   "img": "b3391e49e752",
+   "tit": "Ricontrolla e salva"
+  }
+ ],
+ "sintomo/medicina": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "c565fdb9fa14"
+  },
+  {
+   "t": "Tocca «È già successo»",
+   "img": "bb99c3efff83",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «Un sintomo o un episodio»",
+   "s": "è in fondo all’elenco",
+   "img": "d2e054878cd3",
+   "tit": "Cosa è successo?"
+  },
+  {
+   "t": "Scrivi cosa è successo",
+   "s": "con parole tue",
+   "img": "9c3193ca233d",
+   "tit": "Racconta cosa è successo"
+  },
+  {
+   "t": "Quando",
+   "img": "080b158e1cfe",
+   "tit": "Quando è successo?"
+  },
+  {
+   "t": "Quanto è durato",
+   "img": "f71468e2a574",
+   "tit": "Quando è successo?"
+  },
+  {
+   "t": "Tocca «Una medicina o una medicazione»",
+   "img": "0e814d9c8217",
+   "tit": "Cosa è stato fatto?"
+  },
+  {
+   "t": "Scegli quale",
+   "s": "per una che non c’è, l’ultima voce",
+   "img": "07e780f114f3",
+   "tit": "Cosa è stato fatto?"
+  },
+  {
+   "t": "Di quale diagnosi, se lo sai",
+   "s": "va nel suo diario, da mostrare al medico. Si può saltare",
+   "img": "2ba7b2c34b96",
+   "tit": "Di quale diagnosi?"
+  },
+  {
+   "t": "Ricontrolla e salva",
+   "img": "f73f1b29028a",
+   "tit": "Ricontrolla e salva"
+  }
+ ],
+ "sintomo/corso": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "c565fdb9fa14"
+  },
+  {
+   "t": "Tocca «È già successo»",
+   "img": "bb99c3efff83",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «Un sintomo o un episodio»",
+   "s": "è in fondo all’elenco",
+   "img": "d2e054878cd3",
+   "tit": "Cosa è successo?"
+  },
+  {
+   "t": "Scrivi cosa è successo",
+   "s": "con parole tue",
+   "img": "9c3193ca233d",
+   "tit": "Racconta cosa è successo"
+  },
+  {
+   "t": "Quando è cominciato",
+   "img": "84d42fe50ed3",
+   "tit": "Quando è successo?"
+  },
+  {
+   "t": "Tocca «È ancora in corso»",
+   "img": "5842d1d1cc61",
+   "tit": "Quando è successo?"
+  },
+  {
+   "t": "Cosa hai fatto",
+   "img": "7b0a0c44b691",
+   "tit": "Cosa è stato fatto?"
+  },
+  {
+   "t": "Di quale diagnosi, se lo sai",
+   "s": "va nel suo diario, da mostrare al medico. Si può saltare",
+   "img": "e911f7876200",
+   "tit": "Di quale diagnosi?"
+  },
+  {
+   "t": "Ricontrolla e salva",
+   "img": "b23874407b49",
+   "tit": "Ricontrolla e salva"
+  }
+ ],
+ "sintomo/come": [
+  {
+   "t": "Tocca «Archivio» in basso",
+   "img": "ec6b3b60839c"
+  },
+  {
+   "t": "Tocca il sintomo",
+   "img": "146b17baac41"
+  },
+  {
+   "t": "Tocca «Aggiorna come va»",
+   "img": "d914a2b5fc86"
+  },
+  {
+   "t": "Scegli: meglio, uguale, peggio",
+   "s": "e in fondo salva",
+   "img": "11c2524b4ceb",
+   "tit": "Come va adesso?"
+  }
+ ],
+ "sintomo/chiudi": [
+  {
+   "t": "Tocca «Archivio» in basso",
+   "img": "ec6b3b60839c"
+  },
+  {
+   "t": "Tocca il sintomo",
+   "img": "146b17baac41"
+  },
+  {
+   "t": "Tocca «È finito»",
+   "img": "2afd3ebb1ebe"
+  },
+  {
+   "t": "Controlla il giorno, poi salva",
+   "s": "resta nel diario",
+   "img": "b8a946e6aceb",
+   "tit": "Come va adesso?"
+  }
+ ],
+ "percorsi": [
+  {
+   "t": "Tocca «Percorsi» in basso",
+   "img": "f90b4895fc83"
+  },
+  {
+   "t": "Tocca il nome di un percorso",
+   "s": "ogni linea è una storia: la visita, gli esami che ha chiesto, la visita dopo",
+   "img": "99b9ef89aa5a"
+  },
+  {
+   "t": "Ogni riga è un passo: toccane uno",
+   "s": "vanno dal primo a oggi",
+   "img": "6e56e301f33b"
+  },
+  {
+   "t": "Da qui lo apri, o lo sposti",
+   "img": "0aa860c43c03",
+   "tit": "Esami del sangue"
+  }
+ ],
+ "cambiapercorso/collegare": [
+  {
+   "t": "Tocca «Archivio» in basso",
+   "img": "ec6b3b60839c"
+  },
+  {
+   "t": "Tocca la visita o l’esame",
+   "img": "4afe580de8dd"
+  },
+  {
+   "t": "Tocca «collega, sposta o stacca»",
+   "img": "8a0be3ed452c"
+  },
+  {
+   "t": "Scegli «Collegarlo»",
+   "img": "e9cb84e3334f",
+   "tit": "Collega, sposta o stacca"
+  },
+  {
+   "t": "Cosa c’è prima",
+   "s": "anche più di uno, anche di un altro percorso",
+   "img": "734096e3d117",
+   "tit": "Collega"
+  },
+  {
+   "t": "Il passo dopo è già giusto: vai avanti",
+   "s": "se vuoi, qui aggiungi o togli",
+   "img": "1ef0e19fa349",
+   "tit": "Collega"
+  },
+  {
+   "t": "Guarda come diventa, poi «Conferma e salva»",
+   "s": "com’era sopra, come diventa sotto",
+   "img": "4aa8f4e2f4e2",
+   "tit": "Collega"
+  }
+ ],
+ "cambiapercorso/spostare": [
+  {
+   "t": "Tocca «Archivio» in basso",
+   "img": "ec6b3b60839c"
+  },
+  {
+   "t": "Tocca la visita o l’esame",
+   "img": "4afe580de8dd"
+  },
+  {
+   "t": "Tocca «collega, sposta o stacca»",
+   "img": "8a0be3ed452c"
+  },
+  {
+   "t": "Scegli «Spostarlo»",
+   "img": "bb39d2c6dc95",
+   "tit": "Collega, sposta o stacca"
+  },
+  {
+   "t": "Apri l’altro percorso",
+   "img": "f7efe917e2b1",
+   "tit": "Sposta"
+  },
+  {
+   "t": "Tocca il passo che viene prima",
+   "img": "9a7126e62f58",
+   "tit": "Sposta"
+  },
+  {
+   "t": "Il passo dopo è già giusto: vai avanti",
+   "s": "se vuoi, qui aggiungi o togli",
+   "img": "61ac0dd14395",
+   "tit": "Sposta"
+  },
+  {
+   "t": "Guarda come diventa, poi «Conferma e salva»",
+   "s": "com’era sopra, come diventa sotto",
+   "img": "b7bba0e203c2",
+   "tit": "Sposta"
+  }
+ ],
+ "cambiapercorso/staccare": [
+  {
+   "t": "Tocca «Archivio» in basso",
+   "img": "ec6b3b60839c"
+  },
+  {
+   "t": "Tocca la visita o l’esame",
+   "img": "4afe580de8dd"
+  },
+  {
+   "t": "Tocca «collega, sposta o stacca»",
+   "img": "8a0be3ed452c"
+  },
+  {
+   "t": "Scegli «Staccarlo»",
+   "img": "b1835445a141",
+   "tit": "Collega, sposta o stacca"
+  },
+  {
+   "t": "Con il segno, ciò da cui si stacca",
+   "s": "togli il segno a ciò a cui deve restare attaccato",
+   "img": "f7b9eaed886d",
+   "tit": "Stacca"
+  },
+  {
+   "t": "Il passo dopo è già giusto: vai avanti",
+   "s": "se vuoi, qui aggiungi o togli",
+   "img": "1e6aabb3bf2c",
+   "tit": "Stacca"
+  },
+  {
+   "t": "Guarda come diventa, poi «Conferma e salva»",
+   "s": "com’era sopra, come diventa sotto",
+   "img": "68a61f3c7db5",
+   "tit": "Stacca"
+  }
+ ],
+ "cambiapercorso/unire": [
+  {
+   "t": "Tocca «Percorsi» in basso",
+   "img": "f90b4895fc83"
+  },
+  {
+   "t": "Tocca uno dei due",
+   "img": "d4672d183808"
+  },
+  {
+   "t": "In fondo, «Collega a un altro percorso»",
+   "img": "69e6af10030c"
+  },
+  {
+   "t": "Scegli l’altro",
+   "img": "84af13460455",
+   "tit": "Collega a un altro percorso"
+  },
+  {
+   "t": "Scegli «Sono lo stesso percorso»",
+   "img": "baf86195dee7",
+   "tit": "Collega a un altro percorso"
+  },
+  {
+   "t": "Scegli il nome, poi «Unisci i due percorsi»",
+   "s": "per 30 giorni si può separare di nuovo",
+   "img": "52407bdfabca",
+   "tit": "Diventano un percorso solo"
+  }
+ ],
+ "cambiapercorso/comune": [
+  {
+   "t": "Tocca «Percorsi» in basso",
+   "img": "f90b4895fc83"
+  },
+  {
+   "t": "Tocca uno dei due",
+   "img": "d4672d183808"
+  },
+  {
+   "t": "In fondo, «Collega a un altro percorso»",
+   "img": "69e6af10030c"
+  },
+  {
+   "t": "Scegli l’altro",
+   "img": "84af13460455",
+   "tit": "Collega a un altro percorso"
+  },
+  {
+   "t": "Scegli «Restano due, ma hanno un passo in comune»",
+   "img": "07034ec8ec47",
+   "tit": "Collega a un altro percorso"
+  },
+  {
+   "t": "Tocca il passo in comune",
+   "img": "f09981b2960c",
+   "tit": "Quale passo hanno in comune?"
+  }
+ ],
+ "cambiapercorso/riaprire": [
+  {
+   "t": "Tocca «Percorsi» in basso",
+   "img": "f90b4895fc83"
+  },
+  {
+   "t": "Più in basso, tocca «Chiusi»",
+   "img": "0c145ebc5a30"
+  },
+  {
+   "t": "Tocca il percorso",
+   "img": "bb09d2ba5052"
+  },
+  {
+   "t": "In fondo, «Riapri il percorso»",
+   "img": "3bc894cf8b59"
+  }
+ ],
+ "cambiapercorso/chiudere": [
+  {
+   "t": "Tocca «Percorsi» in basso",
+   "img": "f90b4895fc83"
+  },
+  {
+   "t": "Tocca il percorso",
+   "img": "5b3040368708"
+  },
+  {
+   "t": "In fondo, «Il percorso è concluso»",
+   "s": "la voce c’è quando non restano cose da fare",
+   "img": "3ea0ae0f8490"
+  }
+ ],
+ "doppione": [
+  {
+   "t": "Tocca «Archivio» in basso",
+   "img": "ec6b3b60839c"
+  },
+  {
+   "t": "Tocca una delle due",
+   "img": "b5c690a9f345"
+  },
+  {
+   "t": "In fondo, tocca «Altro»",
+   "img": "eb8d3864aa55"
+  },
+  {
+   "t": "Tocca «È un doppione»",
+   "img": "f3a3640ae214",
+   "tit": "Altro"
+  },
+  {
+   "t": "Scegli l’altra, poi unisci",
+   "s": "documenti e valori finiscono insieme",
+   "img": "fed3956b7bcd",
+   "tit": "È un doppione"
+  }
+ ],
+ "documento/referto": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "c565fdb9fa14"
+  },
+  {
+   "t": "Tocca «Qualcosa per la sua scheda»",
+   "img": "9e0c4bfff2d9",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «Un documento»",
+   "img": "d42c604e03e0",
+   "tit": "Cosa aggiungi alla scheda?"
+  },
+  {
+   "t": "Tocca «Fotografa o scegli un file»",
+   "s": "foto, PDF o Word",
+   "img": "bd537aecf2b2",
+   "tit": "Foto o file?"
+  },
+  {
+   "t": "Eccolo: vai avanti",
+   "s": "puoi aggiungere altre pagine",
+   "img": "7053f5bc0472",
+   "tit": "Foto o file?"
+  },
+  {
+   "t": "Che documento è",
+   "s": "spesso è già scelto",
+   "img": "77792a1811d7",
+   "tit": "Che documento è?"
+  },
+  {
+   "t": "Di quale visita o esame",
+   "s": "così lo ritrovi lì",
+   "img": "6107d86f9331",
+   "tit": "A che cosa appartiene?"
+  },
+  {
+   "t": "Come lo chiami",
+   "s": "e la data, se serve",
+   "img": "1694c470155e",
+   "tit": "Cosa c’è scritto?"
+  },
+  {
+   "t": "Chi l’ha fatto?",
+   "s": "se non serve, salta",
+   "img": "14fe16bf6785",
+   "tit": "Chi l’ha fatto?"
+  },
+  {
+   "t": "Qualcosa da ricordare?",
+   "s": "se non serve, salta",
+   "img": "5a76a1691fbe",
+   "tit": "Qualcosa da ricordare?"
+  },
+  {
+   "t": "Ricontrolla e tocca «Carica»",
+   "img": "81942b2143c9",
+   "tit": "Un documento"
+  }
+ ],
+ "documento/ricetta": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "c565fdb9fa14"
+  },
+  {
+   "t": "Tocca «Qualcosa per la sua scheda»",
+   "img": "9e0c4bfff2d9",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «Un documento»",
+   "img": "d42c604e03e0",
+   "tit": "Cosa aggiungi alla scheda?"
+  },
+  {
+   "t": "Tocca «Fotografa o scegli un file»",
+   "s": "foto, PDF o Word",
+   "img": "bd537aecf2b2",
+   "tit": "Foto o file?"
+  },
+  {
+   "t": "Eccolo: vai avanti",
+   "s": "puoi aggiungere altre pagine",
+   "img": "d9b3caf254a5",
+   "tit": "Foto o file?"
+  },
+  {
+   "t": "Che documento è",
+   "s": "spesso è già scelto",
+   "img": "0acf2311b19d",
+   "tit": "Che documento è?"
+  },
+  {
+   "t": "Per quale esame o visita",
+   "s": "quelli da fare vengono prima",
+   "img": "77671261c22b",
+   "tit": "A che cosa appartiene?"
+  },
+  {
+   "t": "Come lo chiami",
+   "s": "e la data, se serve",
+   "img": "e1ac36a4f094",
+   "tit": "Cosa c’è scritto?"
+  },
+  {
+   "t": "Chi l’ha fatto?",
+   "s": "se non serve, salta",
+   "img": "b1cb20cc1ef5",
+   "tit": "Chi l’ha fatto?"
+  },
+  {
+   "t": "Qualcosa da ricordare?",
+   "s": "se non serve, salta",
+   "img": "8600e35061cf",
+   "tit": "Qualcosa da ricordare?"
+  },
+  {
+   "t": "Ricontrolla e tocca «Carica»",
+   "img": "f6c9ea666dda",
+   "tit": "Un documento"
+  }
+ ],
+ "documento/tessera": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "c565fdb9fa14"
+  },
+  {
+   "t": "Tocca «Qualcosa per la sua scheda»",
+   "img": "9e0c4bfff2d9",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «Un documento»",
+   "img": "d42c604e03e0",
+   "tit": "Cosa aggiungi alla scheda?"
+  },
+  {
+   "t": "Tocca «Fotografa o scegli un file»",
+   "s": "foto, PDF o Word",
+   "img": "bd537aecf2b2",
+   "tit": "Foto o file?"
+  },
+  {
+   "t": "Eccolo: vai avanti",
+   "s": "puoi aggiungere altre pagine",
+   "img": "8063f3c4115e",
+   "tit": "Foto o file?"
+  },
+  {
+   "t": "Che documento è",
+   "img": "5b1abd00bcde",
+   "tit": "Che documento è?"
+  },
+  {
+   "t": "Tocca «A niente: sta da solo»",
+   "img": "e03e4c763926",
+   "tit": "A che cosa appartiene?"
+  },
+  {
+   "t": "Il nome, e fino a quando vale",
+   "s": "nell’elenco vedi quando sta per scadere",
+   "img": "f817f3bd1d62",
+   "tit": "Cosa c’è scritto?"
+  },
+  {
+   "t": "Chi l’ha fatto?",
+   "s": "se non serve, salta",
+   "img": "b050bd918fb6",
+   "tit": "Chi l’ha fatto?"
+  },
+  {
+   "t": "Qualcosa da ricordare?",
+   "s": "se non serve, salta",
+   "img": "a9f2ff07060e",
+   "tit": "Qualcosa da ricordare?"
+  },
+  {
+   "t": "Ricontrolla e tocca «Carica»",
+   "img": "c71e067bc69e",
+   "tit": "Un documento"
+  }
+ ],
+ "cambiadocumento/nome": [
+  {
+   "t": "Tocca «Archivio» in basso",
+   "img": "ec6b3b60839c"
+  },
+  {
+   "t": "In alto, tocca «Documenti»",
+   "img": "4a091e1d72ee"
+  },
+  {
+   "t": "Tocca il documento",
+   "img": "de6312a2518e"
+  },
+  {
+   "t": "Tocca «Cambia nome, tipo o data»",
+   "img": "d11ef41100d9",
+   "tit": "Referto del cardiologo"
+  },
+  {
+   "t": "Tocca «I suoi dati»",
+   "s": "per il tipo, «Che cos’è»",
+   "img": "097b254ea50f",
+   "tit": "Referto del cardiologo"
+  },
+  {
+   "t": "Cambia il nome o la data, poi conferma",
+   "img": "4f1fc96b4110",
+   "tit": "Cosa c’è scritto?"
+  }
+ ],
+ "cambiadocumento/diche": [
+  {
+   "t": "Tocca «Archivio» in basso",
+   "img": "ec6b3b60839c"
+  },
+  {
+   "t": "In alto, tocca «Documenti»",
+   "img": "4a091e1d72ee"
+  },
+  {
+   "t": "Tocca il documento",
+   "img": "de6312a2518e"
+  },
+  {
+   "t": "Tocca «Cambia nome, tipo o data»",
+   "img": "d11ef41100d9",
+   "tit": "Referto del cardiologo"
+  },
+  {
+   "t": "Tocca «Di che cosa»",
+   "img": "b9980ed2aac8",
+   "tit": "Referto del cardiologo"
+  },
+  {
+   "t": "Scegli la visita o l’esame giusto, poi conferma",
+   "img": "593928e3bd15",
+   "tit": "A che cosa appartiene?"
+  }
+ ],
+ "cambiadocumento/file": [
+  {
+   "t": "Tocca «Archivio» in basso",
+   "img": "ec6b3b60839c"
+  },
+  {
+   "t": "In alto, tocca «Documenti»",
+   "img": "4a091e1d72ee"
+  },
+  {
+   "t": "Tocca il documento",
+   "img": "de6312a2518e"
+  },
+  {
+   "t": "Tocca «Sostituisci il file» e scegli quello nuovo",
+   "img": "3cb45296294b",
+   "tit": "Referto del cardiologo"
+  },
+  {
+   "t": "Di’ perché lo cambi",
+   "s": "con «È un rinnovo» il vecchio resta fra le versioni",
+   "img": "9652980957f7",
+   "tit": "Referto del cardiologo"
+  }
+ ],
+ "cambiadocumento/elimina": [
+  {
+   "t": "Tocca «Archivio» in basso",
+   "img": "ec6b3b60839c"
+  },
+  {
+   "t": "In alto, tocca «Documenti»",
+   "img": "4a091e1d72ee"
+  },
+  {
+   "t": "Tocca il documento",
+   "img": "de6312a2518e"
+  },
+  {
+   "t": "Tocca «Elimina il documento»",
+   "s": "per 30 giorni si può rimettere",
+   "img": "a846e88e4f1e",
+   "tit": "Referto del cardiologo"
+  }
+ ],
+ "valore/uno": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "c565fdb9fa14"
+  },
+  {
+   "t": "Tocca «Qualcosa per la sua scheda»",
+   "img": "9e0c4bfff2d9",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «Un valore»",
+   "img": "57010df3aa34",
+   "tit": "Cosa aggiungi alla scheda?"
+  },
+  {
+   "t": "Cosa hai misurato",
+   "img": "6c6d5425973e",
+   "tit": "Cosa è stato misurato?"
+  },
+  {
+   "t": "Scrivi i numeri",
+   "s": "come sul display",
+   "img": "fac8a9d051e2",
+   "tit": "Quanto era?"
+  },
+  {
+   "t": "Quando",
+   "img": "e83df5b4d0a9",
+   "tit": "Quando?"
+  },
+  {
+   "t": "Dove, se vuoi",
+   "img": "014785aa66b7",
+   "tit": "Dove, e come?"
+  },
+  {
+   "t": "Ricontrolla e salva",
+   "s": "prima di qui non si salva niente",
+   "img": "b5a3b1ca7174",
+   "tit": "Un valore"
+  }
+ ],
+ "valore/correggere": [
+  {
+   "t": "Tocca «Valori» in basso",
+   "img": "d917ee36bcc9"
+  },
+  {
+   "t": "Tocca il valore",
+   "img": "e19499ccf690"
+  },
+  {
+   "t": "Tocca la misura",
+   "img": "9fe36c9d5987"
+  },
+  {
+   "t": "Tocca il numero sbagliato",
+   "img": "715961fd18c0"
+  },
+  {
+   "t": "Correggi, poi «Salva la correzione»",
+   "s": "da qui si può anche togliere",
+   "img": "d24e71c9ed72",
+   "tit": "Glicemia"
+  }
+ ],
+ "diagnosi/nuova": [
+  {
+   "t": "Tocca il ＋ in basso a destra",
+   "s": "c’è in ogni schermata",
+   "img": "c565fdb9fa14"
+  },
+  {
+   "t": "Tocca «Qualcosa per la sua scheda»",
+   "img": "9e0c4bfff2d9",
+   "tit": "Cosa vuoi aggiungere?"
+  },
+  {
+   "t": "Tocca «Una diagnosi già nota»",
+   "img": "6884312e6893",
+   "tit": "Cosa aggiungi alla scheda?"
+  },
+  {
+   "t": "Scrivi il nome",
+   "s": "con le parole del medico",
+   "img": "28fcdff83cb1",
+   "tit": "Come si chiama?"
+  },
+  {
+   "t": "Come l’ha detta il medico",
+   "s": "sicura, un sospetto, o da escludere",
+   "img": "3302b6eca223",
+   "tit": "Come si chiama?"
+  },
+  {
+   "t": "In quale visita",
+   "s": "si può saltare",
+   "img": "c58609251a90",
+   "tit": "In quale visita?"
+  },
+  {
+   "t": "Da quando?",
+   "s": "se non lo sai, salta",
+   "img": "0cff2a5e7ed9",
+   "tit": "Da quando?"
+  },
+  {
+   "t": "Che parte del corpo",
+   "img": "ead8d7bec401",
+   "tit": "Che parte del corpo?"
+  },
+  {
+   "t": "Com’è adesso",
+   "img": "b07e0f94e0dc",
+   "tit": "Com’è adesso?"
+  },
+  {
+   "t": "Cosa ha detto il medico?",
+   "s": "se non serve, salta",
+   "img": "85ab905c9ebd",
+   "tit": "Cosa ha detto il medico?"
+  },
+  {
+   "t": "Ricontrolla e salva",
+   "img": "d690b3b178ca",
+   "tit": "Una diagnosi"
+  }
+ ],
+ "diagnosi/medicine": [
+  {
+   "t": "In Oggi, tocca «Quadro clinico»",
+   "img": "92830fcecb46"
+  },
+  {
+   "t": "Tocca la diagnosi",
+   "img": "2aeccd14f768"
+  },
+  {
+   "t": "Tocca «Collega una cura»",
+   "img": "55a46288f7ea"
+  },
+  {
+   "t": "Scegli la medicina",
+   "img": "71bc1c697085",
+   "tit": "Collega una cura"
+  }
+ ],
+ "diagnosi/referti": [
+  {
+   "t": "In Oggi, tocca «Quadro clinico»",
+   "img": "92830fcecb46"
+  },
+  {
+   "t": "Tocca la diagnosi",
+   "img": "2aeccd14f768"
+  },
+  {
+   "t": "Tocca «Collega un referto»",
+   "s": "vale per visite ed esami",
+   "img": "562cb83b92e6"
+  },
+  {
+   "t": "Scegli la visita o l’esame",
+   "img": "c7b606c007fb",
+   "tit": "Collega un referto"
+  }
+ ],
+ "diagnosi/passata": [
+  {
+   "t": "In Oggi, tocca «Quadro clinico»",
+   "img": "92830fcecb46"
+  },
+  {
+   "t": "Tocca la diagnosi",
+   "img": "2aeccd14f768"
+  },
+  {
+   "t": "In fondo, «Apri e cambia»",
+   "img": "d181b8fdeb4c"
+  },
+  {
+   "t": "Tocca «Com’è adesso»",
+   "img": "3d506949620e",
+   "tit": "Colesterolo alto"
+  },
+  {
+   "t": "Scegli «Passata»",
+   "img": "90309806a137",
+   "tit": "Com’è adesso?"
+  },
+  {
+   "t": "Quando è passata",
+   "s": "anche più o meno",
+   "img": "d1e508d5ecf9",
+   "tit": "Com’è adesso?"
+  },
+  {
+   "t": "Ricontrolla e salva",
+   "img": "7a5c23b441a0",
+   "tit": "Colesterolo alto"
+  }
+ ],
+ "famiglia/amico": [
+  {
+   "t": "Tocca il nome in alto",
+   "s": "si apre il menu della persona",
+   "img": "0ffc82a88229"
+  },
+  {
+   "t": "Tocca «Chi vede la scheda»",
+   "img": "65649874713b"
+  },
+  {
+   "t": "Tocca «Invita qualcun altro»",
+   "img": "c0b8828fb665",
+   "tit": "Chi vede questa scheda"
+  },
+  {
+   "t": "Tocca «Un familiare o un amico»",
+   "img": "55dfcc601579",
+   "tit": "Chi stai invitando?"
+  },
+  {
+   "t": "Scrivi la sua email",
+   "s": "entra con un codice, senza password",
+   "img": "6f18bcea922b",
+   "tit": "Chi vuoi invitare?"
+  },
+  {
+   "t": "Quali schede vede",
+   "s": "le altre non sa che ci sono",
+   "img": "f4d5c9f7117c",
+   "tit": "Cosa può vedere sorella?"
+  },
+  {
+   "t": "Scegli «Aiuta»",
+   "s": "legge e scrive. Oppure «Guarda»: legge soltanto",
+   "img": "8f19efb3d6cb",
+   "tit": "Cosa può fare sorella?"
+  },
+  {
+   "t": "Entra anche in famiglia?",
+   "s": "se non serve, vai avanti",
+   "img": "bd5a780e1d9b",
+   "tit": "Entra anche in famiglia?"
+  },
+  {
+   "t": "Chi è per questa persona",
+   "s": "se vuoi, poi vai avanti",
+   "img": "53c6d9adbf9c",
+   "tit": "Chi è sorella per Ada?"
+  },
+  {
+   "t": "Tocca «Manda l’invito»",
+   "s": "vale 7 giorni",
+   "img": "ae1e7a9dcd78",
+   "tit": "Invita qualcuno"
+  }
+ ],
+ "famiglia/medico": [
+  {
+   "t": "Tocca il nome in alto",
+   "s": "si apre il menu della persona",
+   "img": "0ffc82a88229"
+  },
+  {
+   "t": "Tocca «Chi vede la scheda»",
+   "img": "65649874713b"
+  },
+  {
+   "t": "Tocca «Invita qualcun altro»",
+   "img": "c0b8828fb665",
+   "tit": "Chi vede questa scheda"
+  },
+  {
+   "t": "Tocca «Un medico o chi la cura»",
+   "img": "88af39c08129",
+   "tit": "Chi stai invitando?"
+  },
+  {
+   "t": "Scrivi la sua email",
+   "s": "entra con un codice, senza password",
+   "img": "a7bab0d8d845",
+   "tit": "Chi vuoi invitare?"
+  },
+  {
+   "t": "Quali schede vede",
+   "s": "le altre non sa che ci sono",
+   "img": "38472a438763",
+   "tit": "Cosa può vedere sorella?"
+  },
+  {
+   "t": "Scegli «Guarda»",
+   "s": "legge e non cambia niente",
+   "img": "cae1317be457",
+   "tit": "Cosa può fare sorella?"
+  },
+  {
+   "t": "Entra anche in famiglia?",
+   "s": "se non serve, vai avanti",
+   "img": "721738f98f40",
+   "tit": "Entra anche in famiglia?"
+  },
+  {
+   "t": "Chi è per questa persona",
+   "s": "se vuoi, poi vai avanti",
+   "img": "cfd9d92cd597",
+   "tit": "Chi è sorella per Ada?"
+  },
+  {
+   "t": "Tocca «Manda l’invito»",
+   "s": "vale 7 giorni",
+   "img": "349add2578fc",
+   "tit": "Invita qualcuno"
+  }
+ ],
+ "famiglia/emergenze": [
+  {
+   "t": "Tocca il nome in alto",
+   "s": "si apre il menu della persona",
+   "img": "0ffc82a88229"
+  },
+  {
+   "t": "Tocca «Chi vede la scheda»",
+   "img": "65649874713b"
+  },
+  {
+   "t": "Tocca «Invita qualcun altro»",
+   "img": "c0b8828fb665",
+   "tit": "Chi vede questa scheda"
+  },
+  {
+   "t": "Tocca «Un familiare o un amico»",
+   "img": "55dfcc601579",
+   "tit": "Chi stai invitando?"
+  },
+  {
+   "t": "Scrivi la sua email",
+   "s": "entra con un codice, senza password",
+   "img": "6f18bcea922b",
+   "tit": "Chi vuoi invitare?"
+  },
+  {
+   "t": "Quali schede vede",
+   "s": "le altre non sa che ci sono",
+   "img": "f4d5c9f7117c",
+   "tit": "Cosa può vedere sorella?"
+  },
+  {
+   "t": "Scegli «Solo le emergenze»",
+   "s": "vede allergie, medicine di adesso e chi chiamare",
+   "img": "09736bd60084",
+   "tit": "Cosa può fare sorella?"
+  },
+  {
+   "t": "Entra anche in famiglia?",
+   "s": "se non serve, vai avanti",
+   "img": "27dec092ac91",
+   "tit": "Entra anche in famiglia?"
+  },
+  {
+   "t": "Chi è per questa persona",
+   "s": "se vuoi, poi vai avanti",
+   "img": "77067c28abdd",
+   "tit": "Chi è sorella per Ada?"
+  },
+  {
+   "t": "Tocca «Manda l’invito»",
+   "s": "vale 7 giorni",
+   "img": "bfa820ea2d03",
+   "tit": "Invita qualcuno"
+  }
+ ],
+ "famiglia/lei": [
+  {
+   "t": "Tocca il nome in alto",
+   "s": "si apre il menu della persona",
+   "img": "0ffc82a88229"
+  },
+  {
+   "t": "Tocca «Chi vede la scheda»",
+   "img": "65649874713b"
+  },
+  {
+   "t": "Tocca «Invita qualcun altro»",
+   "img": "c0b8828fb665",
+   "tit": "Chi vede questa scheda"
+  },
+  {
+   "t": "Tocca l’ultima riga, con il suo nome",
+   "img": "77b7db2e512d",
+   "tit": "Chi stai invitando?"
+  },
+  {
+   "t": "Scrivi la sua email",
+   "s": "da quando entra, decide lei chi vede la scheda",
+   "img": "d71bdbf98b87",
+   "tit": "Qual è l’email di Ada?"
+  },
+  {
+   "t": "Entra anche in famiglia?",
+   "s": "scegli e vai avanti. Se non serve, salta",
+   "img": "398517a9c28c",
+   "tit": "Entra anche in famiglia?"
+  },
+  {
+   "t": "Ricontrolla e tocca «Manda l’invito»",
+   "s": "prima di qui non si salva niente",
+   "img": "600fc5cb6c8b",
+   "tit": "Invita Ada"
+  }
+ ],
+ "famiglia/rappresentante": [
+  {
+   "t": "Tocca il nome in alto",
+   "s": "si apre il menu della persona",
+   "img": "0ffc82a88229"
+  },
+  {
+   "t": "Tocca «Chi vede la scheda»",
+   "img": "65649874713b"
+  },
+  {
+   "t": "Tocca «Invita qualcun altro»",
+   "img": "c0b8828fb665",
+   "tit": "Chi vede questa scheda"
+  },
+  {
+   "t": "Tocca «Il suo rappresentante legale»",
+   "img": "25fa12961e04",
+   "tit": "Chi stai invitando?"
+  },
+  {
+   "t": "Se oggi decide da sé, leggi qui",
+   "s": "serve l’atto del giudice: scrivici e la cambiamo insieme",
+   "img": "d707ef33c827",
+   "tit": "Chi stai invitando?"
+  }
+ ],
+ "accessi/puo": [
+  {
+   "t": "Tocca il nome in alto",
+   "s": "si apre il menu della persona",
+   "img": "0ffc82a88229"
+  },
+  {
+   "t": "Tocca «Chi vede la scheda»",
+   "img": "65649874713b"
+  },
+  {
+   "t": "Tocca la persona",
+   "img": "2178968cd890",
+   "tit": "Chi vede questa scheda"
+  },
+  {
+   "t": "Scegli cosa può fare",
+   "s": "«Delegato» decide come te: può far entrare e togliere altri",
+   "img": "9cb603b05af7",
+   "tit": "Cosa può fare Anna?"
+  },
+  {
+   "t": "Tocca «Salva»",
+   "img": "64e56f45c512",
+   "tit": "Cosa può fare Anna?"
+  }
+ ],
+ "accessi/togliere": [
+  {
+   "t": "Tocca il nome in alto",
+   "s": "si apre il menu della persona",
+   "img": "0ffc82a88229"
+  },
+  {
+   "t": "Tocca «Chi vede la scheda»",
+   "img": "65649874713b"
+  },
+  {
+   "t": "Tocca la persona",
+   "img": "2178968cd890",
+   "tit": "Chi vede questa scheda"
+  },
+  {
+   "t": "Scegli «Non la vede»",
+   "img": "c00c8c1e6be9",
+   "tit": "Cosa può fare Anna?"
+  },
+  {
+   "t": "Tocca «Togli l’accesso»",
+   "img": "447233732a16",
+   "tit": "Cosa può fare Anna?"
+  }
+ ],
+ "accessi/uscire": [
+  {
+   "t": "Tocca il nome in alto",
+   "s": "si apre il menu della persona",
+   "img": "0ffc82a88229"
+  },
+  {
+   "t": "Tocca «Chi vede la scheda»",
+   "img": "65649874713b"
+  },
+  {
+   "t": "Tocca la riga con scritto «Tu»",
+   "img": "91324ca1b6a0",
+   "tit": "Chi vede questa scheda"
+  },
+  {
+   "t": "Scegli «Non la vedo più»",
+   "img": "16f41fc70e8e",
+   "tit": "Cosa puoi fare?"
+  },
+  {
+   "t": "Tocca «Esci»",
+   "img": "523d164148cb",
+   "tit": "Cosa puoi fare?"
+  }
+ ],
+ "accessi/guardato": [
+  {
+   "t": "Tocca il cerchio in alto a destra",
+   "s": "con la tua iniziale: è il tuo account",
+   "img": "f4ce8955aa76"
+  },
+  {
+   "t": "Tocca «Privacy» in basso",
+   "img": "c786c976f7db"
+  },
+  {
+   "t": "Tocca la riga con l’occhio",
+   "s": "sotto ogni scheda",
+   "img": "c8737d464361"
+  }
+ ],
+ "emergenza/stampare": [
+  {
+   "t": "Tocca il nome in alto",
+   "s": "si apre il menu della persona",
+   "img": "0ffc82a88229"
+  },
+  {
+   "t": "Tocca «Foglio d’emergenza»",
+   "img": "c08d94b1b9b3"
+  },
+  {
+   "t": "È già pronto: tocca «Stampa»",
+   "s": "tienilo in borsa, o in cucina",
+   "img": "18f73b09ad86",
+   "tit": "Foglio d'emergenza"
+  }
+ ],
+ "emergenza/completare": [
+  {
+   "t": "Tocca il nome in alto",
+   "s": "si apre il menu della persona",
+   "img": "0ffc82a88229"
+  },
+  {
+   "t": "Tocca «Foglio d’emergenza»",
+   "img": "c08d94b1b9b3"
+  },
+  {
+   "t": "Tocca «completa il profilo»",
+   "img": "ee06af966a22",
+   "tit": "Foglio d'emergenza"
+  },
+  {
+   "t": "Tocca ciò che manca",
+   "s": "allergie e gruppo sanguigno, chi chiamare, medico di base",
+   "img": "ee9c87dcdfb5",
+   "tit": "Profilo e sintesi"
+  }
+ ],
+ "dati/scheda": [
+  {
+   "t": "Tocca il cerchio in alto a destra",
+   "s": "con la tua iniziale: è il tuo account",
+   "img": "f4ce8955aa76"
+  },
+  {
+   "t": "Tocca «Privacy» in basso",
+   "img": "c786c976f7db"
+  },
+  {
+   "t": "Tocca «scarica questa scheda»",
+   "s": "è un file ZIP con i documenti originali",
+   "img": "c4d1e9cdaebf"
+  }
+ ],
+ "dati/tutto": [
+  {
+   "t": "Tocca il cerchio in alto a destra",
+   "s": "con la tua iniziale: è il tuo account",
+   "img": "f4ce8955aa76"
+  },
+  {
+   "t": "Tocca «Privacy» in basso",
+   "img": "c786c976f7db"
+  },
+  {
+   "t": "Più in basso, tocca «Scarica tutto»",
+   "img": "10a738ac624c"
+  }
+ ],
+ "dati/elimina": [
+  {
+   "t": "Tocca il nome in alto",
+   "s": "si apre il menu della persona",
+   "img": "0ffc82a88229"
+  },
+  {
+   "t": "Tocca «Scheda di Ada»",
+   "s": "al posto di Ada c’è il nome della persona",
+   "img": "465656c4c81f"
+  },
+  {
+   "t": "In fondo, tocca «Chiedi…»",
+   "s": "ci sono 7 giorni per ripensarci",
+   "img": "787067b36864",
+   "tit": "Ada Esempio"
+  }
+ ],
+ "dati/account": [
+  {
+   "t": "Tocca il cerchio in alto a destra",
+   "s": "con la tua iniziale: è il tuo account",
+   "img": "f4ce8955aa76"
+  },
+  {
+   "t": "In fondo, «Cancella il mio account»",
+   "img": "1efb53918c2d"
+  },
+  {
+   "t": "Leggi cosa succede a ogni scheda",
+   "s": "hai 7 giorni per annullare",
+   "img": "d858268db90a"
+  }
+ ],
+ "cestino/cosa": [
+  {
+   "t": "Tocca il nome in alto",
+   "s": "si apre il menu della persona",
+   "img": "0ffc82a88229"
+  },
+  {
+   "t": "Tocca «Scheda di Ada»",
+   "s": "al posto di Ada c’è il nome della persona",
+   "img": "465656c4c81f"
+  },
+  {
+   "t": "Più in basso, tocca «Tolti di recente»",
+   "img": "5b56ff556f97",
+   "tit": "Ada Esempio"
+  },
+  {
+   "t": "Tocca «Rimetti»",
+   "s": "torna al suo posto, con i collegamenti",
+   "img": "236bdc3fa9f0",
+   "tit": "Tolti di recente"
+  }
+ ],
+ "cestino/giorno": [
+  {
+   "t": "Tocca il nome in alto",
+   "s": "si apre il menu della persona",
+   "img": "0ffc82a88229"
+  },
+  {
+   "t": "Tocca «Scheda di Ada»",
+   "s": "al posto di Ada c’è il nome della persona",
+   "img": "465656c4c81f"
+  },
+  {
+   "t": "Più in basso, tocca «Tolti di recente»",
+   "img": "5b56ff556f97",
+   "tit": "Ada Esempio"
+  },
+  {
+   "t": "Tocca «Riporta la scheda»",
+   "img": "ae4e4d173c91",
+   "tit": "Tolti di recente"
+  },
+  {
+   "t": "Scegli il giorno",
+   "s": "prima di cambiare vedi cosa torna com’era",
+   "img": "bc653c284e66",
+   "tit": "Tolti di recente"
+  }
+ ],
+ "aiuto/segnala": [
+  {
+   "t": "Tocca il nome in alto",
+   "s": "si apre il menu della persona",
+   "img": "0ffc82a88229"
+  },
+  {
+   "t": "Tocca «Segnala un problema»",
+   "img": "5c40731ad3e4"
+  },
+  {
+   "t": "Scegli di cosa si tratta",
+   "img": "5dbd1b71f114",
+   "tit": "Segnala un problema"
+  },
+  {
+   "t": "Racconta, poi manda",
+   "s": "senza nomi di malattie, medicine o valori",
+   "img": "3983103b9ae9",
+   "tit": "Segnala un problema"
+  }
+ ],
+ "aiuto/assistenza": [
+  {
+   "t": "Tocca il nome in alto",
+   "s": "si apre il menu della persona",
+   "img": "0ffc82a88229"
+  },
+  {
+   "t": "Tocca «Chiedi aiuto all’assistenza»",
+   "img": "ddba21282aad"
+  },
+  {
+   "t": "Scegli cosa può vedere",
+   "img": "a604495ab096",
+   "tit": "Chiedi aiuto all’assistenza"
+  },
+  {
+   "t": "Scegli per quanto",
+   "s": "poi si chiude da solo",
+   "img": "7c48b1f014ab",
+   "tit": "Chiedi aiuto all’assistenza"
+  },
+  {
+   "t": "Scrivi cosa non va, poi «Apri all’assistenza»",
+   "s": "puoi chiudere quando vuoi",
+   "img": "b7f33cc6e60f",
+   "tit": "Chiedi aiuto all’assistenza"
+  }
+ ],
+ "dispositivo/attiva": [
+  {
+   "t": "Tocca il cerchio in alto a destra",
+   "s": "con la tua iniziale: è il tuo account",
+   "img": "f4ce8955aa76"
+  },
+  {
+   "t": "Tocca «Attiva Face ID su questo dispositivo»",
+   "s": "o l’impronta",
+   "img": "a570ea85d0d7"
+  },
+  {
+   "t": "Copia o stampa il codice di riserva",
+   "s": "mettilo dove tieni i documenti",
+   "img": "a56a1ef8e305",
+   "tit": "Il tuo codice di riserva"
+  },
+  {
+   "t": "Poi tocca «L’ho salvato»",
+   "s": "se lo perdi, da qui se ne fa un altro",
+   "img": "212263087d99",
+   "tit": "Il tuo codice di riserva"
+  }
+ ],
+ "dispositivo/conferma": [
+  {
+   "t": "Sul dispositivo nuovo, scrivi la tua email",
+   "s": "poi tocca il bottone sotto",
+   "img": "986a02edf095"
+  },
+  {
+   "t": "Scrivi il codice arrivato per email",
+   "img": "8d95454f2e3d"
+  },
+  {
+   "t": "Se Face ID non parte, tocca «Qui Face ID non funziona»",
+   "s": "il nome cambia da telefono a telefono",
+   "img": "35172569ab09"
+  },
+  {
+   "t": "Lascia aperta questa pagina",
+   "s": "e prendi il telefono di sempre",
+   "img": "93a7f32844b9"
+  },
+  {
+   "t": "Sul telefono di sempre apri Quadro e tocca «Sì, sono io»",
+   "s": "l’altro va avanti da solo. Se non sei tu, «No, bloccalo»",
+   "img": "4bd4b4b6820c",
+   "tit": "Stai entrando da un altro dispositivo?"
+  }
+ ],
+ "dispositivo/riserva": [
+  {
+   "t": "Sul dispositivo nuovo, scrivi la tua email",
+   "s": "poi tocca il bottone sotto",
+   "img": "986a02edf095"
+  },
+  {
+   "t": "Scrivi il codice arrivato per email",
+   "img": "8d95454f2e3d"
+  },
+  {
+   "t": "Se Face ID non parte, tocca «Qui Face ID non funziona»",
+   "s": "il nome cambia da telefono a telefono",
+   "img": "35172569ab09"
+  },
+  {
+   "t": "Tocca «Non ho più quel telefono»",
+   "img": "e46db0e67f1d"
+  },
+  {
+   "t": "Scrivi il codice di riserva",
+   "s": "entri subito",
+   "img": "1282d706f5dd"
+  }
+ ],
+ "dispositivo/tutto": [
+  {
+   "t": "Sul dispositivo nuovo, scrivi la tua email",
+   "s": "poi tocca il bottone sotto",
+   "img": "986a02edf095"
+  },
+  {
+   "t": "Scrivi il codice arrivato per email",
+   "img": "8d95454f2e3d"
+  },
+  {
+   "t": "Se Face ID non parte, tocca «Qui Face ID non funziona»",
+   "s": "il nome cambia da telefono a telefono",
+   "img": "35172569ab09"
+  },
+  {
+   "t": "Tocca «Non ho più quel telefono»",
+   "img": "e46db0e67f1d"
+  },
+  {
+   "t": "Tocca «Non ho neanche questo»",
+   "img": "01c033231f6e"
+  },
+  {
+   "t": "Torna fra tre giorni",
+   "s": "l’attesa ti protegge, se qualcuno si finge te",
+   "img": "e88bfa59f356"
+  }
+ ]
+}

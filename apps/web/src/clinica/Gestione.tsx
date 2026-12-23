@@ -82,7 +82,7 @@ export function Gestione(p: Props) {
   else if (sez === 'aggiungi') corpo = <Aggiungi c={c} />;
   else if (sez === 'inviti') corpo = <Inviti c={c} />;
   else if (sez === 'chi-vede') corpo = <><Famiglie c={c} /><ChiVede key={p.sezione} c={c} id={arg ?? ''} sotto={arg2} apriScheda={c.apriScheda} /></>;
-  else if (sez === 'invita') corpo = <>{arg2 ? <Famiglie c={c} /> : <Inviti c={c} />}<Invita c={c} famiglia={arg} scheda={arg2} lei={arg3 === 'lei'} /></>;
+  else if (sez === 'invita') corpo = <>{arg2 ? <Famiglie c={c} /> : <Inviti c={c} />}<Invita key={arg3 ?? ''} c={c} famiglia={arg} scheda={arg2} lei={arg3 === 'lei'} /></>;
   else if (sez === 'accetta') corpo = <><Richieste c={c} /><AccettaRichiesta c={c} id={arg ?? ''} /></>;
   else if (sez === 'scheda-mia') corpo = <><Account c={c} /><SchedaMia chiudi={() => p.cambia('account')} fatto={async (id) => { await fatto('La scheda è tua: decidi tu chi la vede'); p.cambia(`chi-vede:${id}`); }} /></>;
   else if (sez === 'richieste') corpo = <Richieste c={c} />;

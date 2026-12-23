@@ -3417,6 +3417,10 @@ button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align
 .gu-t{flex:1; min-width:0; display:flex; flex-direction:column}
 .gu-t b{font-size:16px; font-weight:600}
 .gu-t small{font-size:13.5px; color:var(--ink-3); margin-top:2px}
+.gu-accanto{display:flex; flex-direction:column; padding:12px 16px; border-top:1px solid var(--line-soft, var(--line)); font-size:16px}
+.gu-accanto:first-child{border-top:0}
+.gu-accanto b{font-weight:600}
+.gu-accanto small{font-size:13.5px; color:var(--ink-3); margin-top:2px}
 .gu-img{display:block; width:min(100%, 300px); height:auto; margin-left:38px; border-radius:16px; border:1px solid var(--line); box-shadow:0 2px 10px rgba(0,0,0,.08)}
 .gu-img.grande{width:min(100%, 320px); margin:0 auto; animation:gu-entra .35s ease-out}
 .gu-anim{display:flex; flex-direction:column; gap:10px; padding:12px 0}

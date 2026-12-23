@@ -1,329 +1,449 @@
 """
-Le schermate delle guide «Come si fa» (apps/web/src/clinica/guide.ts), scure e chiare: apps/web/public/guide/<tema>/<nome>.webp.
-Ogni funzione FA davvero i passi della guida: se una voce cambia nome o sparisce, qui si ferma e lo dice.
-Le prime righe di ogni guida non salvano niente quando si può: le persone inventate restano come sono per le guide dopo.
+I passi delle guide «Come si fa», con le schermate vere (scure e chiare) e il riquadro rosso su cosa toccare.
+
+Ogni caso è UN percorso solo, dall'inizio alla fine: ogni passo parte dalla schermata lasciata da quello prima, perché è
+questo programma a farli, uno dopo l'altro, nell'app vera. I testi stanno qui, accanto al gesto: se un passo dice «Voce»,
+si tocca proprio quella, altrimenti il programma si ferma. Niente tocchi nascosti fra un passo e l'altro.
+Scrive apps/web/src/clinica/guide-passi.json (i passi) e apps/web/public/guide/<tema>/<impronta>.webp (le schermate).
+Titoli, casi, ricerca e scorciatoie stanno in apps/web/src/clinica/guide.ts.
+
   1. API:  cd apps/api, HOST_PUBBLICO=localhost:5173, il server di prova in test/ (database vuoto)
   2. web:  cd apps/web && npx vite --port 5173
-  3. python3 scripts/guide-schermate.py [guida ...]      senza nomi: tutte, e segnala le schermate che nessuna guida usa
+  3. python3 scripts/guide-schermate.py [guida | guida/caso ...]      senza nomi: tutte, e toglie le schermate che non servono più
 """
-import os, re, sys, traceback
+import json, os, re, sys, traceback
 from datetime import date, timedelta
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from guide_base import App, B, OUT, POSTA, sync_playwright
 from guide_persone import prepara
 
+PASSI = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'apps', 'web', 'src', 'clinica', 'guide-passi.json')
 G: dict = {}
-def guida(f): G[f.__name__] = f; return f
+def guida(dove, chi='Ada'):
+    def d(f): G[dove] = (f, chi); return f
+    return d
 def fra(n): return (date.today() + timedelta(days=n)).isoformat()
 PDF = dict(mimeType='application/pdf', buffer=b'%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 400]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF')
 RIGA = 'css:.pv-corpo .pv-r'
+def riga(t): return f'css:.pv-corpo .pv-r:has-text("{t}")'
+def menu_sotto(t): return f'css:nav button:has-text("{t}")'
+
+# ------------------------------------------------------------------ inizi e fini in comune
+def piu(a): a.T('Tocca il ＋ in basso a destra', 'c’è in ogni schermata', 'css:#fab')
+def successo(a): piu(a); a.T('Tocca «È già successo»')
+def dafare(a): piu(a); a.T('Tocca «C’è da fare»')
+def perscheda(a): piu(a); a.T('Tocca «Qualcosa per la sua scheda»')
+def nome(a): a.T('Tocca il nome in alto', 'si apre il menu della persona', 'css:.hchi')
+def sotto(a, t): a.T(f'Tocca «{t}» in basso', '', menu_sotto(t))
+def account(a): a.T('Tocca il cerchio in alto a destra', 'con la tua iniziale: è il tuo account', 'css:.hme'); a.w(400)
+def in_oggi(a, che, t, s='', k=0): a.T(t, s, a.a.locator('.og-fermata', has_text=che).nth(k))
+def salva(a, x='css:.pv-avanti', t='Ricontrolla e salva', s='prima di qui non si salva niente'): a.V(t, s, x)
+def salta(a, t, s='', x=None): a.VA(t, s, x)
+def carica_file(a, nome_, k='first'):
+    getattr(a.a.locator('input[type=file]'), k).set_input_files(dict(name=nome_, **PDF)); a.w(900)
 
 
-# ------------------------------------------------------------------ pezzi in comune
-def piu(a, chi='Ada'): a.casa(chi); a.P('piu', 'css:#fab', 'tocca ＋')
-def successo(a, chi='Ada'): piu(a, chi); a.P('gia-successo', 'È già successo')
-def dafare(a, chi='Ada'): piu(a, chi); a.P('da-fare', 'C’è da fare')
-def perscheda(a, chi='Ada'): piu(a, chi); a.P('per-la-scheda', 'Qualcosa per la sua scheda')
-def menu(a, chi='Ada'): a.casa(chi); a.P('nome', 'css:.hchi', 'tocca il nome')
-def in_oggi(a, testo, foto, k=0, chi='Ada'):
-    a.casa(chi); f = a.a.locator('.og-fermata', has_text=testo).nth(k); a.F(foto, f, 'tocca la cosa'); a.S(f)
-def archivio(a, testo, foto='archivio-cosa', chi='Ada'):
-    a.casa(chi); a.P('archivio', 'css:nav button:has-text("Archivio")', 'tocca Archivio'); a.F(foto, '~' + testo, 'tocca la cosa'); a.S('~' + testo)
-def percorso(a, nome='Cuore e pressione', chi='Ada'):
-    a.casa(chi); a.P('percorsi', 'css:nav button:has-text("Percorsi")', 'tocca Percorsi'); a.F('percorsi-nome', nome, 'tocca il nome'); a.S(nome)
+# ================================================================== per cominciare
+def nuova(a, chi, t, chi_e, nome_, cosa=None, nato='1950-05-20', nomina=False):
+    nome(a); a.T('Tocca «Segui un’altra persona»'); a.w(300); a.T(f'Scegli «{chi}»')
+    x = a.a.locator('#np-nome'); x.fill(nome_); a.a.locator('#np-cognome').fill('Esempio'); a.a.get_by_text('Non ha un codice fiscale italiano').click(); a.a.locator('#np-nato').fill(nato); a.w(200)
+    if cosa: a.a.get_by_role('button', name=cosa).click()
+    a.V(t, 'nome, cognome, codice fiscale' + (', e chi è per te' if cosa else ''), x, 'scrivi qui')
+    if nomina: a.T('Più in basso, tocca cosa sei', '', 'Amministratore di sostegno'); e = a.a.locator('#np-estremi'); e.fill('Tribunale di prova, n. 12 del 2024'); a.V('Scrivi gli estremi della nomina', 'tribunale, numero e anno', e, 'scrivi qui')
+    a.a.locator('.acc-spunta input').check(); a.w(200); a.T('Metti la spunta e tocca «Aggiungi»', chi_e, 'css:.acc-cta'); a.w(1500)
+    a.T('Tocca «Chiedi il permesso»', 'finché non c’è, la scheda contiene solo i dati anagrafici'); a.w(500)
+
+@guida('persona/io')
+def _(a):
+    nuova(a, 'Per me', 'Scrivi i tuoi dati', '', 'Laura'); a.T('Leggi, poi «Ho letto: avanti»', 'dice cosa conserva Quadro, dove, e chi lo vede'); a.T('Tocca «Mandami il codice»', 'arriva alla tua email'); a.w(700)
+    c = a.a.locator('.cs-codice'); c.fill(a.codice()); a.w(200); a.V('Scrivi le 6 cifre, poi «Do il permesso»', 'da qui la scheda è attiva', '~Do il permesso')
+def dase(a, n='Franco', nato='1950-05-20'): nuova(a, 'Per un familiare che decide da sé', 'Scrivi i suoi dati', '', n, 'Mio padre', nato); a.VA('Lascia scelto che decide da sé', '', '~, da sé')
+@guida('persona/email')
+def _(a):
+    dase(a); a.TA('Scegli «Con un codice sulla sua email»', 'il codice arriva a lui, non a te'); a.T('Passagli il telefono: legge e tocca «Ho letto: avanti»', 'con calma, le lettere si ingrandiscono con Aa+')
+    e = a.a.locator('.cs-campo').first; e.fill('franco@esempio.it'); a.w(200); a.T('Scrivi la sua email e tocca «Mandami il codice»', '', '~Manda'); a.w(700)
+    c = a.a.locator('.cs-codice'); c.fill(a.codice('franco@esempio.it')); a.w(200); a.V('Scrive le 6 cifre, poi «Do il permesso»', 'la scheda si attiva subito', '~Do il permesso')
+@guida('persona/firma')
+def _(a):
+    dase(a, 'Bruno', '1948-03-02'); a.TA('Scegli «Firmando col dito»', 'sul tuo telefono, con te accanto'); a.T('Passagli il telefono: legge e tocca «Ho letto: avanti»'); a.VA('Scegliete chi può vedere la scheda', 'chi è spuntato la vede')
+    b = a.a.locator('.cs-firma canvas').bounding_box(); a.a.mouse.move(b['x'] + 40, b['y'] + 60); a.a.mouse.down(); [a.a.mouse.move(b['x'] + 40 + i * 9, b['y'] + 60 + (18 if i % 2 else -18)) for i in range(20)]; a.a.mouse.up()
+    a.V('Firma col dito nel riquadro', 'se viene male, «cancella» e rifà', a.a.locator('.cs-firma canvas'), 'firma qui'); a.V('Sotto, fotografa la sua carta d’identità', 'poi la spunta e «Salva il permesso»', '~Fotografa la carta')
+@guida('persona/modulo')
+def _(a):
+    dase(a, 'Carlo', '1951-09-14'); a.TA('Scegli «Con il modulo firmato»'); a.V('Tocca «Scarica e stampa»', 'il nome è già scritto. Lui firma a penna'); a.V('Quando torna firmato, «Fotografa o carica»', 'poi la spunta e «Salva il permesso»')
+@guida('persona/figlio')
+def _(a):
+    nuova(a, 'Per mio figlio minorenne', 'Scrivi i suoi dati', 'dichiari di essere il genitore', 'Nina', 'Mia figlia', '2018-04-10'); a.VA('Lascia scelto «Un rappresentante legale»', 'sei tu', '~Un rappresentante legale')
+    a.V('Metti la spunta «Sono il genitore»', 'non serve la nomina di un giudice'); a.V('Tocca «Scarica e stampa»', 'è il modulo da firmare'); a.V('Firmalo, poi «Fotografa o carica»', 'e in fondo «Salva il permesso»')
+@guida('persona/tutore')
+def _(a):
+    nuova(a, 'Per chi rappresento legalmente', 'Scrivi i suoi dati', '', 'Pia', 'Mia madre', '1946-02-10', True); a.VA('Lascia scelto «Un rappresentante legale»', 'sei tu', '~Un rappresentante legale')
+    a.V('Tocca «Scarica e stampa»', 'è il modulo da firmare'); a.V('Firmalo, poi «Fotografa o carica»'); a.V('Aggiungi «La copia del provvedimento»', 'poi la spunta e «Salva il permesso»')
+
+for k, v, s_ in [('anziana', 'Una persona anziana', 'il verde vuol dire accesa'), ('tumore', 'In cura per un tumore', 'se la terapia è a cicli, accendi anche quella'), ('bambino', 'Un bambino o una bambina', ''), ('disabilita', 'Disabilità o bisogni complessi', ''),
+                 ('cronico', 'Una malattia che dura nel tempo', ''), ('cicli', 'Terapie a cicli', '')]:
+    def segui(a, v=v, s_=s_): nome(a); a.T('Tocca «Cosa segui»'); a.V(f'Accendi «{v}»', s_)
+    G[f'segui/{k}'] = (segui, 'Leo' if k == 'anziana' else 'Ada')
+@guida('segui/cambiare')
+def _(a): nome(a); a.T('Tocca «Cosa segui»'); a.V('Tocca quella accesa per spegnerla', 'e accendi quelle che servono, anche più di una', 'Una persona anziana')
+
+@guida('oggi/leggere')
+def _(a): a.V('In alto, cosa è in ritardo, cosa è oggi, cosa arriva', '', a.a.get_by_text('in ritardo', exact=True).first.locator('xpath=../..'), 'guarda qui', False); in_oggi(a, 'visita', 'Tocca una cosa sulla linea', 'sotto compare la sua scheda'); a.V('Da qui la segni fatta o la apri', '', 'Segna fatto', 'le azioni')
+@guida('oggi/veloce')
+def _(a):
+    f = a.a.locator('.og-fermata', has_text='visita').first; a.V('Tieni premuto su una cosa della linea', 'un secondo', f, 'tieni premuto'); a.lungo(f); a.V('Scegli cosa fare', 'cambiare giorno, collegare, dire com’è andata', '~Com’è andata?', 'le azioni')
+@guida('oggi/calendario')
+def _(a): a.T('Tocca «Apri il calendario»'); a.V('Tocca un giorno per vedere cosa c’è', '', 'css:.mese-c.piena')
+@guida('ai')
+def _(a): piu(a); a.T('Tocca «Da un documento, con l’AI»', 'è la prima voce'); a.V('Per ora trovi questo avviso', 'intanto carica il documento e scrivi a mano', '~Non è ancora attiva', 'guarda qui', False)
 
 
-# ------------------------------------------------------------------ medicine e cure
+# ================================================================== visite ed esami
+def dopo_quando(a, testo='Vista stabile, occhiali da cambiare.'):
+    a.TA('Chi l’ha fatta', 'uno dei tuoi medici, uno nuovo, o «Non lo so»', 'Non lo so'); a.VA('Dove va nella storia', 'Quadro propone il posto. Se va bene, avanti', 'css:.pv-frase')
+    a.CA('Cosa ha detto', 'a parole tue. Si può saltare', testo); a.VA('Cosa ha deciso', 'medicine, esami, controlli: poi te li chiede uno per uno', RIGA)
+    while 'Ricontrolla' not in str(a.titolo()): a.VA(a.titolo()[0].replace('\n', ' '), 'se non serve, salta')
+    salva(a)
+def visita_inizio(a, che='Visita dall’oculista'): successo(a); a.T('Tocca «Una visita»'); a.CA('Scrivi che visita era', 'oppure sceglila fra quelle sotto', che)
+@guida('visita/ambulatorio')
+def _(a): visita_inizio(a); a.TA('Quando', 'oggi, ieri o un altro giorno', 'Ieri'); dopo_quando(a)
+@guida('visita/mese')
+def _(a): visita_inizio(a); a.T('Tocca «Non ricordo il giorno»'); a.TA('Scegli il mese', 'per uno più lontano, «Più indietro»', '~novembre 2026'); dopo_quando(a)
+@guida('visita/telefono')
+def _(a): successo(a); a.T('Tocca «Ho sentito il medico»'); a.TA('Come l’hai sentito', 'telefono, messaggio, email, video', 'Al telefono'); a.TA('Quando', 'oggi, ieri o un altro giorno', 'Oggi'); a.vai_in_fondo()
+@guida('visita/ospedale')
+def _(a): successo(a); a.T('Tocca «Pronto soccorso»', 'o «Ricovero», o «Un intervento»: sono lì sotto'); a.CA('Scrivi per cosa', '', 'Caduta in casa'); a.TA('Quando', '', 'Ieri'); a.vai_in_fondo()
+
+def dafare_inizio(a): dafare(a); a.T('Tocca «Una visita»'); a.CA('Scrivi che visita è', 'oppure sceglila fra quelle sotto', 'Visita dal dermatologo')
+@guida('visitadafare/fissata')
+def _(a): dafare_inizio(a); a.T('Tocca «È già fissata»'); a.CA('Scrivi il giorno e l’ora', '', [fra(30), '10:30']); a.vai_in_fondo()
+@guida('visitadafare/prenotare')
+def _(a): dafare_inizio(a); a.T('Tocca «Da prenotare»'); a.TA('Entro quando', 'un mese, tre, sei, o la data che vuoi', '~Entro 3 mesi'); a.vai_in_fondo()
+@guida('visitadafare/nonso')
+def _(a): dafare_inizio(a); a.TA('Tocca «Non si sa ancora»'); a.vai_in_fondo()
+@guida('visitadafare/prenotata')
+def _(a): in_oggi(a, 'visita', 'In Oggi, tocca la visita da prenotare', 'quella con il cerchio tratteggiato', 1); a.T('Tocca «Ho prenotato»'); a.CA('Scrivi il giorno e l’ora, poi Salva', '', [fra(40), '09:30'], avanti=False)
+
+def esame_inizio(a, v, che): dafare(a); a.T(f'Tocca «{v}»'); a.CA('Scrivi quale', 'come sulla ricetta, anche più di uno', che)
+@guida('esame/analisi')
+def _(a): esame_inizio(a, 'Analisi', 'Emocromo'); a.T('Tocca «Da prenotare»', 'o «È già fissata», se hai il giorno'); a.VA('Entro quando', 'se c’è la ricetta, «Lo dice la ricetta» calcola il termine', '~Lo dice la ricetta'); a.vai_in_fondo()
+@guida('esame/strumentale')
+def _(a): esame_inizio(a, 'Un esame strumentale', 'Ecografia all’addome'); a.T('Tocca «Da prenotare»', 'o «È già fissata», se hai il giorno'); a.VA('Entro quando', 'se c’è la ricetta, «Lo dice la ricetta» calcola il termine', '~Lo dice la ricetta'); a.vai_in_fondo()
+def apri_visita(a): in_oggi(a, 'visita', 'In Oggi, tocca la visita'); a.T('Tocca «Apri ›»'); a.T('In fondo, tocca «Apri e cambia»')
+@guida('esame/porta')
+def _(a): apri_visita(a); a.T('Tocca «Una cosa da fare prima»'); a.V('Scegli «Un esame»', 'poi le stesse domande di un esame da fare. Resta legato alla visita')
+
+def segna(a): in_oggi(a, 'esame', 'In Oggi, tocca la visita o l’esame'); a.T('Tocca «Segna fatto»')
+@guida('andata/fatta')
+def _(a): segna(a); a.T('Tocca «Fatto oggi»', 'o un altro giorno, dalle voci sotto'); a.V('C’è già il referto?', 'se sì lo metti adesso, se no te lo segna fra le cose che mancano', '~Sì, lo metto adesso', 'scegli')
+@guida('andata/rimandata')
+def _(a): segna(a); a.T('Tocca «È rimandato»'); a.dice(300); a.V('Hai già il giorno nuovo?', 'se no, torna fra le cose da prenotare', '~Ho già il giorno nuovo', 'scegli')
+@guida('andata/mai')
+def _(a): segna(a); a.T('Tocca «Non si farà più»'); a.V('Scegli il motivo, poi salva', 'si può sempre rimettere da fare', RIGA, 'scegli')
+@guida('andata/sbaglio')
+def _(a): apri_visita(a); a.V('In fondo, tocca «Elimina»', 'per 30 giorni si può rimettere')
+
+def archivio(a, t, x): sotto(a, 'Archivio'); a.T(t, '', '~' + x)
+def esito(a): archivio(a, 'Tocca l’esame', 'Radiografia del polso destro'); a.T('Tocca «esito»', 'è fra le cose che mancano', '~esito ›')
+@guida('esito/referto')
+def _(a): esito(a); a.T('Tocca «È arrivato: carico il referto»'); a.V('Fotografalo o scegli il file', 'foto, PDF o Word. È già legato all’esame', '~Fotografa o scegli') ; carica_file(a, 'referto-radiografia.pdf', 'last'); a.V('Controlla e tocca «Avanti»', 'poi il nome e la data, e salvi', a.avanti())
+@guida('esito/parole')
+def _(a): esito(a); a.T('Tocca «La conclusione, a parole»'); a.dice(300); a.CA('Scrivila com’è in fondo al referto', '', 'Frattura consolidata.', avanti='mostra')
+@guida('esito/portale')
+def _(a): esito(a); a.V('Tocca «Arrivato, niente da caricare»')
+@guida('esito/mai')
+def _(a): esito(a); a.V('Tocca «Non arriverà»', 'Quadro smette di chiedertelo')
+def valori_ref(a):
+    archivio(a, 'Tocca l’esame', 'Prelievo di controllo'); a.T('Tocca «＋ Valore»', '', '~＋ Valore'); c = a.campi(); a.CA('Nome, numero e unità', 'copiali come sono stampati', ['Emoglobina', '13,2', 'g/dL'], avanti=False); a.V('Un altro? «+ un valore»', 'quando hai finito, salva', '~+ un valore')
+G['esito/valori'] = (valori_ref, 'Ada'); G['valore/referto'] = (valori_ref, 'Ada')
+@guida('esito/nuovo')
+def _(a): successo(a); a.T('Tocca «Analisi»', 'o «Un esame strumentale»'); a.CA('Scrivi quale', '', 'Emocromo'); a.TA('Quando è stato fatto', 'il giorno dell’esame, non quello del referto', 'Ieri'); a.vai_in_fondo()
+
+def prepara_(a): apri_visita(a); a.T('Tocca «Prepararsi»')
+@guida('prepararsi/portare')
+def _(a): prepara_(a); a.T('Tocca «Da portare»'); a.dice(200); salva(a, a.av_c(), 'Scegli dall’archivio o scrivi, poi conferma', 'e in fondo «Salva»')
+@guida('prepararsi/domande')
+def _(a): prepara_(a); a.T('Tocca «Da chiedere»'); a.CA('Scrivi le domande', 'poi conferma, e in fondo «Salva»', 'Serve cambiare la dose?', avanti=False)
+@guida('prepararsi/accompagna')
+def _(a): prepara_(a); a.T('Tocca «Chi accompagna»'); a.dice(200); a.V('Scegli chi va', 'poi conferma, e in fondo «Salva»', RIGA, 'scegli')
+@guida('prepararsi/digiuno')
+def _(a): prepara_(a); a.T('Tocca «Preparazione»'); a.dice(200); a.V('Copiala dal foglio del centro', 'poi conferma, e in fondo «Salva»', RIGA, 'scegli')
+@guida('prepararsi/foglio')
+def _(a): apri_visita(a); a.T('Tocca «Il foglio da portare»'); a.V('Tocca «Stampa»', 'o salvalo come PDF')
+@guida('prepararsi/riepilogo')
+def _(a): in_oggi(a, 'visita', 'In Oggi, tocca la visita'); a.T('Tocca «Riepilogo per il medico»'); a.V('Mostralo, oppure «Stampa»', 'o «Condividi»')
+
+
+# ================================================================== medicine e cure
 def cura(a):
-    piu(a); a.P('medicina', 'Una medicina o una medicazione'); a.P('medicina-casa', 'A casa')
-    a.scrivi('Medicina di prova compresse', nome='medicina-nome', testo='il nome, come sulla scatola'); a.av()
-    a.F('medicina-unita', 'Compresse', 'compresse, gocce, pomata…'); a.av()
-
-@guida
-def medicina(a):
-    def ritmo(r, k): cura(a); a.P(f'medicina-{k}', r)
-    ritmo('Ogni giorno', 'giorno'); a.av()
-    a.F('medicina-orari', 'Mattina', 'quando, e sotto quanta'); a.av()
-    a.F('medicina-daquando', 'Da oggi', 'da quando, e fino a quando'); a.av()
-    a.F('medicina-perche', 'css:.modal button:has-text("visita")', 'la visita che l’ha decisa'); a.av()
-    a.F('medicina-salva', 'Salva la cura', 'ricontrolla e salva')
-    ritmo('Alcuni giorni della settimana', 'giorni'); a.S('Lun'); a.S('Gio'); a.F('medicina-giorni-2', 'Gio', 'tocca i giorni')
-    ritmo('Ogni settimana', 'settimana'); a.S('Mer'); a.F('medicina-settimana-2', 'Mer', 'tocca il giorno')
-    ritmo('Ogni tot giorni', 'tot'); a.scrivi('3', nome='medicina-tot-2', testo='ogni quanti giorni')
-    ritmo('A cicli', 'cicli'); a.scrivi('21'); a.scrivi('7', 1); a.F('medicina-cicli-2', a.campi()[0], 'giorni sì, poi giorni no')
-    ritmo('Ogni mese', 'mese'); a.scrivi('15', nome='medicina-mese-2', testo='il giorno del mese')
-    ritmo('Legata a un’altra cura', 'legata'); a.P('medicina-legata-2', 'Ramipril', 'a quale cura'); a.F('medicina-legata-3', '2 giorni dopo', 'quanti giorni dopo')
-    ritmo('Una volta sola', 'volta'); a.av(); a.av(); a.F('medicina-volta-2', 'Da oggi', 'il giorno') if any('quando' in t for t in a.titolo()) else None
-    ritmo('Solo al bisogno', 'bisogno'); a.S('ha dolore'); a.F('medicina-bisogno-2', 'ha dolore', 'quando serve'); a.S('2 al giorno'); a.F('medicina-bisogno-3', '2 al giorno', 'quante al massimo')
+    piu(a); a.T('Tocca «Una medicina o una medicazione»'); a.T('Tocca «A casa»', 'per quelle fatte in ospedale c’è un’altra guida')
+    a.CA('Scrivi il nome', 'com’è scritto sulla scatola', 'Medicina di prova compresse'); a.VA('In cosa si conta', 'compresse, gocce, pomata: spesso è già scelto', 'Compresse')
+def fine_cura(a, orari=True):
+    if orari: a.VA('Quando nella giornata, e quanta', 'mattina, pranzo, sera, o un orario preciso', 'Mattina')
+    while a.a.get_by_text('Salva la cura').count() == 0 or not a.el('Salva la cura').is_visible():
+        t = a.titolo()[0] if a.titolo() else ''; x = a.strato().inner_text()
+        if re.search('quando la prende|Da quando|quando\\?', x) and any(y.is_visible() for y in a.a.get_by_text('Da oggi', exact=True).all()): a.VA('Da quando', 'e fino a quando, se c’è una fine', 'Da oggi')
+        elif 'visita' in x and a.a.locator('.modal button:has-text("visita")').count(): a.VA('Chi l’ha decisa', 'la visita, se è in Quadro. Si può saltare', 'css:.modal button:has-text("visita")', 'scegli')
+        else: a.VA('Quante ne restano', 'se lo scrivi, ti avvisa prima che finiscano. Si può saltare')
+    a.V('Ricontrolla e tocca «Salva la cura»')
+@guida('medicina/giorno')
+def _(a): cura(a); a.TA('Scegli «Ogni giorno»'); fine_cura(a)
+@guida('medicina/giorni')
+def _(a): cura(a); a.T('Scegli «Alcuni giorni della settimana»'); a.S('Lun'); a.TA('Tocca i giorni', 'quelli accesi sono i giorni in cui si prende', 'Gio', 'uno o più'); fine_cura(a)
+@guida('medicina/settimana')
+def _(a): cura(a); a.T('Scegli «Ogni settimana»'); a.TA('Tocca il giorno', '', 'Mer'); fine_cura(a)
+@guida('medicina/tot')
+def _(a): cura(a); a.T('Scegli «Ogni tot giorni»'); a.CA('Scrivi ogni quanti giorni', '', '3'); fine_cura(a)
+@guida('medicina/cicli')
+def _(a): cura(a); a.T('Scegli «A cicli»'); a.CA('Scrivi quanti giorni sì e quanti no', 'per esempio 21 sì e 7 no', ['21', '7']); fine_cura(a)
+@guida('medicina/mese')
+def _(a): cura(a); a.T('Scegli «Ogni mese»'); a.CA('Scrivi il giorno del mese', '', '15'); fine_cura(a)
+@guida('medicina/legata')
+def _(a): cura(a); a.T('Scegli «Legata a un’altra cura»'); a.T('A quale', '', 'Ramipril'); a.TA('Quanti giorni dopo', '', '2 giorni dopo'); fine_cura(a)
+@guida('medicina/volta')
+def _(a): cura(a); a.TA('Scegli «Una volta sola»', 'il giorno lo scegli fra poco'); fine_cura(a)
+@guida('medicina/bisogno')
+def _(a): cura(a); a.T('Scegli «Solo al bisogno»'); a.T('Quando serve', 'con le parole del medico', 'ha dolore'); a.TA('Quante al massimo', 'come ha detto il medico, o «non è scritto»', '2 al giorno'); fine_cura(a, False)
 
 def apri_cura(a):
-    a.casa('Ada'); a.P('cure', 'css:nav button:has-text("Cure")', 'tocca Cure'); r = a.a.locator('button', has_text='Ramipril').filter(has_text='ogni giorno').last
-    a.F('cure-medicina', r, 'tocca la medicina'); a.S(r)
+    sotto(a, 'Cure'); a.T('Tocca la medicina', '', a.a.locator('button', has_text='Ramipril').filter(has_text='ogni giorno').last)
+AV = 'css:.tf-ov .ds-salva, .tf-ov .pv-avanti'
+@guida('cambiamedicina/dose')
+def _(a):
+    apri_cura(a); a.T('Tocca «Cambia la dose»'); a.TA('Scegli «La dose»'); a.VA('In cosa si conta', 'di solito resta la stessa: vai avanti', '~quella di adesso'); p1 = 'css:.tf-ov button:text-is("+")'; [a.S(p1) for _ in range(4)]
+    a.VA('Metti la quantità nuova', 'con − e +', p1, 'più o meno'); a.VA('Da quando vale', 'anche da un giorno futuro', 'Da domani', 'scegli'); a.V('Ricontrolla e salva', 'vedi il prima e il dopo', AV)
+@guida('cambiamedicina/ritmo')
+def _(a):
+    apri_cura(a); a.T('Tocca «Cambia la dose»', 'è la stessa voce anche per i giorni e gli orari'); a.TA('Scegli «Il ritmo o gli orari»'); a.VA('In cosa si conta', 'di solito resta la stessa: vai avanti', '~quella di adesso'); a.VA('Per cambiare i giorni, «cambia il ritmo»', 'se cambia solo l’ora, vai avanti'); a.TA('Tocca il momento nuovo', 'tocca anche quello vecchio, per toglierlo', 'Sera')
+    while not (a.a.get_by_text('Da domani', exact=True).count() and a.el('Da domani').is_visible()): a.VA('Quanta ogni volta', 'se non cambia, avanti')
+    a.VA('Da quando vale', '', 'Da domani', 'scegli'); a.V('Ricontrolla e salva', '', AV)
+@guida('cambiamedicina/smette')
+def _(a): apri_cura(a); a.T('Tocca «Ha smesso di prenderla»'); a.V('Il giorno e il motivo, poi «Sospendi»', 'resta nella storia e si può riprendere')
+@guida('cambiamedicina/errore')
+def _(a): apri_cura(a); a.T('In fondo, tocca «Apri e cambia»'); a.V('Tocca la riga sbagliata e correggi', 'nome, dose, giorno di inizio, quante ne restano', 'Come si prende')
+@guida('dose')
+def _(a):
+    a.T('In Oggi, tocca «Medicine di oggi»', 'dice quante ne mancano', 'css:#og-medicine'); a.T('Tocca la medicina presa', 'il cerchio diventa verde', a.a.locator('button').filter(has_text='Atorvastatina').filter(has_text='1 compressa').last)
+    a.T('Hai sbagliato? Tocca «Annulla»', 'compare in basso, subito dopo')
 
-@guida
-def cambiamedicina(a):
-    avanti = 'css:.tf-ov .ds-salva, .tf-ov .pv-avanti'
-    apri_cura(a); a.P('cambia-1', '~Cambia la dose'); a.P('cambia-dose', 'La dose'); a.av()
-    piu1 = 'css:.tf-ov button:text-is("+")'; a.F('cambia-dose-2', piu1, 'più o meno'); [a.S(piu1) for _ in range(4)]; a.av()
-    a.F('cambia-dalgiorno', 'Da domani', 'da quando vale'); a.av(); a.F('cambia-salva', avanti, 'ricontrolla e salva')
-    apri_cura(a); a.S('~Cambia la dose'); a.P('cambia-ritmo', 'Il ritmo o gli orari'); a.av(); a.F('cambia-ritmo-2', '~cambia il ritmo', 'cambia il ritmo'); a.av(); a.F('cambia-ritmo-3', 'Sera', 'o solo gli orari')
-    apri_cura(a); a.P('cambia-smette', '~Ha smesso di prenderla'); a.F('cambia-smette-2', 'Sospendi', 'il giorno, poi Sospendi')
-    apri_cura(a); a.P('cambia-errore', '~Apri e cambia'); a.F('cambia-errore-2', 'Come si prende', 'tocca la riga sbagliata')
+def terapia(a, g='Chemioterapia'): piu(a); a.T('Tocca «Una medicina o una medicazione»'); a.T('Tocca «In ospedale, a cicli»'); a.TA('Che terapia è', '', g)
+def fine_terapia(a):
+    a.CA('I farmaci, ricopiati dalla lettera', 'si può saltare', 'Come scritto nella lettera del reparto'); a.VA('Chi l’ha decisa e dove si fa', 'anche chi accompagna', RIGA, 'scegli'); a.VA('Cosa fare prima di ogni seduta', 'per esempio gli esami del sangue', '~Esami del sangue', 'scegli'); a.V('Ricontrolla e salva', 'le date sono una previsione: vale quella dell’ospedale', 'css:.pv-avanti')
+@guida('ospedale/uno', 'Marta')
+def _(a): terapia(a); a.T('Scegli «Un giorno ogni tanto»'); a.CA('Ogni quanti giorni, quanti cicli, da quando', 'copiali dalla lettera', ['21', '4', fra(20)]); fine_terapia(a)
+@guida('ospedale/piu', 'Marta')
+def _(a): terapia(a); a.T('Scegli «Più giorni in ogni ciclo»'); a.CA('Quanto dura il ciclo, e in quali giorni', 'per esempio 21 giorni, nei giorni 1 e 8. Poi quanti cicli e da quando', ['21', '1, 8', '4', fra(20)]); fine_terapia(a)
+@guida('ospedale/feriali', 'Marta')
+def _(a): terapia(a, 'Radioterapia'); a.T('Scegli «Tutti i giorni feriali»'); a.CA('Quante sedute, e da quando', '', ['25', fra(20)]); fine_terapia(a)
+@guida('ospedale/volta', 'Marta')
+def _(a): terapia(a); a.T('Scegli «Lo decidono di volta in volta»'); a.CA('Scrivi il primo giorno', 'gli altri quando li sai', [None, fra(20)]); fine_terapia(a)
+def rinvia(a): sotto(a, 'Cure'); a.T('Tocca la terapia', '', 'Chemioterapia'); a.T('Tocca «È rinviata»')
+def dopo_rinvio(a):
+    a.TA('Cosa fanno i cicli dopo', 'si spostano, restano, o non lo sai', RIGA, 'scegli')
+    a.T('Esami, medicine, chi accompagna: toccali uno per uno', 'niente si sposta da solo', '~Esami del sangue'); a.TA('Scegli cosa succede', 'se non lo sai, «Non lo so, lo chiedo»', RIGA, 'scegli'); a.dice(200); a.V('Fai lo stesso con gli altri, poi vai avanti e salva', '', a.av_c())
+@guida('rinvio/so', 'Marta')
+def _(a): rinvia(a); a.T('Tocca «So il nuovo giorno»'); a.CA('Scrivi il giorno', '', fra(16)); dopo_rinvio(a)
+@guida('rinvio/nonso', 'Marta')
+def _(a): rinvia(a); a.TA('Tocca «Non lo so ancora»', 'resta «da fissare» finché l’ospedale lo dice'); dopo_rinvio(a)
 
-@guida
-def dose(a):
-    a.casa('Ada'); a.P('dose-1', 'css:#og-medicine', 'tocca qui')
-    r = a.a.locator('button').filter(has_text='Atorvastatina').filter(has_text='1 compressa').last
-    a.F('dose-2', r, 'tocca la medicina presa'); a.S(r); a.F('dose-3', '~Annulla', 'sbagliato? annulla'); a.S('~Annulla')
-
-def terapia(a, g='Chemioterapia'):
-    piu(a, 'Marta'); a.S('Una medicina o una medicazione'); a.P('ospedale-dove', 'In ospedale, a cicli')
-    a.F('ospedale-genere', 'Chemioterapia', 'che terapia è'); a.S(g); a.av()
-
-@guida
-def ospedale(a):
-    terapia(a); a.P('ospedale-uno', 'Un giorno ogni tanto'); c = a.campi(); c[0].fill('21'); c[1].fill('4'); c[2].fill(fra(20)); a.w(300)
-    a.F('ospedale-uno-2', c[0], 'ogni quanti giorni'); a.av()
-    a.scrivi('Come scritto nella lettera del reparto', nome='ospedale-farmaci', testo='ricopiati dalla lettera'); a.av()
-    a.F('ospedale-chi', RIGA, 'la visita, il medico, chi accompagna'); a.av()
-    a.F('ospedale-sedute', '~Esami del sangue', 'cosa fare prima di ogni seduta'); a.av(); a.F('ospedale-salva', 'css:.pv-avanti', 'ricontrolla e salva')
-    terapia(a); a.P('ospedale-piu', 'Più giorni in ogni ciclo'); c = a.campi(); c[0].fill('21'); c[1].fill('1, 8'); c[2].fill('4'); c[3].fill(fra(20)); a.w(300); a.F('ospedale-piu-2', c[1], 'i giorni del ciclo')
-    terapia(a, 'Radioterapia'); a.P('ospedale-feriali', 'Tutti i giorni feriali'); c = a.campi(); c[0].fill('25'); c[1].fill(fra(20)); a.w(300); a.F('ospedale-feriali-2', c[0], 'quante sedute')
-    terapia(a); a.P('ospedale-volta', 'Lo decidono di volta in volta'); c = a.campi(); c[1].fill(fra(20)); a.w(200); a.F('ospedale-volta-2', c[1], 'il primo giorno')
-
-@guida
-def rinvio(a):
-    def apri(): a.casa('Marta'); a.scheda('Cure'); a.P('rinvio-1', 'Chemioterapia', 'tocca la terapia'); a.P('rinvio-2', '~È rinviata')
-    apri(); a.P('rinvio-so', 'So il nuovo giorno'); a.campi()[0].fill(fra(16)); a.w(300); a.F('rinvio-so-2', a.campi()[0], 'il giorno nuovo'); a.av()
-    a.P('rinvio-dopo', 'Si contano dal nuovo giorno', 'cosa fanno i cicli dopo'); a.av()
-    a.P('rinvio-legate', '~Esami del sangue', 'tocca e decidi'); a.F('rinvio-legate-2', '~Stessa distanza', 'cosa succede agli esami')
-    apri(); a.P('rinvio-nonso', 'Non lo so ancora'); a.F('rinvio-nonso-2', 'css:.pv-avanti', 'resta «da fissare»')
-
-@guida
-def sintomo(a):
-    successo(a); a.P('sintomo-1', 'Un sintomo o un episodio'); a.scrivi('Mal di testa forte', nome='sintomo-2', testo='cosa è successo'); a.av()
-    a.P('sintomo-3', 'Oggi', 'quando'); a.F('sintomo-durata', 'Qualche ora', 'quanto è durato'); a.P('sintomo-corso', 'È ancora in corso', 'se non è finito'); a.av()
-    a.P('sintomo-fatto', 'Una medicina o una medicazione', 'cosa hai fatto'); a.F('sintomo-quale', 'Ramipril', 'una delle sue, o un’altra'); a.av()
-    a.F('sintomo-diagnosi', RIGA, 'se lo sai'); a.av(); a.F('sintomo-salva', 'Salva', 'ricontrolla e salva'); a.S('Salva'); a.w(900)
-    archivio(a, 'Mal di testa forte', 'sintomo-apri'); a.F('sintomo-finito', '~È finito', 'quando passa'); a.P('sintomo-agg', '~Aggiorna come va'); a.F('sintomo-agg-2', '~Meglio', 'come va adesso')
-
-
-# ------------------------------------------------------------------ visite ed esami
-@guida
-def visita(a):
-    successo(a); a.P('visita-1', 'Una visita'); a.F('visita-2', a.campi()[0], 'scrivi che visita, o scegli sotto'); a.S('Visita dall’oculista'); a.av()
-    a.F('visita-mese', 'Non ricordo il giorno', 'basta il mese'); a.P('visita-3', 'Ieri', 'quando'); a.av()
-    a.F('visita-4', RIGA, 'il medico, o «Non lo so»'); a.S('Non lo so'); a.fino('Dove va nella storia'); a.F('visita-5', 'css:.pv-frase', 'dove la mette Quadro', tutto=False); a.av()
-    a.scrivi('Vista stabile, occhiali da cambiare.', nome='visita-6', testo='a parole, come te lo ricordi'); a.av()
-    a.F('visita-7', RIGA, 'cosa ha deciso'); a.fino('Ricontrolla'); a.F('visita-8', 'css:.pv-avanti', 'controlla e salva')
-    successo(a); a.P('visita-tel', 'Ho sentito il medico'); a.F('visita-tel-2', 'Al telefono', 'come l’hai sentito')
-    successo(a); a.P('visita-ps', 'Pronto soccorso', 'pronto soccorso, ricovero…'); a.scrivi('Caduta in casa', nome='visita-ps-2', testo='per cosa')
-
-@guida
-def dafarevisita(a):
-    def inizio(): dafare(a); a.P('dafare-1', 'Una visita'); a.campi()[0].fill('Visita dal dermatologo'); a.w(300); a.F('dafare-2', a.campi()[0], 'che visita, o scegli sotto'); a.av()
-    inizio(); a.P('dafare-fissata', 'È già fissata'); c = a.campi(); c[0].fill(fra(30)); c[1].fill('10:30'); a.w(300); a.F('dafare-fissata-2', a.campi()[0], 'il giorno, poi l’ora'); a.av()
-    a.F('dafare-chi', RIGA, 'il medico, poi dove'); a.av(); a.F('dafare-nasce', RIGA, 'la visita che l’ha chiesta'); a.av()
-    a.F('dafare-porta', RIGA + ':has-text("L’elenco delle medicine")', 'cosa portare'); a.av(); a.F('dafare-salva', 'Salva', 'ricontrolla e salva')
-    inizio(); a.P('dafare-prenotare', 'Da prenotare'); a.F('dafare-entro', '~Entro 3 mesi', 'entro quando')
-    inizio(); a.P('dafare-nonso', 'Non si sa ancora')
-    in_oggi(a, 'visita', 'oggi-prenota', 1); a.P('prenotato', '~Ho prenotato', 'quando hai il giorno'); c = a.campi(); c[0].fill(fra(40)); a.w(200); a.F('prenotato-2', c[0], 'il giorno e l’ora')
-
-@guida
-def esame(a):
-    def inizio(v, k, che): dafare(a); a.P(f'esame-{k}', v); a.campi()[0].fill(che); a.w(300); a.F(f'esame-{k}-2', a.campi()[0], 'quale esame'); a.av()
-    inizio('Analisi', 'analisi', 'Emocromo'); a.P('esame-quando', 'Da prenotare', 'fissato o da prenotare'); a.F('esame-priorita', '~Lo dice la ricetta', 'la lettera sulla ricetta'); a.av(); a.av()
-    a.P('esame-chiesto', RIGA, 'la visita che l’ha chiesto'); a.av(); a.F('esame-ricetta', '~Sì, c’è l’impegnativa', 'c’è la ricetta?'); a.F('esame-digiuno', '~A digiuno', 'come prepararsi'); a.av(); a.F('esame-salva', 'Salva', 'ricontrolla e salva')
-    inizio('Un esame strumentale', 'strum', 'Ecografia all’addome')
-    in_oggi(a, 'visita', 'oggi-visita'); a.P('apri', 'Apri ›'); a.P('apri-cambia', 'Apri e cambia'); a.F('esame-prima', '~Una cosa da fare prima', 'l’esame da portare')
-
-@guida
-def comeandata(a):
-    in_oggi(a, 'esame', 'oggi-esame'); a.P('andata-1', 'Segna fatto'); a.F('andata-non', 'Non si farà più', 'non si fa più'); a.F('andata-rimandata', 'È rimandato', 'ha cambiato giorno')
-    a.P('andata-fatto', 'Fatto oggi', 'è stato fatto'); a.F('andata-fatto-2', '~Sì, lo metto adesso', 'il referto, se c’è già')
-    in_oggi(a, 'esame', 'oggi-esame'); a.S('Segna fatto'); a.S('È rimandato'); a.F('andata-rimandata-2', '~Ho già il giorno nuovo', 'il giorno nuovo, o da fissare')
-    in_oggi(a, 'esame', 'oggi-esame'); a.S('Segna fatto'); a.S('Non si farà più'); a.F('andata-non-2', RIGA, 'il motivo')
-    in_oggi(a, 'visita', 'oggi-visita'); a.S('Apri ›'); a.S('Apri e cambia'); a.F('andata-elimina', 'Elimina', 'solo se è un errore')
-
-@guida
-def esito(a):
-    x = 'Radiografia del polso destro'
-    archivio(a, x, 'esito-cosa'); a.P('esito-1', '~esito ›', 'tocca «esito»'); a.F('esito-carico', '~È arrivato: carico il referto'); a.F('esito-parole', '~La conclusione, a parole', 'com’è scritta'); a.F('esito-portale', '~Arrivato, niente da caricare', 'letto altrove'); a.F('esito-mai', 'Non arriverà', 'non arriva più')
-    a.S('~È arrivato: carico il referto'); a.a.locator('input[type=file]').last.set_input_files(dict(name='referto-radiografia.pdf', **PDF)); a.w(900); a.F('esito-file', '~referto-radiografia', 'il file scelto')
-    successo(a); a.P('esito-nuovo', 'Analisi'); a.scrivi('Emocromo', nome='esito-nuovo-2', testo='quale esame'); a.av()
-    a.P('esito-nuovo-3', 'Ieri', 'il giorno dell’esame'); a.fino('Il referto e i valori'); a.F('esito-nuovo-4', '~Fotografa o carica il referto', 'foto, PDF, o i valori'); a.fino('Ricontrolla'); a.F('esito-nuovo-5', 'Salva', 'ricontrolla e salva')
-    archivio(a, 'Prelievo di controllo', 'esito-analisi'); a.P('esito-valori', '~＋ Valore', 'i valori del referto'); c = a.campi(); c[0].fill('Emoglobina'); c[1].fill('13,2'); c[2].fill('g/dL'); a.w(300); a.F('esito-valori-2', c[0], 'nome, numero e unità'); a.F('esito-valori-3', '~+ un valore', 'un altro')
-
-@guida
-def prepararsi(a):
-    in_oggi(a, 'visita', 'oggi-visita'); a.F('prepara-riepilogo', '~Riepilogo per il medico', 'da mostrare al medico'); a.S('Apri ›'); a.S('Apri e cambia'); a.F('prepara-foglio', '~Il foglio da portare', 'da stampare')
-    a.P('prepara-1', 'Prepararsi'); a.F('prepara-porta', 'Da portare', 'cosa portare'); a.F('prepara-chiede', 'Da chiedere', 'le domande'); a.F('prepara-chi', 'Chi accompagna', 'chi va'); a.F('prepara-digiuno', 'Preparazione', 'digiuno, medicine da sospendere')
-    in_oggi(a, 'visita', 'oggi-visita'); a.S('Apri ›'); a.S('Apri e cambia'); a.S('~Il foglio da portare'); a.F('prepara-foglio-2', '~Stampa', 'stampa o salva')
-    in_oggi(a, 'visita', 'oggi-visita'); a.S('~Riepilogo per il medico'); a.F('prepara-riepilogo-2', '~Stampa', 'stampa o condividi')
+def sintomo(a, quando='Quando'): successo(a); a.T('Tocca «Un sintomo o un episodio»', 'è in fondo all’elenco'); a.CA('Scrivi cosa è successo', 'con parole tue', 'Mal di testa forte'); a.T(quando, '', 'Oggi')
+def fine_sintomo(a, vera=False):
+    a.VA('Di quale diagnosi, se lo sai', 'va nel suo diario, da mostrare al medico. Si può saltare', RIGA); a.V('Ricontrolla e salva', '', 'Salva')
+@guida('sintomo/finito')
+def _(a): sintomo(a); a.TA('Quanto è durato', '', 'Qualche ora'); a.TA('Cosa hai fatto', 'una medicina, un rimedio, il medico, o niente', 'Niente'); fine_sintomo(a)
+@guida('sintomo/medicina')
+def _(a): sintomo(a); a.TA('Quanto è durato', '', 'Qualche ora'); a.T('Tocca «Una medicina o una medicazione»'); a.TA('Scegli quale', 'per una che non c’è, l’ultima voce', 'Ramipril'); fine_sintomo(a)
+@guida('sintomo/corso')
+def _(a): sintomo(a, 'Quando è cominciato'); a.TA('Tocca «È ancora in corso»'); a.TA('Cosa hai fatto', '', 'Niente'); fine_sintomo(a); a.S('Salva'); a.w(900)
+@guida('sintomo/come')
+def _(a): archivio(a, 'Tocca il sintomo', 'Mal di testa forte'); a.T('Tocca «Aggiorna come va»'); a.V('Scegli: meglio, uguale, peggio', 'e in fondo salva', '~Meglio', 'scegli')
+@guida('sintomo/chiudi')
+def _(a): archivio(a, 'Tocca il sintomo', 'Mal di testa forte'); a.T('Tocca «È finito»'); a.dice(300); a.V('Controlla il giorno, poi salva', 'resta nel diario', a.a.locator('.tf-foglio button, .modal button').last)
 
 
-# ------------------------------------------------------------------ percorsi
-@guida
-def percorsi(a):
-    a.casa('Ada'); a.scheda('Percorsi'); a.F('percorsi-senza', '~collega ›', 'collegala')
-    percorso(a); a.F('percorsi-passo', '~Esami del sangue', 'tocca un passo'); a.F('percorsi-dopo', '~Prossimo passo', 'cosa viene dopo'); a.S('~Esami del sangue'); a.F('percorsi-passo-2', '~collega, sposta o stacca', 'da qui si sposta')
-
-@guida
-def cambiapercorso(a):
-    def apri(): archivio(a, 'Ecografia del cuore'); a.P('collega-1', '~collega, sposta o stacca')
-    apri(); a.P('collega-collega', 'Collegarlo'); a.P('collega-collega-2', '~Esami del sangue', 'cosa c’è prima'); a.av(); a.F('collega-dopo', '~Controllo dal cardiologo', 'cosa c’è dopo', k=1); a.av(); a.F('collega-salva', '~Conferma e salva', 'com’era, come diventa')
-    apri(); a.P('collega-sposta', 'Spostarlo'); a.P('collega-sposta-2', 'Polso destro', 'l’altro percorso'); a.F('collega-sposta-3', '~Visita dall’ortopedico', 'il passo che viene prima')
-    apri(); a.P('collega-stacca', 'Staccarlo'); a.F('collega-stacca-2', a.strato().locator('button', has_text='Prima visita dal cardiologo').last, 'togli il segno')
-    percorso(a); a.P('unire-1', '~Collega a un altro percorso'); a.P('unire-2', 'Polso destro', 'con quale'); a.F('unire-due', '~Restano due', 'un passo in comune'); a.P('unire-uno', 'Sono lo stesso percorso', 'diventano uno'); a.S('~Avanti ›'); a.F('unire-salva', a.strato().locator('button').filter(has_text=re.compile('Unisci|unisci|Conferma')).last, 'guarda, poi conferma')
-    a.casa('Ada'); a.scheda('Percorsi'); a.P('riapri-1', '~Chiusi ·', 'i percorsi chiusi'); a.S('Polso destro'); a.P('riapri-2', '~Riapri il percorso'); a.w(900)
-    percorso(a, 'Polso destro'); a.P('concludi', '~Il percorso è concluso')
-
-@guida
-def doppione(a):
-    archivio(a, 'Esami del sangue', 'doppione-cosa'); a.P('doppione-1', 'Altro'); a.P('doppione-2', '~doppione', 'è scritta due volte'); a.F('doppione-3', '~Prelievo di controllo', 'quale tenere insieme')
-
-
-# ------------------------------------------------------------------ documenti e valori
-def carica(a, nome):
-    perscheda(a); a.P('documento-1', 'Un documento'); a.F('documento-2', 'Fotografa o scegli un file', 'una foto o un PDF')
-    a.a.locator('.modal input[type=file]').first.set_input_files(dict(name=nome, **PDF)); a.w(900); a.av()
-
-@guida
-def documento(a):
-    carica(a, 'referto-cuore.pdf'); a.F('documento-referto', RIGA + '.on', 'che documento è'); a.av(); a.P('documento-diche', RIGA, 'di quale visita o esame'); a.av()
-    a.scrivi('Referto del cardiologo', nome='documento-nome', testo='come lo chiami'); a.av(); a.av(); a.av(); a.P('documento-salva', 'Carica', 'ricontrolla e carica'); a.w(1200)
-    carica(a, 'impegnativa.pdf'); a.F('documento-ricetta', RIGA + '.on', 'impegnativa o ricetta'); a.av(); a.F('documento-ricetta-2', '~Prelievo di controllo', 'l’esame o la visita da fare')
-    carica(a, 'tessera.pdf'); a.P('documento-tessera', 'Esenzione', 'tessera o esenzione'); a.av(); a.P('documento-solo', '~A niente: sta da solo'); a.av(); c = a.campi(); c[-1].fill(fra(300)); a.w(200); a.F('documento-scade', c[-1], 'fino a quando vale')
-
-@guida
-def cambiadocumento(a):
-    a.casa('Ada'); a.scheda('Archivio'); a.P('documenti', 'css:button:has-text("Documenti")', 'tocca Documenti'); a.P('documenti-1', '~Referto del cardiologo', 'tocca il documento')
-    a.F('documenti-nome', '~Cambia nome, tipo o data'); a.F('documenti-file', 'Sostituisci il file', 'un file nuovo'); a.F('documenti-elimina', '~Elimina il documento')
-    a.S('~Cambia nome, tipo o data'); a.F('documenti-nome-2', '~I suoi dati', 'il nome e la data'); a.F('documenti-diche', '~Di che cosa', 'a cosa appartiene')
-    a.casa('Ada'); a.scheda('Archivio'); a.S('css:button:has-text("Documenti")'); a.S('~Referto del cardiologo'); i = a.a.locator('input[type=file]')
-    if i.count(): i.last.set_input_files(dict(name='referto-nuovo.pdf', **PDF)); a.w(900)
-    else: a.S('Sostituisci il file')
-    a.F('documenti-file-2', '~È un rinnovo', 'perché lo cambi')
-
-@guida
-def valore(a):
-    perscheda(a); a.P('valore-1', 'Un valore'); a.P('valore-2', 'La pressione', 'cosa hai misurato'); a.av(); c = a.campi(); c[0].fill('130'); c[1].fill('80'); a.w(200); a.F('valore-3', c[0], 'i numeri, come sul display'); a.av(); a.P('valore-4', 'Adesso', 'quando'); a.av(); a.F('valore-5', 'A casa', 'dove'); a.av(); a.F('valore-6', 'css:.pv-avanti', 'ricontrolla e salva')
-    a.casa('Ada'); a.P('valori', 'css:nav button:has-text("Valori")', 'tocca Valori'); a.P('valore-corr-1', 'Glicemia', 'tocca il valore'); m = a.strato().locator('button', has_text='09/11/2026').last; a.F('valore-corr-2', m, 'tocca la misura'); a.S(m)
-    r = a.strato().locator('button', has_text='Glicemia').last; a.F('valore-corr-3', r, 'tocca il numero sbagliato'); a.S(r); a.F('valore-corr-4', '~Salva la correzione', 'correggi, poi salva')
-
-@guida
-def diagnosi(a):
-    perscheda(a); a.P('diagnosi-1', 'Una diagnosi già nota'); a.scrivi('Artrosi del ginocchio', nome='diagnosi-2', testo='con le parole del medico'); a.P('diagnosi-3', 'Sicura', 'come l’ha detta'); a.av(); a.F('diagnosi-visita', RIGA, 'la visita, se c’è'); a.fino('Che parte del corpo'); a.P('diagnosi-corpo', RIGA + ':has-text("Ossa")', 'la parte del corpo'); a.av(); a.F('diagnosi-adesso', 'In corso', 'com’è adesso'); a.av(); a.av(); a.F('diagnosi-salva', 'Salva', 'ricontrolla e salva')
-    a.casa('Ada'); a.P('quadro', 'Quadro clinico'); a.P('quadro-1', 'Colesterolo alto', 'tocca la diagnosi'); a.F('quadro-cura', '~Collega una cura', 'le sue medicine'); a.F('quadro-referto', '~Collega un referto', 'le sue visite e i suoi esami'); a.P('quadro-2', 'Apri e cambia'); a.P('quadro-3', 'Com’è adesso'); a.F('quadro-passata', 'Passata', 'è passata')
+# ================================================================== percorsi
+def percorso(a, t='Tocca il nome del percorso', n='Cuore e pressione'): sotto(a, 'Percorsi'); a.T(t, '', n)
+@guida('percorsi')
+def _(a): sotto(a, 'Percorsi'); a.T('Tocca il nome di un percorso', 'ogni linea è una storia: la visita, gli esami che ha chiesto, la visita dopo', 'Cuore e pressione'); a.T('Ogni riga è un passo: toccane uno', 'vanno dal primo a oggi', '~Esami del sangue'); a.V('Da qui lo apri, o lo sposti', '', '~collega, sposta o stacca', 'le azioni')
+def collega(a): archivio(a, 'Tocca la visita o l’esame', 'Ecografia del cuore'); a.T('Tocca «collega, sposta o stacca»')
+CONF = 'com’era sopra, come diventa sotto'
+def fino_conferma(a):
+    for _ in range(4):
+        t = a.avanti().inner_text().strip()
+        if not re.match('Avanti|Salta|Va bene', t): break
+        a.VA('Il passo dopo è già giusto: vai avanti' if _ == 0 else 'Vai avanti', 'se vuoi, qui aggiungi o togli')
+    a.V(f'Guarda come diventa, poi «{t}»', CONF, a.avanti())
+@guida('cambiapercorso/collegare')
+def _(a): collega(a); a.T('Scegli «Collegarlo»'); a.TA('Cosa c’è prima', 'anche più di uno, anche di un altro percorso', '~Esami del sangue'); fino_conferma(a)
+@guida('cambiapercorso/spostare')
+def _(a): collega(a); a.T('Scegli «Spostarlo»'); a.T('Apri l’altro percorso', '', 'Polso destro'); a.TA('Tocca il passo che viene prima', '', '~Visita dall’ortopedico'); fino_conferma(a)
+@guida('cambiapercorso/staccare')
+def _(a): collega(a); a.T('Scegli «Staccarlo»'); a.VA('Con il segno, ciò da cui si stacca', 'togli il segno a ciò a cui deve restare attaccato', a.strato().locator('button', has_text='Prima visita dal cardiologo').last); fino_conferma(a)
+def altro(a): percorso(a, 'Tocca uno dei due'); a.T('In fondo, «Collega a un altro percorso»'); a.T('Scegli l’altro', '', 'Polso destro')
+@guida('cambiapercorso/unire')
+def _(a): altro(a); a.TA('Scegli «Sono lo stesso percorso»'); a.V('Scegli il nome, poi «Unisci i due percorsi»', 'per 30 giorni si può separare di nuovo')
+@guida('cambiapercorso/comune')
+def _(a): altro(a); a.TA('Scegli «Restano due, ma hanno un passo in comune»', '', '~Restano due'); a.V('Tocca il passo in comune', '', 'css:.tf-riga:not(.cp-nuovo) >> nth=-1', 'scegli')
+@guida('cambiapercorso/riaprire')
+def _(a): sotto(a, 'Percorsi'); a.T('Più in basso, tocca «Chiusi»', '', '~Chiusi ·'); a.T('Tocca il percorso', '', 'Polso destro'); a.T('In fondo, «Riapri il percorso»'); a.w(900)
+@guida('cambiapercorso/chiudere')
+def _(a): percorso(a, 'Tocca il percorso', 'Polso destro'); a.T('In fondo, «Il percorso è concluso»', 'la voce c’è quando non restano cose da fare'); a.w(800)
+@guida('doppione')
+def _(a): archivio(a, 'Tocca una delle due', 'Esami del sangue'); a.T('In fondo, tocca «Altro»'); a.T('Tocca «È un doppione»'); a.V('Scegli l’altra, poi unisci', 'documenti e valori finiscono insieme', '~Prelievo di controllo')
 
 
-# ------------------------------------------------------------------ per cominciare
-@guida
-def segui(a):
-    menu(a); a.P('segui-1', '~Cosa segui')
-    for k, v in dict(cronico='Una malattia che dura nel tempo', tumore='In cura per un tumore', bambino='Un bambino o una bambina', disabilita='Disabilità o bisogni complessi', cicli='Terapie a cicli').items(): a.F(f'segui-{k}', v, 'accendila')
-    a.F('segui-anziana', 'Una persona anziana', 'accendila o spegnila'); a.F('segui-proponi', '~Proponimi qualcosa', 'le proposte')
-    successo(a); a.F('segui-prima', '~Prima, per chi segui', 'quello che ti serve viene prima', tutto=False)
+# ================================================================== documenti e valori
+def carica(a, f):
+    perscheda(a); a.T('Tocca «Un documento»'); a.V('Tocca «Fotografa o scegli un file»', 'foto, PDF o Word'); carica_file(a, f); a.VA('Eccolo: vai avanti', 'puoi aggiungere altre pagine', f)
+def fine_documento(a, n):
+    a.CA('Come lo chiami', 'e la data, se serve', n)
+    while not (a.a.get_by_text('Carica', exact=True).count() and a.el('Carica').is_visible()): a.VA(a.titolo()[0].replace('\n', ' '), 'se non serve, salta')
+    a.V('Ricontrolla e tocca «Carica»')
+@guida('documento/referto')
+def _(a): carica(a, 'referto-cuore.pdf'); a.VA('Che documento è', 'spesso è già scelto', RIGA + '.on'); a.TA('Di quale visita o esame', 'così lo ritrovi lì', RIGA); fine_documento(a, 'Referto del cardiologo'); a.S('Carica'); a.w(1200)
+@guida('documento/ricetta')
+def _(a): carica(a, 'impegnativa.pdf'); a.VA('Che documento è', 'spesso è già scelto', RIGA + '.on'); a.TA('Per quale esame o visita', 'quelli da fare vengono prima', '~Prelievo di controllo'); fine_documento(a, 'Impegnativa per il prelievo')
+@guida('documento/tessera')
+def _(a):
+    carica(a, 'tessera.pdf'); a.TA('Che documento è', '', 'Esenzione'); a.TA('Tocca «A niente: sta da solo»'); c = a.campi(); c[0].fill('Esenzione per reddito'); c[-1].fill(fra(300)); a.w(200); a.VA('Il nome, e fino a quando vale', 'nell’elenco vedi quando sta per scadere', c[-1], 'scrivi qui')
+    while not (a.a.get_by_text('Carica', exact=True).count() and a.el('Carica').is_visible()): a.VA(a.titolo()[0].replace('\n', ' '), 'se non serve, salta')
+    a.V('Ricontrolla e tocca «Carica»')
+def documento_(a): sotto(a, 'Archivio'); a.T('In alto, tocca «Documenti»', '', 'css:button:has-text("Documenti")'); a.T('Tocca il documento', '', '~Referto del cardiologo')
+@guida('cambiadocumento/nome')
+def _(a): documento_(a); a.T('Tocca «Cambia nome, tipo o data»'); a.T('Tocca «I suoi dati»', 'per il tipo, «Che cos’è»'); a.CA('Cambia il nome o la data, poi conferma', '', 'Referto del cardiologo, dicembre', avanti=False)
+@guida('cambiadocumento/diche')
+def _(a): documento_(a); a.T('Tocca «Cambia nome, tipo o data»'); a.T('Tocca «Di che cosa»'); a.V('Scegli la visita o l’esame giusto, poi conferma', '', RIGA, 'scegli')
+@guida('cambiadocumento/file')
+def _(a): documento_(a); a.V('Tocca «Sostituisci il file» e scegli quello nuovo'); carica_file(a, 'referto-nuovo.pdf', 'last'); a.V('Di’ perché lo cambi', 'con «È un rinnovo» il vecchio resta fra le versioni', '~È un rinnovo', 'scegli')
+@guida('cambiadocumento/elimina')
+def _(a): documento_(a); a.V('Tocca «Elimina il documento»', 'per 30 giorni si può rimettere')
+@guida('valore/uno')
+def _(a): perscheda(a); a.T('Tocca «Un valore»'); a.TA('Cosa hai misurato', '', 'La pressione'); a.CA('Scrivi i numeri', 'come sul display', ['130', '80']); a.TA('Quando', '', 'Adesso'); a.VA('Dove, se vuoi', '', 'A casa', 'scegli'); salva(a)
+@guida('valore/correggere')
+def _(a):
+    sotto(a, 'Valori'); a.T('Tocca il valore', '', 'Glicemia'); a.T('Tocca la misura', '', a.strato().locator('button', has_text='09/11/2026').last); a.T('Tocca il numero sbagliato', '', a.strato().locator('button', has_text='Glicemia').last); a.V('Correggi, poi «Salva la correzione»', 'da qui si può anche togliere')
+@guida('diagnosi/nuova')
+def _(a):
+    perscheda(a); a.T('Tocca «Una diagnosi già nota»'); a.campi()[0].fill('Artrosi del ginocchio'); a.w(300); a.V('Scrivi il nome', 'con le parole del medico', a.campi()[0], 'scrivi qui'); a.TA('Come l’ha detta il medico', 'sicura, un sospetto, o da escludere', 'Sicura')
+    a.VA('In quale visita', 'si può saltare', RIGA, 'scegli')
+    while 'parte del corpo' not in str(a.titolo()): a.VA(a.titolo()[0].replace('\n', ' '), 'se non lo sai, salta')
+    a.TA('Che parte del corpo', '', riga('Ossa')); a.TA('Com’è adesso', '', 'In corso')
+    while 'icontrolla' not in str(a.titolo()) and not any(y.is_visible() for y in a.a.get_by_text('Salva', exact=True).all()): a.VA(a.titolo()[0].replace('\n', ' '), 'se non serve, salta')
+    a.V('Ricontrolla e salva', '', 'Salva')
+def quadro(a): a.T('In Oggi, tocca «Quadro clinico»'); a.T('Tocca la diagnosi', '', 'Colesterolo alto')
+@guida('diagnosi/medicine')
+def _(a): quadro(a); a.T('Tocca «Collega una cura»'); a.dice(400); a.V('Scegli la medicina', '', '~Ramipril', 'scegli')
+@guida('diagnosi/referti')
+def _(a): quadro(a); a.T('Tocca «Collega un referto»', 'vale per visite ed esami'); a.dice(400); a.V('Scegli la visita o l’esame', '', '~Prelievo di controllo', 'scegli')
+@guida('diagnosi/passata')
+def _(a): quadro(a); a.T('In fondo, «Apri e cambia»'); a.T('Tocca «Com’è adesso»'); a.T('Scegli «Passata»'); a.TA('Quando è passata', 'anche più o meno', 'Adesso'); a.V('Ricontrolla e salva', '', a.avanti())
 
-@guida
-def oggi(a):
-    a.casa('Ada'); a.F('oggi-numeri', '~in ritardo', 'in ritardo, oggi, più avanti', tutto=False); a.F('oggi-cal', '~Apri il calendario', 'il mese intero'); in_oggi(a, 'visita', 'oggi-visita'); a.F('oggi-scheda', 'Segna fatto', 'cosa puoi fare')
-    f = a.a.locator('.og-fermata', has_text='visita').first; a.F('oggi-lungo', f, 'tieni premuto'); a.lungo(f); a.F('oggi-lungo-2', '~Com’è andata?', 'le azioni veloci')
 
-@guida
-def ai(a): piu(a); a.P('ai-1', '~Da un documento, con l’AI'); a.F('ai-2', '~Non è ancora attiva', 'arriva più avanti', tutto=False)
-
-
-# ------------------------------------------------------------------ con la famiglia, account
-@guida
-def famiglia(a):
-    menu(a); a.P('chivede', '~Chi vede la scheda'); a.P('famiglia-1', '~Invita qualcun altro')
-    a.F('famiglia-medico', '~Un medico o chi la cura'); a.F('famiglia-rapp', '~Il suo rappresentante'); a.F('famiglia-lei', '~Ada stessa', 'la persona stessa')
-    a.P('famiglia-amico', 'Un familiare o un amico'); a.w(300); c = a.campi()[0]; c.fill('sorella@esempio.it'); a.w(200); a.F('famiglia-email', c, 'la sua email'); a.av()
-    a.F('famiglia-schede', RIGA, 'quali schede vede'); a.av(); a.F('famiglia-emergenze', '~Solo le emergenze', 'vede solo il foglio'); a.P('famiglia-puo', 'Aiuta', 'cosa può fare'); a.av(); a.F('famiglia-anche', RIGA, 'entra anche in famiglia?'); a.av(); a.F('famiglia-invia', 'css:.pv-avanti', 'poi l’invito parte')
-    menu(a); a.S('~Chi vede la scheda'); a.S('~Invita qualcun altro'); a.S('~Il suo rappresentante'); a.F('famiglia-rapp-2', '~scrivici da', 'leggi qui', tutto=False)
-
-@guida
-def accessi(a):
+# ================================================================== con la famiglia
+def chivede(a): nome(a); a.T('Tocca «Chi vede la scheda»')
+def invita(a): chivede(a); a.T('Tocca «Invita qualcun altro»')
+def invito(a, puo, s):
+    a.CA('Scrivi la sua email', 'entra con un codice, senza password', 'sorella@esempio.it'); a.VA('Quali schede vede', 'le altre non sa che ci sono', RIGA, 'scegli'); a.TA(f'Scegli «{puo}»', s)
+    while 'Manda' not in a.avanti().inner_text():
+        t = a.titolo()[0].replace('\n', ' '); t = 'Chi è per questa persona' if t.startswith('Chi è ') else t; a.VA(t, 'se non serve, vai avanti', RIGA, 'scegli') if a.strato().locator('.pv-corpo .pv-r').count() else a.VA(t, 'se vuoi, poi vai avanti')
+    a.V('Tocca «Manda l’invito»', 'vale 7 giorni', 'css:.pv-avanti')
+@guida('famiglia/amico')
+def _(a): invita(a); a.T('Tocca «Un familiare o un amico»'); invito(a, 'Aiuta', 'legge e scrive. Oppure «Guarda»: legge soltanto')
+@guida('famiglia/medico')
+def _(a): invita(a); a.T('Tocca «Un medico o chi la cura»'); invito(a, 'Guarda', 'legge e non cambia niente')
+@guida('famiglia/emergenze')
+def _(a): invita(a); a.T('Tocca «Un familiare o un amico»'); invito(a, 'Solo le emergenze', 'vede allergie, medicine di adesso e chi chiamare')
+@guida('famiglia/lei')
+def _(a): invita(a); a.T('Tocca l’ultima riga, con il suo nome', '', '~Ada stessa'); a.CA('Scrivi la sua email', 'da quando entra, decide lei chi vede la scheda', 'ada@esempio.it'); a.vai_in_fondo('Manda')
+@guida('famiglia/rappresentante')
+def _(a): invita(a); a.T('Tocca «Il suo rappresentante legale»'); a.V('Se oggi decide da sé, leggi qui', 'serve l’atto del giudice: scrivici e la cambiamo insieme', '~scrivici da', 'leggi qui', False)
+def anna(a):
+    if any('Anna' in str(x) for x in a.r.get(B + '/api/persone').json()): return
     ada = [x for x in a.r.get(B + '/api/persone').json() if x['nome'] == 'Ada'][0]; fam = a.r.get(B + '/api/famiglie').json()[0]['id']
     a.manda('/api/inviti', email='anna@esempio.it', famiglia_id=fam, schede=[dict(persona_id=ada['id'], livello='caregiver')])
     m = [x for x in a.r.get(POSTA).json() if x['a'] == 'anna@esempio.it'][-1]['testo']; an = App(a.c.browser, 'anna@esempio.it', 'Anna'); an.manda('/api/inviti/accetta', token=re.search(r'invito#([\w-]{20,})', m)[1])
-    menu(a); a.S('~Chi vede la scheda'); a.F('accessi-tu', '~delegato: dai e togli', 'tocca te'); a.P('accessi-1', '~aiuta · dal', 'tocca la persona'); a.F('accessi-puo', '~Guarda', 'cosa può fare'); a.F('accessi-delegato', '~Delegato', 'decide come te'); a.F('accessi-togli', '~Non la vede', 'non la vede più')
-    menu(a); a.S('~Chi vede la scheda'); a.S('~delegato: dai e togli'); a.F('accessi-esci', '~Non la vedo più', 'esci tu')
-    a.casa('Ada'); a.P('account', 'css:.hme', 'il tuo account'); a.w(500); a.P('privacy', 'Privacy'); a.w(500); a.F('accessi-chi', 'css:main button:has-text("👁")' if a.a.locator('main button:has-text("👁")').count() else '~l’ha guardata', 'chi l’ha guardata')
-
-@guida
-def emergenza(a):
-    menu(a); a.P('emergenza-1', '~Foglio d’emergenza'); a.w(600); a.F('emergenza-stampa', '~Stampa', 'stampa o salva'); a.P('emergenza-completa', '~completa il profilo', 'aggiungi quello che manca'); a.F('emergenza-allergie', '~Allergie e gruppo', 'allergie e gruppo'); a.F('emergenza-chi', '~Chi chiamare', 'chi chiamare')
-
-@guida
-def cestino(a):
-    a.casa('Ada'); a.S(a.a.locator('.og-fermata', has_text='promemoria').first); a.S('Apri ›'); a.S('Apri e cambia'); a.S('Elimina'); a.S('css:.cf-si'); a.w(700)
-    menu(a); a.P('scheda-di', '~Scheda di Ada'); a.P('cestino-1', '~Tolti di recente'); a.w(500); a.F('cestino-2', a.strato().locator('button', has_text=re.compile('[Rr]imett')).first, 'torna al suo posto'); a.F('cestino-indietro', '~Riporta la scheda', 'com’era un giorno')
-
-@guida
-def aiuto(a):
-    menu(a); a.P('aiuto-segnala', '~Segnala un problema'); a.P('aiuto-segnala-2', '~Qualcosa non funziona', 'che problema è'); a.F('aiuto-segnala-3', a.campi()[0], 'racconta, senza dati di salute')
-    menu(a); a.P('aiuto-assist', '~Chiedi aiuto all’assistenza'); a.F('aiuto-assist-2', '~Un percorso', 'cosa può vedere'); a.F('aiuto-assist-3', '~24 ore', 'per quanto'); a.F('aiuto-assist-4', '~Apri all’assistenza', 'poi apri')
-
-@guida
-def dati(a):
-    a.casa('Ada'); a.S('css:.hme'); a.w(500); a.F('dati-chiudi', '~Cancella il mio account'); a.S('~Cancella il mio account'); a.w(600); a.F('dati-chiudi-2', '~cosa succede', 'leggi cosa succede', tutto=False); a.S('Privacy'); a.w(500); a.F('dati-scheda', '~scarica questa scheda'); a.F('dati-tutto', '~Scarica tutto')
-    menu(a); a.S('~Scheda di Ada'); a.F('dati-elimina', '~Chiedi…', 'chiedi di eliminarla')
-
-@guida
-def dispositivo(a):
-    a.casa('Ada'); a.S('css:.hme'); a.w(500); a.P('dispositivo-1', '~Attiva Face ID', 'una volta sola'); a.w(1300); a.F('dispositivo-codice', '~Stampa', 'copialo o stampalo'); riserva = re.search(r'(\w{4}-){3}\w{4}', a.a.locator('body').inner_text())[0]; a.S('~L’ho salvato'); a.w(700)
-    a.F('dispositivo-rifai', '~rifai', 'se l’hai perso')
-    def nuovo():
-        n = App(a.c.browser, 'laura@esempio.it', '', nuovo=False); n.a.goto(B); n.w(2500); e = n.a.locator('input[type=email]').first; e.fill('laura@esempio.it'); n.F('entra-email', e, 'la tua email'); n.a.keyboard.press('Enter'); n.w(1500)
-        c = n.a.locator('input').first; n.F('entra-codice', c, 'il codice arrivato per email'); c.fill(n.codice()); n.w(2600); n.P('entra-qui', '~Qui Face ID non funziona', 'se qui non funziona'); n.w(600); return n
-    n = nuovo(); n.F('entra-aspetta', '~Apri Quadro sul telefono', 'vai sull’altro telefono', tutto=False); a.casa(); a.F('entra-si', '~Sì, sono io', 'confermi tu'); a.F('entra-no', '~No, bloccalo', 'se non sei tu')
-    n.P('entra-perso', '~Non ho più quel telefono'); n.w(500); n.F('entra-riserva', n.campi()[0] if n.campi() else '~codice di riserva', 'il codice di riserva'); n.F('entra-tutto', '~Non ho neanche questo', 'se hai perso tutto'); n.S('~Non ho neanche questo'); n.w(400); n.F('entra-tutto-2', '~Torna qui', 'dopo tre giorni', tutto=False)
-    a.S('~Sì, sono io'); a.w(1500)
+def fine(a): a.V(f'Tocca «{a.avanti().inner_text().strip()}»', '', a.avanti())
+@guida('accessi/puo')
+def _(a): anna(a); a.inizia(a.dove); chivede(a); a.T('Tocca la persona', '', '~aiuta · dal'); a.T('Scegli cosa può fare', '«Delegato» decide come te: può far entrare e togliere altri', '~Guarda', 'scegli'); fine(a)
+@guida('accessi/togliere')
+def _(a): anna(a); a.inizia(a.dove); chivede(a); a.T('Tocca la persona', '', '~aiuta · dal'); a.T('Scegli «Non la vede»'); fine(a)
+@guida('accessi/uscire')
+def _(a): chivede(a); a.T('Tocca la riga con scritto «Tu»', '', '~delegato: dai e togli'); a.T('Scegli «Non la vedo più»'); fine(a)
+@guida('accessi/guardato')
+def _(a): anna(a); a.inizia(a.dove); account(a); a.T('Tocca «Privacy» in basso', '', menu_sotto('Privacy')); a.w(500); a.V('Tocca la riga con l’occhio', 'sotto ogni scheda', a.a.locator('button:has-text("👁")').first)
+@guida('emergenza/stampare')
+def _(a): nome(a); a.T('Tocca «Foglio d’emergenza»'); a.w(500); a.V('È già pronto: tocca «Stampa»', 'tienilo in borsa, o in cucina')
+@guida('emergenza/completare')
+def _(a): nome(a); a.T('Tocca «Foglio d’emergenza»'); a.w(500); a.T('Tocca «completa il profilo»'); a.V('Tocca ciò che manca', 'allergie e gruppo sanguigno, chi chiamare, medico di base', '~Allergie e gruppo')
 
 
-# ------------------------------------------------------------------ per ultima: aggiunge persone
-def nuova(a, chi, k): menu(a); a.P('persona-1', '~Segui un’altra persona'); a.P(f'persona-{k}', '~' + chi, 'per chi è la scheda')
-def compila(a, nome, k, cosa=None, nato='1950-05-20'):
-    x = a.a.locator('#np-nome'); x.fill(nome); a.a.locator('#np-cognome').fill('Esempio'); a.a.get_by_text('Non ha un codice fiscale italiano').click(); a.a.locator('#np-nato').fill(nato); a.w(200)
-    if cosa: a.a.get_by_role('button', name=cosa).click()
-    a.F(f'persona-{k}-dati', x, 'nome, cognome, codice fiscale')
-    if k == 'rapp': a.S('Amministratore di sostegno'); e = a.a.locator('#np-estremi'); e.fill('Tribunale di prova, n. 12 del 2024'); a.F('persona-rapp-nomina', e, 'la nomina del giudice')
-    a.a.locator('.acc-spunta input').check(); a.w(200); a.F(f'persona-{k}-ok', 'css:.acc-cta', 'la spunta, poi Aggiungi'); a.S('css:.acc-cta'); a.w(1800); a.P(f'permesso-{k}', 'Chiedi il permesso'); a.w(600)
+# ================================================================== account e sicurezza
+@guida('dati/scheda')
+def _(a): account(a); a.T('Tocca «Privacy» in basso', '', menu_sotto('Privacy')); a.w(500); a.V('Tocca «scarica questa scheda»', 'è un file ZIP con i documenti originali')
+@guida('dati/tutto')
+def _(a): account(a); a.T('Tocca «Privacy» in basso', '', menu_sotto('Privacy')); a.w(500); a.V('Più in basso, tocca «Scarica tutto»')
+@guida('dati/elimina')
+def _(a): nome(a); a.T('Tocca «Scheda di Ada»', 'al posto di Ada c’è il nome della persona'); a.V('In fondo, tocca «Chiedi…»', 'ci sono 7 giorni per ripensarci', '~Chiedi…')
+@guida('dati/account')
+def _(a): account(a); a.T('In fondo, «Cancella il mio account»'); a.w(500); a.V('Leggi cosa succede a ogni scheda', 'hai 7 giorni per annullare', '~cosa succede', 'leggi qui', False)
+@guida('cestino/cosa')
+def _(a):
+    a.S(a.a.locator('.og-fermata', has_text='promemoria').first); a.S('Apri ›'); a.S('Apri e cambia'); a.S('Elimina'); a.S('css:.cf-si'); a.w(700); a.inizia(a.dove)
+    nome(a); a.T('Tocca «Scheda di Ada»', 'al posto di Ada c’è il nome della persona'); a.T('Più in basso, tocca «Tolti di recente»'); a.w(500); a.V('Tocca «Rimetti»', 'torna al suo posto, con i collegamenti', a.strato().locator('button', has_text=re.compile('[Rr]imett')).first)
+@guida('cestino/giorno')
+def _(a): nome(a); a.T('Tocca «Scheda di Ada»', 'al posto di Ada c’è il nome della persona'); a.T('Più in basso, tocca «Tolti di recente»'); a.w(500); a.T('Tocca «Riporta la scheda»'); a.dice(400); a.V('Scegli il giorno', 'prima di cambiare vedi cosa torna com’era', a.a.locator('.tf-foglio input, .modal input, input[type=date], .tf-foglio button').first, 'scegli')
+@guida('aiuto/segnala')
+def _(a): nome(a); a.T('Tocca «Segnala un problema»'); a.T('Scegli di cosa si tratta', '', '~Qualcosa non funziona'); a.CA('Racconta, poi manda', 'senza nomi di malattie, medicine o valori', 'Il pulsante non risponde', avanti=False)
+@guida('aiuto/assistenza')
+def _(a): nome(a); a.T('Tocca «Chiedi aiuto all’assistenza»'); a.T('Scegli cosa può vedere', '', '~Tutta la scheda'); a.T('Scegli per quanto', 'poi si chiude da solo', '~24 ore'); a.V('Scrivi cosa non va, poi «Apri all’assistenza»', 'puoi chiudere quando vuoi')
 
-@guida
-def persona(a):
-    nuova(a, 'Per me', 'io'); compila(a, 'Laura', 'io'); a.F('permesso-leggi', '~Ho letto: avanti', 'leggi con calma'); a.av(); a.F('permesso-io-codice', '~Mandami il codice', 'arriva alla tua email'); a.av(); a.w(500); c = a.a.locator('.cs-codice'); c.fill(a.codice()); a.w(200); a.F('permesso-codice', c, 'le 6 cifre'); a.F('permesso-do', '~Do il permesso', 'conferma')
-    nuova(a, 'Per un familiare che decide da sé', 'dase'); compila(a, 'Franco', 'dase', 'Mio padre'); a.F('permesso-chi', '~, da sé', 'chi decide'); a.av()
-    a.F('permesso-firma', '~Firmando col dito'); a.F('permesso-modulo', '~Con il modulo firmato'); a.F('permesso-email', '~Con un codice sulla sua email'); a.av(); a.av(); e = a.a.locator('.cs-campo'); e.fill('franco@esempio.it'); a.w(200); a.F('permesso-email-2', e, 'la sua email')
-    a.casa('Franco'); a.S('Chiedi il permesso'); a.w(500); a.av(); a.S('~Firmando col dito'); a.av(); a.av(); a.av(); a.w(300); b = a.a.locator('.cs-firma canvas').bounding_box(); a.a.mouse.move(b['x'] + 40, b['y'] + 60); a.a.mouse.down(); [a.a.mouse.move(b['x'] + 40 + i * 9, b['y'] + 60 + (18 if i % 2 else -18)) for i in range(20)]; a.a.mouse.up(); a.F('permesso-firma-2', a.a.locator('.cs-firma canvas'), 'firma qui, col dito', tutto=False); a.F('permesso-firma-3', '~Fotografa la carta', 'poi la carta d’identità')
-    a.casa('Franco'); a.S('Chiedi il permesso'); a.w(500); a.av(); a.S('~Con il modulo firmato'); a.av(); a.F('permesso-modulo-2', '~Scarica e stampa', 'stampalo e fallo firmare'); a.F('permesso-modulo-3', '~Fotografa o carica', 'poi la foto')
-    nuova(a, 'Per mio figlio minorenne', 'figlio'); compila(a, 'Nina', 'figlio', 'Mia figlia', '2018-04-10'); a.P('permesso-rapp-chi', '~Un rappresentante legale', 'decidi tu'); a.av(); a.F('permesso-genitore', '~Sono il genitore', 'non serve la nomina')
-    nuova(a, 'Per chi rappresento legalmente', 'rapp'); compila(a, 'Pia', 'rapp', 'Mia madre', '1946-02-10'); a.S('~Un rappresentante legale'); a.av(); a.F('permesso-nomina', '~La copia del provvedimento', 'la copia della nomina')
+@guida('dispositivo/attiva')
+def _(a):
+    account(a); a.T('Tocca «Attiva Face ID su questo dispositivo»', 'o l’impronta'); a.w(1300); a.riserva = re.search(r'(\w{4}-){3}\w{4}', a.a.locator('body').inner_text())[0]
+    a.V('Copia o stampa il codice di riserva', 'mettilo dove tieni i documenti', '~Stampa'); a.T('Poi tocca «L’ho salvato»', 'se lo perdi, da qui se ne fa un altro'); a.w(600)
+def nuovo(a):
+    n = App(a.c.browser, 'laura@esempio.it', '', nuovo=False); n.dove, n.passi, n.strada = a.dove, a.passi, 'nuovo'; n.a.goto(B); n.w(2500)
+    e = n.a.locator('input[type=email]').first; e.fill('laura@esempio.it'); n.w(200); n.V('Sul dispositivo nuovo, scrivi la tua email', 'poi tocca il bottone sotto', e, 'scrivi qui'); n.a.keyboard.press('Enter'); n.w(1500)
+    c = n.a.locator('input').first; n.V('Scrivi il codice arrivato per email', '', c, 'scrivi qui'); c.fill(n.codice()); n.w(2600); n.T('Se Face ID non parte, tocca «Qui Face ID non funziona»', 'il nome cambia da telefono a telefono'); n.w(600); return n
+@guida('dispositivo/conferma')
+def _(a):
+    n = nuovo(a); n.V('Lascia aperta questa pagina', 'e prendi il telefono di sempre', '~Apri Quadro sul telefono', 'guarda qui', False)
+    p = a.passi; a.casa(); a.passi = p; a.strada += '|vecchio'; a.V('Sul telefono di sempre apri Quadro e tocca «Sì, sono io»', 'l’altro va avanti da solo. Se non sei tu, «No, bloccalo»')
+@guida('dispositivo/riserva')
+def _(a): n = nuovo(a); n.T('Tocca «Non ho più quel telefono»'); n.w(500); n.V('Scrivi il codice di riserva', 'entri subito', n.campi()[0], 'scrivi qui')
+@guida('dispositivo/tutto')
+def _(a): n = nuovo(a); n.T('Tocca «Non ho più quel telefono»'); n.w(500); n.T('Tocca «Non ho neanche questo»'); n.w(400); n.V('Torna fra tre giorni', 'l’attesa ti protegge, se qualcuno si finge te', '~Torna qui', 'guarda qui', False)
+
+ORDINE_ULTIME = ['persona/', 'dispositivo/']     # cambiano l'account e aggiungono persone: per ultime
 
 
 if __name__ == '__main__':
     quali = [x for x in sys.argv[1:] if not x.startswith('-')]
-    sbagliate = [q for q in quali if q not in G]
-    if sbagliate: sys.exit(f'guide che non esistono: {sbagliate}. Ci sono: {", ".join(G)}')
+    scelte = [k for k in G if not quali or k in quali or k.split('/')[0] in quali]
+    if quali and not scelte: sys.exit(f'non esistono: {quali}')
+    scelte.sort(key=lambda k: next((i + 1 for i, u in enumerate(ORDINE_ULTIME) if k.startswith(u)), 0))
+    try: tutti = json.load(open(PASSI))
+    except FileNotFoundError: tutti = {}
+    errori = []
     with sync_playwright() as p:
         br = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--disable-background-networking', '--lang=it-IT'], env={**os.environ, 'LANG': 'it_IT.UTF-8', 'LANGUAGE': 'it'})
         a = App(br, 'laura@esempio.it', 'Laura'); prepara(a)
-        errori = 0
-        for k, f in G.items():
-            if quali and k not in quali: continue
-            App.giro = k; prima = len(App.fatte)
-            try: f(a)
+        for k in scelte:
+            f, chi = G[k]
+            try:
+                a.inizia(k, chi); f(a); tutti[k] = a.passi; [print('   ', x['t'], '⟂', x.get('tit', ''), '/', x.get('sez', '')) for x in a.passi]; print('·', k, len(a.passi), flush=True)
             except Exception as e:
-                errori += 1; riga = [r for r in traceback.extract_tb(e.__traceback__) if 'guide-schermate' in r.filename][-1]
-                print(f'✗ {k}, riga {riga.lineno}, dopo «{list(App.fatte)[-1]}»: {str(e).splitlines()[0][:200]}')
+                errori.append(k); riga_ = [r for r in traceback.extract_tb(e.__traceback__) if 'guide-schermate' in r.filename][-1]
+                print(f'✗ {k}, riga {riga_.lineno}, dopo «{a.passi[-1]["t"] if a.passi else "—"}»: {str(e).splitlines()[0][:230]}', flush=True)
                 try: a.dice(500)
                 except Exception: pass
-            print(k, len(App.fatte) - prima, 'schermate', flush=True)
         br.close()
+    if not quali: tutti = {k: v for k, v in tutti.items() if k in G}
+    [x.pop('sez', None) for v in tutti.values() for x in v]
+    json.dump(dict(sorted(tutti.items(), key=lambda x: list(G).index(x[0]) if x[0] in G else 999)), open(PASSI, 'w'), ensure_ascii=False, indent=1)
     if not quali and not errori:
+        usate = {x['img'] for v in tutti.values() for x in v}
         for tema in ('scuro', 'chiaro'):
-            for f in sorted(os.listdir(os.path.join(OUT, tema))):
-                if f[:-5] not in App.fatte: print('non più scattata:', tema, f)
-    sys.exit(1 if errori else 0)
+            for f in os.listdir(os.path.join(OUT, tema)):
+                if f[:-5] not in usate: os.remove(os.path.join(OUT, tema, f))
+    print(len(errori), 'da sistemare', errori); sys.exit(1 if errori else 0)

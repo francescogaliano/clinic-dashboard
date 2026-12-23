@@ -4,6 +4,7 @@
  * vedere la scheda. Dopo, un PDF leggibile con la firma (o il riquadro del codice) al suo posto.
  * Controlli sui file solo nel telefono (lettura locale, nessun servizio esterno): il risultato resta con la prova.
  */
+import { usePassoPieno } from './ritorno';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import { INFORMATIVA_ASSISTITO, VERSIONI_CON_DELEGA, type PersonaSeguita, type Io } from '@quadro/shared';
@@ -194,10 +195,17 @@ export function Permesso({ persona, io, chiudi, fatto }: { persona: PersonaSegui
     await chiama(z.unknown(), `/api/persone/${persona.id}/consenso/${id}/documento`, post({ pdf: await aDataUrl(new Blob([byte.slice().buffer], { type: 'application/pdf' })) })).catch(() => undefined);
   };
 
+  /* «indietro» (la freccia, il tasto o il gesto del telefono): il passo prima; dal primo si esce */
+  const fatti = useRef<(typeof passo)[]>([]);
+  if (fatti.current.at(-1) !== passo) fatti.current = fatti.current.includes(passo) ? fatti.current.slice(0, fatti.current.indexOf(passo) + 1) : [...fatti.current, passo];
+  const primaDi = passo === 'fatto' ? undefined : fatti.current.at(-2);
+  const torna = () => { if (!primaDi) return false; setErrore(''); setPasso(primaDi); return true; };
+  usePassoPieno(torna);
+
   const scheda = (titolo: string, sotto: string | null, corpo: ReactNode, piede?: ReactNode) => (
     <div className={`cs-ov${grande ? ' grande' : ''}`} role="dialog" aria-modal="true" aria-label={titolo}>
       <div className="cs-f">
-        <div className="cs-testa"><small>Il permesso di {nome}</small><button type="button" className="tf-link" onClick={() => setGrande(!grande)} aria-pressed={grande}>Aa+</button>
+        <div className="cs-testa">{primaDi && <button type="button" className="icon m-indietro" onClick={torna} aria-label="indietro di un passo">‹</button>}<small>Il permesso di {nome}</small><button type="button" className="tf-link" onClick={() => setGrande(!grande)} aria-pressed={grande}>Aa+</button>
           <button type="button" className="icon" onClick={chiudi} aria-label="chiudi">✕</button></div>
         <h2 className="cs-tit">{titolo}</h2>
         {sotto && <p className="cs-sotto">{sotto}</p>}

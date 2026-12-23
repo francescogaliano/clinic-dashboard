@@ -1,6 +1,7 @@
 # Cambiamenti
 
 ## (prossima versione)
+- QD-O03: ogni guida è un percorso solo, fatto davvero dall'inizio alla fine; indietro e ricarica restano dove si era; corretto l'invito alla persona stessa, che non si apriva (23/12/2026).
 - QD-O03: guide «Come si fa» rifatte per azione e per caso, schermate vere scure e chiare, dose di oggi nei fogli «cosa prende» (23/12/2026).
 - **Informativa e termini `beta-2027-01c` in vigore dal 23/12/2026** invece che dall'8/1/2027: QD-L01, L02, L05, T05, R01, O03. Assistenza su richiesta accesa in produzione.
 - **Informativa per la persona `assistito-beta-2027-01b`**: QD-L03, T05, O03. Divisa in quattro parti, senza punti e virgola.

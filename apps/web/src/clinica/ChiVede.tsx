@@ -16,7 +16,7 @@ import { chiedi } from './Conferma';
 import { Testo } from './Guidato';
 import { Frase, Lista, Sezione, type Opz } from './PezziVisita';
 import { Tacche } from './Tacche';
-import { ContestoRitorno, ritornoAperto, usePasso, type Passo } from './ritorno';
+import { ContestoRitorno, usePassoPieno, usePasso, type Passo } from './ritorno';
 
 export const LIVELLO: Record<Livello, { nome: string; ico: string; cosa: string }> = {
   caregiver: { nome: 'Aiuta', ico: '✍️', cosa: 'vede tutto e aggiunge visite, esami, medicine' },
@@ -74,9 +74,8 @@ function Finestra({ chiudi, children, nome }: { chiudi: () => void; children: Re
     return () => { window.removeEventListener('keydown', tasto); document.body.style.overflow = prima; };
   }, [chiudi]);
   const indietro = () => { if (!passo.current?.()) chiudi(); };
-  /* il tasto o il gesto «indietro» del telefono: prima il passo prima, poi la finestra; mai fuori dalla pagina */
-  const rif = useRef(indietro); rif.current = indietro;
-  useEffect(() => { const f = () => rif.current(); ritornoAperto.current = f; return () => { if (ritornoAperto.current === f) ritornoAperto.current = null; }; }, []);
+  /* il tasto o il gesto «indietro» del telefono: prima il passo prima, poi la schermata da cui si è venuti */
+  usePassoPieno(() => passo.current?.() ?? false);
   return (
     <ContestoRitorno.Provider value={{ passo, haPrima: false, indietro }}>
       <div className="ov cv-ov" role="dialog" aria-modal="true" aria-label={nome} onClick={(e) => { if (e.target === e.currentTarget) chiudi(); }}><div className="modal">{children}</div></div>
@@ -400,7 +399,7 @@ export function Invita({ c, famiglia, scheda, lei }: { c: Cose; famiglia?: strin
     ]),
     ...(di && mie.length ? [passoFamiglia('solo la sua scheda')] : []),
   ];
-  return <Finestra chiudi={chiudi} nome="Invita"><APassi ico="✉️" tit={di ? `Invita ${di.nome}` : 'Invita qualcuno'} sub={di ? 'decide lei, o lui, chi la vede' : 'scegli tu cosa vede'} cambia={false} passi={passi} etiSalva="Manda l’invito" sporco={Boolean(email || vede.length > (scheda ? 1 : 0))} chiudi={chiudi}
+  return <Finestra chiudi={chiudi} nome="Invita"><APassi ico="✉️" tit={di ? `Invita ${di.nome}` : 'Invita qualcuno'} sub={di ? 'decide lei, o lui, chi la vede' : 'scegli tu cosa vede'} cambia={false} passi={passi} etiSalva="Manda l’invito" sporco={Boolean(email || vede.length > (scheda ? 1 : 0))} chiudi={chiudi} prima={questa && !lei && chiE ? () => setChiE('') : undefined}
     frase={di ? `Invito per ${di.nome}: la sua scheda` : `Invito per ${chi}${nessuna ? `: entra in ${nomeDove}` : scelte.length ? `: ${puo === 'caregiver' ? 'aiuta con' : puo === 'emergenze' ? 'vede le emergenze di' : 'vede'} ${nomi}${dove ? `, ed entra in ${nomeDove}` : ''}` : ''}`}
     salva={async () => {
       const r = await api.invita({ email: email.trim().toLowerCase(), ...(dove && !chiede ? { famiglia_id: dove } : {}), schede: di ? [{ persona_id: di.id, e_lei: true }] : scelte.map((x) => ({ persona_id: x.id, livello: puo as 'caregiver' | 'lettore' | 'emergenze' })), parentele: Object.fromEntries(Object.entries(legami).filter(([k, v]) => v && scelte.some((x) => x.id === k))) });

@@ -23,7 +23,9 @@ export type PassoA = {
   errore?: string | false | undefined;
 };
 
-export function APassi({ ico, tit, sub, passi, frase, cambia, da, sporco, salva, chiudi, uscita, fondo, etiSalva = 'Salva', col, dentro }: {
+export function APassi({ ico, tit, sub, passi, frase, cambia, da, sporco, salva, chiudi, uscita, fondo, etiSalva = 'Salva', col, dentro, prima }: {
+  /** cosa c'era prima del primo passo (una scelta fatta fuori di qui): «indietro» ci torna */
+  prima?: (() => void) | undefined;
   ico: string; tit: string; sub?: string | undefined; passi: PassoA[]; frase?: string | undefined; cambia: boolean; da?: string | undefined; sporco: boolean;
   /** una cosa aperta dentro la domanda (un contatto dell'elenco): «Fatto» e «indietro» chiudono prima lei */
   dentro?: { tit: string; ico: string; errore?: string | false; chiudi: () => void } | null;
@@ -43,6 +45,7 @@ export function APassi({ ico, tit, sub, passi, frase, cambia, da, sporco, salva,
     if (diretta >= 0 && !daRiep) return false;
     if (daRiep) { setDaRiep(false); vaiA(passi.length); return true; }
     if (!cambia && fase > 0) { vaiA(fase - 1); return true; }
+    if (prima) { prima(); return true; }
     return false;
   });
   const prova = async () => {
@@ -66,7 +69,7 @@ export function APassi({ ico, tit, sub, passi, frase, cambia, da, sporco, salva,
   return <NelPercorso.Provider value>
     <div className="pv">
       <Testata ico={chiedi ? '⏸' : dentro ? dentro.ico : riep ? ico : p.ico} tit={chiedi ? 'Vuoi finire dopo?' : dentro ? dentro.tit : riep ? tit : p.tit} sub={chiedi ? (cambia ? 'ci sono modifiche non salvate' : 'stai uscendo a metà') : riep ? sub : cambia ? sub ?? tit : tit} {...(col ? { col } : {})}
-        indietro={chiedi || Boolean(dentro) || daRiep || (!cambia && fase > 0)} chiudi={esci} cima={`${fase}${chiedi}${Boolean(dentro)}`} />
+        indietro={chiedi || Boolean(dentro) || daRiep || (!cambia && fase > 0) || Boolean(prima)} chiudi={esci} cima={`${fase}${chiedi}${Boolean(dentro)}`} />
       {chiedi ? <div className="mbody pv-corpo"><div className="pv-uscita"><Lista nome="Uscire" val="" scegli={(k) => { if (k === 'butta') chiudi(); else { setChiedi(false); if (k === 'salva') void prova(); } }} opz={[
         { k: 'salva', t: 'Salva quello che c’è', s: passi.find((x) => x.manca)?.manca ? 'prima ti chiedo solo quello che serve' : cambia ? undefined : 'il resto lo aggiungi quando vuoi', ico: '💾' }, { k: 'continua', t: 'Continua adesso', s: 'torni dove eri', ico: '▶️' },
         { k: 'butta', t: cambia ? 'Butta le modifiche' : 'Butta tutto', s: cambia ? 'resta com’era prima' : 'non resta niente', ico: '🗑️' }]} /></div></div>

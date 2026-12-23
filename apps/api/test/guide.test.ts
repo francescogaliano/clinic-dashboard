@@ -1,10 +1,11 @@
 /* Le guide «Come si fa» (apps/web/src/clinica/guide.ts): le schermate ci sono tutte, le voci citate esistono nell'app, la ricerca trova. */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { cercaGuide, GRUPPI_GUIDE, GUIDE, guidaDelModulo, guidaDelPannello, guidePerChi, passiDi, trovaGuida } from '../../web/src/clinica/guide';
+import PASSI from '../../web/src/clinica/guide-passi.json';
+import { accantoA, cercaGuide, GRUPPI_GUIDE, GUIDE, guidaDelModulo, guidaDelPannello, guidePerChi, passiDi, trovaGuida } from '../../web/src/clinica/guide';
 
 const WEB = new URL('../../web/', import.meta.url);
-const ogni = GUIDE.flatMap((g) => (g.casi ? g.casi.map((c) => ({ dove: `${g.id}/${c.id}`, passi: passiDi(g, c) })) : [{ dove: g.id, passi: passiDi(g) }]));
+const ogni = GUIDE.flatMap((g) => (g.casi ? g.casi.map((c) => ({ dove: `${g.id}/${c.id}`, passi: passiDi(g, c), accanto: accantoA(g, c) })) : [{ dove: g.id, passi: passiDi(g), accanto: accantoA(g) }]));
 /** Il testo di tutta l'app (non delle guide), con gli apici tutti uguali e senza le parti calcolate. */
 const app = (() => {
   const di = (d: string): string => readdirSync(new URL(d, WEB), { withFileTypes: true }).map((x) => (x.isDirectory() ? di(`${d}${x.name}/`)
@@ -19,6 +20,22 @@ describe('guide «Come si fa»', () => {
     for (const g of GUIDE) { expect(GRUPPI_GUIDE).toContain(g.gruppo); if (g.casi) expect(g.casi.length, g.id).toBeGreaterThan(1); }
     for (const x of ogni) { expect(x.passi.length, x.dove).toBeGreaterThanOrEqual(2); expect(x.passi.length, x.dove).toBeLessThanOrEqual(14); }
   });
+  it('i passi sono quelli fatti davvero da scripts/guide-schermate.py: uno per caso, e nessuno in più', () => {
+    expect(Object.keys(PASSI).sort()).toEqual(ogni.map((x) => x.dove).sort());
+  });
+  it('un caso è un percorso solo: niente «oppure» fra i passi, mai due volte la stessa schermata, e si comincia da una schermata dell’app', () => {
+    for (const x of ogni) {
+      for (const p of x.passi) expect(p.t, x.dove).not.toMatch(/^oppure|^se invece/i);
+      expect(new Set(x.passi.map((p) => p.img)).size, x.dove).toBe(x.passi.length);
+      expect(x.passi[0]!.tit, x.dove).toBeUndefined();
+      /* chi è dentro una finestra non si ritrova fuori al passo dopo */
+      const dentro = x.passi.map((p) => Boolean(p.tit));
+      expect(dentro.indexOf(true) < 0 || dentro.slice(dentro.indexOf(true)).every(Boolean), x.dove).toBe(true);
+    }
+  });
+  it('ciò che sta accanto ai passi porta a una guida che esiste, e non alla stessa', () => {
+    for (const x of ogni) for (const a of x.accanto) if (a.vai) { const v = trovaGuida(a.vai); expect(v, a.vai).toBeTruthy(); if (a.vai.includes('/')) expect(v!.caso, a.vai).toBeTruthy(); expect(a.vai).not.toBe(x.dove); }
+  });
   it('ogni passo ha la sua schermata, scura e chiara; nessuna schermata avanza', () => {
     const usate = new Set(ogni.flatMap((x) => x.passi.map((p) => p.img)));
     for (const tema of ['scuro', 'chiaro']) {
@@ -28,7 +45,7 @@ describe('guide «Come si fa»', () => {
   });
   it('ciò che la guida dice di toccare esiste nell’app con quel nome', () => {
     /* questi li compone l'app (maschile e femminile, nome del telefono): li controlla scripts/guide-schermate.py toccandoli */
-    const composti = new Set(['Tu', 'È rimandato', 'Un medico o chi la cura', 'Attiva Face ID su questo dispositivo', 'Qui Face ID non funziona']);
+    const composti = new Set(['Tu', 'È rimandato', 'Fatto oggi', 'Scheda di Ada', 'Un medico o chi la cura', 'Attiva Face ID su questo dispositivo', 'Qui Face ID non funziona']);
     const mancano: string[] = [];
     for (const x of ogni) for (const p of x.passi) for (const m of p.t.matchAll(/«([^»]+)»/g)) {
       /* i nomi che l'app compone («Scheda di Ada», «Aggiungi Ada») si controllano fin dove sono fissi */
@@ -38,7 +55,7 @@ describe('guide «Come si fa»', () => {
     expect(mancano).toEqual([]);
   });
   it('frasi brevi, senza punto e virgola', () => {
-    for (const x of ogni) for (const p of x.passi) { expect(`${p.t} ${p.s}`, x.dove).not.toMatch(/;/); expect(p.t.length, p.t).toBeLessThanOrEqual(64); }
+    for (const x of ogni) for (const p of x.passi) { expect(`${p.t} ${p.s ?? ''}`, x.dove).not.toMatch(/;/); expect(p.t.length, p.t).toBeLessThanOrEqual(64); }
   });
   it('la ricerca trova azioni e casi, senza badare ad accenti, apostrofi e ordine', () => {
     const dove = (q: string) => cercaGuide(q).map((x) => (x.caso ? `${x.g.id}/${x.caso.id}` : x.g.id));

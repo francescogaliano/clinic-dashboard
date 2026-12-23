@@ -19,7 +19,7 @@ import { Scambia } from './Scambia';
 import { api, chiama, messaggio } from '../api';
 import { z } from 'zod';
 import { mappaAree, cortoEv, daFissare } from './comuni';
-import { ritornoAperto } from './ritorno';
+import { passiPieni, ritornoAperto } from './ritorno';
 import { caricaTutto, type Dati } from './dati';
 import { caricaDemo, demoDisponibile } from './demo';
 import { Oggi } from './Oggi';
@@ -57,7 +57,12 @@ const VECCHIE: Record<string, [Sezione, string]> = {
   agenda: ['percorsi', 'vista:agenda'], storia: ['percorsi', 'vista:cronologia'], esami: ['archivio', 'vista:esami'], documenti: ['archivio', 'vista:documenti'],
 };
 /* pannello: c'è un pannello di dettaglio aperto (una sola voce di cronologia, qualunque cosa mostri) */
-type Stato = { tab?: Sezione; fuoco?: string; modulo?: boolean; pannello?: boolean };
+/* 23/12/2026: la voce ricorda anche COSA è aperto, così ricaricando la pagina si resta dove si era. Solo nomi interni e
+   identificativi, in questo browser (history.state): mai ciò che si sta scrivendo. */
+type Stato = { tab?: Sezione; fuoco?: string | undefined; modulo?: boolean; pannello?: boolean; permesso?: boolean;
+  /** di quale persona: cambiando persona non si riapre niente */ persona?: string;
+  /** la sezione di account e famiglie, quante se ne sono aperte prima, e quella prima */ gestione?: string; prof?: number; prima?: string | undefined;
+  pila?: Voce[]; richiesta?: Pick<Richiesta, 'cosa' | 'id' | 'tempo' | 'giorno'> | undefined; y?: number };
 export type Sezione = (typeof SEZIONI)[number][0];
 
 type Props = { io: Io; seguite: PersonaSeguita[]; persona: PersonaSeguita; scegliPersona: (id: string) => void; ricaricaSeguite: () => Promise<void>; esci: () => void; ioCambiato: (io: Io) => void };
@@ -84,6 +89,10 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
   const [assistenzaAttiva, setAssistenzaAttiva] = useState(false);
   useEffect(() => { chiama(z.object({ attiva: z.boolean() }), '/api/assistenza/attiva').then((r) => setAssistenzaAttiva(r.attiva), () => setAssistenzaAttiva(false)); }, []);
   const [permesso, setPermesso] = useState(false);
+  /* la cronologia passa tutta da qui: `ultimo` è la voce in cui siamo, per rimetterla quando «indietro» resta dentro */
+  const ultimo = useRef<Stato>({});
+  const spingi = (st: Stato, h = location.hash) => { ultimo.current = { ...st, persona: persona.id }; history.pushState(ultimo.current, '', h); };
+  const sostituisci = (st: Stato, h = location.hash) => { ultimo.current = { ...st, persona: persona.id }; history.replaceState(ultimo.current, '', h); };
   /* il ＋ si toglie di mezzo scorrendo in giù (copriva i pulsanti a destra) e torna appena si risale */
   const [fabVia, setFabVia] = useState(false);
   useEffect(() => {
@@ -129,48 +138,58 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
       return VECCHIE[h] ?? [SEZIONI.some(([id]) => id === h) ? (h as Sezione) : 'oggi', undefined];
     };
     const [iniziale, f] = dalHash();
-    setTab(iniziale); setFuoco(f);
-    history.replaceState({ tab: iniziale, fuoco: f }, '', `#${iniziale}`);
-    /* ogni passo della cronologia ricorda sezione, punto (fuoco) e pagina di dettaglio aperta;
+    /* pagina ricaricata: si riapre ciò che era aperto (la sezione, la scheda, l'account, il modulo) */
+    const era = history.state as Stato | null;
+    if (era?.persona === persona.id && era.tab === iniziale) {
+      ultimo.current = era; setTab(iniziale); setFuoco(era.fuoco ?? f);
+      if (era.pila?.length) { pilaRif.current = era.pila; setPila(era.pila); }
+      if (era.gestione) setModulo({ cosa: `gestione:${era.gestione}`, id: null }); else if (era.richiesta) setModulo(era.richiesta);
+      if (era.permesso && inBozza) setPermesso(true);
+    } else { setTab(iniziale); setFuoco(f); sostituisci({ tab: iniziale, fuoco: f }, `#${iniziale}`); }
+    /* ogni passo della cronologia ricorda sezione, punto (fuoco) e ciò che è aperto sopra;
        i moduli invece non si riaprono tornando avanti o indietro */
     const indietro = (e: PopStateEvent) => {
-      const st = (e.state ?? {}) as Stato;
+      const st = (e.state ?? {}) as Stato, prima = ultimo.current;
+      /* «indietro» che resta dentro: la voce appena lasciata si rimette */
+      const rimetti = (x: Stato = prima) => spingi(x, `#${x.tab ?? 'oggi'}`);
       /* la chiusura del pannello l'abbiamo chiesta noi (con history.back) */
-      if (saltaPop.current) { saltaPop.current = false; return; }
+      if (saltaPop.current) { saltaPop.current = false; ultimo.current = st; return; }
       const daSe = chiudeDaSe.current; chiudeDaSe.current = false;
       /* indirizzo cambiato a mano (#cure, un collegamento): nessuno stato salvato, vale l'indirizzo;
          finestre e pannelli aperti si chiudono */
       if (!e.state) {
         const [t, f2] = dalHash();
-        setModulo(null); if (pilaRif.current.length) chiudiSubito();
-        setTab(t); setFuoco(f2); history.replaceState({ tab: t, fuoco: f2 } satisfies Stato, '', `#${t}`); return;
+        setModulo(null); setPermesso(false); if (pilaRif.current.length) chiudiSubito();
+        setTab(t); setFuoco(f2); sostituisci({ tab: t, fuoco: f2 }, `#${t}`); return;
       }
-      /* un foglio aperto sopra il pannello: «indietro» chiude solo il foglio (e se c'è scritto qualcosa, prima chiede) */
-      if (document.querySelector('.tf-foglio')) {
-        history.pushState(e.state, '', location.hash);
-        window.dispatchEvent(new Event('foglio-indietro'));
-        return;
-      }
+      /* un foglio aperto sopra: «indietro» chiude solo il foglio (e se c'è scritto qualcosa, prima chiede) */
+      if (document.querySelector('.tf-foglio')) { rimetti(); window.dispatchEvent(new Event('foglio-indietro')); return; }
       /* un modulo aperto: il «indietro» del telefono torna alla domanda di prima, non butta via ciò che si è scritto.
          Se invece è il modulo che si chiude (salvato, ✕), si prosegue */
-      if (!daSe && ritornoAperto.current) {
-        history.pushState({ ...(st.tab ? { tab: st.tab } : {}), ...(st.fuoco ? { fuoco: st.fuoco } : {}), modulo: true } satisfies Stato, '', location.hash);
-        ritornoAperto.current();
-        return;
+      if (!daSe && ritornoAperto.current) { rimetti(); ritornoAperto.current(); return; }
+      /* il permesso e le finestre delle famiglie: prima il loro passo prima */
+      const pieno = passiPieni.at(-1);
+      if (!daSe && pieno) {
+        versoSez.current = null; const si = pieno(), sez = versoSez.current as string | null; versoSez.current = undefined;
+        if (sez !== null) { /* il passo prima è un'altra sezione */
+          if (st.gestione) sostituisci({ ...st, gestione: sez }); else rimetti({ ...prima, gestione: sez });
+          setModulo({ cosa: `gestione:${sez}`, id: null }); return;
+        }
+        if (si) { rimetti(); return; }
       }
+      ultimo.current = st;
+      setPermesso(false);
+      if (st.gestione) { setModulo({ cosa: `gestione:${st.gestione}`, id: null }); const y = st.y ?? 0; setTimeout(() => window.scrollTo({ top: y }), 60); return; }
       setModulo(null);
       if (pilaRif.current.length) {
         // si torna al pannello da un modulo aperto sopra: il pannello resta com'è
         if (st.pannello) return;
         // si lascia la voce del pannello: un passo indietro dentro, se c'è, e la voce si rimette
-        if (pilaRif.current.length > 1) {
-          passoIndietro();
-          history.pushState({ ...st, pannello: true } satisfies Stato, '', location.hash);
-          return;
-        }
+        if (pilaRif.current.length > 1) { passoIndietro(); spingi({ ...st, pannello: true }); return; }
         chiudiSubito();
         return;
       }
+      if (st.pannello && st.pila?.length && st.persona === persona.id) { pilaRif.current = st.pila; setPila(st.pila); }
       if (!st.modulo) { setTab(st.tab ?? 'oggi'); setFuoco(st.fuoco); }
     };
     window.addEventListener('popstate', indietro);
@@ -179,7 +198,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
   useEffect(() => {
     if (!dopoCambio) return;
     const cosa = dopoCambio; dopoCambio = null;
-    history.pushState({ tab: 'oggi', modulo: true }, '', location.hash);
+    spingi({ tab: 'oggi', modulo: true });
     setModulo({ cosa, id: null });
   }, []);
   /* ---- il pannello dei dettagli: pila «indietro» e pila «avanti», azzerate alla chiusura */
@@ -188,13 +207,22 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
   const pilaRif = useRef<Voce[]>([]); pilaRif.current = pila;
   const avantiRif = useRef<Voce[]>([]); avantiRif.current = avantiP;
   const saltaPop = useRef(false);
+  /** durante «indietro»: null = si ascolta se il passo prima porta a un'altra sezione della gestione */
+  const versoSez = useRef<string | null | undefined>(undefined);
+  /* la voce della cronologia dice cosa è aperto adesso (senza i documenti letti con AI, che restano solo in memoria) */
+  useEffect(() => {
+    const st = history.state as Stato | null;
+    if (st?.persona !== persona.id || st.gestione || !(st.modulo || st.pannello)) return;
+    const m = modulo && !modulo.lettura && !modulo.dopo && !modulo.cosa.startsWith('gestione:') ? modulo : null;
+    sostituisci({ ...st, pila, richiesta: st.modulo && m ? { cosa: m.cosa, id: m.id, ...(m.tempo ? { tempo: m.tempo } : {}), ...(m.giorno ? { giorno: m.giorno } : {}) } : undefined });
+  }, [modulo, pila, persona.id]);
   const yPagina = useRef(0);
   const voce = pila.at(-1) ?? null;
   function apriVoce(v: Voce) {
     const ora = pilaRif.current;
     if (!ora.length) {
       yPagina.current = window.scrollY;
-      history.pushState({ ...((history.state ?? {}) as Stato), modulo: false, pannello: true } satisfies Stato, '', location.hash);
+      spingi({ ...((history.state ?? {}) as Stato), modulo: false, pannello: true, richiesta: undefined });
       pilaRif.current = [v]; setPila([v]);
     } else if (chiaveVoce(ora.at(-1)!) !== chiaveVoce(v)) { pilaRif.current = [...ora, v]; setPila(pilaRif.current); }
     avantiRif.current = []; setAvantiP([]);
@@ -250,8 +278,8 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
     else if (VECCHIE[t]) { sez = VECCHIE[t]![0]; f = id ?? VECCHIE[t]![1]; }
     setCerca(''); setModulo(null); setTab(sez); setFuoco(f);
     /* si va altrove da un pannello: si chiude, e la sua voce di cronologia diventa la sezione nuova */
-    if (pilaRif.current.length) { pilaRif.current = []; avantiRif.current = []; setPila([]); setAvantiP([]); history.replaceState({ tab: sez, fuoco: f } satisfies Stato, '', `#${sez}`); }
-    else history.pushState({ tab: sez, fuoco: f } satisfies Stato, '', `#${sez}`);
+    if (pilaRif.current.length) { pilaRif.current = []; avantiRif.current = []; setPila([]); setAvantiP([]); sostituisci({ tab: sez, fuoco: f }, `#${sez}`); }
+    else spingi({ tab: sez, fuoco: f }, `#${sez}`);
     window.scrollTo({ top: 0 });
   };
   /* un modulo è un passo nella cronologia; un modulo aperto sopra un modulo no: si sostituisce */
@@ -261,10 +289,25 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
     const r: Richiesta = sed ? { cosa: `seduta:${sed.s.id}`, id: null } : r0;
     if (r.cosa === 'evento' && r.id) { apriVoce({ cosa: 'evento', id: r.id }); return; }
     if (r.cosa === 'impegno' && r.id) { apriVoce({ cosa: 'impegno', id: r.id }); return; }
+    if (r.cosa.startsWith('gestione:')) { gestisci(r.cosa.slice(9)); return; }
     const st = history.state as Stato | null;
-    if (!st?.modulo) history.pushState({ tab, fuoco, modulo: true } satisfies Stato, '', location.hash);
+    if (!st?.modulo) spingi({ tab, fuoco, modulo: true });
     setModulo(r);
   };
+  /* account, famiglie, guide: ogni sezione è un passo. Tornare a quella prima non ne aggiunge un altro */
+  const gestisci = (sez: string) => {
+    if (versoSez.current !== undefined) { versoSez.current = sez; return; }
+    const st = (history.state ?? {}) as Stato;
+    if (st.gestione === sez) return;
+    if (st.gestione && st.prima === sez) { chiudeDaSe.current = true; history.back(); return; }
+    if (st.gestione) { sostituisci({ ...st, y: window.scrollY }); spingi({ tab, fuoco, modulo: true, gestione: sez, prof: (st.prof ?? 1) + 1, prima: st.gestione }); }
+    else if (st.modulo) sostituisci({ tab, fuoco, modulo: true, gestione: sez, prof: 1 });
+    else spingi({ tab, fuoco, modulo: true, gestione: sez, prof: 1 });
+    setModulo({ cosa: `gestione:${sez}`, id: null });
+  };
+  const chiudiGestione = () => { const st = history.state as Stato | null; if (st?.gestione) { chiudeDaSe.current = true; history.go(-(st.prof ?? 1)); } else setModulo(null); };
+  const apriPermesso = () => { spingi({ tab, fuoco, permesso: true }); setPermesso(true); };
+  const chiudiPermesso = () => { if ((history.state as Stato | null)?.permesso) { chiudeDaSe.current = true; history.back(); } setPermesso(false); };
   const chiudiModulo = () => { if ((history.state as Stato | null)?.modulo) { chiudeDaSe.current = true; history.back(); } else setModulo(null); };
   const nuovo = (cosa: string) => apri({ cosa, id: null });
   const modifica = (cosa: string, id: string) => apri({ cosa, id });
@@ -284,7 +327,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
 
   /* famiglie, persone, inviti, account: pagina intera al posto del quadro («indietro» ci riporta) */
   if (modulo?.cosa.startsWith('gestione:')) {
-    return <Gestione io={io} sezione={modulo.cosa.slice('gestione:'.length)} cambia={(sez) => setModulo({ cosa: `gestione:${sez}`, id: null })} chiudi={chiudiModulo}
+    return <Gestione io={io} sezione={modulo.cosa.slice('gestione:'.length)} cambia={gestisci} chiudi={chiudiGestione}
       seguite={seguite} persona={persona} scegli={scegliPersona} ricaricaSeguite={ricaricaSeguite} esci={esci} apriScheda={apriScheda} ioCambiato={ioCambiato} />;
   }
 
@@ -320,11 +363,11 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
       {persona.sospesa ? <main><SchedaSospesa persona={persona} /></main> : persona.emergenze ? <main><SoloEmergenze persona={persona} /></main> : <main>
         <AvvisoTesti />
         <InvitoPasskey seguite={seguite} />
-        <AvvisoPermesso persona={persona} apri={() => setPermesso(true)} fatto={async () => { await ricaricaSeguite(); await ricarica(); }} />
+        <AvvisoPermesso persona={persona} apri={apriPermesso} fatto={async () => { await ricaricaSeguite(); await ricarica(); }} />
         <AvvisoRipristino key={`rp-${persona.id}`} personaId={persona.id} d={d} puoScrivere={puoScrivere} ricarica={ricarica} />
         <AvvisoAssistenza key={`as-${persona.id}`} personaId={persona.id} d={d} puoScrivere={puoScrivere} ricarica={ricarica} />
         <AvvisoRichiesta key={persona.id} personaId={persona.id} vedi={() => apri({ cosa: 'gestione:richieste', id: null })} />
-        {permesso && <Permesso persona={persona} io={io} chiudi={() => setPermesso(false)} fatto={async () => { await ricaricaSeguite(); }} />}
+        {permesso && <Permesso persona={persona} io={io} chiudi={chiudiPermesso} fatto={async () => { await ricaricaSeguite(); }} />}
         {errore && <div className="alrt alrt-chiudi" role="alert"><span>{errore}</span><button type="button" className="icon" aria-label="chiudi l'avviso" onClick={() => setErrore(undefined)}>✕</button></div>}
         {!d && !errore && <p className="empty">Carico il quadro…</p>}
         {comuni && cerca && <Ricerca {...comuni} testo={cerca} />}
@@ -359,7 +402,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
       <Conferma />
       {puoScrivere && <button id="fab" className={fabVia ? 'via' : undefined} aria-label="Aggiungi" onClick={() => apri({ cosa: 'scegli', id: null })}>＋</button>}
       {foglioChi && <Chi seguita={persona} io={io} d={d} chiudi={chiudiModulo} cronologia={() => { chiudiModulo(); vai('cronologia'); }}
-        apriModulo={(c) => setModulo({ cosa: c, id: null })} ricaricaSeguite={ricaricaSeguite} ricaricaQuadro={ricarica} />}
+        apriModulo={(c) => { if (c.startsWith('gestione:')) gestisci(c.slice(9)); else setModulo({ cosa: c, id: null }); }} ricaricaSeguite={ricaricaSeguite} ricaricaQuadro={ricarica} />}
       {comuni && (() => { const t = testaVoce(voce, comuni); return (
         <Pannello voce={voce} titolo={t.titolo} sotto={t.sotto} banda={t.banda} puoIndietro={pila.length > 1} puoAvanti={avantiP.length > 0}
           indietro={passoIndietro} avanti={passoAvanti} chiudi={chiudiPannello} coperto={Boolean(modulo) || Boolean(foglioChi)}
