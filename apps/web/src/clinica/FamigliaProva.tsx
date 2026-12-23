@@ -45,7 +45,7 @@ export function FasciaProva({ haVere, comincia, tolta, errore }: { haVere: boole
 /** 0064: nella demo senza account, sempre in basso. Sta sotto le finestre aperte: non copre mai un «Salva». */
 export function RiquadroDemo({ registrati }: { registrati: () => void }) {
   return <aside className="demo-box" aria-label="Demo">
-    <span><b>Stai guardando la demo</b><small>Persone inventate: non scriverci cose vere.</small></span>
+    <span><b>Stai guardando la demo</b><small>Persone inventate. Quello che scrivi resta su questo dispositivo.</small></span>
     <button type="button" onClick={registrati}>Registrati</button>
   </aside>;
 }

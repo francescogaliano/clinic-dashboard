@@ -51,7 +51,7 @@ in `infra/README.md`. Tutto vive su un account Cloudflare dedicato, con il piano
 | Famiglie e permessi | `accessi.ts` (famiglie, accessi a una scheda, inviti, richieste di entrare, «Questa scheda è tua?», foglio d'emergenza), `spazi.ts` (consensi dell'account, persone, parentele), `permessi.ts` (`ruoloSullaPersona`, `farEntrare`, `decideLei`, `puo`), `comuni.ts` (`accessoPersona`: ruolo, bozza, sospensione) |
 | Dati clinici | `eventi.ts` (visite, esami, referti, allegati), `misure.ts` (valori), `farmaci.ts`, `agenda.ts` (impegni e scadenze), `passaggi.ts`, `percorsi.ts`, `legami.ts`, `schede.ts`, `pannelli.ts`, `profilo.ts`, `documenti.ts`, `provenienze.ts`, `cronologia.ts`, `importa.ts` |
 | Privacy | `consenso.ts` (permesso della persona assistita), `decisioni.ts` (decisioni condivise, lavoro programmato), `cestino.ts`, `cancellazioni.ts` (unica strada per togliere una persona o un account), `esporta.ts`, `chivisto.ts`, `conservazione.ts` (pulizia, inattivi, sigilli, controlli periodici), `copie.ts` (copie cifrate), `sospensioni.ts`, `registro.ts` |
-| Servizio | `email.ts` (Resend), `ambiente.ts`, `env.ts`, `sviluppo.ts` (note di sviluppo, solo fuori da prod), `prova.ts` e `famiglia-inventata.ts` (la famiglia per provare), `demo.ts` (la demo senza account) |
+| Servizio | `email.ts` (Resend), `ambiente.ts`, `env.ts`, `sviluppo.ts` (note di sviluppo, solo fuori da prod), `prova.ts` e `famiglia-inventata.ts` (la famiglia per provare), `demo-locale.ts` (la demo senza account: non gira sul server, vedi §4.11) |
 
 ## 3. I dati
 
@@ -61,7 +61,7 @@ errore di vincolo.
 
 | Gruppo | Tabelle principali | Migrazioni |
 |---|---|---|
-| Identità e accesso | `utenti`, `sessioni`, `codici_accesso`, `passkey`, `sfide_passkey`, `ingressi`, `codici_riserva`, `ammessi`, `demo_aperte` | 0001, 0003, 0015, 0037, 0039, 0062, 0063, 0064 |
+| Identità e accesso | `utenti`, `sessioni`, `codici_accesso`, `passkey`, `sfide_passkey`, `ingressi`, `codici_riserva`, `ammessi` | 0001, 0003, 0015, 0037, 0039, 0062, 0063 |
 | Famiglie | `spazi`, `membri` (ruoli `titolare`/`editore`/`lettore`, `titolare_dal`), `inviti`, `parentele`, `richieste_accesso` | 0001, 0013, 0014, 0036 |
 | Persona assistita | `persone` (anagrafica, `stato` bozza/attiva), `consensi` (con `prova`), `consenso_codici` | 0001, 0008, 0035 |
 | Clinica | `eventi` (visite, esami, referti), `allegati`, `misure`, `analiti` (parametri) con `alias_analiti`, `aree`, `pannelli`, `farmaci`, `farmaci_fasi`, `dosi_prese`, `scadenze` (impegni) con `passaggi`, `problemi` (diagnosi e condizioni) con `problemi_volte`, `presidi`, `medici`, `monitoraggi`, `collegamenti`, `percorsi_*`, `esiti_evento` | 0002-0034 |
@@ -124,13 +124,13 @@ errore di vincolo.
    accorciare l'attesa, di averne due e di riaprire un ingresso bloccato. **Codice di riserva** (0063): 16 caratteri creati quando si
    attiva la passkey e mostrati una volta sola; con il codice via email fa entrare subito. Si conserva solo l'impronta (HMAC), si
    sbaglia al massimo 5 volte per ingresso, vale una volta e ne nasce uno nuovo. Rifarlo chiede la passkey.
-11. **Ospite della demo** (0064, `demo.ts`): `POST /api/auth/demo` è pubblica e crea un utente `ospite` senza email, con una sessione di 24 ore e
-   la sua famiglia inventata. `richiediUtente` lo ferma su tutto ciò che non è in `ospitePuo()` (403). Limiti: 20 demo l'ora per indirizzo, 800 aperte
-   in tutto, 400 scritture a testa. Trigger nel database: mai in una scheda vera, mai un consenso, mai un account. Si cancella con
-   `eseguiCancellaAccount` uscendo, entrando con un account o dopo 24 ore. Non conta fra gli utenti nel pannello.
+11. **La demo senza account** sta tutta nel browser. `apps/web/src/demo/` scarica SQLite in WebAssembly e un database vuoto fatto dalle
+   migrazioni (`base-demo.mjs`, a ogni build), poi risponde lui a ogni `fetch` verso `/api` con le rotte di `demo-locale.ts`. Al server non arriva
+   niente. Una copia sta in IndexedDB (`quadro-demo`) per 24 ore. Si può solo ciò che è in `ospitePuo()`: inviti, email, file e AI chiedono un account.
+   `/demo` è l'indirizzo da condividere: la apre senza passaggi. Una rotta nuova della scheda, per funzionare nella demo, va aggiunta lì.
 
 Ogni rotta sotto `/api` è protetta per definizione: `test/rotte.test.ts` lo verifica, tranne le rotte pubbliche
-dichiarate (accesso, demo, salute, cancellazione da parte della persona assistita).
+dichiarate (accesso, salute, cancellazione da parte della persona assistita).
 
 ## 5. Il lavoro programmato (ogni ora, `lavoriProgrammati()`)
 
@@ -145,8 +145,7 @@ In ordine, a lotti, ripreso al giro dopo se non finisce:
 7. ogni settimana la verifica dei sigilli, ogni mese il promemoria del supporto (email agli amministratori);
 8. copia cifrata del database del giorno e recupero delle copie di file mancanti: per ultima, perché è il lavoro più pesante.
    Se da due giorni non c'è una copia nuova, email agli amministratori;
-9. le demo aperte da più di 24 ore (prima dei controlli periodici);
-10. una riga di riepilogo nel registro, solo con i conteggi.
+9. una riga di riepilogo nel registro, solo con i conteggi.
 
 ## 6. Copie e ripristino
 

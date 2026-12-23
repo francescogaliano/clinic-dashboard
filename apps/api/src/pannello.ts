@@ -121,12 +121,12 @@ pannello.get('/pannello/panoramica', richiediPannello, async (c) => {
   const d7 = iso(ora - 7 * GIORNO), d14 = iso(ora - 14 * GIORNO), d30 = iso(ora - 30 * GIORNO), d24h = iso(ora - GIORNO);
   const n = async (sql: string, ...b: unknown[]) => (await db.prepare(sql).bind(...b).first<{ n: number }>())?.n ?? 0;
   const vere = "(spazio_id IS NULL OR spazio_id NOT IN (SELECT id FROM spazi WHERE prova = 1))";
-  const [attivi, attiviPrima, utenti, nuovi, nuoviSenza, schede, dosi, eventi, documenti, letture, errori, negati, partiti, partitiBase, tornati, tornatiBase, demo, demoPoi] = await Promise.all([
-    n('SELECT COUNT(DISTINCT utente_id) AS n FROM sessioni WHERE utente_id NOT IN (SELECT id FROM utenti WHERE ospite = 1) AND ultimo_uso > ?', d7),
-    n('SELECT COUNT(DISTINCT utente_id) AS n FROM sessioni WHERE utente_id NOT IN (SELECT id FROM utenti WHERE ospite = 1) AND ultimo_uso > ? AND ultimo_uso <= ?', d14, d7),
-    n('SELECT COUNT(*) AS n FROM utenti WHERE ospite = 0'),
-    n('SELECT COUNT(*) AS n FROM utenti WHERE ospite = 0 AND creato > ?', d7),
-    n('SELECT COUNT(*) AS n FROM utenti u WHERE u.ospite = 0 AND u.creato > ? AND NOT EXISTS (SELECT 1 FROM membri m JOIN spazi s ON s.id = m.spazio_id WHERE m.utente_id = u.id AND s.prova = 0)', d7),
+  const [attivi, attiviPrima, utenti, nuovi, nuoviSenza, schede, dosi, eventi, documenti, letture, errori, negati, partiti, partitiBase, tornati, tornatiBase] = await Promise.all([
+    n('SELECT COUNT(DISTINCT utente_id) AS n FROM sessioni WHERE ultimo_uso > ?', d7),
+    n('SELECT COUNT(DISTINCT utente_id) AS n FROM sessioni WHERE ultimo_uso > ? AND ultimo_uso <= ?', d14, d7),
+    n('SELECT COUNT(*) AS n FROM utenti'),
+    n('SELECT COUNT(*) AS n FROM utenti WHERE creato > ?', d7),
+    n('SELECT COUNT(*) AS n FROM utenti u WHERE u.creato > ? AND NOT EXISTS (SELECT 1 FROM membri m JOIN spazi s ON s.id = m.spazio_id WHERE m.utente_id = u.id AND s.prova = 0)', d7),
     n(`SELECT COUNT(DISTINCT persona_id) AS n FROM registro_accessi WHERE azione IN ('creazione','modifica') AND persona_id IS NOT NULL AND quando > ? AND ${vere}`, d30),
     n('SELECT COUNT(*) AS n FROM dosi_prese d JOIN farmaci f ON f.id = d.farmaco_id JOIN persone p ON p.id = f.persona_id JOIN spazi s ON s.id = p.spazio_id WHERE s.prova = 0 AND d.ts > ?', d7),
     n(`SELECT COUNT(*) AS n FROM registro_accessi WHERE azione = 'creazione' AND (risorsa LIKE 'eventi/%' OR risorsa LIKE 'persone/%/eventi%') AND quando > ? AND ${vere}`, d7),
@@ -135,13 +135,11 @@ pannello.get('/pannello/panoramica', richiediPannello, async (c) => {
     n('SELECT COALESCE(SUM(volte), 0) AS n FROM errori WHERE giorno = ?', iso(ora - GIORNO).slice(0, 10)),
     n("SELECT COUNT(*) AS n FROM registro_accessi WHERE azione = 'accesso' AND esito = 'negato' AND quando > ?", d24h),
     /* partono davvero: iscritti fra 37 e 7 giorni fa che hanno scritto qualcosa nei loro primi 7 giorni */
-    n(`SELECT COUNT(*) AS n FROM utenti u WHERE u.ospite = 0 AND u.creato BETWEEN ? AND ? AND EXISTS (SELECT 1 FROM registro_accessi r WHERE r.utente_id = u.id AND r.azione IN ('creazione','modifica') AND r.quando <= strftime('%Y-%m-%dT%H:%M:%fZ', u.creato, '+7 days') AND (r.spazio_id IS NULL OR r.spazio_id NOT IN (SELECT id FROM spazi WHERE prova = 1)))`, iso(ora - 37 * GIORNO), d7),
-    n('SELECT COUNT(*) AS n FROM utenti WHERE ospite = 0 AND creato BETWEEN ? AND ?', iso(ora - 37 * GIORNO), d7),
+    n(`SELECT COUNT(*) AS n FROM utenti u WHERE u.creato BETWEEN ? AND ? AND EXISTS (SELECT 1 FROM registro_accessi r WHERE r.utente_id = u.id AND r.azione IN ('creazione','modifica') AND r.quando <= strftime('%Y-%m-%dT%H:%M:%fZ', u.creato, '+7 days') AND (r.spazio_id IS NULL OR r.spazio_id NOT IN (SELECT id FROM spazi WHERE prova = 1)))`, iso(ora - 37 * GIORNO), d7),
+    n('SELECT COUNT(*) AS n FROM utenti WHERE creato BETWEEN ? AND ?', iso(ora - 37 * GIORNO), d7),
     /* tornano: iscritti fra 44 e 14 giorni fa con una sessione usata dopo i primi 14 giorni */
-    n(`SELECT COUNT(*) AS n FROM utenti u WHERE u.ospite = 0 AND u.creato BETWEEN ? AND ? AND EXISTS (SELECT 1 FROM sessioni s WHERE s.utente_id = u.id AND s.ultimo_uso > strftime('%Y-%m-%dT%H:%M:%fZ', u.creato, '+14 days'))`, iso(ora - 44 * GIORNO), d14),
-    n('SELECT COUNT(*) AS n FROM utenti WHERE ospite = 0 AND creato BETWEEN ? AND ?', iso(ora - 44 * GIORNO), d14),
-    n("SELECT COUNT(*) AS n FROM registro_accessi WHERE azione = 'accesso' AND dettaglio LIKE '%\"demo_aperta\"%' AND quando > ?", d7),
-    n("SELECT COUNT(*) AS n FROM registro_accessi WHERE azione = 'accesso' AND dettaglio LIKE '%\"dopo\":\"demo\"%' AND quando > ?", d7),
+    n(`SELECT COUNT(*) AS n FROM utenti u WHERE u.creato BETWEEN ? AND ? AND EXISTS (SELECT 1 FROM sessioni s WHERE s.utente_id = u.id AND s.ultimo_uso > strftime('%Y-%m-%dT%H:%M:%fZ', u.creato, '+14 days'))`, iso(ora - 44 * GIORNO), d14),
+    n('SELECT COUNT(*) AS n FROM utenti WHERE creato BETWEEN ? AND ?', iso(ora - 44 * GIORNO), d14),
   ]);
   let copia: string | null = null;
   try { const l = await c.env.COPIE?.list({ prefix: 'db/', limit: 1000 }); copia = l?.objects.map((o) => o.uploaded.toISOString()).sort().at(-1) ?? null; } catch { /* copia resta null */ }
@@ -149,7 +147,7 @@ pannello.get('/pannello/panoramica', richiediPannello, async (c) => {
   await registra(db, { utenteId: c.get('utente').id, azione: 'lettura', risorsa: 'pannello/panoramica' });
   const perc = (a: number, b: number) => (b ? Math.round((100 * a) / b) : null);
   return c.json({
-    uso: { attivi, attivi_prima: attiviPrima, utenti, nuovi, nuovi_senza_scheda: nuoviSenza, schede, partono: perc(partiti, partitiBase), partono_su: partitiBase, tornano: perc(tornati, tornatiBase), tornano_su: tornatiBase, demo, demo_poi: demoPoi },
+    uso: { attivi, attivi_prima: attiviPrima, utenti, nuovi, nuovi_senza_scheda: nuoviSenza, schede, partono: perc(partiti, partitiBase), partono_su: partitiBase, tornano: perc(tornati, tornatiBase), tornano_su: tornatiBase },
     funzioni: { dosi, eventi, documenti, letture_ai: letture },
     servizio: { versione: c.env.VERSIONE ?? 'sviluppo-locale', ambiente: c.env.AMBIENTE, ultima_copia: copia, ultima_prova_ripristino: prova?.quando ?? null, errori_ieri: errori, accessi_negati_24h: negati },
   });
@@ -172,13 +170,13 @@ pannello.get('/pannello/utenti', richiediPannello, async (c) => {
       (SELECT MAX(s.ultimo_uso) FROM sessioni s WHERE s.utente_id = u.id) AS ultimo,
       (SELECT COUNT(*) FROM membri m JOIN spazi sp ON sp.id = m.spazio_id WHERE m.utente_id = u.id AND sp.prova = 0) AS schede,
       (SELECT COUNT(*) FROM passkey p WHERE p.utente_id = u.id) AS passkey
-    FROM utenti u WHERE u.ospite = 0 AND u.stato <> 'cancellato') x WHERE ${dove} ${q.length >= 3 ? 'AND (x.email LIKE ?2 OR lower(x.nome) LIKE ?2)' : ''}
+    FROM utenti u WHERE u.stato <> 'cancellato') x WHERE ${dove} ${q.length >= 3 ? 'AND (x.email LIKE ?2 OR lower(x.nome) LIKE ?2)' : ''}
     ORDER BY x.ultimo DESC NULLS LAST LIMIT 200`).bind(...(q.length >= 3 ? [d30, `%${q}%`] : [d30])).all<{ id: string; email: string; nome: string; stato: string; creato: string; ultimo: string | null; schede: number; passkey: number }>();
   const conti = await c.env.DB.prepare(`SELECT
       SUM(stato <> 'cancellato') AS tutti,
       SUM(stato = 'attivo' AND (SELECT MAX(ultimo_uso) FROM sessioni s WHERE s.utente_id = u.id) > ?1) AS attivi,
       SUM(stato = 'attivo' AND COALESCE((SELECT MAX(ultimo_uso) FROM sessioni s WHERE s.utente_id = u.id), '') <= ?1) AS fermi,
-      SUM(stato = 'sospeso') AS sospesi FROM utenti u WHERE ospite = 0`).bind(d30).first<Record<string, number>>();
+      SUM(stato = 'sospeso') AS sospesi FROM utenti u`).bind(d30).first<Record<string, number>>();
   await registra(c.env.DB, { utenteId: c.get('utente').id, azione: 'lettura', risorsa: 'pannello/utenti', dettaglio: { righe: r.results.length } });
   return c.json({ conti, utenti: r.results.map((u) => ({ ...u, email: mascherata(u.email) })) });
 });

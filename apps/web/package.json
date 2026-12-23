@@ -5,13 +5,14 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "build": "node copia-lettura.mjs && vite build",
-    "dev": "node copia-lettura.mjs && vite"
+    "build": "node copia-lettura.mjs && node base-demo.mjs && vite build",
+    "dev": "node copia-lettura.mjs && node base-demo.mjs && vite"
   },
   "dependencies": {
     "@huggingface/tokenizers": "0.2.0",
     "@quadro/shared": "*",
     "@simplewebauthn/browser": "^14.2.0",
+    "@sqlite.org/sqlite-wasm": "3.55.0-build1",
     "@tesseract.js-data/ita": "^1.0.0",
     "@wllama/wllama": "4.1.0",
     "fflate": "^0.8.4",

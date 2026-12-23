@@ -50,7 +50,6 @@ import { segue } from './segue';
 import { esporta } from './esporta';
 import { chivisto } from './chivisto';
 import { prova } from './prova';
-import { demo } from './demo';
 import { stessaOrigine } from './sicurezza';
 
 export const app = new Hono<Contesto>();
@@ -91,7 +90,6 @@ app.use('/api/*', async (c, next) => {
 /* Ogni richiesta che modifica qualcosa deve venire dalla nostra app. */
 app.use('/api/*', stessaOrigine);
 
-app.route('/api', demo);
 app.route('/api/auth/passkey', passkey);
 app.route('/api/auth', accesso);
 app.route('/api/ingressi', ingressi);

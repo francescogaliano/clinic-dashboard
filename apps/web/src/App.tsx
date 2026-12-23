@@ -5,6 +5,7 @@ import { api, chiama, messaggio } from './api';
 import { Accesso } from './Accesso';
 import { Guscio, Passi, Piede } from './accesso/Guscio';
 import { SchedaMia } from './clinica/ChiVede';
+import { apriDemo, buttaDemo, cePrima, sospendiDemo } from './demo';
 import { ProvaInventata, RiquadroDemo } from './clinica/FamigliaProva';
 import { ModuloPersona } from './accesso/Persona';
 import { DOCUMENTI, pdfDi } from './documenti';
@@ -44,8 +45,8 @@ function useProvaLettura() {
 type Mancante = (typeof CONSENSI_ACCOUNT)[number];
 type Fase =
   | { tipo: 'carico' }
-  /* `demo`: ha toccato «Registrati» dalla demo, che resta aperta finché non entra */
-  | { tipo: 'fuori'; demo?: Io }
+  /* `demo`: ha toccato «Registrati» dalla demo, che resta lì finché non entra */
+  | { tipo: 'fuori'; demo?: boolean }
   /* primo accesso (o documenti aggiornati, o nome mai detto): «Tu» */
   | { tipo: 'tu'; io: Io; mancanti: Mancante[] }
   | { tipo: 'dentro'; io: Io }
@@ -78,7 +79,7 @@ function AppConAccesso() {
   /** dopo il codice (non riaprendo una sessione): proporre Face ID, se il dispositivo lo sa fare */
   const entraOProponi = useCallback((io: Io, proponi: boolean) => setFase(proponi ? { tipo: 'passkey', io } : { tipo: 'dentro', io }), []);
   const dopoAccesso = useCallback(async (ioDa: Io, conCodice = false) => {
-    if (ioDa.ospite) { setFase({ tipo: 'dentro', io: ioDa }); return; }
+    void buttaDemo();
     const io = ioDa.maggiorenne === undefined ? await api.io() : ioDa;
     const validi = await api.consensi();
     const mancanti = CONSENSI_ACCOUNT.filter(
@@ -91,7 +92,13 @@ function AppConAccesso() {
   }, [entraOProponi]);
 
   useEffect(() => {
-    api.io().then((io) => (io.ospite && tokenInvito() ? setFase({ tipo: 'fuori' }) : dopoAccesso(io))).catch(() => setFase({ tipo: 'fuori' }));
+    /* app.quadroclinico.it/demo: l'indirizzo da condividere, apre la demo senza passaggi (anche a chi ha un account, che resta com'è) */
+    if (location.pathname === '/demo') { apriDemo().then((io) => setFase({ tipo: 'dentro', io })).catch(() => setFase({ tipo: 'fuori' })); return; }
+    api.io().then((io) => dopoAccesso(io)).catch(async () => {
+      /* nessun account aperto: se c'è una demo di oggi si riprende da lì */
+      if (!tokenInvito() && await cePrima()) try { setFase({ tipo: 'dentro', io: await apriDemo() }); return; } catch { /* si entra dalla porta */ }
+      setFase({ tipo: 'fuori' });
+    });
   }, [dopoAccesso]);
 
   /* chi apre un link d'invito vede subito chi lo invita (solo nomi) */
@@ -112,8 +119,14 @@ function AppConAccesso() {
   }, [fase, invito, anteprima]);
 
   if (fase.tipo === 'dentro' && fase.io.ospite) {
-    return <><Dentro io={fase.io} invitato={false} onIo={() => undefined} onEsci={() => setFase({ tipo: 'fuori', demo: fase.io })} />
-      <RiquadroDemo registrati={() => setFase({ tipo: 'fuori', demo: fase.io })} /></>;
+    const registrati = () => {
+      sospendiDemo();
+      if (location.pathname === '/demo') history.replaceState(null, '', '/');
+      /* chi era già entrato torna alle sue schede, gli altri alla porta */
+      api.io().then((io) => dopoAccesso(io)).catch(() => setFase({ tipo: 'fuori', demo: true }));
+    };
+    return <><Dentro io={fase.io} invitato={false} onIo={() => undefined} onEsci={registrati} />
+      <RiquadroDemo registrati={registrati} /></>;
   }
   if (fase.tipo === 'dentro') {
     return <><AvvisoIngressi /><Dentro io={fase.io} avviso={avviso} invitato={Boolean(invito)} onIo={(io) => setFase({ tipo: 'dentro', io })}
@@ -124,7 +137,7 @@ function AppConAccesso() {
     <Guscio>
       {fase.tipo === 'carico' && <p className="acc-sub" aria-live="polite">Un momento…</p>}
       {fase.tipo === 'fuori' && <Accesso invito={anteprima} passi={passi} inDemo={Boolean(fase.demo)}
-        demo={invito ? undefined : async () => { setFase({ tipo: 'dentro', io: (fase.demo && await api.io().catch(() => null)) || await api.demo() }); }} onEntrato={(io) => void dopoAccesso(io, !passkey.idQui())} />}
+        demo={invito ? undefined : async () => { setFase({ tipo: 'dentro', io: await apriDemo() }); }} onEntrato={(io) => void dopoAccesso(io, !passkey.idQui())} />}
       {fase.tipo === 'tu' && <Tu io={fase.io} mancanti={fase.mancanti} passi={passi} onFatto={(io) => entraOProponi(io, proporre)} />}
       {fase.tipo === 'passkey' && <ProponiPasskey avanti={() => setFase({ tipo: 'dentro', io: fase.io })} />}
     </Guscio>

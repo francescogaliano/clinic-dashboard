@@ -16,3 +16,6 @@ apps/web/public/prova-lettura/
 # PDF di informativa e termini: li genera scripts/sito-pdf.sh a ogni pubblicazione
 sito/*.pdf
 __pycache__/
+
+# il database vuoto della demo: lo fa apps/web/base-demo.mjs a ogni build
+apps/web/public/demo-base/

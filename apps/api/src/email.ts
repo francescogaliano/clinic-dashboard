@@ -16,7 +16,6 @@ export interface Messaggio {
  * automatiche non è una casella: senza questo campo una risposta andrebbe persa.
  */
 export async function inviaEmail(apiKey: string, mittente: string, m: Messaggio, rispondiA?: string): Promise<void> {
-  if (m.a.endsWith('.invalid')) return;   // un ospite della demo o un account cancellato: non c'è nessuno a cui scrivere
   const corpo: Record<string, unknown> = { from: mittente, to: [m.a], subject: m.oggetto, text: m.testo };
   if (rispondiA) corpo.reply_to = rispondiA;
   const r = await fetch('https://api.resend.com/emails', {

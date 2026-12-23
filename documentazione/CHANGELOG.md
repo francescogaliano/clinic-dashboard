@@ -1,7 +1,7 @@
 # Cambiamenti
 
 ## (prossima versione)
-- **Demo prima di registrarsi (23/12/2026, 0064)**: QD-T01, O03. I testi legali (QD-L02, L05, L07, L10) cambiano insieme al rilascio in produzione.
+- **Demo prima di registrarsi, tutta nel browser (23/12/2026)**: QD-T01, O03. QD-L10 (memoria del browser) cambia insieme al rilascio in produzione. L'informativa non cambia: della demo non riceviamo nulla.
 - QD-O03: «?» delle guide azzurro, ＋ accanto alla colonna da computer (23/12/2026).
 - QD-O03: da computer, account e pannelli con la stessa struttura e gli stessi margini del resto dell'app (23/12/2026).
 - QD-O03: ogni guida è un percorso solo, fatto davvero dall'inizio alla fine; indietro e ricarica restano dove si era; corretto l'invito alla persona stessa, che non si apriva (23/12/2026).
