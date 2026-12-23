@@ -59,13 +59,12 @@ Probabilità e gravità: B = bassa, M = media, A = alta. «Residuo» è il risch
 | R9 | Dati tenuti più del necessario | M/M | conservazione automatica (sezione 2), a lotti, con riepilogo a soli conteggi | `conservazione.ts` · `conservazione.test.ts` | B/B |
 | R10 | Un valore o un'indicazione letti come consiglio medico | M/A | nessuna soglia né giudizio (regola 5); conversioni di unità solo aritmetiche, con il valore originale sempre visibile | `packages/shared/src/unita.ts` | B/M |
 | R11 | Dati reali in sviluppo o nei test | B/A | regola 1: solo il profilo inventato fuori da prod | `scripts/fixture-dimostrativa*.json` | B/B |
-| R15 | Chi guarda la demo senza account ci scrive dati veri, o la usa per arrivare a schede vere | B/M | avviso fisso sullo schermo; copia separata per ognuno; cancellazione dopo 24 ore; elenco chiuso di ciò che un ospite può fare; vincoli nel database | `demo.ts`, 0064 · `demo.test.ts` | B/B |
 | R12 | Violazione scoperta tardi o gestita male | B/A | procedura entro 72 ore con ruoli e passi | `docs/ACCESSI-AMMINISTRATIVI.md` | B/M |
 | R14 | Un documento mandato all'AI resta al fornitore, viene usato per addestrare o letto da terzi; una trascrizione sbagliata viene salvata | M/A | profilo UE, conservazione `none` verificata in tutte le Region; nome e codice fiscale tolti dal testo; consenso separato; ogni campo confermato; `chiamate_ai` senza contenuto; attiva solo per il titolare finché non ci sono i piani | `bedrock.ts`, doc 26 · `sospensioni.test.ts` | B/M |
 
 ## 5. Rischi che restano aperti
 
-- Testi pubblicati il 15/12/2026, ultime versioni: termini `beta-2027-01c`, informativa `beta-2027-01d` (23/12/2026): riletti con Claude, che non è un avvocato; non ancora rivisti da un legale.
+- Testi pubblicati il 15/12/2026, ultima versione `beta-2027-01c` (22/12/2026, vale dal 23/12/2026): riletti con Claude, che non è un avvocato; non ancora rivisti da un legale.
 - **La registrazione è aperta a tutti.** La valutazione della sezione 6 vale per numeri piccoli: si rifà a 100 schede vere, e comunque prima di promuovere il servizio o di farlo pagare. Alla stessa soglia si decide sul DPO.
 - Le schede in attesa del permesso (solo anagrafica) oggi restano finché chi le ha create non le toglie: fissare una durata.
 - Nessuna revisione legale finora; nessun DPO nominato (verificare se serve quando il servizio cresce).
