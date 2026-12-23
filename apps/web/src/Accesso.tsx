@@ -39,19 +39,20 @@ function postaDi(email: string): [string, string] | null {
 }
 
 /** Ingresso con codice via email: email, poi codice. Registrarsi è entrare la prima volta. */
-export function Accesso({ onEntrato, invito, passi }: { onEntrato: (io: Io) => void; invito: AnteprimaInvito | null; passi: string[] }) {
+export function Accesso({ onEntrato, invito, passi, demo, inDemo }: { onEntrato: (io: Io) => void; invito: AnteprimaInvito | null; passi: string[]; demo?: (() => Promise<void>) | undefined; inDemo?: boolean }) {
   const [email, setEmailStato] = useState<string | null>(() => inCorso()?.email ?? null);
   const [attesa, setAttesaStato] = useState(() => { const v = inCorso(); return v?.gettone ? { gettone: v.gettone, dal: v.dal ?? null } : null; });
   const setEmail = (e: string | null) => { ricorda(e); setEmailStato(e); setAttesaStato(null); };
   if (email && attesa) return <Attesa key={attesa.gettone} {...attesa} onEntrato={(io) => { ricorda(null); onEntrato(io); }} ricomincia={() => setEmail(null)} />;
   return email
     ? <Codice email={email} cambia={() => setEmail(null)} aspetta={(a) => { ricorda(email, a); setAttesaStato(a); }} onEntrato={onEntrato} passi={passi} />
-    : <Email invito={invito} passi={passi} inviato={(e) => setEmail(e)} onEntrato={onEntrato} />;
+    : <Email invito={invito} passi={passi} inviato={(e) => setEmail(e)} onEntrato={onEntrato} demo={demo} inDemo={inDemo} />;
 }
 
-function Email({ invito, passi, inviato, onEntrato }: { invito: AnteprimaInvito | null; passi: string[]; inviato: (email: string) => void; onEntrato: (io: Io) => void }) {
+function Email({ invito, passi, inviato, onEntrato, demo, inDemo }: { demo?: (() => Promise<void>) | undefined; inDemo?: boolean | undefined; invito: AnteprimaInvito | null; passi: string[]; inviato: (email: string) => void; onEntrato: (io: Io) => void }) {
   const [errore, setErrore] = useState<string>();
   const [invio, setInvio] = useState(false);
+  const [apro, setApro] = useState(false);
   /* su questo dispositivo la passkey è già attiva: in cima «Entra con Face ID» */
   const qui = passkey.supportata() && Boolean(passkey.idQui());
   const [sblocco, setSblocco] = useState(false);
@@ -106,6 +107,12 @@ function Email({ invito, passi, inviato, onEntrato }: { invito: AnteprimaInvito 
       {errore && <p id="acc-email-err" role="alert" className="acc-err">{errore}</p>}
       <button className={qui && !invito ? 'acc-cta2' : 'acc-cta'} disabled={invio}>{invio ? 'Invio il codice…' : qui && !invito ? 'Mandami il codice' : 'Continua'}</button>
       <p className="acc-nota">Continuando accetti i <a href={`${SITO}/privacy`}>termini e l'informativa privacy</a>: te li mostriamo per intero al primo accesso.</p>
+      {/* 0064: chi arriva per la prima volta può guardare prima di lasciare l'email */}
+      {demo && (!qui || inDemo) && <>
+        <p className="acc-oppure">oppure</p>
+        <button type="button" className="acc-cta2" disabled={apro} onClick={() => { setApro(true); setErrore(undefined); demo().catch((x) => { setErrore(messaggio(x)); setApro(false); }); }}>{apro ? 'La preparo…' : inDemo ? '‹ Torna alla demo' : 'Guarda prima la demo'}</button>
+        {!inDemo && <p className="acc-nota" style={{ textAlign: 'center' }}>Una famiglia inventata, già piena. Senza email.</p>}
+      </>}
       <Piede />
     </form>
   );

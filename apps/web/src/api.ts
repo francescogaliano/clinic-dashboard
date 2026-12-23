@@ -34,6 +34,7 @@ export const api = {
   maggiorenne: () => chiama(Qualsiasi, '/api/auth/maggiorenne', post({})),
   chiediCodice: (email: string) => chiama(CodiceInviato, '/api/auth/codice', post({ email })),
   verifica: (email: string, codice: string) => chiama(EsitoVerifica, '/api/auth/verifica', post({ email, codice })),
+  demo: () => chiama(Io, '/api/auth/demo', post()),
   esci: () => chiama(Qualsiasi, '/api/auth/esci', post()),
   mioNome: (nome: string) => chiama(Io, '/api/auth/io', { method: 'PATCH', body: JSON.stringify({ nome }) }),
   anteprimaInvito: (token: string) => chiama(AnteprimaInvito, '/api/auth/invito', post({ token })),

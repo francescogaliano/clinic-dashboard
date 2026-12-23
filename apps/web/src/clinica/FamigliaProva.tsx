@@ -41,3 +41,11 @@ export function FasciaProva({ haVere, comincia, tolta, errore }: { haVere: boole
     </span>
   </div>;
 }
+
+/** 0064: nella demo senza account, sempre in basso. Sta sotto le finestre aperte: non copre mai un «Salva». */
+export function RiquadroDemo({ registrati }: { registrati: () => void }) {
+  return <aside className="demo-box" aria-label="Demo">
+    <span><b>Stai guardando la demo</b><small>Persone inventate: non scriverci cose vere.</small></span>
+    <button type="button" onClick={registrati}>Registrati</button>
+  </aside>;
+}

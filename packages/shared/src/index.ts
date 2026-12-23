@@ -79,6 +79,8 @@ export const Io = z.object({
   nome: z.string(),
   /** ha dichiarato di avere almeno 18 anni (solo in GET /auth/io) */
   maggiorenne: z.boolean().optional(),
+  /** 0064: sta guardando la demo, senza account */
+  ospite: z.boolean().optional(),
 });
 export type Io = z.infer<typeof Io>;
 /** Il proprio nome, chiesto al primo accesso: chi ti aiuta vede chi ha aggiunto cosa. */

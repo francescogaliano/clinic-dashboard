@@ -3702,3 +3702,12 @@ button.doc-mod{min-width:72px; min-height:52px; padding:0 2px 0 12px; text-align
   #fab{right:max(24px, calc(50% - 480px - 72px)); bottom:36px; width:60px; height:60px; box-shadow:0 0 0 6px var(--paper), 0 8px 24px rgba(0,0,0,.35)}
 }
 @media (min-width:1090px){ #fab.via{transform:none; opacity:1; pointer-events:auto} }   /* sotto, coprirebbe i pulsanti a destra */
+
+/* 0064: il riquadro fisso della demo. Sul telefono sta sopra la barra in basso e il ＋ sale; da computer è largo come la colonna */
+.demo-box{position:fixed; z-index:45; left:12px; right:12px; bottom:calc(74px + env(safe-area-inset-bottom)); display:flex; align-items:center; gap:14px; padding:10px 11px 10px 16px; border-radius:16px; background:var(--panel); color:var(--ink); border:1px solid var(--line); box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.demo-box span{flex:1; min-width:0; display:flex; flex-direction:column; gap:1px} .demo-box b{font-size:15px; font-weight:600} .demo-box small{font-size:13px; line-height:1.35; color:var(--ink-2)}
+.demo-box button{flex:none; min-height:44px; padding:0 18px; border:0; border-radius:12px; background:linear-gradient(90deg,#F08A5D,#E2709A); color:#17100E; font:inherit; font-size:15px; font-weight:600; cursor:pointer}
+body:has(.demo-box) #fab{bottom:calc(154px + env(safe-area-inset-bottom))} body:has(.demo-box) main{padding-bottom:190px}
+body:has(.demo-box) .ann-barra{bottom:calc(162px + env(safe-area-inset-bottom)); right:88px}
+@media (min-width:900px){ .demo-box{left:50%; right:auto; transform:translateX(-50%); width:min(920px, calc(100% - 200px)); bottom:28px} body:has(.demo-box) #fab{bottom:36px} body:has(.demo-box) main{padding-bottom:130px} body:has(.demo-box) .ann-barra{bottom:104px} }
+@media print{ .demo-box{display:none} }

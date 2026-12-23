@@ -18,7 +18,9 @@ const PUBBLICHE = new Set(['GET /api/salute', 'POST /api/auth/codice', 'POST /ap
   // chi aspetta la conferma da un altro dispositivo non è ancora entrato (0062): il gettone di 32 byte è il segreto
   'POST /api/ingressi/stato', 'POST /api/ingressi/aspetta',
   // idem, con il codice di riserva (0063): cinque tentativi per ingresso, contati prima del confronto
-  'POST /api/ingressi/riserva/usa']);
+  'POST /api/ingressi/riserva/usa',
+  // la demo prima di registrarsi (0064): non riceve niente, crea un ospite con persone inventate; limiti per indirizzo e in tutto
+  'POST /api/auth/demo']);
 
 let b: Banco;
 beforeEach(() => { b = nuovoBanco(); });

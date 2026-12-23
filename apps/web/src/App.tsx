@@ -5,7 +5,7 @@ import { api, chiama, messaggio } from './api';
 import { Accesso } from './Accesso';
 import { Guscio, Passi, Piede } from './accesso/Guscio';
 import { SchedaMia } from './clinica/ChiVede';
-import { ProvaInventata } from './clinica/FamigliaProva';
+import { ProvaInventata, RiquadroDemo } from './clinica/FamigliaProva';
 import { ModuloPersona } from './accesso/Persona';
 import { DOCUMENTI, pdfDi } from './documenti';
 import { Quadro } from './clinica/Quadro';
@@ -44,7 +44,8 @@ function useProvaLettura() {
 type Mancante = (typeof CONSENSI_ACCOUNT)[number];
 type Fase =
   | { tipo: 'carico' }
-  | { tipo: 'fuori' }
+  /* `demo`: ha toccato «Registrati» dalla demo, che resta aperta finché non entra */
+  | { tipo: 'fuori'; demo?: Io }
   /* primo accesso (o documenti aggiornati, o nome mai detto): «Tu» */
   | { tipo: 'tu'; io: Io; mancanti: Mancante[] }
   | { tipo: 'dentro'; io: Io }
@@ -77,6 +78,7 @@ function AppConAccesso() {
   /** dopo il codice (non riaprendo una sessione): proporre Face ID, se il dispositivo lo sa fare */
   const entraOProponi = useCallback((io: Io, proponi: boolean) => setFase(proponi ? { tipo: 'passkey', io } : { tipo: 'dentro', io }), []);
   const dopoAccesso = useCallback(async (ioDa: Io, conCodice = false) => {
+    if (ioDa.ospite) { setFase({ tipo: 'dentro', io: ioDa }); return; }
     const io = ioDa.maggiorenne === undefined ? await api.io() : ioDa;
     const validi = await api.consensi();
     const mancanti = CONSENSI_ACCOUNT.filter(
@@ -89,7 +91,7 @@ function AppConAccesso() {
   }, [entraOProponi]);
 
   useEffect(() => {
-    api.io().then(dopoAccesso).catch(() => setFase({ tipo: 'fuori' }));
+    api.io().then((io) => (io.ospite && tokenInvito() ? setFase({ tipo: 'fuori' }) : dopoAccesso(io))).catch(() => setFase({ tipo: 'fuori' }));
   }, [dopoAccesso]);
 
   /* chi apre un link d'invito vede subito chi lo invita (solo nomi) */
@@ -109,6 +111,10 @@ function AppConAccesso() {
       .catch((x) => setAvviso(messaggio(x)));
   }, [fase, invito, anteprima]);
 
+  if (fase.tipo === 'dentro' && fase.io.ospite) {
+    return <><Dentro io={fase.io} invitato={false} onIo={() => undefined} onEsci={() => setFase({ tipo: 'fuori', demo: fase.io })} />
+      <RiquadroDemo registrati={() => setFase({ tipo: 'fuori', demo: fase.io })} /></>;
+  }
   if (fase.tipo === 'dentro') {
     return <><AvvisoIngressi /><Dentro io={fase.io} avviso={avviso} invitato={Boolean(invito)} onIo={(io) => setFase({ tipo: 'dentro', io })}
       onEsci={async () => { await api.esci().catch(() => undefined); setFase({ tipo: 'fuori' }); }} /></>;
@@ -117,7 +123,8 @@ function AppConAccesso() {
   return (
     <Guscio>
       {fase.tipo === 'carico' && <p className="acc-sub" aria-live="polite">Un momento…</p>}
-      {fase.tipo === 'fuori' && <Accesso invito={anteprima} passi={passi} onEntrato={(io) => void dopoAccesso(io, !passkey.idQui())} />}
+      {fase.tipo === 'fuori' && <Accesso invito={anteprima} passi={passi} inDemo={Boolean(fase.demo)}
+        demo={invito ? undefined : async () => { setFase({ tipo: 'dentro', io: (fase.demo && await api.io().catch(() => null)) || await api.demo() }); }} onEntrato={(io) => void dopoAccesso(io, !passkey.idQui())} />}
       {fase.tipo === 'tu' && <Tu io={fase.io} mancanti={fase.mancanti} passi={passi} onFatto={(io) => entraOProponi(io, proporre)} />}
       {fase.tipo === 'passkey' && <ProponiPasskey avanti={() => setFase({ tipo: 'dentro', io: fase.io })} />}
     </Guscio>

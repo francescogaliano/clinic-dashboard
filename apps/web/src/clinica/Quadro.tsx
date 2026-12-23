@@ -334,7 +334,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
   return (
     <>
       <header>
-        {persona.prova && <FasciaProva haVere={seguite.some((x) => !x.prova)} comincia={() => apri({ cosa: 'gestione:nuova-persona', id: null })} errore={setErrore}
+        {persona.prova && !io.ospite && <FasciaProva haVere={seguite.some((x) => !x.prova)} comincia={() => apri({ cosa: 'gestione:nuova-persona', id: null })} errore={setErrore}
           tolta={async () => { const vera = seguite.find((x) => !x.prova); if (vera) scegliPersona(vera.id); await ricaricaSeguite(); }} />}
         <div className="hrow hrow1">
           {/* il nome apre il cambio di persona (per famiglia); l'iniziale apre il tuo account */}
@@ -342,7 +342,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
             <Avatar id={persona.id} nome={persona.nome} />
             <span className="hchi-nome">{nomeCompleto}{persona.relazione && <small className="hchi-rel">{tuo(persona.relazione)}</small>}</span><span className="hchi-giu" aria-hidden="true">▾</span>
           </button>
-          <button className="hme" onClick={() => apri({ cosa: 'gestione:account', id: null })} aria-label="Il tuo account" title={io.email}>{(io.nome || io.email)[0]!.toUpperCase()}</button>
+          {!io.ospite && <button className="hme" onClick={() => apri({ cosa: 'gestione:account', id: null })} aria-label="Il tuo account" title={io.email}>{(io.nome || io.email)[0]!.toUpperCase()}</button>}
           {scambia && <Scambia io={io} seguite={seguite} persona={persona} chiudi={() => setScambia(false)}
             scegli={(id) => { setScambia(false); if (id !== persona.id) scegliPersona(id); }}
             gestisci={(sez) => { setScambia(false); apri({ cosa: `gestione:${sez}`, id: null }); }}
@@ -362,7 +362,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
       </header>
       {persona.sospesa ? <main><SchedaSospesa persona={persona} /></main> : persona.emergenze ? <main><SoloEmergenze persona={persona} /></main> : <main>
         <AvvisoTesti />
-        <InvitoPasskey seguite={seguite} />
+        {!io.ospite && <InvitoPasskey seguite={seguite} />}
         <AvvisoPermesso persona={persona} apri={apriPermesso} fatto={async () => { await ricaricaSeguite(); await ricarica(); }} />
         <AvvisoRipristino key={`rp-${persona.id}`} personaId={persona.id} d={d} puoScrivere={puoScrivere} ricarica={ricarica} />
         <AvvisoAssistenza key={`as-${persona.id}`} personaId={persona.id} d={d} puoScrivere={puoScrivere} ricarica={ricarica} />
@@ -392,7 +392,7 @@ export function Quadro({ io, seguite, persona, scegliPersona, ricaricaSeguite, e
           {tab === 'cure' && <Cure {...comuni} />}
         </>}
       </main>}
-      {noteDisponibili() && <NoteSviluppo />}
+      {noteDisponibili() && !io.ospite && <NoteSviluppo />}
       {!persona.sospesa && !persona.emergenze && <nav className="barra-sotto" aria-label="Sezioni">
         {SEZIONI.map(([id, ico, eti]) => (
           <button key={id} aria-current={tab === id && !cerca ? 'page' : undefined} onClick={() => vai(id)}><span aria-hidden="true">{ico}</span>{eti}</button>

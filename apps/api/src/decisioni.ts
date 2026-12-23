@@ -189,6 +189,7 @@ export async function lavoriProgrammati(env: Env, ora = Date.now(), max = 2): Pr
   const pulite = await cons.pulizia(env, ora);
   const inattivi = await cons.inattivi(env, ora);
   const prove = await (await import('./prova')).togliProveVecchie(env, ora);   // 0047: le famiglie inventate dimenticate
+  await (await import('./demo')).togliDemoVecchie(env, ora);   // 0064
   const controlli = await cons.controlliPeriodici(env, ora);
   /* 19 · blocco 6: una copia cifrata del database al giorno. Per ultima: è il lavoro più pesante, e se si interrompe
      sigilli, pulizia e avvisi sono già fatti. Se per due giorni non riesce, chi amministra riceve un'email */

@@ -172,24 +172,28 @@ accesso.post('/verifica', async (c) => {
  * Apre una sessione per un utente già riconosciuto (codice via email o passkey):
  * cookie HttpOnly con il token, nel database solo la sua impronta.
  */
-export async function apriSessione(c: Context<Contesto>, utente: { id: string; email: string; nome: string }, come: 'codice' | 'passkey' | 'conferma' | 'riserva'): Promise<Io> {
+export async function apriSessione(c: Context<Contesto>, utente: { id: string; email: string; nome: string }, come: 'codice' | 'passkey' | 'conferma' | 'riserva' | 'demo', ore = SESSIONE_GIORNI * 24): Promise<Io> {
   const env = c.env;
+  /* chi stava guardando la demo ed entra con il suo account: la demo sparisce, si comincia puliti (0064) */
+  const prima = getCookie(c, COOKIE, 'host');
+  const ospite = prima ? await env.DB.prepare('SELECT u.id FROM sessioni s JOIN utenti u ON u.id = s.utente_id WHERE s.id = ? AND u.ospite = 1').bind(await sha256(prima)).first<{ id: string }>() : null;
+  if (ospite) await (await import('./demo')).chiudiDemo(env, ospite.id);
   const adesso = Date.now();
   const token = casuale(32);
   const sessioneId = await sha256(token);
   await env.DB.batch([
     env.DB.prepare(
       `INSERT INTO sessioni (id, utente_id, creata, scade, ultimo_uso, dispositivo) VALUES (?, ?, ?, ?, ?, ?)`,
-    ).bind(sessioneId, utente.id, iso(adesso), iso(adesso + SESSIONE_GIORNI * GIORNO), iso(adesso), (c.req.header('User-Agent') ?? '').slice(0, 160)),
+    ).bind(sessioneId, utente.id, iso(adesso), iso(adesso + ore * 60 * MINUTO), iso(adesso), (c.req.header('User-Agent') ?? '').slice(0, 160)),
     env.DB.prepare('UPDATE utenti SET ultimo_accesso = ? WHERE id = ?').bind(iso(adesso), utente.id),
-    voceRegistro(env.DB, { utenteId: utente.id, azione: 'accesso', risorsa: 'sessioni', dettaglio: { fase: 'entrato', come } }),
+    voceRegistro(env.DB, { utenteId: utente.id, azione: 'accesso', risorsa: 'sessioni', dettaglio: { fase: 'entrato', come, ...(ospite && come !== 'demo' ? { dopo: 'demo' } : {}) } }),
   ]);
   setCookie(c, COOKIE, token, {
     httpOnly: true,
     secure: true,
     sameSite: 'Strict',
     path: '/',
-    maxAge: SESSIONE_GIORNI * 24 * 60 * 60,
+    maxAge: ore * 60 * 60,
     prefix: 'host',
   });
   return { id: utente.id, email: utente.email, nome: utente.nome };
@@ -206,9 +210,9 @@ export const richiediUtente: MiddlewareHandler<Contesto> = async (c, next) => {
   if (!token) return c.json({ errore: 'Accesso richiesto' }, 401);
   const id = await sha256(token);
   const s = await c.env.DB.prepare(
-    `SELECT s.id, s.scade, s.ultimo_uso, s.revocata, u.id AS utente_id, u.email, u.nome, u.stato
+    `SELECT s.id, s.scade, s.ultimo_uso, s.revocata, u.id AS utente_id, u.email, u.nome, u.stato, u.ospite
      FROM sessioni s JOIN utenti u ON u.id = s.utente_id WHERE s.id = ?`,
-  ).bind(id).first<{ id: string; scade: string; ultimo_uso: string; revocata: number; utente_id: string; email: string; nome: string; stato: string }>();
+  ).bind(id).first<{ id: string; scade: string; ultimo_uso: string; revocata: number; utente_id: string; email: string; nome: string; stato: string; ospite: number }>();
 
   const adesso = Date.now();
   const valida = s && !s.revocata && s.stato === 'attivo' && Date.parse(s.scade) > adesso
@@ -221,7 +225,8 @@ export const richiediUtente: MiddlewareHandler<Contesto> = async (c, next) => {
   if (Date.parse(s.ultimo_uso) < adesso - 60 * MINUTO) {
     await c.env.DB.prepare('UPDATE sessioni SET ultimo_uso = ? WHERE id = ?').bind(iso(adesso), s.id).run();
   }
-  c.set('utente', { id: s.utente_id, email: s.email, nome: s.nome });
+  if (s.ospite) { const no = await (await import('./demo')).fermaOspite(c, s.utente_id); if (no) return no; }
+  c.set('utente', { id: s.utente_id, email: s.email, nome: s.nome, ...(s.ospite ? { ospite: true } : {}) });
   c.set('sessioneId', s.id);
   return conInvio(c, next);
 };
@@ -298,6 +303,7 @@ accesso.post('/esci', richiediUtente, async (c) => {
     c.env.DB.prepare('UPDATE sessioni SET revocata = 1 WHERE id = ?').bind(c.get('sessioneId')),
     voceRegistro(c.env.DB, { utenteId: utente.id, azione: 'uscita', risorsa: 'sessioni' }),
   ]);
+  if (utente.ospite) await (await import('./demo')).chiudiDemo(c.env, utente.id);
   deleteCookie(c, COOKIE, { path: '/', secure: true, prefix: 'host' });
   return c.json({ uscito: true });
 });

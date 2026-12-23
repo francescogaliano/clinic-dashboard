@@ -103,8 +103,9 @@ export function client(b: Banco, cookie?: string) {
 }
 
 /** Fa entrare un utente con il codice via email. */
-export async function entra(b: Banco, email: string): Promise<Utente> {
-  const c = client(b);
+/** `prima`: il cookie che c'era già nel browser (per esempio quello della demo). */
+export async function entra(b: Banco, email: string, prima?: string): Promise<Utente> {
+  const c = client(b, prima);
   await c.post('/api/auth/codice', { email });
   const codice = /(\d{6})/.exec(b.posta.at(-1)!.testo)![1]!;
   const res = await c.post('/api/auth/verifica', { email, codice });
@@ -113,8 +114,8 @@ export async function entra(b: Banco, email: string): Promise<Utente> {
 }
 
 /** Entra e accetta termini e informativa. */
-export async function entraConConsensi(b: Banco, email: string): Promise<Utente> {
-  const u = await entra(b, email);
+export async function entraConConsensi(b: Banco, email: string, prima?: string): Promise<Utente> {
+  const u = await entra(b, email, prima);
   const c = client(b, u.cookie);
   for (const tipo of ['termini', 'privacy'] as const) {
     const r = await c.post('/api/consensi', { tipo, versione_documento: versioneInVigore(tipo, oggiRoma()) });

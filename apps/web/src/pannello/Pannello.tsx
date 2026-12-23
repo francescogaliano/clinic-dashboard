@@ -13,7 +13,7 @@ import { Conferma, chiedi as conferma } from '../clinica/Conferma';
 const Stato = z.object({ aperto: z.boolean(), modo: z.string().nullable(), codici_rimasti: z.number(), passkey: z.number(), emergenza_impostata: z.boolean() });
 const Panoramica = z.object({
   uso: z.object({ attivi: z.number(), attivi_prima: z.number(), utenti: z.number(), nuovi: z.number(), nuovi_senza_scheda: z.number(), schede: z.number(),
-    partono: z.number().nullable(), partono_su: z.number(), tornano: z.number().nullable(), tornano_su: z.number() }),
+    partono: z.number().nullable(), partono_su: z.number(), tornano: z.number().nullable(), tornano_su: z.number(), demo: z.number(), demo_poi: z.number() }),
   funzioni: z.object({ dosi: z.number(), eventi: z.number(), documenti: z.number(), letture_ai: z.number() }),
   servizio: z.object({ versione: z.string(), ambiente: z.string(), ultima_copia: z.string().nullable(), ultima_prova_ripristino: z.string().nullable(), errori_ieri: z.number(), accessi_negati_24h: z.number() }),
 });
@@ -77,6 +77,7 @@ function VistaPanoramica() {
       <Kpi t="Utenti attivi" s={`entrati almeno una volta · su ${uso.utenti} iscritti`} v={uso.attivi} d={uso.attivi - uso.attivi_prima} />
       <Kpi t="Schede seguite" s="con qualcosa scritto negli ultimi 30 giorni" v={uso.schede} />
       <Kpi t="Nuove registrazioni" s={uso.nuovi_senza_scheda ? `${uso.nuovi_senza_scheda} ancora senza scheda` : 'tutte con una scheda'} v={uso.nuovi} />
+      <Kpi t="Demo aperte" s={`poi entrati con un account: ${uso.demo_poi}`} v={uso.demo} />
       <Kpi t="Partono davvero" s={`scrivono qualcosa nei primi 7 giorni · su ${uso.partono_su}`} v={uso.partono === null ? '—' : `${uso.partono}%`} />
       <Kpi t="Tornano" s={`ancora attivi dopo 2 settimane · su ${uso.tornano_su}`} v={uso.tornano === null ? '—' : `${uso.tornano}%`} />
     </div>

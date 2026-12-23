@@ -39,33 +39,38 @@ prova.post('/famiglia-di-prova', async (c) => {
   if (motivo) return c.json({ errore: motivo, riaccettare: true }, 403);
   const gia = await laMia(db, io.id);
   if (gia) return rispondi(c, gia.id, 200);
+  try { return rispondi(c, await creaFamigliaInventata(db, io.id), 201); } catch (x) {
+    /* due tocchi insieme: vince il primo (indice spazi_prova_una) */
+    const altra = await laMia(db, io.id);
+    if (!altra) throw x;
+    return rispondi(c, altra.id, 200);
+  }
+});
+
+/** Ada e Leo per questo utente, in una transazione sola. La usa anche la demo (demo.ts). */
+export async function creaFamigliaInventata(db: D1Database, utenteId: string): Promise<string> {
   const spazioId = nuovoId('sp'), ora = new Date().toISOString(), oggi = oggiRoma();
   const lista: D1PreparedStatement[] = [
-    db.prepare('INSERT INTO famiglie (id, nome, creato, creato_da) VALUES (?, ?, ?, ?)').bind('fam_' + spazioId, 'Famiglia inventata', ora, io.id),
-    db.prepare('INSERT INTO famiglie_membri (famiglia_id, utente_id, aggiunto) VALUES (?, ?, ?)').bind('fam_' + spazioId, io.id, ora),
-    db.prepare('INSERT INTO spazi (id, nome, creato, creato_da, prova) VALUES (?, ?, ?, ?, 1)').bind(spazioId, 'Famiglia inventata', ora, io.id),
+    db.prepare('INSERT INTO famiglie (id, nome, creato, creato_da) VALUES (?, ?, ?, ?)').bind('fam_' + spazioId, 'Famiglia inventata', ora, utenteId),
+    db.prepare('INSERT INTO famiglie_membri (famiglia_id, utente_id, aggiunto) VALUES (?, ?, ?)').bind('fam_' + spazioId, utenteId, ora),
+    db.prepare('INSERT INTO spazi (id, nome, creato, creato_da, prova) VALUES (?, ?, ?, ?, 1)').bind(spazioId, 'Famiglia inventata', ora, utenteId),
     db.prepare('INSERT INTO spazi_famiglie (spazio_id, famiglia_id) VALUES (?, ?)').bind(spazioId, 'fam_' + spazioId),
-    db.prepare("INSERT INTO membri (spazio_id, utente_id, ruolo, aggiunto, titolare_dal) VALUES (?, ?, 'titolare', ?, ?)").bind(spazioId, io.id, ora, ora),
-    voceRegistro(db, { utenteId: io.id, spazioId, azione: 'creazione', risorsa: 'spazi/' + spazioId, dettaglio: { prova: true } }),
+    db.prepare("INSERT INTO membri (spazio_id, utente_id, ruolo, aggiunto, titolare_dal) VALUES (?, ?, 'titolare', ?, ?)").bind(spazioId, utenteId, ora, ora),
+    voceRegistro(db, { utenteId: utenteId, spazioId, azione: 'creazione', risorsa: 'spazi/' + spazioId, dettaglio: { prova: true } }),
   ];
   /* un millisecondo fra una persona e l'altra: l'ordine nell'elenco è quello in cui sono scritte */
   famigliaInventata(oggi, nuovoId).forEach((p, i) => {
     const personaId = p.persona.id as string;
     const creato = new Date(Date.parse(ora) + i).toISOString();
     lista.push(inserisci(db, 'persone', { ...p.persona, spazio_id: spazioId, stato: 'attiva', creato, modificato: creato }),
-      inserisci(db, 'parentele', { persona_id: personaId, utente_id: io.id, relazione: p.relazione }),
+      inserisci(db, 'parentele', { persona_id: personaId, utente_id: utenteId, relazione: p.relazione }),
       ...AREE_BASE.map((a, n) => inserisci(db, 'aree', { persona_id: personaId, id: a.id, nome: a.nome, colore: a.colore, gruppo: a.gruppo, ordine: n })),
       ...p.righe.map(([t, r]) => inserisci(db, t, r)),
-      voceRegistro(db, { utenteId: io.id, spazioId, personaId, azione: 'creazione', risorsa: 'persone/' + personaId, dettaglio: { prova: true } }));
+      voceRegistro(db, { utenteId: utenteId, spazioId, personaId, azione: 'creazione', risorsa: 'persone/' + personaId, dettaglio: { prova: true } }));
   });
-  try { await db.batch(lista); } catch (x) {
-    /* due tocchi insieme: vince il primo (indice spazi_prova_una) */
-    const altra = await laMia(db, io.id);
-    if (!altra) throw x;
-    return rispondi(c, altra.id, 200);
-  }
-  return rispondi(c, spazioId, 201);
-});
+  await db.batch(lista);
+  return spazioId;
+}
 
 /* i nomi di tabelle e colonne vengono solo dal codice (famiglia-inventata.ts), mai da una richiesta */
 export const inserisci = (db: D1Database, tabella: string, r: Riga) =>

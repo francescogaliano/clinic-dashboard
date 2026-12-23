@@ -59,16 +59,17 @@ export function Scambia({ io, seguite, persona, chiudi, scegli, gestisci, scheda
           {!persona.sospesa && !persona.emergenze && <button type="button" role="menuitem" onClick={cosaSegui}>🧭 Cosa segui</button>}
           {!persona.sospesa && !persona.emergenze && <button type="button" role="menuitem" onClick={emergenza}>🚨 Foglio d’emergenza</button>}
         </div>
-        <div className="scambia-piede">
+        {!io.ospite && <div className="scambia-piede">
           <p className="scambia-tit">Altre persone</p>
           <button type="button" role="menuitem" onClick={() => gestisci(persona.prova || !persona.famiglie[0] ? 'nuova-persona' : `nuova-persona:${persona.famiglie[0].id}`)}>＋ Segui un’altra persona <small>una scheda nuova</small></button>
           <button type="button" role="menuitem" onClick={() => gestisci('famiglie')}>👥 Famiglie, persone e inviti</button>
-        </div>
+        </div>}
         <div className="scambia-piede">
           <button type="button" role="menuitem" onClick={guide}>❓ Come si fa</button>
-          <button type="button" role="menuitem" onClick={segnala}>🛟 Segnala un problema</button>
-          {assistenza && <button type="button" role="menuitem" onClick={assistenza}>🧑‍🔧 Chiedi aiuto all’assistenza</button>}
-          <button type="button" role="menuitem" onClick={esci} title={`Sei entrato come ${io.email}`}>↺ Cambia account <small>{io.email}</small></button>
+          {!io.ospite && <button type="button" role="menuitem" onClick={segnala}>🛟 Segnala un problema</button>}
+          {assistenza && !io.ospite && <button type="button" role="menuitem" onClick={assistenza}>🧑‍🔧 Chiedi aiuto all’assistenza</button>}
+          {io.ospite ? <button type="button" role="menuitem" onClick={esci}>👋 Registrati o entra</button>
+            : <button type="button" role="menuitem" onClick={esci} title={`Sei entrato come ${io.email}`}>↺ Cambia account <small>{io.email}</small></button>}
         </div>
       </div>
     </>
