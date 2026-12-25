@@ -4,7 +4,7 @@
  * mai il nome della persona.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { INFORMATIVA_ASSISTITO, Persona, VERSIONI_DOCUMENTI, testoInformativa } from '@quadro/shared';
+import { INFORMATIVA_ASSISTITO, INFORMATIVA_PER_SE, Persona, VERSIONI_DOCUMENTI, testoInformativa, testoPerSe } from '@quadro/shared';
 import { client, entraConConsensi, nuovoBanco, type Banco } from './aiuti';
 
 let b: Banco;
@@ -92,14 +92,38 @@ describe('1 · codice alla persona', () => {
     expect(g.prove).toHaveLength(1);
   });
 
-  it('per «sono io» il codice va alla propria email', async () => {
+  it('la propria scheda: una spunta, nessuna email, e gli stessi diritti di prima (0067)', async () => {
     const u = await entraConConsensi(b, 'anna@esempio.it');
     const c = client(b, u.cookie);
     const p = Persona.parse(await (await c.post('/api/persone', { nome: 'Anna', cognome: 'Verdi', nato: '1980-01-01', senza_cf: true, relazione: 'io',
       base_giuridica: 'se_stesso', versione_documento: VERSIONI_DOCUMENTI.dati_salute, bozza: true })).json());
-    const base = { versione: V, autorizzati: [{ utente_id: u.io.id, ruolo: 'titolare' }], firmatario: 'se_stesso' };
-    expect((await c.post(`/api/persone/${p.id}/consenso/codice`, { ...base, email: 'altra@esempio.it' })).status).toBe(400);
-    expect((await c.post(`/api/persone/${p.id}/consenso/codice`, { ...base, email: 'anna@esempio.it' })).status).toBe(200);
+    /* finché non c'è la spunta: bozza, e nessun consenso registrato al posto suo */
+    expect(conteggio("SELECT COUNT(*) AS n FROM persone WHERE id = ? AND stato = 'bozza' AND consenso_id IS NULL", p.id)).toBe(1);
+    expect((await c.post(`/api/persone/${p.id}/farmaci`, { nome: 'Ramipril' })).status).toBe(403);
+    const base = { versione: INFORMATIVA_PER_SE.versione, autorizzati: [{ utente_id: u.io.id, ruolo: 'titolare' }] }, via = `/api/persone/${p.id}/consenso/mio`, posta = b.posta.length;
+    expect((await c.post(via, base)).status).toBe(400);
+    expect((await c.post(via, { ...base, acconsento: false })).status).toBe(400);
+    expect((await c.post(via, { ...base, acconsento: true, versione: V })).status).toBe(400);
+    const r = await c.post(via, { ...base, acconsento: true });
+    expect(r.status).toBe(201);
+    const k = await r.json() as { id: string };
+    expect(b.posta.length).toBe(posta);
+    expect({ ...b.sqlite.prepare('SELECT prova, firmatario, identita, versione_documento, testo_sha256 AS sha FROM consensi WHERE id = ?').get(k.id) as object }).toEqual({ prova: 'account', firmatario: 'se_stesso', identita: 1, versione_documento: INFORMATIVA_PER_SE.versione, sha: await sha256(testoPerSe()) });
+    expect((await c.post(via, { ...base, acconsento: true })).status).toBe(409);
+    expect((await c.post(`/api/persone/${p.id}/consenso/${k.id}/documento`, { pdf: PDF(1) })).status).toBe(201);
+    expect((await c.post(`/api/persone/${p.id}/farmaci`, { nome: 'Ramipril' })).status).toBe(201);
+    expect(await (await c.get(`/api/persone/${p.id}/consenso`)).json()).toMatchObject({ stato: 'attiva', da_completare: false });
+    /* può ancora cancellare tutto dalla pagina pubblica, con la sua email */
+    expect((await client(b).post('/api/assistito/cancella/codice', { email: 'anna@esempio.it' })).status).toBe(200);
+    expect(b.posta.length).toBe(posta + 1);
+  });
+
+  it('con la spunta non si attiva la scheda di un altro (0067)', async () => {
+    const { c, u, p } = await prepara();
+    b.sqlite.prepare("UPDATE parentele SET relazione = 'io' WHERE persona_id = ?").run(p.id);
+    expect((await c.post(`/api/persone/${p.id}/consenso/mio`, { versione: V, acconsento: true, autorizzati: [{ utente_id: u.io.id, ruolo: 'titolare' }] })).status).toBe(403);
+    expect(conteggio("SELECT COUNT(*) AS n FROM persone WHERE id = ? AND stato = 'bozza'", p.id)).toBe(1);
+    expect(() => b.sqlite.prepare("INSERT INTO consensi (id, utente_id, persona_id, tipo, versione_documento, dato, prova, firmatario) VALUES ('kx', ?, ?, 'dati_salute', 'x', '2026-12-26', 'account', 'se_stesso')").run(u.io.id, p.id)).toThrow(/constraint failed/);
   });
 });
 

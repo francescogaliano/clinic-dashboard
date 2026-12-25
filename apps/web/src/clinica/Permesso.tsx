@@ -7,7 +7,7 @@
 import { usePassoPieno } from './ritorno';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { z } from 'zod';
-import { INFORMATIVA_ASSISTITO, VERSIONI_CON_DELEGA, type PersonaSeguita, type Io } from '@quadro/shared';
+import { INFORMATIVA_ASSISTITO, INFORMATIVA_PER_SE, VERSIONI_CON_DELEGA, type PersonaSeguita, type Io } from '@quadro/shared';
 import { ChiediEliminazione } from './Decisioni';
 import { demoDisponibile } from './demo';
 import { chiama, messaggio, post } from '../api';
@@ -15,8 +15,8 @@ import { chiama, messaggio, post } from '../api';
 const RUOLO: Record<string, string> = { titolare: 'Delegato: fa tutto, e può far entrare o togliere altre persone', caregiver: 'Aiuta: scrive e segna le medicine', lettore: 'Guarda: solo leggere', emergenze: 'Solo le emergenze: allergie, medicine di adesso, chi chiamare' };
 const Stato = z.object({
   stato: z.string(), relazione: z.string(), da_completare: z.boolean(),
-  informativa: z.object({ versione: z.string(), sha256: z.string(), sha256_rappresentante: z.string() }),
-  membri: z.array(z.object({ utente_id: z.string(), nome: z.string(), email: z.string(), ruolo: z.string() })),
+  informativa: z.object({ versione: z.string(), sha256: z.string(), sha256_rappresentante: z.string(), sha256_per_se: z.string().default('') }),
+  membri: z.array(z.object({ utente_id: z.string(), nome: z.string(), email: z.string(), ruolo: z.string(), io: z.boolean().default(false) })),
   prove: z.array(z.object({ id: z.string(), prova: z.string(), firmatario: z.string(), dato: z.string(), revocato: z.string().nullable(), versione_documento: z.string(),
     testo_sha256: z.string(), documento_sha256: z.string(), allegati: z.array(z.string()), autorizzati: z.array(z.unknown()), raccolto_da_nome: z.string().nullable() }).passthrough()),
 });
@@ -71,8 +71,8 @@ const aDataUrl = (b: Blob) => new Promise<string>((ok, ko) => { const r = new Fi
 
 /* ------------------------------------------------------------------ il PDF leggibile */
 const ascii = (s: string) => s.replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/…/g, '...').replace(/–|—/g, '-').replace(/[^\x20-\x7E\xA0-\xFF]/g, '');
-async function creaPdf(o: { titolo: string; persona: string; dichiarazione: string; autorizzati: string[]; firma?: string | null; codice?: { a: string; quando: string }; raccolto: string;
-  versione: string; sha: string; id?: string; vuoto?: boolean; modello?: 'A' | 'B' }): Promise<Uint8Array> {
+async function creaPdf(o: { titolo: string; persona: string; dichiarazione: string; autorizzati: string[]; firma?: string | null; codice?: { a: string; quando: string }; account?: { a: string; quando: string }; raccolto: string;
+  versione: string; sha: string; id?: string; vuoto?: boolean; modello?: 'A' | 'B'; testo?: typeof INFORMATIVA_ASSISTITO | typeof INFORMATIVA_PER_SE }): Promise<Uint8Array> {
   const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
   const doc = await PDFDocument.create();
   const f = await doc.embedFont(StandardFonts.Helvetica), fb = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -88,7 +88,7 @@ async function creaPdf(o: { titolo: string; persona: string; dichiarazione: stri
     for (const r of righe) { if (y < 70) { pag = doc.addPage([595, 842]); y = 790; } pag.drawText(r, { x: 50, y, size: s, font }); y -= s * 1.45; }
     y -= o2.spazio ?? 6;
   };
-  const i = INFORMATIVA_ASSISTITO;
+  const i = o.testo ?? INFORMATIVA_ASSISTITO;
   scrivi(o.titolo, { b: true, s: 15, spazio: 10 });
   scrivi(`${i.titolo} ${i.apertura}`, { b: false });
   for (const x of i.sezioni) { scrivi(x.titolo, { b: true, s: 12, spazio: 3 }); for (const [a, b] of x.punti) scrivi(`${a} ${b}`); }
@@ -99,7 +99,7 @@ async function creaPdf(o: { titolo: string; persona: string; dichiarazione: stri
   for (const a of o.autorizzati) scrivi(`- ${a}`, { spazio: 1 });
   y -= 12;
   if (y < 200) { pag = doc.addPage([595, 842]); y = 790; }
-  scrivi(`Luogo e data: ${o.vuoto ? '______________________________' : o.codice?.quando ?? new Date().toLocaleString('it-IT')}`, { spazio: 10 });
+  scrivi(`Luogo e data: ${o.vuoto ? '______________________________' : (o.codice ?? o.account)?.quando ?? new Date().toLocaleString('it-IT')}`, { spazio: 10 });
   /* il riquadro firma: la firma col dito al suo posto, oppure il codice */
   const h = 90;
   pag.drawRectangle({ x: 50, y: y - h, width: 300, height: h, borderColor: rgb(0.6, 0.6, 0.6), borderWidth: 0.8 });
@@ -112,6 +112,11 @@ async function creaPdf(o: { titolo: string; persona: string; dichiarazione: stri
     pag.drawText(ascii('Firmato elettronicamente con codice'), { x: 60, y: y - 32, size: 11, font: fb });
     pag.drawText(ascii(`inviato a ${o.codice.a}`), { x: 60, y: y - 50, size: 9.5, font: f });
     pag.drawText(ascii(`confermato il ${o.codice.quando}`), { x: 60, y: y - 64, size: 9.5, font: f });
+  }
+  if (o.account) {
+    pag.drawText(ascii('Consenso dato con una spunta, dal proprio account'), { x: 60, y: y - 32, size: 11, font: fb });
+    pag.drawText(ascii(o.account.a), { x: 60, y: y - 50, size: 9.5, font: f });
+    pag.drawText(ascii(`il ${o.account.quando}`), { x: 60, y: y - 64, size: 9.5, font: f });
   }
   y -= h + 18;
   scrivi(`Raccolto da: ${o.raccolto}`, { s: 9 });
@@ -148,8 +153,56 @@ function Firma({ metti }: { metti: (png: string | null) => void }) {
   </div>;
 }
 
+/* ------------------------------------------------------------------ la propria scheda (0067) */
+/** Chi segue sé stesso: una schermata, una spunta. È già entrato con la sua email, quindi niente codice e niente ricevuta per posta. */
+export function MioPermesso({ persona, chiudi, fatto }: { persona: { id: string; nome: string; cognome: string }; chiudi: () => void; fatto: () => Promise<void> }) {
+  const [s, setS] = useState<Stato | null>(null);
+  const [errore, setErrore] = useState('');
+  const [grande, setGrande] = useState(false);
+  const [si, setSi] = useState(false);
+  const [invio, setInvio] = useState(false);
+  useEffect(() => { statoConsenso(persona.id).then(setS).catch((x) => setErrore(messaggio(x))); }, [persona.id]);
+  const i = INFORMATIVA_PER_SE, tutto = `${persona.nome} ${persona.cognome}`.trim();
+  const altri = (s?.membri ?? []).filter((m) => !m.io);
+  const attiva = async () => {
+    if (!s) return;
+    setErrore(''); setInvio(true);
+    try {
+      const r = await chiama(z.object({ id: z.string() }).passthrough(), `/api/persone/${persona.id}/consenso/mio`, post({ versione: i.versione, acconsento: true, autorizzati: s.membri.map((m) => ({ utente_id: m.utente_id, ruolo: m.ruolo })) }));
+      /* il PDF si conserva con la prova: se non riesce, il consenso vale lo stesso */
+      try {
+        const io = s.membri.find((m) => m.io), chi = io ? `${io.nome || tutto} (${io.email})` : tutto;
+        const byte = await creaPdf({ titolo: `Consenso ai dati sulla salute - ${tutto}`, persona: tutto, dichiarazione: i.dichiarazione, autorizzati: s.membri.map((m) => `${m.nome || m.email} (${m.email}) - ${RUOLO[m.ruolo]?.split(':')[0] ?? m.ruolo}`),
+          raccolto: `${chi}, per sé`, versione: i.versione, sha: s.informativa.sha256_per_se, testo: i, id: r.id, account: { a: io?.email ?? '', quando: new Date().toLocaleString('it-IT') } });
+        await chiama(z.unknown(), `/api/persone/${persona.id}/consenso/${r.id}/documento`, post({ pdf: await aDataUrl(new Blob([byte.slice().buffer], { type: 'application/pdf' })) }));
+      } catch { /* resta la prova registrata */ }
+      await fatto();
+    } catch (x) { setErrore(messaggio(x)); setInvio(false); }
+  };
+  return <div className={`cs-ov${grande ? ' grande' : ''}`} role="dialog" aria-modal="true" aria-label="La tua scheda">
+    <div className="cs-f">
+      <div className="cs-testa"><small>La tua scheda</small><button type="button" className="tf-link" onClick={() => setGrande(!grande)} aria-pressed={grande}>Aa+</button>
+        <button type="button" className="icon" onClick={chiudi} aria-label="chiudi">✕</button></div>
+      <h2 className="cs-tit">Ultimo passo: il tuo consenso</h2>
+      <p className="cs-sotto">{i.titolo} Per conservarli qui serve un sì a parte.</p>
+      <div className="cs-corpo"><div className="cs-leggi">
+        <p>{i.apertura}</p>
+        {i.sezioni.map((x) => <section key={x.titolo}><h3>{x.titolo}</h3>{x.punti.map(([a, b]) => <p key={a}><b>{a}</b> {b}</p>)}</section>)}
+        <p className="cs-nota">{i.chiusura}</p>
+      </div></div>
+      {s && <p className="cs-nota">{altri.length ? `La vedono anche: ${altri.map((m) => m.nome || m.email).join(', ')}. Puoi togliere chiunque da «Chi la vede».` : 'Per ora la vedi solo tu. Decidi dopo se far entrare qualcuno.'}</p>}
+      <label className="cs-check"><input type="checkbox" checked={si} onChange={(e) => setSi(e.target.checked)} /><span><b>Acconsento a conservare qui i miei dati sulla salute.</b><small>{i.dichiarazione}</small></span></label>
+      {errore && <p className="im-err" role="alert">{errore}</p>}
+      <div className="cs-piede"><button type="button" className="cs-cta verde" disabled={invio || !si || !s} onClick={() => void attiva()}>{invio ? 'Salvo…' : 'Attiva la mia scheda'}</button></div>
+    </div>
+  </div>;
+}
+
 /* ------------------------------------------------------------------ il percorso */
-export function Permesso({ persona, io, chiudi, fatto }: { persona: PersonaSeguita; io: Io; chiudi: () => void; fatto: () => Promise<void> }) {
+export function Permesso(p: Parameters<typeof PermessoDiAltri>[0]) {
+  return p.persona.mia ? <MioPermesso persona={p.persona} chiudi={p.chiudi} fatto={async () => { await p.fatto(); p.chiudi(); }} /> : <PermessoDiAltri {...p} />;
+}
+function PermessoDiAltri({ persona, io, chiudi, fatto }: { persona: PersonaSeguita; io: Io; chiudi: () => void; fatto: () => Promise<void> }) {
   const nome = persona.nome;
   const tutto = `${persona.nome} ${persona.cognome}`.trim();
   const [s, setS] = useState<Stato | null>(null);
@@ -352,6 +405,11 @@ export function AvvisoPermesso({ persona, apri, fatto }: { persona: PersonaSegui
     setInvio(true);
     try { await chiama(z.unknown(), `/api/persone/${persona.id}/consenso/dimostrativo`, post()); await fatto?.(); } finally { setInvio(false); }
   };
+  if (persona.mia) return <div className={`cs-avviso${bozza ? '' : ' completare'}`}>
+    <b>🙂 Completa la tua scheda</b>
+    <span>{bozza ? 'Manca solo il tuo consenso. Finché non c’è, puoi scrivere solo i dati anagrafici.' : 'La scheda resta com’è. Serve solo il tuo consenso, con una spunta.'}</span>
+    <button type="button" className="cs-cta" onClick={apri}>Continua</button>
+  </div>;
   return <div className={`cs-avviso${bozza ? '' : ' completare'}`}>
     <b>{diciotto ? `🎂 ${persona.nome} ha compiuto 18 anni` : bozza ? `✍️ Manca il permesso di ${persona.nome}` : '⚠️ Consenso da completare'}</b>
     <span>{diciotto ? `Dal ${giornoIt(diciotto)} decide ${persona.sesso === 'F' ? 'lei' : 'lui'}: serve il suo permesso. Finché non arriva, chi segue già la scheda continua, ma non entra nessun altro.`
@@ -362,7 +420,7 @@ export function AvvisoPermesso({ persona, apri, fatto }: { persona: PersonaSegui
 }
 
 /* ------------------------------------------------------------------ «Il permesso» di una persona (mockup Cs9) */
-const METODO: Record<string, string> = { otp_email: 'con il codice sulla sua email', firma_grafica: 'con la firma col dito', modulo_caricato: 'con il modulo firmato', dimostrativo: 'profilo dimostrativo (dati inventati)' };
+const METODO: Record<string, string> = { account: 'con una spunta, dal tuo account', otp_email: 'con il codice sulla sua email', firma_grafica: 'con la firma col dito', modulo_caricato: 'con il modulo firmato', dimostrativo: 'profilo dimostrativo (dati inventati)' };
 const FIRMATARIO: Record<string, string> = { persona: 'dalla persona', rappresentante: 'dal rappresentante legale', se_stesso: 'da te, per la tua scheda' };
 export function PermessoScheda({ persona, io, fatto, togli }: { persona: PersonaSeguita; io: Io; fatto: () => Promise<void>; togli: () => void }) {
   const [s, setS] = useState<Stato | null>(null);

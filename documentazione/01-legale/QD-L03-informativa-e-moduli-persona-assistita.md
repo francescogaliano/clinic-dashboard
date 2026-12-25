@@ -129,3 +129,49 @@ Luogo e data: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 Firma: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 
 Da inviare a supporto@quadroclinico.it con un documento d'identità, oppure da consegnare al familiare delegato. Riceverai una risposta entro un mese. La revoca non rende illecito quanto fatto prima.
+
+## Per chi segue sé stesso: il testo mostrato nell'app (versione per-se-beta-2026-12)
+
+Chi sceglie «Per me» lo legge dal suo account e dà il consenso con una spunta non preselezionata. Non riceve un secondo codice: l'email è già stata verificata entrando.
+
+**I dati sulla tua salute sono tuoi.** Qui trovi cosa succede ai tuoi dati su Quadro Clinico, chi li vede e cosa puoi fare.
+
+### I tuoi dati
+
+**Cosa conserva l'app.** I referti, gli esami, le visite, le medicine e gli appuntamenti che scrivi o carichi. Anche i tuoi dati anagrafici, compreso il codice fiscale.
+
+**A cosa serve.** Solo a tenere tutto in ordine, in un posto solo. L'app non fa diagnosi, non giudica i risultati e non sostituisce il medico.
+
+**Dove sono.** Su server in Europa, cifrati, presso un fornitore specializzato.
+
+**Per quanto tempo.** Finché vuoi tu. Se ritiri il consenso o cancelli la scheda, i dati si cancellano. Le copie di sicurezza spariscono entro 30 giorni. Resta solo la prova che il consenso c'era, senza dati sulla salute.
+
+### Chi li vede
+
+**Tu, e chi fai entrare.** Una persona per volta, e decidi tu cosa può fare. Chi indichi come delegato può far entrare altri. Far parte della famiglia non basta.
+
+**Nessun altro.** Non le assicurazioni e non le aziende. I dati non si vendono e non si usano per la pubblicità.
+
+**Chi gestisce Quadro Clinico.** Non guarda la tua scheda, tranne in due casi. Il primo è quando tu o un tuo delegato chiedete assistenza e gliela aprite, tutta o in parte, per 24 ore o 7 giorni. Il secondo è per rimediare a una perdita o a una violazione dei dati.
+
+**Resta tutto scritto.** Ogni volta che qualcuno apre la tua scheda, resta scritto chi è stato e quando.
+
+**L'intelligenza artificiale.** Non legge i tuoi documenti senza un permesso apposito, separato da questo. Se un giorno te lo chiederemo, servirà solo a trascrivere i documenti. Il servizio lavora nell'Unione europea e non li conserva. Puoi dire di no.
+
+### Cosa puoi fare
+
+**Cambiare idea quando vuoi.** Dall'app puoi vedere tutto, correggere, sapere chi ha guardato, togliere chiunque e cancellare la scheda. Puoi anche scrivere a supporto@quadroclinico.it.
+
+**Cancellare tutto subito.** Dalla pagina app.quadroclinico.it/cancella-i-miei-dati, con un codice che arriva alla tua email. Nessuno può fermarlo.
+
+**Dire di no adesso.** L'app non conserverà i tuoi dati sanitari. Per le tue cure non cambia niente.
+
+### A chi rivolgerti
+
+**Il responsabile dei dati.** È Francesco Galiano, che gestisce Quadro Clinico. Puoi scrivergli a supporto@quadroclinico.it. Per comunicazioni formali puoi usare anche la PEC francesco.galiano@pec-mail.it.
+
+**Se qualcosa non va.** Puoi rivolgerti al Garante per la protezione dei dati personali (www.garanteprivacy.it).
+
+L'informativa completa, con tutti i dettagli previsti dalla legge (articoli 13 e 14 del Regolamento europeo 2016/679), è su www.quadroclinico.it/privacy.
+
+**La spunta:** «Acconsento a conservare qui i miei dati sulla salute.» Acconsento che i dati sulla mia salute siano conservati e organizzati in Quadro Clinico, per le finalità descritte. La mia scheda la vede solo chi faccio entrare. Chi indico come delegato può far entrare altre persone che mi aiutano, e togliere il loro accesso. Posso sapere in ogni momento chi vede la mia scheda, togliere chiunque, delegato compreso, o revocare questo consenso, senza conseguenze sulle mie cure.

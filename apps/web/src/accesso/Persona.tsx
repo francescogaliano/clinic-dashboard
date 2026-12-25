@@ -10,6 +10,7 @@ import { VERSIONI_DOCUMENTI, cfTornaConNome, leggiCodiceFiscale, scelteRelazione
 import { z } from 'zod';
 import { chiama, messaggio, post } from '../api';
 import { DICHIARAZIONE_GENITORE, DICHIARAZIONI } from '../documenti';
+import { MioPermesso } from '../clinica/Permesso';
 import './accesso.css';
 
 const ETICHETTA: Record<string, string> = { io: '🙂 Sono io', altro: "un'altra persona" };
@@ -51,6 +52,8 @@ export function ModuloPersona({ dopo, etichetta: testoCta, gruppi = [], gruppo: 
   const [tipoRapp, setTipoRapp] = useState<'tutore' | 'amministratore_sostegno' | ''>('');
   const [errore, setErrore] = useState<string>();
   const [invio, setInvio] = useState(false);
+  /* «Per me»: appena scritti i dati si chiede il consenso, nella stessa schermata (0067). Chi chiude lo ritrova nella scheda */
+  const [mia, setMia] = useState<Persona | null>(null);
 
   const letto = !senzaCf && cf.replace(/\s/g, '').length >= 16 ? leggiCodiceFiscale(cf) : null;
   const cfSbagliato = !senzaCf && cf.replace(/\s/g, '').length >= 16 && !letto;
@@ -84,10 +87,12 @@ export function ModuloPersona({ dopo, etichetta: testoCta, gruppi = [], gruppo: 
           ...(minore ? { rappresentante: 'genitore' } : base === 'rappresentante_legale' && tipoRapp ? { rappresentante: tipoRapp } : {}),
           ...(gruppo !== 'nuovo' && gruppi.some((g) => g.id === gruppo) ? { famiglia_id: gruppo } : { famiglia: famigliaNuova }),
         }));
+      if (per === 'io') { setMia(p as Persona); return; }
       await dopo(p as Persona);
     } catch (x) { setErrore(messaggio(x)); setInvio(false); }
   }
 
+  if (mia) return <MioPermesso persona={mia} chiudi={() => void dopo(mia)} fatto={() => dopo(mia)} />;
   return (
     <form onSubmit={salva} className="acc-modulo">
       <div>
@@ -154,10 +159,11 @@ export function ModuloPersona({ dopo, etichetta: testoCta, gruppi = [], gruppo: 
             placeholder="es. decreto del giudice tutelare, tribunale, numero e data" />
         </div>}
 
-        <label className="acc-spunta"><input type="checkbox" required />
-          <span>{minore || (per === 'figlio' && !maggiorenne) ? DICHIARAZIONE_GENITORE : DICHIARAZIONI[base].dichiarazione}</span></label>
+        {per === 'io' ? <p className="acc-nota">Nel prossimo passo leggi cosa conserviamo e dai il tuo consenso. Poi la scheda è pronta.</p>
+          : <label className="acc-spunta"><input type="checkbox" required />
+            <span>{minore || (per === 'figlio' && !maggiorenne) ? DICHIARAZIONE_GENITORE : DICHIARAZIONI[base].dichiarazione}</span></label>}
         {errore && <p role="alert" className="acc-err">{errore}</p>}
-        <button className="acc-cta" disabled={invio || !pronto}>{invio ? 'Salvo…' : (testoCta ?? ((n) => `Inizia con ${n}`))(nome.trim() || 'questa persona')}</button>
+        <button className="acc-cta" disabled={invio || !pronto}>{invio ? 'Salvo…' : per === 'io' ? 'Avanti' : (testoCta ?? ((n) => `Inizia con ${n}`))(nome.trim() || 'questa persona')}</button>
       </>}
     </form>
   );

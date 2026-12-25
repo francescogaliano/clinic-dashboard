@@ -43,7 +43,7 @@ export const DICHIARAZIONI = {
   se_stesso: {
     titolo: 'Sono io',
     sotto: 'Traccio i miei dati di salute.',
-    dichiarazione: 'Voglio conservare qui i miei dati sulla salute. Lo confermo subito dopo con il codice che arriva alla mia email: fino ad allora la scheda contiene solo l’anagrafica.',
+    dichiarazione: 'Voglio conservare qui i miei dati sulla salute. Do il consenso subito dopo, con una spunta: fino ad allora la scheda contiene solo l’anagrafica.',
   },
   consenso_interessato: {
     titolo: 'Decide da sé',

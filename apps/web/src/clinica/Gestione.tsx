@@ -428,7 +428,7 @@ function TogliRappresentante({ personaId, fai }: { personaId: string; fai: (f: (
     <div className="ges-azioni"><button className="ges-bt">Non la rappresenta più</button></div>
   </form>;
 }
-const METODO: Record<string, string> = { firma_grafica: 'firmato col dito', modulo_caricato: 'con modulo caricato', otp_email: 'confermato via email', dimostrativo: 'dimostrativo' };
+const METODO: Record<string, string> = { account: 'con una spunta', firma_grafica: 'firmato col dito', modulo_caricato: 'con modulo caricato', otp_email: 'confermato via email', dimostrativo: 'dimostrativo' };
 export function Sospensioni() {
   const Aperta = z.object({ id: z.string(), persona_id: z.string(), motivo: z.string(), riferimento: z.string(), dal: z.string() });
   const Trovata = z.object({ persona_id: z.string(), creato: z.string(), stato: z.string(), responsabili: z.number(), consenso: z.string().nullable(), sospesa_dal: z.string().nullable() });

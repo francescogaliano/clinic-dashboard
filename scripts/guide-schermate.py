@@ -50,13 +50,14 @@ def nuova(a, chi, t, chi_e, nome_, cosa=None, nato='1950-05-20', nomina=False):
     if cosa: a.a.get_by_role('button', name=cosa).click()
     a.V(t, 'nome, cognome, codice fiscale' + (', e chi è per te' if cosa else ''), x, 'scrivi qui')
     if nomina: a.T('Più in basso, tocca cosa sei', '', 'Amministratore di sostegno'); e = a.a.locator('#np-estremi'); e.fill('Tribunale di prova, n. 12 del 2024'); a.V('Scrivi gli estremi della nomina', 'tribunale, numero e anno', e, 'scrivi qui')
+    if chi == 'Per me': a.T('Tocca «Avanti»', '', 'css:.acc-cta'); a.w(1500); return
     a.a.locator('.acc-spunta input').check(); a.w(200); a.T('Metti la spunta e tocca «Aggiungi»', chi_e, 'css:.acc-cta'); a.w(1500)
     a.T('Tocca «Chiedi il permesso»', 'finché non c’è, la scheda contiene solo i dati anagrafici'); a.w(500)
 
 @guida('persona/io')
 def _(a):
-    nuova(a, 'Per me', 'Scrivi i tuoi dati', '', 'Laura'); a.T('Leggi, poi «Ho letto: avanti»', 'dice cosa conserva Quadro, dove, e chi lo vede'); a.T('Tocca «Mandami il codice»', 'arriva alla tua email'); a.w(700)
-    c = a.a.locator('.cs-codice'); c.fill(a.codice()); a.w(200); a.V('Scrivi le 6 cifre, poi «Do il permesso»', 'da qui la scheda è attiva', '~Do il permesso')
+    nuova(a, 'Per me', 'Scrivi i tuoi dati', '', 'Laura'); c = a.a.locator('.cs-check input'); a.V('Leggi cosa conserva Quadro', 'dove, e chi lo vede', '~Ultimo passo', 'leggi qui', False)
+    c.check(); a.w(200); a.V('In fondo metti la spunta e tocca «Attiva la mia scheda»', 'da qui la scheda è attiva', '~Attiva la mia scheda')
 def dase(a, n='Franco', nato='1950-05-20'): nuova(a, 'Per un familiare che decide da sé', 'Scrivi i suoi dati', '', n, 'Mio padre', nato); a.VA('Lascia scelto che decide da sé', '', '~, da sé')
 @guida('persona/email')
 def _(a):

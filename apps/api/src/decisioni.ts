@@ -368,7 +368,7 @@ const EmailPersona = z.object({ email: z.string().trim().toLowerCase().email('Em
 async function schedeDellaPersona(env: Env, email: string) {
   const hmac = await impronta(env.AUTH_SEGRETO!, 'consenso:' + email);
   return (await env.DB.prepare(`SELECT DISTINCT c.persona_id, p.spazio_id FROM consensi c JOIN persone p ON p.id = c.persona_id
-    WHERE c.prova = 'otp_email' AND c.identita = 1 AND c.destinatario_hmac = ? AND c.revocato IS NULL`).bind(hmac).all<{ persona_id: string; spazio_id: string }>()).results;
+    WHERE c.prova IN ('otp_email', 'account') AND c.identita = 1 AND c.destinatario_hmac = ? AND c.revocato IS NULL`).bind(hmac).all<{ persona_id: string; spazio_id: string }>()).results;
 }
 
 decisioni.post('/assistito/cancella/codice', async (c) => {

@@ -19,31 +19,20 @@
    "img": "80e59526210a"
   },
   {
-   "t": "Metti la spunta e tocca «Aggiungi»",
-   "img": "6a2ef5b1187f"
+   "t": "Tocca «Avanti»",
+   "img": "8da2f0a02e3e"
   },
   {
-   "t": "Tocca «Chiedi il permesso»",
-   "s": "finché non c’è, la scheda contiene solo i dati anagrafici",
-   "img": "75678ad8335b"
+   "t": "Leggi cosa conserva Quadro",
+   "s": "dove, e chi lo vede",
+   "img": "7ae8100147b8",
+   "tit": "Ultimo passo: il tuo consenso"
   },
   {
-   "t": "Leggi, poi «Ho letto: avanti»",
-   "s": "dice cosa conserva Quadro, dove, e chi lo vede",
-   "img": "f4b6eeb2c5c8",
-   "tit": "La tua scheda: cosa succede"
-  },
-  {
-   "t": "Tocca «Mandami il codice»",
-   "s": "arriva alla tua email",
-   "img": "0a056720d565",
-   "tit": "Chi può vedere la tua scheda?"
-  },
-  {
-   "t": "Scrivi le 6 cifre, poi «Do il permesso»",
+   "t": "In fondo metti la spunta e tocca «Attiva la mia scheda»",
    "s": "da qui la scheda è attiva",
-   "img": "3bfb5dabd002",
-   "tit": "Scrivi il codice che hai ricevuto"
+   "img": "522cef9a38c8",
+   "tit": "Ultimo passo: il tuo consenso"
   }
  ],
  "persona/email": [

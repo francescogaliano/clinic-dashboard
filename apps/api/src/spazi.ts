@@ -116,16 +116,18 @@ function istruzioniPersona(db: D1Database, utenteId: string, spazioId: string, p
     rappresentante?: 'genitore' | 'tutore' | 'amministratore_sostegno' | undefined },
   tipo: 'rappresentanza' | 'dati_salute', ora: string): D1PreparedStatement[] {
   const consensoId = nuovoId('cons');
+  /* la propria scheda (0067): nessuna dichiarazione da registrare qui, il consenso vero arriva con la spunta (consenso/mio) */
+  const perSe = diUtente !== null;
   return [
-    db.prepare(
+    ...(perSe ? [] : [db.prepare(
       `INSERT INTO consensi (id, utente_id, spazio_id, persona_id, tipo, versione_documento, dato, metodo, note)
        VALUES (?, ?, ?, ?, ?, ?, ?, 'web', ?)`,
-    ).bind(consensoId, utenteId, spazioId, personaId, tipo, p.versione_documento, ora, p.estremi),
+    ).bind(consensoId, utenteId, spazioId, personaId, tipo, p.versione_documento, ora, p.estremi)]),
     db.prepare(
       /* 0035: una scheda nuova nasce in bozza; diventa attiva col consenso della persona (o del suo rappresentante) */
       `INSERT INTO persone (id, spazio_id, base_giuridica, consenso_id, nome, cognome, nato, codice_fiscale, sesso, creato, modificato, stato, di_utente)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'bozza', ?)`,
-    ).bind(personaId, spazioId, p.base_giuridica, consensoId, p.nome, p.cognome, p.nato, p.codice_fiscale ?? '', p.sesso ?? '', ora, ora, diUtente),
+    ).bind(personaId, spazioId, p.base_giuridica, perSe ? null : consensoId, p.nome, p.cognome, p.nato, p.codice_fiscale ?? '', p.sesso ?? '', ora, ora, diUtente),
     /* 0058: chi la crea dichiarandosi rappresentante legale è il primo dei suoi rappresentanti */
     ...(p.base_giuridica === 'rappresentante_legale' ? [db.prepare(`INSERT INTO rappresentanti (id, persona_id, utente_id, nome, email, tipo, estremi, dal, aggiunto_da)
       SELECT ?, ?, id, CASE WHEN trim(nome) <> '' THEN nome ELSE email END, '', ?, ?, ?, id FROM utenti WHERE id = ?`)

@@ -3711,3 +3711,5 @@ body:has(.demo-box) #fab{bottom:calc(154px + env(safe-area-inset-bottom))} body:
 body:has(.demo-box) .ann-barra{bottom:calc(162px + env(safe-area-inset-bottom)); right:88px}
 @media (min-width:900px){ .demo-box{left:50%; right:auto; transform:translateX(-50%); width:min(920px, calc(100% - 200px)); bottom:28px} body:has(.demo-box) #fab{bottom:36px} body:has(.demo-box) main{padding-bottom:130px} body:has(.demo-box) .ann-barra{bottom:104px} }
 @media print{ .demo-box{display:none} }
+
+.cs-check small{display:block; margin-top:4px; font-size:14px; line-height:1.5; color:var(--ink-2)}

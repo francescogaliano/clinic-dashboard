@@ -5,6 +5,7 @@
  * rappresentante legale) dà il consenso, in uno di tre modi:
  *  - otp_email: un codice di 6 cifre alla SUA email (mai a quella di un familiare), come quelli d'accesso;
  *  - firma_grafica: firma col dito sul telefono del familiare, con la persona presente, e foto di un documento;
+ *  - account (0067): chi segue SÉ STESSO, con una spunta nella sua scheda. È già entrato con la sua email: nessun altro codice;
  *  - modulo_caricato: Modulo A (persona) o B (rappresentante legale, con estremi e copia della nomina).
  * Ogni consenso lascia una prova che non si modifica: metodo, impronta del testo mostrato e versione, quando,
  * chi l'ha raccolto, impronta HMAC del destinatario del codice, allegati, persone autorizzate col ruolo.
@@ -14,7 +15,7 @@ import { E_DI_PROVA, inProva } from './prova';
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
-import { INFORMATIVA_ASSISTITO, Livello, testoInformativa } from '@quadro/shared';
+import { INFORMATIVA_ASSISTITO, INFORMATIVA_PER_SE, Livello, testoInformativa, testoPerSe } from '@quadro/shared';
 import { copiaFile } from './copie';
 import type { Contesto } from './env';
 import { CODICE_MINUTI, MAX_CODICI_IP_ORA, richiediUtente } from './accesso';
@@ -62,8 +63,8 @@ async function membri(db: D1Database, spazioId: string) {
 }
 
 /** Controlli comuni: versione del testo, persone autorizzate fra i membri, e chi raccoglie fra loro. */
-async function controlla(c: Context<Contesto>, spazioId: string, b: Pick<z.infer<typeof Base>, 'versione' | 'autorizzati'>): Promise<string | null> {
-  if (b.versione !== INFORMATIVA_ASSISTITO.versione) return 'Il testo dell’informativa è cambiato: ricarica la pagina';
+async function controlla(c: Context<Contesto>, spazioId: string, b: Pick<z.infer<typeof Base>, 'versione' | 'autorizzati'>, versione: string = INFORMATIVA_ASSISTITO.versione): Promise<string | null> {
+  if (b.versione !== versione) return 'Il testo dell’informativa è cambiato: ricarica la pagina';
   const m = await membri(c.env.DB, spazioId);
   if (b.autorizzati.some((a) => !m.some((x) => x.utente_id === a.utente_id))) return 'Una delle persone scelte non vede questa scheda';
   /* il permesso dice il vero: chi vede la scheda è fra le persone indicate, con quello che può fare davvero */
@@ -122,7 +123,7 @@ async function valeComeIdentita(db: D1Database, personaId: string, spazioId: str
 
 /** Il consenso registrato e la scheda attiva, in una transazione; poi la ricevuta (se c'è un'email). */
 export async function registraConsenso(c: Context<Contesto>, acc: { personaId: string; spazioId: string }, p: {
-  prova: 'otp_email' | 'firma_grafica' | 'modulo_caricato' | 'dimostrativo'; firmatario: 'persona' | 'rappresentante' | 'se_stesso';
+  prova: 'otp_email' | 'firma_grafica' | 'modulo_caricato' | 'dimostrativo' | 'account'; firmatario: 'persona' | 'rappresentante' | 'se_stesso';
   autorizzati: z.infer<typeof Autorizzato>[]; destinatario?: string; allegati: string[]; note?: string; documento_sha256?: string; extra?: D1PreparedStatement[];
   controlli?: Record<string, string | boolean>;
 }) {
@@ -131,9 +132,9 @@ export async function registraConsenso(c: Context<Contesto>, acc: { personaId: s
   const rapp = p.firmatario === 'rappresentante';
   const id = nuovoId('cons');
   const ora = new Date().toISOString();
-  const testoSha = await sha256(testoInformativa(rapp));
+  const testoSha = await sha256(p.prova === 'account' ? testoPerSe() : testoInformativa(rapp));
   const dest = p.destinatario ? await impronta(c.env.AUTH_SEGRETO ?? '', 'consenso:' + p.destinatario) : '';
-  const identita = Boolean(dest) && p.prova === 'otp_email' && await valeComeIdentita(db, acc.personaId, acc.spazioId, io.id, dest);
+  const identita = Boolean(dest) && (p.prova === 'otp_email' || p.prova === 'account') && await valeComeIdentita(db, acc.personaId, acc.spazioId, io.id, dest);
   /* doc 39, punto 4: chi ha compiuto 18 anni dà il suo permesso; da lì decide lui, e i genitori non lo rappresentano più */
   const diciotto = p.firmatario === 'persona' ? await maggiorenneDi(db, acc.personaId) : null;
   await db.batch([
@@ -145,7 +146,7 @@ export async function registraConsenso(c: Context<Contesto>, acc: { personaId: s
     ...(p.extra ?? []),
     db.prepare(`INSERT INTO consensi (id, utente_id, spazio_id, persona_id, tipo, versione_documento, dato, metodo, note, prova, firmatario, testo_sha256, destinatario_hmac, allegati, autorizzati, documento_sha256, controlli, identita)
       VALUES (?, ?, ?, ?, ?, ?, ?, 'app', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .bind(id, io.id, acc.spazioId, acc.personaId, rapp ? 'rappresentanza' : 'dati_salute', INFORMATIVA_ASSISTITO.versione, ora, p.note ?? '', p.prova, p.firmatario,
+      .bind(id, io.id, acc.spazioId, acc.personaId, rapp ? 'rappresentanza' : 'dati_salute', p.prova === 'account' ? INFORMATIVA_PER_SE.versione : INFORMATIVA_ASSISTITO.versione, ora, p.note ?? '', p.prova, p.firmatario,
         testoSha, dest, JSON.stringify(p.allegati), JSON.stringify(p.autorizzati), p.documento_sha256 ?? '', JSON.stringify(p.controlli ?? {}), identita ? 1 : 0),
     db.prepare("UPDATE persone SET stato = 'attiva', consenso_id = ?, modificato = ? WHERE id = ?").bind(id, ora, acc.personaId),
     /* 0044: il medico di base scritto quando la scheda era in bozza entra in rubrica, adesso che c'è */
@@ -186,8 +187,8 @@ consenso.get('/persone/:id/consenso', async (c) => {
   return c.json({
     stato: p?.stato ?? 'attiva', base_giuridica: p?.base_giuridica ?? null, relazione: p?.relazione ?? '',
     da_completare: p?.stato === 'attiva' && !valido,
-    informativa: { versione: INFORMATIVA_ASSISTITO.versione, sha256: await sha256(testoInformativa(false)), sha256_rappresentante: await sha256(testoInformativa(true)) },
-    membri: m.map((x) => ({ utente_id: x.utente_id, ruolo: x.ruolo, ...conEmail(x, vede(x.email)) })),
+    informativa: { versione: INFORMATIVA_ASSISTITO.versione, sha256: await sha256(testoInformativa(false)), sha256_rappresentante: await sha256(testoInformativa(true)), sha256_per_se: await sha256(testoPerSe()) },
+    membri: m.map((x) => ({ utente_id: x.utente_id, ruolo: x.ruolo, io: x.utente_id === c.get('utente').id, ...conEmail(x, vede(x.email)) })),
     prove: prove.map((x) => { const e = (x as Record<string, unknown>).raccolto_da_email; return typeof e === 'string' && !vede(e) ? { ...x, raccolto_da_email: '' } : x; }),
   });
 });
@@ -294,6 +295,26 @@ consenso.post('/persone/:id/consenso/conferma', async (c) => {
   return c.json({ id, prove: await leggiProve(env.DB, acc.personaId) }, 201);
 });
 
+/* ------------------------------------------ la propria scheda (0067): una spunta */
+const Mio = Base.pick({ versione: true, autorizzati: true }).extend({ acconsento: z.literal(true, { error: 'Per continuare serve la tua spunta' }) });
+consenso.post('/persone/:id/consenso/mio', async (c) => {
+  const acc = await accessoPersona(c, c.req.param('id'), 'gestire', { anagrafica: true });
+  if (acc instanceof Response) return acc;
+  const d = Mio.safeParse(await leggiJson(c.req.raw));
+  if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
+  const io = c.get('utente');
+  if (!(await c.env.DB.prepare('SELECT 1 FROM persone WHERE id = ? AND di_utente = ?').bind(acc.personaId, io.id).first())) return c.json({ errore: 'Questa scheda non è la tua: il permesso lo dà la persona' }, 403);
+  const errore = await controlla(c, acc.spazioId, d.data, INFORMATIVA_PER_SE.versione);
+  if (errore) return c.json({ errore }, 400);
+  if (!c.env.AUTH_SEGRETO) return c.json({ errore: 'Non configurato' }, 503);
+  /* due tocchi insieme: un consenso solo */
+  if (await c.env.DB.prepare("SELECT 1 FROM consensi k JOIN persone p ON p.id = k.persona_id WHERE k.persona_id = ? AND p.stato = 'attiva' AND k.prova <> '' AND k.revocato IS NULL AND k.versione_documento = ?")
+    .bind(acc.personaId, INFORMATIVA_PER_SE.versione).first()) return c.json({ errore: 'La tua scheda è già attiva' }, 409);
+  /* l'email dell'account è già stata verificata entrando: vale come sua identità, come prima col codice (cancellare tutto da sé) */
+  const id = await registraConsenso(c, acc, { prova: 'account', firmatario: 'se_stesso', autorizzati: d.data.autorizzati, destinatario: io.email.toLowerCase(), allegati: [], controlli: { acconsento: true } });
+  return c.json({ id, prove: await leggiProve(c.env.DB, acc.personaId) }, 201);
+});
+
 /* ---------------------------------------------------------- 2 · firma col dito */
 const Firma = Base.extend({ firma: DataUrl, documento: DataUrl });
 consenso.post('/persone/:id/consenso/firma', limiteFile, async (c) => {
@@ -356,7 +377,7 @@ consenso.post('/persone/:id/consenso/:cid/documento', limiteFile, async (c) => {
   if (!d.success) return c.json({ errore: primoErrore(d.error) }, 400);
   const k = await c.env.DB.prepare("SELECT id, allegati, documento_sha256, prova FROM consensi WHERE id = ? AND persona_id = ?").bind(c.req.param('cid'), acc.personaId)
     .first<{ id: string; allegati: string; documento_sha256: string; prova: string }>();
-  if (!k || !['otp_email', 'firma_grafica'].includes(k.prova)) return c.json({ errore: 'Consenso non trovato' }, 404);
+  if (!k || !['otp_email', 'firma_grafica', 'account'].includes(k.prova)) return c.json({ errore: 'Consenso non trovato' }, 404);
   if (k.documento_sha256) return c.json({ errore: 'Il documento di questo consenso c’è già' }, 409);
   try {
     const doc = await salvaProva(c, acc.personaId, d.data.pdf, 'consenso', 'Consenso firmato', ['application/pdf']);
