@@ -322,7 +322,7 @@ def _(a): documento_(a); a.V('Tocca «Elimina il documento»', 'per 30 giorni si
 def _(a): perscheda(a); a.T('Tocca «Un valore»'); a.TA('Cosa hai misurato', '', 'La pressione'); a.CA('Scrivi i numeri', 'come sul display', ['130', '80']); a.TA('Quando', '', 'Adesso'); a.VA('Dove, se vuoi', '', 'A casa', 'scegli'); salva(a)
 @guida('valore/correggere')
 def _(a):
-    sotto(a, 'Valori'); a.T('Tocca il valore', '', 'Glicemia'); a.T('Tocca la misura', '', a.strato().locator('button', has_text='09/11/2026').last); a.T('Tocca il numero sbagliato', '', a.strato().locator('button', has_text='Glicemia').last); a.V('Correggi, poi «Salva la correzione»', 'da qui si può anche togliere')
+    sotto(a, 'Valori'); a.T('Tocca il valore', '', 'Glicemia'); a.T('Tocca la misura', '', a.strato().locator('button', has_text=(date.today() - timedelta(days=44)).strftime('%d/%m/%Y')).last); a.T('Tocca il numero sbagliato', '', a.strato().locator('button', has_text='Glicemia').last); a.V('Correggi, poi «Salva la correzione»', 'da qui si può anche togliere')
 @guida('diagnosi/nuova')
 def _(a):
     perscheda(a); a.T('Tocca «Una diagnosi già nota»'); a.campi()[0].fill('Artrosi del ginocchio'); a.w(300); a.V('Scrivi il nome', 'con le parole del medico', a.campi()[0], 'scrivi qui'); a.TA('Come l’ha detta il medico', 'sicura, un sospetto, o da escludere', 'Sicura')

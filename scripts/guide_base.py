@@ -50,7 +50,7 @@ class App:
         s.manda('/api/auth/codice', email=email); s.manda('/api/auth/verifica', email=email, codice=s.codice())
         s.r.patch(B + '/api/auth/io', data=dict(nome=nome)); s.r.post(B + '/api/auth/maggiorenne', data={})
         for t in ('termini', 'privacy'):
-            s.manda('/api/consensi', tipo=t, versione_documento=VERSIONI['termini'])
+            s.manda('/api/consensi', tipo=t, versione_documento=VERSIONI[t])
 
     # ---- richieste dirette, solo per preparare le persone inventate
     def manda(s, via, **dati):
@@ -219,4 +219,5 @@ class App:
         t = s.strato().inner_text(); print('     ', re.sub(r'\n+', ' | ', t)[:n])
 
 
-VERSIONI = dict(termini='beta-2027-01c')
+# le versioni in vigore, lette dal codice: qui non si scrivono a mano
+VERSIONI = dict(re.findall(r"^  (termini|privacy): '([^']+)',", open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'packages', 'shared', 'src', 'index.ts')).read(), re.M))

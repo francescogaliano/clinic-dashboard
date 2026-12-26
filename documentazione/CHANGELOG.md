@@ -1,6 +1,7 @@
 # Cambiamenti
 
 ## (prossima versione)
+- **Foto delle guide rifatte tutte (26/12/2026)**: 115 casi, chiaro e scuro, con le schermate di oggi.
 - **Consenso alla propria scheda con una spunta (26/12/2026, 0067)**: QD-L03 (testo per chi segue sé stesso, `per-se-beta-2026-12`), QD-T01, O03. **Informativa `beta-2027-01d`** (QD-L02), T05, R01: il consenso alla propria scheda si dà con una spunta. Vale subito, senza i 15 giorni: gli account sono di persone vicine al titolare, avvisate da lui. PDF della `beta-2027-01c` in `versioni/`.
 - **Conteggio anonimo delle demo (23/12/2026, 0066)**: QD-T01, O03, L05 (T13). QD-L10: l'etichetta del link nella memoria del browser.
 - **Demo prima di registrarsi, tutta nel browser (23/12/2026)**: QD-T01, O03. QD-L10: la demo nella memoria del browser, 24 ore. L'informativa non cambia: della demo non riceviamo nulla.

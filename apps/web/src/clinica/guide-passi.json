@@ -444,23 +444,23 @@
   {
    "t": "Tocca una cosa sulla linea",
    "s": "sotto compare la sua scheda",
-   "img": "729bdc68ecc6"
+   "img": "69d8fdf931fe"
   },
   {
    "t": "Da qui la segni fatta o la apri",
-   "img": "f3914ff36049"
+   "img": "14479132dfac"
   }
  ],
  "oggi/veloce": [
   {
    "t": "Tieni premuto su una cosa della linea",
    "s": "un secondo",
-   "img": "b9ef4f98dc0b"
+   "img": "d2b564243c40"
   },
   {
    "t": "Scegli cosa fare",
    "s": "cambiare giorno, collegare, dire com’è andata",
-   "img": "58615cefcabf",
+   "img": "e22321707506",
    "tit": "Controllo dal cardiologo"
   }
  ],
@@ -471,7 +471,7 @@
   },
   {
    "t": "Tocca un giorno per vedere cosa c’è",
-   "img": "6a20061a565f"
+   "img": "418146b42d6b"
   }
  ],
  "ai": [
@@ -659,19 +659,19 @@
   {
    "t": "Cosa ha detto?",
    "s": "scegli e vai avanti. Se non serve, salta",
-   "img": "cd0662998dcb",
+   "img": "3cb40de0bfaa",
    "tit": "Cosa ha detto?"
   },
   {
    "t": "Cosa ha deciso?",
    "s": "scegli e vai avanti. Se non serve, salta",
-   "img": "1fbaf7ea323c",
+   "img": "ea44ec9a5d5a",
    "tit": "Cosa ha deciso?"
   },
   {
    "t": "Ricontrolla e tocca «Salva la visita»",
    "s": "prima di qui non si salva niente",
-   "img": "73b67d4db678",
+   "img": "1a3041c818d9",
    "tit": "Ricontrolla e salva"
   }
  ],
@@ -717,19 +717,19 @@
   {
    "t": "Cosa ha detto?",
    "s": "scegli e vai avanti. Se non serve, salta",
-   "img": "0a9ec9dc331b",
+   "img": "b9187e3a424a",
    "tit": "Cosa ha detto?"
   },
   {
    "t": "Cosa ha deciso?",
    "s": "scegli e vai avanti. Se non serve, salta",
-   "img": "4a048c6b985e",
+   "img": "5122e0a08adb",
    "tit": "Cosa ha deciso?"
   },
   {
    "t": "Ricontrolla e tocca «Salva la visita»",
    "s": "prima di qui non si salva niente",
-   "img": "93afaa1b6eb8",
+   "img": "4d8b641482db",
    "tit": "Ricontrolla e salva"
   }
  ],
@@ -774,19 +774,19 @@
   {
    "t": "Dove va nella storia?",
    "s": "scegli e vai avanti. Se non serve, salta",
-   "img": "4aa6461d17b8",
+   "img": "5afacabb1725",
    "tit": "Dove va nella storia?"
   },
   {
    "t": "Cosa serve?",
    "s": "scegli e vai avanti. Se non serve, salta",
-   "img": "8629c92115d0",
+   "img": "4a9edb78e3a1",
    "tit": "Cosa serve?"
   },
   {
    "t": "Ricontrolla e tocca «Salva»",
    "s": "prima di qui non si salva niente",
-   "img": "6c2a528a15c4",
+   "img": "7e1e2105cff8",
    "tit": "Ricontrolla e salva"
   }
  ],
@@ -832,19 +832,19 @@
   {
    "t": "Dove va nella storia?",
    "s": "scegli e vai avanti. Se non serve, salta",
-   "img": "b23acc7c3910",
+   "img": "5b7a2c323604",
    "tit": "Dove va nella storia?"
   },
   {
    "t": "Cosa serve?",
    "s": "scegli e vai avanti. Se non serve, salta",
-   "img": "411d13b9916f",
+   "img": "a4482eac33ef",
    "tit": "Cosa serve?"
   },
   {
    "t": "Ricontrolla e tocca «Salva»",
    "s": "prima di qui non si salva niente",
-   "img": "5105dbd26030",
+   "img": "22ac5709276c",
    "tit": "Ricontrolla e salva"
   }
  ],
@@ -884,19 +884,19 @@
   {
    "t": "Dove va nella storia?",
    "s": "scegli e vai avanti. Se non serve, salta",
-   "img": "63bafb530029",
+   "img": "baed655bc08b",
    "tit": "Dove va nella storia?"
   },
   {
    "t": "Cosa serve?",
    "s": "scegli e vai avanti. Se non serve, salta",
-   "img": "dc15b1fba17c",
+   "img": "f34ec883d65d",
    "tit": "Cosa serve?"
   },
   {
    "t": "Ricontrolla e tocca «Salva»",
    "s": "prima di qui non si salva niente",
-   "img": "8fd5cfae4a40",
+   "img": "62437c514f5b",
    "tit": "Ricontrolla e salva"
   }
  ],
@@ -904,15 +904,15 @@
   {
    "t": "In Oggi, tocca la visita da prenotare",
    "s": "quella con il cerchio tratteggiato",
-   "img": "91896c0777af"
+   "img": "b10ad80efa35"
   },
   {
    "t": "Tocca «Ho prenotato»",
-   "img": "d86c9c70d68b"
+   "img": "78b900bbd836"
   },
   {
    "t": "Scrivi il giorno e l’ora, poi Salva",
-   "img": "9496b33d1c10",
+   "img": "58f032d78c0c",
    "tit": "Quando?"
   }
  ],
@@ -959,19 +959,19 @@
   {
    "t": "Dove va nella storia?",
    "s": "scegli e vai avanti. Se non serve, salta",
-   "img": "fa42a467b9cc",
+   "img": "c0c20a5a8192",
    "tit": "Dove va nella storia?"
   },
   {
    "t": "Cosa serve?",
    "s": "scegli e vai avanti. Se non serve, salta",
-   "img": "08d4b002a29c",
+   "img": "ab3767df3533",
    "tit": "Cosa serve?"
   },
   {
    "t": "Ricontrolla e tocca «Salva»",
    "s": "prima di qui non si salva niente",
-   "img": "6edb65738ea9",
+   "img": "092268f868c4",
    "tit": "Ricontrolla e salva"
   }
  ],
@@ -1018,128 +1018,128 @@
   {
    "t": "Dove va nella storia?",
    "s": "scegli e vai avanti. Se non serve, salta",
-   "img": "57ad0c21b244",
+   "img": "516f6a53899d",
    "tit": "Dove va nella storia?"
   },
   {
    "t": "Cosa serve?",
    "s": "scegli e vai avanti. Se non serve, salta",
-   "img": "dea2f6449eb1",
+   "img": "00cdbe4f614d",
    "tit": "Cosa serve?"
   },
   {
    "t": "Ricontrolla e tocca «Salva»",
    "s": "prima di qui non si salva niente",
-   "img": "1633aea5c750",
+   "img": "44d463052821",
    "tit": "Ricontrolla e salva"
   }
  ],
  "esame/porta": [
   {
    "t": "In Oggi, tocca la visita",
-   "img": "d5397fd36765"
+   "img": "7976787b5a68"
   },
   {
    "t": "Tocca «Apri ›»",
-   "img": "a23c78c3abd3"
+   "img": "30b598252462"
   },
   {
    "t": "In fondo, tocca «Apri e cambia»",
-   "img": "6011093fd0df"
+   "img": "3e7be0805d44"
   },
   {
    "t": "Tocca «Una cosa da fare prima»",
-   "img": "7922addf38cc",
+   "img": "1402b049da17",
    "tit": "Apri e cambia"
   },
   {
    "t": "Scegli «Un esame»",
    "s": "poi le stesse domande di un esame da fare. Resta legato alla visita",
-   "img": "3ecdf05a16dd",
+   "img": "37049a95f3a7",
    "tit": "Cosa va fatto prima?"
   }
  ],
  "andata/fatta": [
   {
    "t": "In Oggi, tocca la visita o l’esame",
-   "img": "e5b511ba53d8"
+   "img": "0678749db547"
   },
   {
    "t": "Tocca «Segna fatto»",
-   "img": "76b59f83c4bc"
+   "img": "48ea52f1249d"
   },
   {
    "t": "Tocca «Fatto oggi»",
    "s": "o un altro giorno, dalle voci sotto",
-   "img": "a610be15af66",
+   "img": "2727cf4d0c81",
    "tit": "Com’è andata?"
   },
   {
    "t": "C’è già il referto?",
    "s": "se sì lo metti adesso, se no te lo segna fra le cose che mancano",
-   "img": "bcf284c0660f",
+   "img": "cac6a39c7a79",
    "tit": "C’è già il referto?"
   }
  ],
  "andata/rimandata": [
   {
    "t": "In Oggi, tocca la visita o l’esame",
-   "img": "e5b511ba53d8"
+   "img": "0678749db547"
   },
   {
    "t": "Tocca «Segna fatto»",
-   "img": "76b59f83c4bc"
+   "img": "48ea52f1249d"
   },
   {
    "t": "Tocca «È rimandato»",
-   "img": "b95e35ae2867",
+   "img": "f1e88504af75",
    "tit": "Com’è andata?"
   },
   {
    "t": "Hai già il giorno nuovo?",
    "s": "se no, torna fra le cose da prenotare",
-   "img": "cc59b4ad9387",
+   "img": "0b176a3ef130",
    "tit": "Quando si fa?"
   }
  ],
  "andata/mai": [
   {
    "t": "In Oggi, tocca la visita o l’esame",
-   "img": "e5b511ba53d8"
+   "img": "0678749db547"
   },
   {
    "t": "Tocca «Segna fatto»",
-   "img": "76b59f83c4bc"
+   "img": "48ea52f1249d"
   },
   {
    "t": "Tocca «Non si farà più»",
-   "img": "ebe89819e282",
+   "img": "a0be09f98f58",
    "tit": "Com’è andata?"
   },
   {
    "t": "Scegli il motivo, poi salva",
    "s": "si può sempre rimettere da fare",
-   "img": "272f6ebc5a0c",
+   "img": "f4d4a227876d",
    "tit": "Perché non si farà?"
   }
  ],
  "andata/sbaglio": [
   {
    "t": "In Oggi, tocca la visita",
-   "img": "d5397fd36765"
+   "img": "7976787b5a68"
   },
   {
    "t": "Tocca «Apri ›»",
-   "img": "a23c78c3abd3"
+   "img": "30b598252462"
   },
   {
    "t": "In fondo, tocca «Apri e cambia»",
-   "img": "6011093fd0df"
+   "img": "3e7be0805d44"
   },
   {
    "t": "In fondo, tocca «Elimina»",
    "s": "per 30 giorni si può rimettere",
-   "img": "6ebb627d3b81",
+   "img": "e78ca4a7b5ba",
    "tit": "Apri e cambia"
   }
  ],
@@ -1330,186 +1330,186 @@
   {
    "t": "Dove va nella storia?",
    "s": "scegli e vai avanti. Se non serve, salta",
-   "img": "b8c209d7a4f1",
+   "img": "d37d7e096d04",
    "tit": "Dove va nella storia?"
   },
   {
    "t": "Il referto e i valori",
    "s": "scegli e vai avanti. Se non serve, salta",
-   "img": "000386c08c81",
+   "img": "4b74ef4257f4",
    "tit": "Il referto e i valori"
   },
   {
    "t": "A cosa serve?",
    "s": "scegli e vai avanti. Se non serve, salta",
-   "img": "df8a23b89ecf",
+   "img": "49171116b388",
    "tit": "A cosa serve?"
   },
   {
    "t": "Ricontrolla e tocca «Salva»",
    "s": "prima di qui non si salva niente",
-   "img": "d704d76b5000",
+   "img": "389c46cd94f6",
    "tit": "Ricontrolla e salva"
   }
  ],
  "prepararsi/portare": [
   {
    "t": "In Oggi, tocca la visita",
-   "img": "d5397fd36765"
+   "img": "7976787b5a68"
   },
   {
    "t": "Tocca «Apri ›»",
-   "img": "a23c78c3abd3"
+   "img": "30b598252462"
   },
   {
    "t": "In fondo, tocca «Apri e cambia»",
-   "img": "6011093fd0df"
+   "img": "3e7be0805d44"
   },
   {
    "t": "Tocca «Prepararsi»",
-   "img": "5819a00cf044",
+   "img": "61c35505f4dd",
    "tit": "Apri e cambia"
   },
   {
    "t": "Tocca «Da portare»",
-   "img": "780475abf221",
+   "img": "f012180be7b4",
    "tit": "Prepararsi"
   },
   {
    "t": "Scegli dall’archivio o scrivi, poi conferma",
    "s": "e in fondo «Salva»",
-   "img": "fa76262c6bdf",
+   "img": "6521a2c16725",
    "tit": "Cosa porti?"
   }
  ],
  "prepararsi/domande": [
   {
    "t": "In Oggi, tocca la visita",
-   "img": "d5397fd36765"
+   "img": "7976787b5a68"
   },
   {
    "t": "Tocca «Apri ›»",
-   "img": "a23c78c3abd3"
+   "img": "30b598252462"
   },
   {
    "t": "In fondo, tocca «Apri e cambia»",
-   "img": "6011093fd0df"
+   "img": "3e7be0805d44"
   },
   {
    "t": "Tocca «Prepararsi»",
-   "img": "5819a00cf044",
+   "img": "61c35505f4dd",
    "tit": "Apri e cambia"
   },
   {
    "t": "Tocca «Da chiedere»",
-   "img": "2bb62477b66d",
+   "img": "0f03060cfddb",
    "tit": "Prepararsi"
   },
   {
    "t": "Scrivi le domande",
    "s": "poi conferma, e in fondo «Salva»",
-   "img": "0442932de0e3",
+   "img": "e443d3678a00",
    "tit": "Cosa vuoi chiedere?"
   }
  ],
  "prepararsi/accompagna": [
   {
    "t": "In Oggi, tocca la visita",
-   "img": "d5397fd36765"
+   "img": "7976787b5a68"
   },
   {
    "t": "Tocca «Apri ›»",
-   "img": "a23c78c3abd3"
+   "img": "30b598252462"
   },
   {
    "t": "In fondo, tocca «Apri e cambia»",
-   "img": "6011093fd0df"
+   "img": "3e7be0805d44"
   },
   {
    "t": "Tocca «Prepararsi»",
-   "img": "5819a00cf044",
+   "img": "61c35505f4dd",
    "tit": "Apri e cambia"
   },
   {
    "t": "Tocca «Chi accompagna»",
-   "img": "149713249b03",
+   "img": "027be728b902",
    "tit": "Prepararsi"
   },
   {
    "t": "Scegli chi va",
    "s": "poi conferma, e in fondo «Salva»",
-   "img": "47f614b48bf1",
+   "img": "4373f2609ab8",
    "tit": "Chi accompagna?"
   }
  ],
  "prepararsi/digiuno": [
   {
    "t": "In Oggi, tocca la visita",
-   "img": "d5397fd36765"
+   "img": "7976787b5a68"
   },
   {
    "t": "Tocca «Apri ›»",
-   "img": "a23c78c3abd3"
+   "img": "30b598252462"
   },
   {
    "t": "In fondo, tocca «Apri e cambia»",
-   "img": "6011093fd0df"
+   "img": "3e7be0805d44"
   },
   {
    "t": "Tocca «Prepararsi»",
-   "img": "5819a00cf044",
+   "img": "61c35505f4dd",
    "tit": "Apri e cambia"
   },
   {
    "t": "Tocca «Preparazione»",
-   "img": "be3b3778881a",
+   "img": "127b755320a5",
    "tit": "Prepararsi"
   },
   {
    "t": "Copiala dal foglio del centro",
    "s": "poi conferma, e in fondo «Salva»",
-   "img": "97d97ab751a0",
+   "img": "cdb871f995a7",
    "tit": "C’è una preparazione?"
   }
  ],
  "prepararsi/foglio": [
   {
    "t": "In Oggi, tocca la visita",
-   "img": "d5397fd36765"
+   "img": "7976787b5a68"
   },
   {
    "t": "Tocca «Apri ›»",
-   "img": "a23c78c3abd3"
+   "img": "30b598252462"
   },
   {
    "t": "In fondo, tocca «Apri e cambia»",
-   "img": "6011093fd0df"
+   "img": "3e7be0805d44"
   },
   {
    "t": "Tocca «Il foglio da portare»",
-   "img": "b6b030f1f655",
+   "img": "6c79f3be0ff5",
    "tit": "Apri e cambia"
   },
   {
    "t": "Tocca «Stampa»",
    "s": "o salvalo come PDF",
-   "img": "217c25e2e1cf",
+   "img": "c2b34b6fc1dc",
    "tit": "Foglio da portare in visita"
   }
  ],
  "prepararsi/riepilogo": [
   {
    "t": "In Oggi, tocca la visita",
-   "img": "d5397fd36765"
+   "img": "7976787b5a68"
   },
   {
    "t": "Tocca «Riepilogo per il medico»",
-   "img": "e547dacefa8b"
+   "img": "acd9915efa70"
   },
   {
    "t": "Mostralo, oppure «Stampa»",
    "s": "o «Condividi»",
-   "img": "6db22f321ca8"
+   "img": "ed43ff6fee03"
   }
  ],
  "medicina/giorno": [
@@ -1561,12 +1561,12 @@
   {
    "t": "Chi l’ha decisa",
    "s": "la visita, se è in Quadro. Si può saltare",
-   "img": "d8aafebe7995",
+   "img": "2bb962e2713e",
    "tit": "Una nuova cura"
   },
   {
    "t": "Ricontrolla e tocca «Salva la cura»",
-   "img": "e08276e69f64",
+   "img": "1623be1b189c",
    "tit": "Una nuova cura"
   }
  ],
@@ -1625,12 +1625,12 @@
   {
    "t": "Chi l’ha decisa",
    "s": "la visita, se è in Quadro. Si può saltare",
-   "img": "bf2ff9db1afe",
+   "img": "90c017490dfb",
    "tit": "Una nuova cura"
   },
   {
    "t": "Ricontrolla e tocca «Salva la cura»",
-   "img": "c8dffcd65dd5",
+   "img": "299cb0b717b5",
    "tit": "Una nuova cura"
   }
  ],
@@ -1688,12 +1688,12 @@
   {
    "t": "Chi l’ha decisa",
    "s": "la visita, se è in Quadro. Si può saltare",
-   "img": "146b110e5047",
+   "img": "3b8b2f2134ea",
    "tit": "Una nuova cura"
   },
   {
    "t": "Ricontrolla e tocca «Salva la cura»",
-   "img": "b0cd151a2516",
+   "img": "88a60ee336d5",
    "tit": "Una nuova cura"
   }
  ],
@@ -1751,12 +1751,12 @@
   {
    "t": "Chi l’ha decisa",
    "s": "la visita, se è in Quadro. Si può saltare",
-   "img": "5e117bff2198",
+   "img": "c28653fe4903",
    "tit": "Una nuova cura"
   },
   {
    "t": "Ricontrolla e tocca «Salva la cura»",
-   "img": "28ceaf69fc4c",
+   "img": "8945af40677a",
    "tit": "Una nuova cura"
   }
  ],
@@ -1815,12 +1815,12 @@
   {
    "t": "Chi l’ha decisa",
    "s": "la visita, se è in Quadro. Si può saltare",
-   "img": "b4b430536716",
+   "img": "048c6825a89a",
    "tit": "Una nuova cura"
   },
   {
    "t": "Ricontrolla e tocca «Salva la cura»",
-   "img": "99c4e3b6bf30",
+   "img": "be7c30631be8",
    "tit": "Una nuova cura"
   }
  ],
@@ -1878,12 +1878,12 @@
   {
    "t": "Chi l’ha decisa",
    "s": "la visita, se è in Quadro. Si può saltare",
-   "img": "eab9e85fd4cc",
+   "img": "f60329e06970",
    "tit": "Una nuova cura"
   },
   {
    "t": "Ricontrolla e tocca «Salva la cura»",
-   "img": "41e7eff42c72",
+   "img": "08fc5a5313b8",
    "tit": "Una nuova cura"
   }
  ],
@@ -1946,12 +1946,12 @@
   {
    "t": "Chi l’ha decisa",
    "s": "la visita, se è in Quadro. Si può saltare",
-   "img": "8c41ab211bb8",
+   "img": "acf6458951d0",
    "tit": "Una nuova cura"
   },
   {
    "t": "Ricontrolla e tocca «Salva la cura»",
-   "img": "011373d5f0af",
+   "img": "3050261b2cc0",
    "tit": "Una nuova cura"
   }
  ],
@@ -2005,12 +2005,12 @@
   {
    "t": "Chi l’ha decisa",
    "s": "la visita, se è in Quadro. Si può saltare",
-   "img": "0b8bab43bc42",
+   "img": "c64aa6d6a99b",
    "tit": "Una nuova cura"
   },
   {
    "t": "Ricontrolla e tocca «Salva la cura»",
-   "img": "5d62fec42bc0",
+   "img": "fd3418cb5c1e",
    "tit": "Una nuova cura"
   }
  ],
@@ -2075,12 +2075,12 @@
   {
    "t": "Chi l’ha decisa",
    "s": "la visita, se è in Quadro. Si può saltare",
-   "img": "79fbcb22a64f",
+   "img": "74919913da7b",
    "tit": "Una nuova cura"
   },
   {
    "t": "Ricontrolla e tocca «Salva la cura»",
-   "img": "b47b5329747e",
+   "img": "a2e3e8b473df",
    "tit": "Una nuova cura"
   }
  ],
@@ -2273,19 +2273,19 @@
   {
    "t": "Chi l’ha decisa e dove si fa",
    "s": "anche chi accompagna",
-   "img": "818def086ad2",
+   "img": "74e07b1e848b",
    "tit": "Chi l’ha decisa, e dove si fa"
   },
   {
    "t": "Cosa fare prima di ogni seduta",
    "s": "per esempio gli esami del sangue",
-   "img": "c39c29256f19",
+   "img": "e47f136960c2",
    "tit": "Le sedute"
   },
   {
    "t": "Ricontrolla e salva",
    "s": "le date sono una previsione: vale quella dell’ospedale",
-   "img": "78c8d5ef272c",
+   "img": "36dc55a481e6",
    "tit": "Nuova terapia"
   }
  ],
@@ -2330,19 +2330,19 @@
   {
    "t": "Chi l’ha decisa e dove si fa",
    "s": "anche chi accompagna",
-   "img": "029ae91c8fd5",
+   "img": "8a0502bb2f98",
    "tit": "Chi l’ha decisa, e dove si fa"
   },
   {
    "t": "Cosa fare prima di ogni seduta",
    "s": "per esempio gli esami del sangue",
-   "img": "a1a828a09d7c",
+   "img": "301d01ab8b32",
    "tit": "Le sedute"
   },
   {
    "t": "Ricontrolla e salva",
    "s": "le date sono una previsione: vale quella dell’ospedale",
-   "img": "b449634f3b1f",
+   "img": "5ad6e8a397d0",
    "tit": "Nuova terapia"
   }
  ],
@@ -2386,19 +2386,19 @@
   {
    "t": "Chi l’ha decisa e dove si fa",
    "s": "anche chi accompagna",
-   "img": "13966da92b7c",
+   "img": "798ef8eae727",
    "tit": "Chi l’ha decisa, e dove si fa"
   },
   {
    "t": "Cosa fare prima di ogni seduta",
    "s": "per esempio gli esami del sangue",
-   "img": "f1683354989f",
+   "img": "8b05157229eb",
    "tit": "Le sedute"
   },
   {
    "t": "Ricontrolla e salva",
    "s": "le date sono una previsione: vale quella dell’ospedale",
-   "img": "67188c5c585c",
+   "img": "f01468dbb464",
    "tit": "Nuova terapia"
   }
  ],
@@ -2443,19 +2443,19 @@
   {
    "t": "Chi l’ha decisa e dove si fa",
    "s": "anche chi accompagna",
-   "img": "d75a3f096d06",
+   "img": "598f9e82b6af",
    "tit": "Chi l’ha decisa, e dove si fa"
   },
   {
    "t": "Cosa fare prima di ogni seduta",
    "s": "per esempio gli esami del sangue",
-   "img": "dc601ac7503b",
+   "img": "17466bec11b5",
    "tit": "Le sedute"
   },
   {
    "t": "Ricontrolla e salva",
    "s": "le date sono una previsione: vale quella dell’ospedale",
-   "img": "c8026357aba2",
+   "img": "9b625557ef23",
    "tit": "Nuova terapia"
   }
  ],
@@ -2497,12 +2497,12 @@
   {
    "t": "Scegli cosa succede",
    "s": "se non lo sai, «Non lo so, lo chiedo»",
-   "img": "bddd68ce7810",
+   "img": "654ff182c9b0",
    "tit": "Esami del sangue"
   },
   {
    "t": "Fai lo stesso con gli altri, poi vai avanti e salva",
-   "img": "862e38a0f4dd",
+   "img": "e2513f64cced",
    "tit": "Cosa cambia per ognuna?"
   }
  ],
@@ -2528,24 +2528,24 @@
   {
    "t": "Cosa fanno i cicli dopo",
    "s": "si spostano, restano, o non lo sai",
-   "img": "57eb06df29a8",
+   "img": "e49ade214223",
    "tit": "E i cicli dopo?"
   },
   {
    "t": "Esami, medicine, chi accompagna: toccali uno per uno",
    "s": "niente si sposta da solo",
-   "img": "d753b476a8c6",
+   "img": "7289ec6c86af",
    "tit": "Cosa cambia per ognuna?"
   },
   {
    "t": "Scegli cosa succede",
    "s": "se non lo sai, «Non lo so, lo chiedo»",
-   "img": "eb37367e421e",
+   "img": "03dd379baa56",
    "tit": "Esami del sangue"
   },
   {
    "t": "Fai lo stesso con gli altri, poi vai avanti e salva",
-   "img": "d42e1bb67bf6",
+   "img": "f3ae00a3e6dd",
    "tit": "Cosa cambia per ognuna?"
   }
  ],
@@ -2866,19 +2866,19 @@
   {
    "t": "Con il segno, ciò da cui si stacca",
    "s": "togli il segno a ciò a cui deve restare attaccato",
-   "img": "f7b9eaed886d",
+   "img": "e3678e6b1ada",
    "tit": "Stacca"
   },
   {
    "t": "Il passo dopo è già giusto: vai avanti",
    "s": "se vuoi, qui aggiungi o togli",
-   "img": "1e6aabb3bf2c",
+   "img": "fccfb0544002",
    "tit": "Stacca"
   },
   {
    "t": "Guarda come diventa, poi «Conferma e salva»",
    "s": "com’era sopra, come diventa sotto",
-   "img": "68a61f3c7db5",
+   "img": "aa8960e0974d",
    "tit": "Stacca"
   }
  ],
@@ -2937,7 +2937,7 @@
   },
   {
    "t": "Tocca il passo in comune",
-   "img": "f09981b2960c",
+   "img": "f9a4fa69f4bb",
    "tit": "Quale passo hanno in comune?"
   }
  ],
@@ -3036,30 +3036,30 @@
   {
    "t": "Di quale visita o esame",
    "s": "così lo ritrovi lì",
-   "img": "6107d86f9331",
+   "img": "5359fb24071c",
    "tit": "A che cosa appartiene?"
   },
   {
    "t": "Come lo chiami",
    "s": "e la data, se serve",
-   "img": "1694c470155e",
+   "img": "0bc8565a26b2",
    "tit": "Cosa c’è scritto?"
   },
   {
    "t": "Chi l’ha fatto?",
    "s": "se non serve, salta",
-   "img": "14fe16bf6785",
+   "img": "12aac3c0a138",
    "tit": "Chi l’ha fatto?"
   },
   {
    "t": "Qualcosa da ricordare?",
    "s": "se non serve, salta",
-   "img": "5a76a1691fbe",
+   "img": "ecdd01ddb3c0",
    "tit": "Qualcosa da ricordare?"
   },
   {
    "t": "Ricontrolla e tocca «Carica»",
-   "img": "81942b2143c9",
+   "img": "7253b083cb94",
    "tit": "Un documento"
   }
  ],
@@ -3244,7 +3244,7 @@
   },
   {
    "t": "Scegli la visita o l’esame giusto, poi conferma",
-   "img": "593928e3bd15",
+   "img": "a3f2d1ac453b",
    "tit": "A che cosa appartiene?"
   }
  ],
@@ -3348,16 +3348,16 @@
   },
   {
    "t": "Tocca la misura",
-   "img": "9fe36c9d5987"
+   "img": "db613f307ba9"
   },
   {
    "t": "Tocca il numero sbagliato",
-   "img": "715961fd18c0"
+   "img": "281b74edd882"
   },
   {
    "t": "Correggi, poi «Salva la correzione»",
    "s": "da qui si può anche togliere",
-   "img": "d24e71c9ed72",
+   "img": "cd078e0be67b",
    "tit": "Glicemia"
   }
  ],
@@ -3392,34 +3392,34 @@
   {
    "t": "In quale visita",
    "s": "si può saltare",
-   "img": "c58609251a90",
+   "img": "f70dc01e9529",
    "tit": "In quale visita?"
   },
   {
    "t": "Da quando?",
    "s": "se non lo sai, salta",
-   "img": "0cff2a5e7ed9",
+   "img": "9376c8765de3",
    "tit": "Da quando?"
   },
   {
    "t": "Che parte del corpo",
-   "img": "ead8d7bec401",
+   "img": "df87b33a70e3",
    "tit": "Che parte del corpo?"
   },
   {
    "t": "Com’è adesso",
-   "img": "b07e0f94e0dc",
+   "img": "2e3a32c0ee66",
    "tit": "Com’è adesso?"
   },
   {
    "t": "Cosa ha detto il medico?",
    "s": "se non serve, salta",
-   "img": "85ab905c9ebd",
+   "img": "262e1a9f6e9a",
    "tit": "Cosa ha detto il medico?"
   },
   {
    "t": "Ricontrolla e salva",
-   "img": "d690b3b178ca",
+   "img": "0a87227905e4",
    "tit": "Una diagnosi"
   }
  ],
@@ -3746,18 +3746,18 @@
   },
   {
    "t": "Tocca la persona",
-   "img": "2178968cd890",
+   "img": "2081153ebc66",
    "tit": "Chi vede questa scheda"
   },
   {
    "t": "Scegli cosa può fare",
    "s": "«Delegato» decide come te: può far entrare e togliere altri",
-   "img": "9cb603b05af7",
+   "img": "65860148ca83",
    "tit": "Cosa può fare Anna?"
   },
   {
    "t": "Tocca «Salva»",
-   "img": "64e56f45c512",
+   "img": "3bb63a8912da",
    "tit": "Cosa può fare Anna?"
   }
  ],
@@ -3773,17 +3773,17 @@
   },
   {
    "t": "Tocca la persona",
-   "img": "2178968cd890",
+   "img": "2081153ebc66",
    "tit": "Chi vede questa scheda"
   },
   {
    "t": "Scegli «Non la vede»",
-   "img": "c00c8c1e6be9",
+   "img": "d48c794da215",
    "tit": "Cosa può fare Anna?"
   },
   {
    "t": "Tocca «Togli l’accesso»",
-   "img": "447233732a16",
+   "img": "27b05b6a3343",
    "tit": "Cosa può fare Anna?"
   }
  ],
