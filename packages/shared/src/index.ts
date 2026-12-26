@@ -122,7 +122,7 @@ export type CodiceInviato = z.infer<typeof CodiceInviato>;
  */
 export const VERSIONI_DOCUMENTI = {
   termini: 'beta-2027-01c',
-  privacy: 'beta-2027-01c',
+  privacy: 'beta-2027-01d',
   dati_salute: 'beta-2026-12',
   rappresentanza: 'beta-2026-12',
   ai_estrazione: 'beta-2026-12',

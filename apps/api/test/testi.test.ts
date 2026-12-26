@@ -13,7 +13,7 @@ beforeEach(() => { b = nuovoBanco(); });
 describe('testi pubblicati', () => {
   it('le versioni sono quelle pubblicate, nessuna bozza', () => {
     expect(VERSIONI_DOCUMENTI.termini).toBe('beta-2027-01c');
-    expect(VERSIONI_DOCUMENTI.privacy).toBe('beta-2027-01c');
+    expect(VERSIONI_DOCUMENTI.privacy).toBe('beta-2027-01d');
     expect(Object.values(VERSIONI_DOCUMENTI).some((v) => v.startsWith('bozza'))).toBe(false);
     expect(INFORMATIVA_ASSISTITO.versione).toBe('assistito-beta-2027-01b');
     expect(testoInformativa()).toContain('app.quadroclinico.it/cancella-i-miei-dati: nessun familiare può fermarlo.');

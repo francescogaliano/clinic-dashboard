@@ -16,7 +16,7 @@ Titolare: Francesco Galiano · supporto@quadroclinico.it
 | Codice | Documento | Versione | Stato |
 |---|---|---|---|
 | QD-L01 | [Termini d'uso](01-legale/QD-L01-termini-d-uso.md) | beta-2027-01c | Pubblicato su www.quadroclinico.it/termini; vale dal 23/12/2026 |
-| QD-L02 | [Informativa privacy per chi usa l'app](01-legale/QD-L02-informativa-privacy-utenti.md) | beta-2027-01c | Pubblicato su www.quadroclinico.it/privacy; vale dal 23/12/2026 |
+| QD-L02 | [Informativa privacy per chi usa l'app](01-legale/QD-L02-informativa-privacy-utenti.md) | beta-2027-01d | Pubblicato su www.quadroclinico.it/privacy; vale dal 26/12/2026 |
 | QD-L03 | [Informativa e moduli per la persona assistita (A consenso, B rappresentante legale, C revoca)](01-legale/QD-L03-informativa-e-moduli-persona-assistita.md) | assistito-beta-2027-01b | In uso nell'app (testo e versione nel codice, packages/shared/src/informativa.ts) |
 | QD-L04 | [Trascrizione con l'intelligenza artificiale: informativa e consenso](01-legale/QD-L04-trascrizione-ai-informativa-e-consenso.md) | beta-2026-12 | In uso: solo per l'amministratore, consenso ai_estrazione |
 | QD-L05 | [Registro delle attività di trattamento (art. 30 GDPR)](01-legale/QD-L05-registro-dei-trattamenti.md) | 0.1 | Bozza da rivedere con un legale |

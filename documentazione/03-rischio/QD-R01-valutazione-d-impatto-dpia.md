@@ -64,7 +64,7 @@ Probabilità e gravità: B = bassa, M = media, A = alta. «Residuo» è il risch
 
 ## 5. Rischi che restano aperti
 
-- Testi pubblicati il 15/12/2026, ultima versione `beta-2027-01c` (22/12/2026, vale dal 23/12/2026): riletti con Claude, che non è un avvocato; non ancora rivisti da un legale.
+- Testi pubblicati il 15/12/2026, ultime versioni: termini `beta-2027-01c` (dal 23/12/2026), informativa `beta-2027-01d` (dal 26/12/2026): riletti con Claude, che non è un avvocato; non ancora rivisti da un legale.
 - **La registrazione è aperta a tutti.** La valutazione della sezione 6 vale per numeri piccoli: si rifà a 100 schede vere, e comunque prima di promuovere il servizio o di farlo pagare. Alla stessa soglia si decide sul DPO.
 - Le schede in attesa del permesso (solo anagrafica) oggi restano finché chi le ha create non le toglie: fissare una durata.
 - Nessuna revisione legale finora; nessun DPO nominato (verificare se serve quando il servizio cresce).
